@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 func init() { engine.Register(Crawl{}) }
@@ -71,6 +73,7 @@ func (Crawl) Meta() engine.Meta {
 		Phase:         engine.PhaseDiscovery,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"discovery"},
+		Observes:      []string{"crawl", "injection.points"},
 	}
 }
 
@@ -174,6 +177,8 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		env.Note(fmt.Sprintf("crawl stopped at the page limit (%d); %d more URLs were found but not visited; "+
 			"raise --max-pages to crawl more", maxPages, len(queue)))
 	}
+
+	observeCrawl(env, pages, len(linked), forms, points.list, maxPages, len(queue) > 0)
 
 	paths := make([]string, 0, len(linked))
 	for p := range linked {
@@ -333,4 +338,30 @@ func formKey(f htmlx.Form) string {
 		names = append(names, fld.Name)
 	}
 	return f.Method + " " + f.Action.Scheme + "://" + f.Action.Host + f.Action.Path + " " + strings.Join(names, ",")
+}
+
+// maxPointItems bounds the injection points listed in an observation.
+const maxPointItems = 500
+
+func observeCrawl(env *engine.Env, pages []*httpx.Exchange, linked int, forms []facts.Form, points []inject.Point, maxPages int, stopped bool) {
+	site := env.Target.String()
+	env.Observe(finding.Observation{Kind: "crawl", Subject: site, Data: map[string]string{
+		"pages": strconv.Itoa(len(pages)), "linked_paths": strconv.Itoa(linked), "forms": strconv.Itoa(len(forms)),
+		"injection_points": strconv.Itoa(len(points)), "max_pages": strconv.Itoa(maxPages),
+		"stopped_at_limit": strconv.FormatBool(stopped),
+	}})
+	if len(points) == 0 {
+		return
+	}
+	items := make([]string, 0, len(points))
+	for _, p := range points {
+		items = append(items, fmt.Sprintf("%s %s %s (%s)", p.Method, p.URL.Path, p.Name, p.Location))
+	}
+	sort.Strings(items)
+	data := map[string]string{"count": strconv.Itoa(len(items))}
+	if len(items) > maxPointItems {
+		items = items[:maxPointItems]
+		data["truncated"] = "true"
+	}
+	env.Observe(finding.Observation{Kind: "injection.points", Subject: site, Items: items, Data: data})
 }

@@ -83,6 +83,7 @@ type Env struct {
 	useData  func(finding.DataSource)
 	note     func(string)
 	reported func(*url.URL) bool
+	observe  func(Meta, finding.Observation)
 }
 
 // Allows reports whether the scan permits actions at the given level. Checks
@@ -101,6 +102,11 @@ func (e *Env) AllowsPoint(p inject.Point) bool {
 // UseData records that the check relied on an external dataset, so the
 // report identifies it.
 func (e *Env) UseData(ds finding.DataSource) { e.useData(ds) }
+
+// Observe records an observation: information about the target that is not
+// a problem (see finding.ObservationKinds). Its kind must be declared in the
+// check's Meta.Observes. Repeats (same kind, subject, and value) are dropped.
+func (e *Env) Observe(o finding.Observation) { e.observe(e.meta, o) }
 
 // Reported reports whether a finding has already been emitted, by any
 // check, at u (compared by scheme, host, and path). Checks that summarize
@@ -159,7 +165,7 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 		t.Path = "/"
 		cfg.Target = &t
 	}
-	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}}
+	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}, observed: map[string]bool{}}
 	return r.run(ctx)
 }
 
@@ -167,14 +173,16 @@ type runner struct {
 	cfg Config
 	kb  *KB
 
-	mu        sync.Mutex
-	findings  []finding.Finding
-	results   []finding.CheckResult
-	seen      map[string]bool
-	usedRules map[string]bool
-	locations map[string]bool // locationKey of every finding
-	fatal     error           // first failure of a Required check
-	data      []finding.DataSource
+	mu           sync.Mutex
+	findings     []finding.Finding
+	results      []finding.CheckResult
+	seen         map[string]bool
+	usedRules    map[string]bool
+	locations    map[string]bool // locationKey of every finding
+	observations []finding.Observation
+	observed     map[string]bool
+	fatal        error // first failure of a Required check
+	data         []finding.DataSource
 }
 
 func locationKey(u *url.URL) string {
@@ -262,6 +270,15 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		notes   []string
 		countMu sync.Mutex
 	)
+	observe := func(m Meta, o finding.Observation) {
+		if err := r.addObservation(m, o); err != nil {
+			countMu.Lock()
+			if emitErr == nil {
+				emitErr = err
+			}
+			countMu.Unlock()
+		}
+	}
 	env := &Env{
 		Target:   r.cfg.Target,
 		Settings: r.cfg.Settings,
@@ -278,6 +295,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 			}
 		},
 		reported: r.reportedAt,
+		observe:  observe,
 		note: func(msg string) {
 			countMu.Lock()
 			defer countMu.Unlock()
@@ -365,6 +383,27 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 	return true, nil
 }
 
+func (r *runner) addObservation(m Meta, o finding.Observation) error {
+	if _, known := finding.ObservationKinds[o.Kind]; !known {
+		return fmt.Errorf("check %s recorded unknown observation kind %q", m.ID, o.Kind)
+	}
+	if !slices.Contains(m.Observes, o.Kind) {
+		return fmt.Errorf("check %s recorded undeclared observation kind %q", m.ID, o.Kind)
+	}
+	o.CheckID = m.ID
+	r.mu.Lock()
+	k := o.ObservationKey()
+	if r.observed[k] {
+		r.mu.Unlock()
+		return nil
+	}
+	r.observed[k] = true
+	r.observations = append(r.observations, o)
+	r.mu.Unlock()
+	r.notify(finding.Event{Type: finding.EventObservation, Time: time.Now().UTC(), Observation: &o})
+	return nil
+}
+
 func (r *runner) finish(rep *finding.Report) *finding.Report {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -384,6 +423,18 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 
 	rep.Findings = append([]finding.Finding{}, r.findings...)
 	rep.Checks = append([]finding.CheckResult{}, r.results...)
+	// Deterministic ordering: kind, subject, value.
+	rep.Observations = append([]finding.Observation{}, r.observations...)
+	sort.Slice(rep.Observations, func(i, j int) bool {
+		a, b := rep.Observations[i], rep.Observations[j]
+		if a.Kind != b.Kind {
+			return a.Kind < b.Kind
+		}
+		if a.Subject != b.Subject {
+			return a.Subject < b.Subject
+		}
+		return a.Value < b.Value
+	})
 	rep.FinishedAt = time.Now().UTC()
 	rep.Stats = finding.Stats{BySev: map[string]int{}}
 	if r.cfg.HTTP != nil {

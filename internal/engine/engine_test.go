@@ -204,3 +204,66 @@ func TestSelection(t *testing.T) {
 		t.Error("expected error for invalid pattern")
 	}
 }
+
+type eventRecorder struct {
+	mu     sync.Mutex
+	events []finding.Event
+}
+
+func (r *eventRecorder) OnEvent(ev finding.Event) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, ev)
+}
+
+func TestObservations(t *testing.T) {
+	observe := func(kinds []string, obs ...finding.Observation) fakeCheck {
+		return fakeCheck{
+			meta: engine.Meta{ID: "a.observer", Observes: kinds},
+			run: func(_ context.Context, env *engine.Env) error {
+				for _, o := range obs {
+					env.Observe(o)
+				}
+				return nil
+			},
+		}
+	}
+	cat, _ := rules.Default()
+	u, _ := url.Parse("http://example.test/")
+	rec := &eventRecorder{}
+	c := observe([]string{"technology"},
+		finding.Observation{Kind: "technology", Subject: "nginx", Value: "1.31.10"},
+		finding.Observation{Kind: "technology", Subject: "PHP", Value: "8.4.1"},
+		finding.Observation{Kind: "technology", Subject: "nginx", Value: "1.31.10"}, // repeat
+	)
+	rep, err := engine.Run(context.Background(), engine.Config{Target: u, Checks: []engine.Check{c}, Catalog: cat,
+		Level: engine.Safe, Observer: rec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Observations) != 2 || rep.Observations[0].Subject != "PHP" || rep.Observations[1].CheckID != "a.observer" {
+		t.Errorf("observations (sorted, de-duplicated, attributed): %+v", rep.Observations)
+	}
+	n := 0
+	for _, ev := range rec.events {
+		if ev.Type == finding.EventObservation && ev.Observation != nil {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d observation events, want 2", n)
+	}
+
+	for name, c := range map[string]fakeCheck{
+		"undeclared": observe(nil, finding.Observation{Kind: "technology", Subject: "x"}),
+		"unknown":    observe([]string{"made-up"}, finding.Observation{Kind: "made-up", Subject: "x"}),
+	} {
+		rep, err := run(t, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rep.Checks[0].Status != finding.CheckError || len(rep.Observations) != 0 {
+			t.Errorf("%s kind: status %s, %d observations", name, rep.Checks[0].Status, len(rep.Observations))
+		}
+	}
+}

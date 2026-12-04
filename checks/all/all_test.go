@@ -7,6 +7,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/all"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 var checkID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$`)
@@ -37,6 +38,26 @@ func TestRegistryConsistency(t *testing.T) {
 	for _, r := range cat.All() {
 		if !used[r.ID] {
 			t.Errorf("rule %s is not emitted by any check", r.ID)
+		}
+	}
+}
+
+// TestObservationKinds guards the same contract for observations: every
+// declared kind exists, and every kind is recorded by some check.
+func TestObservationKinds(t *testing.T) {
+	used := map[string]bool{}
+	for _, c := range engine.Registered() {
+		m := c.Meta()
+		for _, k := range m.Observes {
+			if _, ok := finding.ObservationKinds[k]; !ok {
+				t.Errorf("check %s declares unknown observation kind %q", m.ID, k)
+			}
+			used[k] = true
+		}
+	}
+	for k := range finding.ObservationKinds {
+		if !used[k] {
+			t.Errorf("observation kind %s is not recorded by any check", k)
 		}
 	}
 }

@@ -106,20 +106,28 @@ func TestSitemapSeedsCrawl(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, Sitemap{}, Crawl{MaxPages: 10, MaxDepth: 2},
 		capture{pages: &pages, points: &points})
 
-	found := enginetest.Find(rep, ruleSitemap)
-	if len(found) != 1 {
-		t.Fatalf("sitemap findings: %v", enginetest.RuleIDs(rep))
+	if len(rep.Findings) != 0 {
+		t.Errorf("sitemaps are observations, not findings: %v", enginetest.RuleIDs(rep))
 	}
-	f := found[0]
+	found := enginetest.Observations(rep, "sitemap")
+	if len(found) != 1 {
+		t.Fatalf("sitemap observations: %+v", rep.Observations)
+	}
+	o := found[0]
 	want := map[string]string{"source": "robots.txt", "format": "sitemapindex", "child_sitemaps": "3",
 		"page_urls": "5", "in_scope": "4", "truncated": "false", "compressed": "false"}
 	for k, v := range want {
-		if f.Evidence.Data[k] != v {
-			t.Errorf("data[%s] = %q, want %q (all: %v)", k, f.Evidence.Data[k], v, f.Evidence.Data)
+		if o.Data[k] != v {
+			t.Errorf("data[%s] = %q, want %q (all: %v)", k, o.Data[k], v, o.Data)
 		}
 	}
-	if !strings.HasSuffix(f.Location.URL, "/sitemap_index.xml") {
-		t.Errorf("location = %s", f.Location.URL)
+	if !strings.HasSuffix(o.Subject, "/sitemap_index.xml") {
+		t.Errorf("subject = %s", o.Subject)
+	}
+	robots := enginetest.Observations(rep, "robots.txt")
+	if len(robots) != 1 || strings.Join(robots[0].Items, " ") != "/gone/ /staging/" ||
+		!strings.Contains(robots[0].Data["sitemaps"], "/sitemap_index.xml") {
+		t.Errorf("robots.txt observation: %+v", robots)
 	}
 	if offHost.Load() != 0 {
 		t.Errorf("%d requests to another host", offHost.Load())
@@ -157,9 +165,9 @@ func TestSitemapWellKnownOnly(t *testing.T) {
 	}))
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, Sitemap{})
-	found := enginetest.Find(rep, ruleSitemap)
-	if len(found) != 1 || found[0].Evidence.Data["source"] != "well-known path" || found[0].Evidence.Data["format"] != "text" {
-		t.Fatalf("findings: %+v", found)
+	found := enginetest.Observations(rep, "sitemap")
+	if len(found) != 1 || found[0].Data["source"] != "well-known path" || found[0].Data["format"] != "text" {
+		t.Fatalf("observations: %+v", found)
 	}
 }
 
@@ -168,8 +176,8 @@ func TestSitemapNoneOnSoft404(t *testing.T) {
 		fmt.Fprint(w, `<!DOCTYPE html><html><body>Welcome</body></html>`)
 	}))
 	defer srv.Close()
-	if rep := enginetest.Run(t, srv.URL+"/", engine.Passive, Sitemap{}); len(rep.Findings) != 0 {
-		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	if rep := enginetest.Run(t, srv.URL+"/", engine.Passive, Sitemap{}); len(rep.Observations) != 0 {
+		t.Errorf("observations: %+v", rep.Observations)
 	}
 }
 

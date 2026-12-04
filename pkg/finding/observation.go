@@ -1,0 +1,39 @@
+package finding
+
+// Observation is information about the target that is not a problem in
+// itself: the technologies it runs, the HTTP methods it allows, what the
+// crawl covered. Observations give findings context and let tools build an
+// inventory; they never affect --fail-on and are not part of SARIF results.
+type Observation struct {
+	// Kind is one of ObservationKinds.
+	Kind    string `json:"kind"`
+	CheckID string `json:"check_id"`
+	// Subject is what the observation is about: a product, a URL, the site.
+	Subject string `json:"subject"`
+	// Value is the main value, such as a version or a header value.
+	Value string `json:"value,omitempty"`
+	// Items holds list values, such as allowed methods or script URLs.
+	Items []string          `json:"items,omitempty"`
+	Data  map[string]string `json:"data,omitempty"`
+}
+
+// ObservationKinds lists the kinds of observation a report can contain, with
+// what each records. Checks declare the kinds they produce (engine.Meta).
+var ObservationKinds = map[string]string{
+	"technology": "A product the site uses. Subject: the product; Value: its version, if shown. Data: " +
+		"category (server, language, framework, cms, library, waf, cdn, waf/cdn), source (how it was " +
+		"recognized), url, and status: for versions checked against current_versions, current, outdated, " +
+		"unsupported, or unknown; for JavaScript libraries, vulnerable or no known vulnerabilities.",
+	"http.methods":        "HTTP methods the server says it allows (Allow or Public header). Subject: the URL; Items: the methods.",
+	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",
+	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",
+	"crawl":               "What the crawl covered. Subject: the site. Data: pages, linked_paths, forms, injection_points, max_pages, stopped_at_limit.",
+	"injection.points":    "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
+	"robots.txt":          "robots.txt rules. Subject: its URL; Items: Allow and Disallow paths. Data: sitemaps.",
+	"sitemap":             "A sitemap. Subject: its URL. Data: source, format, page_urls, in_scope, child_sitemaps, compressed, truncated.",
+}
+
+// ObservationKey identifies an observation for de-duplication.
+func (o Observation) ObservationKey() string {
+	return o.Kind + "\x00" + o.Subject + "\x00" + o.Value
+}

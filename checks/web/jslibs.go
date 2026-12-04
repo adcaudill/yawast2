@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -44,6 +45,7 @@ func (JSLibraries) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"javascript", "software"},
 		Rules:         []string{ruleJSHigh, ruleJSMedium, ruleJSLow},
+		Observes:      []string{"technology", "third-party.scripts"},
 	}
 }
 
@@ -153,10 +155,38 @@ func (JSLibraries) Run(ctx context.Context, env *engine.Env) error {
 
 	for _, k := range order {
 		r := reports[k]
+		status := "no known vulnerabilities"
+		if len(r.d.Vulns) > 0 {
+			status = "vulnerable"
+		}
+		env.Observe(finding.Observation{Kind: "technology", Subject: r.d.Component, Value: r.d.Version,
+			Data: map[string]string{"category": "library", "source": "retire.js (" + r.d.Method + ")",
+				"url": r.script.url.String(), "status": status}})
 		if len(r.d.Vulns) == 0 {
 			continue
 		}
 		emitJSLibrary(env, r.script, r.d)
+	}
+
+	// Third-party scripts: code the site runs but does not control.
+	var external []string
+	origins := map[string]bool{}
+	for _, s := range scripts {
+		if strings.EqualFold(s.url.Scheme, env.Target.Scheme) && strings.EqualFold(s.url.Host, env.Target.Host) {
+			continue
+		}
+		external = append(external, scriptKey(s.url))
+		origins[strings.ToLower(s.url.Scheme+"://"+s.url.Host)] = true
+	}
+	if len(external) > 0 {
+		sort.Strings(external)
+		names := make([]string, 0, len(origins))
+		for o := range origins {
+			names = append(names, o)
+		}
+		sort.Strings(names)
+		env.Observe(finding.Observation{Kind: "third-party.scripts", Subject: env.Target.String(), Items: external,
+			Data: map[string]string{"origins": strings.Join(names, ", ")}})
 	}
 	return nil
 }

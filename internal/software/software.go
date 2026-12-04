@@ -36,6 +36,15 @@ var Names = map[string]string{
 	"perl":          "Perl",
 }
 
+// Categories classifies products for inventory (observations).
+var Categories = map[string]string{
+	"apache_httpd": "server", "nginx": "server", "iis": "server", "apache_tomcat": "server",
+	"php": "language", "python": "language", "perl": "language",
+	"aspnet": "framework", "aspnet_mvc": "framework",
+	"wordpress": "cms",
+	"openssl":   "library",
+}
+
 // serverTokens maps product tokens in Server and X-Powered-By headers,
 // including the module and runtime tokens Apache appends (for example
 // "Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0").

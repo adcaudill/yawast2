@@ -12,6 +12,9 @@ agents first, humans too. It is a redesign and rewrite in Go of
 
 - **Targeted scans.** Select checks by ID pattern, tag, or intrusiveness level.
 - **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, and text.
+  Findings (problems) are kept apart from observations (the technologies and
+  versions in use, allowed methods, third-party scripts, crawl coverage), so
+  an inventory never fails a build.
 - **CI-friendly.** Stable rule IDs and finding fingerprints; `--fail-on` exit codes.
 - **Active testing.** Injection checks run against discovered parameters, gated
   by an explicit intrusiveness level.

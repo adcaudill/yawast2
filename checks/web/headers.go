@@ -79,6 +79,7 @@ func (Headers) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
 		Rules:         rules,
+		Observes:      []string{"hsts"},
 	}
 }
 
@@ -118,8 +119,12 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 	}
 	all := pages(env)
 
-	if strings.EqualFold(root.Request.URL.Scheme, "https") && root.Response.Header.Get("Strict-Transport-Security") == "" {
-		emitHeader(env, root, ruleHSTSMissing, "", "", nil)
+	if strings.EqualFold(root.Request.URL.Scheme, "https") {
+		if v := root.Response.Header.Get("Strict-Transport-Security"); v == "" {
+			emitHeader(env, root, ruleHSTSMissing, "", "", nil)
+		} else {
+			env.Observe(finding.Observation{Kind: "hsts", Subject: root.Request.URL.String(), Value: v, Data: parseHSTS(v)})
+		}
 	}
 
 	// Site-level security headers, judged on the first HTML page.
@@ -189,4 +194,22 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// parseHSTS returns the directives of a Strict-Transport-Security header:
+// max_age (seconds, as sent), include_subdomains, and preload.
+func parseHSTS(v string) map[string]string {
+	out := map[string]string{"include_subdomains": "false", "preload": "false"}
+	for _, d := range strings.Split(v, ";") {
+		name, val, _ := strings.Cut(strings.TrimSpace(d), "=")
+		switch strings.ToLower(strings.TrimSpace(name)) {
+		case "max-age":
+			out["max_age"] = strings.Trim(strings.TrimSpace(val), `"`)
+		case "includesubdomains":
+			out["include_subdomains"] = "true"
+		case "preload":
+			out["preload"] = "true"
+		}
+	}
+	return out
 }
