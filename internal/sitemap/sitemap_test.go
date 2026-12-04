@@ -101,3 +101,30 @@ Sitemap: javascript:alert(1)
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestRobotsPaths(t *testing.T) {
+	robots := `User-agent: Googlebot
+Disallow: /staging/
+User-agent: *
+Disallow: /admin/   # back office
+Disallow: /admin/
+disallow: /backup/*.bak$
+Allow: /search?q=
+Disallow: /*?sessionid=
+Disallow: /
+Disallow:
+Disallow: //evil.example/x
+Disallow: report%20old.html
+Sitemap: https://example.com/sitemap.xml
+`
+	base, _ := url.Parse("https://example.com/robots.txt")
+	var got []string
+	for _, u := range RobotsPaths(base, []byte(robots)) {
+		got = append(got, u.String())
+	}
+	want := []string{"https://example.com/staging/", "https://example.com/admin/", "https://example.com/backup/",
+		"https://example.com/search?q="}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

@@ -46,6 +46,9 @@ func gz(s string) []byte {
 	return b.Bytes()
 }
 
+// goneHits counts requests for /gone/, a robots.txt path that does not exist.
+var goneHits atomic.Int32
+
 // sitemapSite serves robots.txt -> index -> (url set, gzip url set, a
 // sitemap on another host), a soft-404 HTML page at /sitemap.xml, and an
 // orphan page reachable only through the sitemap.
@@ -59,7 +62,7 @@ func sitemapSite(t *testing.T, other *httptest.Server) *httptest.Server {
 	mux.HandleFunc("/about", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<html>about</html>`) })
 	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
-		fmt.Fprintf(w, "User-agent: *\nDisallow: /private/\nSitemap: %s/sitemap_index.xml\nSitemap: %s/elsewhere.xml\n", srv.URL, other.URL)
+		fmt.Fprintf(w, "User-agent: *\nDisallow: /gone/\nDisallow: /staging/*.bak$\nSitemap: %s/sitemap_index.xml\nSitemap: %s/elsewhere.xml\n", srv.URL, other.URL)
 	})
 	mux.HandleFunc("/sitemap_index.xml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
@@ -79,6 +82,11 @@ func sitemapSite(t *testing.T, other *httptest.Server) *httptest.Server {
 		_, _ = w.Write(gz(fmt.Sprintf(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>%s/archive/entry?title=hello</loc></url></urlset>`, srv.URL)))
 	})
+	mux.HandleFunc("/staging/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><a href="/staging/orders?ref=A1">orders</a></html>`)
+	})
+	mux.HandleFunc("/staging/orders", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<html>orders</html>`) })
+	mux.HandleFunc("/gone/", func(w http.ResponseWriter, r *http.Request) { goneHits.Add(1); http.NotFound(w, r) })
 	mux.HandleFunc("/archive/entry", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<html>entry</html>`) })
 	mux.HandleFunc("/logout", func(http.ResponseWriter, *http.Request) { t.Error("crawler followed /logout from the sitemap") })
 	// Soft 404: every unknown path returns 200 HTML.
@@ -121,6 +129,18 @@ func TestSitemapSeedsCrawl(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(points, " "), "/archive/entry#title") {
 		t.Errorf("sitemap query parameter not an injection point: %v", points)
+	}
+	// robots.txt rules seed the crawl too, and pages they link to are crawled;
+	// a rule for a path that does not exist leaves no page behind.
+	crawled := " " + strings.Join(pages, " ") + " "
+	if !strings.Contains(crawled, " /staging/ ") || !strings.Contains(crawled, " /staging/orders ") {
+		t.Errorf("robots.txt path not crawled: %v", pages)
+	}
+	if goneHits.Load() == 0 || strings.Contains(crawled, "/gone/") {
+		t.Errorf("missing robots.txt path not requested (%d) or kept as a page: %v", goneHits.Load(), pages)
+	}
+	if !strings.Contains(strings.Join(points, " "), "/staging/orders#ref") {
+		t.Errorf("link from a robots.txt path not an injection point: %v", points)
 	}
 }
 

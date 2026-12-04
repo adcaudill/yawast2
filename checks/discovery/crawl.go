@@ -27,10 +27,12 @@ var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?
 // Crawl performs a bounded, same-origin crawl from the target, publishing
 // pages and injection points (query parameters and forms).
 //
-// Pages listed in sitemaps (facts.SitemapURLs) seed the crawl: a sample
-// spread across directories, using up to half of MaxPages, is interleaved
-// with the target's own links, and query parameters of every listed URL
-// become injection points whether or not the page is fetched.
+// Paths from robots.txt rules (facts.RobotsPaths, up to a quarter of
+// MaxPages) and pages listed in sitemaps (facts.SitemapURLs: a sample spread
+// across directories, up to half of MaxPages) seed the crawl, interleaved
+// with the target's own links. Query parameters of every listed URL become
+// injection points whether or not the page is fetched. robots.txt paths
+// that turn out not to exist (4xx/5xx) are not kept as pages.
 type Crawl struct {
 	MaxPages int
 	MaxDepth int
@@ -103,6 +105,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 			env.Log.Debug("crawl request failed", "url", it.u, "err", err)
 			continue
 		}
+		if it.robots && ex.Response.StatusCode >= 400 {
+			continue // a rule for content that is gone, or not ours to see
+		}
 		pages = append(pages, ex)
 		if isHTML(ex) {
 			enqueue(ex, it.depth)
@@ -116,43 +121,63 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
-// seed interleaves sampled sitemap URLs (as depth-1 items) with the
-// target's links already queued, and adds injection points from every
-// sitemap URL.
+// seed interleaves robots.txt paths and sampled sitemap URLs (as depth-1
+// items) with the target's links already queued, and adds injection points
+// from every listed URL.
 func (c Crawl) seed(env *engine.Env, queue []item, visited map[string]bool, points *pointSet) []item {
-	var usable []*url.URL
-	for _, u := range engine.Slice(env.KB, facts.SitemapURLs) {
-		if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
-			continue
+	usable := func(key engine.Key[[]*url.URL], source string) []*url.URL {
+		var out []*url.URL
+		for _, u := range engine.Slice(env.KB, key) {
+			if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+				continue
+			}
+			points.add(inject.FromURL(u, source)...)
+			out = append(out, u)
 		}
-		points.add(inject.FromURL(u, "sitemap")...)
-		usable = append(usable, u)
+		return out
 	}
-	if len(usable) == 0 || c.MaxDepth < 1 {
+	robots := usable(facts.RobotsPaths, "robots.txt")
+	listed := usable(facts.SitemapURLs, "sitemap")
+	if c.MaxDepth < 1 {
 		return queue
 	}
-	var seeds []item
-	for _, u := range sampleSitemap(usable, max(1, c.MaxPages/2)) {
-		if k := normalize(u); !visited[k] {
-			visited[k] = true
-			seeds = append(seeds, item{u: u, depth: 1})
+	items := func(urls []*url.URL, limit int, fromRobots bool) []item {
+		var out []item
+		for _, u := range urls {
+			if len(out) >= limit {
+				break
+			}
+			if k := normalize(u); !visited[k] {
+				visited[k] = true
+				out = append(out, item{u: u, depth: 1, robots: fromRobots})
+			}
+		}
+		return out
+	}
+	lists := [][]item{
+		queue,
+		items(robots, max(1, c.MaxPages/4), true),
+		items(sampleSitemap(listed, max(1, c.MaxPages/2)), len(listed), false),
+	}
+	var merged []item
+	for i := 0; ; i++ {
+		added := false
+		for _, l := range lists {
+			if i < len(l) {
+				merged = append(merged, l[i])
+				added = true
+			}
+		}
+		if !added {
+			return merged
 		}
 	}
-	merged := make([]item, 0, len(queue)+len(seeds))
-	for i := 0; i < max(len(queue), len(seeds)); i++ {
-		if i < len(queue) {
-			merged = append(merged, queue[i])
-		}
-		if i < len(seeds) {
-			merged = append(merged, seeds[i])
-		}
-	}
-	return merged
 }
 
 type item struct {
-	u     *url.URL
-	depth int
+	u      *url.URL
+	depth  int
+	robots bool // seeded from a robots.txt rule
 }
 
 type pointSet struct {
