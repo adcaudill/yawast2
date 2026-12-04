@@ -31,21 +31,31 @@ var Names = map[string]string{
 	"aspnet_mvc":    "ASP.NET MVC",
 	"apache_tomcat": "Apache Tomcat",
 	"wordpress":     "WordPress",
+	"openssl":       "OpenSSL",
+	"python":        "Python",
+	"perl":          "Perl",
 }
 
-// serverTokens maps product tokens in Server and X-Powered-By headers.
+// serverTokens maps product tokens in Server and X-Powered-By headers,
+// including the module and runtime tokens Apache appends (for example
+// "Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0").
 var serverTokens = map[string]string{
 	"apache":        "apache_httpd",
 	"nginx":         "nginx",
 	"php":           "php",
 	"microsoft-iis": "iis",
+	"openssl":       "openssl",
+	"python":        "python",
+	"perl":          "perl",
 }
 
 var (
-	// product/version tokens, e.g. "Apache/2.4.29", "PHP/7.2.24-0ubuntu0.18.04.1".
-	tokenRe = regexp.MustCompile(`([A-Za-z][\w.-]*)/(\d[\w.~+-]*)`)
-	// distribution markers in banners or version suffixes.
-	distroRe = regexp.MustCompile(`(?i)\b(ubuntu|debian|deb\d+u\d+|red ?hat|centos|rocky|alma(?:linux)?|fedora|amazon|suse|el\d|alpine|freebsd)\b`)
+	// product/version tokens, e.g. "Apache/2.4.29", "PHP/7.2.24-0ubuntu0.18.04.1",
+	// "Perl/v5.30.0" (the "v" is not part of the version).
+	tokenRe = regexp.MustCompile(`([A-Za-z][\w.-]*)/v?(\d[\w.~+-]*)`)
+	// distribution markers in banners or version suffixes. "fips" marks a
+	// vendor (Red Hat family) OpenSSL build, which also backports fixes.
+	distroRe = regexp.MustCompile(`(?i)\b(ubuntu|debian|deb\d+u\d+|red ?hat|centos|rocky|alma(?:linux)?|fedora|amazon|suse|el\d|alpine|freebsd|fips)\b`)
 
 	// Banners on server-generated error pages.
 	errorBanners = []struct {
@@ -62,6 +72,13 @@ var (
 	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
 	wpReadme    = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
 )
+
+// Components returns the product/version tokens in a Server or
+// X-Powered-By header value, in order: for Apache, the server and the
+// modules and runtimes it lists.
+func Components(header string) []string {
+	return tokenRe.FindAllString(header, -1)
+}
 
 func distro(s string) string {
 	if m := distroRe.FindString(s); m != "" {

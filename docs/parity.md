@@ -30,7 +30,7 @@ Last reviewed: 2026-12-04.
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
 | Files and paths | 16 | 1 | 0 | 0 |
-| Server and application specific | 8 | 1 | 16 | 0 |
+| Server and application specific | 8 | 0 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 4 | 1 | 2 | 0 |
@@ -62,7 +62,7 @@ plus application-specific probes and DNS.
 |---|---|---|---|
 | X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
 | HSTS header not sent | `http.headers` | ✅ | |
-| Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner, and Apache, nginx, IIS, and PHP are identified for version checks. Python and OpenSSL are not in the version data. |
+| Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner. Apache, nginx, IIS, PHP, OpenSSL, Python, and Perl versions are checked against the version data. |
 | X-Pingback present | `http.headers` | ✅ | |
 | X-Backend-Server present | `http.headers` | ✅ | |
 | X-Runtime present (Rails) | `http.headers` | ✅ | |
@@ -142,7 +142,7 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
 | Apache outdated | `software.versions` | ✅ | Better: lines no longer maintained (e.g. 2.2) are reported as *unsupported* (high), separately from *outdated* (medium). |
-| Apache module listing / OpenSSL module version | `software.versions` | 🟡 | Module tokens in Server are parsed, and PHP versions are checked. OpenSSL and other modules are identified but not in the version data. **S** if data is added. |
+| Apache module listing / OpenSSL module version | `http.headers`, `software.versions` | ✅ | Better: yawast-ng reported the OpenSSL version only as exposed. The banner disclosure finding now lists every component (`components`: server, modules, runtimes). OpenSSL, Perl (including the `Perl/v5.30.0` form), Python, and PHP module tokens are checked as outdated or unsupported. That data comes from endoflife.date via current_versions and updates automatically. `-fips` OpenSSL builds and distribution banners are tentative, because vendors backport fixes. Apache-only modules (mod_perl, mod_wsgi, mod_jk, Passenger) have no release-line data and are listed but not judged. |
 | nginx outdated | `software.versions` | ✅ | Better: both maintained lines (mainline and stable) are checked for missing patches, and older lines are unsupported. yawast-ng compared stable servers against mainline. |
 | IIS outdated | `software.versions` | ✅ | Follows the data, which lists IIS 7.0–10.0 as current for their Windows releases. |
 | PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. End-of-life lines (anything not listed in the data) are reported as unsupported. |

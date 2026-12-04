@@ -115,3 +115,52 @@ func TestOutdated(t *testing.T) {
 		t.Errorf("data sources: %+v", rep.DataSources)
 	}
 }
+
+// TestApacheModules checks the modules and runtimes Apache lists in its
+// Server header: OpenSSL, Perl (with its "v" prefix), and Python.
+func TestApacheModules(t *testing.T) {
+	db, err := versions.Parse([]byte(`{"software": {
+		"apache_httpd": {"latest": "2.4.71"},
+		"openssl": {"latest": "4.1.1", "4.1": "4.1.1", "4.0": "4.0.4", "3.5": "3.5.10"},
+		"python": {"latest": "3.15.2", "3.15": "3.15.2", "3.14": "3.14.10", "3.13": "3.13.18"},
+		"perl": {"latest": "5.44.0", "5.44": "5.44.0", "5.42": "5.42.3"}
+	}}`), "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0 mod_wsgi/4.6.8 Python/3.8")
+		fmt.Fprint(w, `<a href="/current">c</a> <a href="/rhel">r</a> <a href="/patch">p</a>`)
+	})
+	mux.HandleFunc("/current", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Apache/2.4.71 (Unix) OpenSSL/3.5.10 Python/3.14.10")
+	})
+	mux.HandleFunc("/rhel", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Apache/2.4.71 OpenSSL/1.0.2k-fips")
+	})
+	mux.HandleFunc("/patch", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Apache/2.4.71 OpenSSL/3.5.4 Perl/v5.42.0")
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Versions: db},
+		recon.Root{}, discovery.Crawl{MaxPages: 10}, software.Outdated{})
+
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		got[f.Key] = f.RuleID + "/" + f.Confidence.String()
+	}
+	want := map[string]string{
+		"apache_httpd@2.4.41": "software.outdated/firm",
+		"openssl@1.1.1d":      "software.unsupported/firm",
+		"perl@5.30.0":         "software.unsupported/firm",
+		"python@3.8":          "software.unsupported/firm",
+		"openssl@1.0.2k-fips": "software.unsupported/tentative", // a vendor build: fixes may be backported
+		"openssl@3.5.4":       "software.outdated/firm",
+		"perl@5.42.0":         "software.outdated/firm",
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("findings:\n got %v\nwant %v", got, want)
+	}
+}
