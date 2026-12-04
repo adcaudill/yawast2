@@ -284,12 +284,12 @@ then move it from `pending` to `expected`. To scan an external instance, use
 See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
 Not yet built, roughly in order:
 
-- **TLS:** raw ClientHello probing for protocol and cipher enumeration
-  (Go's `crypto/tls` deliberately cannot negotiate legacy protocols), plus
-  certificate and chain analysis with `crypto/x509`.
-- **DNS:** CAA, DNSSEC, SRV, and related checks.
-- **Content discovery:** directory and backup-file discovery beyond the
-  known-file list.
+- **TLS:** specified in [parity.md](parity.md#tls) and implemented natively
+  (no SSL Labs). It has a raw ClientHello prober for protocol, cipher, and
+  group enumeration (Go's `crypto/tls` deliberately cannot negotiate legacy
+  protocols), `crypto/tls` for full handshakes, and `crypto/x509` against an
+  embedded Mozilla root store. It also covers targets beyond HTTPS: direct
+  TLS on any port, and STARTTLS.
 - **Declarative checks:** generalize `files.yaml` into request/match
   definitions for simple checks (version disclosure, misconfigurations), so
   contributors can add them without Go.
