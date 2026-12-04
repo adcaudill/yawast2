@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -119,7 +118,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		return usageErr(err)
 	}
 
-	var out io.Writer = cmd.OutOrStdout()
+	out := cmd.OutOrStdout()
 	if o.outFile != "" {
 		fh, err := os.Create(o.outFile)
 		if err != nil {

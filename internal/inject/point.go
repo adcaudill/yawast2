@@ -119,7 +119,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	case LocHeader:
 		req.Header.Set(p.Name, val)
 	case LocCookie:
-		req.AddCookie(&http.Cookie{Name: p.Name, Value: val})
+		req.AddCookie(&http.Cookie{Name: p.Name, Value: val}) //nolint:gosec // request cookie; Set-Cookie attributes do not apply
 	}
 	return req, nil
 }
