@@ -174,3 +174,36 @@ func TestVersionData(t *testing.T) {
 		t.Errorf("invalid version data: code %d, want %d", code, ExitFailure)
 	}
 }
+
+func TestOptInChecks(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	status := func(args ...string) (string, string) {
+		t.Helper()
+		_, out, stderr := execute(append([]string{"scan", srv.URL, "--format", "json", "--checks", "recon.*,discovery.*"}, args...)...)
+		var rep struct {
+			Checks []struct{ ID, Status, Reason string } `json:"checks"`
+		}
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			t.Fatalf("report: %v (stderr %s)", err, stderr)
+		}
+		for _, c := range rep.Checks {
+			if c.ID == "discovery.backups" {
+				return c.Status, c.Reason
+			}
+		}
+		return "", ""
+	}
+	if st, reason := status(); st != "skipped" || !strings.Contains(reason, "--enable") {
+		t.Errorf("default: discovery.backups %s (%s), want skipped as opt-in", st, reason)
+	}
+	if st, _ := status("--enable", "discovery.backups"); st != "ok" {
+		t.Errorf("--enable: discovery.backups %s, want ok", st)
+	}
+	if _, out, _ := execute("scan", srv.URL, "--checks", "recon.*,discovery.*"); !strings.Contains(out, "off by default (run with --enable): discovery.backups") {
+		t.Errorf("text output does not mention the opt-in check:\n%s", out)
+	}
+	if _, out, _ := execute("checks", "list"); !strings.Contains(out, "off (--enable)") {
+		t.Errorf("checks list does not mark opt-in checks:\n%s", out)
+	}
+}

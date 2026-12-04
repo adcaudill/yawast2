@@ -142,6 +142,7 @@ func TestSelection(t *testing.T) {
 		mk("http.cookies", engine.Passive, "cookies"),
 		mk("inject.sqli.error", engine.Safe, "injection"),
 		mk("inject.sqli.time", engine.Intrusive, "injection"),
+		fakeCheck{meta: engine.Meta{ID: "http.backups", Intrusiveness: engine.Safe, OptIn: true}},
 	}
 	ids := func(cs []engine.Check) string {
 		var s []string
@@ -157,10 +158,15 @@ func TestSelection(t *testing.T) {
 		want string
 		skip int
 	}{
-		{"level caps", engine.Selection{MaxIntrusiveness: engine.Safe}, "http.headers,http.cookies,inject.sqli.error", 1},
-		{"include glob", engine.Selection{Include: []string{"http.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 0},
-		{"exclude", engine.Selection{Exclude: []string{"inject.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 0},
+		{"level caps", engine.Selection{MaxIntrusiveness: engine.Safe}, "http.headers,http.cookies,inject.sqli.error", 2},
+		{"include glob", engine.Selection{Include: []string{"http.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 1},
+		{"exclude", engine.Selection{Exclude: []string{"inject.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 1},
 		{"tags", engine.Selection{Tags: []string{"injection"}, MaxIntrusiveness: engine.Passive}, "", 2},
+		{"enable opt-in", engine.Selection{Enable: []string{"http.back*"}, MaxIntrusiveness: engine.Safe},
+			"http.headers,http.cookies,inject.sqli.error,http.backups", 1},
+		{"include opt-in by exact ID", engine.Selection{Include: []string{"http.backups"}, MaxIntrusiveness: engine.Safe}, "http.backups", 0},
+		{"enabled opt-in still capped by level", engine.Selection{Enable: []string{"http.backups"}, MaxIntrusiveness: engine.Passive},
+			"http.headers,http.cookies", 3},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

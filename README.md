@@ -34,6 +34,10 @@ yawast scan https://staging.example.com --level intrusive --username jdoe
 # use the newest data instead (or a file/URL):
 yawast scan https://example.com --versions latest
 
+# Opt-in checks are off by default because they send many requests; for
+# example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
+yawast scan https://example.com --enable discovery.backups
+
 yawast checks list          # available checks (add --json for machines)
 yawast rules list           # kinds of findings yawast can report
 ```

@@ -89,6 +89,10 @@ type Meta struct {
 	// meaningless (e.g. the target cannot be reached). Its failure stops the
 	// scan after the current phase and is returned from Run as an error.
 	Required bool `json:"required,omitempty"`
+	// OptIn marks a check that is off by default because of its cost (for
+	// example, it multiplies the number of requests). It runs only when named
+	// in Selection.Enable, or by its exact ID in Selection.Include.
+	OptIn bool `json:"opt_in,omitempty"`
 }
 
 // Check is a unit of scanning work.

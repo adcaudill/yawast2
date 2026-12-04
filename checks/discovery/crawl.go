@@ -15,7 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
-func init() { engine.Register(Crawl{MaxPages: 50, MaxDepth: 3}) }
+func init() { engine.Register(Crawl{MaxPages: 100, MaxDepth: 3}) }
 
 // avoidPattern matches links a crawler should not follow because visiting
 // them changes session state.

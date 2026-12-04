@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sort"
 	"sync"
+
+	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 var (
@@ -58,7 +60,12 @@ type Selection struct {
 	Exclude []string
 	// MaxIntrusiveness caps how intrusive selected checks may be.
 	MaxIntrusiveness Intrusiveness
+	// Enable lists ID patterns of opt-in checks (Meta.OptIn) to run.
+	Enable []string
 }
+
+// SkipOptIn is the Skip reason for opt-in checks that were not enabled.
+const SkipOptIn = finding.ReasonOptIn
 
 // Skip explains why a check was not selected.
 type Skip struct {
@@ -67,10 +74,11 @@ type Skip struct {
 }
 
 // Select applies s to checks, returning those to run and those skipped.
-// Skips due to intrusiveness are returned so users can see what a higher
-// level would add; checks filtered by explicit include/exclude are dropped.
+// Skips due to intrusiveness, and opt-in checks not enabled, are returned so
+// users can see what they could add; checks filtered by explicit
+// include/exclude are dropped.
 func (s Selection) Select(checks []Check) (run []Check, skipped []Skip, err error) {
-	for _, pats := range [][]string{s.Include, s.Exclude} {
+	for _, pats := range [][]string{s.Include, s.Exclude, s.Enable} {
 		for _, p := range pats {
 			if _, err := path.Match(p, ""); err != nil {
 				return nil, nil, fmt.Errorf("invalid check pattern %q: %w", p, err)
@@ -86,6 +94,10 @@ func (s Selection) Select(checks []Check) (run []Check, skipped []Skip, err erro
 			continue
 		}
 		if len(s.Tags) > 0 && !slices.ContainsFunc(m.Tags, func(t string) bool { return slices.Contains(s.Tags, t) }) {
+			continue
+		}
+		if m.OptIn && !matchAny(s.Enable, m.ID) && !slices.Contains(s.Include, m.ID) {
+			skipped = append(skipped, Skip{Meta: m, Reason: SkipOptIn})
 			continue
 		}
 		if m.Intrusiveness > s.MaxIntrusiveness {
