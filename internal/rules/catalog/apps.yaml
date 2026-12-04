@@ -29,6 +29,19 @@ rules:
     cwe: [749]
     tags: [apps, tomcat]
 
+  - id: app.tomcat.manager-password
+    name: Tomcat Manager Default Credentials
+    severity: critical
+    description: >-
+      The Tomcat Manager or Host Manager accepts a default or documented
+      example username and password. Anyone can log in and deploy a WAR
+      file, running code on the server.
+    remediation: >-
+      Change the password (or remove the account) in conf/tomcat-users.xml,
+      and restrict the console to trusted addresses.
+    cwe: [1392]
+    tags: [apps, tomcat, auth]
+
   - id: app.struts.sample
     name: Apache Struts Sample Application
     severity: low

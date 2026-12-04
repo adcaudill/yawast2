@@ -50,6 +50,10 @@ expected:
 
   # Application-specific checks (apps.*, discovery.files app probes, http.waf).
   - {scenario: tomcat-manager, rule: app.tomcat.manager, path: /manager/html}
+  - {scenario: tomcat-manager-password, rule: app.tomcat.manager-password, path: /manager/html, data: {username: tomcat, password: s3cret}}
+  # Tomcat 9.0.31 shows only on its 501 and 406 pages (custom 404s).
+  - {scenario: tomcat-version-probes, rule: http.errors.version-disclosure, key: tomcat, data: {probe: unknown verb}}
+  - {scenario: tomcat-version-probes, rule: software.outdated, key: apache_tomcat@9.0.31}
   - {scenario: struts-sample, rule: app.struts.sample, path: /struts2-showcase/showcase.action}
   - {scenario: jira-detected, rule: app.jira.detected, path: /jira/secure/Dashboard.jspa, data: {version: 7.13.0, build: "713000"}}
   - {scenario: jira-signup, rule: app.jira.signup, path: '/jira/secure/Signup!default.jspa'}
@@ -146,7 +150,7 @@ expected:
   - {scenario: trace-enabled, rule: http.methods.trace, path: /}
   - {scenario: webdav-enabled, rule: http.methods.webdav, path: /}
   - {scenario: options-methods, rule: http.methods.risky-allowed, path: /}
-  - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /}
+  - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /, key: error-page}
 
   # More exposed files.
   - {scenario: hg-exposed, rule: http.files.hg, path: /.hg/requires}
