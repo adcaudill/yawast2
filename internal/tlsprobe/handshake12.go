@@ -175,6 +175,7 @@ var errIncomplete = errors.New("tlsprobe: the server chose parameters the prober
 func (p *Prober) open(ctx context.Context) (*sconn, func(), error) {
 	conn, err := p.Dial(ctx)
 	if err != nil {
+		p.DialErr = err
 		return nil, nil, err
 	}
 	p.Handshakes++

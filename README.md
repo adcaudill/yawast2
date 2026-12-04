@@ -7,8 +7,8 @@ agents first, humans too. It is a redesign and rewrite in Go of
 > **Status:** early development. Injection (SQL, XSS, command), user
 > enumeration, sensitive files, headers, cookies, CORS, outdated software,
 > DNS, and TLS (certificates, configuration, protocol features, and
-> implementation vulnerabilities such as Heartbleed and ROBOT) are covered;
-> TLS for non-HTTPS services is to come.
+> implementation vulnerabilities such as Heartbleed and ROBOT, for HTTPS and
+> any other TLS service, including STARTTLS) are covered.
 
 ## Highlights
 
@@ -57,6 +57,13 @@ yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
 # use the system's store for private PKI, and skip revocation lookups
 # (which contact the CA) offline:
 yawast scan https://intranet.example --trust-store system --exclude tls.revocation
+
+# Any other TLS service: direct TLS on a port, or upgraded with STARTTLS
+# (smtp, imap, pop3, ftp, ldap, xmpp, xmpp-server, postgres). For SMTP, the
+# mail domain's MTA-STS, DANE, and TLS-RPT are checked too. Mail servers
+# often limit new TLS sessions, so go slowly:
+yawast tls imap.example.com:993
+yawast tls mx1.example.com --starttls smtp --rate 0.5
 
 # DNS checks use the system's resolvers by default; SRV and subdomain
 # enumeration are opt-in:

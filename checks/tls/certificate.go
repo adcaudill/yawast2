@@ -19,6 +19,8 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/starttls"
+	"github.com/adcaudill/yawast2/internal/tlsprobe"
 	"github.com/adcaudill/yawast2/internal/tlsx"
 	"github.com/adcaudill/yawast2/internal/truststore"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -78,17 +80,57 @@ func (Certificate) Meta() engine.Meta {
 
 // target returns the TLS address and SNI name of an HTTPS target.
 func target(env *engine.Env) (addr, serverName string, ok bool) {
-	if env.Target.Scheme != "https" {
-		return "", "", false
-	}
 	host, port := env.Target.Hostname(), env.Target.Port()
-	if port == "" {
-		port = "443"
+	switch {
+	case env.Target.Scheme == "https":
+		if port == "" {
+			port = "443"
+		}
+	case env.Target.Scheme == "tls" || env.Settings.StartTLS != "":
+		if port == "" {
+			return "", "", false
+		}
+	default:
+		return "", "", false
 	}
 	if net.ParseIP(host) == nil {
 		serverName = host
 	}
 	return net.JoinHostPort(host, port), serverName, true
+}
+
+// upgrade returns the STARTTLS exchange that precedes TLS on each
+// connection, or nil.
+func upgrade(env *engine.Env) func(context.Context, net.Conn) error {
+	proto := env.Settings.StartTLS
+	if proto == "" {
+		return nil
+	}
+	host := env.Target.Hostname()
+	return func(ctx context.Context, c net.Conn) error { return starttls.Upgrade(ctx, c, proto, host) }
+}
+
+// handshake performs a TLS handshake with the target (after any STARTTLS
+// exchange), directly rather than through --proxy.
+func handshake(ctx context.Context, env *engine.Env, addr string, cfg *tls.Config) (*tls.ConnectionState, error) {
+	return env.HTTP.TLSHandshakeWith(ctx, addr, cfg, upgrade(env))
+}
+
+// dialer returns a tlsprobe dialer for the target: a direct connection,
+// then any STARTTLS exchange.
+func dialer(env *engine.Env, addr string) tlsprobe.Dialer {
+	up := upgrade(env)
+	return func(ctx context.Context) (net.Conn, error) {
+		c, err := env.HTTP.DialDirect(ctx, addr)
+		if err != nil || up == nil {
+			return c, err
+		}
+		if err := up(ctx, c); err != nil {
+			_ = c.Close()
+			return nil, err
+		}
+		return c, nil
+	}
 }
 
 // clientConfig accepts any certificate (it is judged separately) and every
@@ -119,8 +161,15 @@ func trustStore(env *engine.Env) (*truststore.Store, error) {
 	return mozillaStore()
 }
 
-func siteURL(addr string) string {
-	return (&url.URL{Scheme: "https", Host: addr, Path: "/"}).String()
+// siteURL is the location of findings about the TLS server at addr: an
+// https:// URL, or for yawast tls the target's scheme (tls, or the STARTTLS
+// protocol).
+func siteURL(env *engine.Env, addr string) string {
+	u := &url.URL{Scheme: env.Target.Scheme, Host: addr}
+	if u.Scheme == "https" {
+		u.Path = "/"
+	}
+	return u.String()
 }
 
 func (Certificate) Run(ctx context.Context, env *engine.Env) error {
@@ -132,7 +181,7 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("TLS checks connect to " + addr + " directly, not through --proxy: an intercepting proxy would " +
 			"terminate the TLS being tested")
 	}
-	state, err := env.HTTP.TLSHandshake(ctx, addr, clientConfig(serverName))
+	state, err := handshake(ctx, env, addr, clientConfig(serverName))
 	if err != nil {
 		env.Note(fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err))
 		return nil
@@ -190,7 +239,7 @@ func restaple(ctx context.Context, env *engine.Env, addr, serverName string, sta
 		return state
 	case <-time.After(stapleRetryDelay):
 	}
-	again, err := env.HTTP.TLSHandshake(ctx, addr, clientConfig(serverName))
+	again, err := handshake(ctx, env, addr, clientConfig(serverName))
 	if err != nil || len(again.OCSPResponse) == 0 || len(again.PeerCertificates) == 0 ||
 		!again.PeerCertificates[0].Equal(state.PeerCertificates[0]) {
 		return state
@@ -267,7 +316,7 @@ func (r *certRun) emit(rule, key, highlight string, conf finding.Confidence, dat
 	r.env.Emit(finding.Finding{
 		RuleID:     rule,
 		Confidence: conf,
-		Location:   finding.Location{URL: siteURL(r.addr)},
+		Location:   finding.Location{URL: siteURL(r.env, r.addr)},
 		Key:        key,
 		Evidence:   finding.Evidence{Highlight: highlight, Data: data},
 	})
@@ -428,7 +477,7 @@ func (r *certRun) observe(ctx context.Context) {
 	}
 	if r.serverName != "" {
 		// The certificate served to clients that send no SNI.
-		if st, err := r.env.HTTP.TLSHandshake(ctx, r.addr, clientConfig("")); err != nil {
+		if st, err := handshake(ctx, r.env, r.addr, clientConfig("")); err != nil {
 			data["without_sni"] = "handshake failed"
 		} else if len(st.PeerCertificates) > 0 {
 			if c := st.PeerCertificates[0]; tlsx.Fingerprint(c) == tlsx.Fingerprint(r.leaf) {

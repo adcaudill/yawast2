@@ -14,11 +14,24 @@ import (
 // see the target's TLS, and an intercepting proxy (Burp) would terminate it
 // and present its own. Rate limiting and request counting apply.
 func (c *Client) TLSHandshake(ctx context.Context, addr string, cfg *tls.Config) (*tls.ConnectionState, error) {
+	return c.TLSHandshakeWith(ctx, addr, cfg, nil)
+}
+
+// TLSHandshakeWith is TLSHandshake with prepare, if not nil, run on the
+// connection first: a STARTTLS exchange, for protocols that upgrade to TLS
+// in-band.
+func (c *Client) TLSHandshakeWith(ctx context.Context, addr string, cfg *tls.Config,
+	prepare func(context.Context, net.Conn) error) (*tls.ConnectionState, error) {
 	raw, err := c.DialDirect(ctx, addr)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = raw.Close() }()
+	if prepare != nil {
+		if err := prepare(ctx, raw); err != nil {
+			return nil, err
+		}
+	}
 	_ = raw.SetDeadline(time.Now().Add(c.timeout()))
 	conn := tls.Client(raw, cfg)
 	if err := conn.HandshakeContext(ctx); err != nil {

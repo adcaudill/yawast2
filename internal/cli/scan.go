@@ -8,11 +8,13 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/adcaudill/yawast2/internal/asn"
 	"github.com/adcaudill/yawast2/internal/dnsx"
@@ -65,10 +67,33 @@ func newScanCmd(g *globalOpts) *cobra.Command {
   yawast scan https://staging.example.com --level intrusive --fail-on medium`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runScan(cmd, g, o, args[0])
+			target, err := parseTarget(args[0])
+			if err != nil {
+				return usageErr(err)
+			}
+			return runScan(cmd, g, o, target, nil)
 		},
 	}
 	f := cmd.Flags()
+	commonFlags(f, o)
+	f.StringArrayVarP(&o.headers, "header", "H", nil, "extra request header 'Name: value' (repeatable)")
+	f.StringVar(&o.cookie, "cookie", "", "Cookie header value sent with every request")
+	f.IntVar(&o.maxPages, "max-pages", engine.DefaultMaxPages, "maximum pages to crawl")
+	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
+	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
+	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
+	f.StringVar(&o.filesWordlist, "files-wordlist", "",
+		"file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)")
+	f.StringVar(&o.dirsWordlist, "dirs-wordlist", "",
+		"directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)")
+	f.StringVar(&o.asnData, "asn-data", "embedded",
+		"IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)")
+	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
+	return cmd
+}
+
+// commonFlags registers the flags shared by scan and tls.
+func commonFlags(f *pflag.FlagSet, o *scanOpts) {
 	f.StringSliceVar(&o.checks, "checks", nil, "check ID patterns to run, e.g. 'http.*' (default: all)")
 	f.StringSliceVar(&o.tags, "tags", nil, "only run checks with one of these tags")
 	f.StringSliceVar(&o.exclude, "exclude", nil, "check ID patterns to skip")
@@ -78,39 +103,27 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
 	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none)")
-	f.StringVar(&o.proxy, "proxy", "", "proxy for all requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp)")
-	f.StringArrayVarP(&o.headers, "header", "H", nil, "extra request header 'Name: value' (repeatable)")
-	f.StringVar(&o.cookie, "cookie", "", "Cookie header value sent with every request")
+	f.StringVar(&o.proxy, "proxy", "", "proxy for HTTP requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp); "+
+		"TLS checks always connect directly")
 	f.StringVar(&o.userAgent, "user-agent", "", "User-Agent header (default \"yawast/<version>\")")
 	f.Float64Var(&o.rate, "rate", 20, "maximum requests per second (0 for unlimited)")
 	f.DurationVar(&o.timeout, "timeout", 15*time.Second, "per-request timeout")
 	f.DurationVar(&o.maxTime, "max-time", 0, "abort the scan after this duration (0 for no limit)")
 	f.IntVar(&o.concurrency, "concurrency", 4, "number of checks run in parallel")
-	f.IntVar(&o.maxPages, "max-pages", engine.DefaultMaxPages, "maximum pages to crawl")
-	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
-	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
-	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
-	f.StringVar(&o.filesWordlist, "files-wordlist", "",
-		"file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)")
-	f.StringVar(&o.dirsWordlist, "dirs-wordlist", "",
-		"directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)")
 	f.StringVar(&o.trustStore, "trust-store", "mozilla",
 		"roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format")
 	f.StringSliceVar(&o.dnsServers, "dns-server", nil,
 		"DNS resolver(s) for the DNS checks, host[:port] (default: the system's)")
-	f.StringVar(&o.asnData, "asn-data", "embedded",
-		"IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)")
-	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
-	return cmd
 }
 
 func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} }
 
-func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) error {
-	target, err := parseTarget(rawTarget)
-	if err != nil {
-		return usageErr(err)
-	}
+// tlsMode configures runScan for yawast tls.
+type tlsMode struct {
+	startTLS, mailDomain string
+}
+
+func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mode *tlsMode) error {
 	level, err := engine.ParseIntrusiveness(o.level)
 	if err != nil {
 		return usageErr(err)
@@ -132,6 +145,10 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	checks, skipped, err := sel.Select(engine.Registered())
 	if err != nil {
 		return usageErr(err)
+	}
+	if mode != nil {
+		checks = tlsChecks(checks)
+		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !tlsCheck(s.Meta) })
 	}
 	if o.maxPages < 1 {
 		return usageErr(errors.New("--max-pages must be at least 1"))
@@ -223,6 +240,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		DNS:          dnsx.New(o.dnsServers),
 		ASN:          asnDB,
 		TrustStore:   trust,
+	}
+	if mode != nil {
+		settings.StartTLS, settings.MailDomain = mode.startTLS, mode.mailDomain
 	}
 	rep, runErr := engine.Run(ctx, engine.Config{
 		Target:      target,

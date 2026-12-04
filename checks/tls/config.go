@@ -2,14 +2,15 @@ package tlscheck
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"net"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/starttls"
 	"github.com/adcaudill/yawast2/internal/tlsprobe"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -88,7 +89,7 @@ func (Config) Run(ctx context.Context, env *engine.Env) error {
 	if !ok {
 		return nil
 	}
-	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return env.HTTP.DialDirect(ctx, addr) }, serverName)
+	p, err := tlsprobe.New(dialer(env, addr), serverName)
 	if err != nil {
 		return err
 	}
@@ -98,6 +99,9 @@ func (Config) Run(ctx context.Context, env *engine.Env) error {
 	}
 	for _, u := range res.Unknown {
 		env.Note("TLS enumeration incomplete: " + u)
+	}
+	if errors.Is(p.DialErr, starttls.ErrRateLimited) {
+		env.Note(rateLimitNote("the TLS enumeration", p.DialErr))
 	}
 	env.Log.Debug("TLS enumeration", "handshakes", p.Handshakes, "versions", len(res.Versions))
 	if len(res.Versions) == 0 && !res.SSLv2 {
@@ -118,7 +122,7 @@ func (r *configRun) emit(rule, key, highlight string, data map[string]string) {
 	r.env.Emit(finding.Finding{
 		RuleID:     rule,
 		Confidence: finding.ConfidenceCertain,
-		Location:   finding.Location{URL: siteURL(r.addr)},
+		Location:   finding.Location{URL: siteURL(r.env, r.addr)},
 		Key:        key,
 		Evidence:   finding.Evidence{Highlight: highlight, Data: data},
 	})

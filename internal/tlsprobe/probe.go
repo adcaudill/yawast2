@@ -31,6 +31,9 @@ type Prober struct {
 	// session tickets: some servers (BoringSSL's, for one) send tickets only
 	// with their first application data. For HTTPS, a HEAD request.
 	AppData []byte
+	// DialErr is the last error opening a connection (including any
+	// STARTTLS exchange the dialer performs), for explaining failures.
+	DialErr error
 	reg     *Registry
 }
 
@@ -52,6 +55,7 @@ func (p *Prober) Hello(ctx context.Context, h Hello) (*Response, error) {
 	}
 	conn, err := p.Dial(ctx)
 	if err != nil {
+		p.DialErr = err
 		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
@@ -70,6 +74,7 @@ func (p *Prober) Hello(ctx context.Context, h Hello) (*Response, error) {
 func (p *Prober) SSLv2(ctx context.Context) ([]uint32, bool, error) {
 	conn, err := p.Dial(ctx)
 	if err != nil {
+		p.DialErr = err
 		return nil, false, err
 	}
 	defer func() { _ = conn.Close() }()

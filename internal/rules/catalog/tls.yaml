@@ -795,3 +795,109 @@ rules:
     references:
       - title: Opossum
         url: https://opossum-attack.com/
+
+  # DANE.
+  - id: tls.dane.mismatch
+    name: DANE TLSA Records Do Not Match the Certificate
+    severity: high
+    description: >-
+      The service publishes TLSA records (DANE), but none matches the
+      certificate chain it serves. Clients that enforce DANE (most mail
+      servers that support it) refuse to connect, so mail to the domain
+      bounces or queues; often a certificate or key was replaced without
+      updating the records.
+    remediation: >-
+      Publish TLSA records for the current certificate or key before
+      deploying it (a "3 1 1" record for the key survives renewals that
+      keep the key), and remove stale ones.
+    tags: [tls, dns]
+    references:
+      - title: RFC 7671, DANE operational guidance
+        url: https://www.rfc-editor.org/rfc/rfc7671
+
+  - id: tls.dane.unsigned
+    name: DANE TLSA Records Without DNSSEC
+    severity: medium
+    description: >-
+      The service publishes TLSA records, but they are not DNSSEC-signed
+      (or the resolver did not validate them), so clients ignore them and
+      DANE gives no protection.
+    remediation: Sign the zone with DNSSEC, or remove the TLSA records.
+    tags: [tls, dns]
+
+  # Mail transport security.
+  - id: mail.no-transport-security
+    name: No MTA-STS or DANE for Inbound Mail
+    severity: low
+    description: >-
+      The domain receives mail but publishes neither an MTA-STS policy nor
+      DNSSEC-signed DANE records for all of its MX hosts. Sending servers
+      then use STARTTLS opportunistically: an attacker on the path can strip
+      it or present any certificate, and read or alter mail in transit.
+    remediation: Publish an MTA-STS policy (RFC 8461) in enforce mode, or DANE TLSA records for each MX host in a DNSSEC-signed zone.
+    tags: [mail, dns]
+    references:
+      - title: RFC 8461, SMTP MTA Strict Transport Security
+        url: https://www.rfc-editor.org/rfc/rfc8461
+
+  - id: mail.mta-sts.invalid
+    name: Invalid MTA-STS Policy
+    severity: medium
+    description: >-
+      The domain announces MTA-STS (a _mta-sts TXT record), but the policy is
+      unusable: missing or malformed, or served from a host whose
+      certificate sending servers will not accept. Senders then deliver
+      without it.
+    remediation: >-
+      Serve a valid policy at https://mta-sts.<domain>/.well-known/mta-sts.txt
+      (text/plain, no redirects) with a publicly trusted certificate for
+      mta-sts.<domain>.
+    tags: [mail, dns]
+
+  - id: mail.mta-sts.mx-mismatch
+    name: MTA-STS Policy Does Not Cover Every MX Host
+    severity: medium
+    description: >-
+      Some of the domain's MX hosts match none of the MTA-STS policy's mx
+      patterns. In enforce mode, sending servers will not deliver to them;
+      in testing mode, they report failures.
+    remediation: Add mx patterns covering every MX host (a wildcard matches one label), then change the policy id.
+    tags: [mail, dns]
+
+  - id: mail.mta-sts.testing
+    name: MTA-STS Policy in Testing Mode
+    severity: info
+    description: >-
+      The MTA-STS policy's mode is testing: sending servers report failures
+      (through TLS-RPT) but still deliver without TLS, so the policy does
+      not yet protect mail.
+    remediation: Once reports show no failures, change the mode to enforce (and the policy id).
+    tags: [mail, dns]
+
+  - id: mail.tls-rpt.missing
+    name: No TLS-RPT Reporting
+    severity: info
+    description: >-
+      The domain uses MTA-STS or DANE but publishes no TLS-RPT record (RFC
+      8460), so it does not learn when sending servers fail to deliver
+      securely, whether from misconfiguration or interference.
+    remediation: 'Publish a TXT record at _smtp._tls.<domain>: "v=TLSRPTv1; rua=mailto:tls-reports@<domain>".'
+    tags: [mail, dns]
+
+  - id: mail.tls-rpt.invalid
+    name: Invalid TLS-RPT Record
+    severity: low
+    description: >-
+      The domain's TLS-RPT record is malformed (duplicated, or without a
+      mailto or https report address), so no reports are sent.
+    remediation: 'Publish one TXT record at _smtp._tls.<domain>: "v=TLSRPTv1; rua=mailto:tls-reports@<domain>".'
+    tags: [mail, dns]
+
+  - id: mail.dane.unsigned
+    name: DANE Records for an MX Host Without DNSSEC
+    severity: medium
+    description: >-
+      An MX host has TLSA records, but they are not DNSSEC-signed (or the
+      resolver did not validate them), so sending servers ignore them.
+    remediation: Sign the MX host's zone with DNSSEC, or remove the TLSA records.
+    tags: [mail, dns]
