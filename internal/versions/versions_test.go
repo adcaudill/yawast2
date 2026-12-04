@@ -55,6 +55,22 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+// With both nginx lines listed (the current data format), the stable line
+// is checked for missing patches and older lines are unsupported.
+func TestCheckNginxLines(t *testing.T) {
+	db, err := Parse([]byte(`{"software": {"nginx": {"latest": "1.31.10", "1.31": "1.31.10", "1.30": "1.30.8"}}}`), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for v, want := range map[string]Status{
+		"1.30.8": Current, "1.30.1": Outdated, "1.31.2": Outdated, "1.28.3": Unsupported, "1.14.0": Unsupported,
+	} {
+		if got := db.Check("nginx", v); got.Status != want {
+			t.Errorf("nginx %s: got %s (%s), want %s", v, got.Status, got.Reason, want)
+		}
+	}
+}
+
 func TestParseVersion(t *testing.T) {
 	for in, want := range map[string]string{
 		"2.4.29": "2.4.29", "7.4.3-1ubuntu4": "7.4.3", "v1.2": "1.2", "1.0.2g": "1.0.2", "10": "10",

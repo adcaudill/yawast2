@@ -212,6 +212,8 @@ var policies = map[string]struct {
 }{
 	"apache_httpd": {older: olderUnsupported},
 	// nginx: odd minors are mainline, the preceding even minor is stable.
+	// Current data lists both lines explicitly; this covers older data that
+	// recorded only mainline.
 	"nginx": {older: olderUnsupported, stableLine: func(v, latest Version) bool {
 		return len(v) >= 2 && len(latest) >= 2 && v[0] == latest[0] && latest[1]%2 == 1 && v[1] == latest[1]-1
 	}},
