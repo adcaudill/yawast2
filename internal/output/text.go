@@ -54,12 +54,14 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		b.WriteByte('\n')
 	}
 
-	var errored, skipped []finding.CheckResult
+	var errored, skipped, optIn []finding.CheckResult
 	for _, c := range r.Checks {
-		switch c.Status {
-		case finding.CheckError:
+		switch {
+		case c.Status == finding.CheckError:
 			errored = append(errored, c)
-		case finding.CheckSkipped:
+		case c.Status == finding.CheckSkipped && c.Reason == finding.ReasonOptIn:
+			optIn = append(optIn, c)
+		case c.Status == finding.CheckSkipped:
 			skipped = append(skipped, c)
 		}
 	}
@@ -72,6 +74,13 @@ func (t *textWriter) Finish(r *finding.Report) error {
 			ids[i] = c.ID
 		}
 		fmt.Fprintf(&b, "skipped (raise --level to run): %s\n", strings.Join(ids, ", "))
+	}
+	if len(optIn) > 0 {
+		ids := make([]string, len(optIn))
+		for i, c := range optIn {
+			ids[i] = c.ID
+		}
+		fmt.Fprintf(&b, "off by default (run with --enable): %s\n", strings.Join(ids, ", "))
 	}
 
 	fmt.Fprintf(&b, "\n%d findings, %d requests, %s\n",

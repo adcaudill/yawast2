@@ -29,7 +29,7 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
-| Files and paths | 12 | 2 | 4 | 0 |
+| Files and paths | 13 | 2 | 3 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
@@ -125,7 +125,7 @@ plus application-specific probes, wordlist discovery, and DNS.
 | WS_FTP.LOG | `discovery.files` | ✅ | |
 | readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | `discovery.files` | ✅ | WordPress readme and license, Tomcat release notes, Drupal changelog. Each one found is reported. |
 | Trace.axd, elmah.axd (ASP.NET) | `discovery.files` | ✅ | |
-| Backup files (`.bak`, `~`, `.old`, ... of crawled pages) | none | ❌ | **M**: derive candidates from crawled URLs; soft-404 handling already exists. |
+| Backup files (`.bak`, `~`, `.old`, ... of crawled pages) | `discovery.backups` (opt-in: `--enable`) | ✅ | Beyond yawast-ng. For each crawled page it tries 10 suffixes, 2 extension replacements, Emacs `#name#`, Vim `.name.swp`, `.gz`, and `.zip`. It also tries archives of each crawled directory (`/admin.zip`) and site archives and SQL dumps in the web root. Archives, swap files, and dumps are confirmed by file signature or dump content. A copy must differ from the page itself (servers that execute `page.php.bak` or ignore the suffix) and from the site's response to random names of the same form (soft 404); both comparisons ignore dynamic content. Source-code markers separate source disclosure (medium) from a plain copy (low). |
 | Common files wordlist (14,405 paths, `--files`) | none | ❌ | **M**: needs a wordlist, opt-in flag, and concurrency; soft-404 handling exists. |
 | Common directories wordlist (21,332 paths, `--dir`) | none | ❌ | Same machinery as the files wordlist. **M** |
 | Directory listing enabled | none | ❌ | Implied by yawast-ng's directory search. **S** once directories are discovered. |

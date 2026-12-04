@@ -26,6 +26,7 @@ import (
 
 type scanOpts struct {
 	checks, tags, exclude []string
+	enable                []string
 	level                 string
 	format                string
 	outFile               string
@@ -61,6 +62,8 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringSliceVar(&o.checks, "checks", nil, "check ID patterns to run, e.g. 'http.*' (default: all)")
 	f.StringSliceVar(&o.tags, "tags", nil, "only run checks with one of these tags")
 	f.StringSliceVar(&o.exclude, "exclude", nil, "check ID patterns to skip")
+	f.StringSliceVar(&o.enable, "enable", nil,
+		"opt-in check ID patterns to run; these are off by default because they send many requests (see 'yawast checks list')")
 	f.StringVar(&o.level, "level", "safe", "maximum intrusiveness: passive, safe, or intrusive")
 	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
@@ -104,7 +107,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	if err != nil {
 		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading rule catalog: %w", err)}
 	}
-	sel := engine.Selection{Include: o.checks, Tags: o.tags, Exclude: o.exclude, MaxIntrusiveness: level}
+	sel := engine.Selection{Include: o.checks, Tags: o.tags, Exclude: o.exclude, Enable: o.enable, MaxIntrusiveness: level}
 	checks, skipped, err := sel.Select(engine.Registered())
 	if err != nil {
 		return usageErr(err)

@@ -40,6 +40,14 @@ expected:
   # every listed page is in scope.
   - {scenario: sitemap, rule: http.files.sitemap, path: /sitemap_index.xml, data: {source: robots.txt, format: sitemapindex, child_sitemaps: "2", in_scope: "6"}}
 
+  # Backup files (discovery.backups, opt-in; the test runs every check).
+  # The safe twins are /safe/report.php.bak, which the server "executes" as
+  # the page, and /safe/docs/, a soft 404 that echoes the path.
+  - {scenario: backup-source, rule: http.files.backup.source, path: /legacy/default.aspx.bak, data: {marker: <%@ Page}}
+  - {scenario: backup-copy, rule: http.files.backup, path: /about.old}
+  - {scenario: backup-archive, rule: http.files.backup.archive, path: /legacy.zip, data: {format: zip}}
+  - {scenario: backup-sql-dump, rule: http.files.backup.archive, path: /backup.sql, data: {format: sql}}
+
   # Exposed files.
   - {scenario: phpinfo, rule: http.files.phpinfo, path: /phpinfo.php}
   - {scenario: phpinfo, rule: http.headers.x-powered-by.disclosure, path: /phpinfo.php, key: PHP/5.0.4}

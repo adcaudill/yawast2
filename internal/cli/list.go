@@ -29,9 +29,13 @@ func newChecksCmd() *cobra.Command {
 				return writeJSON(w, metas)
 			}
 			tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-			fmt.Fprintln(tw, "ID\tPHASE\tLEVEL\tTAGS\tNAME")
+			fmt.Fprintln(tw, "ID\tPHASE\tLEVEL\tDEFAULT\tTAGS\tNAME")
 			for _, m := range metas {
-				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", m.ID, m.Phase, m.Intrusiveness, strings.Join(m.Tags, ","), m.Name)
+				def := "on"
+				if m.OptIn {
+					def = "off (--enable)"
+				}
+				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", m.ID, m.Phase, m.Intrusiveness, def, strings.Join(m.Tags, ","), m.Name)
 			}
 			return tw.Flush()
 		},

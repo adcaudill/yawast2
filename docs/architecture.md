@@ -113,6 +113,15 @@ call `env.AllowsPoint(p)`, which requires `intrusive` for non-idempotent
 points. So `inject.sqli` is a `safe` check that tests GET parameters by
 default, and adds POST forms and time-based payloads at `--level intrusive`.
 
+### Opt-in checks
+
+Intrusiveness is about what requests do to the target, not how many there
+are. Checks whose request count scales with the site (for example,
+`discovery.backups`, about 15 requests per crawled page) set `Meta.OptIn`:
+they run only when enabled with `--enable <pattern>` (or named by exact ID in
+`--checks`), still subject to `--level`. Opt-in checks that did not run are
+listed in the report as skipped, with the reason "off by default".
+
 ## Active injection
 
 Injection is designed as a pipeline so that every technique benefits from

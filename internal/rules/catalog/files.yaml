@@ -114,6 +114,45 @@ rules:
     cwe: [538]
     tags: [files, disclosure]
 
+  - id: http.files.backup.archive
+    name: Backup Archive or Database Dump Exposed
+    severity: high
+    description: >-
+      An archive (zip, tar, gzip, rar, 7z) or database dump is served from the
+      web root, usually a backup of the site or a directory. Archives of a
+      site typically contain its source code, configuration, and
+      credentials; dumps contain its data.
+    remediation: >-
+      Remove the file, keep backups outside the web root, and rotate any
+      credentials it may contain.
+    cwe: [530]
+    tags: [files, backup]
+
+  - id: http.files.backup.source
+    name: Backup File Discloses Source Code
+    severity: medium
+    description: >-
+      A backup or editor copy of a server-side page (such as page.php.bak,
+      page.aspx~, or a Vim swap file) is served as a file, not executed,
+      revealing the page's source code, which can include credentials,
+      internal paths, and logic useful to an attacker.
+    remediation: >-
+      Remove the file, and keep editors and deployment tools from leaving
+      copies in the web root (or block such extensions in the server).
+    cwe: [530, 540]
+    tags: [files, backup]
+
+  - id: http.files.backup
+    name: Backup Copy of a Page Exposed
+    severity: low
+    description: >-
+      A backup copy of a page (page.bak, page.old, page~, ...) is served and
+      differs from the current page. It may contain outdated or unpublished
+      content and shows that backups are left in the web root.
+    remediation: Remove the file and keep backups outside the web root.
+    cwe: [530]
+    tags: [files, backup]
+
   - id: http.files.sitemap
     name: Sitemap Found
     severity: info

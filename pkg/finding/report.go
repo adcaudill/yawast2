@@ -17,6 +17,10 @@ const (
 	CheckSkipped CheckStatus = "skipped"
 )
 
+// ReasonOptIn is the CheckResult reason for an opt-in check that was not
+// enabled (see the scan --enable flag).
+const ReasonOptIn = "off by default; enable with --enable"
+
 // CheckResult records what happened to a check during a scan.
 type CheckResult struct {
 	ID         string      `json:"id"`
