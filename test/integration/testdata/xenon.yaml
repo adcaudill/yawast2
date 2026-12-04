@@ -23,6 +23,8 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Reachable only through the gzip sitemap.
+  - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
   # Command injection: output-based and blind.
   - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
@@ -31,6 +33,10 @@ expected:
   # User enumeration.
   - {scenario: user-enum-login-timing, rule: auth.user-enum.timing, path: /login, parameter: username}
   - {scenario: user-enum-reset, rule: auth.user-enum.response, path: /reset, parameter: username}
+
+  # Sitemap index from robots.txt; the off-host sitemap is not fetched, so
+  # every listed page is in scope.
+  - {scenario: sitemap, rule: http.files.sitemap, path: /sitemap_index.xml, data: {source: robots.txt, format: sitemapindex, child_sitemaps: "2", in_scope: "6"}}
 
   # Exposed files.
   - {scenario: phpinfo, rule: http.files.phpinfo, path: /phpinfo.php}

@@ -86,7 +86,7 @@ starts; within a phase checks run concurrently.
 
 | Phase       | Purpose                                         | Examples                     |
 |-------------|-------------------------------------------------|------------------------------|
-| `recon`     | Fetch the target, establish baselines           | `recon.root`                 |
+| `recon`     | Fetch the target, establish baselines           | `recon.root`, `discovery.sitemap` (seeds the crawl) |
 | `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files`, `http.methods` |
 | `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies`, `http.response`, `http.content` |
 | `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors` |

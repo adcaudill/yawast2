@@ -32,6 +32,10 @@ var (
 
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
 	Forms = engine.NewKey[[]Form]("html.forms")
+
+	// SitemapURLs are in-scope page URLs listed in the target's sitemaps, in
+	// document order, used to seed the crawler. Appended in PhaseRecon.
+	SitemapURLs = engine.NewKey[[]*url.URL]("sitemap.urls")
 )
 
 // Form is an HTML form and the page it was found on.
