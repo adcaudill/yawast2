@@ -1,8 +1,8 @@
 // Package wordlist provides the embedded file and directory wordlists used
 // for content discovery, and loads custom ones.
 //
-// The embedded lists come from yawast-ng (resources/common_file.txt and
-// common_dir.txt), which built them from SecLists
+// The embedded lists come from yawast-ng (resources/common_file.txt,
+// common_dir.txt, srv.txt, and subdomains.txt), which built them from SecLists
 // (https://github.com/danielmiessler/SecLists, MIT); see THIRD_PARTY.md.
 package wordlist
 
@@ -22,6 +22,18 @@ var embeddedFiles []byte
 
 //go:embed dirs.txt
 var embeddedDirs []byte
+
+//go:embed srv.txt
+var embeddedSRV []byte
+
+//go:embed subdomains.txt
+var embeddedSubdomains []byte
+
+// SRV returns the embedded list of SRV service names (such as _sip._tcp).
+func SRV() []string { return Parse(embeddedSRV) }
+
+// Subdomains returns the embedded list of common subdomain labels.
+func Subdomains() []string { return Parse(embeddedSubdomains) }
 
 // Files returns the embedded common-files wordlist.
 func Files() []string { return Parse(embeddedFiles) }

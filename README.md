@@ -49,6 +49,10 @@ yawast scan https://example.com --enable discovery.backups
 # (and intrusive):
 yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
 
+# DNS checks use the system's resolvers by default; SRV and subdomain
+# enumeration are opt-in:
+yawast scan https://example.com --dns-server 9.9.9.9 --enable dns.subdomains,dns.srv
+
 # Content discovery with yawast-ng's wordlists (~35,000 requests), or your own:
 yawast scan https://example.com --enable 'discovery.wordlist.*'
 yawast scan https://example.com --enable discovery.wordlist.dirs --dirs-wordlist ./dirs.txt

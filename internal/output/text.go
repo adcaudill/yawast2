@@ -138,6 +138,21 @@ func writeObservations(b *strings.Builder, obs []finding.Observation) {
 			line = fmt.Sprintf("%d from %s", len(o.Items), o.Data["origins"])
 		case "robots.txt":
 			line = fmt.Sprintf("%s: %d rule paths", o.Subject, len(o.Items))
+		case "dns.address":
+			line = o.Subject + " -> " + o.Value
+			var tags []string
+			for _, k := range []string{"ptr", "asn", "as_name"} {
+				if v := o.Data[k]; v != "" {
+					tags = append(tags, v)
+				}
+			}
+			if len(tags) > 0 {
+				line += " (" + strings.Join(tags, "; ") + ")"
+			}
+		case "dns.record":
+			line = o.Subject + " " + o.Value + ": " + strings.Join(o.Items, "; ")
+		case "dns.subdomain":
+			line = o.Subject + ": " + strings.Join(o.Items, ", ")
 		case "sitemap":
 			line = fmt.Sprintf("%s (%s, %s page URLs)", o.Subject, o.Data["format"], o.Data["page_urls"])
 		default:

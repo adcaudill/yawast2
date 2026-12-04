@@ -30,7 +30,13 @@ var ObservationKinds = map[string]string{
 	"crawl":               "What the crawl covered. Subject: the site. Data: pages, linked_paths, forms, injection_points, max_pages, stopped_at_limit.",
 	"injection.points":    "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"robots.txt":          "robots.txt rules. Subject: its URL; Items: Allow and Disallow paths. Data: sitemaps.",
-	"sitemap":             "A sitemap. Subject: its URL. Data: source, format, page_urls, in_scope, child_sitemaps, compressed, truncated.",
+	"dns.address": "An address the target's host name resolves to. Subject: the host; Value: the address. " +
+		"Data: ptr (reverse DNS), asn, as_name, country (from iptoasn.com data), private.",
+	"dns.record": "DNS records of one type for a name (TXT, MX, NS, CNAME, CAA, DNSKEY, SRV). Subject: the name; " +
+		"Value: the type; Items: the records (for MX, NS, and SRV, with the server's address and network).",
+	"dns.subdomain": "A subdomain found by enumeration. Subject: the name; Items: its addresses. Data: cname, " +
+		"asn, as_name.",
+	"sitemap": "A sitemap. Subject: its URL. Data: source, format, page_urls, in_scope, child_sitemaps, compressed, truncated.",
 }
 
 // ObservationKey identifies an observation for de-duplication.

@@ -103,6 +103,9 @@ func New(opts Options) (*Client, error) {
 	return c, nil
 }
 
+// Proxy returns the configured proxy, or nil.
+func (c *Client) Proxy() *url.URL { return c.proxy }
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 

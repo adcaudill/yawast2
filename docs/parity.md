@@ -32,13 +32,12 @@ Last reviewed: 2026-12-04.
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
-| DNS and network | 0 | 0 | 5 | 0 |
+| DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
-yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**,
-plus DNS.
+yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**.
 
 ## Injection and active testing
 
@@ -193,11 +192,11 @@ separately.
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
-| CAA records missing (with CNAME chasing) | none | ❌ | **S** with a DNS library (e.g. `miekg/dns`). |
-| DNSSEC not enabled | none | ❌ | **S** |
-| Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | none | ❌ | **M**; would be recorded as observations. The ASN lookup used an embedded dataset or an external API; reconsider for privacy and CI. |
-| Subdomain enumeration (2,354 names, `--subdomains`) | none | ❌ | **S**, opt-in. |
-| Open ports (`--ports`) | none | ❌ | **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
+| CAA records missing (with CNAME chasing) | `dns.caa` | ✅ | Follows RFC 8659: climbs from the host name toward the TLD to the first name with CAA records, and the resolver follows CNAMEs. yawast-ng also climbed the CNAME target's parents, as an older erratum required. The records found are an observation. When no resolver answers, the check notes it instead of reporting CAA as missing. |
+| DNSSEC not enabled | `dns.dnssec` | ✅ | DNSKEY at the registrable domain (public suffix list), with the keys (KSK/ZSK, algorithm) as an observation. |
+| Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | `dns.records`, `dns.srv` (opt-in) | ✅ | Recorded as observations. Addresses get reverse DNS and their network owner. MX, NS and SRV targets get their address and owner, and null MX is recognized. Owners come from iptoasn.com data (public domain), embedded and refreshed weekly like the other datasets, so scans never download it. The weekly job rewrites the 11 MB upstream file into a 3 MB lookup format (no unrouted ranges, merged ranges, names stored once) that is exact for every IPv4 and IPv6 range. `--asn-data` takes another copy. The SRV list is yawast-ng's 775 names plus about 45 common services it lacked (SIP, XMPP, LDAP, Kerberos, autodiscover). |
+| Subdomain enumeration (2,354 names, `--subdomains`) | `dns.subdomains` (opt-in) | ✅ | Same list. Better: wildcard domains are detected with random labels, and names that resolve only to the wildcard's addresses are ignored. |
+| Open ports (`--ports`) | none | ❌ | Deferred. **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
 
 ## Scanner capabilities
 
