@@ -1,0 +1,139 @@
+// Package software identifies products and versions from HTTP responses.
+package software
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
+)
+
+// Detection is a product version observed in a response.
+type Detection struct {
+	Product string // version-data key, e.g. "apache_httpd"
+	Name    string // display name, e.g. "Apache HTTP Server"
+	Version string
+	Source  string // where it was seen, e.g. "Server header"
+	Raw     string // the matched text
+	// Distro is set when the banner shows an OS distribution package (e.g.
+	// "Ubuntu"): distributions backport security fixes without changing the
+	// upstream version number, so the version alone may overstate risk.
+	Distro string
+}
+
+// Names maps version-data keys to display names.
+var Names = map[string]string{
+	"apache_httpd":  "Apache HTTP Server",
+	"nginx":         "nginx",
+	"php":           "PHP",
+	"iis":           "Microsoft IIS",
+	"aspnet":        "ASP.NET",
+	"aspnet_mvc":    "ASP.NET MVC",
+	"apache_tomcat": "Apache Tomcat",
+	"wordpress":     "WordPress",
+}
+
+// serverTokens maps product tokens in Server and X-Powered-By headers.
+var serverTokens = map[string]string{
+	"apache":        "apache_httpd",
+	"nginx":         "nginx",
+	"php":           "php",
+	"microsoft-iis": "iis",
+}
+
+var (
+	// product/version tokens, e.g. "Apache/2.4.29", "PHP/7.2.24-0ubuntu0.18.04.1".
+	tokenRe = regexp.MustCompile(`([A-Za-z][\w.-]*)/(\d[\w.~+-]*)`)
+	// distribution markers in banners or version suffixes.
+	distroRe = regexp.MustCompile(`(?i)\b(ubuntu|debian|deb\d+u\d+|red ?hat|centos|rocky|alma(?:linux)?|fedora|amazon|suse|el\d|alpine|freebsd)\b`)
+
+	// Banners on server-generated error pages.
+	errorBanners = []struct {
+		product string
+		re      *regexp.Regexp
+	}{
+		{"nginx", regexp.MustCompile(`<center>(nginx/(\d[\d.]*)(?: \(([^)]*)\))?)</center>`)},
+		{"apache_httpd", regexp.MustCompile(`<address>(Apache/(\d[\d.]*)(?: \(([^)]*)\))?[^<]*) Server at`)},
+		{"apache_tomcat", regexp.MustCompile(`(Apache Tomcat/(\d[\d.]*))`)},
+		{"iis", regexp.MustCompile(`(Microsoft-IIS/(\d+\.\d+))`)},
+	}
+
+	wpGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
+	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
+	wpReadme    = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
+)
+
+func distro(s string) string {
+	if m := distroRe.FindString(s); m != "" {
+		return m
+	}
+	return ""
+}
+
+// Identify returns products and versions disclosed by a response.
+func Identify(ex *httpx.Exchange) []Detection {
+	var out []Detection
+	h := ex.Response.Header
+
+	for _, hdr := range []string{"Server", "X-Powered-By"} {
+		for _, v := range h.Values(hdr) {
+			d := distro(v)
+			for _, m := range tokenRe.FindAllStringSubmatch(v, -1) {
+				product, ok := serverTokens[strings.ToLower(m[1])]
+				if !ok {
+					continue
+				}
+				dd := d
+				if dd == "" {
+					dd = distro(m[2])
+				}
+				out = append(out, Detection{Product: product, Version: m[2], Source: hdr + " header", Raw: m[0], Distro: dd})
+			}
+		}
+	}
+	if v := strings.TrimSpace(h.Get("X-AspNet-Version")); v != "" {
+		out = append(out, Detection{Product: "aspnet", Version: v, Source: "X-AspNet-Version header", Raw: "X-AspNet-Version: " + v})
+	}
+	if v := strings.TrimSpace(h.Get("X-AspNetMvc-Version")); v != "" {
+		out = append(out, Detection{Product: "aspnet_mvc", Version: v, Source: "X-AspNetMvc-Version header", Raw: "X-AspNetMvc-Version: " + v})
+	}
+
+	body := ex.Body
+	// Server banners only count on error pages, where the server generated
+	// the content; elsewhere they could be page text.
+	if ex.Response.StatusCode >= 400 {
+		for _, b := range errorBanners {
+			if m := b.re.FindSubmatch(body); m != nil {
+				d := Detection{Product: b.product, Version: string(m[2]), Source: "error page", Raw: string(m[1])}
+				if len(m) > 3 {
+					d.Distro = distro(string(m[3]))
+				}
+				out = append(out, d)
+			}
+		}
+	}
+
+	ct := strings.ToLower(h.Get("Content-Type"))
+	if ex.Response.StatusCode < 400 {
+		if strings.Contains(ct, "html") {
+			if m := wpGenerator.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "generator meta tag", Raw: string(m[1])})
+			}
+			if strings.HasSuffix(strings.ToLower(ex.Request.URL.Path), "/readme.html") {
+				if m := wpReadme.FindSubmatch(body); m != nil {
+					out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "readme.html", Raw: string(m[1])})
+				}
+			}
+		}
+		if strings.Contains(ct, "xml") {
+			if m := wpFeed.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "feed generator", Raw: string(m[1])})
+			}
+		}
+	}
+
+	for i := range out {
+		out[i].Name = Names[out[i].Product]
+	}
+	return out
+}

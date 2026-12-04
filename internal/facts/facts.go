@@ -5,6 +5,7 @@ package facts
 
 import (
 	"net/url"
+	"sort"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -24,6 +25,11 @@ var (
 	// in PhaseDiscovery.
 	Points = engine.NewKey[[]inject.Point]("inject.points")
 
+	// ErrorPages are error responses to requests for nonexistent paths, used
+	// to fingerprint servers from their default error pages. Appended in
+	// PhaseDiscovery.
+	ErrorPages = engine.NewKey[[]*httpx.Exchange]("http.error-pages")
+
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
 	Forms = engine.NewKey[[]Form]("html.forms")
 )
@@ -32,4 +38,32 @@ var (
 type Form struct {
 	Page *url.URL
 	Form htmlx.Form
+}
+
+// SortedPages returns Root followed by the other collected pages ordered by
+// URL and method, without duplicates. Concurrent discovery checks append to
+// Pages in nondeterministic order; checks that report the "first" page
+// showing something should use this for stable results.
+func SortedPages(kb *engine.KB) []*httpx.Exchange {
+	var out []*httpx.Exchange
+	seen := map[*httpx.Exchange]bool{}
+	if root, ok := engine.Get(kb, Root); ok && root != nil {
+		out = append(out, root)
+		seen[root] = true
+	}
+	rest := engine.Slice(kb, Pages)
+	sort.SliceStable(rest, func(i, j int) bool {
+		a, b := rest[i].Request, rest[j].Request
+		if a.URL.String() != b.URL.String() {
+			return a.URL.String() < b.URL.String()
+		}
+		return a.Method < b.Method
+	})
+	for _, ex := range rest {
+		if !seen[ex] {
+			seen[ex] = true
+			out = append(out, ex)
+		}
+	}
+	return out
 }

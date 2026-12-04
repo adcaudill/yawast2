@@ -19,6 +19,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/output"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/version"
+	"github.com/adcaudill/yawast2/internal/versions"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -38,6 +39,7 @@ type scanOpts struct {
 	concurrency           int
 	timeDelay             time.Duration
 	usernames             []string
+	versionData           string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -71,6 +73,7 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.IntVar(&o.concurrency, "concurrency", 4, "number of checks run in parallel")
 	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
 	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
+	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
 	return cmd
 }
 
@@ -105,6 +108,10 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	}
 	if o.timeDelay < time.Second {
 		return usageErr(errors.New("--time-delay must be at least 1s"))
+	}
+	vdb, err := versions.Load(cmd.Context(), o.versionData)
+	if err != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading version data: %w", err)}
 	}
 	if len(checks) == 0 {
 		return usageErr(errors.New("no checks selected"))
@@ -152,7 +159,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		Checks:      checks,
 		Skipped:     skipped,
 		Level:       level,
-		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames},
+		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb},
 		Concurrency: o.concurrency,
 		HTTP:        client,
 		Catalog:     catalog,

@@ -245,5 +245,7 @@ Not yet built, roughly in order:
   fingerprint, GitHub Action, release builds and container image.
 - **Agents:** `yawast mcp`, an MCP server exposing check listing, targeted
   scans, and rule explanations.
-- **Data updates:** embedded version and fingerprint data with an explicit
-  update command; the data version recorded in every report.
+- **More data-driven checks:** vulnerable JavaScript libraries (RetireJS
+  data) and other fingerprint datasets, following the pattern used for
+  software versions: embedded snapshot, scheduled refresh PR, `--versions`-style
+  override, and the data source recorded in `report.data_sources`.

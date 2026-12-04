@@ -2,7 +2,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adcaudill/yawast2/internal/version.Version=$(VERSION)
 XENON_URL ?= http://127.0.0.1:5000
 
-.PHONY: build test race lint integration integration-external xenon clean
+.PHONY: build test race lint integration integration-external xenon update-versions clean
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/yawast ./cmd/yawast
@@ -29,6 +29,10 @@ xenon:
 	@test -d .xenon || git clone --depth 1 https://github.com/adcaudill/xenon.git .xenon
 	docker build -t xenon:local .xenon
 	docker run -d --rm --name xenon -p 5000:5000 -p 5443:5443 xenon:local
+
+# Refreshes the embedded current-version data (also done weekly by CI).
+update-versions:
+	./scripts/update-versions.sh
 
 clean:
 	rm -rf bin .xenon

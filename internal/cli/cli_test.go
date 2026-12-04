@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -39,8 +40,13 @@ func TestExitCodes(t *testing.T) {
 	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high"); code != ExitFindings {
 		t.Errorf("--fail-on high with SQLi: code %d", code)
 	}
-	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high", "--level", "passive"); code != ExitOK {
+	// The target's PHP/5.0.4 banner is itself a high finding (unsupported
+	// software), so exclude that check to test level gating alone.
+	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high", "--level", "passive", "--exclude", "software.*"); code != ExitOK {
 		t.Errorf("--fail-on high, passive only: code %d", code)
+	}
+	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high", "--level", "passive"); code != ExitFindings {
+		t.Errorf("--fail-on high with unsupported PHP: code %d", code)
 	}
 	if code, _, _ := execute("scan", "http://127.0.0.1:1"); code != ExitFailure {
 		t.Errorf("unreachable target: code %d", code)
@@ -112,5 +118,53 @@ func TestParseTarget(t *testing.T) {
 		if _, err := parseTarget(bad); err == nil {
 			t.Errorf("%q: expected error", bad)
 		}
+	}
+}
+
+func TestVersionData(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	data := `{"software": {"php": {"latest": "8.6.0", "8.6": "8.6.0"}}}`
+
+	file := t.TempDir() + "/versions.json"
+	if err := os.WriteFile(file, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dataSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, data) }))
+	defer dataSrv.Close()
+
+	for _, spec := range []string{file, dataSrv.URL} {
+		code, out, stderr := execute("scan", srv.URL, "--level", "passive", "-f", "json", "--versions", spec)
+		if code != ExitOK {
+			t.Fatalf("%s: code %d: %s", spec, code, stderr)
+		}
+		var rep struct {
+			DataSources []struct{ Name, Origin string } `json:"data_sources"`
+			Findings    []struct {
+				RuleID string `json:"rule_id"`
+				Key    string `json:"key"`
+			} `json:"findings"`
+		}
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			t.Fatal(err)
+		}
+		if len(rep.DataSources) != 1 || rep.DataSources[0].Origin != spec {
+			t.Errorf("data sources: %+v", rep.DataSources)
+		}
+		found := false
+		for _, f := range rep.Findings {
+			if f.RuleID == "software.unsupported" && f.Key == "php@5.0.4" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: PHP/5.0.4 not reported as unsupported", spec)
+		}
+	}
+
+	bad := t.TempDir() + "/bad.json"
+	_ = os.WriteFile(bad, []byte(`{"software": {}}`), 0o600)
+	if code, _, _ := execute("scan", srv.URL, "--versions", bad); code != ExitFailure {
+		t.Errorf("invalid version data: code %d, want %d", code, ExitFailure)
 	}
 }

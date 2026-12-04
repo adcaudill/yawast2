@@ -114,6 +114,16 @@ expected:
   - {scenario: elmah-exposed, rule: http.files.elmah, path: /elmah.axd}
   - {scenario: trace-axd-exposed, rule: http.files.aspnet-trace, path: /trace.axd}
 
+  # Outdated and unsupported software (adcaudill/current_versions data).
+  - {scenario: software-wordpress, rule: software.outdated, path: /blog, key: wordpress@4.9.8, data: {source: generator meta tag}}
+  - {scenario: software-unsupported-banner, rule: software.unsupported, path: /wiki, key: apache_httpd@2.2.34}
+  - {scenario: software-unsupported-banner, rule: software.unsupported, path: /wiki, key: php@5.6.40}
+  - {scenario: software-unsupported-banner, rule: http.headers.server.version-disclosure, path: /wiki}
+  - {scenario: software-unsupported-banner, rule: http.headers.x-powered-by.disclosure, path: /wiki, key: PHP/5.6.40}
+  - {scenario: software-tomcat-error-page, rule: software.unsupported, path: /, key: apache_tomcat@8.5.32, data: {source: error page}}
+  - {scenario: software-phpinfo-php, rule: software.unsupported, path: /phpinfo.php, key: php@5.0.4}
+  - {scenario: software-nginx-error-page, rule: software.unsupported, path: /, key: nginx@1.14.0, data: {distro: Ubuntu}}
+
 # Findings that are correct but not part of xenon's scenarios.
 allowed: []
 

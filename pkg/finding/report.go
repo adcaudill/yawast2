@@ -45,6 +45,16 @@ type Report struct {
 	// Rules contains catalog entries for every rule referenced in Findings,
 	// so the report is self-describing.
 	Rules []Rule `json:"rules"`
+	// DataSources identifies external data the scan relied on (for example
+	// current software versions), so results can be reproduced.
+	DataSources []DataSource `json:"data_sources,omitempty"`
+}
+
+// DataSource identifies a dataset used during a scan.
+type DataSource struct {
+	Name    string `json:"name"`
+	Origin  string `json:"origin"`  // "embedded", a file path, or a URL
+	Version string `json:"version"` // content hash
 }
 
 // EventType names a streaming event.
