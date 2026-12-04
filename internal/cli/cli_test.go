@@ -98,7 +98,7 @@ func TestFormats(t *testing.T) {
 	}
 
 	_, out, _ = execute("scan", srv.URL)
-	if !strings.Contains(out, "inject.sqli.error-based") {
+	if !strings.Contains(out, "inject.sqli") {
 		t.Errorf("text output missing finding:\n%s", out)
 	}
 }

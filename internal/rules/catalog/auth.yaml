@@ -1,0 +1,30 @@
+rules:
+  - id: auth.user-enum.response
+    name: User Enumeration via Response Differences
+    severity: medium
+    description: >-
+      A login or password-reset form responds differently for existing and
+      non-existing accounts (message, status, or page content), letting
+      attackers build lists of valid usernames for password guessing and
+      phishing.
+    remediation: >-
+      Return identical responses for existing and non-existing accounts, for
+      example "If an account exists, a reset link has been sent."
+    cwe: [204]
+    tags: [auth]
+    references:
+      - title: OWASP - Authentication Cheat Sheet (Authentication and Error Messages)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages
+
+  - id: auth.user-enum.timing
+    name: User Enumeration via Response Timing
+    severity: low
+    description: >-
+      A login or password-reset form takes measurably longer for existing
+      accounts (typically because a password hash is only computed for them),
+      letting attackers determine which usernames are valid.
+    remediation: >-
+      Perform the same work for every request, for example by verifying against
+      a dummy password hash when the account does not exist.
+    cwe: [208]
+    tags: [auth]

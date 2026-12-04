@@ -24,8 +24,20 @@ type Observer interface {
 	OnEvent(finding.Event)
 }
 
+// Settings are scan-wide options that checks may consult.
+type Settings struct {
+	// TimeDelay is the delay requested by time-based payloads (SLEEP,
+	// sleep, WAITFOR). Longer delays are more reliable on slow or jittery
+	// targets. Default 3s; rounded to whole seconds by most checks.
+	TimeDelay time.Duration
+	// Usernames are account names known to exist on the target, tried first
+	// by user-enumeration checks.
+	Usernames []string
+}
+
 // Config configures a scan.
 type Config struct {
+	Settings    Settings
 	Target      *url.URL
 	Checks      []Check // already selected
 	Skipped     []Skip
@@ -40,10 +52,11 @@ type Config struct {
 
 // Env is what a running check sees.
 type Env struct {
-	Target *url.URL
-	HTTP   *httpx.Client
-	KB     *KB
-	Log    *slog.Logger
+	Target   *url.URL
+	Settings Settings
+	HTTP     *httpx.Client
+	KB       *KB
+	Log      *slog.Logger
 
 	level Intrusiveness
 	meta  Meta
@@ -76,6 +89,9 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 	}
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.Settings.TimeDelay <= 0 {
+		cfg.Settings.TimeDelay = 3 * time.Second
 	}
 	if cfg.Target == nil {
 		return nil, errors.New("engine: no target")
@@ -174,12 +190,13 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		countMu sync.Mutex
 	)
 	env := &Env{
-		Target: r.cfg.Target,
-		HTTP:   r.cfg.HTTP,
-		KB:     r.kb,
-		Log:    log,
-		level:  r.cfg.Level,
-		meta:   m,
+		Target:   r.cfg.Target,
+		Settings: r.cfg.Settings,
+		HTTP:     r.cfg.HTTP,
+		KB:       r.kb,
+		Log:      log,
+		level:    r.cfg.Level,
+		meta:     m,
 		emit: func(m Meta, f finding.Finding) {
 			added, err := r.addFinding(m, f)
 			countMu.Lock()

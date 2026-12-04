@@ -24,13 +24,14 @@ import (
 )
 
 type matcher struct {
-	Scenario  string `yaml:"scenario"`
-	Rule      string `yaml:"rule"`
-	Path      string `yaml:"path"`
-	Method    string `yaml:"method"`
-	Parameter string `yaml:"parameter"`
-	Key       string `yaml:"key"`
-	Scheme    string `yaml:"scheme"`
+	Scenario  string            `yaml:"scenario"`
+	Rule      string            `yaml:"rule"`
+	Path      string            `yaml:"path"`
+	Method    string            `yaml:"method"`
+	Parameter string            `yaml:"parameter"`
+	Key       string            `yaml:"key"`
+	Scheme    string            `yaml:"scheme"`
+	Data      map[string]string `yaml:"data"`
 }
 
 func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
@@ -45,13 +46,18 @@ func (m matcher) matches(f finding.Finding) bool {
 			return false
 		}
 	}
+	for k, v := range m.Data {
+		if f.Evidence.Data[k] != v {
+			return false
+		}
+	}
 	return (m.Method == "" || strings.EqualFold(m.Method, f.Location.Method)) &&
 		(m.Parameter == "" || m.Parameter == f.Location.Parameter) &&
 		(m.Key == "" || m.Key == f.Key)
 }
 
 func (m matcher) String() string {
-	return fmt.Sprintf("%s %s %s param=%q key=%q (scenario %s)", m.Rule, m.Method, m.Path, m.Parameter, m.Key, m.Scenario)
+	return fmt.Sprintf("%s %s %s param=%q key=%q data=%v (scenario %s)", m.Rule, m.Method, m.Path, m.Parameter, m.Key, m.Data, m.Scenario)
 }
 
 type expectations struct {
@@ -120,7 +126,7 @@ func TestXenon(t *testing.T) {
 	}
 
 	// Short delays keep the suite fast; timing checks must still tell them apart.
-	h := xenon.New(xenon.Options{TimingDelay: 50 * time.Millisecond, MaxSleep: time.Second})
+	h := xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second})
 	t.Run("http", func(t *testing.T) {
 		t.Parallel()
 		srv := httptest.NewServer(h)
@@ -136,7 +142,7 @@ func TestXenon(t *testing.T) {
 }
 
 func scan(t *testing.T, exp expectations, target, scheme string) {
-	rep := enginetest.Run(t, target, engine.Intrusive, engine.Registered()...)
+	rep := enginetest.RunWith(t, target, engine.Intrusive, engine.Settings{TimeDelay: time.Second}, engine.Registered()...)
 
 	var expected, allowed []matcher
 	for _, m := range exp.Expected {
@@ -172,8 +178,8 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 			}
 		}
 		if !ok {
-			t.Errorf("unexpected finding (false positive?): %s %s %s param=%q key=%q",
-				f.RuleID, f.Location.Method, f.Location.URL, f.Location.Parameter, f.Key)
+			t.Errorf("unexpected finding (false positive?): %s %s %s param=%q key=%q data=%v",
+				f.RuleID, f.Location.Method, f.Location.URL, f.Location.Parameter, f.Key, f.Evidence.Data)
 		}
 	}
 	t.Logf("%d findings, %d requests; %d xenon scenarios pending detection",

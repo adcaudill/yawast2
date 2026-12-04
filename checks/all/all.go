@@ -3,8 +3,11 @@
 package all
 
 import (
+	_ "github.com/adcaudill/yawast2/checks/auth"
 	_ "github.com/adcaudill/yawast2/checks/discovery"
+	_ "github.com/adcaudill/yawast2/checks/inject/cmdi"
 	_ "github.com/adcaudill/yawast2/checks/inject/sqli"
+	_ "github.com/adcaudill/yawast2/checks/inject/xss"
 	_ "github.com/adcaudill/yawast2/checks/recon"
 	_ "github.com/adcaudill/yawast2/checks/web"
 )

@@ -95,7 +95,9 @@ type Exchange struct {
 	Response    *http.Response
 	Body        []byte
 	Truncated   bool
-	Duration    time.Duration
+	// Duration is the time from sending the request to reading the body,
+	// excluding any wait imposed by the client's rate limiter.
+	Duration time.Duration
 }
 
 // Get is a convenience wrapper for a GET request.

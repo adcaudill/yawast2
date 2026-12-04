@@ -1,0 +1,25 @@
+# Known files whose exposure is a finding. Each probe is requested relative to
+# the site root; a finding needs a 200 response whose body matches `match`
+# (a Go regular expression) and does not match the site's soft-404 page.
+# Optional `not_html: true` rejects HTML responses (for non-HTML files that
+# soft-404 handlers would otherwise answer with a page).
+probes:
+  - {path: /phpinfo.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /php_info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /test.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+
+  - {path: /.git/config, rule: http.files.git, match: '(?m)^\[core\]', not_html: true}
+  - {path: /.git/HEAD, rule: http.files.git, match: '^ref: refs/', not_html: true}
+
+  - {path: /.env, rule: http.files.env, match: '(?m)^[A-Z][A-Z0-9_]*=', not_html: true}
+  - {path: /.env.production, rule: http.files.env, match: '(?m)^[A-Z][A-Z0-9_]*=', not_html: true}
+  - {path: /.env.local, rule: http.files.env, match: '(?m)^[A-Z][A-Z0-9_]*=', not_html: true}
+
+  - {path: /server-status, rule: http.files.server-status, match: 'Apache Server Status for'}
+  - {path: /server-info, rule: http.files.server-status, match: 'Apache Server Information'}
+
+  - {path: /.DS_Store, rule: http.files.ds-store, match: '^\x00\x00\x00\x01Bud1', not_html: true}
+
+  - {path: /.svn/entries, rule: http.files.svn, match: '^(?:\d+\s*$|<\?xml)', not_html: true}
+  - {path: /.svn/wc.db, rule: http.files.svn, match: '^SQLite format 3', not_html: true}

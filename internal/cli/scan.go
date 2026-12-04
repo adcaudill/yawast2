@@ -36,6 +36,8 @@ type scanOpts struct {
 	timeout               time.Duration
 	maxTime               time.Duration
 	concurrency           int
+	timeDelay             time.Duration
+	usernames             []string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -67,6 +69,8 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.DurationVar(&o.timeout, "timeout", 15*time.Second, "per-request timeout")
 	f.DurationVar(&o.maxTime, "max-time", 0, "abort the scan after this duration (0 for no limit)")
 	f.IntVar(&o.concurrency, "concurrency", 4, "number of checks run in parallel")
+	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
+	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
 	return cmd
 }
 
@@ -98,6 +102,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	checks, skipped, err := sel.Select(engine.Registered())
 	if err != nil {
 		return usageErr(err)
+	}
+	if o.timeDelay < time.Second {
+		return usageErr(errors.New("--time-delay must be at least 1s"))
 	}
 	if len(checks) == 0 {
 		return usageErr(errors.New("no checks selected"))
@@ -145,6 +152,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		Checks:      checks,
 		Skipped:     skipped,
 		Level:       level,
+		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames},
 		Concurrency: o.concurrency,
 		HTTP:        client,
 		Catalog:     catalog,

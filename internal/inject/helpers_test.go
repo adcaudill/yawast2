@@ -1,0 +1,87 @@
+package inject_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+)
+
+func ex(status int, body string) *httpx.Exchange {
+	u, _ := url.Parse("http://x.test/")
+	return &httpx.Exchange{Request: &http.Request{URL: u}, Response: &http.Response{StatusCode: status}, Body: []byte(body)}
+}
+
+func TestComparer(t *testing.T) {
+	a := ex(200, "<html>\n<p>Hello</p>\n<p>Time: 10:01</p>\n</html>")
+	b := ex(200, "<html>\n<p>Hello</p>\n<p>Time: 10:02</p>\n</html>")
+	c := inject.NewComparer(a, b)
+	if c.Stable() {
+		t.Error("baselines differ; comparer should not be stable")
+	}
+	if !c.Same(a, ex(200, "<html>\n<p>Hello</p>\n<p>Time: 11:59</p>\n</html>")) {
+		t.Error("dynamic segment should be ignored")
+	}
+	if c.Same(a, ex(200, "<html>\n<p>Goodbye</p>\n<p>Time: 10:01</p>\n</html>")) {
+		t.Error("static change should be detected")
+	}
+	if c.Same(a, ex(500, string(a.Body))) {
+		t.Error("status change should be detected")
+	}
+	refl := ex(200, "<html>\n<p>Hello</p>\n<p>You searched for x&#39;y</p>\n<p>Time: 10:01</p>\n</html>")
+	refl2 := ex(200, "<html>\n<p>Hello</p>\n<p>You searched for </p>\n<p>Time: 10:01</p>\n</html>")
+	if !c.Same(refl, refl2, "x'y") {
+		t.Error("injected value (HTML-escaped) should be stripped")
+	}
+}
+
+func fakeDelay(base time.Duration, follows bool, jitter func(int) time.Duration) inject.DelayFunc {
+	n := 0
+	return func(_ context.Context, secs int) (time.Duration, error) {
+		n++
+		d := base
+		if follows {
+			d += time.Duration(secs) * time.Second
+		}
+		if jitter != nil {
+			d += jitter(n)
+		}
+		return d, nil
+	}
+}
+
+func TestConfirmDelay(t *testing.T) {
+	ctx := context.Background()
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(20*time.Millisecond, true, nil)); !ok {
+		t.Error("delay that follows the payload should confirm")
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(20*time.Millisecond, false, nil)); ok {
+		t.Error("fast target should not confirm")
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(1500*time.Millisecond, false, nil)); ok {
+		t.Error("uniformly slow target should not confirm")
+	}
+	// One random stall on the first probe only.
+	stall := func(n int) time.Duration {
+		if n == 1 {
+			return 2 * time.Second
+		}
+		return 0
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(20*time.Millisecond, false, stall)); ok {
+		t.Error("a single stall should not confirm")
+	}
+	calls := 0
+	_, _, err := inject.ConfirmDelay(ctx, time.Second, func(context.Context, int) (time.Duration, error) {
+		calls++
+		return 0, errors.New("boom")
+	})
+	if err == nil || calls != 1 {
+		t.Errorf("err = %v after %d calls", err, calls)
+	}
+}
