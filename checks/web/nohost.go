@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"errors"
 	"net"
 	"net/http"
 	"path"
@@ -10,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
-	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -80,10 +78,6 @@ func (NoHost) Run(ctx context.Context, env *engine.Env) error {
 			return err
 		}
 		ex, err := env.HTTP.Raw(ctx, env.Target, http.MethodGet, p)
-		if errors.Is(err, httpx.ErrProxied) {
-			env.Log.Info("skipping requests without Host: a proxy is configured")
-			return nil
-		}
 		if err != nil {
 			env.Log.Debug("request without Host failed", "path", p, "err", err)
 			continue

@@ -3,36 +3,20 @@ package httpx
 import (
 	"bufio"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 )
 
-// ErrProxied is returned by Raw when a proxy is configured: hand-built
-// requests are sent directly and would bypass it.
-var ErrProxied = errors.New("raw requests cannot be sent through the configured proxy")
-
 // Raw sends a hand-built HTTP/1.0 request for path to target's host,
 // without a Host header, as legacy clients do. Servers that build redirect
 // or Content-Location URLs from their own address can disclose internal IPs
-// this way. Configured headers and cookies are included; rate limiting and
-// request counting apply.
+// this way. Configured headers and cookies are included.
 func (c *Client) Raw(ctx context.Context, target *url.URL, method, path string) (*Exchange, error) {
-	if c.opts.Proxy != "" {
-		return nil, ErrProxied
-	}
-	if c.limiter != nil {
-		if err := c.limiter.Wait(ctx); err != nil {
-			return nil, err
-		}
-	}
-
 	hdr := http.Header{}
 	hdr.Set("User-Agent", c.opts.UserAgent)
 	hdr.Set("Accept", "*/*")
@@ -49,45 +33,43 @@ func (c *Client) Raw(ctx context.Context, target *url.URL, method, path string) 
 	_ = hdr.Write(&b)
 	b.WriteString("\r\n")
 
-	host := target.Hostname()
-	port := target.Port()
-	if port == "" {
-		port = map[string]string{"http": "80", "https": "443"}[target.Scheme]
-	}
-	timeout := c.opts.Timeout
-	if timeout <= 0 {
-		timeout = 15 * time.Second
-	}
-	d := &net.Dialer{Timeout: timeout}
-	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(host, port))
-	if err != nil {
-		return nil, err
-	}
-	if target.Scheme == "https" {
-		cfg := &tls.Config{InsecureSkipVerify: true} //nolint:gosec // scanner must reach misconfigured hosts
-		if net.ParseIP(host) == nil {
-			cfg.ServerName = host
-		}
-		tc := tls.Client(conn, cfg)
-		if err := tc.HandshakeContext(ctx); err != nil {
-			_ = conn.Close()
-			return nil, err
-		}
-		conn = tc
-	}
-	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	c.count.Add(1)
-	start := time.Now()
-	if _, err := io.WriteString(conn, b.String()); err != nil {
-		return nil, err
-	}
 	reqURL := *target
 	reqURL.Path, reqURL.RawPath, reqURL.RawQuery, reqURL.Fragment = path, "", "", ""
 	req := &http.Request{Method: method, URL: &reqURL, Proto: "HTTP/1.0", ProtoMajor: 1, ProtoMinor: 0, Header: hdr}
+	return c.SendRaw(ctx, target, []byte(b.String()), req)
+}
+
+// SendRaw sends raw, a complete hand-built request, exactly as given over a
+// new connection from Dial (so through the proxy, if one is configured),
+// and reads one response. req describes the request for evidence and for
+// parsing the response (its Method matters for HEAD); configured headers
+// are not added to raw. Rate limiting and request counting apply, and the
+// response is recorded like any other.
+func (c *Client) SendRaw(ctx context.Context, target *url.URL, raw []byte, req *http.Request) (*Exchange, error) {
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return nil, err
+		}
+	}
+	conn, err := c.Dial(ctx, target)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(c.timeout()))
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	defer stop()
+
+	c.count.Add(1)
+	start := time.Now()
+	if _, err := conn.Write(raw); err != nil {
+		return nil, err
+	}
 	resp, err := http.ReadResponse(bufio.NewReader(conn), req)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
@@ -99,5 +81,7 @@ func (c *Client) Raw(ctx context.Context, target *url.URL, method, path string) 
 	if truncated {
 		body = body[:c.opts.MaxBodyBytes]
 	}
-	return &Exchange{Request: req, Response: resp, Body: body, Truncated: truncated, Duration: time.Since(start)}, nil
+	ex := &Exchange{Request: req, Response: resp, Body: body, Truncated: truncated, Duration: time.Since(start)}
+	c.recordServerError(ex)
+	return ex, nil
 }

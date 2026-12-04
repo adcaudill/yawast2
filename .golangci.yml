@@ -4,6 +4,7 @@ linters:
   enable:
     - bodyclose
     - errorlint
+    - forbidigo
     - gocritic
     - gosec
     - misspell
@@ -12,6 +13,18 @@ linters:
     - unconvert
     - unparam
   settings:
+    # Checks must send every request through env.HTTP (httpx.Client), so
+    # proxying (e.g. Burp), rate limits, auth, and request counting apply to
+    # all scan traffic. Hand-built requests use Client.SendRaw or Client.Dial.
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^net\.(Dial|DialTimeout|DialTCP|DialUDP|DialIP|Dialer|Listen\w*)$
+          msg: open connections with env.HTTP.Dial or SendRaw, which honor --proxy
+        - pattern: ^tls\.(Dial|DialWithDialer|Dialer|Client)$
+          msg: open connections with env.HTTP.Dial or SendRaw, which honor --proxy
+        - pattern: ^http\.(Get|Head|Post|PostForm|DefaultClient|DefaultTransport|Client|Transport)$
+          msg: send requests with env.HTTP, which honors --proxy, rate limits, and auth
     revive:
       rules:
         - name: exported
@@ -19,6 +32,13 @@ linters:
   exclusions:
     presets:
       - std-error-handling
+    rules:
+      # The connection rule applies to checks; httpx implements it and tests
+      # run their own servers.
+      - linters: [forbidigo]
+        path-except: ^checks/
+      - linters: [forbidigo]
+        path: _test\.go$
 
 formatters:
   enable:

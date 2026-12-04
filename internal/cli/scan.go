@@ -65,7 +65,7 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
 	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none)")
-	f.StringVar(&o.proxy, "proxy", "", "HTTP proxy URL, e.g. http://127.0.0.1:8080")
+	f.StringVar(&o.proxy, "proxy", "", "proxy for all requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp)")
 	f.StringArrayVarP(&o.headers, "header", "H", nil, "extra request header 'Name: value' (repeatable)")
 	f.StringVar(&o.cookie, "cookie", "", "Cookie header value sent with every request")
 	f.StringVar(&o.userAgent, "user-agent", "", "User-Agent header (default \"yawast/<version>\")")

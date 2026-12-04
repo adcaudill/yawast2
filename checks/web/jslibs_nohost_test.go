@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
-	"sync/atomic"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -15,6 +14,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/httpx/httpxtest"
 	rulecat "github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -105,20 +105,35 @@ func TestNoHost(t *testing.T) {
 	}
 }
 
-func TestNoHostSkipsWithProxy(t *testing.T) {
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits.Add(1) }))
+// TestNoHostThroughProxy runs the whole check through a logging proxy, as
+// when scanning via Burp: the hand-built requests must cross the proxy (in a
+// CONNECT tunnel, so they arrive unmodified) and still find the leak.
+func TestNoHostThroughProxy(t *testing.T) {
+	srv := noHostServer(true)
 	defer srv.Close()
+	p := httpxtest.NewProxy()
+	defer p.Close()
 	opts := httpx.DefaultOptions()
-	opts.Proxy = "http://127.0.0.1:9" // never contacted: Raw refuses first
+	opts.Proxy = p.URL
 	client, err := httpx.New(opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	cat, _ := rulecat.Default()
 	u, _ := url.Parse(srv.URL + "/")
-	rep, err := engine.Run(context.Background(), engine.Config{Target: u, Checks: []engine.Check{NoHost{}}, Level: engine.Safe, HTTP: client, Catalog: cat})
-	if err != nil || len(rep.Findings) != 0 || rep.Checks[0].Status != finding.CheckOK || hits.Load() != 0 {
-		t.Errorf("err=%v findings=%d status=%s hits=%d", err, len(rep.Findings), rep.Checks[0].Status, hits.Load())
+	rep, err := engine.Run(context.Background(), engine.Config{Target: u, Level: engine.Safe, HTTP: client, Catalog: cat,
+		Checks: []engine.Check{recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 2}, NoHost{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids := enginetest.RuleIDs(rep); len(ids) != 1 || ids[0] != ruleNoHostIP {
+		t.Fatalf("findings: %v", ids)
+	}
+	host := strings.TrimPrefix(srv.URL, "http://")
+	if tunnels := p.Tunnels(); len(tunnels) == 0 || tunnels[0] != host {
+		t.Errorf("no-Host requests did not cross the proxy: tunnels = %v", tunnels)
+	}
+	if len(p.Forwarded()) == 0 {
+		t.Error("ordinary requests did not cross the proxy")
 	}
 }
