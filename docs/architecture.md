@@ -168,6 +168,9 @@ The checks built on them:
 |-------|-----------|--------------|
 | `inject.sqli` | error-based → boolean-based → time-based (intrusive) | Error: DB error absent from baseline; *certain* if the balanced form (`''`) is clean. Boolean: true condition matches the baseline and false differs, in two rounds with different numbers, and both false responses agree. Time: `ConfirmDelay`; skipped when the baseline is already slow. Only `AND` payloads are used: `OR` can turn a targeted `UPDATE`/`DELETE` into one affecting every row. |
 | `inject.xss` | context-aware reflection | A marker locates each reflection; a tokenizer classifies its context (HTML text, quoted/unquoted attribute, URL attribute, event handler, script/style/textarea/title, comment). A context-specific payload is sent and the response is *parsed*: the injected element or attribute must exist (*certain*). JavaScript string breakouts and `javascript:` URLs are confirmed textually (*firm*). |
+| `inject.redirect` | marker host in redirect-like parameters | The `Location` header (resolved as a browser does, so `//host` and `/\host` count), a meta refresh, or a script assigning the location must point at the marker host (`.invalid`, never contacted). Bypass forms: protocol-relative, backslash, and origin-prefix (`https://site@host`). |
+| `inject.dom.static` | taint analysis of page JavaScript (`internal/domtaint`) | URL sources to HTML, script, and navigation sinks through scope-resolved variables; *tentative*. Inline scripts and same-origin files, skipping known libraries. |
+| `inject.dom.browser` (opt-in) | headless Chrome (chromedp) | Sinks are hooked before page scripts run; payloads in the fragment and query. *Certain* when the payload calls back (executes) or the page navigates to the marker host; *firm* when markup reaches an HTML sink intact but does not run (CSP). Page loads count against `--rate`. |
 | `inject.cmdi` | output-based → time-based (intrusive) | `echo` of a marker split by shell quoting (`yw12''ab34`; `yw12^ab34` for Windows `cmd`): only a shell joins the pieces, so plain reflection of the payload never matches. Confirmed with a fresh marker. Blind: `sleep`/`ping -n` with `ConfirmDelay`. |
 | `auth.user-enum` | response, then timing (intrusive) | Login and reset forms. Candidates (`--username` first, then common names) vs. random controls: a candidate's page must differ consistently while fresh controls agree. Timing: interleaved samples; every candidate sample slower than every control sample, by more than twice the control spread. |
 | `discovery.files` | known paths (`checks/discovery/files.yaml`) | Content match per path; HTML responses rejected for non-HTML files; random-path soft-404 responses that match the same pattern disqualify the probe. Found files are added to `facts.Pages` for analysis checks. |
@@ -176,7 +179,7 @@ Each finding records its technique and supporting data (DBMS, context,
 timings, username) in `evidence.data`, the exact payload, and a highlight.
 
 Planned: out-of-band (DNS/HTTP callback) detection, path traversal, SSTI,
-open redirect, stored XSS, and JSON/path injection points.
+stored XSS, and JSON/path injection points.
 
 ## HTTP client
 
@@ -306,7 +309,7 @@ Not yet built, roughly in order:
 - **Declarative checks:** generalize `files.yaml` into request/match
   definitions for simple checks (version disclosure, misconfigurations), so
   contributors can add them without Go.
-- **More injection:** path traversal, SSTI, open redirect, out-of-band
+- **More injection:** path traversal, SSTI, out-of-band
   detection; JSON, path, and multipart injection points.
 - **CI features:** config file (`yawast.yml`), baselines and suppressions by
   fingerprint, GitHub Action, release builds and container image.

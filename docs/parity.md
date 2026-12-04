@@ -25,7 +25,7 @@ Last reviewed: 2026-12-04.
 
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
-| Injection and active testing | 8 | 0 | 2 | 0 |
+| Injection and active testing | 10 | 0 | 0 | 0 |
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 7 | 0 | 0 | 0 |
@@ -48,9 +48,9 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Blind SQL injection, time-based | `inject.sqli` (time-based) | ✅ | Better: yawast-ng sends one `OR SLEEP(3)` request and reports if the response took 2.5s. That is unconfirmed, and `OR` can affect every row in an `UPDATE`/`DELETE`. yawast2 uses `AND` only, an escalating delay with controls, and skips slow baselines. Gap: no Oracle time payload (yawast-ng's `WAIT 3` is not valid Oracle syntax either); `DBMS_PIPE.RECEIVE_MESSAGE` would add it (**S**). |
 | *(not in yawast-ng)* | `inject.sqli` (boolean-based) | ✅ | New in yawast2. |
 | Reflected XSS | `inject.xss` | ✅ | Better: yawast-ng checks whether a fixed payload string appears in the response. yawast2 classifies 8 contexts and confirms by parsing the response for the injected element or attribute. |
-| DOM-based XSS | none | ❌ | yawast-ng's version is a heuristic search for source and sink patterns in page JavaScript, with no data flow, so it reports any page that uses both. A real implementation needs JS analysis or a headless browser that observes sinks. **L**; a heuristic port is **S** but of little value. |
+| DOM-based XSS | `inject.dom.static`, `inject.dom.browser` (opt-in: `--enable`) | ✅ | Better: yawast-ng's version searched page JavaScript for source and sink patterns with no data flow, so it reported any page that used both. yawast2 has two checks. **Static analysis** (`internal/domtaint`, on by default) parses inline and same-origin scripts, skipping known libraries (Retire.js data). It tracks URL sources (location.hash/search/href, document.URL, referrer, window.name, the location object) through scope-resolved variables, string operations, decoding, and URL/URLSearchParams to HTML, script, attribute, and jQuery sinks, with sanitizers (encodeURIComponent, DOMPurify, numeric conversion) clearing taint. Its findings are `inject.xss.dom.flow` (low, tentative). **Browser** (`inject.dom.browser`, headless Chrome through chromedp, `--browser` to choose the executable) loads up to 25 pages with HTML, script, and URL payloads in the fragment (at load and on hashchange) and in query parameters. It hooks the sinks before page scripts run, and reports `inject.xss.dom` as certain when the payload executes, or firm when it reaches a sink intact but is blocked (by CSP, for example). Tested against Google's Firing Range: static analysis finds 26 of its 30 address-based pages; the misses are IE-only `URLUnencoded`, `location.pathname`, and two pages that navigate to their own URL. None of jQuery 1.12/3.7, Angular, React, Vue, lodash, Bootstrap, htmx, Alpine, DOMPurify, moment, or Google's analytics scripts produce a flow. The browser confirms what modern Chrome executes (the eval, Function, setTimeout, and redirect pages); Chrome percent-encodes `<` in fragments, so HTML sinks fed a raw `location.hash` are leads only. |
 | Command injection | `inject.cmdi` | ✅ | Better: yawast-ng looks for `id`, `/etc/passwd`, or `win.ini` output from fixed payloads. yawast2's split-marker echo cannot be faked by reflection, covers `$()`/backticks/quote breakouts, and adds blind (time-based) detection. |
-| Open redirect | none | ❌ | Redirect parameters (`url`, `next`, `return`, ...) and form fields; confirm by the `Location` header or meta/JS redirect pointing at a marker host. **M** |
+| Open redirect | `inject.redirect` | ✅ | New in yawast2. It probes parameters with redirect-like names (`url`, `next`, `return`, ...) and fields whose value is a URL or path, with a marker host under `.invalid` (never contacted). Payloads: an absolute URL, plus the protocol-relative (`//host`), backslash (`/\host`), and origin-prefix (`https://site@host`, `https://site.host`) bypasses. Confirmed by the `Location` header (resolved as a browser does), a meta refresh (with or without `url=`), or a script assigning the location. Finds all four of Firing Range's redirect pages. DOM-based redirects are `inject.redirect.dom` (browser, certain on navigation to the marker host) and `inject.redirect.dom.flow` (static). xenon scenarios `open-redirect` and `dom-xss`, with safe twins. |
 | User enumeration via password-reset responses | `auth.user-enum` (response) | ✅ | Better: yawast-ng needs `--pass_reset_page` and Selenium, and prompts interactively for a valid username. yawast2 finds reset *and login* forms by crawling and tries configured and common usernames. |
 | User enumeration via password-reset timing | `auth.user-enum` (timing) | ✅ | Better: interleaved samples with strict separation, on login and reset forms. |
 | *(not in yawast-ng)* | `auth.user-enum` on login forms | ✅ | New in yawast2. |
@@ -394,7 +394,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
       transport security.~~ Done.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
    PHP) and wordlist discovery.
-6. **Open redirect, DOM XSS, and authenticated scanning.**
+6. **~~Open redirect, DOM XSS,~~ and authenticated scanning.** Open redirect and DOM XSS are done.
 
 As each area lands, add matching xenon scenarios (and safe twins) so the
 integration suite proves detection, and update this file.

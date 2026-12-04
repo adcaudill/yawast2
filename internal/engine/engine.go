@@ -62,6 +62,9 @@ type Settings struct {
 	// StartTLS is the protocol whose STARTTLS exchange precedes every TLS
 	// connection to the target (yawast tls --starttls), or "".
 	StartTLS string
+	// Browser is the Chrome or Chromium executable for checks that drive a
+	// headless browser. Empty means find one in the usual places.
+	Browser string
 	// MailDomain is the email domain the mail transport checks examine
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.

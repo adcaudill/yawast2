@@ -79,3 +79,46 @@ func Resources(base *url.URL, body []byte) []Resource {
 		}
 	}
 }
+
+// jsTypes are <script type> values that hold JavaScript ("" is the default).
+var jsTypes = map[string]bool{"": true, "text/javascript": true, "application/javascript": true, "module": true,
+	"text/ecmascript": true, "application/ecmascript": true, "text/jscript": true}
+
+// InlineScripts returns the contents of the document's inline JavaScript
+// <script> elements (not data blocks such as JSON or templates).
+func InlineScripts(body []byte) []string {
+	var out []string
+	z := html.NewTokenizer(bytes.NewReader(body))
+	inScript := false
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return out
+		case html.StartTagToken:
+			name, more := z.TagName()
+			if string(name) != "script" {
+				continue
+			}
+			typ, src := "", false
+			for more {
+				var k, v []byte
+				k, v, more = z.TagAttr()
+				switch string(k) {
+				case "type":
+					typ = strings.ToLower(strings.TrimSpace(string(v)))
+				case "src":
+					src = true
+				}
+			}
+			inScript = jsTypes[typ] && !src
+		case html.TextToken:
+			if inScript {
+				if s := strings.TrimSpace(string(z.Text())); s != "" {
+					out = append(out, s)
+				}
+			}
+		case html.EndTagToken:
+			inScript = false
+		}
+	}
+}

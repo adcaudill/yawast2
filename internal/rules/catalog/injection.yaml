@@ -40,6 +40,91 @@ rules:
       - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
 
+  - id: inject.xss.dom
+    name: DOM-Based Cross-Site Scripting
+    severity: medium
+    description: >-
+      The page's own JavaScript takes part of the URL (fragment, query) and
+      writes it into a dangerous sink (innerHTML, document.write, eval, ...)
+      without encoding, so a crafted link runs script in the victim's
+      browser. Confirmed in a headless browser: the payload reached the sink
+      as markup, or executed. Fragment payloads never reach the server, so
+      server-side defenses and logs do not see them.
+    remediation: >-
+      Write untrusted data with safe APIs (textContent, setAttribute for
+      non-URL attributes, createElement) instead of HTML sinks; if HTML is
+      needed, sanitize it (DOMPurify); never pass URL data to eval,
+      setTimeout, or Function; and deploy Trusted Types and a restrictive
+      Content-Security-Policy.
+    cwe: [79]
+    tags: [injection, xss]
+    references:
+      - title: OWASP - DOM based XSS Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html
+
+  - id: inject.xss.dom.flow
+    name: Possible DOM-Based XSS (Source to Sink in JavaScript)
+    severity: low
+    description: >-
+      Static analysis of the page's JavaScript found data from the URL (such
+      as location.hash or location.search) flowing to a dangerous sink
+      (innerHTML, document.write, eval, jQuery's html(), ...) with no
+      encoding on the way. This is a lead, not a confirmation: the code may
+      not run, or may validate the value in ways the analysis does not see.
+      The headless browser check (--enable inject.dom.browser) confirms such
+      flows.
+    remediation: >-
+      Review the flow; write untrusted data with safe APIs (textContent,
+      createElement) or sanitize it (DOMPurify) before an HTML sink.
+    cwe: [79]
+    tags: [injection, xss]
+    references:
+      - title: OWASP - DOM based XSS Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html
+
+  - id: inject.redirect.open
+    name: Open Redirect
+    severity: medium
+    description: >-
+      A parameter sends the browser to any URL it is given, by a Location
+      header, a meta refresh, or a script. Phishing links can then start on
+      this trusted site and land on an attacker's; in OAuth and SSO flows,
+      redirects to attacker hosts can leak tokens.
+    remediation: >-
+      Redirect only to relative paths or an allowlist of hosts, compared
+      after parsing the URL (not by string prefix); reject protocol-relative
+      ("//host") and backslash ("/\host") forms.
+    cwe: [601]
+    tags: [injection, redirect]
+    references:
+      - title: OWASP - Unvalidated Redirects and Forwards Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+
+  - id: inject.redirect.dom
+    name: DOM-Based Open Redirect
+    severity: medium
+    description: >-
+      The page's JavaScript navigates to a URL taken from the page's own URL
+      (fragment or query), so a crafted link sends the victim anywhere,
+      including javascript: URLs that run script. Confirmed in a headless
+      browser, which attempted to navigate to the marker host.
+    remediation: >-
+      Navigate only to relative paths or allowlisted hosts, after parsing the
+      URL; never to javascript URLs.
+    cwe: [601]
+    tags: [injection, redirect]
+
+  - id: inject.redirect.dom.flow
+    name: Possible DOM-Based Open Redirect (Source to Navigation in JavaScript)
+    severity: low
+    description: >-
+      Static analysis of the page's JavaScript found data from the URL
+      flowing to a navigation (location, location.assign, window.open)
+      without validation. This is a lead, not a confirmation.
+    remediation: Review the flow; navigate only to relative paths or allowlisted hosts.
+    cwe: [601]
+    tags: [injection, redirect]
+
   - id: inject.cmdi
     name: OS Command Injection
     severity: critical

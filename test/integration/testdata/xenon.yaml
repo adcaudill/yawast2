@@ -169,6 +169,9 @@ expected:
   - {scenario: mixed-content, rule: http.content.sri-missing, path: /gallery, key: "https://cdn.example.com/libs/jquery/1.12.4/jquery.min.js"}
 
   # HTTP methods and server behavior.
+  - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
+  # Static analysis; the browser check (opt-in) is tested on its own.
+  - {scenario: dom-xss, rule: inject.xss.dom.flow, path: /dom/welcome}
   - {scenario: trace-enabled, rule: http.methods.trace, path: /}
   # The HTTP target is probed directly; for HTTPS, the probe goes to port 80,
   # where xenon does not listen.

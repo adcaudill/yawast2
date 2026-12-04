@@ -1,0 +1,200 @@
+// Package redirect detects open redirects: parameters that send the browser
+// to any URL they are given.
+package redirect
+
+import (
+	"context"
+	"net/url"
+	"regexp"
+	"strings"
+
+	"golang.org/x/net/html"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Check{}) }
+
+const rule = "inject.redirect.open"
+
+// Check sends a URL on a marker host through parameters that look like
+// redirect targets, and confirms a redirect to that host: by the Location
+// header (resolved as a browser does, including protocol-relative and
+// backslash forms), a meta refresh, or a script assigning the location. The
+// marker host is under .invalid, so nothing is ever contacted.
+type Check struct{}
+
+func (Check) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "inject.redirect",
+		Name: "Open redirect",
+		Description: "Sends a URL on a marker host through redirect-like parameters and confirms a redirect to it " +
+			"(Location header, meta refresh, or script).",
+		Phase:         engine.PhaseActive,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"injection", "redirect"},
+		Rules:         []string{rule},
+	}
+}
+
+// redirectNames are parameter names commonly holding a redirect target.
+var redirectNames = map[string]bool{
+	"url": true, "uri": true, "u": true, "next": true, "return": true, "returnto": true, "return_to": true,
+	"returnurl": true, "return_url": true, "returnuri": true, "redirect": true, "redirect_to": true,
+	"redirecturl": true, "redirect_url": true, "redirect_uri": true, "redir": true, "r": true, "goto": true,
+	"go": true, "to": true, "target": true, "dest": true, "destination": true, "continue": true, "forward": true,
+	"out": true, "link": true, "back": true, "backurl": true, "callback": true, "success_url": true, "ref": true,
+	"from": true, "page": true, "view": true, "path": true, "location": true, "site": true, "checkout_url": true,
+}
+
+// candidate reports whether p looks like a redirect target: by name, or by
+// its value being a URL or an absolute path.
+func candidate(p inject.Point) bool {
+	if p.Location != inject.LocQuery && p.Location != inject.LocForm {
+		return false
+	}
+	name := strings.ToLower(p.Name)
+	if redirectNames[name] || strings.Contains(name, "redirect") || strings.Contains(name, "return") || strings.HasSuffix(name, "url") {
+		return true
+	}
+	v := strings.ToLower(p.Value)
+	return strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") || strings.HasPrefix(v, "//") ||
+		strings.HasPrefix(v, "/")
+}
+
+func (Check) Run(ctx context.Context, env *engine.Env) error {
+	for _, p := range engine.Slice(env.KB, facts.Points) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !candidate(p) || !env.AllowsPoint(p) {
+			continue
+		}
+		if f := testPoint(ctx, env, p); f != nil {
+			env.Emit(*f)
+		}
+	}
+	return nil
+}
+
+// payloads returns the redirect targets to try for host (the marker host)
+// against the site at site (scheme and host of the page): a plain absolute
+// URL, then forms that slip past common validation (protocol-relative,
+// backslash, and checks that the URL starts with the site's origin).
+func payloads(host string, site *url.URL) []string {
+	origin := site.Scheme + "://" + site.Host
+	return []string{
+		"https://" + host + "/",
+		"//" + host + "/",
+		`/\` + host + "/",
+		origin + "@" + host + "/",
+		site.Scheme + "://" + site.Hostname() + "." + host + "/",
+	}
+}
+
+func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
+	for _, payload := range payloads(host, p.URL) {
+		req, err := p.Build(ctx, payload, inject.Replace)
+		if err != nil {
+			return nil
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		how, highlight, conf := redirectsTo(ex, host)
+		if how == "" {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = payload
+		ev.Highlight = highlight
+		ev.Data = map[string]string{"redirect": how}
+		return &finding.Finding{
+			RuleID:     rule,
+			Confidence: conf,
+			Location:   finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+			Evidence:   ev,
+		}
+	}
+	return nil
+}
+
+// targetHost resolves a redirect target against base as a browser does
+// (backslashes count as slashes in special schemes) and returns its host.
+func targetHost(base *url.URL, target string) string {
+	target = strings.TrimSpace(strings.ReplaceAll(target, `\`, "/"))
+	u, err := url.Parse(target)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(base.ResolveReference(u).Hostname())
+}
+
+var (
+	// metaRefreshURL matches the URL of a refresh, with or without the
+	// optional "url=" (HTML: "0; url=/x" and "0;/x" are both valid).
+	metaRefreshURL = regexp.MustCompile(`(?i)^\s*\d*(?:\.\d*)?\s*[;,]\s*(?:url\s*=\s*)?['"]?([^'"\s]+)`)
+	// scriptRedirect matches a script sending the browser to a string
+	// literal: location = "...", location.href = "...", location.replace(...),
+	// location.assign(...), window.open is not a redirect.
+	scriptRedirect = regexp.MustCompile(`(?i)location(?:\.href)?\s*=\s*["']([^"']+)["']|location\.(?:replace|assign)\(\s*["']([^"']+)["']`)
+)
+
+// redirectsTo reports how the response sends the browser to host: the
+// Location header of a 3xx response, a meta refresh, or a script.
+func redirectsTo(ex *httpx.Exchange, host string) (how, highlight string, conf finding.Confidence) {
+	base := ex.Request.URL
+	if s := ex.Response.StatusCode; s >= 300 && s < 400 {
+		if loc := ex.Response.Header.Get("Location"); loc != "" && targetHost(base, loc) == host {
+			return "Location header", "Location: " + loc, finding.ConfidenceCertain
+		}
+	}
+	ct := strings.ToLower(ex.Response.Header.Get("Content-Type"))
+	if ct != "" && !strings.Contains(ct, "html") {
+		return "", "", 0
+	}
+	z := html.NewTokenizer(strings.NewReader(string(ex.Body)))
+	inScript := false
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return "", "", 0
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, hasAttr := z.TagName()
+			tag := string(name)
+			inScript = tag == "script"
+			if tag != "meta" {
+				continue
+			}
+			attrs := map[string]string{}
+			for hasAttr {
+				var k, v []byte
+				k, v, hasAttr = z.TagAttr()
+				attrs[strings.ToLower(string(k))] = string(v)
+			}
+			if strings.EqualFold(attrs["http-equiv"], "refresh") {
+				if m := metaRefreshURL.FindStringSubmatch(attrs["content"]); m != nil && targetHost(base, m[1]) == host {
+					return "meta refresh", string(z.Raw()), finding.ConfidenceCertain
+				}
+			}
+		case html.EndTagToken:
+			inScript = false
+		case html.TextToken:
+			if !inScript {
+				continue
+			}
+			for _, m := range scriptRedirect.FindAllStringSubmatch(string(z.Text()), -1) {
+				target := m[1] + m[2]
+				if targetHost(base, target) == host {
+					return "script", m[0], finding.ConfidenceFirm
+				}
+			}
+		}
+	}
+}

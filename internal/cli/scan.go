@@ -55,6 +55,7 @@ type scanOpts struct {
 	dnsServers            []string
 	asnData               string
 	trustStore            string
+	browser               string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -89,6 +90,8 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVar(&o.asnData, "asn-data", "embedded",
 		"IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)")
 	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
+	f.StringVar(&o.browser, "browser", "",
+		"Chrome or Chromium executable for browser-based checks (enable with --enable inject.dom.browser; default: found automatically)")
 	return cmd
 }
 
@@ -240,6 +243,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		DNS:          dnsx.New(o.dnsServers),
 		ASN:          asnDB,
 		TrustStore:   trust,
+		Browser:      o.browser,
 	}
 	if mode != nil {
 		settings.StartTLS, settings.MailDomain = mode.startTLS, mode.mailDomain

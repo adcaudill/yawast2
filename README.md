@@ -47,6 +47,10 @@ yawast scan https://example.com --max-pages 5000
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups
 
+# DOM-based XSS is found by static analysis of page scripts by default;
+# confirming it in headless Chrome (or Chromium) is opt-in:
+yawast scan https://example.com --enable inject.dom.browser
+
 # PHP-FPM CVE-2019-11043 detection crashes vulnerable workers, so it is opt-in
 # (and intrusive):
 yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
