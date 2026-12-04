@@ -5,8 +5,9 @@ agents first, humans too. It is a redesign and rewrite in Go of
 [yawast-ng](https://github.com/adcaudill/yawast-ng).
 
 > **Status:** early development. Injection (SQL, XSS, command), user
-> enumeration, sensitive files, headers, cookies, CORS, and outdated software
-> are covered; TLS and DNS checks from yawast-ng have not been ported yet.
+> enumeration, sensitive files, headers, cookies, CORS, outdated software,
+> DNS, TLS certificates, and TLS protocol and cipher configuration are
+> covered; TLS vulnerability probes and non-HTTPS TLS targets are to come.
 
 ## Highlights
 
@@ -49,7 +50,9 @@ yawast scan https://example.com --enable discovery.backups
 # (and intrusive):
 yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
 
-# TLS certificate checks validate against Mozilla's root store (embedded);
+# TLS checks connect directly (never through --proxy), enumerate protocols,
+# cipher suites, and key exchange with their own ClientHellos, and validate
+# certificates against Mozilla's root store (embedded);
 # use the system's store for private PKI, and skip revocation lookups
 # (which contact the CA) offline:
 yawast scan https://intranet.example --trust-store system --exclude tls.revocation

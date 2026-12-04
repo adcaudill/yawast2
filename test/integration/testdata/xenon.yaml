@@ -217,6 +217,10 @@ allowed:
   # certificate used as the leaf. Both findings are correct.
   - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}
   - {rule: tls.cert.usage, scheme: https}
+  # Go's default server configuration still enables two ECDHE CBC suites and
+  # follows the client's suite order: both findings are correct.
+  - {rule: tls.cipher.cbc, scheme: https}
+  - {rule: tls.cipher.client-order, scheme: https}
   # The ASP.NET handler probe's .soap request reaches .NET Remoting, whose
   # error the detailed-errors check reports (at the probe's directory).
   - {rule: http.errors.detailed, path: /legacy/, data: {match: "System.Runtime.Remoting.RemotingException:"}}

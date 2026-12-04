@@ -30,6 +30,7 @@ jobs:
       - run: ./scripts/update-retire.sh
       - run: ./scripts/update-asn.sh
       - run: ./scripts/update-roots.sh
+      - run: ./scripts/update-tls-data.sh
       - uses: peter-evans/create-pull-request@v8
         with:
           branch: auto/update-data
@@ -41,4 +42,5 @@ jobs:
             internal/errmsg/match-rules.tab
             internal/asn/asn.bin.gz
             internal/truststore/roots.json
+            internal/tlsprobe/data/
             internal/retire/jsrepository.json

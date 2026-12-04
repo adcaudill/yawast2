@@ -39,6 +39,9 @@ linters:
         path-except: ^checks/
       - linters: [forbidigo]
         path: _test\.go$
+      # A fake TLS server for tests: byte packing throughout, by design.
+      - linters: [gosec]
+        path: internal/tlsprobe/probetest/
 
 formatters:
   enable:

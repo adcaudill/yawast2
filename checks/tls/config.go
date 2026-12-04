@@ -1,0 +1,354 @@
+package tlscheck
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/tlsprobe"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Config{}) }
+
+// Rule IDs.
+const (
+	ruleSSLv2         = "tls.protocol.sslv2"
+	ruleSSLv3         = "tls.protocol.sslv3"
+	ruleDeprecated    = "tls.protocol.deprecated"
+	ruleNoModern      = "tls.protocol.no-modern"
+	ruleNoTLS13       = "tls.protocol.no-tls13"
+	ruleNoSentinel    = "tls.protocol.no-downgrade-sentinel"
+	ruleIntolerance   = "tls.protocol.intolerance"
+	ruleNullAnon      = "tls.cipher.null-anon"
+	ruleIntegrityOnly = "tls.cipher.integrity-only"
+	ruleExport        = "tls.cipher.export"
+	ruleDESRC2IDEA    = "tls.cipher.des-rc2-idea"
+	ruleRC4           = "tls.cipher.rc4"
+	rule3DES          = "tls.cipher.3des"
+	ruleNoFS          = "tls.cipher.no-forward-secrecy"
+	ruleCBC           = "tls.cipher.cbc"
+	ruleNoAEAD        = "tls.cipher.no-aead"
+	ruleCCM8          = "tls.cipher.ccm8"
+	ruleClientOrder   = "tls.cipher.client-order"
+	ruleDHBroken      = "tls.dh.broken"
+	ruleDHWeak        = "tls.dh.weak"
+	ruleDHKnown       = "tls.dh.known-prime"
+	ruleDHReuse       = "tls.dh.key-reuse"
+	ruleECDHReuse     = "tls.ecdh.key-reuse"
+	ruleWeakGroup     = "tls.ecdh.weak-group"
+	ruleNoPQ          = "tls.kx.no-post-quantum"
+	ruleMD5SigAlg     = "tls.sigalg.md5"
+	ruleSHA1SigAlg    = "tls.sigalg.sha1"
+)
+
+// Config enumerates the server's TLS configuration with its own
+// ClientHellos (internal/tlsprobe): protocol versions from SSL 2.0 to TLS
+// 1.3, cipher suites per version and the server's order, named groups
+// (including post-quantum hybrids), Diffie-Hellman parameters and key reuse,
+// weak handshake signatures, the TLS 1.3 downgrade sentinel, and ClientHello
+// intolerance. It records the configuration, and which of Mozilla's
+// configuration profiles it meets, as observations. It sends roughly 50 to
+// 150 handshakes, directly (not through --proxy).
+type Config struct{}
+
+func (Config) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "tls.config",
+		Name: "TLS protocols, cipher suites, and key exchange",
+		Description: "Enumerates protocol versions, cipher suites, groups, and key exchange parameters with raw " +
+			"ClientHellos, and compares the configuration with Mozilla's profiles.",
+		Phase:         engine.PhaseRecon,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"tls"},
+		Rules: []string{ruleSSLv2, ruleSSLv3, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
+			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, rule3DES, ruleNoFS, ruleCBC, ruleNoAEAD,
+			ruleCCM8, ruleClientOrder, ruleDHBroken, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleECDHReuse, ruleWeakGroup,
+			ruleNoPQ, ruleMD5SigAlg, ruleSHA1SigAlg},
+		Observes: []string{"tls.protocol", "tls.groups", "tls.dh", "tls.profile"},
+	}
+}
+
+type configRun struct {
+	env  *engine.Env
+	addr string
+	res  *tlsprobe.Result
+	reg  *tlsprobe.Registry
+}
+
+func (Config) Run(ctx context.Context, env *engine.Env) error {
+	addr, serverName, ok := target(env)
+	if !ok {
+		return nil
+	}
+	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return env.HTTP.DialDirect(ctx, addr) }, serverName)
+	if err != nil {
+		return err
+	}
+	res, err := p.Scan(ctx)
+	if err != nil {
+		return err
+	}
+	for _, u := range res.Unknown {
+		env.Note("TLS enumeration incomplete: " + u)
+	}
+	env.Log.Debug("TLS enumeration", "handshakes", p.Handshakes, "versions", len(res.Versions))
+	if len(res.Versions) == 0 && !res.SSLv2 {
+		env.Note("no SSL or TLS version was negotiated with " + addr + "; TLS configuration checks did not run")
+		return nil
+	}
+	reg, _ := tlsprobe.Default()
+	r := &configRun{env: env, addr: addr, res: res, reg: reg}
+	r.protocols()
+	r.ciphers()
+	r.keyExchange()
+	r.observe()
+	return nil
+}
+
+func (r *configRun) emit(rule, key, highlight string, data map[string]string) {
+	r.env.Emit(finding.Finding{
+		RuleID:     rule,
+		Confidence: finding.ConfidenceCertain,
+		Location:   finding.Location{URL: siteURL(r.addr)},
+		Key:        key,
+		Evidence:   finding.Evidence{Highlight: highlight, Data: data},
+	})
+}
+
+func (r *configRun) protocols() {
+	res := r.res
+	if res.SSLv2 {
+		r.emit(ruleSSLv2, "", "SSL 2.0", map[string]string{"ciphers": strings.Join(res.SSLv2Ciphers, ", ")})
+	}
+	if res.Supports(tlsprobe.SSL30) {
+		r.emit(ruleSSLv3, "", "SSL 3.0", nil)
+	}
+	for _, v := range []uint16{tlsprobe.TLS10, tlsprobe.TLS11} {
+		if res.Supports(v) {
+			r.emit(ruleDeprecated, tlsprobe.VersionName(v), tlsprobe.VersionName(v), nil)
+		}
+	}
+	switch {
+	case !res.Supports(tlsprobe.TLS12) && !res.Supports(tlsprobe.TLS13):
+		r.emit(ruleNoModern, "", "", map[string]string{"versions": r.versionList()})
+	case !res.Supports(tlsprobe.TLS13):
+		r.emit(ruleNoTLS13, "", "", map[string]string{"versions": r.versionList()})
+	}
+	if res.Sentinel != nil && !*res.Sentinel {
+		r.emit(ruleNoSentinel, "", "", nil)
+	}
+	if len(res.Intolerance) > 0 {
+		r.emit(ruleIntolerance, "", "", map[string]string{"fails_on": strings.Join(res.Intolerance, "; ")})
+	}
+}
+
+func (r *configRun) versionList() string {
+	var out []string
+	if r.res.SSLv2 {
+		out = append(out, "SSL 2.0")
+	}
+	for _, v := range r.res.Versions {
+		out = append(out, tlsprobe.VersionName(v))
+	}
+	return strings.Join(out, ", ")
+}
+
+// suitesWhere lists the supported suites matching f, each with its versions.
+func (r *configRun) suitesWhere(f func(tlsprobe.Suite, uint16) bool) []string {
+	versions := map[uint16][]string{}
+	var order []uint16
+	for _, v := range r.res.Versions {
+		for _, id := range r.res.Suites[v] {
+			s, ok := r.reg.Suite(id)
+			if !ok || !f(s, v) {
+				continue
+			}
+			if _, seen := versions[id]; !seen {
+				order = append(order, id)
+			}
+			versions[id] = append(versions[id], tlsprobe.VersionName(v))
+		}
+	}
+	out := make([]string, len(order))
+	for i, id := range order {
+		out[i] = fmt.Sprintf("%s (%s)", r.reg.SuiteName(id), strings.Join(versions[id], ", "))
+	}
+	return out
+}
+
+func (r *configRun) ciphers() {
+	categories := []struct {
+		rule string
+		f    func(tlsprobe.Suite, uint16) bool
+	}{
+		{ruleNullAnon, func(s tlsprobe.Suite, _ uint16) bool { return !s.TLS13 && (s.NullCipher || s.Anonymous) }},
+		{ruleIntegrityOnly, func(s tlsprobe.Suite, _ uint16) bool { return s.TLS13 && s.NullCipher }},
+		{ruleExport, func(s tlsprobe.Suite, _ uint16) bool { return s.Export }},
+		{ruleDESRC2IDEA, func(s tlsprobe.Suite, _ uint16) bool { return s.DES || s.RC2 || s.IDEA }},
+		{ruleRC4, func(s tlsprobe.Suite, _ uint16) bool { return s.RC4 }},
+		{rule3DES, func(s tlsprobe.Suite, _ uint16) bool { return s.TripleDES }},
+		{ruleNoFS, func(s tlsprobe.Suite, _ uint16) bool { return !s.ForwardSecret() && !s.NullCipher && !s.Anonymous }},
+		{ruleCBC, func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && s.CBC }},
+		{ruleCCM8, func(s tlsprobe.Suite, _ uint16) bool { return s.CCM8 }},
+	}
+	for _, c := range categories {
+		if suites := r.suitesWhere(c.f); len(suites) > 0 {
+			r.emit(c.rule, "", "", map[string]string{"suites": strings.Join(suites, "; "), "count": strconv.Itoa(len(suites))})
+		}
+	}
+	if r.res.Supports(tlsprobe.TLS12) && len(r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && s.AEAD })) == 0 {
+		r.emit(ruleNoAEAD, "", "", nil)
+	}
+	// Client order only matters when it lets a client get a weaker suite
+	// while offering a strong one. Among equally strong suites it is fine,
+	// and Mozilla's guidelines recommend it (clients without AES hardware
+	// choose ChaCha20).
+	if r.res.WeakChosen {
+		weak := r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && (!s.AEAD || !s.ForwardSecret()) })
+		r.emit(ruleClientOrder, "", "", map[string]string{"weaker_suites": strings.Join(weak, "; ")})
+	}
+}
+
+func (r *configRun) keyExchange() {
+	res := r.res
+	if dh := res.DH; dh != nil {
+		data := map[string]string{"bits": strconv.Itoa(dh.Bits)}
+		if dh.Known != nil {
+			data["group"] = dh.Known.Name
+		}
+		switch {
+		case dh.Bits < 1024:
+			r.emit(ruleDHBroken, "", strconv.Itoa(dh.Bits)+" bits", data)
+		case dh.Bits < 2048:
+			r.emit(ruleDHWeak, "", strconv.Itoa(dh.Bits)+" bits", data)
+		}
+		if dh.Known != nil && dh.Bits < 2048 {
+			r.emit(ruleDHKnown, "", dh.Known.Name, data)
+		}
+		if dh.Reused {
+			r.emit(ruleDHReuse, "", "", data)
+		}
+	}
+	if res.ECDHReuse != nil && *res.ECDHReuse {
+		r.emit(ruleECDHReuse, "", "", nil)
+	}
+	var weak []string
+	for _, g := range append(append([]uint16{}, res.Groups12...), res.Groups13...) {
+		if r.reg.Group(g).Weak() && !slices.Contains(weak, r.reg.Group(g).Name) {
+			weak = append(weak, r.reg.Group(g).Name)
+		}
+	}
+	if res.ExplicitCurves {
+		weak = append(weak, "explicit curve parameters")
+	}
+	if len(weak) > 0 {
+		r.emit(ruleWeakGroup, "", "", map[string]string{"groups": strings.Join(weak, ", ")})
+	}
+	pq := slices.ContainsFunc(res.Groups13, func(g uint16) bool { return r.reg.Group(g).PostQuantum() })
+	if !pq && (res.Supports(tlsprobe.TLS12) || res.Supports(tlsprobe.TLS13)) {
+		var data map[string]string
+		if len(res.Groups13) > 0 {
+			data = map[string]string{"tls13_groups": r.groupNames(res.Groups13)}
+		}
+		r.emit(ruleNoPQ, "", "", data)
+	}
+	if res.MD5SigAlg != 0 {
+		r.emit(ruleMD5SigAlg, "", r.reg.SigSchemeName(res.MD5SigAlg), map[string]string{"signature_algorithm": r.reg.SigSchemeName(res.MD5SigAlg)})
+	}
+	if res.SHA1SigAlg != 0 {
+		r.emit(ruleSHA1SigAlg, "", r.reg.SigSchemeName(res.SHA1SigAlg), map[string]string{"signature_algorithm": r.reg.SigSchemeName(res.SHA1SigAlg)})
+	}
+}
+
+func (r *configRun) groupNames(ids []uint16) string {
+	var out []string
+	for _, g := range ids {
+		out = append(out, r.reg.Group(g).Name)
+	}
+	return strings.Join(out, ", ")
+}
+
+func (r *configRun) observe() {
+	res := r.res
+	if res.SSLv2 {
+		r.env.Observe(finding.Observation{Kind: "tls.protocol", Subject: r.addr, Value: "SSL 2.0", Items: res.SSLv2Ciphers})
+	}
+	for _, v := range res.Versions {
+		var names []string
+		for _, s := range res.Suites[v] {
+			names = append(names, r.reg.SuiteName(s))
+		}
+		r.env.Observe(finding.Observation{Kind: "tls.protocol", Subject: r.addr, Value: tlsprobe.VersionName(v), Items: names,
+			Data: map[string]string{"server_order": strconv.FormatBool(res.ServerOrder[v])}})
+	}
+	if len(res.Groups13) > 0 {
+		r.env.Observe(finding.Observation{Kind: "tls.groups", Subject: r.addr, Value: "TLS 1.3", Items: strings.Split(r.groupNames(res.Groups13), ", ")})
+	}
+	if len(res.Groups12) > 0 {
+		r.env.Observe(finding.Observation{Kind: "tls.groups", Subject: r.addr, Value: "TLS 1.2 and earlier", Items: strings.Split(r.groupNames(res.Groups12), ", ")})
+	}
+	if dh := res.DH; dh != nil {
+		data := map[string]string{"reused": strconv.FormatBool(dh.Reused)}
+		if dh.Known != nil {
+			data["group"] = dh.Known.Name
+		}
+		r.env.Observe(finding.Observation{Kind: "tls.dh", Subject: r.addr, Value: strconv.Itoa(dh.Bits), Data: data})
+	}
+	profile, data := r.profile()
+	r.env.Observe(finding.Observation{Kind: "tls.profile", Subject: r.addr, Value: profile, Data: data})
+}
+
+// profile returns the strictest of Mozilla's profiles the configuration
+// meets ("none" if neither), with why it misses the stricter ones.
+func (r *configRun) profile() (string, map[string]string) {
+	profiles, version, err := tlsprobe.MozillaProfiles()
+	data := map[string]string{"guidelines": "Mozilla server-side TLS " + version}
+	if err != nil {
+		return "unknown", data
+	}
+	res := r.res
+	for _, p := range profiles {
+		var misses []string
+		if res.SSLv2 {
+			misses = append(misses, "SSL 2.0 enabled")
+		}
+		for _, v := range res.Versions {
+			if !p.Versions[v] {
+				misses = append(misses, tlsprobe.VersionName(v)+" enabled")
+			}
+		}
+		for _, v := range res.Versions {
+			allowed := p.Suites
+			if v == tlsprobe.TLS13 {
+				allowed = p.Suites13
+			}
+			for _, id := range res.Suites[v] {
+				if name := r.reg.SuiteName(id); !allowed[name] && !slices.Contains(misses, name+" enabled") {
+					misses = append(misses, name+" enabled")
+				}
+			}
+		}
+		for _, g := range append(append([]uint16{}, res.Groups13...), res.Groups12...) {
+			if name := r.reg.Group(g).Name; !p.Groups[name] && !slices.Contains(misses, "group "+name+" enabled") {
+				misses = append(misses, "group "+name+" enabled")
+			}
+		}
+		if res.DH != nil && p.DHBits > 0 && res.DH.Bits < p.DHBits {
+			misses = append(misses, fmt.Sprintf("DH group of %d bits (minimum %d)", res.DH.Bits, p.DHBits))
+		}
+		if len(misses) == 0 {
+			return p.Name, data
+		}
+		const maxListed = 8
+		if len(misses) > maxListed {
+			misses = append(misses[:maxListed], fmt.Sprintf("and %d more", len(misses)-maxListed))
+		}
+		data["not_"+p.Name] = strings.Join(misses, "; ")
+	}
+	return "none", data
+}

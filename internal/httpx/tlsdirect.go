@@ -14,14 +14,7 @@ import (
 // see the target's TLS, and an intercepting proxy (Burp) would terminate it
 // and present its own. Rate limiting and request counting apply.
 func (c *Client) TLSHandshake(ctx context.Context, addr string, cfg *tls.Config) (*tls.ConnectionState, error) {
-	if c.limiter != nil {
-		if err := c.limiter.Wait(ctx); err != nil {
-			return nil, err
-		}
-	}
-	c.count.Add(1)
-	d := &net.Dialer{Timeout: c.timeout()}
-	raw, err := d.DialContext(ctx, "tcp", addr)
+	raw, err := c.DialDirect(ctx, addr)
 	if err != nil {
 		return nil, err
 	}
@@ -33,4 +26,19 @@ func (c *Client) TLSHandshake(ctx context.Context, addr string, cfg *tls.Config)
 	}
 	state := conn.ConnectionState()
 	return &state, nil
+}
+
+// DialDirect opens a TCP connection to addr directly, never through the
+// configured proxy, for TLS checks that speak the protocol themselves (see
+// TLSHandshake). Rate limiting and request counting apply: each connection
+// counts as a request.
+func (c *Client) DialDirect(ctx context.Context, addr string) (net.Conn, error) {
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return nil, err
+		}
+	}
+	c.count.Add(1)
+	d := &net.Dialer{Timeout: c.timeout()}
+	return d.DialContext(ctx, "tcp", addr)
 }

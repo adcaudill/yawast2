@@ -213,3 +213,296 @@ rules:
     remediation: Replace the certificate with a new key, and find out why it was revoked.
     cwe: [299]
     tags: [tls, certificate]
+
+  # Protocol versions.
+  - id: tls.protocol.sslv2
+    name: SSL 2.0 Enabled
+    severity: critical
+    description: >-
+      The server accepts SSL 2.0, which is broken: its handshake can be
+      tampered with, it has export-grade ciphers, and accepting it at all
+      exposes the server's RSA key to DROWN, even for TLS connections.
+    remediation: Disable SSL 2.0.
+    cwe: [327]
+    tags: [tls]
+    references:
+      - title: DROWN
+        url: https://drownattack.com/
+
+  - id: tls.protocol.sslv3
+    name: SSL 3.0 Enabled
+    severity: high
+    description: >-
+      The server accepts SSL 3.0, which RFC 7568 prohibits: its CBC padding
+      allows POODLE, and it lacks modern protections.
+    remediation: Disable SSL 3.0.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.protocol.deprecated
+    name: TLS 1.0 or 1.1 Enabled
+    severity: medium
+    description: >-
+      The server accepts TLS 1.0 or TLS 1.1, which RFC 8996 deprecated in
+      2021: they rely on SHA-1 and MD5 in the handshake and lack AEAD
+      ciphers. Browsers no longer use them; other clients still might.
+    remediation: Disable TLS 1.0 and 1.1, leaving TLS 1.2 and 1.3.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.protocol.no-modern
+    name: Neither TLS 1.2 nor TLS 1.3 Supported
+    severity: high
+    description: The server supports only outdated protocol versions, so no client can connect securely.
+    remediation: Enable TLS 1.2 and TLS 1.3.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.protocol.no-tls13
+    name: TLS 1.3 Not Supported
+    severity: low
+    description: >-
+      The server does not support TLS 1.3, which removes legacy algorithms,
+      encrypts more of the handshake, and is required for post-quantum key
+      exchange. NIST SP 800-52r2 has required it for US government servers
+      since 2024.
+    remediation: Enable TLS 1.3.
+    tags: [tls]
+
+  - id: tls.protocol.no-downgrade-sentinel
+    name: TLS 1.3 Downgrade Protection Missing
+    severity: medium
+    description: >-
+      The server supports TLS 1.3 but, when it negotiates TLS 1.2, does not
+      set the downgrade sentinel in its random value (RFC 8446 §4.1.3), so
+      clients cannot detect an attacker forcing the older version.
+    remediation: Update the TLS library; every current one sets the sentinel.
+    cwe: [757]
+    tags: [tls]
+
+  - id: tls.protocol.intolerance
+    name: TLS ClientHello Intolerance
+    severity: low
+    description: >-
+      The server fails when the ClientHello includes features it should
+      ignore: GREASE values (RFC 8701), a size over 512 bytes (post-quantum
+      key shares make ClientHellos larger), or an unknown future version.
+      Clients that send them cannot connect, which leads to insecure
+      fallbacks.
+    remediation: Update the TLS library or the load balancer or middlebox in front of the server.
+    tags: [tls]
+
+  # Cipher suites.
+  - id: tls.cipher.null-anon
+    name: NULL or Anonymous Cipher Suites
+    severity: critical
+    description: >-
+      The server accepts cipher suites without encryption (NULL) or without
+      authentication (anonymous Diffie-Hellman), so traffic can be read or
+      the server impersonated.
+    remediation: Disable NULL and anonymous (aNULL, eNULL) suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.integrity-only
+    name: Integrity-Only TLS 1.3 Cipher Suites
+    severity: high
+    description: >-
+      The server accepts TLS 1.3 suites that authenticate but do not encrypt
+      (TLS_SHA256_SHA256, TLS_SHA384_SHA384; RFC 9150), meant only for
+      specialized IoT use.
+    remediation: Disable the integrity-only suites.
+    cwe: [319]
+    tags: [tls]
+
+  - id: tls.cipher.export
+    name: Export Cipher Suites
+    severity: high
+    description: >-
+      The server accepts export-grade suites (40- and 56-bit keys, 512-bit
+      RSA and DH), which can be broken in hours and enable FREAK and Logjam
+      downgrades.
+    remediation: Disable export suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.des-rc2-idea
+    name: DES, RC2, or IDEA Cipher Suites
+    severity: high
+    description: The server accepts suites using single DES, RC2, or IDEA, which are broken or obsolete.
+    remediation: Disable these suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.rc4
+    name: RC4 Cipher Suites
+    severity: high
+    description: >-
+      The server accepts RC4, whose keystream biases allow recovering
+      plaintext such as cookies. RFC 7465 prohibits it.
+    remediation: Disable RC4 suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.3des
+    name: 3DES Cipher Suites (64-bit Block)
+    severity: medium
+    description: >-
+      The server accepts 3DES, whose 64-bit block allows SWEET32: recovering
+      data from long-lived connections by birthday collisions. NIST
+      disallowed 3DES after 2023.
+    remediation: Disable 3DES suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.no-forward-secrecy
+    name: Cipher Suites Without Forward Secrecy
+    severity: medium
+    description: >-
+      The server accepts suites with static RSA, DH, or ECDH key exchange:
+      anyone who later obtains the server's private key can decrypt recorded
+      traffic. Static RSA key exchange is also the precondition for ROBOT.
+    remediation: Use only ECDHE (and TLS 1.3) key exchange.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.cbc
+    name: CBC Cipher Suites in TLS 1.2
+    severity: low
+    description: >-
+      The server accepts CBC-mode suites with TLS 1.2. Their MAC-then-encrypt
+      construction has produced a long series of padding-oracle and timing
+      attacks (Lucky 13 and its successors); AEAD suites avoid them.
+    remediation: Prefer AEAD suites (AES-GCM, ChaCha20-Poly1305) and remove CBC suites where clients allow.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.no-aead
+    name: No AEAD Cipher Suite in TLS 1.2
+    severity: medium
+    description: The server supports TLS 1.2 but offers no AEAD suite (AES-GCM, ChaCha20-Poly1305), only weaker constructions.
+    remediation: Enable ECDHE suites with AES-GCM or ChaCha20-Poly1305.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.ccm8
+    name: Cipher Suites With Truncated Authentication Tags
+    severity: low
+    description: The server accepts AES-CCM_8 suites, whose 64-bit authentication tag gives weaker integrity than the usual 128 bits.
+    remediation: Prefer suites with full-length tags (AES-GCM, ChaCha20-Poly1305, AES-CCM).
+    tags: [tls]
+
+  - id: tls.cipher.client-order
+    name: Server Does Not Enforce Its Cipher Suite Order
+    severity: info
+    description: >-
+      With TLS 1.2, a client that lists a weaker suite (CBC, RC4, 3DES, or no
+      forward secrecy) before a strong one gets the weaker suite: the server
+      follows the client's order across strength levels. Following the
+      client among equally strong suites is fine.
+    remediation: Configure the server to prefer its own cipher order, or enable only strong suites.
+    tags: [tls]
+
+  # Key exchange.
+  - id: tls.dh.broken
+    name: Diffie-Hellman Group Below 1024 Bits
+    severity: high
+    description: The server's DHE group is below 1024 bits, which can be broken (Logjam).
+    remediation: Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.
+    cwe: [326]
+    tags: [tls]
+    references:
+      - title: Logjam
+        url: https://weakdh.org/
+
+  - id: tls.dh.weak
+    name: Diffie-Hellman Group Below 2048 Bits
+    severity: medium
+    description: >-
+      The server's DHE group is below 2048 bits. 1024-bit groups are within
+      reach of well-funded attackers, especially when the prime is shared.
+    remediation: Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.
+    cwe: [326]
+    tags: [tls]
+
+  - id: tls.dh.known-prime
+    name: Well-Known Diffie-Hellman Prime Below 2048 Bits
+    severity: low
+    description: >-
+      The server uses a published Diffie-Hellman prime below 2048 bits (such
+      as RFC 2409's 1024-bit Oakley group 2), the most valuable target for
+      the one-time precomputation behind Logjam-style attacks.
+    remediation: Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.
+    cwe: [326]
+    tags: [tls]
+
+  - id: tls.dh.key-reuse
+    name: Diffie-Hellman Key Reuse
+    severity: medium
+    description: >-
+      The server reuses its DHE public value across connections. With TLS
+      1.2 and earlier this enables the Raccoon attack (CVE-2020-1968), and
+      it weakens forward secrecy.
+    remediation: Generate a fresh DHE key for every handshake, or use ECDHE only.
+    cwe: [323]
+    tags: [tls]
+    references:
+      - title: Raccoon attack
+        url: https://raccoon-attack.com/
+
+  - id: tls.ecdh.key-reuse
+    name: ECDHE Key Reuse
+    severity: low
+    description: The server reuses its ECDHE public key across connections, weakening forward secrecy.
+    remediation: Generate a fresh ECDHE key for every handshake.
+    cwe: [323]
+    tags: [tls]
+
+  - id: tls.ecdh.weak-group
+    name: Weak or Deprecated Elliptic Curves
+    severity: medium
+    description: >-
+      The server accepts elliptic curves below 256 bits, binary
+      (characteristic-2) curves, or explicitly specified curves, all
+      deprecated for TLS.
+    remediation: Use x25519, secp256r1, or secp384r1 (and post-quantum hybrids).
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.kx.no-post-quantum
+    name: No Post-Quantum Key Exchange
+    severity: info
+    description: >-
+      The server does not offer a post-quantum hybrid key exchange (such as
+      X25519MLKEM768), so recorded traffic could be decrypted once
+      large-scale quantum computers exist ("harvest now, decrypt later").
+      Major browsers have used it by default since 2024-25.
+    remediation: Enable X25519MLKEM768 (supported by current OpenSSL, BoringSSL, Go, and others).
+    tags: [tls]
+
+  - id: tls.sigalg.md5
+    name: MD5 Handshake Signature Accepted
+    severity: medium
+    description: >-
+      Offered only MD5 signature algorithms, the server signed its TLS 1.2
+      key exchange with MD5. MD5 collisions make transcript collision
+      attacks practical (SLOTH, CVE-2015-7575).
+    remediation: Disable MD5 signature algorithms in the server's TLS configuration.
+    cwe: [328]
+    tags: [tls]
+    references:
+      - title: SLOTH
+        url: https://www.mitls.org/pages/attacks/SLOTH
+
+  - id: tls.sigalg.sha1
+    name: SHA-1 Handshake Signature Accepted
+    severity: low
+    description: >-
+      Offered only SHA-1 signature algorithms, the server signed its TLS 1.2
+      key exchange with SHA-1. Many servers still do this for old clients
+      (TLS 1.2's default when a client sends no signature algorithms), but
+      SHA-1 chosen-prefix collisions are practical, weakening the
+      handshake's integrity.
+    remediation: Disable SHA-1 signature algorithms where clients allow.
+    cwe: [328]
+    tags: [tls]
