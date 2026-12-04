@@ -181,6 +181,18 @@ requests are independent so checks cannot interfere with each other through
 server-set state. Authenticated scanning will be handled explicitly (session
 setup in `recon`, injected via options), not by shared mutable state.
 
+Every request a scan makes goes through this client, so a logging proxy
+such as Burp captures all of it. Requests `net/http` cannot express (no
+Host header, malformed framing, smuggling probes) are written by hand with
+`Client.SendRaw`, or `Client.Dial` for full control of the connection.
+Both open the connection through the configured proxy: an HTTP(S) proxy
+gets a CONNECT tunnel, for plain-HTTP targets too, because a proxy
+forwarding the request itself would rewrite it; a SOCKS5 proxy gets a
+SOCKS connection. The bytes then reach the target exactly as written, and
+an intercepting proxy still logs them. A `forbidigo` lint rule rejects
+`net.Dial`, `tls.Client`, `http.Get`, `http.Client` and similar in
+`checks/`, so a check cannot bypass the proxy by accident.
+
 ## Output
 
 Writers implement `OnEvent` (streaming) and `Finish` (final report):

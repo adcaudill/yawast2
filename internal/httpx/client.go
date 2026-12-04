@@ -56,6 +56,7 @@ const maxServerErrors = 200
 type Client struct {
 	hc      *http.Client
 	opts    Options
+	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
 	count   atomic.Int64
 
@@ -80,10 +81,11 @@ func New(opts Options) (*Client, error) {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: opts.InsecureSkipVerify} //nolint:gosec // scanner must reach misconfigured hosts
 	tr.MaxIdleConnsPerHost = 16
+	var pu *url.URL
 	if opts.Proxy != "" {
-		pu, err := url.Parse(opts.Proxy)
-		if err != nil {
-			return nil, fmt.Errorf("invalid proxy: %w", err)
+		var err error
+		if pu, err = parseProxy(opts.Proxy); err != nil {
+			return nil, err
 		}
 		tr.Proxy = http.ProxyURL(pu)
 	}
@@ -93,7 +95,7 @@ func New(opts Options) (*Client, error) {
 	if !opts.FollowRedirects {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
-	c := &Client{hc: hc, opts: opts}
+	c := &Client{hc: hc, opts: opts, proxy: pu}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
 		c.limiter = rate.NewLimiter(rate.Limit(opts.RequestsPerSecond), burst)
@@ -186,12 +188,17 @@ func (c *Client) Do(req *http.Request) (*Exchange, error) {
 		Truncated:   truncated,
 		Duration:    time.Since(start),
 	}
-	if resp.StatusCode >= 500 {
-		c.errMu.Lock()
-		if len(c.serverErrors) < maxServerErrors {
-			c.serverErrors = append(c.serverErrors, ex)
-		}
-		c.errMu.Unlock()
-	}
+	c.recordServerError(ex)
 	return ex, nil
+}
+
+func (c *Client) recordServerError(ex *Exchange) {
+	if ex.Response.StatusCode < 500 {
+		return
+	}
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	if len(c.serverErrors) < maxServerErrors {
+		c.serverErrors = append(c.serverErrors, ex)
+	}
 }

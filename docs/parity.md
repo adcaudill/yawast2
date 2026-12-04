@@ -103,7 +103,7 @@ plus application-specific probes, wordlist discovery, and DNS.
 | Detailed error messages (stack traces, framework errors) | `http.errors` | ✅ | Same rules (augustd/burp-suite-error-message-checks, embedded with permission). Better: also analyzes server errors triggered by probes; reports one finding per distinct error with a response count, not one per page; matches the most specific rule per platform; skips JavaScript, CSS, inline scripts, and binary content; and adds word boundaries to WebSEAL codes so they stop matching hashes. |
 | Insecure (`http://`) links on HTTPS pages | `http.content` | ✅ | Better: reports mixed content (subresources, marked active or passive) and forms that submit over HTTP. Plain navigation links to `http://` are not flagged, since they load nothing into the page. |
 | Internal IP address in responses | `http.content` | ✅ | Private addresses in bodies and headers. Version strings are excluded, as are neighbors when the target itself is on a private network. |
-| Internal IP via HTTP/1.0 request without Host | `http.no-host` | ✅ | Requests `/` and up to three crawled directories without their trailing slash (the classic IIS redirect leak); checks Location, Content-Location, other headers, and the body. Skipped when a proxy is configured, because raw requests would bypass it. |
+| Internal IP via HTTP/1.0 request without Host | `http.no-host` | ✅ | Requests `/` and up to three crawled directories without their trailing slash (the classic IIS redirect leak); checks Location, Content-Location, other headers, and the body. Sent through `--proxy` in a CONNECT (or SOCKS5) tunnel, so the request arrives unmodified and is logged by intercepting proxies. |
 | External JavaScript without SRI | `http.content` | ✅ | |
 | Third-party scripts used (informational) | none | ❌ | **S**; needs informational output (see Capabilities). |
 | Vulnerable JavaScript libraries (RetireJS) | `js.libraries` | ✅ | Better: a faithful port of Retire.js matching (uri, filename, filecontent, filecontentreplace, hash, version comparison, `excludes`, hash-lookalike filter) on the current `jsrepository-v5.json`. Same-origin scripts are checked by content; third-party scripts by URL only, so the scan never requests other hosts. Severity follows the worst vulnerability; evidence lists identifiers and the first fixed version. |
@@ -207,7 +207,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 | yawast-ng capability | yawast2 | Status | Notes |
 |---|---|---|---|
 | Crawling / spidering | `discovery.crawl` | ✅ | Bounded, same-origin, forms and parameters, avoids logout links. |
-| Proxy (`--proxy`, e.g. Burp) | `--proxy` | ✅ | |
+| Proxy (`--proxy`, e.g. Burp) | `--proxy` | ✅ | http, https, and socks5 proxies, with credentials in the URL. All scan traffic uses it, including hand-built requests (tunneled with CONNECT or SOCKS5 so they are not rewritten); a lint rule stops checks from opening their own connections. |
 | Session cookie / headers | `--cookie`, `--header` | ✅ | |
 | JSON output | `json`, `jsonl`, `sarif`, `text` | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |
 | Authenticated scanning by logging in (`--user`/`--password`, login form detection) | none | ❌ | **M**: a recon-phase login that injects the session into the client; must keep the crawler away from logout. |
