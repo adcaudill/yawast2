@@ -170,6 +170,9 @@ expected:
 
   # HTTP methods and server behavior.
   - {scenario: trace-enabled, rule: http.methods.trace, path: /}
+  # The HTTP target is probed directly; for HTTPS, the probe goes to port 80,
+  # where xenon does not listen.
+  - {scenario: tls-upgrade, rule: tls.opossum, path: /, scheme: http}
   - {scenario: webdav-enabled, rule: http.methods.webdav, path: /}
   - {scenario: options-methods, rule: http.methods.risky-allowed, path: /}
   - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /, key: error-page}

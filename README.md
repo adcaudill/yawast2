@@ -6,8 +6,9 @@ agents first, humans too. It is a redesign and rewrite in Go of
 
 > **Status:** early development. Injection (SQL, XSS, command), user
 > enumeration, sensitive files, headers, cookies, CORS, outdated software,
-> DNS, TLS certificates, and TLS protocol and cipher configuration are
-> covered; TLS vulnerability probes and non-HTTPS TLS targets are to come.
+> DNS, and TLS (certificates, configuration, protocol features, and
+> implementation vulnerabilities such as Heartbleed and ROBOT) are covered;
+> TLS for non-HTTPS services is to come.
 
 ## Highlights
 

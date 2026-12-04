@@ -43,6 +43,9 @@ type Result struct {
 	Intolerance []string
 	// Unknown lists what could not be determined (network failures).
 	Unknown []string
+	// Partial is set by Versions: Suites holds one suite per version, not
+	// all of them.
+	Partial bool
 }
 
 // DHInfo describes the server's DHE parameters.
@@ -407,4 +410,37 @@ func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13
 		u.Version = 0x0305 // a future version: the server must negotiate its own
 		check("an unknown TLS version", u)
 	}
+}
+
+// SuitesFor returns the newest version from TLS 1.0 to 1.2 with suites
+// matching f, and those suites. For a Partial result, which does not list
+// every suite, it returns every registered suite matching f for the newest
+// such version, for the server to choose from.
+func (p *Prober) SuitesFor(r *Result, f func(Suite) bool) (uint16, []uint16) {
+	for i := len(r.Versions) - 1; i >= 0; i-- {
+		v := r.Versions[i]
+		if v < TLS10 || v > TLS12 {
+			continue
+		}
+		if r.Partial {
+			var all []uint16
+			for _, s := range p.reg.Suites {
+				if !s.TLS13 && f(s) {
+					all = append(all, s.ID)
+				}
+			}
+			return v, all
+		}
+		if suites := p.suitesWhere(r, v, f); len(suites) > 0 {
+			return v, suites
+		}
+	}
+	return 0, nil
+}
+
+// Completable reports whether the prober can complete a handshake with s
+// at version v.
+func Completable(s Suite, v uint16) bool {
+	_, ok := completable(s, v)
+	return ok
 }
