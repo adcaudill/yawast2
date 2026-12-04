@@ -1,4 +1,5 @@
-// Package web contains passive checks of HTTP responses.
+// Package web contains passive checks of HTTP responses, plus a few
+// lightweight probes (HTTP methods, CORS).
 package web
 
 import (
@@ -15,26 +16,100 @@ import (
 func init() { engine.Register(Headers{}) }
 
 const (
-	ruleHSTSMissing   = "http.headers.hsts.missing"
-	rulePoweredBy     = "http.headers.x-powered-by.disclosure"
-	ruleServerVersion = "http.headers.server.version-disclosure"
+	ruleHSTSMissing       = "http.headers.hsts.missing"
+	ruleXFOMissing        = "http.headers.x-frame-options.missing"
+	ruleXFOAllowFrom      = "http.headers.x-frame-options.allow-from"
+	ruleXCTOMissing       = "http.headers.x-content-type-options.missing"
+	ruleCSPMissing        = "http.headers.csp.missing"
+	ruleReferrerMissing   = "http.headers.referrer-policy.missing"
+	rulePermissionsMiss   = "http.headers.permissions-policy.missing"
+	ruleXSSProtection     = "http.headers.x-xss-protection.deprecated"
+	ruleServerVersion     = "http.headers.server.version-disclosure"
+	rulePoweredBy         = "http.headers.x-powered-by.disclosure"
+	ruleXPingback         = "http.headers.x-pingback.disclosure"
+	ruleXBackendServer    = "http.headers.x-backend-server.disclosure"
+	ruleXRuntime          = "http.headers.x-runtime.disclosure"
+	ruleVia               = "http.headers.via.disclosure"
+	ruleXAspNetVersion    = "http.headers.x-aspnet-version.disclosure"
+	ruleXAspNetMvcVersion = "http.headers.x-aspnetmvc-version.disclosure"
 )
 
 var versionPattern = regexp.MustCompile(`\d+\.\d+`)
 
-// Headers inspects security-relevant response headers on the target.
+// disclosure lists headers that reveal technology or infrastructure.
+var disclosure = []struct {
+	rule, header string
+	match        func(string) bool
+}{
+	{rulePoweredBy, "X-Powered-By", nonEmpty},
+	{ruleServerVersion, "Server", versionPattern.MatchString},
+	{ruleXPingback, "X-Pingback", nonEmpty},
+	{ruleXBackendServer, "X-Backend-Server", nonEmpty},
+	{ruleXRuntime, "X-Runtime", nonEmpty},
+	{ruleVia, "Via", nonEmpty},
+	{ruleXAspNetVersion, "X-AspNet-Version", nonEmpty},
+	{ruleXAspNetMvcVersion, "X-AspNetMvc-Version", nonEmpty},
+}
+
+func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
+
+// Headers inspects response headers for missing security headers,
+// deprecated or obsolete ones, and technology disclosure.
+//
+// Missing security headers are reported once per site, on the target page
+// (or the first HTML page collected): a site either sets them consistently or
+// the gap is the site's, and per-page reports would bury other results.
+// Disclosure and deprecated headers are checked on every collected page and
+// reported once per distinct value.
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
+	rules := []string{ruleHSTSMissing, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing, ruleCSPMissing,
+		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection}
+	for _, d := range disclosure {
+		rules = append(rules, d.rule)
+	}
 	return engine.Meta{
-		ID:            "http.headers",
-		Name:          "Response headers",
-		Description:   "Checks responses for a missing HSTS header and for technology disclosure headers.",
+		ID:   "http.headers",
+		Name: "Response headers",
+		Description: "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, CSP, " +
+			"Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
-		Rules:         []string{ruleHSTSMissing, rulePoweredBy, ruleServerVersion},
+		Rules:         rules,
 	}
+}
+
+func pages(env *engine.Env) []*httpx.Exchange {
+	ps := engine.Slice(env.KB, facts.Pages)
+	if len(ps) == 0 {
+		if root, ok := engine.Get(env.KB, facts.Root); ok {
+			ps = []*httpx.Exchange{root}
+		}
+	}
+	return ps
+}
+
+func isHTML(ex *httpx.Exchange) bool {
+	return strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html")
+}
+
+func location(ex *httpx.Exchange) finding.Location {
+	return finding.Location{URL: ex.Request.URL.String(), Method: ex.Request.Method}
+}
+
+func emitHeader(env *engine.Env, ex *httpx.Exchange, rule, key, highlight string, data map[string]string) {
+	ev := ex.Evidence()
+	ev.Highlight = highlight
+	ev.Data = data
+	env.Emit(finding.Finding{
+		RuleID:     rule,
+		Confidence: finding.ConfidenceCertain,
+		Location:   location(ex),
+		Key:        key,
+		Evidence:   ev,
+	})
 }
 
 func (Headers) Run(_ context.Context, env *engine.Env) error {
@@ -42,47 +117,71 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 	if !ok {
 		return nil
 	}
-	h := root.Response.Header
-	loc := finding.Location{URL: root.Request.URL.String(), Method: root.Request.Method}
+	all := pages(env)
 
-	if strings.EqualFold(root.Request.URL.Scheme, "https") && h.Get("Strict-Transport-Security") == "" {
-		env.Emit(finding.Finding{
-			RuleID:     ruleHSTSMissing,
-			Confidence: finding.ConfidenceCertain,
-			Location:   loc,
-			Evidence:   root.Evidence(),
-		})
+	if strings.EqualFold(root.Request.URL.Scheme, "https") && root.Response.Header.Get("Strict-Transport-Security") == "" {
+		emitHeader(env, root, ruleHSTSMissing, "", "", nil)
 	}
 
-	// Disclosure headers are checked on every collected page (including
-	// discovered files), reporting each distinct value once.
-	pages := engine.Slice(env.KB, facts.Pages)
-	if len(pages) == 0 {
-		pages = []*httpx.Exchange{root}
-	}
-	seen := map[string]bool{}
-	for _, ex := range pages {
-		for _, d := range []struct {
-			rule, header string
-			match        func(string) bool
-		}{
-			{rulePoweredBy, "X-Powered-By", func(v string) bool { return v != "" }},
-			{ruleServerVersion, "Server", versionPattern.MatchString},
-		} {
-			v := ex.Response.Header.Get(d.header)
-			if !d.match(v) || seen[d.rule+"|"+v] {
-				continue
+	// Site-level security headers, judged on the first HTML page.
+	var page *httpx.Exchange
+	if isHTML(root) && root.Response.StatusCode < 300 {
+		page = root
+	} else {
+		for _, ex := range all {
+			if isHTML(ex) && ex.Response.StatusCode < 300 {
+				page = ex
+				break
 			}
-			seen[d.rule+"|"+v] = true
-			ev := ex.Evidence()
-			ev.Highlight = d.header + ": " + v
-			env.Emit(finding.Finding{
-				RuleID:     d.rule,
-				Confidence: finding.ConfidenceCertain,
-				Location:   finding.Location{URL: ex.Request.URL.String(), Method: ex.Request.Method},
-				Key:        v,
-				Evidence:   ev,
-			})
+		}
+	}
+	if page != nil {
+		h := page.Response.Header
+		csp := strings.ToLower(strings.Join(h.Values("Content-Security-Policy"), ";"))
+		if h.Get("X-Frame-Options") == "" && !strings.Contains(csp, "frame-ancestors") {
+			emitHeader(env, page, ruleXFOMissing, "", "", nil)
+		}
+		if v := h.Get("X-Content-Type-Options"); !strings.EqualFold(strings.TrimSpace(v), "nosniff") {
+			emitHeader(env, page, ruleXCTOMissing, "", "", map[string]string{"value": v})
+		}
+		if csp == "" {
+			emitHeader(env, page, ruleCSPMissing, "", "", nil)
+		}
+		if h.Get("Referrer-Policy") == "" {
+			emitHeader(env, page, ruleReferrerMissing, "", "", nil)
+		}
+		if h.Get("Permissions-Policy") == "" && h.Get("Feature-Policy") == "" {
+			emitHeader(env, page, rulePermissionsMiss, "", "", nil)
+		}
+	}
+
+	// Per-page: disclosure and obsolete headers, each distinct value once.
+	seen := map[string]bool{}
+	once := func(rule, value string) bool {
+		k := rule + "|" + value
+		if seen[k] {
+			return false
+		}
+		seen[k] = true
+		return true
+	}
+	for _, ex := range all {
+		h := ex.Response.Header
+		for _, d := range disclosure {
+			for _, v := range h.Values(d.header) {
+				if d.match(v) && once(d.rule, v) {
+					emitHeader(env, ex, d.rule, v, d.header+": "+v, nil)
+				}
+			}
+		}
+		for _, v := range h.Values("X-Frame-Options") {
+			if strings.HasPrefix(strings.ToLower(strings.TrimSpace(v)), "allow-from") && once(ruleXFOAllowFrom, v) {
+				emitHeader(env, ex, ruleXFOAllowFrom, v, "X-Frame-Options: "+v, nil)
+			}
+		}
+		// "0" is the recommended value: it disables the legacy auditor.
+		if v := strings.TrimSpace(h.Get("X-XSS-Protection")); v != "" && v != "0" && once(ruleXSSProtection, v) {
+			emitHeader(env, ex, ruleXSSProtection, v, "X-XSS-Protection: "+v, nil)
 		}
 	}
 	return nil

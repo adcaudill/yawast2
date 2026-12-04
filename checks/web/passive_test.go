@@ -1,0 +1,206 @@
+package web
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func scan(t *testing.T, h http.Handler, tls bool, checks ...engine.Check) *finding.Report {
+	t.Helper()
+	srv := httptest.NewServer(h)
+	if tls {
+		srv.Close()
+		srv = httptest.NewTLSServer(h)
+	}
+	t.Cleanup(srv.Close)
+	all := append([]engine.Check{recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}}, checks...)
+	return enginetest.Run(t, srv.URL+"/", engine.Safe, all...)
+}
+
+func rules(rep *finding.Report) map[string][]finding.Finding {
+	out := map[string][]finding.Finding{}
+	for _, f := range rep.Findings {
+		out[f.RuleID] = append(out[f.RuleID], f)
+	}
+	return out
+}
+
+func page(body string, hdr ...string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		for i := 0; i+1 < len(hdr); i += 2 {
+			w.Header().Add(hdr[i], hdr[i+1])
+		}
+		if w.Header().Get("Content-Type") == "" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		}
+		fmt.Fprint(w, body)
+	}
+}
+
+func TestSecurityHeadersPresent(t *testing.T) {
+	h := page("<p>hi</p>",
+		"Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'", // frame-ancestors replaces XFO
+		"X-Content-Type-Options", "nosniff",
+		"Referrer-Policy", "no-referrer",
+		"Permissions-Policy", "camera=()",
+		"X-XSS-Protection", "0", // recommended value
+		"Strict-Transport-Security", "max-age=31536000")
+	rep := scan(t, h, true, Headers{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("unexpected findings: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+func TestSecurityHeadersMissingOncePerSite(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/a">a</a><a href="/b">b</a>`))
+	mux.Handle("/a", page("a", "X-Powered-By", "PHP/8.1"))
+	mux.Handle("/b", page("b", "X-Powered-By", "PHP/8.1", "X-Powered-By", "Express"))
+	rep := scan(t, mux, false, Headers{})
+	got := rules(rep)
+	for _, r := range []string{ruleXFOMissing, ruleXCTOMissing, ruleCSPMissing, ruleReferrerMissing, rulePermissionsMiss} {
+		if len(got[r]) != 1 {
+			t.Errorf("%s: %d findings, want 1", r, len(got[r]))
+		}
+	}
+	if len(got[rulePoweredBy]) != 2 {
+		t.Errorf("X-Powered-By: %d findings, want one per distinct value", len(got[rulePoweredBy]))
+	}
+}
+
+func TestResponseFraming(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/dup-same">1</a><a href="/meta">2</a><a href="/nostore">3</a><a href="/nocontent">4</a><a href="/conflict">5</a>`))
+	// Identical duplicates are harmless.
+	mux.Handle("/dup-same", page("x", "X-Frame-Options", "DENY", "X-Frame-Options", "DENY"))
+	mux.Handle("/conflict", page("x", "Strict-Transport-Security", "max-age=0", "Strict-Transport-Security", "max-age=31536000"))
+	// Charset declared in a meta tag.
+	mux.Handle("/meta", page(`<html><head><meta charset="utf-8"></head></html>`, "Content-Type", "text/html"))
+	mux.HandleFunc("/nostore", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.SetCookie(w, &http.Cookie{Name: "s", Value: "1", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+		fmt.Fprint(w, "ok")
+	})
+	mux.HandleFunc("/nocontent", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	rep := scan(t, mux, false, Response{})
+	got := rules(rep)
+	if len(got[ruleDuplicate]) != 1 || got[ruleDuplicate][0].Key != "Strict-Transport-Security" {
+		t.Errorf("duplicates: %+v", got[ruleDuplicate])
+	}
+	for _, r := range []string{ruleCharsetMissing, ruleCTMissing, ruleCookieCache} {
+		if len(got[r]) != 0 {
+			t.Errorf("%s: false positive %+v", r, got[r][0].Location)
+		}
+	}
+}
+
+func TestBigIPDecode(t *testing.T) {
+	tests := []struct {
+		in   string
+		ip   string
+		port int
+		ok   bool
+	}{
+		{"1677787402.20480.0000", "10.1.1.100", 80, true},
+		{"rd5o00000000000000000000ffffc0000201o80", "192.0.2.1", 80, true},
+		{"vi20010db8000000000000000000000030.20480", "2001:db8::30", 80, true},
+		{"rd3o20010db8000000000000000000000030o443", "2001:db8::30", 443, true},
+		{"!Hd8mZ3Wm6GBG8QaCSpj8nCXzWAkUvPtmTZRTbHGZqI3ZkZ3TwKyw==", "", 0, false}, // encrypted
+	}
+	for _, tt := range tests {
+		ip, port, ok := decodeBigIP(tt.in)
+		if ok != tt.ok || (ok && (!ip.Equal(net.ParseIP(tt.ip)) || port != tt.port)) {
+			t.Errorf("%s: got %v:%d %v", tt.in, ip, port, ok)
+		}
+	}
+}
+
+func TestCookieVariants(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "a=1; Path=/; Secure; HttpOnly; SameSite=None")
+		w.Header().Add("Set-Cookie", "b=1; Path=/; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "BIGipServerweb=!encryptedvalue==; path=/; Secure; HttpOnly; SameSite=Lax")
+		fmt.Fprint(w, "ok")
+	})
+	rep := scan(t, h, false, Cookies{})
+	got := rules(rep)
+	if len(got[ruleCookieSecureHTTP]) != 1 || got[ruleCookieSecureHTTP][0].Evidence.Data["cookies"] != "a, b, BIGipServerweb" {
+		t.Errorf("over-http should be one site-level finding: %+v", got[ruleCookieSecureHTTP])
+	}
+	if len(got[ruleCookieSameSiteNone]) != 1 || len(got[ruleCookieBigIP]) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+func TestMethodsNegative(t *testing.T) {
+	// A framework that answers every method with the same page: TRACE is
+	// not echoed, PROPFIND is not a 207, OPTIONS lists only safe methods.
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Allow", "GET, HEAD, POST, OPTIONS")
+		}
+		fmt.Fprint(w, "<p>home</p>")
+	})
+	rep := scan(t, h, false, Methods{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("unexpected: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+func TestCORSNegative(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/nocreds">a</a>`))
+	// Reflects origins but without credentials: no more than a wildcard.
+	mux.HandleFunc("/nocreds", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
+		fmt.Fprint(w, "{}")
+	})
+	rep := scan(t, mux, false, CORS{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("unexpected: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+func TestContent(t *testing.T) {
+	var host string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, `<html><body>
+			<link rel="stylesheet" href="http://%[1]s/s.css">
+			<link rel="canonical" href="http://%[1]s/">
+			<a href="http://%[1]s/plain-link">plain links are not loaded</a>
+			<script src="/same-origin.js"></script>
+			<script src="https://cdn.example.com/ok.js" integrity="sha384-abc" crossorigin="anonymous"></script>
+			<script src="https://cdn.example.com/nosri.js"></script>
+			<form action="http://%[1]s/login" method="post"><input name="u"></form>
+			<p>Version 1.10.0.1 build; public 8.8.8.8; internal 192.168.10.5</p>
+			</body></html>`, host)
+	})
+	srv := httptest.NewTLSServer(mux)
+	defer srv.Close()
+	host = strings.TrimPrefix(srv.URL, "https://")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 1}, Content{})
+	got := rules(rep)
+	if len(got[ruleMixedContent]) != 1 || got[ruleMixedContent][0].Evidence.Data["kind"] != "active" {
+		t.Errorf("mixed content: %+v", got[ruleMixedContent])
+	}
+	if len(got[ruleInsecureForm]) != 1 {
+		t.Errorf("insecure form: %d", len(got[ruleInsecureForm]))
+	}
+	if len(got[ruleSRIMissing]) != 1 || !strings.HasSuffix(got[ruleSRIMissing][0].Key, "nosri.js") {
+		t.Errorf("sri: %+v", got[ruleSRIMissing])
+	}
+	if len(got[ruleInternalIP]) != 1 || got[ruleInternalIP][0].Key != "192.168.10.5" {
+		t.Errorf("internal ip: %+v", got[ruleInternalIP])
+	}
+}

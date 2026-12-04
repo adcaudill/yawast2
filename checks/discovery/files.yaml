@@ -2,7 +2,8 @@
 # the site root; a finding needs a 200 response whose body matches `match`
 # (a Go regular expression) and does not match the site's soft-404 page.
 # Optional `not_html: true` rejects HTML responses (for non-HTML files that
-# soft-404 handlers would otherwise answer with a page).
+# soft-404 handlers would otherwise answer with a page). By default a rule is
+# reported once (first matching path); `each: true` reports every match.
 probes:
   - {path: /phpinfo.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
   - {path: /info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
@@ -23,3 +24,31 @@ probes:
 
   - {path: /.svn/entries, rule: http.files.svn, match: '^(?:\d+\s*$|<\?xml)', not_html: true}
   - {path: /.svn/wc.db, rule: http.files.svn, match: '^SQLite format 3', not_html: true}
+  - {path: /version.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /x.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+
+  - {path: /.hg/requires, rule: http.files.hg, match: '(?m)^(?:revlogv1|store|fncache)$', not_html: true}
+  - {path: /.bzr/branch-format, rule: http.files.bzr, match: '^Bazaar-NG meta directory', not_html: true}
+  - {path: /CVS/Root, rule: http.files.cvs, match: '^:(?:pserver|ext|local|gserver|sspi):', not_html: true}
+  - {path: /CVS/Entries, rule: http.files.cvs, match: '^D?/[^/\n]+/[\d.]*/', not_html: true}
+
+  - {path: /nginx_status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+'}
+  - {path: /status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+'}
+
+  - {path: /crossdomain.xml, rule: http.files.crossdomain-permissive, match: '<allow-access-from[^>]+domain\s*=\s*["'']\*["'']'}
+  - {path: /clientaccesspolicy.xml, rule: http.files.crossdomain-permissive, match: '<domain\s+uri\s*=\s*["'']\*["'']'}
+
+  - {path: /WS_FTP.LOG, rule: http.files.ws-ftp-log, match: '(?m)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2} [AB] ', not_html: true}
+  - {path: /ws_ftp.log, rule: http.files.ws-ftp-log, match: '(?m)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2} [AB] ', not_html: true}
+
+  # Files that reveal an application's exact version; each is reported.
+  - {path: /readme.html, rule: http.files.version-file, match: '(?s)WordPress.{0,200}Version \d+\.\d+', each: true}
+  - {path: /license.txt, rule: http.files.version-file, match: 'WordPress - Web publishing software', each: true}
+  - {path: /RELEASE-NOTES.txt, rule: http.files.version-file, match: 'Apache Tomcat Version \d', each: true}
+  - {path: /docs/RELEASE-NOTES.txt, rule: http.files.version-file, match: 'Apache Tomcat Version \d', each: true}
+  - {path: /CHANGELOG.txt, rule: http.files.version-file, match: '(?m)^Drupal \d+\.\d+', each: true}
+  - {path: /core/CHANGELOG.txt, rule: http.files.version-file, match: '(?m)^Drupal \d+\.\d+', each: true}
+
+  - {path: /trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
+  - {path: /Trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
+  - {path: /elmah.axd, rule: http.files.elmah, match: 'Error Log for'}

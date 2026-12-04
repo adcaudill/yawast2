@@ -1,0 +1,45 @@
+rules:
+  - id: http.content.mixed-content
+    name: Mixed Content
+    severity: low
+    description: >-
+      An HTTPS page loads a resource over plain HTTP. Browsers block active
+      mixed content (scripts, stylesheets, frames) and warn about passive
+      content (images, media); either way an attacker on the network can see
+      or alter the resource.
+    remediation: Load all resources over HTTPS (or use relative URLs).
+    cwe: [319]
+    tags: [content, tls]
+
+  - id: http.content.insecure-form
+    name: Form Submits Over HTTP
+    severity: medium
+    description: >-
+      A form on an HTTPS page submits to a plain-HTTP URL, sending its contents
+      (possibly credentials) unencrypted.
+    remediation: Submit forms to HTTPS URLs.
+    cwe: [319]
+    tags: [content, tls]
+
+  - id: http.content.sri-missing
+    name: Cross-Origin Script Without Subresource Integrity
+    severity: low
+    description: >-
+      A script is loaded from another origin without an integrity hash, so a
+      compromise of that origin (such as a CDN) runs attacker code in this site.
+    remediation: Add integrity and crossorigin attributes, or self-host the script.
+    cwe: [353]
+    tags: [content]
+    references:
+      - title: MDN - Subresource Integrity
+        url: https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity
+
+  - id: http.content.internal-ip
+    name: Internal IP Address Disclosed
+    severity: low
+    description: >-
+      A response contains a private (RFC 1918) IP address, revealing internal
+      network addressing.
+    remediation: Remove internal addresses from pages, comments, and headers.
+    cwe: [200]
+    tags: [content, disclosure]

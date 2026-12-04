@@ -64,3 +64,303 @@ rules:
     remediation: Set SameSite=Lax or SameSite=Strict explicitly.
     cwe: [1275]
     tags: [cookies]
+
+  # Disclosure headers.
+  - id: http.headers.x-pingback.disclosure
+    name: X-Pingback Header Present
+    severity: info
+    description: >-
+      The X-Pingback header advertises the WordPress XML-RPC endpoint, which
+      identifies the platform and is a common target for brute-force and
+      pingback abuse.
+    remediation: Remove the header, and disable XML-RPC if it is not needed.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.x-backend-server.disclosure
+    name: Backend Server Disclosure via X-Backend-Server
+    severity: low
+    description: >-
+      The X-Backend-Server header reveals the name of the internal server that
+      handled the request, exposing internal infrastructure.
+    remediation: Strip the header at the load balancer or reverse proxy.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.x-runtime.disclosure
+    name: X-Runtime Header Present
+    severity: info
+    description: >-
+      The X-Runtime header (added by Rails and some frameworks) reports
+      server-side processing time, identifying the framework and aiding timing
+      attacks.
+    remediation: Remove the header in production.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.via.disclosure
+    name: Proxy Disclosure via Via Header
+    severity: info
+    description: >-
+      The Via header names intermediate proxies or caches, often with product
+      and version, revealing infrastructure.
+    remediation: Configure proxies not to add, or to anonymize, the Via header.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.x-aspnet-version.disclosure
+    name: ASP.NET Version Disclosure
+    severity: low
+    description: The X-AspNet-Version header reveals the exact ASP.NET runtime version.
+    remediation: Set enableVersionHeader="false" on httpRuntime in web.config.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.x-aspnetmvc-version.disclosure
+    name: ASP.NET MVC Version Disclosure
+    severity: low
+    description: The X-AspNetMvc-Version header reveals the ASP.NET MVC version.
+    remediation: Set MvcHandler.DisableMvcResponseHeader = true at application start.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  # Security headers.
+  - id: http.headers.x-frame-options.missing
+    name: Clickjacking Protection Missing
+    severity: low
+    description: >-
+      Pages do not send X-Frame-Options or a Content-Security-Policy
+      frame-ancestors directive, so other sites can embed them in frames for
+      clickjacking attacks.
+    remediation: >-
+      Send "Content-Security-Policy: frame-ancestors 'self'" (or
+      "X-Frame-Options: DENY" / "SAMEORIGIN" for older browsers).
+    cwe: [1021]
+    tags: [headers]
+    references:
+      - title: OWASP - Clickjacking Defense Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html
+
+  - id: http.headers.x-frame-options.allow-from
+    name: Obsolete X-Frame-Options ALLOW-FROM
+    severity: low
+    description: >-
+      X-Frame-Options ALLOW-FROM is not supported by current browsers, which
+      ignore the header entirely, leaving the page frameable.
+    remediation: Use the Content-Security-Policy frame-ancestors directive to allow specific origins.
+    cwe: [1021]
+    tags: [headers]
+
+  - id: http.headers.x-content-type-options.missing
+    name: X-Content-Type-Options Missing
+    severity: low
+    description: >-
+      Pages do not send "X-Content-Type-Options: nosniff", allowing browsers to
+      guess content types, which can turn uploaded or reflected content into
+      executable script or styles.
+    remediation: 'Send "X-Content-Type-Options: nosniff" on all responses.'
+    cwe: [693]
+    tags: [headers]
+
+  - id: http.headers.csp.missing
+    name: Content-Security-Policy Missing
+    severity: low
+    description: >-
+      Pages do not send a Content-Security-Policy, which limits the impact of
+      cross-site scripting and other injection by restricting where scripts and
+      other resources may load from.
+    remediation: Define a Content-Security-Policy, starting from a restrictive default-src.
+    cwe: [693]
+    tags: [headers]
+    references:
+      - title: OWASP - Content Security Policy Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
+
+  - id: http.headers.referrer-policy.missing
+    name: Referrer-Policy Missing
+    severity: info
+    description: >-
+      Pages do not send a Referrer-Policy. Modern browsers default to
+      strict-origin-when-cross-origin, but an explicit policy avoids leaking
+      full URLs (which may contain tokens) to other sites in older clients.
+    remediation: 'Send "Referrer-Policy: strict-origin-when-cross-origin" or stricter.'
+    cwe: [200]
+    tags: [headers]
+
+  - id: http.headers.permissions-policy.missing
+    name: Permissions-Policy Missing
+    severity: info
+    description: >-
+      Pages do not send a Permissions-Policy restricting powerful browser
+      features (camera, microphone, geolocation, ...) for the page and any
+      embedded content.
+    remediation: Send a Permissions-Policy disabling features the site does not use.
+    cwe: [693]
+    tags: [headers]
+
+  - id: http.headers.x-xss-protection.deprecated
+    name: Deprecated X-XSS-Protection Header
+    severity: info
+    description: >-
+      The X-XSS-Protection header enables the legacy XSS auditor, which modern
+      browsers have removed and which could itself introduce information leaks
+      in older ones.
+    remediation: Remove the header or set it to "0", and rely on Content-Security-Policy.
+    cwe: [693]
+    tags: [headers]
+
+  # Response framing.
+  - id: http.headers.duplicate
+    name: Conflicting Duplicate Header
+    severity: low
+    description: >-
+      A header that may only appear once was sent multiple times with
+      different values. Browsers, proxies, and caches resolve the conflict
+      differently, so security headers may not apply as intended.
+    remediation: Ensure each such header is set exactly once (often it is added by both the application and a proxy).
+    cwe: [436]
+    tags: [headers]
+
+  - id: http.headers.content-type.missing
+    name: Content-Type Header Missing
+    severity: low
+    description: >-
+      A response with a body has no Content-Type, leaving browsers to guess
+      (sniff) how to interpret it.
+    remediation: Send an accurate Content-Type on every response with a body.
+    cwe: [16]
+    tags: [headers]
+
+  - id: http.headers.content-type.charset-missing
+    name: HTML Character Set Not Declared
+    severity: info
+    description: >-
+      An HTML page declares no character set in its Content-Type header or a
+      meta tag, so browsers may guess an encoding, which has enabled XSS via
+      alternative encodings such as UTF-7.
+    remediation: 'Send "Content-Type: text/html; charset=utf-8".'
+    cwe: [116]
+    tags: [headers]
+
+  - id: http.headers.cache-control.cookie-cacheable
+    name: Cookie Set on a Cacheable Response
+    severity: low
+    description: >-
+      A response that sets a cookie can be stored by shared caches (it has no
+      Cache-Control: no-store or private, or is explicitly public), so a cache
+      may serve one user's session cookie to others.
+    remediation: 'Send "Cache-Control: no-store" (or private) on responses that set session cookies.'
+    cwe: [524]
+    tags: [headers, cache]
+
+  # Error pages.
+  - id: http.errors.version-disclosure
+    name: Server Version on Error Pages
+    severity: low
+    description: >-
+      Default error pages show the web server product and version even when
+      headers do not.
+    remediation: Use custom error pages, or disable server tokens (e.g. nginx server_tokens off, Apache ServerSignature Off).
+    cwe: [200]
+    tags: [disclosure]
+
+  # Cookies.
+  - id: http.cookies.samesite.none
+    name: Cookie with SameSite=None
+    severity: info
+    description: >-
+      A cookie is explicitly sent on cross-site requests (SameSite=None), which
+      removes the browser's default CSRF mitigation for it.
+    remediation: Use SameSite=Lax or Strict unless the cookie must be sent cross-site.
+    cwe: [1275]
+    tags: [cookies]
+
+  - id: http.cookies.samesite.none-insecure
+    name: SameSite=None Cookie Without Secure
+    severity: low
+    description: >-
+      A cookie sets SameSite=None without the Secure attribute. Browsers reject
+      such cookies, so the feature relying on it may silently fail.
+    remediation: Add the Secure attribute to SameSite=None cookies (and serve the site over HTTPS).
+    cwe: [614]
+    tags: [cookies]
+
+  - id: http.cookies.secure.over-http
+    name: Secure Cookie Set Over HTTP
+    severity: info
+    description: >-
+      A cookie with the Secure attribute was set by a plain-HTTP response.
+      Browsers ignore it, which indicates the site is (also) served without TLS.
+    remediation: Serve the site over HTTPS only and redirect HTTP.
+    cwe: [319]
+    tags: [cookies]
+
+  - id: http.cookies.bigip.ip-disclosure
+    name: Internal Address in F5 BIG-IP Cookie
+    severity: low
+    description: >-
+      An unencrypted F5 BIG-IP persistence cookie encodes the address and port
+      of the backend server, disclosing internal network details.
+    remediation: Enable cookie encryption in the BIG-IP persistence profile.
+    cwe: [200]
+    tags: [cookies, disclosure]
+
+  # CORS.
+  - id: http.cors.wildcard
+    name: CORS Allows Any Origin
+    severity: info
+    description: >-
+      The response sends Access-Control-Allow-Origin: *, letting any site read
+      it. This is appropriate for public data; browsers refuse to combine it
+      with credentials, so authenticated data is not exposed this way.
+    remediation: Confirm the resource is public; otherwise restrict allowed origins.
+    cwe: [942]
+    tags: [cors]
+
+  - id: http.cors.origin-reflected
+    name: CORS Reflects Arbitrary Origins with Credentials
+    severity: high
+    description: >-
+      The response reflects an arbitrary Origin (or "null") in
+      Access-Control-Allow-Origin and allows credentials, so any website can
+      make authenticated requests and read the responses, including user data
+      and CSRF tokens.
+    remediation: Validate Origin against an explicit allow-list before reflecting it.
+    cwe: [942]
+    tags: [cors]
+    references:
+      - title: PortSwigger - CORS vulnerabilities
+        url: https://portswigger.net/web-security/cors
+
+  # Methods.
+  - id: http.methods.trace
+    name: HTTP TRACE Enabled
+    severity: low
+    description: >-
+      The server echoes TRACE requests, including headers. Combined with other
+      flaws this has been used to read HttpOnly cookies (cross-site tracing) or
+      headers added by proxies.
+    remediation: Disable TRACE (e.g. Apache TraceEnable Off).
+    cwe: [693]
+    tags: [methods]
+
+  - id: http.methods.webdav
+    name: WebDAV Enabled
+    severity: low
+    description: >-
+      The server answers PROPFIND with a WebDAV multi-status response,
+      exposing directory listings and, if writable, a file upload surface.
+    remediation: Disable WebDAV unless required, and require authentication for it.
+    cwe: [200]
+    tags: [methods]
+
+  - id: http.methods.risky-allowed
+    name: Risky HTTP Methods Advertised
+    severity: info
+    description: >-
+      The OPTIONS response advertises methods such as PUT, DELETE, or WebDAV
+      methods. Advertised is not necessarily permitted, but it indicates
+      functionality worth reviewing.
+    remediation: Disable methods the application does not use.
+    cwe: [650]
+    tags: [methods]

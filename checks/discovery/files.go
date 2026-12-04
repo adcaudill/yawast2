@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -26,6 +27,7 @@ type probe struct {
 	Rule    string `yaml:"rule"`
 	Match   string `yaml:"match"`
 	NotHTML bool   `yaml:"not_html"`
+	Each    bool   `yaml:"each"`
 	re      *regexp.Regexp
 }
 
@@ -67,8 +69,8 @@ func init() { engine.Register(Files{}) }
 type Files struct{}
 
 func (Files) Meta() engine.Meta {
-	rules := map[string]bool{}
-	var ids []string
+	rules := map[string]bool{ruleErrorVersion: true}
+	ids := []string{ruleErrorVersion}
 	for _, p := range probes {
 		if !rules[p.Rule] {
 			rules[p.Rule] = true
@@ -92,11 +94,18 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 	root.Path, root.RawQuery, root.Fragment = "/", "", ""
 
 	// Soft-404 samples: a random file, a random dotfile, a random directory.
+	// Error pages are also checked for server version banners.
 	var soft [][]byte
+	versionReported := false
 	for _, p := range []string{"/" + inject.Token(12) + ".php", "/." + inject.Token(12), "/" + inject.Token(12) + "/config"} {
 		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p}).String())
-		if err == nil && ex.Response.StatusCode == 200 {
+		if err != nil {
+			continue
+		}
+		if ex.Response.StatusCode == 200 {
 			soft = append(soft, ex.Body)
+		} else if !versionReported {
+			versionReported = errorPageVersion(env, &root, ex)
 		}
 	}
 
@@ -106,7 +115,7 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if reported[p.Rule] {
+		if reported[p.Rule] && !p.Each {
 			continue
 		}
 		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p.Path}).String())
@@ -143,4 +152,33 @@ func matchesSoft404(p probe, soft [][]byte) bool {
 		}
 	}
 	return false
+}
+
+const ruleErrorVersion = "http.errors.version-disclosure"
+
+// serverBanners match version signatures on default error pages.
+var serverBanners = regexp.MustCompile(`nginx/\d+\.\d+(?:\.\d+)?(?: \([^)]*\))?|Apache/\d+\.\d+(?:\.\d+)?(?: \([^)]*\))? Server at|Apache Tomcat/\d+\.\d+(?:\.\d+)?|Microsoft-IIS/\d+\.\d+|Jetty\(\d+[^)]*\)|lighttpd/\d+\.\d+(?:\.\d+)?|openresty/\d+(?:\.\d+)+|Werkzeug/\d+\.\d+(?:\.\d+)?`)
+
+// errorPageVersion reports a server version shown on an error page. The
+// location is the site root (the probed path is random), so the finding's
+// fingerprint is stable across runs.
+func errorPageVersion(env *engine.Env, root *url.URL, ex *httpx.Exchange) bool {
+	if ex.Response.StatusCode < 400 {
+		return false
+	}
+	m := serverBanners.Find(ex.Body)
+	if m == nil {
+		return false
+	}
+	ev := ex.Evidence()
+	ev.Highlight = string(m)
+	ev.Data = map[string]string{"status": strconv.Itoa(ex.Response.StatusCode)}
+	env.Emit(finding.Finding{
+		RuleID:     ruleErrorVersion,
+		Confidence: finding.ConfidenceCertain,
+		Location:   finding.Location{URL: root.String(), Method: "GET"},
+		Key:        "error-page",
+		Evidence:   ev,
+	})
+	return true
 }

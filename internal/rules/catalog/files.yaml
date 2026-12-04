@@ -62,3 +62,84 @@ rules:
     remediation: Remove .DS_Store files from deployments and block access to dotfiles.
     cwe: [538]
     tags: [files, disclosure]
+
+  - id: http.files.hg
+    name: Mercurial Repository Exposed
+    severity: high
+    description: Mercurial metadata is served from the web root, which can allow reconstruction of source code.
+    remediation: Do not deploy .hg directories, or block access to them.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.bzr
+    name: Bazaar Repository Exposed
+    severity: high
+    description: Bazaar metadata is served from the web root, which can allow reconstruction of source code.
+    remediation: Do not deploy .bzr directories, or block access to them.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.cvs
+    name: CVS Metadata Exposed
+    severity: medium
+    description: CVS metadata is served, revealing file names and repository details.
+    remediation: Do not deploy CVS directories, or block access to them.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.nginx-status
+    name: nginx Status Page Exposed
+    severity: low
+    description: nginx stub_status output is publicly accessible, revealing traffic and connection details.
+    remediation: Restrict the status location to trusted addresses.
+    cwe: [200]
+    tags: [files, disclosure]
+
+  - id: http.files.crossdomain-permissive
+    name: Permissive Cross-Domain Policy
+    severity: medium
+    description: >-
+      A crossdomain.xml or clientaccesspolicy.xml file allows any domain,
+      letting Flash or Silverlight content from any site make requests with the
+      user's cookies and read the responses.
+    remediation: Remove the policy file, or restrict it to trusted domains.
+    cwe: [942]
+    tags: [files, cors]
+
+  - id: http.files.ws-ftp-log
+    name: WS_FTP Log Exposed
+    severity: low
+    description: A WS_FTP transfer log is served, revealing local paths, server names, and file names.
+    remediation: Remove WS_FTP.LOG files from the web root.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.version-file
+    name: Version-Revealing File Exposed
+    severity: info
+    description: >-
+      A file shipped with an application (readme, release notes, changelog,
+      license) is served and reveals the installed product and version.
+    remediation: Remove or block these files in production.
+    cwe: [200]
+    tags: [files, disclosure]
+
+  - id: http.files.aspnet-trace
+    name: ASP.NET Trace Viewer Exposed
+    severity: high
+    description: >-
+      Trace.axd is accessible, exposing recent requests including headers,
+      cookies, form values, and server variables.
+    remediation: Disable tracing (trace enabled="false") or set localOnly="true".
+    cwe: [215]
+    tags: [files, disclosure]
+
+  - id: http.files.elmah
+    name: ELMAH Error Log Exposed
+    severity: high
+    description: >-
+      The ELMAH error log is publicly accessible, exposing stack traces, request
+      details, and often session cookies of users who hit errors.
+    remediation: Restrict elmah.axd to authenticated administrators, or disable remote access.
+    cwe: [215]
+    tags: [files, disclosure]
