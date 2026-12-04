@@ -16,8 +16,6 @@ import (
 
 func init() { engine.Register(Sitemap{}) }
 
-const ruleSitemap = "http.files.sitemap"
-
 // Limits on sitemap processing. Large sites split sitemaps into many files
 // of up to 50,000 URLs; the crawler needs a sample, not the whole site.
 const (
@@ -30,12 +28,11 @@ const (
 // wellKnownSitemaps are checked when robots.txt does not declare them.
 var wellKnownSitemaps = []string{"/sitemap.xml", "/sitemap_index.xml"}
 
-// Sitemap reads robots.txt and the target's sitemaps, and publishes what
-// they point at for the crawler: the paths of robots.txt Allow and Disallow
+// Sitemap reads robots.txt and the target's sitemaps, records them as
+// observations, and publishes what they point at for the crawler: the paths of robots.txt Allow and Disallow
 // rules (often unlinked admin, staging, or backup areas), and the in-scope
 // page URLs of sitemaps, found from robots.txt Sitemap directives and
-// well-known locations, following sitemap indexes. Each sitemap found at the
-// top level is reported as informational.
+// well-known locations, following sitemap indexes.
 //
 // Only sitemaps on the target's origin are fetched; sitemaps and page URLs
 // on other hosts are counted but never requested.
@@ -50,7 +47,7 @@ func (Sitemap) Meta() engine.Meta {
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"discovery"},
-		Rules:         []string{ruleSitemap},
+		Observes:      []string{"robots.txt", "sitemap"},
 	}
 }
 
@@ -81,7 +78,14 @@ func (Sitemap) Run(ctx context.Context, env *engine.Env) error {
 		paths := sitemap.RobotsPaths(robotsURL, ex.Body)
 		engine.Append(env.KB, facts.RobotsPaths, paths[:min(len(paths), maxRobotsPaths)]...)
 		env.Log.Debug("robots.txt read", "rule_paths", len(paths))
-		for _, s := range sitemap.RobotsSitemaps(robotsURL, ex.Body) {
+		declared := sitemap.RobotsSitemaps(robotsURL, ex.Body)
+		items := make([]string, len(paths))
+		for i, p := range paths {
+			items[i] = p.RequestURI()
+		}
+		env.Observe(finding.Observation{Kind: "robots.txt", Subject: robotsURL.String(), Items: items,
+			Data: map[string]string{"sitemaps": strings.Join(declared, ", ")}})
+		for _, s := range declared {
 			if u, err := url.Parse(s); err == nil && sameOrigin(env.Target, u) {
 				cands = append(cands, candidate{s, "robots.txt"})
 			} else {
@@ -120,18 +124,7 @@ func (Sitemap) Run(ctx context.Context, env *engine.Env) error {
 		if doc.Kind == sitemap.Index {
 			data["child_sitemaps"] = strconv.Itoa(t.children)
 		}
-		ev := ex.Evidence()
-		if data["compressed"] == "true" {
-			ev.Response.Body = "" // binary; the counts above describe it
-		}
-		ev.Data = data
-		env.Emit(finding.Finding{
-			RuleID:     ruleSitemap,
-			Confidence: finding.ConfidenceCertain,
-			Location:   finding.Location{URL: c.url, Method: http.MethodGet},
-			Key:        ex.Request.URL.Path,
-			Evidence:   ev,
-		})
+		env.Observe(finding.Observation{Kind: "sitemap", Subject: c.url, Data: data})
 	}
 
 	engine.Append(env.KB, facts.SitemapURLs, r.pages...)

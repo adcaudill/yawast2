@@ -42,14 +42,17 @@ type Stats struct {
 
 // Report is the complete result of a scan.
 type Report struct {
-	SchemaVersion string        `json:"schema_version"`
-	Tool          Tool          `json:"tool"`
-	Target        string        `json:"target"`
-	StartedAt     time.Time     `json:"started_at"`
-	FinishedAt    time.Time     `json:"finished_at"`
-	Findings      []Finding     `json:"findings"`
-	Checks        []CheckResult `json:"checks"`
-	Stats         Stats         `json:"stats"`
+	SchemaVersion string    `json:"schema_version"`
+	Tool          Tool      `json:"tool"`
+	Target        string    `json:"target"`
+	StartedAt     time.Time `json:"started_at"`
+	FinishedAt    time.Time `json:"finished_at"`
+	Findings      []Finding `json:"findings"`
+	// Observations describe the target (technologies, methods, coverage)
+	// without being problems; see ObservationKinds. Added in schema 1.3.0.
+	Observations []Observation `json:"observations,omitempty"`
+	Checks       []CheckResult `json:"checks"`
+	Stats        Stats         `json:"stats"`
 	// Rules contains catalog entries for every rule referenced in Findings,
 	// so the report is self-describing.
 	Rules []Rule `json:"rules"`
@@ -73,19 +76,21 @@ type DataSource struct {
 type EventType string
 
 const (
-	EventScanStart  EventType = "scan.start"
-	EventCheckStart EventType = "check.start"
-	EventCheckDone  EventType = "check.done"
-	EventFinding    EventType = "finding"
-	EventScanDone   EventType = "scan.done"
+	EventScanStart   EventType = "scan.start"
+	EventCheckStart  EventType = "check.start"
+	EventCheckDone   EventType = "check.done"
+	EventFinding     EventType = "finding"
+	EventObservation EventType = "observation"
+	EventScanDone    EventType = "scan.done"
 )
 
 // Event is a single entry in the streaming (JSONL) output.
 type Event struct {
-	Type    EventType    `json:"type"`
-	Time    time.Time    `json:"time"`
-	Target  string       `json:"target,omitempty"`
-	Check   *CheckResult `json:"check,omitempty"`
-	Finding *Finding     `json:"finding,omitempty"`
-	Stats   *Stats       `json:"stats,omitempty"`
+	Type        EventType    `json:"type"`
+	Time        time.Time    `json:"time"`
+	Target      string       `json:"target,omitempty"`
+	Check       *CheckResult `json:"check,omitempty"`
+	Finding     *Finding     `json:"finding,omitempty"`
+	Observation *Observation `json:"observation,omitempty"`
+	Stats       *Stats       `json:"stats,omitempty"`
 }

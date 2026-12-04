@@ -8,9 +8,12 @@
 #   - a vulnerable xenon scenario is not referenced by `expected` or
 #     `pending` (a new xenon scenario that needs triage).
 #
-# Matcher fields: rule (required), scenario (xenon scenario ID), path,
-# method, parameter, key, scheme (http or https; omitted means both), and
-# data (evidence data entries that must match, e.g. the technique).
+# Matcher fields: rule, scenario (xenon scenario ID), path, method,
+# parameter, key, scheme (http or https; omitted means both), and data
+# (evidence data entries that must match, e.g. the technique). An entry with
+# `observation` (a kind) instead of `rule` matches an observation by subject
+# (a "/" prefix matches the URL path), value, and data. Unexpected
+# observations are not failures: they are informational.
 
 expected:
   # SQL injection: one scenario per technique.
@@ -38,7 +41,8 @@ expected:
 
   # Sitemap index from robots.txt; the off-host sitemap is not fetched, so
   # every listed page is in scope.
-  - {scenario: sitemap, rule: http.files.sitemap, path: /sitemap_index.xml, data: {source: robots.txt, format: sitemapindex, child_sitemaps: "2", in_scope: "6"}}
+  - {scenario: sitemap, observation: sitemap, subject: /sitemap_index.xml, data: {source: robots.txt, format: sitemapindex, child_sitemaps: "2", in_scope: "6"}}
+  - {scenario: sitemap, observation: robots.txt, subject: /robots.txt}
 
   # Backup files (discovery.backups, opt-in; the test runs every check).
   # The safe twins are /safe/report.php.bak, which the server "executes" as
@@ -63,7 +67,15 @@ expected:
   - {scenario: rails-cve-2019-5418, rule: app.rails.cve-2019-5418, path: /board, data: {file: /etc/passwd}}
   - {scenario: wordpress-user-enum, rule: app.wordpress.user-enum, path: /blog/wp-json/wp/v2/users, data: {count: "2"}}
   - {scenario: wordpress-path-disclosure, rule: app.wordpress.path-disclosure, path: /blog/wp-content/plugins/hello.php, data: {path: /var/www/xenon/blog/wp-content/plugins/hello.php}}
-  - {scenario: waf-cloudflare, rule: http.waf.detected, key: Cloudflare, data: {signal: "Server: cloudflare"}}
+  - {scenario: waf-cloudflare, observation: technology, subject: Cloudflare, data: {category: waf/cdn}}
+
+  # Observations (informational): technologies, methods, and coverage.
+  - {scenario: software-apache-modules, observation: technology, subject: OpenSSL, value: 1.1.1d, data: {category: library, status: unsupported}}
+  - {scenario: js-vulnerable-content, observation: technology, subject: jquery, value: 1.8.3, data: {category: library, status: vulnerable}}
+  - {scenario: rails-cve-2019-5418, observation: technology, subject: Ruby on Rails, data: {category: framework}}
+  - {scenario: telerik-rau, observation: technology, subject: Telerik UI for ASP.NET AJAX}
+  - {scenario: options-methods, observation: http.methods, subject: /, data: {source: OPTIONS}}
+  - {observation: crawl, subject: /, data: {stopped_at_limit: "false"}}
 
   # .DS_Store: the root's lists a folder whose own .DS_Store is found only by
   # following it; /legacy/ is found by checking crawled directories.

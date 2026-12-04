@@ -13,8 +13,6 @@ import (
 
 func init() { engine.Register(WAF{}) }
 
-const ruleWAF = "http.waf.detected"
-
 // wafSignatures identify web application firewalls and CDNs by the
 // headers and cookies they add. Each returns the signal that matched.
 var wafSignatures = []struct {
@@ -99,10 +97,10 @@ func cookiePrefix(cookies []string, prefixes ...string) string {
 	return ""
 }
 
-// WAF reports web application firewalls and CDNs in front of the site,
-// recognized by their headers and cookies on collected responses. It sends
-// no requests. Knowing a WAF is present helps interpret active results:
-// blocked probes can hide issues.
+// WAF records web application firewalls and CDNs in front of the site as
+// technology observations, recognized by their headers and cookies on
+// collected responses. It sends no requests. Knowing a WAF is present helps
+// interpret active results: blocked probes can hide issues.
 type WAF struct{}
 
 func (WAF) Meta() engine.Meta {
@@ -113,7 +111,7 @@ func (WAF) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"waf"},
-		Rules:         []string{ruleWAF},
+		Observes:      []string{"technology"},
 	}
 }
 
@@ -128,22 +126,14 @@ func (WAF) Run(_ context.Context, env *engine.Env) error {
 			}
 			if signal := s.match(h, cookies); signal != "" {
 				reported[s.product] = true
-				emitWAF(env, ex, s.product, s.kind, signal)
+				observeWAF(env, ex, s.product, s.kind, signal)
 			}
 		}
 	}
 	return nil
 }
 
-func emitWAF(env *engine.Env, ex *httpx.Exchange, product, kind, signal string) {
-	ev := ex.Evidence()
-	ev.Highlight = signal
-	ev.Data = map[string]string{"product": product, "kind": kind, "signal": signal}
-	env.Emit(finding.Finding{
-		RuleID:     ruleWAF,
-		Confidence: finding.ConfidenceFirm,
-		Location:   finding.Location{URL: env.Target.String(), Method: http.MethodGet},
-		Key:        product,
-		Evidence:   ev,
-	})
+func observeWAF(env *engine.Env, ex *httpx.Exchange, product, kind, signal string) {
+	env.Observe(finding.Observation{Kind: "technology", Subject: product,
+		Data: map[string]string{"category": kind, "source": signal, "url": ex.Request.URL.String()}})
 }

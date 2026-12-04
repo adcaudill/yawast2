@@ -73,3 +73,14 @@ func Find(rep *finding.Report, ruleID string) []finding.Finding {
 	}
 	return out
 }
+
+// Observations returns the report's observations of the given kind.
+func Observations(rep *finding.Report, kind string) []finding.Observation {
+	var out []finding.Observation
+	for _, o := range rep.Observations {
+		if o.Kind == kind {
+			out = append(out, o)
+		}
+	}
+	return out
+}

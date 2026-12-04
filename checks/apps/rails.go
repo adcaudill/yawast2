@@ -40,6 +40,7 @@ func (Rails) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "rails"},
 		Rules:         []string{ruleRails5418},
+		Observes:      []string{"technology"},
 	}
 }
 
@@ -64,7 +65,15 @@ func (Rails) Run(ctx context.Context, env *engine.Env) error {
 		}
 		// Only pages Rails served (a site may mount Rails under a path),
 		// and not pages that already contain a passwd line.
-		if !isRails(page) || page.Response.StatusCode != http.StatusOK || !isHTML(page) || passwdLine.Match(page.Body) {
+		if !isRails(page) {
+			continue
+		}
+		if tried == 0 {
+			env.Observe(finding.Observation{Kind: "technology", Subject: "Ruby on Rails",
+				Data: map[string]string{"category": "framework", "source": "X-Runtime, session cookie, or CSRF meta tag",
+					"url": page.Request.URL.String()}})
+		}
+		if page.Response.StatusCode != http.StatusOK || !isHTML(page) || passwdLine.Match(page.Body) {
 			continue
 		}
 		tried++

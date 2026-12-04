@@ -24,20 +24,25 @@ import (
 )
 
 type matcher struct {
-	Scenario  string            `yaml:"scenario"`
-	Rule      string            `yaml:"rule"`
-	Path      string            `yaml:"path"`
-	Method    string            `yaml:"method"`
-	Parameter string            `yaml:"parameter"`
-	Key       string            `yaml:"key"`
-	Scheme    string            `yaml:"scheme"`
-	Data      map[string]string `yaml:"data"`
+	Scenario string `yaml:"scenario"`
+	// Observation, Subject, and Value match an observation instead of a
+	// finding. A Subject starting with "/" matches the URL path.
+	Observation string            `yaml:"observation"`
+	Subject     string            `yaml:"subject"`
+	Value       string            `yaml:"value"`
+	Rule        string            `yaml:"rule"`
+	Path        string            `yaml:"path"`
+	Method      string            `yaml:"method"`
+	Parameter   string            `yaml:"parameter"`
+	Key         string            `yaml:"key"`
+	Scheme      string            `yaml:"scheme"`
+	Data        map[string]string `yaml:"data"`
 }
 
 func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
 
 func (m matcher) matches(f finding.Finding) bool {
-	if m.Rule != f.RuleID {
+	if m.Observation != "" || m.Rule != f.RuleID {
 		return false
 	}
 	if m.Path != "" {
@@ -56,7 +61,33 @@ func (m matcher) matches(f finding.Finding) bool {
 		(m.Key == "" || m.Key == f.Key)
 }
 
+func (m matcher) matchesObservation(o finding.Observation) bool {
+	if m.Observation == "" || m.Observation != o.Kind || (m.Value != "" && m.Value != o.Value) {
+		return false
+	}
+	if m.Subject != "" {
+		subject := o.Subject
+		if strings.HasPrefix(m.Subject, "/") {
+			if u, err := url.Parse(o.Subject); err == nil {
+				subject = u.Path
+			}
+		}
+		if subject != m.Subject {
+			return false
+		}
+	}
+	for k, v := range m.Data {
+		if o.Data[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
 func (m matcher) String() string {
+	if m.Observation != "" {
+		return fmt.Sprintf("observation %s %s %s data=%v (scenario %s)", m.Observation, m.Subject, m.Value, m.Data, m.Scenario)
+	}
 	return fmt.Sprintf("%s %s %s param=%q key=%q data=%v (scenario %s)", m.Rule, m.Method, m.Path, m.Parameter, m.Key, m.Data, m.Scenario)
 }
 
@@ -164,8 +195,14 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 				break
 			}
 		}
+		for _, o := range rep.Observations {
+			if m.matchesObservation(o) {
+				found = true
+				break
+			}
+		}
 		if !found {
-			t.Errorf("missing expected finding: %s", m)
+			t.Errorf("missing expected result: %s", m)
 		}
 	}
 
@@ -182,6 +219,7 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 				f.RuleID, f.Location.Method, f.Location.URL, f.Location.Parameter, f.Key, f.Evidence.Data)
 		}
 	}
-	t.Logf("%d findings, %d requests; %d xenon scenarios pending detection",
-		len(rep.Findings), rep.Stats.Requests, len(exp.Pending))
+	// Observations are informational: unexpected ones are not failures.
+	t.Logf("%d findings, %d observations, %d requests; %d xenon scenarios pending detection",
+		len(rep.Findings), len(rep.Observations), rep.Stats.Requests, len(exp.Pending))
 }

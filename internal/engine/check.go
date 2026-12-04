@@ -85,6 +85,9 @@ type Meta struct {
 	// Rules lists every rule ID the check may emit. Emitting an unlisted rule
 	// is a bug and is reported as a check error.
 	Rules []string `json:"rules,omitempty"`
+	// Observes lists the observation kinds (finding.ObservationKinds) the
+	// check may record; recording another kind is a check error.
+	Observes []string `json:"observes,omitempty"`
 	// Required marks a check whose failure makes the rest of the scan
 	// meaningless (e.g. the target cannot be reached). Its failure stops the
 	// scan after the current phase and is returned from Run as an error.

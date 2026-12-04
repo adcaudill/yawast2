@@ -38,6 +38,7 @@ func (Methods) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"methods"},
 		Rules:         []string{ruleTrace, ruleWebDAV, ruleAllowed},
+		Observes:      []string{"http.methods"},
 	}
 }
 
@@ -104,6 +105,10 @@ func (Methods) Run(ctx context.Context, env *engine.Env) error {
 					}
 				}
 			}
+		}
+		if len(advertised) > 0 {
+			env.Observe(finding.Observation{Kind: "http.methods", Subject: ex.Request.URL.String(), Items: advertised,
+				Data: map[string]string{"source": "OPTIONS"}})
 		}
 		if len(risky) > 0 {
 			emit(ruleAllowed, ex, "Allow: "+strings.Join(advertised, ", "),

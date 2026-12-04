@@ -228,8 +228,12 @@ func TestWAF(t *testing.T) {
 		"Set-Cookie", "TS01a2b3c4d=0123; Path=/"))
 	mux.HandleFunc("/b", page("b", "X-Amz-Cf-Id", "abc==", "Set-Cookie", "BIGipServerpool=1677787402.20480.0000; path=/"))
 	got := map[string]string{}
-	for _, f := range rules(scan(t, mux, false, WAF{}))[ruleWAF] {
-		got[f.Key] = f.Evidence.Data["kind"] + " " + f.Evidence.Data["signal"]
+	rep := scan(t, mux, false, WAF{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("WAFs are observations, not findings: %v", enginetest.RuleIDs(rep))
+	}
+	for _, o := range enginetest.Observations(rep, "technology") {
+		got[o.Subject] = o.Data["category"] + " " + o.Data["source"]
 	}
 	want := map[string]string{
 		"Cloudflare":        "waf/cdn Server: cloudflare",

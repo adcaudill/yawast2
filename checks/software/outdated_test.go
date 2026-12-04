@@ -114,6 +114,25 @@ func TestOutdated(t *testing.T) {
 	if len(rep.DataSources) != 1 || rep.DataSources[0].Origin != "fixture" {
 		t.Errorf("data sources: %+v", rep.DataSources)
 	}
+
+	// Every detection is an observation, including current versions (which
+	// have no finding) and products the data does not cover.
+	tech := map[string]string{}
+	for _, o := range enginetest.Observations(rep, "technology") {
+		tech[o.Subject+" "+o.Value] = o.Data["category"] + "/" + o.Data["status"] + "/" + o.Data["distro"]
+	}
+	for k, v := range map[string]string{
+		"nginx 1.31.10":             "server/current/",
+		"Apache HTTP Server 2.4.29": "server/outdated/Ubuntu",
+		"OpenSSL 1.1.1":             "library/unknown/Ubuntu",
+		"WordPress 6.8.2":           "cms/outdated/",
+		"Microsoft IIS 10.0":        "server/current/",
+		"ASP.NET MVC 5.2":           "framework/current/",
+	} {
+		if tech[k] != v {
+			t.Errorf("technology %s: %q, want %q (all: %v)", k, tech[k], v, tech)
+		}
+	}
 }
 
 // TestApacheModules checks the modules and runtimes Apache lists in its

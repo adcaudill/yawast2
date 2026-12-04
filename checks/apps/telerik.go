@@ -29,6 +29,7 @@ func (Telerik) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "aspnet", "telerik"},
 		Rules:         []string{ruleTelerikRAU},
+		Observes:      []string{"technology"},
 	}
 }
 
@@ -45,6 +46,9 @@ func (Telerik) Run(ctx context.Context, env *engine.Env) error {
 				continue
 			}
 			tried[u.Path] = true
+			env.Observe(finding.Observation{Kind: "technology", Subject: "Telerik UI for ASP.NET AJAX",
+				Data: map[string]string{"category": "library", "source": "Telerik.Web.UI.WebResource.axd script",
+					"url": page.Request.URL.String()}})
 			probe := *u
 			probe.RawQuery, probe.Fragment = "type=rau", ""
 			ex, err := env.HTTP.Get(ctx, probe.String())

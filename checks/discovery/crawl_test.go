@@ -86,3 +86,25 @@ func TestCrawlDeterministicAndTrapResistant(t *testing.T) {
 		t.Errorf("depth limit: %d pages crawled", len(deep))
 	}
 }
+
+func TestCrawlObservations(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			fmt.Fprint(w, `<html><a href="/a?id=1">a</a><a href="/b">b</a><form action="/search"><input name="q"></form></html>`)
+		default:
+			fmt.Fprint(w, `<html>page</html>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Passive, engine.Settings{MaxPages: 2}, recon.Root{}, Crawl{})
+	c := enginetest.Observations(rep, "crawl")
+	if len(c) != 1 || c[0].Data["pages"] != "2" || c[0].Data["forms"] != "1" || c[0].Data["stopped_at_limit"] != "true" ||
+		c[0].Data["injection_points"] != "2" {
+		t.Errorf("crawl: %+v", c)
+	}
+	p := enginetest.Observations(rep, "injection.points")
+	if len(p) != 1 || strings.Join(p[0].Items, "|") != "GET /a id (query)|GET /search q (query)" {
+		t.Errorf("injection points: %+v", p)
+	}
+}

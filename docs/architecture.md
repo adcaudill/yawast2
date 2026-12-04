@@ -215,6 +215,17 @@ Writers implement `OnEvent` (streaming) and `Finish` (final report):
 Reports embed the catalog entries for every rule they reference, so they are
 self-describing.
 
+Reports separate **findings** (problems, which have rules, severities, and
+fingerprints, and drive `--fail-on` and SARIF) from **observations**: facts
+about the target that are not problems, such as the technologies it runs
+(with version status), the HTTP methods it allows, its HSTS policy,
+third-party scripts, and what the crawl covered. `finding.ObservationKinds`
+lists the kinds. A check declares the kinds it records in `Meta.Observes`
+(as it declares rules) and calls `env.Observe`. Observations appear in the
+JSON report (`observations`), as `observation` JSONL events, and as a text
+summary. They were added in schema 1.3.0. Something that is only context
+(a WAF, a sitemap) is an observation, not an `info` finding.
+
 A finding should be reported once, under its most specific rule. Checks
 that summarize what others found ask `env.Reported(url)` whether another
 check already reported a location: `discovery.wordlist.results` skips a

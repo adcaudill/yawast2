@@ -54,6 +54,8 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		b.WriteByte('\n')
 	}
 
+	writeObservations(&b, r.Observations)
+
 	var errored, skipped, optIn []finding.CheckResult
 	for _, c := range r.Checks {
 		switch {
@@ -102,4 +104,53 @@ func firstLine(s string) string {
 		return s[:i]
 	}
 	return s
+}
+
+// writeObservations prints one line per observation; long lists are
+// summarized (the JSON output has them in full).
+func writeObservations(b *strings.Builder, obs []finding.Observation) {
+	if len(obs) == 0 {
+		return
+	}
+	b.WriteString("Observations:\n")
+	for _, o := range obs {
+		var line string
+		switch o.Kind {
+		case "technology":
+			line = strings.TrimSpace(o.Subject + " " + o.Value)
+			var tags []string
+			for _, k := range []string{"category", "status"} {
+				if v := o.Data[k]; v != "" {
+					tags = append(tags, v)
+				}
+			}
+			if len(tags) > 0 {
+				line += " [" + strings.Join(tags, "; ") + "]"
+			}
+		case "crawl":
+			line = fmt.Sprintf("%s pages, %s forms, %s injection points", o.Data["pages"], o.Data["forms"], o.Data["injection_points"])
+			if o.Data["stopped_at_limit"] == "true" {
+				line += " (stopped at --max-pages " + o.Data["max_pages"] + ")"
+			}
+		case "injection.points":
+			line = fmt.Sprintf("%d listed in the JSON output", len(o.Items))
+		case "third-party.scripts":
+			line = fmt.Sprintf("%d from %s", len(o.Items), o.Data["origins"])
+		case "robots.txt":
+			line = fmt.Sprintf("%s: %d rule paths", o.Subject, len(o.Items))
+		case "sitemap":
+			line = fmt.Sprintf("%s (%s, %s page URLs)", o.Subject, o.Data["format"], o.Data["page_urls"])
+		default:
+			parts := []string{o.Subject}
+			if o.Value != "" {
+				parts = append(parts, o.Value)
+			}
+			if len(o.Items) > 0 {
+				parts = append(parts, strings.Join(o.Items, ", "))
+			}
+			line = strings.Join(parts, ": ")
+		}
+		fmt.Fprintf(b, "  %-20s %s\n", o.Kind, line)
+	}
+	b.WriteByte('\n')
 }

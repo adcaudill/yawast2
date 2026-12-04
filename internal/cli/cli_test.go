@@ -291,3 +291,34 @@ func TestCustomWordlist(t *testing.T) {
 		t.Errorf("missing wordlist: code %d", code)
 	}
 }
+
+func TestObservationOutput(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+
+	_, out, _ := execute("scan", srv.URL, "-f", "json")
+	var rep struct {
+		SchemaVersion string `json:"schema_version"`
+		Observations  []struct{ Kind, Subject, Value string }
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]bool{}
+	for _, o := range rep.Observations {
+		kinds[o.Kind] = true
+	}
+	if rep.SchemaVersion != "1.3.0" || !kinds["crawl"] || !kinds["technology"] || !kinds["injection.points"] {
+		t.Errorf("schema %s, observation kinds %v", rep.SchemaVersion, kinds)
+	}
+
+	_, out, _ = execute("scan", srv.URL, "-f", "jsonl")
+	if !strings.Contains(out, `"type":"observation"`) {
+		t.Error("jsonl has no observation events")
+	}
+
+	_, out, _ = execute("scan", srv.URL)
+	if !strings.Contains(out, "Observations:") || !strings.Contains(out, "technology") || !strings.Contains(out, "PHP 5.0.4 [language; unsupported]") {
+		t.Errorf("text output:\n%s", out)
+	}
+}

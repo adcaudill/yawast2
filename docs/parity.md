@@ -28,12 +28,12 @@ Last reviewed: 2026-12-04.
 | Injection and active testing | 8 | 0 | 2 | 0 |
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
-| Response content | 6 | 0 | 1 | 0 |
+| Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 22 | 0 | 3 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
-| Scanner capabilities | 4 | 1 | 2 | 0 |
+| Scanner capabilities | 5 | 0 | 2 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
@@ -104,7 +104,7 @@ plus DNS and the Tomcat and PHP-FPM remote code execution checks.
 | Internal IP address in responses | `http.content` | ✅ | Private addresses in bodies and headers. Version strings are excluded, as are neighbors when the target itself is on a private network. |
 | Internal IP via HTTP/1.0 request without Host | `http.no-host` | ✅ | Requests `/` and up to three crawled directories without their trailing slash (the classic IIS redirect leak); checks Location, Content-Location, other headers, and the body. Sent through `--proxy` in a CONNECT (or SOCKS5) tunnel, so the request arrives unmodified and is logged by intercepting proxies. |
 | External JavaScript without SRI | `http.content` | ✅ | |
-| Third-party scripts used (informational) | none | ❌ | **S**; needs informational output (see Capabilities). |
+| Third-party scripts used (informational) | `js.libraries` | ✅ | A `third-party.scripts` observation lists every script loaded from another origin, and the origins. |
 | Vulnerable JavaScript libraries (RetireJS) | `js.libraries` | ✅ | Better: a faithful port of Retire.js matching (uri, filename, filecontent, filecontentreplace, hash, version comparison, `excludes`, hash-lookalike filter) on the current `jsrepository-v5.json`. Same-origin scripts are checked by content; third-party scripts by URL only, so the scan never requests other hosts. Severity follows the worst vulnerability; evidence lists identifiers and the first fixed version. |
 
 ## Files and paths
@@ -120,7 +120,7 @@ plus DNS and the Tomcat and PHP-FPM remote code execution checks.
 | .DS_Store | `discovery.ds-store`, `discovery.ds-store.crawled` | ✅ | Beyond yawast-ng: the files are parsed, and each finding lists the file and folder names recorded (folders are recognized by their Finder view settings). Folders are followed to their own `.DS_Store`, up to 3 levels and 50 files per check. Names found from the root seed the crawl, so unlinked pages are analyzed and tested. After the crawl, every crawled directory not already checked is checked too, which matches yawast-ng. The parser treats input as untrusted: offsets are bounds-checked, work is capped, and it is fuzz-tested. |
 | nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
 | crossdomain.xml / clientaccesspolicy.xml | `discovery.files` | ✅ | Reported only when the policy allows any domain; a restrictive policy is not a finding. |
-| sitemap.xml (informational) | `discovery.sitemap` | ✅ | Beyond yawast-ng: reads `Sitemap:` directives in robots.txt as well as `/sitemap.xml` and `/sitemap_index.xml`, follows sitemap indexes, and handles gzip and text sitemaps. HTML pages served at those paths are ignored. It never fetches sitemaps on other hosts. Listed pages seed the crawler with a sample spread across directories, and the query parameters of every listed URL become injection points, so pages nothing links to still get tested. robots.txt `Allow` and `Disallow` paths (often admin, staging, or backup areas) seed the crawler too. Wildcard rules are cut at the wildcard, and paths that turn out not to exist are dropped. |
+| sitemap.xml (informational) | `discovery.sitemap` | ✅ | Recorded as `sitemap` and `robots.txt` observations. Beyond yawast-ng: reads `Sitemap:` directives in robots.txt as well as `/sitemap.xml` and `/sitemap_index.xml`, follows sitemap indexes, and handles gzip and text sitemaps. HTML pages served at those paths are ignored. It never fetches sitemaps on other hosts. Listed pages seed the crawler with a sample spread across directories, and the query parameters of every listed URL become injection points, so pages nothing links to still get tested. robots.txt `Allow` and `Disallow` paths (often admin, staging, or backup areas) seed the crawler too. Wildcard rules are cut at the wildcard, and paths that turn out not to exist are dropped. |
 | WS_FTP.LOG | `discovery.files` | ✅ | |
 | readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | `discovery.files` | ✅ | WordPress readme and license, Tomcat release notes, Drupal changelog. Each one found is reported. |
 | Trace.axd, elmah.axd (ASP.NET) | `discovery.files` | ✅ | |
@@ -163,7 +163,7 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | WordPress plugin local path disclosure | `apps.wordpress` | ✅ | yawast-ng's list of plugin files that fail when requested directly. |
 | Jira detected / version | `discovery.files` | ✅ | `/secure/Dashboard.jspa` and `/jira/secure/Dashboard.jspa`; version and build in evidence data. |
 | Jira open user registration | `discovery.files` | ✅ | |
-| WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. |
+| WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. Recorded as `technology` observations (category `waf`, `cdn`, or `waf/cdn`), not findings. |
 | HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
 
 ## TLS
@@ -195,7 +195,7 @@ separately.
 |---|---|---|---|
 | CAA records missing (with CNAME chasing) | none | ❌ | **S** with a DNS library (e.g. `miekg/dns`). |
 | DNSSEC not enabled | none | ❌ | **S** |
-| Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | none | ❌ | **M**, and needs informational output. The ASN lookup used an embedded dataset or an external API; reconsider for privacy and CI. |
+| Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | none | ❌ | **M**; would be recorded as observations. The ASN lookup used an embedded dataset or an external API; reconsider for privacy and CI. |
 | Subdomain enumeration (2,354 names, `--subdomains`) | none | ❌ | **S**, opt-in. |
 | Open ports (`--ports`) | none | ❌ | **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
 
@@ -210,7 +210,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 | Session cookie / headers | `--cookie`, `--header` | ✅ | |
 | JSON output | `json`, `jsonl`, `sarif`, `text` | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |
 | Authenticated scanning by logging in (`--user`/`--password`, login form detection) | none | ❌ | **M**: a recon-phase login that injects the session into the client; must keep the crawler away from logout. |
-| Informational data in reports (methods, HSTS preload, DNS records, technologies) | none | 🟡 | yawast-ng records "data" alongside issues (`register_data`). yawast2's report has findings only, and the `info` severity is used for minor findings. Several rows above need an *observations* section in the report schema. **M**, best done before the DNS and technology checks. |
+| Informational data in reports (methods, HSTS preload, DNS records, technologies) | report `observations` (schema 1.3.0) | ✅ | Observations hold facts that are not problems. They are kept apart from findings, so they never affect `--fail-on`, SARIF, or fingerprints. Kinds so far: `technology` (every detected product and version, with its current/outdated/unsupported status, plus JavaScript libraries, WAFs and CDNs, Rails, and Telerik), `http.methods`, `hsts` (the site's policy; yawast-ng's HSTS preload-list lookup sent the domain to a third-party service and is not done), `third-party.scripts`, `crawl` (coverage), `injection.points`, `robots.txt`, and `sitemap`. Checks declare the kinds they record, as with rules. They appear in JSON, as JSONL events, and as a text summary. DNS records will use the same mechanism. |
 | Plugin system (Python entry points) | none | ❌ | Replaced by design with declarative YAML checks plus compiled checks. Generalizing `files.yaml` into request/match definitions would cover most plugin use cases. **M** |
 
 ## Suggested order
@@ -219,8 +219,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
    variants, HTTP methods, content checks (insecure links, internal IPs, SRI),
    and known-path YAML entries.~~ Done, apart from crawled phpinfo links,
    which need discovery that runs after crawling.
-2. **Observations in the report schema**, before checks that are mainly
-   informational (DNS, technologies, WAF, sitemap).
+2. ~~**Observations in the report schema**, before checks that are mainly
+   informational (DNS, technologies, WAF, sitemap).~~ Done (schema 1.3.0).
 3. ~~**Product identification and the version data pipeline**~~ Done,
    including vulnerable JavaScript libraries (Retire.js).
 4. **TLS**: certificate checks first (fast value), then the ClientHello prober
