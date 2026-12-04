@@ -26,6 +26,11 @@ var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?
 
 // Crawl performs a bounded, same-origin crawl from the target, publishing
 // pages and injection points (query parameters and forms).
+//
+// Pages listed in sitemaps (facts.SitemapURLs) seed the crawl: a sample
+// spread across directories, using up to half of MaxPages, is interleaved
+// with the target's own links, and query parameters of every listed URL
+// become injection points whether or not the page is fetched.
 type Crawl struct {
 	MaxPages int
 	MaxDepth int
@@ -48,10 +53,6 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		return nil // recon failed; nothing to crawl from
 	}
 
-	type item struct {
-		u     *url.URL
-		depth int
-	}
 	visited := map[string]bool{normalize(env.Target): true}
 	pages := []*httpx.Exchange{root}
 	points := newPointSet()
@@ -90,6 +91,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	enqueue(root, 0)
+	queue = c.seed(env, queue, visited, points)
 	for len(queue) > 0 && len(pages) < c.MaxPages {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -112,6 +114,45 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	engine.Append(env.KB, facts.Forms, forms...)
 	env.Log.Debug("crawl complete", "pages", len(pages), "points", len(points.list))
 	return nil
+}
+
+// seed interleaves sampled sitemap URLs (as depth-1 items) with the
+// target's links already queued, and adds injection points from every
+// sitemap URL.
+func (c Crawl) seed(env *engine.Env, queue []item, visited map[string]bool, points *pointSet) []item {
+	var usable []*url.URL
+	for _, u := range engine.Slice(env.KB, facts.SitemapURLs) {
+		if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+			continue
+		}
+		points.add(inject.FromURL(u, "sitemap")...)
+		usable = append(usable, u)
+	}
+	if len(usable) == 0 || c.MaxDepth < 1 {
+		return queue
+	}
+	var seeds []item
+	for _, u := range sampleSitemap(usable, max(1, c.MaxPages/2)) {
+		if k := normalize(u); !visited[k] {
+			visited[k] = true
+			seeds = append(seeds, item{u: u, depth: 1})
+		}
+	}
+	merged := make([]item, 0, len(queue)+len(seeds))
+	for i := 0; i < max(len(queue), len(seeds)); i++ {
+		if i < len(queue) {
+			merged = append(merged, queue[i])
+		}
+		if i < len(seeds) {
+			merged = append(merged, seeds[i])
+		}
+	}
+	return merged
+}
+
+type item struct {
+	u     *url.URL
+	depth int
 }
 
 type pointSet struct {

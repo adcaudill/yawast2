@@ -114,6 +114,22 @@ rules:
     cwe: [538]
     tags: [files, disclosure]
 
+  - id: http.files.sitemap
+    name: Sitemap Found
+    severity: info
+    description: >-
+      The site publishes a sitemap listing its pages. This is normal and not a
+      vulnerability, but it maps content that may not be linked from the site
+      (old, test, or administrative pages), and the scan used it to find
+      pages to test.
+    remediation: >-
+      None required. Review the listed URLs for pages that should not be
+      public.
+    tags: [files, discovery]
+    references:
+      - title: sitemaps.org - Sitemaps XML format
+        url: https://www.sitemaps.org/protocol.html
+
   - id: http.files.version-file
     name: Version-Revealing File Exposed
     severity: info

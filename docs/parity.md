@@ -29,7 +29,7 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
-| Files and paths | 11 | 2 | 5 | 0 |
+| Files and paths | 12 | 2 | 4 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
@@ -121,7 +121,7 @@ plus application-specific probes, wordlist discovery, and DNS.
 | .DS_Store | `discovery.files` | 🟡 | Root only; yawast-ng checks every crawled directory. Parsing it to discover more files would go beyond parity. **S** |
 | nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
 | crossdomain.xml / clientaccesspolicy.xml | `discovery.files` | ✅ | Reported only when the policy allows any domain; a restrictive policy is not a finding. |
-| sitemap.xml (informational) | none | ❌ | **S**; could also seed the crawler. |
+| sitemap.xml (informational) | `discovery.sitemap` | ✅ | Beyond yawast-ng: reads `Sitemap:` directives in robots.txt as well as `/sitemap.xml` and `/sitemap_index.xml`, follows sitemap indexes, and handles gzip and text sitemaps. HTML pages served at those paths are ignored. It never fetches sitemaps on other hosts. Listed pages seed the crawler with a sample spread across directories, and the query parameters of every listed URL become injection points, so pages nothing links to still get tested. |
 | WS_FTP.LOG | `discovery.files` | ✅ | |
 | readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | `discovery.files` | ✅ | WordPress readme and license, Tomcat release notes, Drupal changelog. Each one found is reported. |
 | Trace.axd, elmah.axd (ASP.NET) | `discovery.files` | ✅ | |
