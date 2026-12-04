@@ -4,6 +4,9 @@
 # Optional `not_html: true` rejects HTML responses (for non-HTML files that
 # soft-404 handlers would otherwise answer with a page). By default a rule is
 # reported once (first matching path); `each: true` reports every match.
+# `status` lists the accepted statuses instead of 200 (for example 401 for a
+# login-protected console), and `extract` maps evidence data names to regular
+# expressions with one capture group (for example a version number).
 probes:
   - {path: /phpinfo.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
   - {path: /info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
@@ -51,3 +54,23 @@ probes:
   - {path: /trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
   - {path: /Trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
   - {path: /elmah.axd, rule: http.files.elmah, match: 'Error Log for'}
+
+  # Application consoles and sample applications.
+  - {path: /manager/html, rule: app.tomcat.manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Web Application Manager'}
+  - {path: /host-manager/html, rule: app.tomcat.host-manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Virtual Host Manager'}
+  - {path: /struts2-showcase/showcase.action, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /struts2-showcase/index.action, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /struts2-showcase/titles/index.action, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /struts2-bootstrap-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /struts2-rest-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /Struts2XMLHelloWorld/User/home.action, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - path: /secure/Dashboard.jspa
+    rule: app.jira.detected
+    match: 'name="application-name" content="JIRA"'
+    extract: {version: 'name="ajs-version-number" content="([\d.]+)"', build: 'name="ajs-build-number" content="(\d+)"'}
+  - path: /jira/secure/Dashboard.jspa
+    rule: app.jira.detected
+    match: 'name="application-name" content="JIRA"'
+    extract: {version: 'name="ajs-version-number" content="([\d.]+)"', build: 'name="ajs-build-number" content="(\d+)"'}
+  - {path: '/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira'}
+  - {path: '/jira/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira'}

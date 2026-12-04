@@ -3,6 +3,7 @@
 package all
 
 import (
+	_ "github.com/adcaudill/yawast2/checks/apps"
 	_ "github.com/adcaudill/yawast2/checks/auth"
 	_ "github.com/adcaudill/yawast2/checks/discovery"
 	_ "github.com/adcaudill/yawast2/checks/inject/cmdi"

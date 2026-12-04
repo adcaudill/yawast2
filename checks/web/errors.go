@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"path"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -65,10 +67,23 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 		sources = append(sources, source{ex, false})
 		collected[ex] = true
 	}
+	pagePaths := map[string]bool{}
+	for ex := range collected {
+		pagePaths[ex.Request.URL.Path] = true
+	}
+	// Probe responses arrive in no fixed order; sort them so the response
+	// that represents each error, and so its location, is stable.
+	var probes []*httpx.Exchange
 	for _, ex := range env.HTTP.ServerErrors() {
 		if !collected[ex] {
-			sources = append(sources, source{ex, true})
+			probes = append(probes, ex)
 		}
+	}
+	sort.SliceStable(probes, func(i, j int) bool {
+		return probes[i].Request.URL.String() < probes[j].Request.URL.String()
+	})
+	for _, ex := range probes {
+		sources = append(sources, source{ex, true})
 	}
 
 	type report struct {
@@ -78,7 +93,10 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 	var order []string
 	reports := map[string]*report{}
 	for _, s := range sources {
-		if dedicatedPages[s.ex.Request.URL.Path] {
+		// Pages with their own rules (phpinfo), and locations another check
+		// already reported under a specific rule (a WordPress plugin path
+		// disclosure, for example), are not reported again as errors.
+		if dedicatedPages[s.ex.Request.URL.Path] || env.Reported(s.ex.Request.URL) {
 			continue
 		}
 		for _, m := range errmsg.Find(rules, s.ex.Body, s.ex.Response.Header.Get("Content-Type")) {
@@ -114,7 +132,7 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 				RuleID:     ruleDetailedError,
 				Title:      "Detailed Error Message (" + m.Rule.Platform + ")",
 				Confidence: conf,
-				Location:   finding.Location{URL: s.ex.Request.URL.String(), Method: s.ex.Request.Method},
+				Location:   errorLocation(s.ex, s.probe && !pagePaths[s.ex.Request.URL.Path]),
 				Key:        key,
 				Evidence:   ev,
 			}}
@@ -127,4 +145,19 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 		env.Emit(r.f)
 	}
 	return nil
+}
+
+// errorLocation is where an error is reported: the request's URL, or, for a
+// probe of a name that is not a page of the site (often random, such as a
+// soft-404 or handler probe), its directory, so the finding's location and
+// fingerprint are the same in every scan. The evidence keeps the request.
+func errorLocation(ex *httpx.Exchange, synthetic bool) finding.Location {
+	u := *ex.Request.URL
+	if synthetic {
+		u.Path, u.RawPath, u.RawQuery, u.Fragment = path.Dir(u.Path), "", "", ""
+		if !strings.HasSuffix(u.Path, "/") {
+			u.Path += "/"
+		}
+	}
+	return finding.Location{URL: u.String(), Method: ex.Request.Method}
 }

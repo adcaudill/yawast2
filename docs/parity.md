@@ -29,17 +29,18 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
-| Files and paths | 16 | 1 | 0 | 0 |
-| Server and application specific | 8 | 0 | 16 | 0 |
+| Files and paths | 16 | 2 | 0 | 0 |
+| Server and application specific | 20 | 0 | 5 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 4 | 1 | 2 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
-yawast-ng's noise (see the notes below). The remaining gap is mainly two large
-areas, **TLS** and **version and vulnerability data** for "outdated" checks,
-plus application-specific probes and DNS.
+yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**,
+plus DNS and the larger application probes (Tomcat version fingerprinting,
+weak Manager passwords, and the Tomcat and PHP-FPM remote code execution
+checks).
 
 ## Injection and active testing
 
@@ -147,24 +148,24 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | IIS outdated | `software.versions` | ✅ | Follows the data, which lists IIS 7.0–10.0 as current for their Windows releases. |
 | PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. End-of-life lines (anything not listed in the data) are reported as unsupported. |
 | ASP.NET / ASP.NET MVC outdated | `software.versions` | ✅ | From X-AspNet-Version and X-AspNetMvc-Version. |
-| ASP.NET debugging enabled (`DEBUG` verb) | none | ❌ | **S** |
-| ASP.NET handler enumeration | none | ❌ | **S** |
-| Telerik RadAsyncUpload enabled | none | ❌ | **S** |
+| ASP.NET debugging enabled (`DEBUG` verb) | `apps.aspnet` | ✅ | Runs only on ASP.NET sites (version headers, session cookie, ViewState, .aspx pages). The DEBUG request goes to an .aspx page when one is crawled. A server that answers an unknown verb the same way is not reported. |
+| ASP.NET handler enumeration | `apps.aspnet` | ✅ | Random names with .aspx, .ashx, .asmx, .soap and .rem, reported as one finding that lists the mapped handlers. .rem and .soap mean .NET Remoting. |
+| Telerik RadAsyncUpload enabled | `apps.telerik` | ✅ | From same-origin `Telerik.Web.UI.WebResource.axd` scripts on crawled pages; asks the handler only whether it is registered. |
 | Tomcat version (invalid verb, 404 page, 406 response) | none | ❌ | **M**: three fingerprinting probes. |
 | Tomcat outdated | `software.versions` | ✅ | From Tomcat default error pages (crawled 404s and the soft-404 probes). Lines mapped elsewhere in the data (10.0 → 10.1) or absent (8.5) are unsupported. |
-| Tomcat Manager / Host Manager exposed | none | ❌ | **S** |
+| Tomcat Manager / Host Manager exposed | `discovery.files` | ✅ | Better: only a login prompt (401) or the console itself (200) is reported. A 403 (remote access refused, Tomcat's default) is not, though its page also mentions tomcat-users.xml. |
 | Tomcat Manager weak password | none | ❌ | **M**, intrusive (login attempts). |
 | Tomcat PUT RCE (CVE-2017-12615/12617) | none | ❌ | **M**, intrusive (writes a file). Needs a cleanup design. |
 | Tomcat Windows CGI RCE (CVE-2019-0232) | none | ❌ | **M** |
-| Struts sample files | none | ❌ | **S** |
+| Struts sample files | `discovery.files` | ✅ | yawast-ng's six sample paths, confirmed by content. The requested path is ignored when matching, so a not-found page that echoes it does not count. |
 | PHP-FPM RCE (CVE-2019-11043) | none | ❌ | **M**: detection without exploitation needs care. |
-| Rails file disclosure (CVE-2019-5418) | none | ❌ | **S** |
+| Rails file disclosure (CVE-2019-5418) | `apps.rails` | ✅ | Probes up to five HTML pages that Rails served (X-Runtime, Rails session cookie, CSRF meta tag), rather than only URLs ending in "/". Pages that already contain a passwd line are skipped. |
 | WordPress version detection / outdated | `software.versions` | ✅ | From the generator meta tag, the feed generator, and readme.html. |
-| WordPress user enumeration via wp-json | none | ❌ | **S** |
-| WordPress plugin local path disclosure | none | ❌ | **S** |
-| Jira detected / version | none | ❌ | **S** |
-| Jira open user registration | none | ❌ | **S** |
-| WAF detection (Cloudflare, Incapsula) | none | ❌ | **S** (informational). Useful context for interpreting active results. |
+| WordPress user enumeration via wp-json | `apps.wordpress` | ✅ | Finds the WordPress base, including installs in a subdirectory, from wp-content and wp-includes links. Tries `/wp-json/wp/v2/users`, then `?rest_route=`. Reported as one finding listing the users. |
+| WordPress plugin local path disclosure | `apps.wordpress` | ✅ | yawast-ng's list of plugin files that fail when requested directly. |
+| Jira detected / version | `discovery.files` | ✅ | `/secure/Dashboard.jspa` and `/jira/secure/Dashboard.jspa`; version and build in evidence data. |
+| Jira open user registration | `discovery.files` | ✅ | |
+| WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. |
 | HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
 
 ## TLS

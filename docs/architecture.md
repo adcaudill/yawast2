@@ -89,7 +89,7 @@ starts; within a phase checks run concurrently.
 | `recon`     | Fetch the target, establish baselines           | `recon.root`, `discovery.sitemap` (robots.txt and sitemaps), `discovery.ds-store`, `discovery.wordlist.*` (opt-in); these seed the crawl |
 | `discovery` | Find content and injection points               | `discovery.crawl` (breadth-first, 8 fetches at a time, `--max-pages`, default 1000), `discovery.files`, `http.methods` |
 | `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies`, `http.response`, `http.content` |
-| `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors` |
+| `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors`, `apps.*` (only on sites showing the product) |
 | `final`     | Analyze everything gathered, including responses to probes (no new requests) | `http.errors`, `discovery.wordlist.results` |
 
 Checks share results through the per-scan **knowledge base** using typed keys

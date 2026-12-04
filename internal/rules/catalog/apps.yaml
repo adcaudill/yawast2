@@ -1,0 +1,159 @@
+rules:
+  # Apache Tomcat and Struts.
+  - id: app.tomcat.manager
+    name: Tomcat Manager Exposed
+    severity: high
+    description: >-
+      The Tomcat Manager application is reachable. Anyone who obtains its
+      credentials (default or weak passwords are common) can deploy a WAR
+      file and run code on the server.
+    remediation: >-
+      Remove the Manager application, or restrict it to trusted addresses
+      (RemoteAddrValve) and use strong, unique credentials.
+    cwe: [749]
+    tags: [apps, tomcat]
+    references:
+      - title: Apache Tomcat - Manager App How-To (security)
+        url: https://tomcat.apache.org/tomcat-10.1-doc/manager-howto.html
+
+  - id: app.tomcat.host-manager
+    name: Tomcat Host Manager Exposed
+    severity: high
+    description: >-
+      The Tomcat Host Manager application is reachable. With its
+      credentials, virtual hosts can be created and their applications
+      deployed, which leads to code execution.
+    remediation: >-
+      Remove the Host Manager application, or restrict it to trusted
+      addresses and use strong, unique credentials.
+    cwe: [749]
+    tags: [apps, tomcat]
+
+  - id: app.struts.sample
+    name: Apache Struts Sample Application
+    severity: low
+    description: >-
+      A Struts sample application (such as the showcase) is deployed. Sample
+      applications are not meant for production, are rarely updated, and
+      several were used to exploit Struts remote code execution flaws.
+    remediation: Remove sample applications from production servers.
+    cwe: [1295]
+    tags: [apps, struts]
+
+  # Atlassian Jira.
+  - id: app.jira.detected
+    name: Jira Detected
+    severity: info
+    description: >-
+      An Atlassian Jira instance was found. Its version (when shown) can be
+      compared with Atlassian's security advisories.
+    remediation: Keep Jira up to date; consider restricting it to authenticated or internal users.
+    tags: [apps, jira]
+    references:
+      - title: Atlassian security advisories
+        url: https://www.atlassian.com/trust/security/advisories
+
+  - id: app.jira.signup
+    name: Jira Public Sign-up Enabled
+    severity: low
+    description: >-
+      Anyone can create an account on this Jira instance, gaining access to
+      projects visible to logged-in users and a larger attack surface.
+    remediation: Disable public sign-up (Administration > System > General configuration > User email visibility / Mode).
+    cwe: [284]
+    tags: [apps, jira]
+
+  # ASP.NET and Telerik.
+  - id: app.aspnet.debug
+    name: ASP.NET Debugging Enabled
+    severity: high
+    description: >-
+      The application accepts the DEBUG verb, so compilation debugging is
+      enabled (debug="true" in web.config). Debug builds are slower, can
+      disclose detailed errors, and remote debugging should never be
+      possible in production.
+    remediation: Set <compilation debug="false"/> in web.config for production.
+    cwe: [11]
+    tags: [apps, aspnet]
+    references:
+      - title: Microsoft - How to disable debugging for ASP.NET applications
+        url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/aspnet/development/disable-debugging-application
+
+  - id: app.aspnet.handlers
+    name: ASP.NET Handlers Mapped
+    severity: low
+    description: >-
+      Requests for random names with these ASP.NET extensions reach ASP.NET
+      handlers (they return ASP.NET errors rather than a plain 404). .rem and
+      .soap mean .NET Remoting is enabled, which has a history of
+      deserialization flaws; unused handlers add attack surface.
+    remediation: Remove handler mappings the application does not use, especially .NET Remoting (.rem, .soap).
+    cwe: [16]
+    tags: [apps, aspnet]
+
+  - id: app.telerik.async-upload
+    name: Telerik RadAsyncUpload Handler Enabled
+    severity: low
+    description: >-
+      The Telerik UI for ASP.NET AJAX RadAsyncUpload handler responds.
+      Versions before 2020.1.114 (and older ones with default encryption
+      keys) allow remote code execution through it (CVE-2019-18935,
+      CVE-2017-11317, CVE-2017-11357).
+    remediation: >-
+      Update Telerik UI for ASP.NET AJAX, set unique encryption keys, and
+      disable the handler if the application does not use RadAsyncUpload.
+    cwe: [502]
+    tags: [apps, aspnet, telerik]
+    references:
+      - title: Telerik - RadAsyncUpload security
+        url: https://docs.telerik.com/devtools/aspnet-ajax/controls/asyncupload/security
+
+  # Ruby on Rails.
+  - id: app.rails.cve-2019-5418
+    name: Rails File Content Disclosure (CVE-2019-5418)
+    severity: critical
+    description: >-
+      A crafted Accept header makes Rails render an arbitrary file from the
+      server: the response included the contents of /etc/passwd. Reading
+      secrets (such as secrets.yml or credentials) can lead to code
+      execution.
+    remediation: Upgrade Rails to 6.0.0.beta3, 5.2.2.1, 5.1.6.2, 5.0.7.2, 4.2.11.1 or later.
+    cwe: [22]
+    tags: [apps, rails]
+    references:
+      - title: CVE-2019-5418
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-5418
+
+  # WordPress.
+  - id: app.wordpress.user-enum
+    name: WordPress Users Listed by the REST API
+    severity: medium
+    description: >-
+      The WordPress REST API (/wp-json/wp/v2/users) lists user accounts and
+      their login slugs to unauthenticated visitors, giving attackers valid
+      usernames for password guessing.
+    remediation: Restrict the users endpoint to authenticated requests (for example with a security plugin or a rest_endpoints filter).
+    cwe: [200]
+    tags: [apps, wordpress]
+
+  - id: app.wordpress.path-disclosure
+    name: WordPress Plugin Path Disclosure
+    severity: low
+    description: >-
+      Requesting a plugin file directly produces a PHP fatal error that
+      shows the server's file system path.
+    remediation: Set display_errors=Off in production and block direct access to plugin files.
+    cwe: [209]
+    tags: [apps, wordpress]
+
+  # Infrastructure.
+  - id: http.waf.detected
+    name: Web Application Firewall or CDN Detected
+    severity: info
+    description: >-
+      Responses carry the signature of a web application firewall or CDN.
+      This is not a vulnerability, but it affects the scan: blocked or
+      altered probes can hide issues, so active results should be read with
+      it in mind.
+    remediation: None required.
+    tags: [waf]

@@ -221,3 +221,22 @@ func TestServerComponents(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestWAF(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", page(`<a href="/b">b</a>`, "Server", "cloudflare", "CF-RAY", "8a1b2c3d4e5f-IAD",
+		"Set-Cookie", "TS01a2b3c4d=0123; Path=/"))
+	mux.HandleFunc("/b", page("b", "X-Amz-Cf-Id", "abc==", "Set-Cookie", "BIGipServerpool=1677787402.20480.0000; path=/"))
+	got := map[string]string{}
+	for _, f := range rules(scan(t, mux, false, WAF{}))[ruleWAF] {
+		got[f.Key] = f.Evidence.Data["kind"] + " " + f.Evidence.Data["signal"]
+	}
+	want := map[string]string{
+		"Cloudflare":        "waf/cdn Server: cloudflare",
+		"F5 BIG-IP ASM":     "waf cookie TS01a2b3c4d",
+		"Amazon CloudFront": "cdn X-Amz-Cf-Id header",
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
