@@ -10,6 +10,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/software"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -168,7 +169,12 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		for _, d := range disclosure {
 			for _, v := range h.Values(d.header) {
 				if d.match(v) && once(d.rule, v) {
-					emitHeader(env, ex, d.rule, v, d.header+": "+v, nil)
+					var data map[string]string
+					// Apache lists its modules and runtimes after the server.
+					if c := software.Components(v); len(c) > 1 {
+						data = map[string]string{"components": strings.Join(c, ", ")}
+					}
+					emitHeader(env, ex, d.rule, v, d.header+": "+v, data)
 				}
 			}
 		}

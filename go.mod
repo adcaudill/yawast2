@@ -3,7 +3,7 @@ module github.com/adcaudill/yawast2
 go 1.27.4
 
 require (
-	github.com/adcaudill/xenon v0.11.0
+	github.com/adcaudill/xenon v0.12.0
 	github.com/spf13/cobra v1.10.2
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/net v0.63.0

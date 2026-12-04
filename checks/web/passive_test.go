@@ -204,3 +204,20 @@ func TestContent(t *testing.T) {
 		t.Errorf("internal ip: %+v", got[ruleInternalIP])
 	}
 }
+
+func TestServerComponents(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", page(`<a href="/plain">p</a>`, "Server", "Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0"))
+	mux.HandleFunc("/plain", page("x", "Server", "nginx/1.31.10"))
+	got := map[string]string{}
+	for _, f := range rules(scan(t, mux, false, Headers{}))[ruleServerVersion] {
+		got[f.Key] = f.Evidence.Data["components"]
+	}
+	want := map[string]string{
+		"Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0": "Apache/2.4.41, OpenSSL/1.1.1d, mod_perl/2.0.11, Perl/v5.30.0",
+		"nginx/1.31.10": "", // a single component needs no list
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
