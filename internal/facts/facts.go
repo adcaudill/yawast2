@@ -13,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/tlsprobe"
 )
 
 var (
@@ -58,6 +59,10 @@ var (
 	// TLS is the result of a TLS handshake with the target. Set in
 	// PhaseRecon by tls.certificate, for HTTPS targets.
 	TLS = engine.NewKey[TLSInfo]("tls.info")
+
+	// TLSScan is the enumeration of the target's TLS configuration. Set in
+	// PhaseRecon by tls.config, for HTTPS targets.
+	TLSScan = engine.NewKey[*tlsprobe.Result]("tls.scan")
 
 	// LinkedPaths are the paths of same-origin links, form actions, and
 	// redirects the crawler saw, whether or not it fetched them. Appended

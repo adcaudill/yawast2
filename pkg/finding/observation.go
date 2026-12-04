@@ -49,6 +49,13 @@ var ObservationKinds = map[string]string{
 		"earlier\"; Items: the groups, in the server's preference order.",
 	"tls.dh": "The server's DHE parameters. Subject: host:port; Value: the prime's size in bits. Data: group (when " +
 		"it is a published prime), reused.",
+	"tls.features": "Protocol features. Subject: host:port; Value: the forms of session resumption the server " +
+		"supports. Data (each present when checked): tested_version, compression, secure_renegotiation, " +
+		"client_renegotiation, extended_master_secret, fallback_scsv, heartbeat, npn, session_id_resumption, " +
+		"session_tickets, ticket_resumption, ticket_lifetime_hint, tls13_tickets, tls13_resumption, " +
+		"tls13_ticket_lifetime, max_early_data, early_data.",
+	"tls.alpn": "Application protocols (ALPN) the server accepts, of h2, http/1.1, and http/1.0 offered one at a " +
+		"time. Subject: host:port; Value: the protocols, or \"none\"; Items: the protocols.",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",

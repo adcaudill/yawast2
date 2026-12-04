@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/tlsprobe"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -101,6 +102,7 @@ func (Config) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("no SSL or TLS version was negotiated with " + addr + "; TLS configuration checks did not run")
 		return nil
 	}
+	engine.Set(env.KB, facts.TLSScan, res)
 	reg, _ := tlsprobe.Default()
 	r := &configRun{env: env, addr: addr, res: res, reg: reg}
 	r.protocols()

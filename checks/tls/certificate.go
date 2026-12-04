@@ -45,6 +45,7 @@ const (
 	ruleCT            = "tls.cert.ct-missing"
 	ruleNoRevocation  = "tls.cert.no-revocation-info"
 	ruleMustStaple    = "tls.cert.must-staple"
+	ruleNoStapling    = "tls.ocsp.no-stapling"
 	ruleUsage         = "tls.cert.usage"
 	rulePrecert       = "tls.cert.precertificate"
 	expiringThreshold = 30 * 24 * time.Hour
@@ -70,7 +71,7 @@ func (Certificate) Meta() engine.Meta {
 		Tags:          []string{"tls", "certificate"},
 		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted,
 			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
-			ruleNoRevocation, ruleMustStaple, ruleUsage, rulePrecert},
+			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert},
 		Observes: []string{"tls.connection", "tls.certificate"},
 	}
 }
@@ -140,6 +141,7 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("the server sent no certificate; certificate checks did not run")
 		return nil
 	}
+	state = restaple(ctx, env, addr, serverName, state)
 	store, err := trustStore(env)
 	if err != nil {
 		return err
@@ -170,6 +172,30 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 	engine.Set(env.KB, facts.TLS, facts.TLSInfo{Addr: addr, ServerName: serverName, State: state,
 		Issuer: r.issuer(), Public: r.public})
 	return nil
+}
+
+// stapleRetryDelay is how long to wait before asking again for a stapled
+// OCSP response: servers such as nginx fetch one only after the first
+// handshake that asks for it.
+var stapleRetryDelay = 2 * time.Second
+
+// restaple repeats the handshake once when the certificate names an OCSP
+// responder but no response was stapled, returning the state that has one.
+func restaple(ctx context.Context, env *engine.Env, addr, serverName string, state *tls.ConnectionState) *tls.ConnectionState {
+	if len(state.OCSPResponse) > 0 || len(state.PeerCertificates[0].OCSPServer) == 0 {
+		return state
+	}
+	select {
+	case <-ctx.Done():
+		return state
+	case <-time.After(stapleRetryDelay):
+	}
+	again, err := env.HTTP.TLSHandshake(ctx, addr, clientConfig(serverName))
+	if err != nil || len(again.OCSPResponse) == 0 || len(again.PeerCertificates) == 0 ||
+		!again.PeerCertificates[0].Equal(state.PeerCertificates[0]) {
+		return state
+	}
+	return again
 }
 
 type certRun struct {
@@ -377,6 +403,9 @@ func (r *certRun) leafPolicy() {
 	}
 	if tlsx.MustStaple(leaf) && len(r.state.OCSPResponse) == 0 {
 		r.emit(ruleMustStaple, label(0, leaf), "", finding.ConfidenceCertain, certData(leaf, nil))
+	} else if len(leaf.OCSPServer) > 0 && len(r.state.OCSPResponse) == 0 {
+		r.emit(ruleNoStapling, label(0, leaf), "", finding.ConfidenceFirm,
+			certData(leaf, map[string]string{"ocsp_responder": leaf.OCSPServer[0]}))
 	}
 	if problems := tlsx.UsageProblems(leaf); len(problems) > 0 {
 		r.emit(ruleUsage, label(0, leaf), "", finding.ConfidenceCertain,

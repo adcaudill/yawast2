@@ -18,6 +18,7 @@ var zone = []string{
 	"example.com. 300 IN AAAA 2001:db8::10",
 	"10.113.0.203.in-addr.arpa. 300 IN PTR web1.example.net.",
 	`example.com. 300 IN TXT "v=spf1 mx -all"`,
+	`www.example.com. 300 IN HTTPS 1 . alpn="h3,h2" ech="AEX+DQBBpQAgACB/Zm5vdGFrZXlmb3JlY2h0ZXN0cy4uLi4uLi4uLi4AAAAAAAAAAAAAAAAAAAAAAAAAAA=="`,
 	"example.com. 300 IN MX 10 mail.example.com.",
 	"mail.example.com. 300 IN A 203.0.113.25",
 	"example.com. 300 IN NS ns1.example.com.",
@@ -70,12 +71,16 @@ func TestRecords(t *testing.T) {
 	for key, want := range map[string]string{
 		"dns.record www.example.com CNAME": "example.com",
 		"dns.record example.com TXT":       "v=spf1 mx -all",
+		"dns.record www.example.com HTTPS": `1 . alpn="h3,h2" ech=(configuration)`,
 		"dns.record example.com MX":        "10 mail.example.com (203.0.113.25; AS64500 EXAMPLE-NET - Example Networks (ZZ))",
 		"dns.record example.com NS":        "ns1.example.com (203.0.113.53; AS64500 EXAMPLE-NET - Example Networks (ZZ))",
 	} {
 		if o, ok := got[key]; !ok || strings.Join(o.Items, "|") != want {
 			t.Errorf("%s: %+v", key, o)
 		}
+	}
+	if h := got["dns.record www.example.com HTTPS"]; h.Data["ech"] != "true" || h.Data["alpn"] != "h3,h2" {
+		t.Errorf("HTTPS record: %+v", h)
 	}
 	if len(rep.DataSources) != 1 || rep.DataSources[0].Name != "ip2asn" {
 		t.Errorf("data sources: %+v", rep.DataSources)
