@@ -261,3 +261,33 @@ func TestMaxPagesNote(t *testing.T) {
 		t.Errorf("--max-pages 0: code %d", code)
 	}
 }
+
+func TestCustomWordlist(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	path := t.TempDir() + "/words.txt"
+	if err := os.WriteFile(path, []byte("admin\nbackup\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"scan", srv.URL, "--checks", "recon.*,discovery.wordlist.files", "-f", "json"}
+	code, out, stderr := execute(append(args, "--files-wordlist", path)...)
+	if code != ExitOK {
+		t.Fatalf("custom wordlist: code %d, stderr %s", code, stderr)
+	}
+	var rep struct {
+		Checks []struct{ ID, Status string }
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatal(err)
+	}
+	ran := false
+	for _, c := range rep.Checks {
+		ran = ran || (c.ID == "discovery.wordlist.files" && c.Status == "ok")
+	}
+	if !ran {
+		t.Errorf("wordlist check did not run: %+v", rep.Checks)
+	}
+	if code, _, _ := execute(append(args, "--files-wordlist", path+".missing")...); code != ExitFailure {
+		t.Errorf("missing wordlist: code %d", code)
+	}
+}

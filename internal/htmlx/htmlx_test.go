@@ -35,3 +35,16 @@ func TestParse(t *testing.T) {
 		t.Errorf("field types = %+v", f.Fields)
 	}
 }
+
+func TestTitle(t *testing.T) {
+	for body, want := range map[string]string{
+		"<html><head><title>\n  Index of /uploads\n</title></head></html>": "Index of /uploads",
+		"<p>no title</p>": "",
+		"<svg><title>icon</title></svg><title>Page</title>": "icon",
+		"<title></title>": "",
+	} {
+		if got := htmlx.Title([]byte(body)); got != want {
+			t.Errorf("Title(%q) = %q, want %q", body, got, want)
+		}
+	}
+}

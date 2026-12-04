@@ -40,7 +40,22 @@ var (
 	// RobotsPaths are in-scope paths named by robots.txt Allow and Disallow
 	// rules, used to seed the crawler. Appended in PhaseRecon.
 	RobotsPaths = engine.NewKey[[]*url.URL]("robots.paths")
+
+	// WordlistHits are responses to wordlist entries that exist (2xx, not a
+	// soft 404), used to seed the crawler. Appended in PhaseRecon.
+	WordlistHits = engine.NewKey[[]WordlistHit]("wordlist.hits")
+
+	// LinkedPaths are the paths of same-origin links, form actions, and
+	// redirects the crawler saw, whether or not it fetched them. Appended
+	// in PhaseDiscovery.
+	LinkedPaths = engine.NewKey[[]string]("crawl.linked-paths")
 )
+
+// WordlistHit is content found by requesting a wordlist entry.
+type WordlistHit struct {
+	List     string // "files" or "dirs"
+	Exchange *httpx.Exchange
+}
 
 // Form is an HTML form and the page it was found on.
 type Form struct {

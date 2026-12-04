@@ -29,7 +29,7 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
-| Files and paths | 13 | 2 | 3 | 0 |
+| Files and paths | 15 | 2 | 0 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
@@ -39,7 +39,7 @@ yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
 yawast-ng's noise (see the notes below). The remaining gap is mainly two large
 areas, **TLS** and **version and vulnerability data** for "outdated" checks,
-plus application-specific probes, wordlist discovery, and DNS.
+plus application-specific probes and DNS.
 
 ## Injection and active testing
 
@@ -126,9 +126,9 @@ plus application-specific probes, wordlist discovery, and DNS.
 | readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | `discovery.files` | ✅ | WordPress readme and license, Tomcat release notes, Drupal changelog. Each one found is reported. |
 | Trace.axd, elmah.axd (ASP.NET) | `discovery.files` | ✅ | |
 | Backup files (`.bak`, `~`, `.old`, ... of crawled pages) | `discovery.backups` (opt-in: `--enable`) | ✅ | Beyond yawast-ng. For each crawled page it tries 10 suffixes, 2 extension replacements, Emacs `#name#`, Vim `.name.swp`, `.gz`, and `.zip`. It also tries archives of each crawled directory (`/admin.zip`) and site archives and SQL dumps in the web root. Archives, swap files, and dumps are confirmed by file signature or dump content. A copy must differ from the page itself (servers that execute `page.php.bak` or ignore the suffix) and from the site's response to random names of the same form (soft 404); both comparisons ignore dynamic content. Source-code markers separate source disclosure (medium) from a plain copy (low). |
-| Common files wordlist (14,405 paths, `--files`) | none | ❌ | **M**: needs a wordlist, opt-in flag, and concurrency; soft-404 handling exists. |
-| Common directories wordlist (21,332 paths, `--dir`) | none | ❌ | Same machinery as the files wordlist. **M** |
-| Directory listing enabled | none | ❌ | Implied by yawast-ng's directory search. **S** once directories are discovered. |
+| Common files wordlist (14,405 paths, `--files`) | `discovery.wordlist.files` (opt-in: `--enable`) | ✅ | Same list, plus custom lists via `--files-wordlist`. Better than yawast-ng: soft-404 responses (2xx for missing content) are recognized by comparing against random names with the same extension. Hits feed the crawl, so their pages get passive checks and their links and forms are tested. Only hits that nothing links to, and that no other check already reported, become findings. The search stops after 250 hits, with a note, if the site seems to answer every path. |
+| Common directories wordlist (21,332 paths, `--dir`) | `discovery.wordlist.dirs` (opt-in: `--enable`) | 🟡 | Same machinery as the files wordlist; custom lists via `--dirs-wordlist`. Missing: yawast-ng's `--dirrecursive` (search inside found directories) and `--dirlistredir` (report redirects). Found directories are crawled instead. **S** |
+| Directory listing enabled | `http.directory-listing` | ✅ | Not in yawast-ng as a check: it only reported directories that answered. Recognizes listings from Apache, nginx, lighttpd, IIS, Tomcat, Jetty, Python, Node serve-index, and Go by their generated markup, not by prose. Checks every collected page and wordlist hit, and requests up to 50 unfetched directories of crawled pages, shallowest first. |
 | Special 404 pages disclosing server info | `discovery.files` | ✅ | Reported from the random-path requests already made for soft-404 detection (nginx, Apache, Tomcat, IIS, Jetty, lighttpd, OpenResty, Werkzeug). |
 
 ## Server and application specific

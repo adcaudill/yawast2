@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/version"
 	"github.com/adcaudill/yawast2/internal/versions"
+	"github.com/adcaudill/yawast2/internal/wordlist"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -44,6 +45,8 @@ type scanOpts struct {
 	usernames             []string
 	versionData           string
 	retireData            string
+	filesWordlist         string
+	dirsWordlist          string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -81,6 +84,10 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
 	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
 	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
+	f.StringVar(&o.filesWordlist, "files-wordlist", "",
+		"file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)")
+	f.StringVar(&o.dirsWordlist, "dirs-wordlist", "",
+		"directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)")
 	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
 	return cmd
 }
@@ -123,6 +130,20 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	vdb, err := versions.Load(cmd.Context(), o.versionData)
 	if err != nil {
 		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading version data: %w", err)}
+	}
+	var filesWords, dirsWords []string
+	for _, wl := range []struct {
+		spec string
+		dst  *[]string
+	}{{o.filesWordlist, &filesWords}, {o.dirsWordlist, &dirsWords}} {
+		if wl.spec == "" {
+			continue
+		}
+		words, err := wordlist.Load(cmd.Context(), wl.spec)
+		if err != nil {
+			return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading wordlist: %w", err)}
+		}
+		*wl.dst = words
 	}
 	retireRepo, err := retire.Load(cmd.Context(), o.retireData)
 	if err != nil {
@@ -169,12 +190,21 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		defer cancel()
 	}
 
+	settings := engine.Settings{
+		TimeDelay:    o.timeDelay,
+		Usernames:    o.usernames,
+		Versions:     vdb,
+		Retire:       retireRepo,
+		MaxPages:     o.maxPages,
+		FileWordlist: filesWords,
+		DirWordlist:  dirsWords,
+	}
 	rep, runErr := engine.Run(ctx, engine.Config{
 		Target:      target,
 		Checks:      checks,
 		Skipped:     skipped,
 		Level:       level,
-		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb, Retire: retireRepo, MaxPages: o.maxPages},
+		Settings:    settings,
 		Concurrency: o.concurrency,
 		HTTP:        client,
 		Catalog:     catalog,

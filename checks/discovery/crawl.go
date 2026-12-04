@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 
@@ -48,9 +49,12 @@ var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?
 // MaxPages, or engine.Settings.MaxPages (--max-pages) when zero.
 //
 // Paths from robots.txt rules (facts.RobotsPaths, up to a quarter of
-// MaxPages) and pages listed in sitemaps (facts.SitemapURLs: a sample spread
-// across directories, up to half of MaxPages) seed the crawl, interleaved
-// with the target's own links. Query parameters of every listed URL become
+// MaxPages), pages listed in sitemaps (facts.SitemapURLs: a sample spread
+// across directories, up to half of MaxPages), and wordlist hits
+// (facts.WordlistHits, up to a quarter of MaxPages) seed the crawl,
+// interleaved with the target's own links. The crawl publishes the paths
+// linked from pages reachable by following links from the target
+// (facts.LinkedPaths), whether or not it fetched them. Query parameters of every listed URL become
 // injection points whether or not the page is fetched. robots.txt paths
 // that turn out not to exist (4xx/5xx) are not kept as pages.
 type Crawl struct {
@@ -83,6 +87,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	visited := map[string]bool{normalize(env.Target): true}
+	linked := map[string]bool{}
 	variants := map[string]int{}
 	pages := []*httpx.Exchange{root}
 	points := newPointSet()
@@ -90,7 +95,10 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	seenForms := map[string]bool{}
 
 	var queue []item
-	enqueue := func(from *httpx.Exchange, depth int) {
+	// seeded marks pages reached only through a seed (robots.txt, sitemap,
+	// wordlist) rather than by following links from the target; their links
+	// do not count as linked from the site.
+	enqueue := func(from *httpx.Exchange, depth int, seeded bool) {
 		base := from.Request.URL
 		links, pageForms := htmlx.Parse(base, from.Body)
 		if loc := from.Response.Header.Get("Location"); loc != "" {
@@ -98,9 +106,17 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				links = append(links, u)
 			}
 		}
+		for _, u := range links {
+			if sameOrigin(env.Target, u) && !seeded {
+				linked[u.Path] = true
+			}
+		}
 		for _, f := range pageForms {
 			if !sameOrigin(env.Target, f.Action) {
 				continue
+			}
+			if !seeded {
+				linked[f.Action.Path] = true
 			}
 			points.add(inject.FromForm(f, "form@"+base.String())...)
 			if k := formKey(f); !seenForms[k] {
@@ -124,11 +140,11 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				}
 				variants[pk]++
 			}
-			queue = append(queue, item{u: u, depth: depth + 1})
+			queue = append(queue, item{u: u, depth: depth + 1, seeded: seeded})
 		}
 	}
 
-	enqueue(root, 0)
+	enqueue(root, 0, false)
 	queue = seed(env, queue, visited, points, maxPages)
 	for len(queue) > 0 && len(pages) < maxPages {
 		// Fetch the next batch concurrently, then process it in queue order.
@@ -144,12 +160,12 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 			if ex == nil {
 				continue
 			}
-			if it.robots && ex.Response.StatusCode >= 400 {
-				continue // a rule for content that is gone, or not ours to see
+			if it.dropOnError && ex.Response.StatusCode >= 400 {
+				continue // a robots.txt rule for content that is gone, or not ours to see
 			}
 			pages = append(pages, ex)
 			if isHTML(ex) {
-				enqueue(ex, it.depth)
+				enqueue(ex, it.depth, it.seeded)
 			}
 		}
 	}
@@ -158,6 +174,12 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 			"raise --max-pages to crawl more", maxPages, len(queue)))
 	}
 
+	paths := make([]string, 0, len(linked))
+	for p := range linked {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	engine.Append(env.KB, facts.LinkedPaths, paths...)
 	engine.Append(env.KB, facts.Pages, pages...)
 	engine.Append(env.KB, facts.Points, points.list...)
 	engine.Append(env.KB, facts.Forms, forms...)
@@ -201,19 +223,17 @@ func pathKey(u *url.URL) string {
 // from every listed URL.
 func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointSet, maxPages int) []item {
 	usable := func(key engine.Key[[]*url.URL], source string) []*url.URL {
-		var out []*url.URL
-		for _, u := range engine.Slice(env.KB, key) {
-			if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
-				continue
-			}
-			points.add(inject.FromURL(u, source)...)
-			out = append(out, u)
-		}
-		return out
+		return usableURLs(env, engine.Slice(env.KB, key), points, source)
 	}
 	robots := usable(facts.RobotsPaths, "robots.txt")
 	listed := usable(facts.SitemapURLs, "sitemap")
-	items := func(urls []*url.URL, limit int, fromRobots bool) []item {
+	var hitURLs []*url.URL
+	for _, h := range engine.Slice(env.KB, facts.WordlistHits) {
+		hitURLs = append(hitURLs, h.Exchange.Request.URL)
+	}
+	sort.Slice(hitURLs, func(i, j int) bool { return hitURLs[i].String() < hitURLs[j].String() })
+	found := usableURLs(env, hitURLs, points, "wordlist")
+	items := func(urls []*url.URL, limit int, dropOnError bool) []item {
 		var out []item
 		for _, u := range urls {
 			if len(out) >= limit {
@@ -221,7 +241,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 			}
 			if k := normalize(u); !visited[k] {
 				visited[k] = true
-				out = append(out, item{u: u, depth: 1, robots: fromRobots})
+				out = append(out, item{u: u, depth: 1, seeded: true, dropOnError: dropOnError})
 			}
 		}
 		return out
@@ -230,6 +250,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 		queue,
 		items(robots, max(1, maxPages/4), true),
 		items(sampleSitemap(listed, max(1, maxPages/2)), len(listed), false),
+		items(found, max(1, maxPages/4), true),
 	}
 	var merged []item
 	for i := 0; ; i++ {
@@ -246,10 +267,27 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 	}
 }
 
+// usableURLs filters seed URLs to crawlable, in-scope ones and adds their
+// query parameters as injection points.
+func usableURLs(env *engine.Env, urls []*url.URL, points *pointSet, source string) []*url.URL {
+	var out []*url.URL
+	for _, u := range urls {
+		if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+			continue
+		}
+		points.add(inject.FromURL(u, source)...)
+		out = append(out, u)
+	}
+	return out
+}
+
 type item struct {
-	u      *url.URL
-	depth  int
-	robots bool // seeded from a robots.txt rule
+	u     *url.URL
+	depth int
+	// seeded: reached through a seed, not by links from the target.
+	seeded bool
+	// dropOnError: a robots.txt or wordlist seed, not kept if it errors.
+	dropOnError bool
 }
 
 type pointSet struct {

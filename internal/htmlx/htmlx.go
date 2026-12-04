@@ -116,3 +116,28 @@ func resolve(base *url.URL, ref string) *url.URL {
 	}
 	return base.ResolveReference(r)
 }
+
+// Title returns the text of the document's first <title> element, with
+// whitespace collapsed, or "" if there is none. Long titles are cut at 200
+// characters.
+func Title(body []byte) string {
+	z := html.NewTokenizer(bytes.NewReader(body))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return ""
+		case html.StartTagToken:
+			if name, _ := z.TagName(); string(name) != "title" {
+				continue
+			}
+			if z.Next() != html.TextToken {
+				return ""
+			}
+			t := strings.Join(strings.Fields(string(z.Text())), " ")
+			if r := []rune(t); len(r) > 200 {
+				t = string(r[:200])
+			}
+			return t
+		}
+	}
+}

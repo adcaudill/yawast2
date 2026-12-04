@@ -42,6 +42,10 @@ yawast scan https://example.com --max-pages 5000
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups
 
+# Content discovery with yawast-ng's wordlists (~35,000 requests), or your own:
+yawast scan https://example.com --enable 'discovery.wordlist.*'
+yawast scan https://example.com --enable discovery.wordlist.dirs --dirs-wordlist ./dirs.txt
+
 yawast checks list          # available checks (add --json for machines)
 yawast rules list           # kinds of findings yawast can report
 ```

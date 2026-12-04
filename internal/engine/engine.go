@@ -9,6 +9,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -43,6 +44,9 @@ type Settings struct {
 	Retire *retire.Repo
 	// MaxPages is the crawler's page budget. Default DefaultMaxPages.
 	MaxPages int
+	// FileWordlist and DirWordlist replace the embedded wordlists of the
+	// discovery.wordlist checks. Nil means the embedded lists.
+	FileWordlist, DirWordlist []string
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every
@@ -73,11 +77,12 @@ type Env struct {
 	KB       *KB
 	Log      *slog.Logger
 
-	level   Intrusiveness
-	meta    Meta
-	emit    func(Meta, finding.Finding)
-	useData func(finding.DataSource)
-	note    func(string)
+	level    Intrusiveness
+	meta     Meta
+	emit     func(Meta, finding.Finding)
+	useData  func(finding.DataSource)
+	note     func(string)
+	reported func(*url.URL) bool
 }
 
 // Allows reports whether the scan permits actions at the given level. Checks
@@ -96,6 +101,12 @@ func (e *Env) AllowsPoint(p inject.Point) bool {
 // UseData records that the check relied on an external dataset, so the
 // report identifies it.
 func (e *Env) UseData(ds finding.DataSource) { e.useData(ds) }
+
+// Reported reports whether a finding has already been emitted, by any
+// check, at u (compared by scheme, host, and path). Checks that summarize
+// what others found (for example, final-phase checks) use it to avoid
+// reporting the same content twice under a vaguer rule.
+func (e *Env) Reported(u *url.URL) bool { return e.reported(u) }
 
 // Note records a limit that reduced the check's coverage, such as a budget
 // being reached. Notes appear in the report with the check's result; use
@@ -148,7 +159,7 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 		t.Path = "/"
 		cfg.Target = &t
 	}
-	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}}
+	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}}
 	return r.run(ctx)
 }
 
@@ -161,8 +172,19 @@ type runner struct {
 	results   []finding.CheckResult
 	seen      map[string]bool
 	usedRules map[string]bool
-	fatal     error // first failure of a Required check
+	locations map[string]bool // locationKey of every finding
+	fatal     error           // first failure of a Required check
 	data      []finding.DataSource
+}
+
+func locationKey(u *url.URL) string {
+	return strings.ToLower(u.Scheme+"://"+u.Host) + u.Path
+}
+
+func (r *runner) reportedAt(u *url.URL) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.locations[locationKey(u)]
 }
 
 func (r *runner) notify(ev finding.Event) {
@@ -255,6 +277,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 				r.data = append(r.data, ds)
 			}
 		},
+		reported: r.reportedAt,
 		note: func(msg string) {
 			countMu.Lock()
 			defer countMu.Unlock()
@@ -332,6 +355,9 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 	}
 	r.seen[f.Fingerprint] = true
 	r.usedRules[f.RuleID] = true
+	if u, err := url.Parse(f.Location.URL); err == nil {
+		r.locations[locationKey(u)] = true
+	}
 	r.findings = append(r.findings, f)
 	r.mu.Unlock()
 
