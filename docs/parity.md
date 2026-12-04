@@ -143,7 +143,7 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 |---|---|---|---|
 | Apache outdated | `software.versions` | ✅ | Better: lines no longer maintained (e.g. 2.2) are reported as *unsupported* (high), separately from *outdated* (medium). |
 | Apache module listing / OpenSSL module version | `software.versions` | 🟡 | Module tokens in Server are parsed, and PHP versions are checked. OpenSSL and other modules are identified but not in the version data. **S** if data is added. |
-| nginx outdated | `software.versions` | ✅ | Better: the stable line (the even minor below the current mainline) is not reported as outdated, since the data records only mainline. |
+| nginx outdated | `software.versions` | ✅ | Better: both maintained lines (mainline and stable) are checked for missing patches, and older lines are unsupported. yawast-ng compared stable servers against mainline. |
 | IIS outdated | `software.versions` | ✅ | Follows the data, which lists IIS 7.0–10.0 as current for their Windows releases. |
 | PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. End-of-life lines (anything not listed in the data) are reported as unsupported. |
 | ASP.NET / ASP.NET MVC outdated | `software.versions` | ✅ | From X-AspNet-Version and X-AspNetMvc-Version. |
