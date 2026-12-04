@@ -48,6 +48,12 @@ expected:
   - {scenario: backup-archive, rule: http.files.backup.archive, path: /legacy.zip, data: {format: zip}}
   - {scenario: backup-sql-dump, rule: http.files.backup.archive, path: /backup.sql, data: {format: sql}}
 
+  # .DS_Store: the root's lists a folder whose own .DS_Store is found only by
+  # following it; /legacy/ is found by checking crawled directories.
+  - {scenario: ds-store-root, rule: http.files.ds-store, path: /.DS_Store, data: {names: "admin-old/, favicon.ico, index.html, release-notes-internal.html"}}
+  - {scenario: ds-store-nested, rule: http.files.ds-store, path: /admin-old/.DS_Store, data: {names: "config.php.bak, login.php, users.csv"}}
+  - {scenario: ds-store-crawled, rule: http.files.ds-store, path: /legacy/.DS_Store, data: {entries: "5"}}
+
   # Wordlists (discovery.wordlist.*, opt-in; the test runs every check) and
   # directory listings. /uploads/ is reachable only through the directory
   # wordlist; it is reported as a listing, the more specific rule.

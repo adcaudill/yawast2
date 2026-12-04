@@ -51,7 +51,8 @@ var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?
 // Paths from robots.txt rules (facts.RobotsPaths, up to a quarter of
 // MaxPages), pages listed in sitemaps (facts.SitemapURLs: a sample spread
 // across directories, up to half of MaxPages), and wordlist hits
-// (facts.WordlistHits, up to a quarter of MaxPages) seed the crawl,
+// (facts.WordlistHits, up to a quarter of MaxPages), and names listed in
+// .DS_Store files (facts.DSStoreURLs, up to a quarter) seed the crawl,
 // interleaved with the target's own links. The crawl publishes the paths
 // linked from pages reachable by following links from the target
 // (facts.LinkedPaths), whether or not it fetched them. Query parameters of every listed URL become
@@ -233,6 +234,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 	}
 	sort.Slice(hitURLs, func(i, j int) bool { return hitURLs[i].String() < hitURLs[j].String() })
 	found := usableURLs(env, hitURLs, points, "wordlist")
+	dsNames := usable(facts.DSStoreURLs, ".DS_Store")
 	items := func(urls []*url.URL, limit int, dropOnError bool) []item {
 		var out []item
 		for _, u := range urls {
@@ -251,6 +253,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 		items(robots, max(1, maxPages/4), true),
 		items(sampleSitemap(listed, max(1, maxPages/2)), len(listed), false),
 		items(found, max(1, maxPages/4), true),
+		items(dsNames, max(1, maxPages/4), true),
 	}
 	var merged []item
 	for i := 0; ; i++ {
