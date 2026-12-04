@@ -1,0 +1,116 @@
+package cli
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func newTarget() *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Powered-By", "PHP/5.0.4")
+		w.Header().Add("Set-Cookie", "sid=1; Path=/")
+		if strings.Contains(r.URL.Query().Get("id"), "'") {
+			fmt.Fprint(w, "You have an error in your SQL syntax")
+			return
+		}
+		fmt.Fprint(w, `<a href="/?id=1">x</a>`)
+	}))
+}
+
+func execute(args ...string) (code int, stdout, stderr string) {
+	var out, errb bytes.Buffer
+	code = Execute(args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func TestExitCodes(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+
+	if code, _, stderr := execute("scan", srv.URL); code != ExitOK {
+		t.Errorf("no --fail-on: code %d, stderr %s", code, stderr)
+	}
+	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high"); code != ExitFindings {
+		t.Errorf("--fail-on high with SQLi: code %d", code)
+	}
+	if code, _, _ := execute("scan", srv.URL, "--fail-on", "high", "--level", "passive"); code != ExitOK {
+		t.Errorf("--fail-on high, passive only: code %d", code)
+	}
+	if code, _, _ := execute("scan", "http://127.0.0.1:1"); code != ExitFailure {
+		t.Errorf("unreachable target: code %d", code)
+	}
+	if code, _, _ := execute("scan", srv.URL, "--level", "bogus"); code != ExitFailure {
+		t.Errorf("bad flag value: code %d", code)
+	}
+	if code, _, _ := execute("scan", srv.URL, "--checks", "nope.*"); code != ExitFailure {
+		t.Errorf("no checks selected: code %d", code)
+	}
+}
+
+func TestFormats(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+
+	_, out, _ := execute("scan", srv.URL, "-f", "json")
+	var rep struct {
+		SchemaVersion string `json:"schema_version"`
+		Findings      []struct {
+			RuleID string `json:"rule_id"`
+		} `json:"findings"`
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil || rep.SchemaVersion == "" || len(rep.Findings) == 0 {
+		t.Errorf("json: err=%v report=%+v", err, rep)
+	}
+
+	_, out, _ = execute("scan", srv.URL, "-f", "jsonl")
+	var types []string
+	sc := bufio.NewScanner(strings.NewReader(out))
+	for sc.Scan() {
+		var ev struct{ Type string }
+		if err := json.Unmarshal(sc.Bytes(), &ev); err != nil {
+			t.Fatalf("jsonl line %q: %v", sc.Text(), err)
+		}
+		types = append(types, ev.Type)
+	}
+	if len(types) < 3 || types[0] != "scan.start" || types[len(types)-1] != "scan.done" {
+		t.Errorf("jsonl event types = %v", types)
+	}
+
+	_, out, _ = execute("scan", srv.URL, "-f", "sarif")
+	var sarif struct {
+		Version string
+		Runs    []struct {
+			Results []struct{ RuleID string }
+			Tool    struct {
+				Driver struct{ Rules []struct{ ID string } }
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &sarif); err != nil || sarif.Version != "2.1.0" ||
+		len(sarif.Runs) != 1 || len(sarif.Runs[0].Results) == 0 || len(sarif.Runs[0].Tool.Driver.Rules) == 0 {
+		t.Errorf("sarif: err=%v %+v", err, sarif)
+	}
+
+	_, out, _ = execute("scan", srv.URL)
+	if !strings.Contains(out, "inject.sqli.error-based") {
+		t.Errorf("text output missing finding:\n%s", out)
+	}
+}
+
+func TestParseTarget(t *testing.T) {
+	u, err := parseTarget("example.com")
+	if err != nil || u.String() != "https://example.com/" {
+		t.Errorf("got %v, %v", u, err)
+	}
+	for _, bad := range []string{"ftp://x", "http://"} {
+		if _, err := parseTarget(bad); err == nil {
+			t.Errorf("%q: expected error", bad)
+		}
+	}
+}

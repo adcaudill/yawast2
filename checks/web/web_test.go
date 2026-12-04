@@ -1,0 +1,65 @@
+package web_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/checks/web"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+)
+
+func TestHeadersDisclosure(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("X-Powered-By", "PHP/5.0.4")
+		w.Header().Set("Server", "Apache/2.4.1 (Unix)")
+	}))
+	defer srv.Close()
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
+	for _, id := range []string{"http.headers.x-powered-by.disclosure", "http.headers.server.version-disclosure"} {
+		if len(enginetest.Find(rep, id)) != 1 {
+			t.Errorf("expected one %s finding, got %v", id, enginetest.RuleIDs(rep))
+		}
+	}
+	// Plain HTTP: HSTS is not applicable.
+	if len(enginetest.Find(rep, "http.headers.hsts.missing")) != 0 {
+		t.Error("HSTS reported for plain HTTP target")
+	}
+}
+
+func TestHeadersHSTS(t *testing.T) {
+	missing := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer missing.Close()
+	rep := enginetest.Run(t, missing.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
+	if len(enginetest.Find(rep, "http.headers.hsts.missing")) != 1 {
+		t.Errorf("expected HSTS finding, got %v", enginetest.RuleIDs(rep))
+	}
+
+	present := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+	}))
+	defer present.Close()
+	rep = enginetest.Run(t, present.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("expected no findings, got %v", enginetest.RuleIDs(rep))
+	}
+}
+
+func TestCookies(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "bare=1; Path=/")
+		w.Header().Add("Set-Cookie", "good=1; Path=/; Secure; HttpOnly; SameSite=Lax")
+	}))
+	defer srv.Close()
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
+	for _, id := range []string{"http.cookies.secure.missing", "http.cookies.httponly.missing", "http.cookies.samesite.missing"} {
+		fs := enginetest.Find(rep, id)
+		if len(fs) != 1 || fs[0].Key != "bare" {
+			t.Errorf("%s: want one finding for cookie 'bare', got %+v", id, fs)
+		}
+	}
+}

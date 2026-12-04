@@ -1,0 +1,75 @@
+package output
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+type textWriter struct{ w io.Writer }
+
+func (*textWriter) OnEvent(finding.Event) {}
+
+func (t *textWriter) Finish(r *finding.Report) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s - %s\n\n", r.Tool.Name, r.Tool.Version, r.Target)
+
+	if len(r.Findings) == 0 {
+		b.WriteString("No findings.\n")
+	}
+	for _, f := range r.Findings {
+		fmt.Fprintf(&b, "[%s] %s (%s)\n", strings.ToUpper(f.Severity.String()), f.Title, f.RuleID)
+		loc := f.Location.URL
+		if f.Location.Method != "" {
+			loc = f.Location.Method + " " + loc
+		}
+		fmt.Fprintf(&b, "    at:        %s\n", loc)
+		if f.Location.Parameter != "" {
+			fmt.Fprintf(&b, "    parameter: %s (%s)\n", f.Location.Parameter, f.Location.ParameterIn)
+		}
+		if f.Key != "" {
+			fmt.Fprintf(&b, "    item:      %s\n", f.Key)
+		}
+		if f.Evidence.Payload != "" {
+			fmt.Fprintf(&b, "    payload:   %q\n", f.Evidence.Payload)
+		}
+		if f.Evidence.Highlight != "" {
+			fmt.Fprintf(&b, "    evidence:  %s\n", f.Evidence.Highlight)
+		}
+		b.WriteByte('\n')
+	}
+
+	var errored, skipped []finding.CheckResult
+	for _, c := range r.Checks {
+		switch c.Status {
+		case finding.CheckError:
+			errored = append(errored, c)
+		case finding.CheckSkipped:
+			skipped = append(skipped, c)
+		}
+	}
+	for _, c := range errored {
+		fmt.Fprintf(&b, "check %s failed: %s\n", c.ID, firstLine(c.Reason))
+	}
+	if len(skipped) > 0 {
+		ids := make([]string, len(skipped))
+		for i, c := range skipped {
+			ids[i] = c.ID
+		}
+		fmt.Fprintf(&b, "skipped (raise --level to run): %s\n", strings.Join(ids, ", "))
+	}
+
+	fmt.Fprintf(&b, "\n%d findings, %d requests, %s\n",
+		len(r.Findings), r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))
+	_, err := io.WriteString(t.w, b.String())
+	return err
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return s[:i]
+	}
+	return s
+}

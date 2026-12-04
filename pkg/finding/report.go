@@ -1,0 +1,69 @@
+package finding
+
+import "time"
+
+// Tool identifies the scanner that produced a report.
+type Tool struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// CheckStatus is the outcome of running one check.
+type CheckStatus string
+
+const (
+	CheckOK      CheckStatus = "ok"
+	CheckError   CheckStatus = "error"
+	CheckSkipped CheckStatus = "skipped"
+)
+
+// CheckResult records what happened to a check during a scan.
+type CheckResult struct {
+	ID         string      `json:"id"`
+	Status     CheckStatus `json:"status"`
+	Reason     string      `json:"reason,omitempty"` // error message or skip reason
+	DurationMS int64       `json:"duration_ms,omitempty"`
+	Findings   int         `json:"findings"`
+}
+
+// Stats summarizes a scan.
+type Stats struct {
+	Requests int64          `json:"requests"`
+	BySev    map[string]int `json:"findings_by_severity"`
+}
+
+// Report is the complete result of a scan.
+type Report struct {
+	SchemaVersion string        `json:"schema_version"`
+	Tool          Tool          `json:"tool"`
+	Target        string        `json:"target"`
+	StartedAt     time.Time     `json:"started_at"`
+	FinishedAt    time.Time     `json:"finished_at"`
+	Findings      []Finding     `json:"findings"`
+	Checks        []CheckResult `json:"checks"`
+	Stats         Stats         `json:"stats"`
+	// Rules contains catalog entries for every rule referenced in Findings,
+	// so the report is self-describing.
+	Rules []Rule `json:"rules"`
+}
+
+// EventType names a streaming event.
+type EventType string
+
+const (
+	EventScanStart  EventType = "scan.start"
+	EventCheckStart EventType = "check.start"
+	EventCheckDone  EventType = "check.done"
+	EventFinding    EventType = "finding"
+	EventScanDone   EventType = "scan.done"
+)
+
+// Event is a single entry in the streaming (JSONL) output.
+type Event struct {
+	Type    EventType    `json:"type"`
+	Time    time.Time    `json:"time"`
+	Target  string       `json:"target,omitempty"`
+	Check   *CheckResult `json:"check,omitempty"`
+	Finding *Finding     `json:"finding,omitempty"`
+	Stats   *Stats       `json:"stats,omitempty"`
+}

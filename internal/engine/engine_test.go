@@ -1,0 +1,180 @@
+package engine_test
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// fakeCheck is a configurable check for engine tests.
+type fakeCheck struct {
+	meta engine.Meta
+	run  func(ctx context.Context, env *engine.Env) error
+}
+
+func (f fakeCheck) Meta() engine.Meta { return f.meta }
+func (f fakeCheck) Run(ctx context.Context, env *engine.Env) error {
+	if f.run == nil {
+		return nil
+	}
+	return f.run(ctx, env)
+}
+
+const testRule = "http.headers.hsts.missing"
+
+func run(t *testing.T, checks ...engine.Check) (*finding.Report, error) {
+	t.Helper()
+	cat, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse("http://example.test/")
+	return engine.Run(context.Background(), engine.Config{Target: u, Checks: checks, Catalog: cat, Level: engine.Safe})
+}
+
+func TestPhasesRunInOrderAndShareKB(t *testing.T) {
+	key := engine.NewKey[string]("test.value")
+	var mu sync.Mutex
+	var order []string
+	record := func(id string) { mu.Lock(); order = append(order, id); mu.Unlock() }
+
+	producer := fakeCheck{
+		meta: engine.Meta{ID: "a.producer", Phase: engine.PhaseRecon},
+		run: func(_ context.Context, env *engine.Env) error {
+			record("producer")
+			engine.Set(env.KB, key, "hello")
+			return nil
+		},
+	}
+	consumer := fakeCheck{
+		meta: engine.Meta{ID: "a.consumer", Phase: engine.PhaseAnalysis, Rules: []string{testRule}},
+		run: func(_ context.Context, env *engine.Env) error {
+			record("consumer")
+			if v, _ := engine.Get(env.KB, key); v != "hello" {
+				return errors.New("fact not visible")
+			}
+			env.Emit(finding.Finding{RuleID: testRule, Location: finding.Location{URL: "http://example.test/"}})
+			env.Emit(finding.Finding{RuleID: testRule, Location: finding.Location{URL: "http://example.test/?x=1"}}) // duplicate
+			return nil
+		},
+	}
+
+	// Registered out of order on purpose.
+	rep, err := run(t, consumer, producer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(order, ",") != "producer,consumer" {
+		t.Errorf("order = %v", order)
+	}
+	if len(rep.Findings) != 1 {
+		t.Fatalf("want 1 de-duplicated finding, got %d", len(rep.Findings))
+	}
+	f := rep.Findings[0]
+	if f.Severity != finding.SeverityLow || f.Title == "" || f.CheckID != "a.consumer" || f.Fingerprint == "" {
+		t.Errorf("finding not enriched from catalog: %+v", f)
+	}
+	if len(rep.Rules) != 1 || rep.Rules[0].ID != testRule {
+		t.Errorf("report rules = %+v", rep.Rules)
+	}
+}
+
+func TestUndeclaredRuleFailsCheck(t *testing.T) {
+	c := fakeCheck{
+		meta: engine.Meta{ID: "a.bad", Phase: engine.PhaseAnalysis},
+		run: func(_ context.Context, env *engine.Env) error {
+			env.Emit(finding.Finding{RuleID: testRule})
+			return nil
+		},
+	}
+	rep, err := run(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Checks[0].Status != finding.CheckError || len(rep.Findings) != 0 {
+		t.Errorf("want check error and no findings, got %+v", rep.Checks[0])
+	}
+}
+
+func TestPanicIsContained(t *testing.T) {
+	c := fakeCheck{
+		meta: engine.Meta{ID: "a.panic"},
+		run:  func(context.Context, *engine.Env) error { panic("boom") },
+	}
+	rep, err := run(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Checks[0].Status != finding.CheckError || !strings.Contains(rep.Checks[0].Reason, "boom") {
+		t.Errorf("got %+v", rep.Checks[0])
+	}
+}
+
+func TestRequiredFailureAbortsLaterPhases(t *testing.T) {
+	ran := false
+	req := fakeCheck{
+		meta: engine.Meta{ID: "a.required", Phase: engine.PhaseRecon, Required: true},
+		run:  func(context.Context, *engine.Env) error { return errors.New("unreachable") },
+	}
+	later := fakeCheck{
+		meta: engine.Meta{ID: "a.later", Phase: engine.PhaseActive},
+		run:  func(context.Context, *engine.Env) error { ran = true; return nil },
+	}
+	_, err := run(t, req, later)
+	if err == nil || ran {
+		t.Errorf("err = %v, later ran = %v", err, ran)
+	}
+}
+
+func TestSelection(t *testing.T) {
+	mk := func(id string, lvl engine.Intrusiveness, tags ...string) engine.Check {
+		return fakeCheck{meta: engine.Meta{ID: id, Intrusiveness: lvl, Tags: tags}}
+	}
+	all := []engine.Check{
+		mk("http.headers", engine.Passive, "headers"),
+		mk("http.cookies", engine.Passive, "cookies"),
+		mk("inject.sqli.error", engine.Safe, "injection"),
+		mk("inject.sqli.time", engine.Intrusive, "injection"),
+	}
+	ids := func(cs []engine.Check) string {
+		var s []string
+		for _, c := range cs {
+			s = append(s, c.Meta().ID)
+		}
+		return strings.Join(s, ",")
+	}
+
+	tests := []struct {
+		name string
+		sel  engine.Selection
+		want string
+		skip int
+	}{
+		{"level caps", engine.Selection{MaxIntrusiveness: engine.Safe}, "http.headers,http.cookies,inject.sqli.error", 1},
+		{"include glob", engine.Selection{Include: []string{"http.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 0},
+		{"exclude", engine.Selection{Exclude: []string{"inject.*"}, MaxIntrusiveness: engine.Intrusive}, "http.headers,http.cookies", 0},
+		{"tags", engine.Selection{Tags: []string{"injection"}, MaxIntrusiveness: engine.Passive}, "", 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			run, skipped, err := tt.sel.Select(all)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := ids(run); got != tt.want || len(skipped) != tt.skip {
+				t.Errorf("run = %q (want %q), skipped = %d (want %d)", got, tt.want, len(skipped), tt.skip)
+			}
+		})
+	}
+
+	if _, _, err := (engine.Selection{Include: []string{"["}}).Select(all); err == nil {
+		t.Error("expected error for invalid pattern")
+	}
+}

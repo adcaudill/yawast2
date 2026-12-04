@@ -1,0 +1,16 @@
+rules:
+  - id: inject.sqli.error-based
+    name: SQL Injection (Error-Based)
+    severity: high
+    description: >-
+      Injecting SQL metacharacters into a parameter caused the application to
+      return a database error message, indicating that user input reaches a SQL
+      query without proper parameterization.
+    remediation: >-
+      Use parameterized queries or prepared statements for all database access,
+      and suppress detailed database errors in responses.
+    cwe: [89]
+    tags: [injection, sqli]
+    references:
+      - title: OWASP - SQL Injection
+        url: https://owasp.org/www-community/attacks/SQL_Injection

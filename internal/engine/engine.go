@@ -1,0 +1,299 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"runtime/debug"
+	"slices"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// Observer receives events as the scan progresses (for streaming output).
+// OnEvent may be called concurrently.
+type Observer interface {
+	OnEvent(finding.Event)
+}
+
+// Config configures a scan.
+type Config struct {
+	Target      *url.URL
+	Checks      []Check // already selected
+	Skipped     []Skip
+	Level       Intrusiveness
+	Concurrency int // checks run in parallel within a phase
+	HTTP        *httpx.Client
+	Catalog     *rules.Catalog
+	Tool        finding.Tool
+	Observer    Observer
+	Log         *slog.Logger
+}
+
+// Env is what a running check sees.
+type Env struct {
+	Target *url.URL
+	HTTP   *httpx.Client
+	KB     *KB
+	Log    *slog.Logger
+
+	level Intrusiveness
+	meta  Meta
+	emit  func(Meta, finding.Finding)
+}
+
+// Allows reports whether the scan permits actions at the given level. Checks
+// use it to gate individual probes that are more intrusive than the check's
+// declared baseline (for example, POST form injection).
+func (e *Env) Allows(level Intrusiveness) bool { return level <= e.level }
+
+// AllowsPoint reports whether payloads may be sent to p at this scan's level.
+func (e *Env) AllowsPoint(p inject.Point) bool {
+	if p.Idempotent() {
+		return e.Allows(Safe)
+	}
+	return e.Allows(Intrusive)
+}
+
+// Emit records a finding. Severity and title are taken from the rule catalog.
+// Emitting a rule not declared in the check's Meta marks the check as failed.
+func (e *Env) Emit(f finding.Finding) { e.emit(e.meta, f) }
+
+// Run executes the configured checks phase by phase and returns the report.
+// Check failures are recorded in the report; Run only returns an error for
+// problems that prevent the scan as a whole (e.g. cancellation).
+func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
+	if cfg.Concurrency <= 0 {
+		cfg.Concurrency = 4
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.Target == nil {
+		return nil, errors.New("engine: no target")
+	}
+	if cfg.Target.Path == "" {
+		t := *cfg.Target
+		t.Path = "/"
+		cfg.Target = &t
+	}
+	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}}
+	return r.run(ctx)
+}
+
+type runner struct {
+	cfg Config
+	kb  *KB
+
+	mu        sync.Mutex
+	findings  []finding.Finding
+	results   []finding.CheckResult
+	seen      map[string]bool
+	usedRules map[string]bool
+	fatal     error // first failure of a Required check
+}
+
+func (r *runner) notify(ev finding.Event) {
+	if r.cfg.Observer != nil {
+		r.cfg.Observer.OnEvent(ev)
+	}
+}
+
+func (r *runner) run(ctx context.Context) (*finding.Report, error) {
+	rep := &finding.Report{
+		SchemaVersion: finding.SchemaVersion,
+		Tool:          r.cfg.Tool,
+		Target:        r.cfg.Target.String(),
+		StartedAt:     time.Now().UTC(),
+	}
+	r.notify(finding.Event{Type: finding.EventScanStart, Time: rep.StartedAt, Target: rep.Target})
+
+	for _, s := range r.cfg.Skipped {
+		r.results = append(r.results, finding.CheckResult{ID: s.Meta.ID, Status: finding.CheckSkipped, Reason: s.Reason})
+	}
+
+	checks := slices.Clone(r.cfg.Checks)
+	sortChecks(checks)
+	for phase := PhaseRecon; phase <= PhaseActive; phase++ {
+		var batch []Check
+		for _, c := range checks {
+			if c.Meta().Phase == phase {
+				batch = append(batch, c)
+			}
+		}
+		r.runPhase(ctx, batch)
+		if err := ctx.Err(); err != nil {
+			return r.finish(rep), err
+		}
+		r.mu.Lock()
+		fatal := r.fatal
+		r.mu.Unlock()
+		if fatal != nil {
+			return r.finish(rep), fatal
+		}
+	}
+	return r.finish(rep), nil
+}
+
+func (r *runner) runPhase(ctx context.Context, batch []Check) {
+	sem := make(chan struct{}, r.cfg.Concurrency)
+	var wg sync.WaitGroup
+	for _, c := range batch {
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			wg.Wait()
+			return
+		}
+		wg.Add(1)
+		go func(c Check) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			r.runCheck(ctx, c)
+		}(c)
+	}
+	wg.Wait()
+}
+
+func (r *runner) runCheck(ctx context.Context, c Check) {
+	m := c.Meta()
+	log := r.cfg.Log.With("check", m.ID)
+	r.notify(finding.Event{Type: finding.EventCheckStart, Time: time.Now().UTC(), Check: &finding.CheckResult{ID: m.ID}})
+
+	var (
+		count   int
+		emitErr error
+		countMu sync.Mutex
+	)
+	env := &Env{
+		Target: r.cfg.Target,
+		HTTP:   r.cfg.HTTP,
+		KB:     r.kb,
+		Log:    log,
+		level:  r.cfg.Level,
+		meta:   m,
+		emit: func(m Meta, f finding.Finding) {
+			added, err := r.addFinding(m, f)
+			countMu.Lock()
+			defer countMu.Unlock()
+			if added {
+				count++
+			}
+			if err != nil && emitErr == nil {
+				emitErr = err
+			}
+		},
+	}
+
+	start := time.Now()
+	err := safeRun(ctx, c, env)
+	res := finding.CheckResult{ID: m.ID, Status: finding.CheckOK, DurationMS: time.Since(start).Milliseconds()}
+	countMu.Lock()
+	err = errors.Join(err, emitErr)
+	res.Findings = count
+	countMu.Unlock()
+	if err != nil {
+		res.Status = finding.CheckError
+		res.Reason = err.Error()
+		log.Warn("check failed", "err", err)
+	}
+
+	r.mu.Lock()
+	r.results = append(r.results, res)
+	if err != nil && m.Required && r.fatal == nil {
+		r.fatal = fmt.Errorf("required check %s failed: %w", m.ID, err)
+	}
+	r.mu.Unlock()
+	r.notify(finding.Event{Type: finding.EventCheckDone, Time: time.Now().UTC(), Check: &res})
+}
+
+func safeRun(ctx context.Context, c Check, env *Env) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("panic: %v\n%s", p, debug.Stack())
+		}
+	}()
+	return c.Run(ctx, env)
+}
+
+var errUnknownRule = errors.New("unknown rule")
+
+func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
+	if !slices.Contains(m.Rules, f.RuleID) {
+		return false, fmt.Errorf("check %s emitted undeclared rule %q", m.ID, f.RuleID)
+	}
+	rule, ok := r.cfg.Catalog.Get(f.RuleID)
+	if !ok {
+		return false, fmt.Errorf("%w %q", errUnknownRule, f.RuleID)
+	}
+	f.CheckID = m.ID
+	f.Severity = rule.Severity
+	if f.Title == "" {
+		f.Title = rule.Name
+	}
+	if f.Timestamp.IsZero() {
+		f.Timestamp = time.Now().UTC()
+	}
+	f.Fingerprint = f.ComputeFingerprint()
+
+	r.mu.Lock()
+	if r.seen[f.Fingerprint] {
+		r.mu.Unlock()
+		return false, nil
+	}
+	r.seen[f.Fingerprint] = true
+	r.usedRules[f.RuleID] = true
+	r.findings = append(r.findings, f)
+	r.mu.Unlock()
+
+	r.notify(finding.Event{Type: finding.EventFinding, Time: f.Timestamp, Finding: &f})
+	return true, nil
+}
+
+func (r *runner) finish(rep *finding.Report) *finding.Report {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	// Deterministic ordering: severity desc, then rule, then location.
+	sort.SliceStable(r.findings, func(i, j int) bool {
+		a, b := r.findings[i], r.findings[j]
+		if a.Severity != b.Severity {
+			return a.Severity > b.Severity
+		}
+		if a.RuleID != b.RuleID {
+			return a.RuleID < b.RuleID
+		}
+		return a.Fingerprint < b.Fingerprint
+	})
+	sort.Slice(r.results, func(i, j int) bool { return r.results[i].ID < r.results[j].ID })
+
+	rep.Findings = append([]finding.Finding{}, r.findings...)
+	rep.Checks = append([]finding.CheckResult{}, r.results...)
+	rep.FinishedAt = time.Now().UTC()
+	rep.Stats = finding.Stats{BySev: map[string]int{}}
+	if r.cfg.HTTP != nil {
+		rep.Stats.Requests = r.cfg.HTTP.RequestCount()
+	}
+	for _, f := range rep.Findings {
+		rep.Stats.BySev[f.Severity.String()]++
+	}
+	rep.Rules = []finding.Rule{}
+	for id := range r.usedRules {
+		if rule, ok := r.cfg.Catalog.Get(id); ok {
+			rep.Rules = append(rep.Rules, rule)
+		}
+	}
+	sort.Slice(rep.Rules, func(i, j int) bool { return rep.Rules[i].ID < rep.Rules[j].ID })
+
+	stats := rep.Stats
+	r.notify(finding.Event{Type: finding.EventScanDone, Time: rep.FinishedAt, Stats: &stats})
+	return rep
+}

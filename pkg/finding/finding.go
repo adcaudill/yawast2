@@ -1,0 +1,187 @@
+// Package finding defines the public result schema produced by yawast scans.
+//
+// Types in this package are part of the stable, versioned output contract:
+// JSON field names and rule IDs must not change once released, as CI baselines
+// and downstream tooling depend on them.
+package finding
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+)
+
+// SchemaVersion is the version of the JSON report schema. Bump the major
+// component on any breaking change to field names or semantics.
+const SchemaVersion = "1.0.0"
+
+// Severity ranks the impact of a finding.
+type Severity int
+
+const (
+	SeverityInfo Severity = iota
+	SeverityLow
+	SeverityMedium
+	SeverityHigh
+	SeverityCritical
+)
+
+var severityNames = [...]string{"info", "low", "medium", "high", "critical"}
+
+func (s Severity) String() string {
+	if s < 0 || int(s) >= len(severityNames) {
+		return fmt.Sprintf("severity(%d)", int(s))
+	}
+	return severityNames[s]
+}
+
+// ParseSeverity converts a severity name (case-insensitive) to a Severity.
+func ParseSeverity(v string) (Severity, error) {
+	for i, n := range severityNames {
+		if strings.EqualFold(v, n) {
+			return Severity(i), nil
+		}
+	}
+	return 0, fmt.Errorf("unknown severity %q (want one of %s)", v, strings.Join(severityNames[:], ", "))
+}
+
+func (s Severity) MarshalText() ([]byte, error) { return []byte(s.String()), nil }
+
+func (s *Severity) UnmarshalText(b []byte) error {
+	v, err := ParseSeverity(string(b))
+	if err != nil {
+		return err
+	}
+	*s = v
+	return nil
+}
+
+// Confidence expresses how certain a check is that a finding is real.
+type Confidence int
+
+const (
+	ConfidenceTentative Confidence = iota
+	ConfidenceFirm
+	ConfidenceCertain
+)
+
+var confidenceNames = [...]string{"tentative", "firm", "certain"}
+
+func (c Confidence) String() string {
+	if c < 0 || int(c) >= len(confidenceNames) {
+		return fmt.Sprintf("confidence(%d)", int(c))
+	}
+	return confidenceNames[c]
+}
+
+func (c Confidence) MarshalText() ([]byte, error) { return []byte(c.String()), nil }
+
+func (c *Confidence) UnmarshalText(b []byte) error {
+	for i, n := range confidenceNames {
+		if strings.EqualFold(string(b), n) {
+			*c = Confidence(i)
+			return nil
+		}
+	}
+	return fmt.Errorf("unknown confidence %q", string(b))
+}
+
+// Reference is an external link describing a rule.
+type Reference struct {
+	Title string `json:"title" yaml:"title"`
+	URL   string `json:"url" yaml:"url"`
+}
+
+// Rule is the catalog entry describing a class of finding. Rule IDs are
+// stable, dotted identifiers such as "http.headers.hsts.missing".
+type Rule struct {
+	ID          string      `json:"id" yaml:"id"`
+	Name        string      `json:"name" yaml:"name"`
+	Severity    Severity    `json:"severity" yaml:"severity"`
+	Description string      `json:"description" yaml:"description"`
+	Remediation string      `json:"remediation,omitempty" yaml:"remediation"`
+	CWE         []int       `json:"cwe,omitempty" yaml:"cwe"`
+	Tags        []string    `json:"tags,omitempty" yaml:"tags"`
+	References  []Reference `json:"references,omitempty" yaml:"references"`
+}
+
+// Location identifies where a finding was observed.
+type Location struct {
+	URL       string `json:"url"`
+	Method    string `json:"method,omitempty"`
+	Parameter string `json:"parameter,omitempty"`
+	// ParameterIn is the injection point location (query, body, header, ...).
+	ParameterIn string `json:"parameter_in,omitempty"`
+}
+
+// HTTPMessage is a captured, possibly truncated, HTTP request or response.
+type HTTPMessage struct {
+	Method    string              `json:"method,omitempty"`
+	URL       string              `json:"url,omitempty"`
+	Status    int                 `json:"status,omitempty"`
+	Headers   map[string][]string `json:"headers,omitempty"`
+	Body      string              `json:"body,omitempty"`
+	Truncated bool                `json:"truncated,omitempty"`
+}
+
+// Evidence supports a finding. Highlight is the specific fragment (header
+// value, error string, reflected payload) that triggered the finding.
+type Evidence struct {
+	Request   *HTTPMessage      `json:"request,omitempty"`
+	Response  *HTTPMessage      `json:"response,omitempty"`
+	Payload   string            `json:"payload,omitempty"`
+	Highlight string            `json:"highlight,omitempty"`
+	Data      map[string]string `json:"data,omitempty"`
+}
+
+// Finding is a single result emitted by a check.
+type Finding struct {
+	RuleID     string     `json:"rule_id"`
+	Title      string     `json:"title"`
+	Severity   Severity   `json:"severity"`
+	Confidence Confidence `json:"confidence"`
+	CheckID    string     `json:"check_id"`
+	Location   Location   `json:"location"`
+	Evidence   Evidence   `json:"evidence"`
+	// Key distinguishes findings of the same rule at the same location (for
+	// example, a cookie name). It feeds the fingerprint and should be stable
+	// across runs: never include timestamps, nonces, or random values.
+	Key         string    `json:"key,omitempty"`
+	Fingerprint string    `json:"fingerprint"`
+	Timestamp   time.Time `json:"timestamp"`
+}
+
+// ComputeFingerprint returns a stable identifier used for de-duplication,
+// baselines, and suppressions. It intentionally excludes evidence bodies,
+// which vary from run to run.
+func (f *Finding) ComputeFingerprint() string {
+	h := sha256.New()
+	for _, part := range []string{
+		f.RuleID,
+		normalizeURL(f.Location.URL),
+		strings.ToUpper(f.Location.Method),
+		f.Location.ParameterIn,
+		f.Location.Parameter,
+		f.Key,
+	} {
+		h.Write([]byte(part))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil))[:32]
+}
+
+func normalizeURL(u string) string {
+	// Query strings carry run-specific values (including payloads); the
+	// parameter name is captured separately in Location.
+	p, err := url.Parse(u)
+	if err != nil {
+		return u
+	}
+	p.Scheme = strings.ToLower(p.Scheme)
+	p.Host = strings.ToLower(p.Host)
+	p.RawQuery, p.Fragment, p.RawFragment = "", "", ""
+	return p.String()
+}

@@ -1,0 +1,139 @@
+// Package inject models the places a scanner can place attacker-controlled
+// input (injection points) and builds mutated requests for them.
+//
+// Discovery checks find points (query strings, forms, headers, cookies) and
+// publish them to the knowledge base; active checks consume points and send
+// payloads through Point.Build. Keeping this separate from individual checks
+// means every injection technique (SQLi, XSS, command injection, ...)
+// automatically covers every point type the scanner learns to discover.
+package inject
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+// Location is where in a request a point lives.
+type Location string
+
+const (
+	LocQuery  Location = "query"
+	LocForm   Location = "body-form" // application/x-www-form-urlencoded
+	LocHeader Location = "header"
+	LocCookie Location = "cookie"
+	// Planned: LocPath, LocJSON, LocMultipart, LocXML.
+)
+
+// Mode controls how a payload is combined with the original value.
+type Mode int
+
+const (
+	Replace Mode = iota // value = payload
+	Append              // value = original + payload
+)
+
+// Point is a single injectable parameter in a specific request shape.
+type Point struct {
+	Method   string
+	URL      *url.URL // includes the original query string
+	Location Location
+	Name     string
+	Value    string // original/default value
+	// Body holds the original form fields for LocForm points; the targeted
+	// field is replaced and the rest are sent unchanged.
+	Body url.Values
+	// Source describes how the point was discovered (for evidence/debugging).
+	Source string
+}
+
+// Key uniquely identifies the point for de-duplication. It ignores values,
+// so the same parameter discovered on multiple pages collapses to one point.
+func (p Point) Key() string {
+	return strings.Join([]string{
+		strings.ToUpper(p.Method),
+		p.URL.Scheme + "://" + p.URL.Host + p.URL.Path,
+		string(p.Location),
+		p.Name,
+	}, "|")
+}
+
+// Idempotent reports whether sending payloads to this point should be free of
+// side effects according to HTTP semantics. Non-idempotent points (POST form
+// submissions, for example) may create or modify data on the target, so the
+// engine only allows injecting into them at the "intrusive" level.
+func (p Point) Idempotent() bool {
+	switch strings.ToUpper(p.Method) {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	return false
+}
+
+// Build creates a request with payload placed at this point.
+func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
+	val := payload
+	if mode == Append {
+		val = p.Value + payload
+	}
+
+	u := *p.URL
+	var body string // url.Values.Encode sorts keys, keeping requests deterministic
+	method := strings.ToUpper(p.Method)
+	if method == "" {
+		method = http.MethodGet
+	}
+
+	switch p.Location {
+	case LocQuery:
+		q := u.Query()
+		q.Set(p.Name, val)
+		u.RawQuery = q.Encode()
+	case LocForm:
+		b := cloneValues(p.Body)
+		b.Set(p.Name, val)
+		body = b.Encode()
+	case LocHeader, LocCookie:
+		body = p.Body.Encode()
+	default:
+		return nil, fmt.Errorf("inject: unsupported location %q", p.Location)
+	}
+
+	var req *http.Request
+	var err error
+	if p.Location == LocForm || len(p.Body) > 0 {
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+	} else {
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), nil)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	switch p.Location {
+	case LocHeader:
+		req.Header.Set(p.Name, val)
+	case LocCookie:
+		req.AddCookie(&http.Cookie{Name: p.Name, Value: val})
+	}
+	return req, nil
+}
+
+// Baseline builds the request with the original value, for differential
+// comparison against payload responses.
+func (p Point) Baseline(ctx context.Context) (*http.Request, error) {
+	return p.Build(ctx, p.Value, Replace)
+}
+
+func cloneValues(v url.Values) url.Values {
+	out := make(url.Values, len(v))
+	for k, vs := range v {
+		out[k] = append([]string(nil), vs...)
+	}
+	return out
+}

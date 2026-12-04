@@ -1,0 +1,66 @@
+rules:
+  - id: http.headers.hsts.missing
+    name: Strict-Transport-Security Header Missing
+    severity: low
+    description: >-
+      The HTTPS response does not include a Strict-Transport-Security header, so
+      browsers may connect over plain HTTP, exposing users to downgrade and
+      SSL-stripping attacks.
+    remediation: >-
+      Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" on all
+      HTTPS responses, and consider HSTS preloading.
+    cwe: [319]
+    tags: [headers, tls]
+    references:
+      - title: MDN - Strict-Transport-Security
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
+
+  - id: http.headers.x-powered-by.disclosure
+    name: Technology Disclosure via X-Powered-By
+    severity: low
+    description: >-
+      The X-Powered-By header discloses the framework or runtime in use, often
+      including its version, which helps attackers select known exploits.
+    remediation: Remove the X-Powered-By header from responses.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.headers.server.version-disclosure
+    name: Server Version Disclosure
+    severity: low
+    description: >-
+      The Server header includes a software version, which helps attackers
+      select known exploits.
+    remediation: Configure the server to omit version information from the Server header.
+    cwe: [200]
+    tags: [headers, disclosure]
+
+  - id: http.cookies.secure.missing
+    name: Cookie Missing Secure Flag
+    severity: low
+    description: >-
+      A cookie set over HTTPS lacks the Secure flag, so it may be sent over an
+      unencrypted connection.
+    remediation: Set the Secure attribute on all cookies served over HTTPS.
+    cwe: [614]
+    tags: [cookies]
+
+  - id: http.cookies.httponly.missing
+    name: Cookie Missing HttpOnly Flag
+    severity: low
+    description: >-
+      A cookie lacks the HttpOnly flag, so it can be read by JavaScript. If the
+      cookie carries session state, an XSS flaw could be used to steal it.
+    remediation: Set the HttpOnly attribute on cookies that do not need to be read by scripts.
+    cwe: [1004]
+    tags: [cookies]
+
+  - id: http.cookies.samesite.missing
+    name: Cookie Missing SameSite Attribute
+    severity: info
+    description: >-
+      A cookie does not specify a SameSite attribute, leaving cross-site request
+      behavior to browser defaults.
+    remediation: Set SameSite=Lax or SameSite=Strict explicitly.
+    cwe: [1275]
+    tags: [cookies]

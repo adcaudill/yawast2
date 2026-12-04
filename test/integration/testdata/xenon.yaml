@@ -1,0 +1,35 @@
+# Expected results of a full scan (--level intrusive) against xenon:
+# https://github.com/adcaudill/xenon
+#
+# The integration test fails if an expected finding is missing (a detection
+# regression) or if any finding matches neither `expected` nor `allowed` (a
+# false positive). When adding a scenario to xenon, add it here: under
+# `expected` once yawast detects it, or under `pending` until then.
+
+expected:
+  - rule: inject.sqli.error-based
+    path: /search
+    method: POST
+    parameter: query
+
+  - {rule: http.cookies.httponly.missing, path: /, key: bare_cookie}
+  - {rule: http.cookies.httponly.missing, path: /, key: secure_cookie}
+
+  - {rule: http.cookies.samesite.missing, path: /, key: bare_cookie}
+  - {rule: http.cookies.samesite.missing, path: /, key: httponly_cookie}
+  - {rule: http.cookies.samesite.missing, path: /, key: secure_cookie}
+  - {rule: http.cookies.samesite.missing, path: /, key: secure_httponly_cookie}
+
+# Findings that depend on how xenon is served rather than on its scenarios.
+allowed:
+  # The Flask development server sends "Server: Werkzeug/x.y Python/x.y".
+  - rule: http.headers.server.version-disclosure
+    path: /
+
+# xenon scenarios yawast does not detect yet. Not asserted; this is the backlog.
+pending:
+  - scenario: OS command injection in POST /ping (target)
+  - scenario: Login timing side-channel / user enumeration (POST /login)
+  - scenario: Password reset account enumeration (POST /reset)
+  - scenario: phpinfo() disclosure at /phpinfo.php (not linked; needs file discovery)
+  - scenario: X-Powered-By disclosure on /phpinfo.php (headers check only inspects the root)

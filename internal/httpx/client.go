@@ -1,0 +1,171 @@
+// Package httpx provides the single instrumented HTTP client used by a scan.
+// Every request goes through it so that rate limiting, proxying, auth headers,
+// and evidence capture are applied consistently.
+package httpx
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// Options configures a Client.
+type Options struct {
+	UserAgent string
+	Proxy     string        // e.g. http://127.0.0.1:8080 for Burp
+	Timeout   time.Duration // per-request timeout
+	// RequestsPerSecond limits request rate; 0 means unlimited.
+	RequestsPerSecond float64
+	// Headers are added to every request (e.g. Authorization).
+	Headers http.Header
+	// Cookies are added to every request, as a raw Cookie header value.
+	Cookie string
+	// MaxBodyBytes bounds how much of each response body is read.
+	MaxBodyBytes int64
+	// InsecureSkipVerify disables certificate validation (TLS issues are
+	// reported by TLS checks, not by refusing to scan).
+	InsecureSkipVerify bool
+	// FollowRedirects controls automatic redirect handling.
+	FollowRedirects bool
+}
+
+// DefaultOptions returns sensible defaults.
+func DefaultOptions() Options {
+	return Options{
+		UserAgent:          "yawast",
+		Timeout:            15 * time.Second,
+		MaxBodyBytes:       2 << 20,
+		InsecureSkipVerify: true,
+	}
+}
+
+// Client is safe for concurrent use.
+type Client struct {
+	hc      *http.Client
+	opts    Options
+	limiter *rate.Limiter
+	count   atomic.Int64
+}
+
+// New creates a Client from options.
+func New(opts Options) (*Client, error) {
+	if opts.MaxBodyBytes <= 0 {
+		opts.MaxBodyBytes = DefaultOptions().MaxBodyBytes
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: opts.InsecureSkipVerify} //nolint:gosec // scanner must reach misconfigured hosts
+	tr.MaxIdleConnsPerHost = 16
+	if opts.Proxy != "" {
+		pu, err := url.Parse(opts.Proxy)
+		if err != nil {
+			return nil, fmt.Errorf("invalid proxy: %w", err)
+		}
+		tr.Proxy = http.ProxyURL(pu)
+	}
+	// No cookie jar: requests are independent so checks cannot affect each
+	// other through server-set state. Auth state is supplied via options.
+	hc := &http.Client{Transport: tr, Timeout: opts.Timeout}
+	if !opts.FollowRedirects {
+		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	c := &Client{hc: hc, opts: opts}
+	if opts.RequestsPerSecond > 0 {
+		burst := max(1, int(opts.RequestsPerSecond))
+		c.limiter = rate.NewLimiter(rate.Limit(opts.RequestsPerSecond), burst)
+	}
+	return c, nil
+}
+
+// RequestCount returns the number of requests sent so far.
+func (c *Client) RequestCount() int64 { return c.count.Load() }
+
+// Exchange is a completed request/response pair with the body already read.
+type Exchange struct {
+	Request     *http.Request
+	RequestBody []byte
+	Response    *http.Response
+	Body        []byte
+	Truncated   bool
+	Duration    time.Duration
+}
+
+// Get is a convenience wrapper for a GET request.
+func (c *Client) Get(ctx context.Context, rawURL string) (*Exchange, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	return c.Do(req)
+}
+
+// Do sends req and reads the (bounded) response body. The request body, if
+// any, is buffered so it can be recorded as evidence.
+func (c *Client) Do(req *http.Request) (*Exchange, error) {
+	ctx := req.Context()
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return nil, err
+		}
+	}
+
+	var reqBody []byte
+	if req.Body != nil && req.Body != http.NoBody {
+		b, err := io.ReadAll(req.Body)
+		_ = req.Body.Close()
+		if err != nil {
+			return nil, fmt.Errorf("reading request body: %w", err)
+		}
+		reqBody = b
+		req.Body = io.NopCloser(bytes.NewReader(b))
+		req.ContentLength = int64(len(b))
+		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(b)), nil }
+	}
+
+	if req.Header.Get("User-Agent") == "" && c.opts.UserAgent != "" {
+		req.Header.Set("User-Agent", c.opts.UserAgent)
+	}
+	for k, vs := range c.opts.Headers {
+		if req.Header.Get(k) == "" {
+			for _, v := range vs {
+				req.Header.Add(k, v)
+			}
+		}
+	}
+	if c.opts.Cookie != "" && req.Header.Get("Cookie") == "" {
+		req.Header.Set("Cookie", c.opts.Cookie)
+	}
+
+	c.count.Add(1)
+	start := time.Now()
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, c.opts.MaxBodyBytes+1))
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return nil, fmt.Errorf("reading response body: %w", err)
+	}
+	truncated := int64(len(body)) > c.opts.MaxBodyBytes
+	if truncated {
+		body = body[:c.opts.MaxBodyBytes]
+	}
+	return &Exchange{
+		Request:     req,
+		RequestBody: reqBody,
+		Response:    resp,
+		Body:        body,
+		Truncated:   truncated,
+		Duration:    time.Since(start),
+	}, nil
+}

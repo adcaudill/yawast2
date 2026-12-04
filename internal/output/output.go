@@ -1,0 +1,35 @@
+// Package output renders scan results. Writers observe the scan as it runs
+// (for streaming formats) and render the final report when it completes.
+package output
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// Writer renders a scan. OnEvent may be called concurrently.
+type Writer interface {
+	OnEvent(finding.Event)
+	Finish(*finding.Report) error
+}
+
+// Formats lists supported output formats.
+var Formats = []string{"text", "json", "jsonl", "sarif"}
+
+// New returns a writer for the named format.
+func New(format string, w io.Writer) (Writer, error) {
+	switch strings.ToLower(format) {
+	case "text":
+		return &textWriter{w: w}, nil
+	case "json":
+		return &jsonWriter{w: w}, nil
+	case "jsonl":
+		return &jsonlWriter{w: w}, nil
+	case "sarif":
+		return &sarifWriter{w: w}, nil
+	}
+	return nil, fmt.Errorf("unknown format %q (want one of %s)", format, strings.Join(Formats, ", "))
+}

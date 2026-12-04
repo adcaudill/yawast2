@@ -1,0 +1,10 @@
+// Package all links every built-in check into the binary. Import it for its
+// side effects; adding a new check package means adding it here.
+package all
+
+import (
+	_ "github.com/adcaudill/yawast2/checks/discovery"
+	_ "github.com/adcaudill/yawast2/checks/inject/sqli"
+	_ "github.com/adcaudill/yawast2/checks/recon"
+	_ "github.com/adcaudill/yawast2/checks/web"
+)

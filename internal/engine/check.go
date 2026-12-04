@@ -1,0 +1,99 @@
+// Package engine schedules and runs checks against a target, collects their
+// findings, and streams events to output sinks.
+package engine
+
+import (
+	"context"
+	"fmt"
+	"strings"
+)
+
+// Intrusiveness describes the worst-case impact a check (or a single probe)
+// may have on the target. Users cap it per scan; the engine refuses to run
+// anything above the cap.
+type Intrusiveness int
+
+const (
+	// Passive: only requests an ordinary browser visit would make.
+	Passive Intrusiveness = iota
+	// Safe: unusual but harmless requests (file probes, error-inducing input
+	// sent to idempotent endpoints). Should not change server state.
+	Safe
+	// Intrusive: may change state or create load (submitting POST forms,
+	// time-based payloads, brute force).
+	Intrusive
+)
+
+var intrusivenessNames = [...]string{"passive", "safe", "intrusive"}
+
+func (i Intrusiveness) String() string {
+	if i < 0 || int(i) >= len(intrusivenessNames) {
+		return fmt.Sprintf("intrusiveness(%d)", int(i))
+	}
+	return intrusivenessNames[i]
+}
+
+func (i Intrusiveness) MarshalText() ([]byte, error) { return []byte(i.String()), nil }
+
+// ParseIntrusiveness parses a level name.
+func ParseIntrusiveness(s string) (Intrusiveness, error) {
+	for i, n := range intrusivenessNames {
+		if strings.EqualFold(s, n) {
+			return Intrusiveness(i), nil
+		}
+	}
+	return 0, fmt.Errorf("unknown intrusiveness %q (want passive, safe, or intrusive)", s)
+}
+
+// Phase orders check execution. All checks in a phase finish before the next
+// phase starts, so later phases can rely on facts published earlier.
+type Phase int
+
+const (
+	// PhaseRecon fetches the target and establishes baselines and fingerprints.
+	PhaseRecon Phase = iota
+	// PhaseDiscovery finds content and injection points (crawling, forms).
+	PhaseDiscovery
+	// PhaseAnalysis evaluates what has been collected (headers, cookies, ...).
+	PhaseAnalysis
+	// PhaseActive sends attack payloads to discovered injection points.
+	PhaseActive
+)
+
+var phaseNames = [...]string{"recon", "discovery", "analysis", "active"}
+
+func (p Phase) String() string {
+	if p < 0 || int(p) >= len(phaseNames) {
+		return fmt.Sprintf("phase(%d)", int(p))
+	}
+	return phaseNames[p]
+}
+
+func (p Phase) MarshalText() ([]byte, error) { return []byte(p.String()), nil }
+
+// Meta describes a check. IDs are stable, dotted identifiers.
+type Meta struct {
+	ID            string        `json:"id"`
+	Name          string        `json:"name"`
+	Description   string        `json:"description"`
+	Phase         Phase         `json:"phase"`
+	Intrusiveness Intrusiveness `json:"intrusiveness"`
+	Tags          []string      `json:"tags,omitempty"`
+	// Rules lists every rule ID the check may emit. Emitting an unlisted rule
+	// is a bug and is reported as a check error.
+	Rules []string `json:"rules,omitempty"`
+	// Required marks a check whose failure makes the rest of the scan
+	// meaningless (e.g. the target cannot be reached). Its failure stops the
+	// scan after the current phase and is returned from Run as an error.
+	Required bool `json:"required,omitempty"`
+}
+
+// Check is a unit of scanning work.
+//
+// Run must honor ctx cancellation, must not print, and reports results only
+// through env.Emit. Returning an error marks the check as failed without
+// aborting the scan.
+type Check interface {
+	Meta() Meta
+	Run(ctx context.Context, env *Env) error
+}

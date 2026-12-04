@@ -1,0 +1,211 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/output"
+	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/version"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+type scanOpts struct {
+	checks, tags, exclude []string
+	level                 string
+	format                string
+	outFile               string
+	failOn                string
+	proxy                 string
+	headers               []string
+	cookie                string
+	userAgent             string
+	rate                  float64
+	timeout               time.Duration
+	maxTime               time.Duration
+	concurrency           int
+}
+
+func newScanCmd(g *globalOpts) *cobra.Command {
+	o := &scanOpts{}
+	cmd := &cobra.Command{
+		Use:   "scan <url>",
+		Short: "Scan a web application",
+		Example: `  yawast scan https://example.com
+  yawast scan https://example.com --checks 'http.*' --format sarif -o results.sarif
+  yawast scan https://staging.example.com --level intrusive --fail-on medium`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runScan(cmd, g, o, args[0])
+		},
+	}
+	f := cmd.Flags()
+	f.StringSliceVar(&o.checks, "checks", nil, "check ID patterns to run, e.g. 'http.*' (default: all)")
+	f.StringSliceVar(&o.tags, "tags", nil, "only run checks with one of these tags")
+	f.StringSliceVar(&o.exclude, "exclude", nil, "check ID patterns to skip")
+	f.StringVar(&o.level, "level", "safe", "maximum intrusiveness: passive, safe, or intrusive")
+	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
+	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
+	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none)")
+	f.StringVar(&o.proxy, "proxy", "", "HTTP proxy URL, e.g. http://127.0.0.1:8080")
+	f.StringArrayVarP(&o.headers, "header", "H", nil, "extra request header 'Name: value' (repeatable)")
+	f.StringVar(&o.cookie, "cookie", "", "Cookie header value sent with every request")
+	f.StringVar(&o.userAgent, "user-agent", "", "User-Agent header (default \"yawast/<version>\")")
+	f.Float64Var(&o.rate, "rate", 20, "maximum requests per second (0 for unlimited)")
+	f.DurationVar(&o.timeout, "timeout", 15*time.Second, "per-request timeout")
+	f.DurationVar(&o.maxTime, "max-time", 0, "abort the scan after this duration (0 for no limit)")
+	f.IntVar(&o.concurrency, "concurrency", 4, "number of checks run in parallel")
+	return cmd
+}
+
+func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} }
+
+func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) error {
+	target, err := parseTarget(rawTarget)
+	if err != nil {
+		return usageErr(err)
+	}
+	level, err := engine.ParseIntrusiveness(o.level)
+	if err != nil {
+		return usageErr(err)
+	}
+	failOn, failEnabled, err := parseFailOn(o.failOn)
+	if err != nil {
+		return usageErr(err)
+	}
+	hdrs, err := parseHeaders(o.headers)
+	if err != nil {
+		return usageErr(err)
+	}
+
+	catalog, err := rules.Default()
+	if err != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading rule catalog: %w", err)}
+	}
+	sel := engine.Selection{Include: o.checks, Tags: o.tags, Exclude: o.exclude, MaxIntrusiveness: level}
+	checks, skipped, err := sel.Select(engine.Registered())
+	if err != nil {
+		return usageErr(err)
+	}
+	if len(checks) == 0 {
+		return usageErr(errors.New("no checks selected"))
+	}
+
+	hopts := httpx.DefaultOptions()
+	hopts.UserAgent = "yawast/" + version.String()
+	if o.userAgent != "" {
+		hopts.UserAgent = o.userAgent
+	}
+	hopts.Proxy = o.proxy
+	hopts.Timeout = o.timeout
+	hopts.RequestsPerSecond = o.rate
+	hopts.Headers = hdrs
+	hopts.Cookie = o.cookie
+	client, err := httpx.New(hopts)
+	if err != nil {
+		return usageErr(err)
+	}
+
+	var out io.Writer = cmd.OutOrStdout()
+	if o.outFile != "" {
+		fh, err := os.Create(o.outFile)
+		if err != nil {
+			return &ExitError{Code: ExitFailure, Err: err}
+		}
+		defer fh.Close()
+		out = fh
+	}
+	writer, err := output.New(o.format, out)
+	if err != nil {
+		return usageErr(err)
+	}
+
+	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if o.maxTime > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, o.maxTime)
+		defer cancel()
+	}
+
+	rep, runErr := engine.Run(ctx, engine.Config{
+		Target:      target,
+		Checks:      checks,
+		Skipped:     skipped,
+		Level:       level,
+		Concurrency: o.concurrency,
+		HTTP:        client,
+		Catalog:     catalog,
+		Tool:        finding.Tool{Name: "yawast", Version: version.String()},
+		Observer:    writer,
+		Log:         g.logger(cmd.ErrOrStderr()),
+	})
+	// Always write what we have, even for an interrupted scan.
+	if err := writer.Finish(rep); err != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("writing output: %w", err)}
+	}
+	if runErr != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("scan aborted: %w", runErr)}
+	}
+	if failEnabled {
+		for _, f := range rep.Findings {
+			if f.Severity >= failOn {
+				return &ExitError{Code: ExitFindings}
+			}
+		}
+	}
+	return nil
+}
+
+func parseTarget(raw string) (*url.URL, error) {
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid target: %w", err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, fmt.Errorf("invalid target %q: scheme must be http or https", raw)
+	}
+	if u.Host == "" {
+		return nil, fmt.Errorf("invalid target %q: missing host", raw)
+	}
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return u, nil
+}
+
+func parseFailOn(v string) (finding.Severity, bool, error) {
+	if strings.EqualFold(v, "none") || v == "" {
+		return 0, false, nil
+	}
+	s, err := finding.ParseSeverity(v)
+	return s, err == nil, err
+}
+
+func parseHeaders(raw []string) (http.Header, error) {
+	h := http.Header{}
+	for _, r := range raw {
+		name, value, ok := strings.Cut(r, ":")
+		if !ok || strings.TrimSpace(name) == "" {
+			return nil, fmt.Errorf("invalid header %q: want 'Name: value'", r)
+		}
+		h.Add(strings.TrimSpace(name), strings.TrimSpace(value))
+	}
+	return h, nil
+}

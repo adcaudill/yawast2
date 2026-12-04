@@ -1,1 +1,65 @@
 # yawast2
+
+A web application security scanner built for automation: CI pipelines and AI
+agents first, humans too. It is a redesign and rewrite in Go of
+[yawast-ng](https://github.com/adcaudill/yawast-ng).
+
+> **Status:** early development. The architecture is in place with a small set
+> of checks; most of yawast-ng's coverage has not been ported yet.
+
+## Highlights
+
+- **Targeted scans.** Select checks by ID pattern, tag, or intrusiveness level.
+- **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, and text.
+- **CI-friendly.** Stable rule IDs and finding fingerprints; `--fail-on` exit codes.
+- **Active testing.** Injection checks run against discovered parameters, gated
+  by an explicit intrusiveness level.
+- **Single static binary.** No runtime dependencies.
+
+## Usage
+
+```sh
+go install github.com/adcaudill/yawast2/cmd/yawast@latest
+
+yawast scan https://example.com
+yawast scan https://example.com --checks 'http.*' --format sarif -o results.sarif
+yawast scan https://staging.example.com --level intrusive --fail-on medium
+
+yawast checks list          # available checks (add --json for machines)
+yawast rules list           # kinds of findings yawast can report
+```
+
+### Intrusiveness levels
+
+| Level       | What it allows                                                     |
+|-------------|--------------------------------------------------------------------|
+| `passive`   | Only requests a browser would make.                                |
+| `safe`      | Harmless probes, e.g. injection into GET parameters. **Default.**  |
+| `intrusive` | Probes that may change state or add load, e.g. POST form injection. |
+
+Only scan systems you are authorized to test.
+
+### Exit codes
+
+| Code | Meaning                                             |
+|------|-----------------------------------------------------|
+| 0    | Scan completed; no findings at or above `--fail-on` |
+| 1    | Findings at or above `--fail-on`                    |
+| 2    | Usage error, or the scan could not run              |
+
+## Development
+
+```sh
+make build        # bin/yawast
+make test         # unit tests
+make lint         # golangci-lint
+make xenon        # start xenon (simulated vulnerable app) in Docker
+make integration  # full scan against xenon
+```
+
+See [docs/architecture.md](docs/architecture.md) for the design, including how
+to write checks and how active injection works.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
