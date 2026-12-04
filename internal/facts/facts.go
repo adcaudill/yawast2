@@ -36,6 +36,10 @@ var (
 	// SitemapURLs are in-scope page URLs listed in the target's sitemaps, in
 	// document order, used to seed the crawler. Appended in PhaseRecon.
 	SitemapURLs = engine.NewKey[[]*url.URL]("sitemap.urls")
+
+	// RobotsPaths are in-scope paths named by robots.txt Allow and Disallow
+	// rules, used to seed the crawler. Appended in PhaseRecon.
+	RobotsPaths = engine.NewKey[[]*url.URL]("robots.paths")
 )
 
 // Form is an HTML form and the page it was found on.

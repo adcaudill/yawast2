@@ -24,15 +24,18 @@ const (
 	maxSitemapFetches = 20   // sitemap files requested, indexes included
 	maxSitemapDepth   = 2    // index -> index -> url set
 	maxSitemapURLs    = 5000 // page URLs kept for the crawler
+	maxRobotsPaths    = 100  // robots.txt rule paths kept for the crawler
 )
 
 // wellKnownSitemaps are checked when robots.txt does not declare them.
 var wellKnownSitemaps = []string{"/sitemap.xml", "/sitemap_index.xml"}
 
-// Sitemap finds the target's sitemaps, from robots.txt Sitemap directives
-// and well-known locations, follows sitemap indexes, and publishes the
-// in-scope page URLs for the crawler. Each sitemap found at the top level is
-// reported as informational.
+// Sitemap reads robots.txt and the target's sitemaps, and publishes what
+// they point at for the crawler: the paths of robots.txt Allow and Disallow
+// rules (often unlinked admin, staging, or backup areas), and the in-scope
+// page URLs of sitemaps, found from robots.txt Sitemap directives and
+// well-known locations, following sitemap indexes. Each sitemap found at the
+// top level is reported as informational.
 //
 // Only sitemaps on the target's origin are fetched; sitemaps and page URLs
 // on other hosts are counted but never requested.
@@ -41,9 +44,9 @@ type Sitemap struct{}
 func (Sitemap) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "discovery.sitemap",
-		Name: "Sitemaps",
-		Description: "Reads sitemaps declared in robots.txt or at well-known paths (XML, sitemap indexes, gzip, and " +
-			"text) and seeds the crawler with the pages they list.",
+		Name: "robots.txt and sitemaps",
+		Description: "Reads robots.txt rules and sitemaps declared in robots.txt or at well-known paths (XML, sitemap " +
+			"indexes, gzip, and text), and seeds the crawler with the paths and pages they list.",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"discovery"},
@@ -75,6 +78,9 @@ func (Sitemap) Run(ctx context.Context, env *engine.Env) error {
 	var offOrigin []string
 	robotsURL := origin.ResolveReference(&url.URL{Path: "/robots.txt"})
 	if ex, err := env.HTTP.Get(ctx, robotsURL.String()); err == nil && ex.Response.StatusCode == http.StatusOK && !isHTML(ex) {
+		paths := sitemap.RobotsPaths(robotsURL, ex.Body)
+		engine.Append(env.KB, facts.RobotsPaths, paths[:min(len(paths), maxRobotsPaths)]...)
+		env.Log.Debug("robots.txt read", "rule_paths", len(paths))
 		for _, s := range sitemap.RobotsSitemaps(robotsURL, ex.Body) {
 			if u, err := url.Parse(s); err == nil && sameOrigin(env.Target, u) {
 				cands = append(cands, candidate{s, "robots.txt"})

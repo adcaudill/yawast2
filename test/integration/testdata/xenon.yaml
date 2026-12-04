@@ -18,6 +18,8 @@ expected:
   - {scenario: sqli-product, rule: inject.sqli, path: /product, method: GET, parameter: id, data: {technique: error-based}}
   - {scenario: sqli-blind-user, rule: inject.sqli, path: /user, parameter: name, data: {technique: boolean-based}}
   - {scenario: sqli-time-track, rule: inject.sqli, path: /track, parameter: ref, data: {technique: time-based}}
+  # Linked from /staging/, which only a robots.txt Disallow rule names.
+  - {scenario: sqli-robots-staging, rule: inject.sqli, path: /staging/orders, parameter: ref, data: {technique: error-based}}
 
   # Reflected XSS in three contexts.
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}

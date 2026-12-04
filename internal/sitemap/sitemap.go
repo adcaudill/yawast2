@@ -1,5 +1,6 @@
 // Package sitemap parses sitemaps (https://www.sitemaps.org/protocol.html)
-// and the Sitemap directives of robots.txt.
+// and the directives of robots.txt that point at content: Sitemap, Allow,
+// and Disallow.
 //
 // It accepts XML url sets and sitemap indexes, gzip-compressed or not, and
 // plain-text sitemaps (one URL per line). Parsing is tolerant: a document
@@ -201,6 +202,49 @@ func RobotsSitemaps(robotsURL *url.URL, body []byte) []string {
 		if s := u.String(); !seen[s] {
 			seen[s] = true
 			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// RobotsPaths returns the paths of Allow and Disallow rules in a robots.txt,
+// from every user-agent group, resolved against the robots.txt URL. Rules
+// often name content that is not linked (admin, staging, backup areas).
+//
+// Wildcard rules are cut at the first "*" or "$" ("/admin/*.php" becomes
+// "/admin/"); rules that reduce to "/" or nothing, and rules for other hosts,
+// are dropped.
+func RobotsPaths(robotsURL *url.URL, body []byte) []*url.URL {
+	var out []*url.URL
+	seen := map[string]bool{}
+	sc := bufio.NewScanner(bytes.NewReader(body))
+	sc.Buffer(make([]byte, 0, 4096), 64<<10)
+	for sc.Scan() {
+		line := sc.Text()
+		if i := strings.IndexByte(line, '#'); i >= 0 {
+			line = line[:i]
+		}
+		name, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		if name = strings.TrimSpace(name); !strings.EqualFold(name, "disallow") && !strings.EqualFold(name, "allow") {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		if i := strings.IndexAny(value, "*$"); i >= 0 {
+			value = value[:i]
+		}
+		if value == "" || value == "/" || !strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") {
+			continue
+		}
+		u, err := robotsURL.Parse(value)
+		if err != nil || u.Host != robotsURL.Host || u.Path == "/" && u.RawQuery == "" {
+			continue
+		}
+		if k := u.String(); !seen[k] {
+			seen[k] = true
+			out = append(out, u)
 		}
 	}
 	return out
