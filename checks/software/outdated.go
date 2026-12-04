@@ -50,6 +50,8 @@ func (Outdated) Run(_ context.Context, env *engine.Env) error {
 		}
 	}
 
+	env.UseData(db.Source)
+
 	// Deterministic order, so the reported location of a version seen on
 	// several pages is stable across runs.
 	exchanges := facts.SortedPages(env.KB)

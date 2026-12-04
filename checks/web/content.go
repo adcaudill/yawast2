@@ -89,29 +89,49 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 		}
 
 		// Internal addresses in headers and body, each reported once.
-		var text strings.Builder
-		for k, vs := range ex.Response.Header {
-			for _, v := range vs {
-				text.WriteString(k + ": " + v + "\n")
-			}
-		}
-		text.Write(ex.Body)
-		for _, m := range ipv4Pattern.FindAllStringSubmatch(text.String(), -1) {
-			ip := net.ParseIP(m[1])
-			if ip == nil || !ip.IsPrivate() || ip.Equal(targetIP) {
-				continue
-			}
-			// Scanning a host on a private network: its neighbors are not a
-			// disclosure.
-			if targetIP != nil && targetIP.IsPrivate() && sameNet(ip, targetIP) {
-				continue
-			}
+		for _, ip := range privateIPs(responseText(ex), targetIP) {
 			if once(ruleInternalIP + "|" + ip.String()) {
 				emit(ex, ruleInternalIP, ip.String(), ip.String(), nil)
 			}
 		}
 	}
 	return nil
+}
+
+// responseText is a response's headers and body, for searching.
+func responseText(ex *httpx.Exchange) string {
+	var text strings.Builder
+	for k, vs := range ex.Response.Header {
+		for _, v := range vs {
+			text.WriteString(k + ": " + v + "\n")
+		}
+	}
+	text.Write(ex.Body)
+	return text.String()
+}
+
+// privateIPs returns the distinct private IPv4 addresses in text, excluding
+// the target itself and, when the target is on a private network, its
+// neighbors (which are not a disclosure).
+func privateIPs(text string, target net.IP) []net.IP {
+	var out []net.IP
+	for _, m := range ipv4Pattern.FindAllStringSubmatch(text, -1) {
+		ip := net.ParseIP(m[1])
+		if ip == nil || !ip.IsPrivate() || ip.Equal(target) {
+			continue
+		}
+		if target != nil && target.IsPrivate() && sameNet(ip, target) {
+			continue
+		}
+		dup := false
+		for _, o := range out {
+			dup = dup || o.Equal(ip)
+		}
+		if !dup {
+			out = append(out, ip)
+		}
+	}
+	return out
 }
 
 func sameNet(a, b net.IP) bool {

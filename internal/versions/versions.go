@@ -14,14 +14,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
+	"github.com/adcaudill/yawast2/internal/datafile"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -76,28 +73,7 @@ func Load(ctx context.Context, spec string) (*DB, error) {
 	case "latest":
 		spec = LatestURL
 	}
-	if strings.HasPrefix(spec, "http://") || strings.HasPrefix(spec, "https://") {
-		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		defer cancel()
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec, nil)
-		if err != nil {
-			return nil, err
-		}
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("fetching version data: %w", err)
-		}
-		defer func() { _ = resp.Body.Close() }()
-		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("fetching version data: %s", resp.Status)
-		}
-		data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-		if err != nil {
-			return nil, err
-		}
-		return Parse(data, spec)
-	}
-	data, err := os.ReadFile(spec) //nolint:gosec // user-supplied data file
+	data, err := datafile.Read(ctx, spec, 1<<20)
 	if err != nil {
 		return nil, err
 	}

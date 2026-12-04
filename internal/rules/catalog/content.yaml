@@ -43,3 +43,59 @@ rules:
     remediation: Remove internal addresses from pages, comments, and headers.
     cwe: [200]
     tags: [content, disclosure]
+
+  - id: js.vulnerable.high
+    name: JavaScript Library with High-Severity Vulnerabilities
+    severity: high
+    description: >-
+      A JavaScript library version with known high-severity vulnerabilities is
+      in use (identified with Retire.js data). The evidence lists the library,
+      version, how it was identified, the vulnerability identifiers, and the
+      first version that fixes all of them.
+    remediation: Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.
+    cwe: [1104]
+    tags: [javascript, software]
+    references:
+      - title: Retire.js
+        url: https://retirejs.github.io/retire.js/
+
+  - id: js.vulnerable.medium
+    name: JavaScript Library with Medium-Severity Vulnerabilities
+    severity: medium
+    description: >-
+      A JavaScript library version with known vulnerabilities (at most medium
+      severity) is in use (identified with Retire.js data).
+    remediation: Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.
+    cwe: [1104]
+    tags: [javascript, software]
+    references:
+      - title: Retire.js
+        url: https://retirejs.github.io/retire.js/
+
+  - id: js.vulnerable.low
+    name: JavaScript Library with Low-Severity Vulnerabilities
+    severity: low
+    description: >-
+      A JavaScript library version with known low-severity vulnerabilities is
+      in use (identified with Retire.js data).
+    remediation: Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.
+    cwe: [1104]
+    tags: [javascript, software]
+    references:
+      - title: Retire.js
+        url: https://retirejs.github.io/retire.js/
+
+  - id: http.internal-ip.no-host
+    name: Internal IP Disclosed to Requests Without Host
+    severity: low
+    description: >-
+      An HTTP/1.0 request without a Host header made the server disclose a
+      private IP address, typically in a redirect (Location) or
+      Content-Location header built from the server's own address. This reveals
+      internal network addressing behind load balancers or proxies.
+    remediation: >-
+      Configure the server to use a fixed public host name for generated URLs
+      (for example, IIS alternateHostName or UseHostName settings), or reject
+      requests without a Host header.
+    cwe: [200]
+    tags: [disclosure]

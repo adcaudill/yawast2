@@ -14,6 +14,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/versions"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -37,6 +38,9 @@ type Settings struct {
 	// Versions is the current-software-version data. Nil means the snapshot
 	// embedded in the binary.
 	Versions *versions.DB
+	// Retire is the Retire.js vulnerable-library repository. Nil means the
+	// snapshot embedded in the binary.
+	Retire *retire.Repo
 }
 
 // Config configures a scan.
@@ -62,9 +66,10 @@ type Env struct {
 	KB       *KB
 	Log      *slog.Logger
 
-	level Intrusiveness
-	meta  Meta
-	emit  func(Meta, finding.Finding)
+	level   Intrusiveness
+	meta    Meta
+	emit    func(Meta, finding.Finding)
+	useData func(finding.DataSource)
 }
 
 // Allows reports whether the scan permits actions at the given level. Checks
@@ -79,6 +84,10 @@ func (e *Env) AllowsPoint(p inject.Point) bool {
 	}
 	return e.Allows(Intrusive)
 }
+
+// UseData records that the check relied on an external dataset, so the
+// report identifies it.
+func (e *Env) UseData(ds finding.DataSource) { e.useData(ds) }
 
 // Emit records a finding. Severity and title are taken from the rule catalog.
 // Emitting a rule not declared in the check's Meta marks the check as failed.
@@ -100,6 +109,13 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 			return nil, err
 		}
 		cfg.Settings.Versions = db
+	}
+	if cfg.Settings.Retire == nil {
+		repo, err := retire.Embedded()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Settings.Retire = repo
 	}
 	if cfg.Settings.TimeDelay <= 0 {
 		cfg.Settings.TimeDelay = 3 * time.Second
@@ -126,6 +142,7 @@ type runner struct {
 	seen      map[string]bool
 	usedRules map[string]bool
 	fatal     error // first failure of a Required check
+	data      []finding.DataSource
 }
 
 func (r *runner) notify(ev finding.Event) {
@@ -208,6 +225,13 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		Log:      log,
 		level:    r.cfg.Level,
 		meta:     m,
+		useData: func(ds finding.DataSource) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			if !slices.Contains(r.data, ds) {
+				r.data = append(r.data, ds)
+			}
+		},
 		emit: func(m Meta, f finding.Finding) {
 			added, err := r.addFinding(m, f)
 			countMu.Lock()
@@ -313,7 +337,8 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++
 	}
-	rep.DataSources = []finding.DataSource{r.cfg.Settings.Versions.Source}
+	rep.DataSources = append([]finding.DataSource(nil), r.data...)
+	sort.Slice(rep.DataSources, func(i, j int) bool { return rep.DataSources[i].Name < rep.DataSources[j].Name })
 	rep.Rules = []finding.Rule{}
 	for id := range r.usedRules {
 		if rule, ok := r.cfg.Catalog.Get(id); ok {
