@@ -59,7 +59,7 @@ var pkcs1SigAlgs = []uint16{0x0401, 0x0501, 0x0601}
 // before TLS 1.3, one accepted suite: enough for Features when Scan did not
 // run.
 func (p *Prober) Versions(ctx context.Context) *Result {
-	res := &Result{Suites: map[uint16][]uint16{}, ServerOrder: map[uint16]bool{}}
+	res := &Result{Suites: map[uint16][]uint16{}, ServerOrder: map[uint16]bool{}, Partial: true}
 	var legacy, modern []uint16
 	for _, s := range p.reg.Suites {
 		if s.TLS13 {

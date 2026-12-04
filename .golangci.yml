@@ -41,7 +41,7 @@ linters:
         path: _test\.go$
       # A fake TLS server for tests: byte packing throughout, by design.
       - linters: [gosec]
-        path: internal/tlsprobe/probetest/
+        path: internal/tlsprobe/(probetest/|vulnserver_test\.go)
 
 formatters:
   enable:

@@ -214,7 +214,21 @@ func (p *Prober) Handshake12(ctx context.Context, h Hello) (*Session, error) {
 	return sess, nil
 }
 
-func (p *Prober) handshake12(s *sconn, h Hello) (*Session, error) {
+// flight12 is a TLS 1.0-1.2 handshake up to the server's ServerHelloDone,
+// with the connection still open.
+type flight12 struct {
+	s             *sconn
+	clientRandom  []byte
+	hello         *Response
+	certs         [][]byte
+	kx            *KeyExchange
+	certRequested bool
+}
+
+// begin12 sends h and reads the server's first flight, through
+// ServerHelloDone. The server must choose an offered suite and a version
+// from TLS 1.0 to h.Version.
+func (p *Prober) begin12(s *sconn, h Hello) (*flight12, error) {
 	msg, clientRandom := h.message()
 	s.transcript = append(s.transcript, msg...)
 	if _, err := s.conn.Write(wrapRecord(recordHandshake, h.recordVersion(), msg)); err != nil {
@@ -232,21 +246,12 @@ func (p *Prober) handshake12(s *sconn, h Hello) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	suite, _ := p.reg.Suite(hello.Suite)
-	params, ok := completable(suite, hello.Version)
-	if !ok || hello.Version > h.Version || hello.Version < TLS10 || !slices.Contains(h.Suites, hello.Suite) {
+	if hello.Version > h.Version || hello.Version < TLS10 || !slices.Contains(h.Suites, hello.Suite) {
 		return nil, errIncomplete
 	}
 	s.version = hello.Version
-	sess := &Session{Version: hello.Version, Suite: hello.Suite, Hello: hello, s: s, hello: h}
-	_, sess.EMS = hello.Extensions[extEMS]
-	_, sess.SecureRenegotiation = hello.Extensions[extRenegotiationInfo]
-	sess.EMS = sess.EMS && h.EMS
-
-	var certs [][]byte
-	var kx *KeyExchange
-	certRequested := false
-	for done := false; !done; {
+	f := &flight12{s: s, clientRandom: clientRandom, hello: hello}
+	for {
 		raw, err := s.readMessage()
 		if err != nil {
 			return nil, err
@@ -254,15 +259,33 @@ func (p *Prober) handshake12(s *sconn, h Hello) (*Session, error) {
 		s.transcript = append(s.transcript, raw...)
 		switch raw[0] {
 		case msgCertificate:
-			certs = parseCertificates(raw[4:])
+			f.certs = parseCertificates(raw[4:])
+			hello.Certificates = f.certs
 		case msgServerKeyExchange:
-			kx = parseKeyExchange(raw[4:], hello)
+			f.kx = parseKeyExchange(raw[4:], hello)
 		case msgCertificateRequest:
-			certRequested = true
+			f.certRequested = true
 		case msgServerHelloDone:
-			done = true
+			return f, nil
 		}
 	}
+}
+
+func (p *Prober) handshake12(s *sconn, h Hello) (*Session, error) {
+	f, err := p.begin12(s, h)
+	if err != nil {
+		return nil, err
+	}
+	hello, clientRandom, certs, kx, certRequested := f.hello, f.clientRandom, f.certs, f.kx, f.certRequested
+	suite, _ := p.reg.Suite(hello.Suite)
+	params, ok := completable(suite, hello.Version)
+	if !ok {
+		return nil, errIncomplete
+	}
+	sess := &Session{Version: hello.Version, Suite: hello.Suite, Hello: hello, s: s, hello: h}
+	_, sess.EMS = hello.Extensions[extEMS]
+	_, sess.SecureRenegotiation = hello.Extensions[extRenegotiationInfo]
+	sess.EMS = sess.EMS && h.EMS
 
 	if certRequested {
 		if err := s.writeMessage(handshakeMessage(msgCertificate, []byte{0, 0, 0})); err != nil {

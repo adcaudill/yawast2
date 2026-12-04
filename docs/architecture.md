@@ -290,9 +290,10 @@ Not yet built, roughly in order:
 - **TLS:** specified in [parity.md](parity.md#tls) and implemented natively
   (no SSL Labs). Phases 1 (certificates: `tls.certificate`,
   `tls.revocation`), 2 (enumeration: `tls.config`, built on
-  `internal/tlsprobe`), and 3 (protocol features: `tls.features`, using
-  handshakes `internal/tlsprobe` completes itself) are done; vulnerability
-  probes and non-HTTPS targets are to come. It has a raw ClientHello prober for protocol, cipher, and
+  `internal/tlsprobe`), 3 (protocol features: `tls.features`, using
+  handshakes `internal/tlsprobe` completes itself), and 4 (vulnerability
+  probes: `tls.heartbleed`, `tls.robot`, `tls.padding-oracle`, and others)
+  are done; non-HTTPS targets are to come. It has a raw ClientHello prober for protocol, cipher, and
   group enumeration (Go's `crypto/tls` deliberately cannot negotiate legacy
   protocols), `crypto/tls` for full handshakes, and `crypto/x509` against an
   embedded Mozilla root store. It also covers targets beyond HTTPS: direct

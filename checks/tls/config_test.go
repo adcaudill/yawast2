@@ -56,7 +56,7 @@ func TestLegacyConfiguration(t *testing.T) {
 	srv := probetest.Start(t, probetest.Config{
 		SSLv2: []uint32{0x010080},
 		Suites: map[uint16][]uint16{
-			tlsprobe.SSL30: {0x0004},
+			tlsprobe.SSL30: {0x0004, 0x002F},
 			tlsprobe.TLS10: {0x0016, 0x0003, 0x0009}, // DHE 3DES, export RC4, DES
 			tlsprobe.TLS12: {0x002F, 0x0001, 0x0018}, // RSA AES-CBC, NULL, anonymous RC4
 		},
@@ -66,7 +66,7 @@ func TestLegacyConfiguration(t *testing.T) {
 	})
 	rep := enginetest.Run(t, "https://"+srv.Addr+"/", engine.Safe, Config{})
 	got := rules(rep)
-	for _, want := range []string{ruleSSLv2, ruleSSLv3, ruleDeprecated + " TLS 1.0", ruleNoTLS13, ruleNullAnon, ruleExport,
+	for _, want := range []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated + " TLS 1.0", ruleNoTLS13, ruleNullAnon, ruleExport,
 		ruleDESRC2IDEA, ruleRC4, rule3DES, ruleNoFS, ruleCBC, ruleNoAEAD, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleNoPQ} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %s in\n%s", want, got)

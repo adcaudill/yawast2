@@ -238,3 +238,26 @@ func (s *sconn) writeMessage(msg []byte) error {
 	s.transcript = append(s.transcript, msg...)
 	return s.writeRecord(recordHandshake, msg)
 }
+
+// craft encrypts a CBC record whose plaintext (block-aligned, with MAC and
+// padding) build returns, given the correct MAC of data and the block
+// size: for probes that send malformed records.
+func (c *cipherState) craft(typ byte, data []byte, build func(mac []byte, bs int) []byte) (byte, []byte) {
+	seq := c.nextSeq()
+	bs := c.block.BlockSize()
+	plain := build(c.cbcMAC(seq, typ, data), bs)
+	var iv, out []byte
+	if c.version >= TLS11 {
+		iv = make([]byte, bs)
+		_, _ = rand.Read(iv)
+		out = append(out, iv...)
+	} else {
+		iv = c.iv
+	}
+	ct := make([]byte, len(plain))
+	cipher.NewCBCEncrypter(c.block, iv).CryptBlocks(ct, plain)
+	if c.version < TLS11 {
+		c.iv = ct[len(ct)-bs:]
+	}
+	return typ, append(out, ct...)
+}

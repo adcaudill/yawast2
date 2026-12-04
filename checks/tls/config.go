@@ -20,6 +20,8 @@ func init() { engine.Register(Config{}) }
 const (
 	ruleSSLv2         = "tls.protocol.sslv2"
 	ruleSSLv3         = "tls.protocol.sslv3"
+	ruleDROWN         = "tls.drown"
+	rulePOODLE        = "tls.poodle"
 	ruleDeprecated    = "tls.protocol.deprecated"
 	ruleNoModern      = "tls.protocol.no-modern"
 	ruleNoTLS13       = "tls.protocol.no-tls13"
@@ -66,7 +68,7 @@ func (Config) Meta() engine.Meta {
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"tls"},
-		Rules: []string{ruleSSLv2, ruleSSLv3, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
+		Rules: []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
 			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, rule3DES, ruleNoFS, ruleCBC, ruleNoAEAD,
 			ruleCCM8, ruleClientOrder, ruleDHBroken, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleECDHReuse, ruleWeakGroup,
 			ruleNoPQ, ruleMD5SigAlg, ruleSHA1SigAlg},
@@ -127,8 +129,14 @@ func (r *configRun) protocols() {
 	if res.SSLv2 {
 		r.emit(ruleSSLv2, "", "SSL 2.0", map[string]string{"ciphers": strings.Join(res.SSLv2Ciphers, ", ")})
 	}
+	if res.SSLv2 {
+		r.emit(ruleDROWN, "", "SSL 2.0", map[string]string{"ciphers": strings.Join(res.SSLv2Ciphers, ", ")})
+	}
 	if res.Supports(tlsprobe.SSL30) {
 		r.emit(ruleSSLv3, "", "SSL 3.0", nil)
+		if cbc := r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.SSL30 && s.CBC }); len(cbc) > 0 {
+			r.emit(rulePOODLE, "", "SSL 3.0", map[string]string{"suites": strings.Join(cbc, "; ")})
+		}
 	}
 	for _, v := range []uint16{tlsprobe.TLS10, tlsprobe.TLS11} {
 		if res.Supports(v) {

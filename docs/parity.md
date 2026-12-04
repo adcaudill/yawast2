@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 58 | 1 | 14 | 0 |
+| TLS | 68 | 1 | 3 | 1 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
@@ -199,9 +199,14 @@ negotiate it. The design also allows TLS targets other than HTTPS (see
   because an intercepting proxy would terminate the TLS being tested.
 
 Phase 1 (certificates) is implemented in `tls.certificate` and
-`tls.revocation`, phase 2 (enumeration) in `tls.config`, and phase 3
-(protocol features) in `tls.features`, all run by `yawast scan` on HTTPS
-targets. `tls.config` uses `internal/tlsprobe`, which
+`tls.revocation`, phase 2 (enumeration) in `tls.config`, phase 3 (protocol
+features) in `tls.features`, and phase 4 (implementation vulnerabilities)
+in one check per probe (`tls.heartbleed`, `tls.ccs-injection`,
+`tls.ticketbleed`, `tls.robot`, `tls.padding-oracle`, `tls.alpaca`,
+`tls.opossum`), all run by `yawast scan` on HTTPS targets. The vulnerable
+behaviors are tested against a scriptable TLS 1.2 server in
+`internal/tlsprobe`'s tests (no current library has them), and every probe
+against Go's server and real sites for false positives. `tls.config` uses `internal/tlsprobe`, which
 builds its own ClientHellos and reads only the server's first flight. TLS
 1.3 probes send an empty key share, so the server names its suite and group
 in a HelloRetryRequest, and no handshake is completed. A scan takes about
@@ -321,22 +326,22 @@ tested against xenon.
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| Heartbleed (CVE-2014-0160) | ✓ | critical | ❌ | **M** |
-| OpenSSL CCS injection (CVE-2014-0224) | ✓ | high | ❌ | **M** |
-| ROBOT: Bleichenbacher padding oracle in RSA key exchange | ✓ | high | ❌ | **M**. Tens of handshakes, comparing responses to malformed premaster secrets. Only when RSA key exchange is offered. |
-| Ticketbleed (CVE-2016-9244) | ✓ | high | ❌ | **S** |
-| POODLE: SSLv3 with CBC, and POODLE-TLS (padding not checked, CVE-2014-8730) | ✓ | high | ❌ | **M** |
-| CBC padding oracles: GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559 | SSL Labs only | high | ❌ | **L**. Malformed-record probes, comparing responses (the "padcheck" method). |
-| DROWN | ✓ | critical | ❌ | SSLv2 on this server. The cross-server case (the same key on another host with SSLv2) needs other services scanned, and is out of scope for now. |
-| ALPACA: cross-protocol attacks between TLS services sharing a certificate | | low | ❌ | **M**. Checks whether the server enforces ALPN and SNI strictly (rejects unknown ALPN values and names). |
-| Opossum (2025): the HTTP port accepts an RFC 2817 `Upgrade: TLS` | | medium | ❌ | **S**. An HTTP-side probe of port 80. |
-| BEAST | ✓ | — | ❌ | Not a separate finding. Mitigated in clients, and covered by "TLS 1.0 enabled" with CBC suites. |
+| Heartbleed (CVE-2014-0160) | ✓ | critical | ✅ | **M** `tls.heartbleed`. The heartbeat claims a length covering only the probe's own payload and padding: a vulnerable server echoes those bytes, a patched one discards the request, and no server memory is read. |
+| OpenSSL CCS injection (CVE-2014-0224) | ✓ | high | ✅ | **M** `tls.ccs-injection`: two ChangeCipherSpec messages before the key exchange; a vulnerable server fails to decrypt the second (bad_record_mac or decryption_failed) instead of rejecting the first. |
+| ROBOT: Bleichenbacher padding oracle in RSA key exchange | ✓ | high | ✅ | **M**. Tens of handshakes, comparing responses to malformed premaster secrets. Only when RSA key exchange is offered. `tls.robot`, after robot-detect: five premaster secret encodings (one correct), with and without ChangeCipherSpec and Finished; differences are confirmed with a second round, and the oracle classified as strong or weak. |
+| Ticketbleed (CVE-2016-9244) | ✓ | high | ✅ | **S** `tls.ticketbleed`: resumes from a ticket with a 1-byte session ID. The 31 bytes a vulnerable server returns are discarded. |
+| POODLE: SSLv3 with CBC, and POODLE-TLS (padding not checked, CVE-2014-8730) | ✓ | high | ✅ | **M** SSL 3.0 with CBC suites is `tls.poodle` (from `tls.config`); POODLE-TLS is `tls.cbc.poodle-tls` (from `tls.padding-oracle`): a valid MAC with bad padding bytes is accepted. |
+| CBC padding oracles: GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559 | SSL Labs only | high | ✅ | **L**. Malformed-record probes, comparing responses (the "padcheck" method). `tls.padding-oracle`: a valid control record, then bad MAC, bad padding, both, padding filling the record, and padding overflowing it, each on its own connection; differing reactions are confirmed with a second round. Needs a CBC suite the prober can complete (AES-CBC with RSA, DHE, or ECDHE). |
+| DROWN | ✓ | critical | ✅ | SSLv2 on this server. The cross-server case (the same key on another host with SSLv2) needs other services scanned, and is out of scope for now. `tls.drown` (from `tls.config`). |
+| ALPACA: cross-protocol attacks between TLS services sharing a certificate | | low | ✅ | **M**. Checks whether the server enforces ALPN and SNI strictly (rejects unknown ALPN values and names). `tls.alpaca`. Reported as info rather than low: most web servers accept unknown ALPN protocols and names (Microsoft, Amazon, and Apple among them), and the risk depends on other services sharing the certificate, which a web scan cannot see. |
+| Opossum (2025): the HTTP port accepts an RFC 2817 `Upgrade: TLS` | | medium | ✅ | **S**. An HTTP-side probe of port 80. `tls.opossum`; xenon scenario `tls-upgrade`. |
+| BEAST | ✓ | — | ➖ | Not a separate finding. Mitigated in clients, and covered by "TLS 1.0 enabled" with CBC suites. |
 
 ### Targets and transports
 
 | Item | Status | Notes / effort |
 |---|---|---|
-| TLS on the HTTPS target (default) | ❌ | |
+| TLS on the HTTPS target (default) | ✅ | |
 | TLS on any host and port (direct TLS: IMAPS, SMTPS, LDAPS, and others) | ❌ | **S** once the checks exist. Decided: a separate command, `yawast tls host:port` (with `--starttls <protocol>`). `yawast scan` runs the TLS checks on HTTPS targets. |
 | STARTTLS: SMTP, IMAP, POP3, FTP (AUTH TLS), LDAP, XMPP, PostgreSQL | ❌ | **M**. Each protocol's upgrade step, then the same TLS checks. |
 | Mail transport security: MTA-STS and TLS-RPT policies, and DANE TLSA records validated against the certificate | ❌ | **M**. DNS-based, for SMTP targets. |
@@ -383,8 +388,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
       profile summary.~~ Done.
    3. ~~Protocol features (renegotiation, compression, EMS, fallback SCSV,
       0-RTT, stapling).~~ Done, including TLS 1.3 handshake signatures.
-   4. Implementation vulnerability probes, simplest first: Heartbleed, CCS
-      injection, Ticketbleed, then ROBOT and the padding oracles.
+   4. ~~Implementation vulnerability probes, simplest first: Heartbleed, CCS
+      injection, Ticketbleed, then ROBOT and the padding oracles.~~ Done.
    5. Targets beyond HTTPS: direct TLS on any port, STARTTLS, and mail
       transport security.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,

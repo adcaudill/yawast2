@@ -58,16 +58,11 @@ func (Features) Run(ctx context.Context, env *engine.Env) error {
 	if !ok {
 		return nil
 	}
-	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return env.HTTP.DialDirect(ctx, addr) }, serverName)
+	p, err := newProber(env, addr, serverName)
 	if err != nil {
 		return err
 	}
-	host := env.Target.Host
-	p.AppData = []byte("HEAD / HTTP/1.1\r\nHost: " + host + "\r\nUser-Agent: " + env.HTTP.UserAgent() + "\r\nConnection: close\r\n\r\n")
-	res, ok := engine.Get(env.KB, facts.TLSScan)
-	if !ok || res == nil {
-		res = p.Versions(ctx)
-	}
+	res := scanResult(ctx, env, p)
 	if len(res.Versions) == 0 {
 		return nil // tls.config (or the version check) found no TLS to test
 	}
@@ -176,4 +171,25 @@ func featureData(f *tlsprobe.Features) map[string]string {
 	}
 	set("early_data", f.EarlyData)
 	return data
+}
+
+// newProber returns a prober that connects directly to addr, with a HEAD
+// request as the data that prompts servers to answer after a handshake.
+func newProber(env *engine.Env, addr, serverName string) (*tlsprobe.Prober, error) {
+	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return env.HTTP.DialDirect(ctx, addr) }, serverName)
+	if err != nil {
+		return nil, err
+	}
+	p.AppData = []byte("HEAD / HTTP/1.1\r\nHost: " + env.Target.Host + "\r\nUser-Agent: " + env.HTTP.UserAgent() +
+		"\r\nConnection: close\r\n\r\n")
+	return p, nil
+}
+
+// scanResult returns tls.config's enumeration or, when it did not run, a
+// short check of the supported versions.
+func scanResult(ctx context.Context, env *engine.Env, p *tlsprobe.Prober) *tlsprobe.Result {
+	if res, ok := engine.Get(env.KB, facts.TLSScan); ok && res != nil {
+		return res
+	}
+	return p.Versions(ctx)
 }

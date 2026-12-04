@@ -625,3 +625,173 @@ rules:
     remediation: Update the TLS library.
     cwe: [327]
     tags: [tls]
+
+  # Implementation vulnerabilities.
+  - id: tls.drown
+    name: DROWN (SSL 2.0 Enabled)
+    severity: critical
+    description: >-
+      The server accepts SSL 2.0, so its RSA key can be used to decrypt TLS
+      connections recorded from any server sharing that key or certificate
+      (DROWN, CVE-2016-0800): roughly a thousand SSL 2.0 handshakes per
+      decrypted TLS session, far fewer against older OpenSSL.
+    remediation: >-
+      Disable SSL 2.0 here and on every other service (mail servers
+      included) that uses the same key or certificate.
+    cwe: [327]
+    tags: [tls]
+    references:
+      - title: DROWN
+        url: https://drownattack.com/
+      - title: CVE-2016-0800
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-0800
+
+  - id: tls.poodle
+    name: POODLE (SSL 3.0 with CBC Suites)
+    severity: high
+    description: >-
+      The server accepts SSL 3.0 with CBC cipher suites. SSL 3.0 does not
+      define its padding bytes, so an attacker who can make the client send
+      requests can recover secrets such as cookies one byte at a time
+      (POODLE, CVE-2014-3566).
+    remediation: Disable SSL 3.0.
+    cwe: [327]
+    tags: [tls]
+    references:
+      - title: CVE-2014-3566
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-3566
+
+  - id: tls.heartbleed
+    name: Heartbleed
+    severity: critical
+    description: >-
+      The server answers heartbeat requests without checking the claimed
+      payload length (CVE-2014-0160, OpenSSL 1.0.1 to 1.0.1f), so a request
+      can make it return up to 64 KB of its memory at a time: private keys,
+      session keys, and other users' data. The probe claimed only its own
+      bytes, so no server memory was read.
+    remediation: >-
+      Update OpenSSL, then treat the private key and any credentials or
+      sessions as exposed: replace the key and certificate, and reset
+      secrets.
+    cwe: [125]
+    tags: [tls]
+    references:
+      - title: CVE-2014-0160
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-0160
+      - title: Heartbleed
+        url: https://heartbleed.com/
+
+  - id: tls.ccs-injection
+    name: OpenSSL CCS Injection
+    severity: high
+    description: >-
+      The server accepts a ChangeCipherSpec message before the key exchange
+      (CVE-2014-0224, OpenSSL before 1.0.1h), after which a
+      man-in-the-middle can force keys derived from an empty secret, then
+      read and modify the connection (when the client is vulnerable too).
+    remediation: Update OpenSSL.
+    cwe: [295]
+    tags: [tls]
+    references:
+      - title: CVE-2014-0224
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-0224
+
+  - id: tls.ticketbleed
+    name: Ticketbleed
+    severity: high
+    description: >-
+      Resuming a session from a ticket with a 1-byte session ID, the server
+      returned a 32-byte one: the other 31 bytes are its memory (CVE-2016-9244,
+      F5 BIG-IP), which can include other users' session data. Repeated
+      requests leak more.
+    remediation: Update the BIG-IP software, or disable session tickets on the client SSL profile.
+    cwe: [200]
+    tags: [tls]
+    references:
+      - title: CVE-2016-9244
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-9244
+      - title: Ticketbleed
+        url: https://filippo.io/Ticketbleed/
+
+  - id: tls.robot
+    name: ROBOT (Bleichenbacher Oracle in RSA Key Exchange)
+    severity: high
+    description: >-
+      The server reacts differently to RSA-encrypted premaster secrets
+      depending on whether they are correctly formatted, which is a
+      Bleichenbacher padding oracle (ROBOT). An attacker can use it to
+      decrypt recorded RSA key exchange sessions, and to sign messages with
+      the server's key. A strong oracle (one that checks only the PKCS#1
+      header) makes the attack fast.
+    remediation: Disable RSA key exchange suites (TLS_RSA_*), and update the TLS stack or device.
+    cwe: [203]
+    tags: [tls]
+    references:
+      - title: ROBOT
+        url: https://robotattack.org/
+
+  - id: tls.cbc.poodle-tls
+    name: POODLE-TLS (CBC Padding Not Checked)
+    severity: high
+    description: >-
+      The server accepted a TLS record whose CBC padding bytes were wrong
+      (with a valid MAC): it checks only the padding length, as SSL 3.0
+      did, so the POODLE attack works over TLS (CVE-2014-8730 and similar,
+      mostly in load balancers and TLS offload devices).
+    remediation: Update the device or TLS stack; disabling CBC suites also removes the exposure.
+    cwe: [354]
+    tags: [tls]
+    references:
+      - title: CVE-2014-8730
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-8730
+
+  - id: tls.cbc.padding-oracle
+    name: CBC Padding Oracle
+    severity: high
+    description: >-
+      The server reacted differently to malformed CBC records that should
+      all fail the same way (bad_record_mac): with a bad MAC, bad padding,
+      or padding that leaves no room for a MAC. The difference tells an
+      attacker whether padding was valid, which is enough to decrypt
+      secrets such as cookies (GOLDENDOODLE, Zombie POODLE, Sleeping
+      POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559, and similar).
+    remediation: Update the TLS stack or device; disabling CBC suites also removes the exposure.
+    cwe: [203]
+    tags: [tls]
+    references:
+      - title: Padding oracle attacks on TLS (Tripwire padcheck)
+        url: https://github.com/Tripwire/padcheck
+
+  - id: tls.alpaca
+    name: No Strict ALPN or SNI (ALPACA)
+    severity: info
+    description: >-
+      The server accepted a ClientHello for an unknown application protocol
+      (ALPN) and an unknown server name (SNI). Strict checking of either
+      prevents ALPACA, where a man-in-the-middle redirects a browser's TLS
+      connection to another service (FTP, mail) that shares this
+      certificate. Most web servers accept both, so this is informational:
+      the risk depends on other services sharing the certificate.
+    remediation: >-
+      Reject unknown ALPN protocols (no_application_protocol) or unknown
+      server names, and avoid sharing certificates between web and other
+      services.
+    tags: [tls]
+    references:
+      - title: ALPACA
+        url: https://alpaca-attack.com/
+
+  - id: tls.opossum
+    name: HTTP Upgrade to TLS Accepted (Opossum)
+    severity: medium
+    description: >-
+      The HTTP port accepted an RFC 2817 Upgrade: TLS request (101 Switching
+      Protocols). A man-in-the-middle can use such an in-band upgrade to
+      desynchronize a client's TLS connection to the HTTPS port and serve it
+      responses meant for other requests (Opossum, 2025).
+    remediation: Disable RFC 2817 upgrades (for Apache, do not use SSLEngine optional).
+    tags: [tls]
+    references:
+      - title: Opossum
+        url: https://opossum-attack.com/
