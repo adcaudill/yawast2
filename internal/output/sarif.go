@@ -20,8 +20,32 @@ type sarifLog struct {
 }
 
 type sarifRun struct {
-	Tool    sarifTool     `json:"tool"`
-	Results []sarifResult `json:"results"`
+	Tool        sarifTool         `json:"tool"`
+	Invocations []sarifInvocation `json:"invocations"`
+	Results     []sarifResult     `json:"results"`
+}
+
+// sarifInvocation reports check failures and coverage notes as tool
+// execution notifications.
+type sarifInvocation struct {
+	ExecutionSuccessful bool                `json:"executionSuccessful"`
+	Notifications       []sarifNotification `json:"toolExecutionNotifications,omitempty"`
+}
+
+type sarifNotification struct {
+	Level      string    `json:"level"`
+	Message    sarifText `json:"message"`
+	Descriptor *struct {
+		ID string `json:"id"`
+	} `json:"descriptor,omitempty"`
+}
+
+func checkNotification(level, checkID, msg string) sarifNotification {
+	n := sarifNotification{Level: level, Message: sarifText{msg}}
+	n.Descriptor = &struct {
+		ID string `json:"id"`
+	}{checkID}
+	return n
 }
 
 type sarifTool struct {
@@ -129,11 +153,26 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 		})
 	}
 
+	// Failed checks and coverage limits are notifications; a scan that
+	// stopped early did not execute successfully.
+	inv := sarifInvocation{ExecutionSuccessful: r.Incomplete == ""}
+	if r.Incomplete != "" {
+		inv.Notifications = append(inv.Notifications, sarifNotification{Level: "error", Message: sarifText{r.Incomplete}})
+	}
+	for _, c := range r.Checks {
+		if c.Status == finding.CheckError {
+			inv.Notifications = append(inv.Notifications, checkNotification("error", c.ID, "check failed: "+c.Reason))
+		}
+		for _, n := range c.Notes {
+			inv.Notifications = append(inv.Notifications, checkNotification("note", c.ID, n))
+		}
+	}
+
 	enc := json.NewEncoder(s.w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(sarifLog{
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Version: "2.1.0",
-		Runs:    []sarifRun{{Tool: sarifTool{Driver: driver}, Results: results}},
+		Runs:    []sarifRun{{Tool: sarifTool{Driver: driver}, Invocations: []sarifInvocation{inv}, Results: results}},
 	})
 }

@@ -127,9 +127,29 @@ func TestRequiredFailureAbortsLaterPhases(t *testing.T) {
 		meta: engine.Meta{ID: "a.later", Phase: engine.PhaseActive},
 		run:  func(context.Context, *engine.Env) error { ran = true; return nil },
 	}
-	_, err := run(t, req, later)
+	rep, err := run(t, req, later)
 	if err == nil || ran {
 		t.Errorf("err = %v, later ran = %v", err, ran)
+	}
+	if !strings.Contains(rep.Incomplete, "unreachable") {
+		t.Errorf("report not marked incomplete: %q", rep.Incomplete)
+	}
+}
+
+func TestNotes(t *testing.T) {
+	c := fakeCheck{
+		meta: engine.Meta{ID: "a.noted"},
+		run: func(_ context.Context, env *engine.Env) error {
+			env.Note("stopped at the limit")
+			return nil
+		},
+	}
+	rep, err := run(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := rep.Checks[0].Notes; len(n) != 1 || n[0] != "stopped at the limit" || rep.Incomplete != "" {
+		t.Errorf("notes = %v, incomplete = %q", n, rep.Incomplete)
 	}
 }
 

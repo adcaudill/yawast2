@@ -34,6 +34,10 @@ yawast scan https://staging.example.com --level intrusive --username jdoe
 # use the newest data instead (or a file/URL):
 yawast scan https://example.com --versions latest
 
+# Crawl more of a large site (default 1000 pages; the report notes when the
+# limit was reached):
+yawast scan https://example.com --max-pages 5000
+
 # Opt-in checks are off by default because they send many requests; for
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups

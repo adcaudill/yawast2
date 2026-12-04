@@ -28,6 +28,10 @@ type CheckResult struct {
 	Reason     string      `json:"reason,omitempty"` // error message or skip reason
 	DurationMS int64       `json:"duration_ms,omitempty"`
 	Findings   int         `json:"findings"`
+	// Notes record limits that reduced what the check covered (for example,
+	// the crawl stopping at its page budget), so a clean result is not taken
+	// for full coverage.
+	Notes []string `json:"notes,omitempty"`
 }
 
 // Stats summarizes a scan.
@@ -52,6 +56,10 @@ type Report struct {
 	// DataSources identifies external data the scan relied on (for example
 	// current software versions), so results can be reproduced.
 	DataSources []DataSource `json:"data_sources,omitempty"`
+	// Incomplete is set, with the reason, when the scan stopped early
+	// (interrupted, timed out, or a required check failed). Findings and
+	// check results cover only what ran.
+	Incomplete string `json:"incomplete,omitempty"`
 }
 
 // DataSource identifies a dataset used during a scan.

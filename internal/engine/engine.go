@@ -41,7 +41,14 @@ type Settings struct {
 	// Retire is the Retire.js vulnerable-library repository. Nil means the
 	// snapshot embedded in the binary.
 	Retire *retire.Repo
+	// MaxPages is the crawler's page budget. Default DefaultMaxPages.
+	MaxPages int
 }
+
+// DefaultMaxPages is the default crawl budget. Active checks test every
+// distinct parameter the crawl finds, so a larger crawl means more probes,
+// not just more page requests.
+const DefaultMaxPages = 1000
 
 // Config configures a scan.
 type Config struct {
@@ -70,6 +77,7 @@ type Env struct {
 	meta    Meta
 	emit    func(Meta, finding.Finding)
 	useData func(finding.DataSource)
+	note    func(string)
 }
 
 // Allows reports whether the scan permits actions at the given level. Checks
@@ -88,6 +96,15 @@ func (e *Env) AllowsPoint(p inject.Point) bool {
 // UseData records that the check relied on an external dataset, so the
 // report identifies it.
 func (e *Env) UseData(ds finding.DataSource) { e.useData(ds) }
+
+// Note records a limit that reduced the check's coverage, such as a budget
+// being reached. Notes appear in the report with the check's result; use
+// them for what a user should act on (for example, a flag to raise), not
+// for diagnostics, which belong in Log.
+func (e *Env) Note(msg string) {
+	e.Log.Info(msg)
+	e.note(msg)
+}
 
 // Emit records a finding. Severity and title are taken from the rule catalog.
 // Emitting a rule not declared in the check's Meta marks the check as failed.
@@ -116,6 +133,9 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 			return nil, err
 		}
 		cfg.Settings.Retire = repo
+	}
+	if cfg.Settings.MaxPages <= 0 {
+		cfg.Settings.MaxPages = DefaultMaxPages
 	}
 	if cfg.Settings.TimeDelay <= 0 {
 		cfg.Settings.TimeDelay = 3 * time.Second
@@ -175,12 +195,14 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		}
 		r.runPhase(ctx, batch)
 		if err := ctx.Err(); err != nil {
+			rep.Incomplete = "scan interrupted: " + err.Error()
 			return r.finish(rep), err
 		}
 		r.mu.Lock()
 		fatal := r.fatal
 		r.mu.Unlock()
 		if fatal != nil {
+			rep.Incomplete = fatal.Error()
 			return r.finish(rep), fatal
 		}
 	}
@@ -215,6 +237,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 	var (
 		count   int
 		emitErr error
+		notes   []string
 		countMu sync.Mutex
 	)
 	env := &Env{
@@ -231,6 +254,11 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 			if !slices.Contains(r.data, ds) {
 				r.data = append(r.data, ds)
 			}
+		},
+		note: func(msg string) {
+			countMu.Lock()
+			defer countMu.Unlock()
+			notes = append(notes, msg)
 		},
 		emit: func(m Meta, f finding.Finding) {
 			added, err := r.addFinding(m, f)
@@ -251,6 +279,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 	countMu.Lock()
 	err = errors.Join(err, emitErr)
 	res.Findings = count
+	res.Notes = notes
 	countMu.Unlock()
 	if err != nil {
 		res.Status = finding.CheckError

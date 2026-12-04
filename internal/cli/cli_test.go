@@ -207,3 +207,57 @@ func TestOptInChecks(t *testing.T) {
 		t.Errorf("checks list does not mark opt-in checks:\n%s", out)
 	}
 }
+
+func TestMaxPagesNote(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	args := []string{"scan", srv.URL, "--checks", "recon.*,discovery.crawl", "--max-pages", "1"}
+
+	_, out, _ := execute(append(args, "-f", "json")...)
+	var rep struct {
+		Checks []struct {
+			ID    string
+			Notes []string
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatal(err)
+	}
+	var notes []string
+	for _, c := range rep.Checks {
+		if c.ID == "discovery.crawl" {
+			notes = c.Notes
+		}
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0], "raise --max-pages") {
+		t.Errorf("crawl notes = %v", notes)
+	}
+
+	if _, out, _ := execute(args...); !strings.Contains(out, "note (discovery.crawl): crawl stopped at the page limit (1)") {
+		t.Errorf("text output:\n%s", out)
+	}
+
+	_, out, _ = execute(append(args, "-f", "sarif")...)
+	var sarif struct {
+		Runs []struct {
+			Invocations []struct {
+				ExecutionSuccessful bool `json:"executionSuccessful"`
+				Notifications       []struct {
+					Level   string
+					Message struct{ Text string }
+				} `json:"toolExecutionNotifications"`
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &sarif); err != nil || len(sarif.Runs[0].Invocations) != 1 {
+		t.Fatalf("sarif: %v", err)
+	}
+	inv := sarif.Runs[0].Invocations[0]
+	if !inv.ExecutionSuccessful || len(inv.Notifications) != 1 || inv.Notifications[0].Level != "note" {
+		t.Errorf("sarif invocation: %+v", inv)
+	}
+
+	if code, _, _ := execute("scan", srv.URL, "--max-pages", "0"); code != ExitFailure {
+		t.Errorf("--max-pages 0: code %d", code)
+	}
+}
