@@ -153,6 +153,32 @@ rules:
     cwe: [530]
     tags: [files, backup]
 
+  - id: http.files.directory-listing
+    name: Directory Listing Enabled
+    severity: low
+    description: >-
+      The server generates a listing of a directory's contents. Listings
+      reveal files that are not linked (backups, configuration, uploads,
+      source) and the structure of the application.
+    remediation: >-
+      Disable automatic directory indexes (Apache: Options -Indexes; nginx:
+      autoindex off; IIS: directoryBrowse enabled="false") or add an index
+      page.
+    cwe: [548]
+    tags: [files, disclosure]
+
+  - id: http.files.wordlist
+    name: Unlinked Content Found
+    severity: info
+    description: >-
+      Requesting a common file or directory name returned content that no
+      crawled page links to. Unlinked content is often forgotten: old
+      versions, test pages, administrative tools, or files that were never
+      meant to be public.
+    remediation: Review the content and remove or restrict anything that should not be public.
+    cwe: [538]
+    tags: [files, discovery]
+
   - id: http.files.sitemap
     name: Sitemap Found
     severity: info

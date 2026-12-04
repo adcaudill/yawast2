@@ -48,6 +48,14 @@ expected:
   - {scenario: backup-archive, rule: http.files.backup.archive, path: /legacy.zip, data: {format: zip}}
   - {scenario: backup-sql-dump, rule: http.files.backup.archive, path: /backup.sql, data: {format: sql}}
 
+  # Wordlists (discovery.wordlist.*, opt-in; the test runs every check) and
+  # directory listings. /uploads/ is reachable only through the directory
+  # wordlist; it is reported as a listing, the more specific rule.
+  - {scenario: wordlist-file, rule: http.files.wordlist, path: /debug.log, data: {list: files}}
+  - {scenario: wordlist-dir, rule: http.files.wordlist, path: /old/, data: {list: dirs}}
+  - {scenario: dir-listing-nginx, rule: http.files.directory-listing, path: /uploads/, data: {server: apache/nginx}}
+  - {scenario: dir-listing-apache, rule: http.files.directory-listing, path: /static/js/, data: {server: apache/nginx}}
+
   # Exposed files.
   - {scenario: phpinfo, rule: http.files.phpinfo, path: /phpinfo.php}
   - {scenario: phpinfo, rule: http.headers.x-powered-by.disclosure, path: /phpinfo.php, key: PHP/5.0.4}
@@ -153,7 +161,10 @@ expected:
   - {scenario: js-vulnerable-cdn, rule: js.vulnerable.medium, key: jquery@1.12.4, data: {detection: uri}}
 
 # Findings that are correct but not part of xenon's scenarios.
-allowed: []
+allowed:
+  # /staging/ (scenario sqli-robots-staging) is named only in robots.txt; the
+  # directory wordlist finds it too, and it is unlinked, so this is correct.
+  - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
 pending: []

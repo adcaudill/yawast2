@@ -107,7 +107,7 @@ func (Backups) Run(ctx context.Context, env *engine.Env) error {
 	}
 	env.Log.Debug("backup candidates", "count", len(cands))
 
-	b := &backupRun{env: env, cache: map[string]*lazy{}}
+	b := &backupRun{env: env, notFound: &notFound{env: env}}
 	work := make(chan candidate)
 	var wg sync.WaitGroup
 	for range backupWorkers {
@@ -207,9 +207,9 @@ func backupCandidates(env *engine.Env) []candidate {
 }
 
 type backupRun struct {
-	env   *engine.Env
-	mu    sync.Mutex
-	cache map[string]*lazy
+	env      *engine.Env
+	pages    lazyCache // refetched originals
+	notFound *notFound
 }
 
 func (b *backupRun) test(ctx context.Context, c candidate) {
@@ -242,7 +242,9 @@ func (b *backupRun) testCopy(ctx context.Context, c candidate, ex *httpx.Exchang
 		return
 	}
 	// The site's response for any name of this form (a soft 404).
-	if bl := b.baseline(ctx, c); bl.cmp != nil && bl.cmp.Same(ex, bl.ex, name) {
+	ext := path.Ext(path.Base(c.orig.Request.URL.Path))
+	dir := path.Dir(c.u.Path)
+	if b.notFound.matches(ctx, ex, dir, name, c.variant+"|"+ext, func(tok string) string { return c.apply(tok + ext) }) {
 		return
 	}
 	data := map[string]string{"original": c.orig.Request.URL.String()}
@@ -254,58 +256,13 @@ func (b *backupRun) testCopy(ctx context.Context, c candidate, ex *httpx.Exchang
 	b.emit(ruleBackupCopy, c, ex, data, false)
 }
 
-// lazy is a comparison baseline computed at most once.
-type lazy struct {
-	once sync.Once
-	ex   *httpx.Exchange
-	cmp  *inject.Comparer // nil if there is nothing to compare against
-}
-
-func (b *backupRun) cached(key string) *lazy {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	l, ok := b.cache[key]
-	if !ok {
-		l = &lazy{}
-		b.cache[key] = l
-	}
-	return l
-}
-
 // original refetches a candidate's page once, so its dynamic content
 // (timestamps, tokens) is known when comparing a copy with it.
 func (b *backupRun) original(ctx context.Context, c candidate) *lazy {
-	l := b.cached("page|" + c.orig.Request.URL.String())
+	l := b.pages.get(c.orig.Request.URL.String())
 	l.once.Do(func() {
 		if again, err := b.env.HTTP.Get(ctx, c.orig.Request.URL.String()); err == nil {
 			l.cmp = inject.NewComparer(c.orig, again)
-		}
-	})
-	return l
-}
-
-// baseline fetches, once per directory and form, two random names of the
-// candidate's form (keeping the page's extension): the site's "not found"
-// response when it does not use a 404 status.
-func (b *backupRun) baseline(ctx context.Context, c candidate) *lazy {
-	dir := path.Dir(c.u.Path)
-	ext := path.Ext(path.Base(c.orig.Request.URL.Path))
-	l := b.cached("soft404|" + dir + "|" + c.variant + "|" + ext)
-	l.once.Do(func() {
-		var exs []*httpx.Exchange
-		var names []string
-		for range 2 {
-			name := c.apply(inject.Token(10) + ext)
-			u := *c.u
-			u.Path, u.RawPath = path.Join(dir, name), ""
-			ex, err := b.env.HTTP.Get(ctx, u.String())
-			if err != nil {
-				return
-			}
-			exs, names = append(exs, ex), append(names, name)
-		}
-		if exs[0].Response.StatusCode == http.StatusOK {
-			l.ex, l.cmp = exs[0], inject.NewComparer(exs[0], exs[1], names...)
 		}
 	})
 	return l
