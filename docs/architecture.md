@@ -190,10 +190,13 @@ requests are independent so checks cannot interfere with each other through
 server-set state. Authenticated scanning will be handled explicitly (session
 setup in `recon`, injected via options), not by shared mutable state.
 
-DNS checks are the exception: `internal/dnsx` queries resolvers (the
-system's, or `--dns-server`), which an HTTP proxy cannot carry, and the
-DNS checks note this when `--proxy` is set. They query resolvers, never the
-target, and skip targets given as IP addresses.
+There are two exceptions. First, DNS checks: `internal/dnsx` queries
+resolvers (the system's, or `--dns-server`), which an HTTP proxy cannot
+carry. They query resolvers, never the target, and skip targets given as
+IP addresses. Second, TLS checks (planned): an intercepting proxy
+terminates TLS, so through one they would measure the proxy's TLS instead
+of the target's. Both connect directly and note this in the report when
+`--proxy` is set.
 
 Every request a scan makes goes through this client, so a logging proxy
 such as Burp captures all of it. Requests `net/http` cannot express (no
