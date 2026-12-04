@@ -2,7 +2,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adcaudill/yawast2/internal/version.Version=$(VERSION)
 XENON_URL ?= http://127.0.0.1:5000
 
-.PHONY: build test race lint integration integration-external xenon update-versions update-error-rules update-retire update-asn update-roots update-data clean
+.PHONY: build test race lint integration integration-external xenon update-versions update-error-rules update-retire update-asn update-roots update-tls-data update-data clean
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/yawast ./cmd/yawast
@@ -31,7 +31,7 @@ xenon:
 	docker run -d --rm --name xenon -p 5000:5000 -p 5443:5443 xenon:local
 
 # Refresh embedded third-party data (also done weekly by CI; see THIRD_PARTY.md).
-update-data: update-versions update-error-rules update-retire update-asn update-roots
+update-data: update-versions update-error-rules update-retire update-asn update-roots update-tls-data
 
 update-versions:
 	./scripts/update-versions.sh
@@ -47,6 +47,9 @@ update-asn:
 
 update-roots:
 	./scripts/update-roots.sh
+
+update-tls-data:
+	./scripts/update-tls-data.sh
 
 clean:
 	rm -rf bin .xenon

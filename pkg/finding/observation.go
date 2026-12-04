@@ -43,6 +43,15 @@ var ObservationKinds = map[string]string{
 		"serial, not_before, not_after, key, signature, wildcard, self_signed.",
 	"tls.revocation": "The leaf certificate's revocation status. Subject: its fingerprint; Value: good, revoked, or " +
 		"unknown. Data: method (stapled OCSP, CRL, or OCSP), revoked_at, reason.",
+	"tls.protocol": "A supported protocol version. Subject: host:port; Value: the version; Items: its cipher " +
+		"suites (IANA names), in the server's order when it enforces one. Data: server_order.",
+	"tls.groups": "Key exchange groups the server accepts. Subject: host:port; Value: \"TLS 1.3\" or \"TLS 1.2 and " +
+		"earlier\"; Items: the groups, in the server's preference order.",
+	"tls.dh": "The server's DHE parameters. Subject: host:port; Value: the prime's size in bits. Data: group (when " +
+		"it is a published prime), reused.",
+	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
+		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
+		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",
 	"sitemap": "A sitemap. Subject: its URL. Data: source, format, page_urls, in_scope, child_sitemaps, compressed, truncated.",
 }
 

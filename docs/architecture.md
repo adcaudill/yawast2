@@ -288,8 +288,10 @@ See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
 Not yet built, roughly in order:
 
 - **TLS:** specified in [parity.md](parity.md#tls) and implemented natively
-  (no SSL Labs). Phase 1 (certificates, `tls.certificate` and
-  `tls.revocation`) is done; the rest is to come. It has a raw ClientHello prober for protocol, cipher, and
+  (no SSL Labs). Phases 1 (certificates: `tls.certificate`,
+  `tls.revocation`) and 2 (enumeration: `tls.config`, built on
+  `internal/tlsprobe`) are done; features, vulnerability probes, and
+  non-HTTPS targets are to come. It has a raw ClientHello prober for protocol, cipher, and
   group enumeration (Go's `crypto/tls` deliberately cannot negotiate legacy
   protocols), `crypto/tls` for full handshakes, and `crypto/x509` against an
   embedded Mozilla root store. It also covers targets beyond HTTPS: direct

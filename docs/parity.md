@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 20 | 2 | 51 | 0 |
+| TLS | 46 | 2 | 25 | 0 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
@@ -199,7 +199,13 @@ negotiate it. The design also allows TLS targets other than HTTPS (see
   because an intercepting proxy would terminate the TLS being tested.
 
 Phase 1 (certificates) is implemented in `tls.certificate` and
-`tls.revocation`, both run by `yawast scan` on HTTPS targets. A certificate
+`tls.revocation`, and phase 2 (enumeration) in `tls.config`, all run by
+`yawast scan` on HTTPS targets. `tls.config` uses `internal/tlsprobe`, which
+builds its own ClientHellos and reads only the server's first flight. TLS
+1.3 probes send an empty key share, so the server names its suite and group
+in a HelloRetryRequest, and no handshake is completed. A scan takes about
+40 to 150 handshakes. The prober is tested against Go's `crypto/tls` server,
+and against a scriptable fake server for what no current library serves. A certificate
 counts as publicly trusted, so the CA/Browser Forum and CT rules apply, when
 it chains to Mozilla's store, whatever `--trust-store` says.
 `--exclude tls.revocation` keeps scans from contacting CAs for revocation.
@@ -213,52 +219,52 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 
 | Item | Status | Notes / effort |
 |---|---|---|
-| Raw ClientHello prober: SSLv2 (its own format), SSLv3, TLS 1.0–1.3; per-version enumeration of cipher suites, named groups, and signature algorithms; server preference order | ❌ | **L**. Everything under Protocols, Cipher suites, and Key exchange depends on it. Bounded by request budgets and `--rate`, since enumeration takes hundreds of handshakes. |
+| Raw ClientHello prober: SSLv2 (its own format), SSLv3, TLS 1.0–1.3; per-version enumeration of cipher suites, named groups, and signature algorithms; server preference order | ✅ | **L**. Everything under Protocols, Cipher suites, and Key exchange depends on it. Bounded by request budgets and `--rate`, since enumeration takes hundreds of handshakes. |
 | Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ✅ | **S** |
 | Direct connections, never through `--proxy` | ✅ | **S**. Decided: an intercepting proxy (Burp) terminates TLS, so through it the checks would measure the proxy, and no proxy setup avoids that. TLS checks connect directly, still under `--rate`, and the report notes this when a proxy is set (as the DNS checks do). The connection code lives in `httpx`, beside `Client.Dial`, so the lint rule against dialing in `checks/` still holds. |
 | SNI behavior: the certificate served with and without SNI, and for an unknown name | ✅ | **S**. Observation; a missing default certificate or a mismatch is useful context. |
-| Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | 🟡 | **S** once the prober exists. The connection (version, cipher, ALPN, stapling, SCTs, SNI behavior) and the full certificate chain are recorded. Protocols, suites, groups, and signature algorithms need the prober (phase 2). |
-| Configuration summary against Mozilla's server-side TLS profiles (modern, intermediate, old, or none) | ❌ | **S**. Observation: a one-line answer to "how good is this config?", by a widely used standard. |
+| Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | ✅ | **S** once the prober exists. Recorded by `tls.certificate` (the connection and chain) and `tls.config` (protocols with their suites, groups, DH parameters, and the Mozilla profile). |
+| Configuration summary against Mozilla's server-side TLS profiles (modern, intermediate, old, or none) | ✅ | **S**. Observation: a one-line answer to "how good is this config?", by a widely used standard. |
 
 ### Protocol versions
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| SSLv2 enabled | ✓ | critical | ❌ | DROWN, and a broken protocol. |
-| SSLv3 enabled | ✓ | high | ❌ | POODLE. Prohibited by RFC 7568. |
-| TLS 1.0 or 1.1 enabled | TLS 1.0 only | medium | ❌ | Deprecated by RFC 8996 (2021). One finding per version. |
-| Neither TLS 1.2 nor TLS 1.3 supported | | high | ❌ | |
-| TLS 1.3 not supported | ✓ | low | ❌ | Best practice. Required by NIST SP 800-52r2 for US government servers since 2024. |
+| SSLv2 enabled | ✓ | critical | ✅ | DROWN, and a broken protocol. |
+| SSLv3 enabled | ✓ | high | ✅ | POODLE. Prohibited by RFC 7568. |
+| TLS 1.0 or 1.1 enabled | TLS 1.0 only | medium | ✅ | Deprecated by RFC 8996 (2021). One finding per version. |
+| Neither TLS 1.2 nor TLS 1.3 supported | | high | ✅ | |
+| TLS 1.3 not supported | ✓ | low | ✅ | Best practice. Required by NIST SP 800-52r2 for US government servers since 2024. |
 | Downgrade protection: TLS_FALLBACK_SCSV not honored (when older versions are enabled) | ✓ | low | ❌ | RFC 7507. |
-| Downgrade protection: TLS 1.3 server does not set the downgrade sentinel when it negotiates TLS 1.2 | | medium | ❌ | RFC 8446 §4.1.3. A missing sentinel defeats TLS 1.3's downgrade protection. |
-| Version or extension intolerance: fails on an unknown higher version, GREASE values (RFC 8701), or a large ClientHello | | low | ❌ | Interoperability, and a sign of an outdated stack. Post-quantum key shares make ClientHellos larger than 512 bytes, which breaks some middleboxes. |
+| Downgrade protection: TLS 1.3 server does not set the downgrade sentinel when it negotiates TLS 1.2 | | medium | ✅ | RFC 8446 §4.1.3. A missing sentinel defeats TLS 1.3's downgrade protection. |
+| Version or extension intolerance: fails on an unknown higher version, GREASE values (RFC 8701), or a large ClientHello | | low | ✅ | Interoperability, and a sign of an outdated stack. Post-quantum key shares make ClientHellos larger than 512 bytes, which breaks some middleboxes. |
 
 ### Cipher suites
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| NULL encryption or anonymous (aNULL: ADH, AECDH) suites | | critical | ❌ | No confidentiality, or no authentication. |
-| Integrity-only TLS 1.3 suites (TLS_SHA256_SHA256, TLS_SHA384_SHA384; RFC 9150) | | high | ❌ | No encryption. Allowed only for specialized IoT use. |
-| Export suites | ✓ | high | ❌ | FREAK and Logjam (export grade). |
-| DES, RC2, or IDEA | ✓ (weak) | high | ❌ | |
-| RC4 | ✓ | high | ❌ | Prohibited by RFC 7465. |
-| 64-bit block ciphers (3DES) | ✓ | medium | ❌ | SWEET32. Reported because the suite is enabled. yawast-ng's volumetric test (many requests over one session) is dropped: slow, noisy, and not more conclusive. |
-| No forward secrecy: static RSA, DH, or ECDH key exchange enabled | partial | medium | ❌ | One finding when any such suite is offered, with the suites. Also the precondition for ROBOT. |
-| CBC suites enabled in TLS 1.2 | ✓ | low | ❌ | Lucky13 and the padding-oracle family. Many deployments keep them for compatibility, hence low. |
-| No AEAD suite offered in TLS 1.2 | ✓ | medium | ❌ | |
-| TLS 1.3 suites with truncated tags (TLS_AES_128_CCM_8_SHA256) | | low | ❌ | 64-bit authentication tag. |
-| Server does not enforce its own suite order (TLS 1.2) | | info | ❌ | Lets clients pick weaker suites. |
+| NULL encryption or anonymous (aNULL: ADH, AECDH) suites | | critical | ✅ | No confidentiality, or no authentication. |
+| Integrity-only TLS 1.3 suites (TLS_SHA256_SHA256, TLS_SHA384_SHA384; RFC 9150) | | high | ✅ | No encryption. Allowed only for specialized IoT use. |
+| Export suites | ✓ | high | ✅ | FREAK and Logjam (export grade). |
+| DES, RC2, or IDEA | ✓ (weak) | high | ✅ | |
+| RC4 | ✓ | high | ✅ | Prohibited by RFC 7465. |
+| 64-bit block ciphers (3DES) | ✓ | medium | ✅ | SWEET32. Reported because the suite is enabled. yawast-ng's volumetric test (many requests over one session) is dropped: slow, noisy, and not more conclusive. |
+| No forward secrecy: static RSA, DH, or ECDH key exchange enabled | partial | medium | ✅ | One finding when any such suite is offered, with the suites. Also the precondition for ROBOT. |
+| CBC suites enabled in TLS 1.2 | ✓ | low | ✅ | Lucky13 and the padding-oracle family. Many deployments keep them for compatibility, hence low. |
+| No AEAD suite offered in TLS 1.2 | ✓ | medium | ✅ | |
+| TLS 1.3 suites with truncated tags (TLS_AES_128_CCM_8_SHA256) | | low | ✅ | 64-bit authentication tag. |
+| Server does not enforce its own suite order (TLS 1.2) | | info | ✅ | Lets clients pick weaker suites. Refined: reported only when a client listing a weaker suite (CBC, RC4, 3DES, no forward secrecy) before a forward-secret AEAD suite gets the weaker one. Following the client among equally strong suites is what BoringSSL and Go do, and what Mozilla's guidelines recommend. |
 
 ### Key exchange
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| DHE parameters below 2048 bits (high below 1024) | ✓ | medium | ❌ | Logjam. |
-| Well-known DH primes (RFC 2409, RFC 5114, and others) | ✓ | low | ❌ | Precomputation. RFC 7919 FFDHE groups are not flagged at 2048 bits and above. |
-| Ephemeral key reuse across handshakes (DHE or ECDHE) | ✓ | medium (DHE), low (ECDHE) | ❌ | DHE reuse in TLS 1.2 and earlier enables the Raccoon attack (CVE-2020-1968). |
-| Weak or deprecated ECDHE groups: below 256 bits, binary curves, explicit curves | | medium | ❌ | |
-| No post-quantum key exchange (hybrid ML-KEM, such as X25519MLKEM768) | | info | ❌ | "Harvest now, decrypt later". Default in major browsers since 2024–25. Decided: an info finding, not only an observation. |
-| Weak signature algorithms for the handshake: MD5 or SHA-1, or RSA PKCS#1 v1.5 in TLS 1.3 | | medium | ❌ | SLOTH (CVE-2015-7575). PKCS#1 v1.5 signatures are not allowed in TLS 1.3 handshakes. |
+| DHE parameters below 2048 bits (high below 1024) | ✓ | medium | ✅ | Logjam. |
+| Well-known DH primes (RFC 2409, RFC 5114, and others) | ✓ | low | ✅ | Precomputation. RFC 7919 FFDHE groups are not flagged at 2048 bits and above. The RFC 2409/3526 MODP and RFC 7919 FFDHE primes are computed from their defining formulas (π and e), and tests check them against the RFCs. RFC 5114's primes are not formula-defined and are not included yet. |
+| Ephemeral key reuse across handshakes (DHE or ECDHE) | ✓ | medium (DHE), low (ECDHE) | ✅ | DHE reuse in TLS 1.2 and earlier enables the Raccoon attack (CVE-2020-1968). |
+| Weak or deprecated ECDHE groups: below 256 bits, binary curves, explicit curves | | medium | ✅ | |
+| No post-quantum key exchange (hybrid ML-KEM, such as X25519MLKEM768) | | info | ✅ | "Harvest now, decrypt later". Default in major browsers since 2024–25. Decided: an info finding, not only an observation. |
+| Weak signature algorithms for the handshake: MD5 or SHA-1, or RSA PKCS#1 v1.5 in TLS 1.3 | | medium | 🟡 | SLOTH (CVE-2015-7575). PKCS#1 v1.5 signatures are not allowed in TLS 1.3 handshakes. TLS 1.2 is done, split into MD5 accepted (`tls.sigalg.md5`, medium) and SHA-1 accepted (`tls.sigalg.sha1`, low): many servers still sign with SHA-1 for clients that offer nothing else, as TLS 1.2 specifies. PKCS#1 v1.5 in TLS 1.3 is not done: it needs a completed TLS 1.3 handshake, because the signature is encrypted. |
 
 ### Certificate and chain
 
@@ -363,9 +369,9 @@ Not checks, but features yawast-ng has that affect what can be detected.
 4. **TLS**, in phases:
    1. ~~Full handshakes with `crypto/tls`, certificate and chain checks, and
       the embedded Mozilla root store.~~ Done.
-   2. The raw ClientHello prober, with protocol, cipher suite, key exchange,
+   2. ~~The raw ClientHello prober, with protocol, cipher suite, key exchange,
       and signature algorithm enumeration, plus observations and the Mozilla
-      profile summary.
+      profile summary.~~ Done, apart from TLS 1.3 handshake signatures.
    3. Protocol features (renegotiation, compression, EMS, fallback SCSV,
       0-RTT, stapling).
    4. Implementation vulnerability probes, simplest first: Heartbleed, CCS
