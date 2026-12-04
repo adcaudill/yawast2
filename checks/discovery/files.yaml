@@ -20,7 +20,6 @@ probes:
   - {path: /server-status, rule: http.files.server-status, match: 'Apache Server Status for'}
   - {path: /server-info, rule: http.files.server-status, match: 'Apache Server Information'}
 
-  - {path: /.DS_Store, rule: http.files.ds-store, match: '^\x00\x00\x00\x01Bud1', not_html: true}
 
   - {path: /.svn/entries, rule: http.files.svn, match: '^(?:\d+\s*$|<\?xml)', not_html: true}
   - {path: /.svn/wc.db, rule: http.files.svn, match: '^SQLite format 3', not_html: true}

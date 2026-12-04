@@ -45,6 +45,14 @@ var (
 	// soft 404), used to seed the crawler. Appended in PhaseRecon.
 	WordlistHits = engine.NewKey[[]WordlistHit]("wordlist.hits")
 
+	// DSStoreURLs are URLs of the names listed in .DS_Store files, used to
+	// seed the crawler. Appended in PhaseRecon.
+	DSStoreURLs = engine.NewKey[[]*url.URL]("ds-store.urls")
+
+	// DSStoreChecked are directories (paths ending in "/") whose .DS_Store
+	// was requested. Appended in PhaseRecon and PhaseActive.
+	DSStoreChecked = engine.NewKey[[]string]("ds-store.checked")
+
 	// LinkedPaths are the paths of same-origin links, form actions, and
 	// redirects the crawler saw, whether or not it fetched them. Appended
 	// in PhaseDiscovery.

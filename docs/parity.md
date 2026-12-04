@@ -29,7 +29,7 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
-| Files and paths | 15 | 2 | 0 | 0 |
+| Files and paths | 16 | 1 | 0 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
@@ -118,7 +118,7 @@ plus application-specific probes and DNS.
 | Mercurial, Bazaar, CVS metadata | `discovery.files` | ✅ | |
 | Apache `/server-status`, `/server-info` | `discovery.files` | ✅ | |
 | .env files | `discovery.files` | ✅ | Not in yawast-ng. |
-| .DS_Store | `discovery.files` | 🟡 | Root only; yawast-ng checks every crawled directory. Parsing it to discover more files would go beyond parity. **S** |
+| .DS_Store | `discovery.ds-store`, `discovery.ds-store.crawled` | ✅ | Beyond yawast-ng: the files are parsed, and each finding lists the file and folder names recorded (folders are recognized by their Finder view settings). Folders are followed to their own `.DS_Store`, up to 3 levels and 50 files per check. Names found from the root seed the crawl, so unlinked pages are analyzed and tested. After the crawl, every crawled directory not already checked is checked too, which matches yawast-ng. The parser treats input as untrusted: offsets are bounds-checked, work is capped, and it is fuzz-tested. |
 | nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
 | crossdomain.xml / clientaccesspolicy.xml | `discovery.files` | ✅ | Reported only when the policy allows any domain; a restrictive policy is not a finding. |
 | sitemap.xml (informational) | `discovery.sitemap` | ✅ | Beyond yawast-ng: reads `Sitemap:` directives in robots.txt as well as `/sitemap.xml` and `/sitemap_index.xml`, follows sitemap indexes, and handles gzip and text sitemaps. HTML pages served at those paths are ignored. It never fetches sitemaps on other hosts. Listed pages seed the crawler with a sample spread across directories, and the query parameters of every listed URL become injection points, so pages nothing links to still get tested. robots.txt `Allow` and `Disallow` paths (often admin, staging, or backup areas) seed the crawler too. Wildcard rules are cut at the wildcard, and paths that turn out not to exist are dropped. |
@@ -218,8 +218,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
 
 1. ~~**Quick wins (mostly S):** disclosure headers, security headers, cookie
    variants, HTTP methods, content checks (insecure links, internal IPs, SRI),
-   and known-path YAML entries.~~ Done, apart from per-directory `.DS_Store`
-   and crawled phpinfo links, which need discovery that runs after crawling.
+   and known-path YAML entries.~~ Done, apart from crawled phpinfo links,
+   which need discovery that runs after crawling.
 2. **Observations in the report schema**, before checks that are mainly
    informational (DNS, technologies, WAF, sitemap).
 3. ~~**Product identification and the version data pipeline**~~ Done,
