@@ -38,6 +38,12 @@ type Config struct {
 	// Intolerance: close the connection on GREASE values, ClientHellos over
 	// 512 bytes, or a legacy_version above TLS 1.2.
 	GreaseIntolerant, SizeIntolerant, VersionIntolerant bool
+	// Protocol features (TLS 1.2 and earlier): accept DEFLATE compression,
+	// return the heartbeat or extended master secret extensions, offer NPN
+	// protocols, omit renegotiation_info (no RFC 5746), ignore
+	// TLS_FALLBACK_SCSV, and accept ALPN protocols.
+	Compression, Heartbeat, EMS, NoSecureRenegotiation, IgnoreSCSV bool
+	NPN, ALPN                                                      []string
 }
 
 // Server is a running fake server.
@@ -90,6 +96,8 @@ type hello struct {
 	sslv2           bool
 	hasKeyShareExt  bool
 	clientKeyShares int
+	compression     []byte
+	exts            map[uint16][]byte
 }
 
 func isGrease(v uint16) bool { return v&0x0f0f == 0x0a0a && v>>8 == v&0xff }
@@ -127,7 +135,9 @@ func readHello(c net.Conn) (*hello, bool) {
 		h.suites = append(h.suites, v)
 	}
 	r = r[2+n:]
-	r = r[1+int(r[0]):] // compression
+	h.compression = r[1 : 1+int(r[0])]
+	r = r[1+int(r[0]):]
+	h.exts = map[uint16][]byte{}
 	if len(r) < 2 {
 		return h, true
 	}
@@ -138,6 +148,7 @@ func readHello(c net.Conn) (*hello, bool) {
 		data := exts[4 : 4+l]
 		exts = exts[4+l:]
 		h.grease = h.grease || isGrease(typ)
+		h.exts[typ] = data
 		list16 := func(d []byte) []uint16 {
 			var out []uint16
 			for i := 0; i+1 < len(d); i += 2 {
@@ -259,6 +270,10 @@ func (s *Server) handle(c net.Conn) {
 		alert(c, 70) // protocol_version
 		return
 	}
+	if slices.Contains(h.suites, tlsprobe.FallbackSCSV) && !s.cfg.IgnoreSCSV && version < s.newest() {
+		alert(c, 86) // inappropriate_fallback
+		return
+	}
 	suite, ok := first(s.cfg.Suites[version], h.suites, s.cfg.ServerOrder)
 	if !ok {
 		alert(c, 40)
@@ -303,9 +318,13 @@ func (s *Server) handle(c net.Conn) {
 	body.Write([]byte{byte(version >> 8), byte(version)})
 	body.Write(random)
 	body.WriteByte(0)
-	body.Write(append(binary.BigEndian.AppendUint16(nil, suite), 0))
+	compression := byte(0)
+	if s.cfg.Compression && slices.Contains(h.compression, 1) {
+		compression = 1
+	}
+	body.Write(append(binary.BigEndian.AppendUint16(nil, suite), compression))
 	if version > 0x0300 {
-		body.Write(vec16([]byte{0xff, 0x01, 0, 1, 0}))
+		body.Write(vec16(s.extensions(h)))
 	}
 	flight := handshake(2, body.Bytes())
 	cert := []byte{0, 0, 7, 0, 0, 4, 0x30, 0x02, 0x05, 0x00} // one (dummy) certificate
@@ -315,6 +334,48 @@ func (s *Server) handle(c net.Conn) {
 	}
 	flight = append(flight, handshake(14, nil)...)
 	_, _ = c.Write(record(22, version, flight))
+}
+
+// newest is the newest version the server supports.
+func (s *Server) newest() uint16 {
+	var v uint16
+	for x, suites := range s.cfg.Suites {
+		if len(suites) > 0 && x > v {
+			v = x
+		}
+	}
+	return v
+}
+
+// extensions returns the ServerHello extensions for a TLS 1.0-1.2 hello.
+func (s *Server) extensions(h *hello) []byte {
+	var out []byte
+	add := func(typ uint16, data []byte) {
+		out = binary.BigEndian.AppendUint16(out, typ)
+		out = append(out, vec16(data)...)
+	}
+	if !s.cfg.NoSecureRenegotiation {
+		add(0xff01, []byte{0})
+	}
+	if _, ok := h.exts[23]; ok && s.cfg.EMS {
+		add(23, nil)
+	}
+	if _, ok := h.exts[15]; ok && s.cfg.Heartbeat {
+		add(15, []byte{1})
+	}
+	if _, ok := h.exts[0x3374]; ok && len(s.cfg.NPN) > 0 {
+		var list []byte
+		for _, p := range s.cfg.NPN {
+			list = append(append(list, byte(len(p))), p...)
+		}
+		add(0x3374, list)
+	}
+	if data, ok := h.exts[16]; ok && len(data) > 3 {
+		if proto := string(data[3 : 3+int(data[2])]); slices.Contains(s.cfg.ALPN, proto) {
+			add(16, vec16(append([]byte{byte(len(proto))}, proto...)))
+		}
+	}
+	return out
 }
 
 func kind(id uint16) tlsprobe.Suite {

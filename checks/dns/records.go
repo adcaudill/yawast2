@@ -14,7 +14,8 @@ import (
 func init() { engine.Register(Records{}) }
 
 // Records records the target host name's addresses (with reverse DNS and
-// network owner), and the TXT, MX, and NS records of the host name and its
+// network owner) and HTTPS record (with any Encrypted Client Hello
+// configuration), and the TXT, MX, and NS records of the host name and its
 // registrable domain, as observations.
 type Records struct{}
 
@@ -46,6 +47,9 @@ func (Records) Run(ctx context.Context, env *engine.Env) error {
 	}
 	db := owners(env)
 
+	if rrs, err := c.Records(ctx, host, dns.TypeHTTPS); err == nil && len(rrs) > 0 {
+		env.Observe(httpsRecord(host, rrs))
+	}
 	if target, ok := c.CNAME(ctx, host); ok {
 		env.Observe(finding.Observation{Kind: "dns.record", Subject: host, Value: "CNAME", Items: []string{target}})
 	}
@@ -86,4 +90,31 @@ func (Records) Run(ctx context.Context, env *engine.Env) error {
 		env.Observe(finding.Observation{Kind: "dns.record", Subject: root, Value: "NS", Items: items})
 	}
 	return nil
+}
+
+// httpsRecord describes the host's HTTPS (SVCB) records (RFC 9460): the
+// ALPN protocols advertised (h3 for HTTP/3), and whether an Encrypted
+// Client Hello configuration is published, which lets clients hide the
+// name they connect to.
+func httpsRecord(host string, rrs []dns.RR) finding.Observation {
+	o := finding.Observation{Kind: "dns.record", Subject: host, Value: "HTTPS", Data: map[string]string{"ech": "false"}}
+	for _, rr := range rrs {
+		h, ok := rr.(*dns.HTTPS)
+		if !ok {
+			continue
+		}
+		text := strings.TrimPrefix(h.String(), h.Hdr.String())
+		for _, kv := range h.Value {
+			switch v := kv.(type) {
+			case *dns.SVCBECHConfig:
+				o.Data["ech"] = "true"
+				text = strings.Replace(text, `ech="`+v.String()+`"`, "ech=(configuration)", 1)
+				text = strings.Replace(text, "ech="+v.String(), "ech=(configuration)", 1)
+			case *dns.SVCBAlpn:
+				o.Data["alpn"] = strings.Join(v.Alpn, ",")
+			}
+		}
+		o.Items = append(o.Items, text)
+	}
+	return o
 }

@@ -106,6 +106,9 @@ func New(opts Options) (*Client, error) {
 // Proxy returns the configured proxy, or nil.
 func (c *Client) Proxy() *url.URL { return c.proxy }
 
+// UserAgent returns the User-Agent the client sends.
+func (c *Client) UserAgent() string { return c.opts.UserAgent }
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 

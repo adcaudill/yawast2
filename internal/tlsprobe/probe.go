@@ -27,7 +27,11 @@ type Prober struct {
 	Timeout    time.Duration
 	// Handshakes counts the probes sent.
 	Handshakes int
-	reg        *Registry
+	// AppData, if set, is sent after a TLS 1.3 handshake when waiting for
+	// session tickets: some servers (BoringSSL's, for one) send tickets only
+	// with their first application data. For HTTPS, a HEAD request.
+	AppData []byte
+	reg     *Registry
 }
 
 // New returns a prober for the server reached through dial.

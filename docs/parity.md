@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 46 | 2 | 25 | 0 |
+| TLS | 58 | 1 | 14 | 0 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
@@ -199,13 +199,22 @@ negotiate it. The design also allows TLS targets other than HTTPS (see
   because an intercepting proxy would terminate the TLS being tested.
 
 Phase 1 (certificates) is implemented in `tls.certificate` and
-`tls.revocation`, and phase 2 (enumeration) in `tls.config`, all run by
-`yawast scan` on HTTPS targets. `tls.config` uses `internal/tlsprobe`, which
+`tls.revocation`, phase 2 (enumeration) in `tls.config`, and phase 3
+(protocol features) in `tls.features`, all run by `yawast scan` on HTTPS
+targets. `tls.config` uses `internal/tlsprobe`, which
 builds its own ClientHellos and reads only the server's first flight. TLS
 1.3 probes send an empty key share, so the server names its suite and group
 in a HelloRetryRequest, and no handshake is completed. A scan takes about
-40 to 150 handshakes. The prober is tested against Go's `crypto/tls` server,
-and against a scriptable fake server for what no current library serves. A certificate
+40 to 150 handshakes. For what needs a completed handshake (renegotiation,
+resumption, tickets, early data, TLS 1.3 signatures), `internal/tlsprobe`
+also completes handshakes itself: TLS 1.0 to 1.2 with AES (GCM or CBC) and
+RSA, DHE, or ECDHE key exchange, and TLS 1.3 with AES-GCM and x25519 or
+secp256r1. It does not verify the server's certificate or signatures. Some
+servers (BoringSSL's) send TLS 1.3 tickets only with their first
+application data, so `tls.features` sends a `HEAD /` request after the
+handshake. The prober is tested against Go's `crypto/tls` server, OpenSSL's
+`s_server` (when installed; CI has it), and a scriptable fake server for
+what no current library serves. A certificate
 counts as publicly trusted, so the CA/Browser Forum and CT rules apply, when
 it chains to Mozilla's store, whatever `--trust-store` says.
 `--exclude tls.revocation` keeps scans from contacting CAs for revocation.
@@ -235,7 +244,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | TLS 1.0 or 1.1 enabled | TLS 1.0 only | medium | ✅ | Deprecated by RFC 8996 (2021). One finding per version. |
 | Neither TLS 1.2 nor TLS 1.3 supported | | high | ✅ | |
 | TLS 1.3 not supported | ✓ | low | ✅ | Best practice. Required by NIST SP 800-52r2 for US government servers since 2024. |
-| Downgrade protection: TLS_FALLBACK_SCSV not honored (when older versions are enabled) | ✓ | low | ❌ | RFC 7507. |
+| Downgrade protection: TLS_FALLBACK_SCSV not honored (when older versions are enabled) | ✓ | low | ✅ | RFC 7507. Offers the second-newest version with the SCSV; tested when the server supports two or more versions from TLS 1.0 up. |
 | Downgrade protection: TLS 1.3 server does not set the downgrade sentinel when it negotiates TLS 1.2 | | medium | ✅ | RFC 8446 §4.1.3. A missing sentinel defeats TLS 1.3's downgrade protection. |
 | Version or extension intolerance: fails on an unknown higher version, GREASE values (RFC 8701), or a large ClientHello | | low | ✅ | Interoperability, and a sign of an outdated stack. Post-quantum key shares make ClientHellos larger than 512 bytes, which breaks some middleboxes. |
 
@@ -264,7 +273,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | Ephemeral key reuse across handshakes (DHE or ECDHE) | ✓ | medium (DHE), low (ECDHE) | ✅ | DHE reuse in TLS 1.2 and earlier enables the Raccoon attack (CVE-2020-1968). |
 | Weak or deprecated ECDHE groups: below 256 bits, binary curves, explicit curves | | medium | ✅ | |
 | No post-quantum key exchange (hybrid ML-KEM, such as X25519MLKEM768) | | info | ✅ | "Harvest now, decrypt later". Default in major browsers since 2024–25. Decided: an info finding, not only an observation. |
-| Weak signature algorithms for the handshake: MD5 or SHA-1, or RSA PKCS#1 v1.5 in TLS 1.3 | | medium | 🟡 | SLOTH (CVE-2015-7575). PKCS#1 v1.5 signatures are not allowed in TLS 1.3 handshakes. TLS 1.2 is done, split into MD5 accepted (`tls.sigalg.md5`, medium) and SHA-1 accepted (`tls.sigalg.sha1`, low): many servers still sign with SHA-1 for clients that offer nothing else, as TLS 1.2 specifies. PKCS#1 v1.5 in TLS 1.3 is not done: it needs a completed TLS 1.3 handshake, because the signature is encrypted. |
+| Weak signature algorithms for the handshake: MD5 or SHA-1, or RSA PKCS#1 v1.5 in TLS 1.3 | | medium | ✅ | SLOTH (CVE-2015-7575). PKCS#1 v1.5 signatures are not allowed in TLS 1.3 handshakes. TLS 1.2 is done, split into MD5 accepted (`tls.sigalg.md5`, medium) and SHA-1 accepted (`tls.sigalg.sha1`, low): many servers still sign with SHA-1 for clients that offer nothing else, as TLS 1.2 specifies. PKCS#1 v1.5 in TLS 1.3 (`tls.sigalg.tls13-pkcs1`) is done by `tls.features`, which completes a TLS 1.3 handshake offering only those schemes and reads the CertificateVerify. |
 
 ### Certificate and chain
 
@@ -293,16 +302,16 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| TLS compression enabled | ✓ | high | ❌ | CRIME. |
-| Secure renegotiation (RFC 5746) not supported | ✓ | medium | ❌ | |
-| Client-initiated renegotiation allowed | | low | ❌ | Denial of service. |
-| Extended Master Secret (RFC 7627) not supported (TLS 1.2) | | low | ❌ | Triple Handshake. Required by FIPS 140-3 TLS 1.2 profiles. |
-| 0-RTT early data accepted (TLS 1.3) | ✓ | low | ❌ | Replay risk, if the application does not guard against it. |
-| Session resumption: tickets and IDs supported, ticket lifetime | ✓ | — | ❌ | Observation. |
-| OCSP stapling not supported | ✓ | info | ❌ | |
-| Heartbeat extension enabled | ✓ | info | ❌ | Unneeded attack surface (see Heartbleed). |
-| ALPN offered (h2, http/1.1, others); NPN still supported | | — / info | ❌ | ALPN is an observation. NPN is obsolete (info). |
-| Encrypted Client Hello: an ECH configuration in the HTTPS DNS record | | — | ❌ | Observation, from `dns.records`. |
+| TLS compression enabled | ✓ | high | ✅ | CRIME. |
+| Secure renegotiation (RFC 5746) not supported | ✓ | medium | ✅ | |
+| Client-initiated renegotiation allowed | | low | ✅ | Denial of service. Completes a TLS 1.0–1.2 handshake, then sends an encrypted ClientHello. OpenSSL has refused this by default since 3.0. |
+| Extended Master Secret (RFC 7627) not supported (TLS 1.2) | | low | ✅ | Triple Handshake. Required by FIPS 140-3 TLS 1.2 profiles. Checked with TLS 1.2 only (the newest version the server has before TLS 1.3). |
+| 0-RTT early data accepted (TLS 1.3) | ✓ | low | ✅ | Replay risk, if the application does not guard against it. Resumes with a ticket that allows early data, offering it (without sending any), and checks the server's EncryptedExtensions. |
+| Session resumption: tickets and IDs supported, ticket lifetime | ✓ | — | ✅ | Observation. In the `tls.features` observation, with TLS 1.3 tickets and resumption. |
+| OCSP stapling not supported | ✓ | info | ✅ | Only when the certificate names an OCSP responder (Let's Encrypt ended OCSP in 2025). Asked twice, two seconds apart, because servers such as nginx staple only after the first request. In `tls.certificate`. |
+| Heartbeat extension enabled | ✓ | info | ✅ | Unneeded attack surface (see Heartbleed). |
+| ALPN offered (h2, http/1.1, others); NPN still supported | | — / info | ✅ | ALPN is an observation. NPN is obsolete (info). h2, http/1.1, and http/1.0 offered one at a time (`tls.alpn` observation). BoringSSL still answers NPN, so most large sites get the info finding. |
+| Encrypted Client Hello: an ECH configuration in the HTTPS DNS record | | — | ✅ | Observation, from `dns.records`. The HTTPS record is a `dns.record` observation, with `ech` and `alpn` in its data. |
 
 ### Implementation vulnerabilities
 
@@ -371,9 +380,9 @@ Not checks, but features yawast-ng has that affect what can be detected.
       the embedded Mozilla root store.~~ Done.
    2. ~~The raw ClientHello prober, with protocol, cipher suite, key exchange,
       and signature algorithm enumeration, plus observations and the Mozilla
-      profile summary.~~ Done, apart from TLS 1.3 handshake signatures.
-   3. Protocol features (renegotiation, compression, EMS, fallback SCSV,
-      0-RTT, stapling).
+      profile summary.~~ Done.
+   3. ~~Protocol features (renegotiation, compression, EMS, fallback SCSV,
+      0-RTT, stapling).~~ Done, including TLS 1.3 handshake signatures.
    4. Implementation vulnerability probes, simplest first: Heartbleed, CCS
       injection, Ticketbleed, then ROBOT and the padding oracles.
    5. Targets beyond HTTPS: direct TLS on any port, STARTTLS, and mail

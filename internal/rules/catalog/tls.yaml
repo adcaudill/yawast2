@@ -214,6 +214,18 @@ rules:
     cwe: [299]
     tags: [tls, certificate]
 
+  - id: tls.ocsp.no-stapling
+    name: OCSP Stapling Not Supported
+    severity: info
+    description: >-
+      The certificate names an OCSP responder, but the server does not
+      staple a response (checked twice, for servers that fetch one after
+      the first request). Without stapling, clients that check revocation
+      must ask the CA, which leaks which sites they visit and adds latency;
+      most browsers do not check at all.
+    remediation: Enable OCSP stapling (nginx ssl_stapling, Apache SSLUseStapling).
+    tags: [tls]
+
   # Protocol versions.
   - id: tls.protocol.sslv2
     name: SSL 2.0 Enabled
@@ -505,4 +517,111 @@ rules:
       handshake's integrity.
     remediation: Disable SHA-1 signature algorithms where clients allow.
     cwe: [328]
+    tags: [tls]
+
+  # Protocol features.
+  - id: tls.compression
+    name: TLS Compression Enabled
+    severity: high
+    description: >-
+      The server accepts DEFLATE compression at the TLS layer. Compressing
+      secrets together with attacker-influenced data leaks them through the
+      compressed length: the CRIME attack recovers cookies this way.
+    remediation: Disable TLS compression (every current TLS library has it off or removed).
+    cwe: [200]
+    tags: [tls]
+    references:
+      - title: CRIME (CVE-2012-4929)
+        url: https://nvd.nist.gov/vuln/detail/CVE-2012-4929
+
+  - id: tls.renegotiation.insecure
+    name: Secure Renegotiation Not Supported
+    severity: medium
+    description: >-
+      The server does not support the renegotiation_info extension (RFC
+      5746), so a renegotiation can splice an attacker's traffic in front of
+      the client's (CVE-2009-3555). It also marks a TLS stack that predates
+      2010.
+    remediation: Update the TLS library.
+    cwe: [295]
+    tags: [tls]
+
+  - id: tls.renegotiation.client
+    name: Client-Initiated Renegotiation Allowed
+    severity: low
+    description: >-
+      The server accepts renegotiation started by the client. Each
+      renegotiation costs the server far more than the client, which makes
+      it a cheap denial of service, and it is rarely needed.
+    remediation: >-
+      Disable client-initiated renegotiation (the default since OpenSSL 3.0;
+      SSL_OP_NO_RENEGOTIATION, or the server's equivalent setting).
+    cwe: [400]
+    tags: [tls]
+
+  - id: tls.ems.missing
+    name: Extended Master Secret Not Supported
+    severity: low
+    description: >-
+      The server does not support the extended master secret extension (RFC
+      7627) with TLS 1.2, which binds the master secret to the handshake and
+      prevents the Triple Handshake attack. FIPS 140-3 TLS 1.2 profiles
+      require it.
+    remediation: Update the TLS library; every current one supports it.
+    tags: [tls]
+
+  - id: tls.protocol.no-fallback-scsv
+    name: TLS_FALLBACK_SCSV Not Honored
+    severity: low
+    description: >-
+      The server accepted a ClientHello signaling a fallback (RFC 7507) to a
+      version below its newest, instead of refusing it. Clients that retry
+      with older versions after a failure can then be pushed down to them.
+    remediation: Update the TLS library, or disable the older versions.
+    cwe: [757]
+    tags: [tls]
+
+  - id: tls.early-data
+    name: TLS 1.3 Early Data (0-RTT) Accepted
+    severity: low
+    description: >-
+      The server accepts early data when resuming a TLS 1.3 session. Early
+      data can be replayed by an attacker, so it is safe only for requests
+      the application treats as idempotent, or when the application rejects
+      replays (for example with HTTP's Early-Data header and 425 Too Early).
+    remediation: Disable 0-RTT, or make sure the application handles replayed early data.
+    cwe: [294]
+    tags: [tls]
+
+  - id: tls.heartbeat
+    name: TLS Heartbeat Extension Enabled
+    severity: info
+    description: >-
+      The server supports the heartbeat extension (RFC 6520), which almost
+      nothing uses with TLS over TCP: unneeded attack surface, as Heartbleed
+      showed.
+    remediation: Disable the heartbeat extension (OpenSSL removed it in 1.1.0).
+    tags: [tls]
+
+  - id: tls.npn
+    name: Next Protocol Negotiation (NPN) Supported
+    severity: info
+    description: >-
+      The server supports NPN, the draft predecessor of ALPN, which clients
+      dropped around 2016. Some current stacks (BoringSSL among them) still
+      answer it, so this is rarely a problem in itself: an unneeded
+      extension, and on servers otherwise out of date, a sign of their age.
+    remediation: Disable NPN where the server allows it; ALPN replaces it.
+    tags: [tls]
+
+  - id: tls.sigalg.tls13-pkcs1
+    name: RSA PKCS#1 v1.5 Signature in TLS 1.3 Handshake
+    severity: medium
+    description: >-
+      Offered only RSA PKCS#1 v1.5 signature schemes, the server signed its
+      TLS 1.3 handshake with one, which RFC 8446 forbids (§4.2.3): TLS 1.3
+      handshakes must use RSA-PSS, so a TLS 1.3 handshake signature cannot
+      serve as a Bleichenbacher-style oracle.
+    remediation: Update the TLS library.
+    cwe: [327]
     tags: [tls]

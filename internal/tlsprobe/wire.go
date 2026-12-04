@@ -13,22 +13,45 @@ import (
 
 // TLS record and handshake types.
 const (
+	recordCCS       = 20
 	recordAlert     = 21
 	recordHandshake = 22
+	recordAppData   = 23
 
-	msgServerHello       = 2
-	msgCertificate       = 11
-	msgServerKeyExchange = 12
-	msgServerHelloDone   = 14
+	msgHelloRequest        = 0
+	msgClientHello         = 1
+	msgServerHello         = 2
+	msgNewSessionTicket    = 4
+	msgEndOfEarlyData      = 5
+	msgEncryptedExtensions = 8
+	msgCertificate         = 11
+	msgServerKeyExchange   = 12
+	msgCertificateRequest  = 13
+	msgServerHelloDone     = 14
+	msgCertificateVerify   = 15
+	msgClientKeyExchange   = 16
+	msgFinished            = 20
 
 	extServerName          = 0
+	extStatusRequest       = 5
 	extSupportedGroups     = 10
 	extECPointFormats      = 11
 	extSignatureAlgorithms = 13
+	extHeartbeat           = 15
+	extALPN                = 16
 	extPadding             = 21
+	extEMS                 = 23
+	extSessionTicket       = 35
+	extPreSharedKey        = 41
+	extEarlyData           = 42
 	extSupportedVersions   = 43
+	extPSKModes            = 45
 	extKeyShare            = 51
+	extNPN                 = 0x3374
 	extRenegotiationInfo   = 0xff01
+
+	// FallbackSCSV signals a client's fallback to a lower version (RFC 7507).
+	FallbackSCSV = 0x5600
 )
 
 // helloRetryRandom marks a TLS 1.3 HelloRetryRequest (RFC 8446 §4.1.3).
@@ -59,6 +82,41 @@ type Hello struct {
 	Grease bool
 	// PadTo pads the ClientHello to at least this many bytes.
 	PadTo int
+
+	// Random and SessionID are generated when nil.
+	Random, SessionID []byte
+	// Compression lists the compression methods offered; null alone if nil.
+	Compression []byte
+	// ALPN protocols to offer.
+	ALPN []string
+	// Extensions to offer, each empty unless noted: NPN (next protocol
+	// negotiation), Heartbeat (peer_allowed_to_send), EMS (extended master
+	// secret), SessionTicket (with Ticket as its contents, for resumption),
+	// EarlyData, and StatusRequest (OCSP).
+	NPN, Heartbeat, EMS, SessionTicket, EarlyData, StatusRequest bool
+	Ticket                                                       []byte
+	// RenegotiationInfo is the renegotiation_info contents: empty for an
+	// initial handshake, the client's last verify_data when renegotiating.
+	RenegotiationInfo []byte
+	// KeyShares, for TLS 1.3, are sent instead of an empty key_share, with
+	// psk_key_exchange_modes so the server may issue tickets.
+	KeyShares []KeyShare
+	// PSK offers a TLS 1.3 ticket for resumption, as the last extension,
+	// with a zero binder for the caller to fill in.
+	PSK *PSKOffer
+}
+
+// KeyShare is a TLS 1.3 key share.
+type KeyShare struct {
+	Group uint16
+	Data  []byte
+}
+
+// PSKOffer is a TLS 1.3 pre_shared_key identity.
+type PSKOffer struct {
+	Identity  []byte
+	Age       uint32 // obfuscated ticket age
+	BinderLen int
 }
 
 func put16(b *bytes.Buffer, v uint16) { _ = binary.Write(b, binary.BigEndian, v) }
@@ -79,14 +137,41 @@ const grease = 0x0A0A
 
 // Marshal returns the ClientHello as a TLS record.
 func (h Hello) Marshal() []byte {
+	msg, _ := h.message()
+	return wrapRecord(recordHandshake, h.recordVersion(), msg)
+}
+
+func (h Hello) recordVersion() uint16 {
+	if h.Version == SSL30 {
+		return SSL30
+	}
+	return TLS10
+}
+
+func wrapRecord(typ byte, version uint16, payload []byte) []byte {
+	var rec bytes.Buffer
+	rec.WriteByte(typ)
+	put16(&rec, version)
+	withLen16(&rec, func(b *bytes.Buffer) { b.Write(payload) })
+	return rec.Bytes()
+}
+
+// message returns the ClientHello handshake message and its random.
+func (h Hello) message() (msg, random []byte) {
 	var body bytes.Buffer
 	put16(&body, h.Version)
-	random := make([]byte, 32)
-	_, _ = rand.Read(random)
+	random = h.Random
+	if random == nil {
+		random = make([]byte, 32)
+		_, _ = rand.Read(random)
+	}
 	body.Write(random)
-	sessionID := make([]byte, 32)
-	_, _ = rand.Read(sessionID)
-	body.WriteByte(32)
+	sessionID := h.SessionID
+	if sessionID == nil {
+		sessionID = make([]byte, 32)
+		_, _ = rand.Read(sessionID)
+	}
+	body.WriteByte(byte(len(sessionID))) //nolint:gosec // at most 32 bytes
 	body.Write(sessionID)
 	withLen16(&body, func(b *bytes.Buffer) {
 		if h.Grease {
@@ -96,26 +181,22 @@ func (h Hello) Marshal() []byte {
 			put16(b, s)
 		}
 	})
-	body.Write([]byte{1, 0}) // compression: null
+	compression := h.Compression
+	if compression == nil {
+		compression = []byte{0}
+	}
+	body.WriteByte(byte(len(compression))) //nolint:gosec // a few methods
+	body.Write(compression)
 	if !h.NoExtensions {
 		withLen16(&body, func(b *bytes.Buffer) { h.extensions(b, body.Len()) })
 	}
+	return handshakeMessage(msgClientHello, body.Bytes()), random
+}
 
-	var hs bytes.Buffer
-	hs.WriteByte(1) // client_hello
-	n := body.Len()
-	hs.Write(binary.BigEndian.AppendUint32(nil, uint32(n))[1:]) //nolint:gosec // a ClientHello is under 16 MB
-	hs.Write(body.Bytes())
-
-	recordVersion := TLS10
-	if h.Version == SSL30 {
-		recordVersion = SSL30
-	}
-	var rec bytes.Buffer
-	rec.WriteByte(recordHandshake)
-	put16(&rec, recordVersion)
-	withLen16(&rec, func(b *bytes.Buffer) { b.Write(hs.Bytes()) })
-	return rec.Bytes()
+func handshakeMessage(typ byte, body []byte) []byte {
+	out := binary.BigEndian.AppendUint32(nil, uint32(len(body))) //nolint:gosec // handshake messages are under 16 MB
+	out[0] = typ
+	return append(out, body...)
 }
 
 func (h Hello) extensions(b *bytes.Buffer, sizeSoFar int) {
@@ -152,6 +233,31 @@ func (h Hello) extensions(b *bytes.Buffer, sizeSoFar int) {
 			})
 		})
 	}
+	if len(h.ALPN) > 0 {
+		ext(b, extALPN, func(b *bytes.Buffer) {
+			withLen16(b, func(b *bytes.Buffer) {
+				for _, p := range h.ALPN {
+					b.WriteByte(byte(len(p))) //nolint:gosec // protocol names are short
+					b.WriteString(p)
+				}
+			})
+		})
+	}
+	if h.StatusRequest {
+		ext(b, extStatusRequest, func(b *bytes.Buffer) { b.Write([]byte{1, 0, 0, 0, 0}) }) // ocsp, no responders or extensions
+	}
+	if h.SessionTicket || h.Ticket != nil {
+		ext(b, extSessionTicket, func(b *bytes.Buffer) { b.Write(h.Ticket) })
+	}
+	if h.EMS {
+		ext(b, extEMS, func(*bytes.Buffer) {})
+	}
+	if h.NPN {
+		ext(b, extNPN, func(*bytes.Buffer) {})
+	}
+	if h.Heartbeat {
+		ext(b, extHeartbeat, func(b *bytes.Buffer) { b.WriteByte(1) }) // peer_allowed_to_send
+	}
 	if len(h.Versions) > 0 {
 		ext(b, extSupportedVersions, func(b *bytes.Buffer) {
 			var vs bytes.Buffer
@@ -164,15 +270,45 @@ func (h Hello) extensions(b *bytes.Buffer, sizeSoFar int) {
 			b.WriteByte(byte(vs.Len())) //nolint:gosec // at most a few versions
 			b.Write(vs.Bytes())
 		})
-		ext(b, extKeyShare, func(b *bytes.Buffer) { put16(b, 0) }) // no shares: ask for a HelloRetryRequest
+		if h.KeyShares == nil {
+			ext(b, extKeyShare, func(b *bytes.Buffer) { put16(b, 0) }) // no shares: ask for a HelloRetryRequest
+		} else {
+			ext(b, extKeyShare, func(b *bytes.Buffer) {
+				withLen16(b, func(b *bytes.Buffer) {
+					for _, ks := range h.KeyShares {
+						put16(b, ks.Group)
+						withLen16(b, func(b *bytes.Buffer) { b.Write(ks.Data) })
+					}
+				})
+			})
+			ext(b, extPSKModes, func(b *bytes.Buffer) { b.Write([]byte{1, 1}) }) // psk_dhe_ke
+		}
 	}
-	ext(b, extRenegotiationInfo, func(b *bytes.Buffer) { b.WriteByte(0) })
+	if h.EarlyData {
+		ext(b, extEarlyData, func(*bytes.Buffer) {})
+	}
+	ext(b, extRenegotiationInfo, func(b *bytes.Buffer) {
+		b.WriteByte(byte(len(h.RenegotiationInfo))) //nolint:gosec // verify_data is 12 bytes
+		b.Write(h.RenegotiationInfo)
+	})
 	if h.PadTo > 0 {
 		// Record and handshake headers (9 bytes), what is written so far,
 		// and this extension's 4-byte header.
 		if pad := h.PadTo - (9 + sizeSoFar + 2 + b.Len() + 4); pad > 0 {
 			ext(b, extPadding, func(b *bytes.Buffer) { b.Write(make([]byte, pad)) })
 		}
+	}
+	if h.PSK != nil { // must be last (RFC 8446 §4.2.11)
+		ext(b, extPreSharedKey, func(b *bytes.Buffer) {
+			withLen16(b, func(b *bytes.Buffer) {
+				withLen16(b, func(b *bytes.Buffer) { b.Write(h.PSK.Identity) })
+				_ = binary.Write(b, binary.BigEndian, h.PSK.Age)
+			})
+			withLen16(b, func(b *bytes.Buffer) {
+				b.WriteByte(byte(h.PSK.BinderLen)) //nolint:gosec // 32 or 48
+				b.Write(make([]byte, h.PSK.BinderLen))
+			})
+		})
 	}
 }
 
@@ -190,6 +326,7 @@ type KeyExchange struct {
 type Response struct {
 	Version      uint16 // negotiated (from supported_versions for TLS 1.3)
 	Random       []byte
+	SessionID    []byte
 	Suite        uint16
 	Compression  byte
 	Retry        bool   // a TLS 1.3 HelloRetryRequest
@@ -318,9 +455,9 @@ func (r *reader) vec16() []byte { return r.take(r.u16()) }
 func parseServerHello(msg []byte) (*Response, error) {
 	r := &reader{b: msg}
 	resp := &Response{Version: uint16(r.u16()), Random: r.take(32), Extensions: map[uint16][]byte{}} //nolint:gosec // 16-bit field
-	r.vec8()                                                                                         // session id
-	resp.Suite = uint16(r.u16())                                                                     //nolint:gosec // 16-bit field
-	resp.Compression = byte(r.u8())                                                                  //nolint:gosec // 8-bit field
+	resp.SessionID = r.vec8()
+	resp.Suite = uint16(r.u16())    //nolint:gosec // 16-bit field
+	resp.Compression = byte(r.u8()) //nolint:gosec // 8-bit field
 	if r.bad {
 		return nil, ErrNoHandshake
 	}
