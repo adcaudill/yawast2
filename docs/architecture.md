@@ -35,7 +35,7 @@ internal/output/         text, json, jsonl, sarif writers
 internal/cli/            command-line interface
 checks/                  built-in checks, one package per family
 checks/all/              imports every check package (registration)
-test/integration/        full scans against xenon (build tag: integration)
+test/integration/        full scans against xenon (in-process, HTTP and HTTPS)
 ```
 
 ## Core concepts
@@ -183,24 +183,31 @@ Exit codes are part of the CI contract: `0` success, `1` findings at or above
 - **Unit tests** per check use `httptest` servers and
   `enginetest.Run`, which runs checks through the real engine.
 - **Registry consistency** (`checks/all`) verifies the check/rule contract.
-- **Integration tests** (`test/integration`, build tag `integration`) run a
-  full intrusive scan against xenon and compare the result with
+- **Integration tests** (`test/integration`) run a full intrusive scan
+  against xenon over HTTP and HTTPS and compare the result with
   `testdata/xenon.yaml`:
   - `expected`: findings that must be reported (catches detection regressions);
-  - `allowed`: findings that depend on how xenon is served;
+  - `allowed`: correct findings outside xenon's scenarios;
   - `pending`: xenon scenarios not yet detected (the detection backlog).
 
   Any finding matching neither `expected` nor `allowed` fails the test, so
-  false positives are caught as well as missed detections.
+  false positives are caught as well as missed detections, including anything
+  reported on xenon's `/safe/` twins. A coverage test requires every vulnerable
+  scenario from `xenon.Scenarios()` to be listed as expected or pending, so a
+  xenon upgrade that adds scenarios forces them to be triaged.
 
 ### Xenon
 
-xenon is the realistic target: it should behave like real vulnerable software
-(real error messages, real header formats, plausible timing) while never being
-exploitable. As detections are added to yawast, xenon gains matching
-scenarios, and ideally a negative twin for each (the same feature implemented
-safely) so false positives are tested too. Run it locally with `make xenon`
-and `make integration`.
+xenon is the realistic target: it behaves like real vulnerable software (real
+error messages, real header formats, plausible timing) while never being
+exploitable. It is a Go `http.Handler`, so the integration suite runs it
+in-process with `httptest`; no Docker or network setup is needed, and it runs
+as part of `go test ./...`. Most vulnerable scenarios have a safe twin under
+`/safe/`, so false positives are tested too.
+
+When adding a detection, add (or extend) the matching xenon scenario first,
+then move it from `pending` to `expected`. To scan an external instance, use
+`make xenon` and `make integration-external`.
 
 ## Roadmap
 

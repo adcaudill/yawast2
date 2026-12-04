@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Includes github.com/adcaudill/xenon: new xenon scenarios arrive as a PR,
+  # and the integration suite's coverage test forces them to be triaged.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
