@@ -31,13 +31,14 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
+| TLS | 0 | 0 | 73 | 0 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
-yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**.
+yawast-ng's noise (see the notes below). The remaining gap is **TLS**, which
+is now specified afresh rather than as a port of yawast-ng (see its section).
 
 ## Injection and active testing
 
@@ -167,26 +168,153 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 
 ## TLS
 
-yawast-ng uses the SSL Labs API by default and falls back to SSLyze for targets
-SSL Labs cannot reach. yawast2 has no TLS checks yet. The architecture plans a
-pure-Go implementation: raw ClientHello probing for protocol and cipher
-enumeration (Go's `crypto/tls` cannot negotiate legacy protocols), and
-`crypto/x509` for certificates. Parity should target **SSLyze-level**
-coverage. Several issues (GOLDENDOODLE, Zombie/Sleeping POODLE, the OpenSSL
-padding-oracle CVEs) are only reported via SSL Labs, so they are listed
-separately.
+This section is a specification for yawast2's TLS checks rather than a port
+of yawast-ng's. yawast-ng's TLS checks date from about 2020 and relied on the
+SSL Labs API (with SSLyze as a fallback). The SSL Labs integration is dropped
+entirely, and every check below is implemented by yawast2 itself. The ng
+column notes what yawast-ng covered, for reference only.
 
-| yawast-ng issues | Status | Notes / effort |
+**Scope.** The checks judge a TLS server in general, not only as a browser
+would see it. A configuration modern browsers refuse to use (SSLv3, export
+suites, a 1024-bit RSA key) is still reported, because other clients (mail
+servers, payment terminals, IoT devices, older libraries) may still
+negotiate it. The design also allows TLS targets other than HTTPS (see
+**Targets and transports**).
+
+**Approach.**
+
+- **Raw prober:** a ClientHello builder and parser enumerates what Go's
+  `crypto/tls` cannot negotiate: SSLv2, SSLv3, export and legacy suites,
+  arbitrary groups and signature algorithms. Enumeration only needs the
+  ServerHello (and, for key exchange details, ServerKeyExchange), not a
+  completed handshake.
+- **`crypto/tls`:** for full TLS 1.2 and 1.3 handshakes, including reading
+  the certificate chain, which TLS 1.3 encrypts.
+- **`crypto/x509`:** for parsing and validating certificates.
+- **Embedded datasets:** the Mozilla root store (with distrust dates) and
+  any lists the checks need, refreshed weekly like the other data.
+- **Results:** all inventory (protocols, suites, groups, certificates) is
+  recorded as observations, and findings are reserved for problems.
+
+Severities below are a starting guide; each rule's catalog entry gives the
+reasoning. Effort: **S** small, **M** medium, **L** large.
+
+### Foundation
+
+| Item | Status | Notes / effort |
 |---|---|---|
-| **Certificate**: expired, not yet valid, self-signed, untrusted chain, hostname mismatch, bad common name, insecure key, insecure signature (MD5/SHA-1), revoked, Symantec root, blacklisted | ❌ | `crypto/x509` makes most of this **M**. Revocation (OCSP/CRL) is a further **M**. |
-| **Protocols**: SSLv2/SSLv3 enabled, TLS 1.0 enabled, TLS 1.3 not enabled, TLS 1.3 early data (0-RTT) | ❌ | Raw ClientHello prober. **L**, the foundation for the rows below. |
-| **Cipher suites**: RC4, CBC, weak (<128-bit), export (FREAK), no AEAD, limited forward secrecy | ❌ | Prober + cipher database. **M** |
-| **Key exchange**: LOGJAM / weak DH, known DH primes, DH and ECDH parameter reuse | ❌ | **M** |
-| **Protocol features**: compression (CRIME), insecure renegotiation, fallback SCSV missing, OCSP stapling missing, session resumption, heartbeat extension | ❌ | **M** |
-| **Implementation vulnerabilities**: Heartbleed, OpenSSL CCS injection (CVE-2014-0224), ROBOT, Ticketbleed, POODLE (SSLv3 and TLS), DROWN | ❌ | **L**: each needs a purpose-built probe. |
-| **SWEET32**: yawast-ng's real test (many requests over one 3DES session), not just a 64-bit cipher check | ❌ | **M**: port the original approach. |
-| **SSL Labs-only**: GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559 | ❌ | Padding-oracle probes. **L**, or an optional SSL Labs integration. |
-| SSL Labs API integration | ➖ | A third-party, rate-limited, public-hosts-only service is a poor fit for CI. Consider it as an optional extra once native checks exist. |
+| Raw ClientHello prober: SSLv2 (its own format), SSLv3, TLS 1.0–1.3; per-version enumeration of cipher suites, named groups, and signature algorithms; server preference order | ❌ | **L**. Everything under Protocols, Cipher suites, and Key exchange depends on it. Bounded by request budgets and `--rate`, since enumeration takes hundreds of handshakes. |
+| Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ❌ | **S** |
+| Connections through `Client.Dial`, so the proxy and rate limits apply | ❌ | **S**. Through an intercepting proxy (Burp), TLS checks would see the proxy's TLS, not the target's. See the open questions. |
+| SNI behavior: the certificate served with and without SNI, and for an unknown name | ❌ | **S**. Observation; a missing default certificate or a mismatch is useful context. |
+| Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | ❌ | **S** once the prober exists. |
+| Configuration summary against Mozilla's server-side TLS profiles (modern, intermediate, old, or none) | ❌ | **S**. Observation: a one-line answer to "how good is this config?", by a widely used standard. |
+
+### Protocol versions
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| SSLv2 enabled | ✓ | critical | ❌ | DROWN, and a broken protocol. |
+| SSLv3 enabled | ✓ | high | ❌ | POODLE. Prohibited by RFC 7568. |
+| TLS 1.0 or 1.1 enabled | TLS 1.0 only | medium | ❌ | Deprecated by RFC 8996 (2021). One finding per version. |
+| Neither TLS 1.2 nor TLS 1.3 supported | | high | ❌ | |
+| TLS 1.3 not supported | ✓ | low | ❌ | Best practice. Required by NIST SP 800-52r2 for US government servers since 2024. |
+| Downgrade protection: TLS_FALLBACK_SCSV not honored (when older versions are enabled) | ✓ | low | ❌ | RFC 7507. |
+| Downgrade protection: TLS 1.3 server does not set the downgrade sentinel when it negotiates TLS 1.2 | | medium | ❌ | RFC 8446 §4.1.3. A missing sentinel defeats TLS 1.3's downgrade protection. |
+| Version or extension intolerance: fails on an unknown higher version, GREASE values (RFC 8701), or a large ClientHello | | low | ❌ | Interoperability, and a sign of an outdated stack. Post-quantum key shares make ClientHellos larger than 512 bytes, which breaks some middleboxes. |
+
+### Cipher suites
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| NULL encryption or anonymous (aNULL: ADH, AECDH) suites | | critical | ❌ | No confidentiality, or no authentication. |
+| Integrity-only TLS 1.3 suites (TLS_SHA256_SHA256, TLS_SHA384_SHA384; RFC 9150) | | high | ❌ | No encryption. Allowed only for specialized IoT use. |
+| Export suites | ✓ | high | ❌ | FREAK and Logjam (export grade). |
+| DES, RC2, or IDEA | ✓ (weak) | high | ❌ | |
+| RC4 | ✓ | high | ❌ | Prohibited by RFC 7465. |
+| 64-bit block ciphers (3DES) | ✓ | medium | ❌ | SWEET32. Reported because the suite is enabled. yawast-ng's volumetric test (many requests over one session) is dropped: slow, noisy, and not more conclusive. |
+| No forward secrecy: static RSA, DH, or ECDH key exchange enabled | partial | medium | ❌ | One finding when any such suite is offered, with the suites. Also the precondition for ROBOT. |
+| CBC suites enabled in TLS 1.2 | ✓ | low | ❌ | Lucky13 and the padding-oracle family. Many deployments keep them for compatibility, hence low. |
+| No AEAD suite offered in TLS 1.2 | ✓ | medium | ❌ | |
+| TLS 1.3 suites with truncated tags (TLS_AES_128_CCM_8_SHA256) | | low | ❌ | 64-bit authentication tag. |
+| Server does not enforce its own suite order (TLS 1.2) | | info | ❌ | Lets clients pick weaker suites. |
+
+### Key exchange
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| DHE parameters below 2048 bits (high below 1024) | ✓ | medium | ❌ | Logjam. |
+| Well-known DH primes (RFC 2409, RFC 5114, and others) | ✓ | low | ❌ | Precomputation. RFC 7919 FFDHE groups are not flagged at 2048 bits and above. |
+| Ephemeral key reuse across handshakes (DHE or ECDHE) | ✓ | medium (DHE), low (ECDHE) | ❌ | DHE reuse in TLS 1.2 and earlier enables the Raccoon attack (CVE-2020-1968). |
+| Weak or deprecated ECDHE groups: below 256 bits, binary curves, explicit curves | | medium | ❌ | |
+| No post-quantum key exchange (hybrid ML-KEM, such as X25519MLKEM768) | | info | ❌ | "Harvest now, decrypt later". Default in major browsers since 2024–25. See the open questions. |
+| Weak signature algorithms for the handshake: MD5 or SHA-1, or RSA PKCS#1 v1.5 in TLS 1.3 | | medium | ❌ | SLOTH (CVE-2015-7575). PKCS#1 v1.5 signatures are not allowed in TLS 1.3 handshakes. |
+
+### Certificate and chain
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| Expired, or not yet valid | ✓ | high | ❌ | |
+| Expiring soon (within 14 or 30 days) | | low | ❌ | Thresholds may be configurable. |
+| Host name not covered by the certificate | ✓ | high | ❌ | Subject alternative names only. A certificate with no SANs (CN only) is its own finding, since clients stopped using the CN around 2017. |
+| Untrusted: self-signed, or no path to a trusted root | ✓ | high | ❌ | Against the embedded Mozilla root store by default. See the open questions. |
+| Incomplete chain (intermediates missing; works only for clients that fetch them through AIA) | | medium | ❌ | Fails in many non-browser clients. |
+| Chain problems: wrong order, unrelated extra certificates, the root included | | info | ❌ | |
+| Distrusted CA: the chain ends at a root distrusted for certificates issued after a date (Symantec, Entrust, Chunghwa, Camerfirma, and so on) | Symantec only | high | ❌ | Uses the root store's distrust-after dates, so the list stays current without hand maintenance. |
+| Weak key: RSA below 2048 bits, ECDSA below 256 bits, DSA | ✓ | high | ❌ | |
+| Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | ❌ | ROCA is a fast fingerprint test. The Debian list needs a dataset; lower priority. |
+| Weak signature in the chain: MD2, MD5 (critical), SHA-1 (high); roots exempt | ✓ | critical / high | ❌ | |
+| Validity period beyond the CA/Browser Forum maximum for its issue date: 398 days, 200 from March 2026, 100 from March 2027, 47 from March 2029 | | low | ❌ | For publicly trusted certificates. Private PKI is exempt. |
+| No Certificate Transparency: fewer SCTs than Chrome and Apple require (embedded, stapled, or in the TLS extension) | | medium | ❌ | Publicly trusted certificates only. |
+| Revoked (CRL or OCSP) | ✓ | critical | ❌ | CRLs as well as OCSP: Let's Encrypt ended OCSP in 2025. Contacts the CA's servers. See the open questions. |
+| No revocation information (no CRL distribution point and no OCSP URL) | | low | ❌ | Publicly trusted certificates only. |
+| OCSP Must-Staple certificate but no stapled response | | high | ❌ | Clients that honor it fail to connect. |
+| Wrong key usage or extended key usage (no serverAuth), or a leaf marked CA:TRUE | | medium | ❌ | |
+| Precertificate served (the CT poison extension) | | high | ❌ | A mis-issued or misconfigured certificate. |
+| Inventory: subject, SANs, issuer, validity, key, signature, serial, fingerprints, wildcard, and all certificates when several are served (RSA and ECDSA) | partial | — | ❌ | Observation. |
+
+### Protocol features
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| TLS compression enabled | ✓ | high | ❌ | CRIME. |
+| Secure renegotiation (RFC 5746) not supported | ✓ | medium | ❌ | |
+| Client-initiated renegotiation allowed | | low | ❌ | Denial of service. |
+| Extended Master Secret (RFC 7627) not supported (TLS 1.2) | | low | ❌ | Triple Handshake. Required by FIPS 140-3 TLS 1.2 profiles. |
+| 0-RTT early data accepted (TLS 1.3) | ✓ | low | ❌ | Replay risk, if the application does not guard against it. |
+| Session resumption: tickets and IDs supported, ticket lifetime | ✓ | — | ❌ | Observation. |
+| OCSP stapling not supported | ✓ | info | ❌ | |
+| Heartbeat extension enabled | ✓ | info | ❌ | Unneeded attack surface (see Heartbleed). |
+| ALPN offered (h2, http/1.1, others); NPN still supported | | — / info | ❌ | ALPN is an observation. NPN is obsolete (info). |
+| Encrypted Client Hello: an ECH configuration in the HTTPS DNS record | | — | ❌ | Observation, from `dns.records`. |
+
+### Implementation vulnerabilities
+
+Each is a purpose-built probe that detects without exploiting. Like the
+other active checks, each is declared with an intrusiveness level and
+tested against xenon.
+
+| Check | ng | Severity | Status | Notes / effort |
+|---|---|---|---|---|
+| Heartbleed (CVE-2014-0160) | ✓ | critical | ❌ | **M** |
+| OpenSSL CCS injection (CVE-2014-0224) | ✓ | high | ❌ | **M** |
+| ROBOT: Bleichenbacher padding oracle in RSA key exchange | ✓ | high | ❌ | **M**. Tens of handshakes, comparing responses to malformed premaster secrets. Only when RSA key exchange is offered. |
+| Ticketbleed (CVE-2016-9244) | ✓ | high | ❌ | **S** |
+| POODLE: SSLv3 with CBC, and POODLE-TLS (padding not checked, CVE-2014-8730) | ✓ | high | ❌ | **M** |
+| CBC padding oracles: GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559 | SSL Labs only | high | ❌ | **L**. Malformed-record probes, comparing responses (the "padcheck" method). |
+| DROWN | ✓ | critical | ❌ | SSLv2 on this server. The cross-server case (the same key on another host with SSLv2) needs other services scanned, and is out of scope for now. |
+| ALPACA: cross-protocol attacks between TLS services sharing a certificate | | low | ❌ | **M**. Checks whether the server enforces ALPN and SNI strictly (rejects unknown ALPN values and names). |
+| Opossum (2025): the HTTP port accepts an RFC 2817 `Upgrade: TLS` | | medium | ❌ | **S**. An HTTP-side probe of port 80. |
+| BEAST | ✓ | — | ❌ | Not a separate finding. Mitigated in clients, and covered by "TLS 1.0 enabled" with CBC suites. |
+
+### Targets and transports
+
+| Item | Status | Notes / effort |
+|---|---|---|
+| TLS on the HTTPS target (default) | ❌ | |
+| TLS on any host and port (direct TLS: IMAPS, SMTPS, LDAPS, and others) | ❌ | **S** once the checks exist. How to specify the target is an open question. |
+| STARTTLS: SMTP, IMAP, POP3, FTP (AUTH TLS), LDAP, XMPP, PostgreSQL | ❌ | **M**. Each protocol's upgrade step, then the same TLS checks. |
+| Mail transport security: MTA-STS and TLS-RPT policies, and DANE TLSA records validated against the certificate | ❌ | **M**. DNS-based, for SMTP targets. |
 
 ## DNS and network
 
@@ -222,8 +350,18 @@ Not checks, but features yawast-ng has that affect what can be detected.
    informational (DNS, technologies, WAF, sitemap).~~ Done (schema 1.3.0).
 3. ~~**Product identification and the version data pipeline**~~ Done,
    including vulnerable JavaScript libraries (Retire.js).
-4. **TLS**: certificate checks first (fast value), then the ClientHello prober
-   and protocol/cipher enumeration, then individual vulnerability probes.
+4. **TLS**, in phases:
+   1. Full handshakes with `crypto/tls`, certificate and chain checks, and the
+      embedded Mozilla root store.
+   2. The raw ClientHello prober, with protocol, cipher suite, key exchange,
+      and signature algorithm enumeration, plus observations and the Mozilla
+      profile summary.
+   3. Protocol features (renegotiation, compression, EMS, fallback SCSV,
+      0-RTT, stapling).
+   4. Implementation vulnerability probes, simplest first: Heartbleed, CCS
+      injection, Ticketbleed, then ROBOT and the padding oracles.
+   5. Targets beyond HTTPS: direct TLS on any port, STARTTLS, and mail
+      transport security.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
    PHP) and wordlist discovery.
 6. **Open redirect, DOM XSS, and authenticated scanning.**
