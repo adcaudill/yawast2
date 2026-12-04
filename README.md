@@ -49,6 +49,11 @@ yawast scan https://example.com --enable discovery.backups
 # (and intrusive):
 yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
 
+# TLS certificate checks validate against Mozilla's root store (embedded);
+# use the system's store for private PKI, and skip revocation lookups
+# (which contact the CA) offline:
+yawast scan https://intranet.example --trust-store system --exclude tls.revocation
+
 # DNS checks use the system's resolvers by default; SRV and subdomain
 # enumeration are opt-in:
 yawast scan https://example.com --dns-server 9.9.9.9 --enable dns.subdomains,dns.srv

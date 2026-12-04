@@ -133,6 +133,16 @@ func (c *Client) Get(ctx context.Context, rawURL string) (*Exchange, error) {
 // Do sends req and reads the (bounded) response body. The request body, if
 // any, is buffered so it can be recorded as evidence.
 func (c *Client) Do(req *http.Request) (*Exchange, error) {
+	return c.do(req, c.opts.MaxBodyBytes)
+}
+
+// DoWithLimit is Do with a different bound on the response body, for data
+// that is larger than pages (such as certificate revocation lists).
+func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) {
+	return c.do(req, limit)
+}
+
+func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	ctx := req.Context()
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
@@ -169,19 +179,19 @@ func (c *Client) Do(req *http.Request) (*Exchange, error) {
 
 	c.count.Add(1)
 	start := time.Now()
-	resp, err := c.hc.Do(req)
+	resp, err := c.hc.Do(req) //nolint:gosec // requesting scan URLs is this client's purpose
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, c.opts.MaxBodyBytes+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nil, fmt.Errorf("reading response body: %w", err)
 	}
-	truncated := int64(len(body)) > c.opts.MaxBodyBytes
+	truncated := int64(len(body)) > limit
 	if truncated {
-		body = body[:c.opts.MaxBodyBytes]
+		body = body[:limit]
 	}
 	ex := &Exchange{
 		Request:     req,
