@@ -30,7 +30,7 @@ Last reviewed: 2026-12-04.
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
-| Server and application specific | 22 | 0 | 3 | 0 |
+| Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
@@ -38,7 +38,7 @@ Last reviewed: 2026-12-04.
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
 yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**,
-plus DNS and the Tomcat and PHP-FPM remote code execution checks.
+plus DNS.
 
 ## Injection and active testing
 
@@ -153,10 +153,10 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | Tomcat outdated | `software.versions` | ✅ | From Tomcat default error pages (crawled 404s and the soft-404 probes). Lines mapped elsewhere in the data (10.0 → 10.1) or absent (8.5) are unsupported. |
 | Tomcat Manager / Host Manager exposed | `discovery.files` | ✅ | Better: only a login prompt (401) or the console itself (200) is reported. A 403 (remote access refused, Tomcat's default) is not, though its page also mentions tomcat-users.xml. |
 | Tomcat Manager weak password | `apps.tomcat.manager-password` (intrusive) | ✅ | Fixed: yawast-ng sent the credentials without the `Basic` scheme, and to the site root rather than the Manager, so it could not succeed. Tries default and documented example accounts on the Manager and Host Manager. Only consoles that identify as Tomcat are tried, never other Basic logins. At most four attempts per username, below the lockout threshold of Tomcat's default LockOutRealm. |
-| Tomcat PUT RCE (CVE-2017-12615/12617) | none | ❌ | **M**, intrusive (writes a file). Needs a cleanup design. |
-| Tomcat Windows CGI RCE (CVE-2019-0232) | none | ❌ | **M** |
+| Tomcat PUT RCE (CVE-2017-12615/12617) | `apps.tomcat.put` (intrusive) | ✅ | Fixed: yawast-ng's JSP printed an unquoted token, which fails to compile. Tomcat's compile-error page echoes the source, so its check passed whether or not code ran. The new JSP prints a random marker reversed, so only execution produces it. Tries the trailing-slash, trailing-space, and `::$DATA` variants in the root and up to four Tomcat app directories, only on sites showing Tomcat. The file is left as evidence, with a fixed name per directory so rescans overwrite it. |
+| Tomcat Windows CGI RCE (CVE-2019-0232) | `apps.tomcat.cgi` | ✅ | Fixed: yawast-ng sent `?dir`, which passes `dir` to the script as an argument. The exploit needs `?&dir`, where `&` starts a second command. Sends `?&ver` (prints the Windows version) to batch scripts under cgi-bin: crawled ones plus common names in each Tomcat app directory, only on sites showing Tomcat. Confirmed against the script's normal output. |
 | Struts sample files | `discovery.files` | ✅ | yawast-ng's six sample paths, confirmed by content. The requested path is ignored when matching, so a not-found page that echoes it does not count. |
-| PHP-FPM RCE (CVE-2019-11043) | none | ❌ | **M**: detection without exploitation needs care. |
+| PHP-FPM RCE (CVE-2019-11043) | `apps.php-fpm` (opt-in, intrusive) | ✅ | Only the public PoC's detection step (phuip-fpizdam), never its exploit step: a newline in PATH_INFO, with query strings of 1500 to 1950 bytes, crashes a vulnerable worker, so nginx returns 502. A hit must repeat, and the same request without the newline must not fail, which rules out an overloaded server. Opt-in, as yawast-ng's `--php_page` was, because detection crashes workers. Runs only on nginx + PHP sites, on up to three PHP pages. The affected PHP lines are end of life, so `software.versions` reports them anyway. |
 | Rails file disclosure (CVE-2019-5418) | `apps.rails` | ✅ | Probes up to five HTML pages that Rails served (X-Runtime, Rails session cookie, CSRF meta tag), rather than only URLs ending in "/". Pages that already contain a passwd line are skipped. |
 | WordPress version detection / outdated | `software.versions` | ✅ | From the generator meta tag, the feed generator, and readme.html. |
 | WordPress user enumeration via wp-json | `apps.wordpress` | ✅ | Finds the WordPress base, including installs in a subdirectory, from wp-content and wp-includes links. Tries `/wp-json/wp/v2/users`, then `?rest_route=`. Reported as one finding listing the users. |

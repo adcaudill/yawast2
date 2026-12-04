@@ -42,6 +42,41 @@ rules:
     cwe: [1392]
     tags: [apps, tomcat, auth]
 
+  - id: app.tomcat.put-rce
+    name: Tomcat JSP Upload via PUT (CVE-2017-12615, CVE-2017-12617)
+    severity: critical
+    description: >-
+      Tomcat's default servlet accepts PUT (readonly=false), and a JSP
+      uploaded with a crafted name was run by the server: anyone can upload
+      and execute code. The scan's JSP only prints a fixed string and was
+      left on the server as evidence.
+    remediation: >-
+      Set readonly=true for the DefaultServlet in conf/web.xml (the default),
+      update Tomcat, and remove the uploaded file.
+    cwe: [434]
+    tags: [apps, tomcat, rce]
+    references:
+      - title: CVE-2017-12617
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-12617
+      - title: CVE-2017-12615
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-12615
+
+  - id: app.tomcat.cgi-rce
+    name: Tomcat CGI Command Injection (CVE-2019-0232)
+    severity: critical
+    description: >-
+      Tomcat's CGI servlet on Windows passes query string arguments to a
+      batch script, and an argument starting with "&" ran a separate
+      command (the harmless ver). Anyone can run commands on the server.
+    remediation: >-
+      Update Tomcat (9.0.19, 8.5.40, 7.0.94 or later) and set
+      enableCmdLineArguments=false for the CGI servlet, or disable CGI.
+    cwe: [78]
+    tags: [apps, tomcat, rce]
+    references:
+      - title: CVE-2019-0232
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-0232
+
   - id: app.struts.sample
     name: Apache Struts Sample Application
     severity: low
@@ -120,6 +155,27 @@ rules:
     references:
       - title: Telerik - RadAsyncUpload security
         url: https://docs.telerik.com/devtools/aspnet-ajax/controls/asyncupload/security
+
+  # PHP-FPM.
+  - id: app.php-fpm.cve-2019-11043
+    name: PHP-FPM Remote Code Execution (CVE-2019-11043)
+    severity: critical
+    description: >-
+      An encoded newline in the path, with certain query string lengths,
+      crashed PHP-FPM workers behind nginx: the signature of CVE-2019-11043,
+      a buffer underflow that public exploits turn into code execution. The
+      scan only triggered the crash, which FPM recovers from.
+    remediation: >-
+      Update PHP (7.1.33, 7.2.24, 7.3.11 or later), and in nginx check that
+      the script exists (try_files $fastcgi_script_name =404) before passing
+      requests to PHP-FPM.
+    cwe: [787]
+    tags: [apps, php, rce]
+    references:
+      - title: CVE-2019-11043
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-11043
+      - title: phuip-fpizdam (the public PoC)
+        url: https://github.com/neex/phuip-fpizdam
 
   # Ruby on Rails.
   - id: app.rails.cve-2019-5418
