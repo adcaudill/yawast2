@@ -227,6 +227,7 @@ then move it from `pending` to `expected`. To scan an external instance, use
 
 ## Roadmap
 
+See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
 Not yet built, roughly in order:
 
 - **TLS:** raw ClientHello probing for protocol and cipher enumeration

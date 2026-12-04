@@ -1,0 +1,232 @@
+# Detection parity with yawast-ng
+
+This tracks how yawast2's checks compare with
+[yawast-ng](https://github.com/adcaudill/yawast-ng), check by check, so the
+remaining work for detection parity is explicit. yawast-ng's list comes from
+its documentation (`docs/checks.md`) and the 157 issue types defined in its
+source (`yawast/reporting/enums.py`).
+
+**Status key**
+
+| | Meaning |
+|---|---|
+| ✅ | yawast2 detects this at the same level or better |
+| 🟡 | Partially covered; the note says what is missing |
+| ❌ | Not built yet |
+| ➖ | Deliberately not ported; the note says why |
+
+*Effort* (for ❌ and 🟡): **S** small, such as a YAML entry or a few lines in
+an existing check; **M** a new check of moderate size; **L** substantial
+infrastructure.
+
+Last reviewed: 2026-12-04.
+
+## Summary
+
+| Area | ✅ | 🟡 | ❌ | ➖ |
+|---|---:|---:|---:|---:|
+| Injection and active testing | 8 | 0 | 2 | 0 |
+| Response headers | 2 | 1 | 19 | 1 |
+| Cookies | 3 | 0 | 4 | 0 |
+| Response content | 0 | 0 | 7 | 0 |
+| Files and paths | 4 | 2 | 12 | 0 |
+| Server and application specific | 0 | 1 | 24 | 0 |
+| TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
+| DNS and network | 0 | 0 | 5 | 0 |
+| Scanner capabilities | 4 | 1 | 2 | 0 |
+
+yawast2 is already ahead on everything it implements: injection detection is
+substantially stronger (see the notes below). The parity gap is breadth: mostly
+small passive checks and known-path probes, plus two large areas, **TLS** and
+**version and vulnerability data** for "outdated" checks.
+
+## Injection and active testing
+
+| yawast-ng check | yawast2 | Status | Notes |
+|---|---|---|---|
+| SQL injection, error-based (MySQL, MSSQL, PostgreSQL, Oracle) | `inject.sqli` (error-based) | ✅ | Better: adds MariaDB, SQLite, and generic driver errors; only reports errors absent from the baseline; *certain* when the balanced form (`''`) is clean. yawast-ng's generic patterns ("syntax error", "database error") match ordinary page text. |
+| Blind SQL injection, time-based | `inject.sqli` (time-based) | ✅ | Better: yawast-ng sends one `OR SLEEP(3)` request and reports if the response took 2.5s. That is unconfirmed, and `OR` can affect every row in an `UPDATE`/`DELETE`. yawast2 uses `AND` only, an escalating delay with controls, and skips slow baselines. Gap: no Oracle time payload (yawast-ng's `WAIT 3` is not valid Oracle syntax either); `DBMS_PIPE.RECEIVE_MESSAGE` would add it (**S**). |
+| *(not in yawast-ng)* | `inject.sqli` (boolean-based) | ✅ | New in yawast2. |
+| Reflected XSS | `inject.xss` | ✅ | Better: yawast-ng checks whether a fixed payload string appears in the response. yawast2 classifies 8 contexts and confirms by parsing the response for the injected element or attribute. |
+| DOM-based XSS | none | ❌ | yawast-ng's version is a heuristic search for source and sink patterns in page JavaScript, with no data flow, so it reports any page that uses both. A real implementation needs JS analysis or a headless browser that observes sinks. **L**; a heuristic port is **S** but of little value. |
+| Command injection | `inject.cmdi` | ✅ | Better: yawast-ng looks for `id`, `/etc/passwd`, or `win.ini` output from fixed payloads. yawast2's split-marker echo cannot be faked by reflection, covers `$()`/backticks/quote breakouts, and adds blind (time-based) detection. |
+| Open redirect | none | ❌ | Redirect parameters (`url`, `next`, `return`, ...) and form fields; confirm by the `Location` header or meta/JS redirect pointing at a marker host. **M** |
+| User enumeration via password-reset responses | `auth.user-enum` (response) | ✅ | Better: yawast-ng needs `--pass_reset_page` and Selenium, and prompts interactively for a valid username. yawast2 finds reset *and login* forms by crawling and tries configured and common usernames. |
+| User enumeration via password-reset timing | `auth.user-enum` (timing) | ✅ | Better: interleaved samples with strict separation, on login and reset forms. |
+| *(not in yawast-ng)* | `auth.user-enum` on login forms | ✅ | New in yawast2. |
+
+## Response headers
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
+| HSTS header not sent | `http.headers` | ✅ | |
+| Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers` (`server.version-disclosure`) | 🟡 | Any versioned `Server` header is reported, but products and modules (e.g. `mod_ssl`, `OpenSSL/1.0.2`) are not identified separately. That identification is the prerequisite for the "outdated" checks below. **M** |
+| X-Pingback present | none | ❌ | **S**: add to the disclosure-header list. |
+| X-Backend-Server present | none | ❌ | **S** |
+| X-Runtime present (Rails) | none | ❌ | **S** |
+| Via present | none | ❌ | **S** |
+| X-AspNet-Version present | none | ❌ | **S** |
+| X-AspNetMvc-Version present | none | ❌ | **S** |
+| X-Frame-Options missing | none | ❌ | **S**: should accept CSP `frame-ancestors` as equivalent, which yawast-ng does not. |
+| X-Frame-Options `ALLOW-FROM` (obsolete) | none | ❌ | **S** |
+| X-Content-Type-Options missing | none | ❌ | **S** |
+| Content-Security-Policy missing | none | ❌ | **S** for missing; evaluating weak policies (`unsafe-inline`, wildcards) would be better than parity. **M** |
+| Referrer-Policy missing | none | ❌ | **S** |
+| Permissions-Policy missing | none | ❌ | **S** |
+| X-XSS-Protection present (deprecated) | none | ❌ | **S** |
+| Public-Key-Pins missing | none | ➖ | HPKP was removed from browsers; recommending it would be wrong. |
+| HSTS preload status (Chromium list) | none | ❌ | Needs the Chromium preload list (fetched or embedded). **M** |
+| Duplicate headers | none | ❌ | **S** |
+| CORS `Access-Control-Allow-Origin: *` | none | ❌ | **S** for parity. Better: send a foreign `Origin` and detect reflection with credentials. **M** |
+| Cache-Control missing, or missing no-cache / no-store / private, or `public` | none | ❌ | **S**. yawast-ng reports these on every page, which is noisy. Consider limiting them to authenticated or sensitive responses. |
+| Expires missing / in the future, Pragma no-cache missing | none | ❌ | **S**; same noise concern. |
+| Content-Type missing / no charset | none | ❌ | **S** |
+
+## Cookies
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| Secure flag missing | `http.cookies` | ✅ | |
+| HttpOnly flag missing | `http.cookies` | ✅ | |
+| SameSite missing | `http.cookies` | ✅ | |
+| SameSite=None | none | ❌ | **S** |
+| Secure flag set over plain HTTP (ignored by browsers) | none | ❌ | **S** |
+| SameSite=None without Secure (rejected by browsers) | none | ❌ | **S** |
+| F5 BIG-IP cookie decodes to an internal IP | none | ❌ | **S**: decode the `BIGipServer*` cookie format. |
+
+## Response content analysis
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| Detailed error messages (stack traces, framework errors) | none | ❌ | yawast2 only detects database errors, and only during SQLi testing. Needs a signature set run over all collected pages. **M** |
+| Insecure (`http://`) links on HTTPS pages | none | ❌ | **S**: crawl already parses links. |
+| Internal IP address in responses | none | ❌ | **S** for bodies and headers. |
+| Internal IP via HTTP/1.0 request without Host | none | ❌ | Needs a raw request outside `net/http`'s normal path. **M** |
+| External JavaScript without SRI | none | ❌ | **S** |
+| Third-party scripts used (informational) | none | ❌ | **S**; needs informational output (see Capabilities). |
+| Vulnerable JavaScript libraries (RetireJS) | none | ❌ | Needs RetireJS data embedded and updated (same data pipeline as the "outdated" checks). **M** |
+
+## Files and paths
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| phpinfo() pages | `discovery.files` | 🟡 | yawast2 probes `phpinfo.php`, `info.php`, `php_info.php`, `test.php`. yawast-ng also probes `version.php` and `x.php`, and checks crawled links named like phpinfo. **S** |
+| Git metadata | `discovery.files` | ✅ | Content-confirmed `/.git/config` and `/.git/HEAD`. |
+| Subversion metadata | `discovery.files` | ✅ | `/.svn/entries`, `/.svn/wc.db`. |
+| Mercurial, Bazaar, CVS metadata | none | ❌ | **S**: YAML entries (`.hg/dirstate`, `.bzr/checkout/dirstate`, `CVS/Entries`). |
+| Apache `/server-status`, `/server-info` | `discovery.files` | ✅ | |
+| .env files | `discovery.files` | ✅ | Not in yawast-ng. |
+| .DS_Store | `discovery.files` | 🟡 | Root only; yawast-ng checks every crawled directory. Parsing it to discover more files would go beyond parity. **S** |
+| nginx status page | none | ❌ | **S**: `/nginx_status`, `/status`. |
+| crossdomain.xml / clientaccesspolicy.xml | none | ❌ | **S**; flag permissive policies. |
+| sitemap.xml (informational) | none | ❌ | **S**; could also seed the crawler. |
+| WS_FTP.LOG | none | ❌ | **S** |
+| readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | none | ❌ | **S**: version-revealing files for CMSs. |
+| Trace.axd, elmah.axd (ASP.NET) | none | ❌ | **S** |
+| Backup files (`.bak`, `~`, `.old`, ... of crawled pages) | none | ❌ | **M**: derive candidates from crawled URLs; soft-404 handling already exists. |
+| Common files wordlist (14,405 paths, `--files`) | none | ❌ | **M**: needs a wordlist, opt-in flag, and concurrency; soft-404 handling exists. |
+| Common directories wordlist (21,332 paths, `--dir`) | none | ❌ | Same machinery as the files wordlist. **M** |
+| Directory listing enabled | none | ❌ | Implied by yawast-ng's directory search. **S** once directories are discovered. |
+| Special 404 pages disclosing server info | none | ❌ | yawast-ng's `SERVER_INVALID_404_FILE` / `_PATH`. **S** |
+
+## Server and application specific
+
+Most "outdated" checks need **product identification** (🟡 above) and a
+**version data feed** (yawast-ng's `current_versions.json`, which is built by a
+script and downloaded at runtime). Building that pipeline once (**L**: embedded
+data, an explicit `update-data` command, and the data version recorded in
+reports) unlocks every "outdated" row below at **S** each.
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| Apache outdated | none | ❌ | Version data feed + **S** |
+| Apache module listing / OpenSSL module version | `http.headers` (generic) | 🟡 | Reported as a versioned banner; not parsed into modules. **S** with product identification. |
+| nginx outdated | none | ❌ | Version data feed + **S** |
+| IIS outdated | none | ❌ | Version data feed + **S** |
+| PHP version disclosed / outdated | none | ❌ | Disclosure is covered generically by X-Powered-By; outdated needs the data feed. **S** |
+| ASP.NET / ASP.NET MVC outdated | none | ❌ | Version data feed + **S** |
+| ASP.NET debugging enabled (`DEBUG` verb) | none | ❌ | **S** |
+| ASP.NET handler enumeration | none | ❌ | **S** |
+| Telerik RadAsyncUpload enabled | none | ❌ | **S** |
+| Tomcat version (invalid verb, 404 page, 406 response) | none | ❌ | **M**: three fingerprinting probes. |
+| Tomcat outdated | none | ❌ | Version data feed + **S** |
+| Tomcat Manager / Host Manager exposed | none | ❌ | **S** |
+| Tomcat Manager weak password | none | ❌ | **M**, intrusive (login attempts). |
+| Tomcat PUT RCE (CVE-2017-12615/12617) | none | ❌ | **M**, intrusive (writes a file). Needs a cleanup design. |
+| Tomcat Windows CGI RCE (CVE-2019-0232) | none | ❌ | **M** |
+| Struts sample files | none | ❌ | **S** |
+| PHP-FPM RCE (CVE-2019-11043) | none | ❌ | **M**: detection without exploitation needs care. |
+| Rails file disclosure (CVE-2019-5418) | none | ❌ | **S** |
+| WordPress version detection / outdated | none | ❌ | **M** detection, plus the version data feed. |
+| WordPress user enumeration via wp-json | none | ❌ | **S** |
+| WordPress plugin local path disclosure | none | ❌ | **S** |
+| Jira detected / version | none | ❌ | **S** |
+| Jira open user registration | none | ❌ | **S** |
+| WAF detection (Cloudflare, Incapsula) | none | ❌ | **S** (informational). Useful context for interpreting active results. |
+| HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | none | ❌ | **S**: one `http.methods` check (TRACE reflection, WebDAV PROPFIND, Allow/Public headers). |
+
+## TLS
+
+yawast-ng uses the SSL Labs API by default and falls back to SSLyze for targets
+SSL Labs cannot reach. yawast2 has no TLS checks yet. The architecture plans a
+pure-Go implementation: raw ClientHello probing for protocol and cipher
+enumeration (Go's `crypto/tls` cannot negotiate legacy protocols), and
+`crypto/x509` for certificates. Parity should target **SSLyze-level**
+coverage. Several issues (GOLDENDOODLE, Zombie/Sleeping POODLE, the OpenSSL
+padding-oracle CVEs) are only reported via SSL Labs, so they are listed
+separately.
+
+| yawast-ng issues | Status | Notes / effort |
+|---|---|---|
+| **Certificate**: expired, not yet valid, self-signed, untrusted chain, hostname mismatch, bad common name, insecure key, insecure signature (MD5/SHA-1), revoked, Symantec root, blacklisted | ❌ | `crypto/x509` makes most of this **M**. Revocation (OCSP/CRL) is a further **M**. |
+| **Protocols**: SSLv2/SSLv3 enabled, TLS 1.0 enabled, TLS 1.3 not enabled, TLS 1.3 early data (0-RTT) | ❌ | Raw ClientHello prober. **L**, the foundation for the rows below. |
+| **Cipher suites**: RC4, CBC, weak (<128-bit), export (FREAK), no AEAD, limited forward secrecy | ❌ | Prober + cipher database. **M** |
+| **Key exchange**: LOGJAM / weak DH, known DH primes, DH and ECDH parameter reuse | ❌ | **M** |
+| **Protocol features**: compression (CRIME), insecure renegotiation, fallback SCSV missing, OCSP stapling missing, session resumption, heartbeat extension | ❌ | **M** |
+| **Implementation vulnerabilities**: Heartbleed, OpenSSL CCS injection (CVE-2014-0224), ROBOT, Ticketbleed, POODLE (SSLv3 and TLS), DROWN | ❌ | **L**: each needs a purpose-built probe. |
+| **SWEET32**: yawast-ng's real test (many requests over one 3DES session), not just a 64-bit cipher check | ❌ | **M**: port the original approach. |
+| **SSL Labs-only**: GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559 | ❌ | Padding-oracle probes. **L**, or an optional SSL Labs integration. |
+| SSL Labs API integration | ➖ | A third-party, rate-limited, public-hosts-only service is a poor fit for CI. Consider it as an optional extra once native checks exist. |
+
+## DNS and network
+
+| yawast-ng check | yawast2 | Status | Notes / effort |
+|---|---|---|---|
+| CAA records missing (with CNAME chasing) | none | ❌ | **S** with a DNS library (e.g. `miekg/dns`). |
+| DNSSEC not enabled | none | ❌ | **S** |
+| Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | none | ❌ | **M**, and needs informational output. The ASN lookup used an embedded dataset or an external API; reconsider for privacy and CI. |
+| Subdomain enumeration (2,354 names, `--subdomains`) | none | ❌ | **S**, opt-in. |
+| Open ports (`--ports`) | none | ❌ | **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
+
+## Scanner capabilities
+
+Not checks, but features yawast-ng has that affect what can be detected.
+
+| yawast-ng capability | yawast2 | Status | Notes |
+|---|---|---|---|
+| Crawling / spidering | `discovery.crawl` | ✅ | Bounded, same-origin, forms and parameters, avoids logout links. |
+| Proxy (`--proxy`, e.g. Burp) | `--proxy` | ✅ | |
+| Session cookie / headers | `--cookie`, `--header` | ✅ | |
+| JSON output | `json`, `jsonl`, `sarif`, `text` | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |
+| Authenticated scanning by logging in (`--user`/`--password`, login form detection) | none | ❌ | **M**: a recon-phase login that injects the session into the client; must keep the crawler away from logout. |
+| Informational data in reports (methods, HSTS preload, DNS records, technologies) | none | 🟡 | yawast-ng records "data" alongside issues (`register_data`). yawast2's report has findings only, and the `info` severity is used for minor findings. Several rows above need an *observations* section in the report schema. **M**, best done before the DNS and technology checks. |
+| Plugin system (Python entry points) | none | ❌ | Replaced by design with declarative YAML checks plus compiled checks. Generalizing `files.yaml` into request/match definitions would cover most plugin use cases. **M** |
+
+## Suggested order
+
+1. **Quick wins (mostly S):** disclosure headers, security headers, cookie
+   variants, HTTP methods, content checks (insecure links, internal IPs, SRI),
+   and known-path YAML entries. This closes roughly 35 rows.
+2. **Observations in the report schema**, before checks that are mainly
+   informational (DNS, technologies, WAF, sitemap).
+3. **Product identification and the version data pipeline**, which unlocks all
+   "outdated" checks and RetireJS.
+4. **TLS**: certificate checks first (fast value), then the ClientHello prober
+   and protocol/cipher enumeration, then individual vulnerability probes.
+5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
+   PHP) and wordlist discovery.
+6. **Open redirect, DOM XSS, and authenticated scanning.**
+
+As each area lands, add matching xenon scenarios (and safe twins) so the
+integration suite proves detection, and update this file.
