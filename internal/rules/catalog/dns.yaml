@@ -1,0 +1,27 @@
+rules:
+  - id: dns.caa.missing
+    name: No CAA Records
+    severity: low
+    description: >-
+      Neither the host name nor any parent domain publishes a CAA record, so
+      every certificate authority may issue certificates for it. CAA limits
+      issuance to the authorities the owner uses, which reduces the damage
+      of a mis-issuance or a compromised validation at another CA.
+    remediation: >-
+      Publish CAA records naming the certificate authorities you use (for
+      example: example.com. CAA 0 issue "letsencrypt.org").
+    cwe: [295]
+    tags: [dns, tls]
+    references:
+      - title: RFC 8659 - DNS Certification Authority Authorization
+        url: https://www.rfc-editor.org/rfc/rfc8659
+
+  - id: dns.dnssec.missing
+    name: DNSSEC Not Enabled
+    severity: info
+    description: >-
+      The domain publishes no DNSKEY records, so its DNS answers are not
+      signed and resolvers cannot detect forged or altered responses.
+    remediation: Enable DNSSEC at your DNS provider and publish the DS record with your registrar.
+    cwe: [345]
+    tags: [dns]

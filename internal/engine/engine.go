@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/retire"
@@ -47,6 +49,12 @@ type Settings struct {
 	// FileWordlist and DirWordlist replace the embedded wordlists of the
 	// discovery.wordlist checks. Nil means the embedded lists.
 	FileWordlist, DirWordlist []string
+	// DNS queries the resolvers used by the DNS checks. Nil means the
+	// system's resolvers.
+	DNS *dnsx.Client
+	// ASN maps IP addresses to network owners. Nil means the embedded table,
+	// loaded only when a check needs it.
+	ASN *asn.DB
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every
@@ -150,6 +158,9 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 			return nil, err
 		}
 		cfg.Settings.Retire = repo
+	}
+	if cfg.Settings.DNS == nil {
+		cfg.Settings.DNS = dnsx.New(nil)
 	}
 	if cfg.Settings.MaxPages <= 0 {
 		cfg.Settings.MaxPages = DefaultMaxPages

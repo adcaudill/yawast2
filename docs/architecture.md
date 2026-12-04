@@ -190,6 +190,11 @@ requests are independent so checks cannot interfere with each other through
 server-set state. Authenticated scanning will be handled explicitly (session
 setup in `recon`, injected via options), not by shared mutable state.
 
+DNS checks are the exception: `internal/dnsx` queries resolvers (the
+system's, or `--dns-server`), which an HTTP proxy cannot carry, and the
+DNS checks note this when `--proxy` is set. They query resolvers, never the
+target, and skip targets given as IP addresses.
+
 Every request a scan makes goes through this client, so a logging proxy
 such as Burp captures all of it. Requests `net/http` cannot express (no
 Host header, malformed framing, smuggling probes) are written by hand with

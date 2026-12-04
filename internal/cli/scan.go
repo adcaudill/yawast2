@@ -14,6 +14,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/output"
@@ -47,6 +49,8 @@ type scanOpts struct {
 	retireData            string
 	filesWordlist         string
 	dirsWordlist          string
+	dnsServers            []string
+	asnData               string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -88,6 +92,10 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 		"file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)")
 	f.StringVar(&o.dirsWordlist, "dirs-wordlist", "",
 		"directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)")
+	f.StringSliceVar(&o.dnsServers, "dns-server", nil,
+		"DNS resolver(s) for the DNS checks, host[:port] (default: the system's)")
+	f.StringVar(&o.asnData, "asn-data", "embedded",
+		"IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)")
 	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
 	return cmd
 }
@@ -145,6 +153,12 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		}
 		*wl.dst = words
 	}
+	var asnDB *asn.DB
+	if o.asnData != "embedded" && o.asnData != "" {
+		if asnDB, err = asn.Load(cmd.Context(), o.asnData); err != nil {
+			return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading ASN data: %w", err)}
+		}
+	}
 	retireRepo, err := retire.Load(cmd.Context(), o.retireData)
 	if err != nil {
 		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading retire.js data: %w", err)}
@@ -198,6 +212,8 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		MaxPages:     o.maxPages,
 		FileWordlist: filesWords,
 		DirWordlist:  dirsWords,
+		DNS:          dnsx.New(o.dnsServers),
+		ASN:          asnDB,
 	}
 	rep, runErr := engine.Run(ctx, engine.Config{
 		Target:      target,

@@ -28,6 +28,7 @@ jobs:
       - run: ./scripts/update-versions.sh
       - run: ./scripts/update-error-rules.sh
       - run: ./scripts/update-retire.sh
+      - run: ./scripts/update-asn.sh
       - uses: peter-evans/create-pull-request@v8
         with:
           branch: auto/update-data
@@ -37,4 +38,5 @@ jobs:
           add-paths: |
             internal/versions/current_versions.json
             internal/errmsg/match-rules.tab
+            internal/asn/asn.bin.gz
             internal/retire/jsrepository.json
