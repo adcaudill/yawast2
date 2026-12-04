@@ -55,19 +55,26 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	visited := map[string]bool{normalize(env.Target): true}
 	pages := []*httpx.Exchange{root}
 	points := newPointSet()
+	var forms []facts.Form
+	seenForms := map[string]bool{}
 
 	var queue []item
 	enqueue := func(from *httpx.Exchange, depth int) {
 		base := from.Request.URL
-		links, forms := htmlx.Parse(base, from.Body)
+		links, pageForms := htmlx.Parse(base, from.Body)
 		if loc := from.Response.Header.Get("Location"); loc != "" {
 			if u, err := base.Parse(loc); err == nil {
 				links = append(links, u)
 			}
 		}
-		for _, f := range forms {
-			if sameOrigin(env.Target, f.Action) {
-				points.add(inject.FromForm(f, "form@"+base.String())...)
+		for _, f := range pageForms {
+			if !sameOrigin(env.Target, f.Action) {
+				continue
+			}
+			points.add(inject.FromForm(f, "form@"+base.String())...)
+			if k := formKey(f); !seenForms[k] {
+				seenForms[k] = true
+				forms = append(forms, facts.Form{Page: base, Form: f})
 			}
 		}
 		for _, u := range links {
@@ -100,8 +107,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 
-	engine.Set(env.KB, facts.Pages, pages)
-	engine.Set(env.KB, facts.Points, points.list)
+	engine.Append(env.KB, facts.Pages, pages...)
+	engine.Append(env.KB, facts.Points, points.list...)
+	engine.Append(env.KB, facts.Forms, forms...)
 	env.Log.Debug("crawl complete", "pages", len(pages), "points", len(points.list))
 	return nil
 }
@@ -138,4 +146,12 @@ func normalize(u *url.URL) string {
 func isHTML(ex *httpx.Exchange) bool {
 	ct := strings.ToLower(ex.Response.Header.Get("Content-Type"))
 	return ct == "" || strings.Contains(ct, "html")
+}
+
+func formKey(f htmlx.Form) string {
+	names := make([]string, 0, len(f.Fields))
+	for _, fld := range f.Fields {
+		names = append(names, fld.Name)
+	}
+	return f.Method + " " + f.Action.Scheme + "://" + f.Action.Host + f.Action.Path + " " + strings.Join(names, ",")
 }

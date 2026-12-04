@@ -9,12 +9,36 @@
 #     `pending` (a new xenon scenario that needs triage).
 #
 # Matcher fields: rule (required), scenario (xenon scenario ID), path,
-# method, parameter, key, scheme (http or https; omitted means both).
+# method, parameter, key, scheme (http or https; omitted means both), and
+# data (evidence data entries that must match, e.g. the technique).
 
 expected:
-  - {scenario: sqli-error-search, rule: inject.sqli.error-based, path: /search, method: POST, parameter: query}
-  - {scenario: sqli-product, rule: inject.sqli.error-based, path: /product, method: GET, parameter: id}
+  # SQL injection: one scenario per technique.
+  - {scenario: sqli-error-search, rule: inject.sqli, path: /search, method: POST, parameter: query, data: {technique: error-based}}
+  - {scenario: sqli-product, rule: inject.sqli, path: /product, method: GET, parameter: id, data: {technique: error-based}}
+  - {scenario: sqli-blind-user, rule: inject.sqli, path: /user, parameter: name, data: {technique: boolean-based}}
+  - {scenario: sqli-time-track, rule: inject.sqli, path: /track, parameter: ref, data: {technique: time-based}}
 
+  # Reflected XSS in three contexts.
+  - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
+  - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
+  - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+
+  # Command injection: output-based and blind.
+  - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
+  - {scenario: cmdi-blind-lookup, rule: inject.cmdi, path: /lookup, parameter: host, data: {technique: time-based}}
+
+  # User enumeration.
+  - {scenario: user-enum-login-timing, rule: auth.user-enum.timing, path: /login, parameter: username}
+  - {scenario: user-enum-reset, rule: auth.user-enum.response, path: /reset, parameter: username}
+
+  # Exposed files.
+  - {scenario: phpinfo, rule: http.files.phpinfo, path: /phpinfo.php}
+  - {scenario: phpinfo, rule: http.headers.x-powered-by.disclosure, path: /phpinfo.php, key: PHP/5.0.4}
+  - {scenario: git-config-exposed, rule: http.files.git, path: /.git/config}
+  - {scenario: env-exposed, rule: http.files.env, path: /.env}
+
+  # Cookies.
   - {scenario: cookie-flags, rule: http.cookies.httponly.missing, path: /, key: bare_cookie}
   - {scenario: cookie-flags, rule: http.cookies.httponly.missing, path: /, key: secure_cookie}
   - {scenario: cookie-flags, rule: http.cookies.samesite.missing, path: /, key: bare_cookie}
@@ -31,11 +55,4 @@ expected:
 allowed: []
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
-pending:
-  - {scenario: xss-reflected-greet, note: needs a reflected XSS check}
-  - {scenario: cmdi-ping, note: needs a command injection check}
-  - {scenario: user-enum-login-timing, note: needs a timing-based user enumeration check}
-  - {scenario: user-enum-reset, note: needs a response-differential account enumeration check}
-  - {scenario: phpinfo, note: needs content discovery; X-Powered-By is only checked on the root}
-  # Partially covered: error-based detection works; boolean- and time-based
-  # techniques on /product are not implemented yet.
+pending: []

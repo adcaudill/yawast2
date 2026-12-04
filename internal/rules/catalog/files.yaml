@@ -1,0 +1,64 @@
+rules:
+  - id: http.files.phpinfo
+    name: phpinfo() Page Exposed
+    severity: medium
+    description: >-
+      A phpinfo() page is publicly accessible, disclosing PHP and server
+      configuration, loaded modules, file paths, and environment variables.
+    remediation: Remove phpinfo() pages from production servers.
+    cwe: [200]
+    tags: [files, disclosure]
+
+  - id: http.files.git
+    name: Git Repository Exposed
+    severity: high
+    description: >-
+      Git metadata is served from the web root. Attackers can often reconstruct
+      the full source code and history, including any committed secrets.
+    remediation: >-
+      Do not deploy the .git directory, or block access to it in the web server
+      configuration.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.svn
+    name: Subversion Metadata Exposed
+    severity: high
+    description: >-
+      Subversion metadata is served from the web root, which can allow
+      reconstruction of source code.
+    remediation: Do not deploy .svn directories, or block access to them.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.env
+    name: Environment File Exposed
+    severity: high
+    description: >-
+      An environment (.env) file is publicly accessible. These files typically
+      contain credentials, API keys, and application secrets.
+    remediation: >-
+      Keep environment files outside the web root and block access to dotfiles;
+      rotate any secrets the file contained.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.server-status
+    name: Server Status Page Exposed
+    severity: low
+    description: >-
+      Apache mod_status or mod_info output is publicly accessible, disclosing
+      requests in progress, client addresses, and server configuration.
+    remediation: Restrict server-status and server-info to trusted addresses.
+    cwe: [200]
+    tags: [files, disclosure]
+
+  - id: http.files.ds-store
+    name: .DS_Store File Exposed
+    severity: low
+    description: >-
+      A macOS .DS_Store file is served, revealing the names of files in the
+      directory, which may include ones not otherwise linked.
+    remediation: Remove .DS_Store files from deployments and block access to dotfiles.
+    cwe: [538]
+    tags: [files, disclosure]

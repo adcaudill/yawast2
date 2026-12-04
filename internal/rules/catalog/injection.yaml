@@ -1,16 +1,59 @@
 rules:
-  - id: inject.sqli.error-based
-    name: SQL Injection (Error-Based)
+  - id: inject.sqli
+    name: SQL Injection
     severity: high
     description: >-
-      Injecting SQL metacharacters into a parameter caused the application to
-      return a database error message, indicating that user input reaches a SQL
-      query without proper parameterization.
+      User input reaches a SQL query without proper parameterization. The
+      evidence records the technique used to confirm it: a database error
+      triggered by SQL metacharacters (error-based), consistently different
+      responses for true and false injected conditions (boolean-based), or
+      response delays that follow an injected SLEEP (time-based). Attackers can
+      typically read, and often modify, any data the application's database
+      account can access.
     remediation: >-
       Use parameterized queries or prepared statements for all database access,
+      never string concatenation; apply least privilege to the database account;
       and suppress detailed database errors in responses.
     cwe: [89]
     tags: [injection, sqli]
     references:
-      - title: OWASP - SQL Injection
-        url: https://owasp.org/www-community/attacks/SQL_Injection
+      - title: OWASP - SQL Injection Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+
+  - id: inject.xss.reflected
+    name: Reflected Cross-Site Scripting
+    severity: medium
+    description: >-
+      A request parameter is reflected into the page without encoding suitable
+      for its context, allowing an attacker to inject markup or script that runs
+      in a victim's browser when they follow a crafted link. The evidence records
+      the context (HTML, attribute, script, ...) and the injected markup that was
+      confirmed in the response.
+    remediation: >-
+      Encode output for the context it is written to (HTML body, attribute,
+      JavaScript, URL) using a templating system that does this automatically;
+      validate input; and deploy a restrictive Content-Security-Policy as defense
+      in depth.
+    cwe: [79]
+    tags: [injection, xss]
+    references:
+      - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
+  - id: inject.cmdi
+    name: OS Command Injection
+    severity: critical
+    description: >-
+      User input is passed to an operating system shell, allowing an attacker to
+      run arbitrary commands with the privileges of the application. Confirmed
+      either by command output appearing in the response (output-based) or by
+      response delays that follow an injected sleep (time-based).
+    remediation: >-
+      Avoid invoking a shell with user input; call programs directly with an
+      argument list, use library APIs instead of external commands, and validate
+      input against a strict allow-list.
+    cwe: [78]
+    tags: [injection, cmdi]
+    references:
+      - title: OWASP - OS Command Injection Defense Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html

@@ -22,8 +22,8 @@ import (
 //go:embed catalog/*.yaml
 var catalogFS embed.FS
 
-// idPattern enforces lowercase dotted IDs: at least three segments.
-var idPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,}$`)
+// idPattern enforces lowercase dotted IDs with at least two segments.
+var idPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$`)
 
 // Catalog is an immutable, indexed set of rules.
 type Catalog struct {

@@ -1,0 +1,144 @@
+package sqli_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+const mysqlErr = "You have an error in your SQL syntax; check the manual"
+
+var boolRe = regexp.MustCompile(`^1 AND (\d+)=(\d+)$`)
+var sleepRe = regexp.MustCompile(`SLEEP\((\d+)\)`)
+
+// newApp serves one endpoint per behavior, all linked from the home page.
+func newApp() *httptest.Server {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/item?id=1">a</a> <a href="/broken?q=x">b</a> <a href="/blind?id=1">c</a>
+			<a href="/dynamic?id=1">d</a> <a href="/strict?id=1">e</a> <a href="/sleepy?id=1">f</a>
+			<a href="/slow?id=1">g</a>
+			<form method="post" action="/search"><input name="query" value="x"><input type="submit"></form>`)
+	})
+	// Error-based.
+	mux.HandleFunc("/item", func(w http.ResponseWriter, r *http.Request) {
+		if strings.Count(r.URL.Query().Get("id"), "'")%2 == 1 {
+			fmt.Fprint(w, mysqlErr)
+			return
+		}
+		fmt.Fprint(w, "item 1")
+	})
+	// Always shows an error: must not be reported.
+	mux.HandleFunc("/broken", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, mysqlErr) })
+	mux.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.PostFormValue("query"), "'") {
+			fmt.Fprint(w, mysqlErr)
+		}
+	})
+	// Boolean-based: numeric condition, no errors shown.
+	mux.HandleFunc("/blind", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		if id == "1" {
+			fmt.Fprint(w, "<p>Widget</p>\n<p>footer</p>")
+			return
+		}
+		if m := boolRe.FindStringSubmatch(id); m != nil && m[1] == m[2] {
+			fmt.Fprint(w, "<p>Widget</p>\n<p>footer</p>")
+			return
+		}
+		fmt.Fprint(w, "<p>Not found</p>\n<p>footer</p>")
+	})
+	// Random content on every request: must not produce a boolean finding.
+	mux.HandleFunc("/dynamic", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, "<p>Widget</p>\n<p>Quote of the moment: %d</p>", time.Now().UnixNano())
+	})
+	// Rejects any non-numeric input identically: no boolean difference.
+	mux.HandleFunc("/strict", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := strconv.Atoi(r.URL.Query().Get("id")); err != nil {
+			http.Error(w, "bad id", 400)
+			return
+		}
+		fmt.Fprint(w, "<p>Widget</p>")
+	})
+	// Time-based only.
+	mux.HandleFunc("/sleepy", func(w http.ResponseWriter, r *http.Request) {
+		if m := sleepRe.FindStringSubmatch(r.URL.Query().Get("id")); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			time.Sleep(time.Duration(n) * time.Second)
+		}
+		fmt.Fprint(w, "ok")
+	})
+	// A WAF-style tarpit that delays anything mentioning SLEEP, regardless
+	// of the requested duration: must not produce a time-based finding.
+	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(strings.ToUpper(r.URL.RawQuery), "SLEEP") {
+			time.Sleep(1100 * time.Millisecond)
+		}
+		fmt.Fprint(w, "ok")
+	})
+	return httptest.NewServer(mux)
+}
+
+func scan(t *testing.T, level engine.Intrusiveness) map[string]finding.Finding {
+	srv := newApp()
+	t.Cleanup(srv.Close)
+	rep := enginetest.RunWith(t, srv.URL+"/", level, engine.Settings{TimeDelay: time.Second},
+		recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, sqli.Check{})
+	out := map[string]finding.Finding{}
+	for _, f := range rep.Findings {
+		out[f.Location.Method+" "+f.Location.URL[len(srv.URL):]] = f
+	}
+	return out
+}
+
+func technique(f finding.Finding) string { return f.Evidence.Data["technique"] }
+
+func TestSafeLevel(t *testing.T) {
+	got := scan(t, engine.Safe)
+	if f, ok := got["GET /item?id=1"]; !ok || technique(f) != "error-based" || f.Confidence != finding.ConfidenceCertain {
+		t.Errorf("error-based /item: %+v", f)
+	}
+	if f, ok := got["GET /blind?id=1"]; !ok || technique(f) != "boolean-based" {
+		t.Errorf("boolean-based /blind: %+v", f)
+	}
+	for k := range got {
+		if k != "GET /item?id=1" && k != "GET /blind?id=1" {
+			t.Errorf("unexpected finding at safe level: %s (%s)", k, technique(got[k]))
+		}
+	}
+}
+
+func TestIntrusiveLevel(t *testing.T) {
+	if testing.Short() {
+		t.Skip("time-based probes")
+	}
+	got := scan(t, engine.Intrusive)
+	want := map[string]string{
+		"GET /item?id=1":   "error-based",
+		"GET /blind?id=1":  "boolean-based",
+		"GET /sleepy?id=1": "time-based",
+		"POST /search":     "error-based",
+	}
+	for k, tech := range want {
+		if f, ok := got[k]; !ok || technique(f) != tech {
+			t.Errorf("%s: got %+v, want %s", k, f.Evidence.Data, tech)
+		}
+	}
+	for k := range got {
+		if _, ok := want[k]; !ok {
+			t.Errorf("unexpected finding: %s (%s)", k, technique(got[k]))
+		}
+	}
+}

@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -37,6 +38,18 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		}
 		if f.Evidence.Highlight != "" {
 			fmt.Fprintf(&b, "    evidence:  %s\n", f.Evidence.Highlight)
+		}
+		if len(f.Evidence.Data) > 0 {
+			keys := make([]string, 0, len(f.Evidence.Data))
+			for k := range f.Evidence.Data {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			parts := make([]string, len(keys))
+			for i, k := range keys {
+				parts[i] = k + "=" + f.Evidence.Data[k]
+			}
+			fmt.Fprintf(&b, "    details:   %s\n", strings.Join(parts, "; "))
 		}
 		b.WriteByte('\n')
 	}

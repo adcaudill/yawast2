@@ -8,6 +8,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -28,7 +29,7 @@ func (Headers) Meta() engine.Meta {
 	return engine.Meta{
 		ID:            "http.headers",
 		Name:          "Response headers",
-		Description:   "Checks the target's response for missing security headers and technology disclosure.",
+		Description:   "Checks responses for a missing HSTS header and for technology disclosure headers.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
@@ -53,26 +54,36 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 
-	if v := h.Get("X-Powered-By"); v != "" {
-		ev := root.Evidence()
-		ev.Highlight = "X-Powered-By: " + v
-		env.Emit(finding.Finding{
-			RuleID:     rulePoweredBy,
-			Confidence: finding.ConfidenceCertain,
-			Location:   loc,
-			Evidence:   ev,
-		})
+	// Disclosure headers are checked on every collected page (including
+	// discovered files), reporting each distinct value once.
+	pages := engine.Slice(env.KB, facts.Pages)
+	if len(pages) == 0 {
+		pages = []*httpx.Exchange{root}
 	}
-
-	if v := h.Get("Server"); versionPattern.MatchString(v) {
-		ev := root.Evidence()
-		ev.Highlight = "Server: " + v
-		env.Emit(finding.Finding{
-			RuleID:     ruleServerVersion,
-			Confidence: finding.ConfidenceCertain,
-			Location:   loc,
-			Evidence:   ev,
-		})
+	seen := map[string]bool{}
+	for _, ex := range pages {
+		for _, d := range []struct {
+			rule, header string
+			match        func(string) bool
+		}{
+			{rulePoweredBy, "X-Powered-By", func(v string) bool { return v != "" }},
+			{ruleServerVersion, "Server", versionPattern.MatchString},
+		} {
+			v := ex.Response.Header.Get(d.header)
+			if !d.match(v) || seen[d.rule+"|"+v] {
+				continue
+			}
+			seen[d.rule+"|"+v] = true
+			ev := ex.Evidence()
+			ev.Highlight = d.header + ": " + v
+			env.Emit(finding.Finding{
+				RuleID:     d.rule,
+				Confidence: finding.ConfidenceCertain,
+				Location:   finding.Location{URL: ex.Request.URL.String(), Method: ex.Request.Method},
+				Key:        v,
+				Evidence:   ev,
+			})
+		}
 	}
 	return nil
 }

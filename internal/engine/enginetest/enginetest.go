@@ -16,6 +16,12 @@ import (
 // report. It fails the test if the scan itself errors.
 func Run(t testing.TB, target string, level engine.Intrusiveness, checks ...engine.Check) *finding.Report {
 	t.Helper()
+	return RunWith(t, target, level, engine.Settings{}, checks...)
+}
+
+// RunWith is Run with scan settings.
+func RunWith(t testing.TB, target string, level engine.Intrusiveness, settings engine.Settings, checks ...engine.Check) *finding.Report {
+	t.Helper()
 	u, err := url.Parse(target)
 	if err != nil {
 		t.Fatalf("parse target: %v", err)
@@ -29,12 +35,13 @@ func Run(t testing.TB, target string, level engine.Intrusiveness, checks ...engi
 		t.Fatalf("http client: %v", err)
 	}
 	rep, err := engine.Run(context.Background(), engine.Config{
-		Target:  u,
-		Checks:  checks,
-		Level:   level,
-		HTTP:    client,
-		Catalog: cat,
-		Tool:    finding.Tool{Name: "yawast", Version: "test"},
+		Target:   u,
+		Checks:   checks,
+		Level:    level,
+		Settings: settings,
+		HTTP:     client,
+		Catalog:  cat,
+		Tool:     finding.Tool{Name: "yawast", Version: "test"},
 	})
 	if err != nil {
 		t.Fatalf("scan: %v", err)

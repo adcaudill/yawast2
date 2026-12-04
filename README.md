@@ -4,8 +4,9 @@ A web application security scanner built for automation: CI pipelines and AI
 agents first, humans too. It is a redesign and rewrite in Go of
 [yawast-ng](https://github.com/adcaudill/yawast-ng).
 
-> **Status:** early development. The architecture is in place with a small set
-> of checks; most of yawast-ng's coverage has not been ported yet.
+> **Status:** early development. Injection (SQL, XSS, command), user
+> enumeration, sensitive files, headers, and cookies are covered; TLS and DNS
+> checks from yawast-ng have not been ported yet.
 
 ## Highlights
 
@@ -25,6 +26,10 @@ yawast scan https://example.com
 yawast scan https://example.com --checks 'http.*' --format sarif -o results.sarif
 yawast scan https://staging.example.com --level intrusive --fail-on medium
 
+# Full active testing (POST forms, time-based payloads, login enumeration)
+# with a known account to improve user-enumeration coverage:
+yawast scan https://staging.example.com --level intrusive --username jdoe
+
 yawast checks list          # available checks (add --json for machines)
 yawast rules list           # kinds of findings yawast can report
 ```
@@ -35,7 +40,7 @@ yawast rules list           # kinds of findings yawast can report
 |-------------|--------------------------------------------------------------------|
 | `passive`   | Only requests a browser would make.                                |
 | `safe`      | Harmless probes, e.g. injection into GET parameters. **Default.**  |
-| `intrusive` | Probes that may change state or add load, e.g. POST form injection. |
+| `intrusive` | Probes that may change state or add load: POST form injection, time-based payloads (`--time-delay`), login attempts. |
 
 Only scan systems you are authorized to test.
 

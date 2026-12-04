@@ -1,0 +1,109 @@
+package cmdi_test
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/xenon"
+
+	"github.com/adcaudill/yawast2/checks/inject/cmdi"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func point(t *testing.T, base, method, path, name, value string) inject.Point {
+	u, err := url.Parse(base + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := inject.Point{Method: method, URL: u, Name: name, Value: value, Location: inject.LocQuery}
+	if method == "POST" {
+		p.Location = inject.LocForm
+		p.Body = url.Values{name: {value}}
+	}
+	return p
+}
+
+func newApp() *httptest.Server {
+	mux := http.NewServeMux()
+	// Reflects input verbatim, including shell syntax: must not be reported.
+	mux.HandleFunc("/reflect", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "<pre>ping %s</pre>", r.URL.Query().Get("q")) //nolint:gosec // deliberately vulnerable fixture
+	})
+	mux.HandleFunc("/reflect-escaped", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "<pre>ping %s</pre>", html.EscapeString(r.URL.Query().Get("q")))
+	})
+	// Windows cmd.exe: "&echo a^b" prints ab.
+	mux.HandleFunc("/win", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("q")
+		out := "Pinging " + q
+		if _, cmd, ok := strings.Cut(q, "&echo "); ok {
+			out += "\r\n" + strings.ReplaceAll(cmd, "^", "")
+		}
+		fmt.Fprint(w, out) //nolint:gosec // deliberately vulnerable fixture
+	})
+	return httptest.NewServer(mux)
+}
+
+func TestCommandInjection(t *testing.T) {
+	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: 5 * time.Second}))
+	defer x.Close()
+	app := newApp()
+	defer app.Close()
+
+	seed := enginetest.Seed{Points: []inject.Point{
+		point(t, x.URL, "POST", "/ping", "target", "127.0.0.1"),
+		point(t, x.URL, "GET", "/lookup", "host", "example.com"),
+		point(t, x.URL, "GET", "/safe/lookup", "host", "example.com"),
+		point(t, app.URL, "GET", "/reflect", "q", "127.0.0.1"),
+		point(t, app.URL, "GET", "/reflect-escaped", "q", "127.0.0.1"),
+		point(t, app.URL, "GET", "/win", "q", "127.0.0.1"),
+	}}
+	rep := enginetest.RunWith(t, x.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, cmdi.Check{})
+
+	got := map[string]finding.Finding{}
+	for _, f := range rep.Findings {
+		u, _ := url.Parse(f.Location.URL)
+		got[u.Path] = f
+	}
+	want := map[string]string{"/ping": "output-based", "/lookup": "time-based", "/win": "output-based"}
+	for path, tech := range want {
+		f, ok := got[path]
+		if !ok || f.Evidence.Data["technique"] != tech {
+			t.Errorf("%s: got %v, want %s", path, f.Evidence.Data, tech)
+		}
+	}
+	if got["/win"].Evidence.Data["shell"] != "windows" {
+		t.Errorf("/win shell = %q", got["/win"].Evidence.Data["shell"])
+	}
+	for path := range got {
+		if _, ok := want[path]; !ok {
+			t.Errorf("false positive: %s %v", path, got[path].Evidence.Data)
+		}
+	}
+}
+
+func TestSafeLevelSkipsTimeAndPOST(t *testing.T) {
+	x := httptest.NewServer(xenon.New(xenon.Options{}))
+	defer x.Close()
+	seed := enginetest.Seed{Points: []inject.Point{
+		point(t, x.URL, "POST", "/ping", "target", "127.0.0.1"),
+		point(t, x.URL, "GET", "/lookup", "host", "example.com"),
+	}}
+	start := time.Now()
+	rep := enginetest.Run(t, x.URL+"/", engine.Safe, seed, cmdi.Check{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("safe level: %d findings", len(rep.Findings))
+	}
+	if time.Since(start) > 2*time.Second {
+		t.Errorf("safe level sent time-based payloads (took %v)", time.Since(start))
+	}
+}

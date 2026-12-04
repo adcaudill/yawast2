@@ -45,7 +45,7 @@ test/integration/        full scans against xenon (in-process, HTTP and HTTPS)
 A **rule** is a catalog entry for a class of issue: stable ID, name, default
 severity, description, remediation, CWE, references. Rules live in YAML under
 `internal/rules/catalog/` and are embedded in the binary. Rule IDs are
-lowercase and dotted (`inject.sqli.error-based`), and **must never change once
+lowercase and dotted (`http.cookies.secure.missing`, `inject.sqli`), and **must never change once
 released**: CI baselines, suppressions, and SARIF history depend on them.
 
 A **finding** is one observed instance of a rule. The engine fills in severity
@@ -87,9 +87,9 @@ starts; within a phase checks run concurrently.
 | Phase       | Purpose                                         | Examples                     |
 |-------------|-------------------------------------------------|------------------------------|
 | `recon`     | Fetch the target, establish baselines           | `recon.root`                 |
-| `discovery` | Find content and injection points               | `discovery.crawl`            |
+| `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files` |
 | `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies` |
-| `active`    | Send payloads to injection points               | `inject.sqli.error`          |
+| `active`    | Send payloads to injection points               | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum` |
 
 Checks share results through the per-scan **knowledge base** using typed keys
 declared in `internal/facts` (`facts.Root`, `facts.Pages`, `facts.Points`).
@@ -109,8 +109,8 @@ The level applies at two granularities: a whole check (its declared
 `Intrusiveness`; checks above the cap are skipped and listed in the report),
 and individual probes within a check (`env.Allows(level)`). Injection checks
 call `env.AllowsPoint(p)`, which requires `intrusive` for non-idempotent
-points. So `inject.sqli.error` is a `safe` check that tests GET parameters by
-default and also tests POST forms at `--level intrusive`.
+points. So `inject.sqli` is a `safe` check that tests GET parameters by
+default, and adds POST forms and time-based payloads at `--level intrusive`.
 
 ## Active injection
 
@@ -119,9 +119,9 @@ every improvement to discovery:
 
 ```
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
- (crawl, forms,        (method, URL,        (sqli, xss, cmdi,
-  later: JS, API        location, name,      ssti, path traversal,
-  specs, HAR import)    original value)      open redirect, ...)
+ (crawl, forms,        (method, URL,        (sqli, xss, cmdi;
+  later: JS, API        location, name,      later: ssti, path
+  specs, HAR import)    original value)      traversal, ...)
 ```
 
 **Injection points** (`internal/inject`) describe one parameter in one request
@@ -131,26 +131,42 @@ mutated request (replace or append), and `Point.Baseline` produces the
 unmodified one. Active checks never construct requests by hand, so a new
 point location (e.g. JSON bodies) automatically extends every injection check.
 
-**Detection strategies** an active check can use (error-based is implemented;
-the rest are the planned building blocks):
+### Detection techniques
 
-1. **Error-based**: payload triggers a recognizable error not present in the
-   baseline (`inject.sqli.error`).
-2. **Reflection**: payload appears unencoded in a dangerous context (XSS);
-   needs context-aware HTML/JS parsing of the response.
-3. **Boolean/differential**: true and false conditions produce consistently
-   different responses; needs response similarity scoring against the
-   baseline, with repeat sampling to rule out dynamic content.
-4. **Time-based**: a sleep payload delays the response proportionally; needs
-   latency baselining and repeated confirmation. Always `intrusive`.
-5. **Out-of-band**: payload triggers a DNS/HTTP callback to a collaborator
-   server. Optional, configured with a callback domain.
+Shared building blocks live in `internal/inject`:
 
-Common helpers (baseline caching, similarity, timing confirmation, payload
-encoding variants) belong in `internal/inject` so that individual checks stay
-small. Findings from active checks carry the payload, the triggering evidence
-fragment (`Highlight`), and a confidence level. A check should confirm with a
-second, independent probe before reporting `certain`.
+- **`Comparer`** decides whether two responses are "the same page". It is
+  built from two baseline responses: segments (lines and tag boundaries) that
+  differ between them are paired, and the fixed text around each changing
+  token becomes a template, so later timestamps, nonces, and CSRF tokens in
+  the same slot are ignored. Injected values (raw, HTML-, and URL-encoded) are
+  stripped before comparing.
+- **`ConfirmDelay`** decides whether response time follows a requested delay.
+  A single probe of *d* seconds must take at least ~*d*; only then is a
+  zero-delay control, a *2d* probe, and a second control sent. Each probe
+  must exceed the preceding control by most of its delay and controls must
+  be fast, so slow targets, single stalls, and WAF tarpits (which delay any
+  suspicious request by a fixed amount) do not confirm. Timings use the HTTP
+  client's request duration, which excludes rate-limiter waits. The delay is
+  `--time-delay` (default 3s).
+- **Random markers** (`Token`, `Letters`, `Number`) so every probe is unique
+  and cannot match stale or unrelated content.
+
+The checks built on them:
+
+| Check | Techniques | Confirmation |
+|-------|-----------|--------------|
+| `inject.sqli` | error-based → boolean-based → time-based (intrusive) | Error: DB error absent from baseline; *certain* if the balanced form (`''`) is clean. Boolean: true condition matches the baseline and false differs, in two rounds with different numbers, and both false responses agree. Time: `ConfirmDelay`; skipped when the baseline is already slow. Only `AND` payloads are used: `OR` can turn a targeted `UPDATE`/`DELETE` into one affecting every row. |
+| `inject.xss` | context-aware reflection | A marker locates each reflection; a tokenizer classifies its context (HTML text, quoted/unquoted attribute, URL attribute, event handler, script/style/textarea/title, comment). A context-specific payload is sent and the response is *parsed*: the injected element or attribute must exist (*certain*). JavaScript string breakouts and `javascript:` URLs are confirmed textually (*firm*). |
+| `inject.cmdi` | output-based → time-based (intrusive) | `echo` of a marker split by shell quoting (`yw12''ab34`; `yw12^ab34` for Windows `cmd`): only a shell joins the pieces, so plain reflection of the payload never matches. Confirmed with a fresh marker. Blind: `sleep`/`ping -n` with `ConfirmDelay`. |
+| `auth.user-enum` | response, then timing (intrusive) | Login and reset forms. Candidates (`--username` first, then common names) vs. random controls: a candidate's page must differ consistently while fresh controls agree. Timing: interleaved samples; every candidate sample slower than every control sample, by more than twice the control spread. |
+| `discovery.files` | known paths (`checks/discovery/files.yaml`) | Content match per path; HTML responses rejected for non-HTML files; random-path soft-404 responses that match the same pattern disqualify the probe. Found files are added to `facts.Pages` for analysis checks. |
+
+Each finding records its technique and supporting data (DBMS, context,
+timings, username) in `evidence.data`, the exact payload, and a highlight.
+
+Planned: out-of-band (DNS/HTTP callback) detection, path traversal, SSTI,
+open redirect, stored XSS, and JSON/path injection points.
 
 ## HTTP client
 
@@ -217,11 +233,13 @@ Not yet built, roughly in order:
   (Go's `crypto/tls` deliberately cannot negotiate legacy protocols), plus
   certificate and chain analysis with `crypto/x509`.
 - **DNS:** CAA, DNSSEC, SRV, and related checks.
-- **Content discovery:** known files and directories, with soft-404 detection.
-- **Declarative checks:** YAML request/match definitions for simple checks
-  (known files, version disclosure), so contributors can add them without Go.
-- **More injection:** XSS (reflection), command injection, boolean and
-  time-based SQLi, path traversal, SSTI, open redirect; JSON and path points.
+- **Content discovery:** directory and backup-file discovery beyond the
+  known-file list.
+- **Declarative checks:** generalize `files.yaml` into request/match
+  definitions for simple checks (version disclosure, misconfigurations), so
+  contributors can add them without Go.
+- **More injection:** path traversal, SSTI, open redirect, out-of-band
+  detection; JSON, path, and multipart injection points.
 - **CI features:** config file (`yawast.yml`), baselines and suppressions by
   fingerprint, GitHub Action, release builds and container image.
 - **Agents:** `yawast mcp`, an MCP server exposing check listing, targeted
