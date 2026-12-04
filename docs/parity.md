@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 68 | 1 | 3 | 1 |
+| TLS | 71 | 1 | 0 | 1 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
@@ -342,9 +342,9 @@ tested against xenon.
 | Item | Status | Notes / effort |
 |---|---|---|
 | TLS on the HTTPS target (default) | ✅ | |
-| TLS on any host and port (direct TLS: IMAPS, SMTPS, LDAPS, and others) | ❌ | **S** once the checks exist. Decided: a separate command, `yawast tls host:port` (with `--starttls <protocol>`). `yawast scan` runs the TLS checks on HTTPS targets. |
-| STARTTLS: SMTP, IMAP, POP3, FTP (AUTH TLS), LDAP, XMPP, PostgreSQL | ❌ | **M**. Each protocol's upgrade step, then the same TLS checks. |
-| Mail transport security: MTA-STS and TLS-RPT policies, and DANE TLSA records validated against the certificate | ❌ | **M**. DNS-based, for SMTP targets. |
+| TLS on any host and port (direct TLS: IMAPS, SMTPS, LDAPS, and others) | ✅ | `yawast tls host:port`. It runs the checks tagged `tls` (and, for SMTP, `mail`), except those testing the HTTP side (Opossum). The target is `tls://host:port`, and finding locations use that scheme. Probes that need the server to answer after a handshake send nothing, unless the protocol is known from `--starttls`. A server that speaks first (an IMAPS greeting) has its greeting discarded before probes read a reaction. |
+| STARTTLS: SMTP, IMAP, POP3, FTP (AUTH TLS), LDAP, XMPP, PostgreSQL | ✅ | `--starttls smtp\|imap\|pop3\|ftp\|ldap\|xmpp\|xmpp-server\|postgres` (`internal/starttls`). Every connection the checks open performs the upgrade first, so all TLS checks apply. The SMTP client name is an address literal of the local address, which servers rejecting names that are not fully qualified accept. Checked against Gmail, Microsoft 365, Posteo, and Proton mail servers. Mail servers often limit new TLS sessions per minute (Postfix answers 454): that is recognized, and the report advises a lower `--rate` (`--rate 0.5` completed against Posteo). |
+| Mail transport security: MTA-STS and TLS-RPT policies, and DANE TLSA records validated against the certificate | ✅ | Two checks. `mail.transport` covers the mail domain (the target's registrable domain, or `--mail-domain`). It runs in `yawast scan` when the domain has MX records, and in `yawast tls` for SMTP targets. It reports MTA-STS (the TXT record, and the policy fetched with the certificate validated against Mozilla's store and no redirects, as senders do; mode, mx coverage of every MX host, max_age), DNSSEC-signed DANE records on every MX host (port 25), and TLS-RPT. `tls.dane` validates the TLS service's own TLSA records (`_port._tcp.host`) against the served chain, and checks that they are signed. "Signed" means the resolver set AD or returned RRSIGs; yawast does not validate DNSSEC itself. |
 
 ## DNS and network
 
@@ -390,8 +390,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
       0-RTT, stapling).~~ Done, including TLS 1.3 handshake signatures.
    4. ~~Implementation vulnerability probes, simplest first: Heartbleed, CCS
       injection, Ticketbleed, then ROBOT and the padding oracles.~~ Done.
-   5. Targets beyond HTTPS: direct TLS on any port, STARTTLS, and mail
-      transport security.
+   5. ~~Targets beyond HTTPS: direct TLS on any port, STARTTLS, and mail
+      transport security.~~ Done.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
    PHP) and wordlist discovery.
 6. **Open redirect, DOM XSS, and authenticated scanning.**

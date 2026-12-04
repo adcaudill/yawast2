@@ -91,6 +91,21 @@ func (s *sconn) react() Reaction {
 	}
 }
 
+// drainWait is how long drain waits for data the server sends unprompted.
+var drainWait = 500 * time.Millisecond
+
+// drain reads and discards what the server sends without being asked, such
+// as the greeting of protocols where the server speaks first.
+func (s *sconn) drain() {
+	_ = s.conn.SetDeadline(time.Now().Add(drainWait))
+	defer func() { _ = s.conn.SetDeadline(time.Now().Add(reactionWait)) }() // the deadline covers writes too
+	for {
+		if _, _, err := s.readRecord(); err != nil {
+			return
+		}
+	}
+}
+
 // probe12 opens a connection and reads the first flight of a TLS 1.0-1.2
 // handshake, leaving the connection open for the probe.
 func (p *Prober) probe12(ctx context.Context, h Hello) (*flight12, func(), error) {
@@ -408,6 +423,7 @@ func (p *Prober) paddingRound(ctx context.Context, v uint16, suites []uint16) ([
 			return nil, nil, err
 		}
 		res.Version, res.Suite = sess.Version, sess.Suite
+		sess.s.drain() // a greeting (IMAPS, SMTPS) is not a reaction to the record
 		c := sess.s.out
 		_, payload := c.craft(recordAppData, data, func(mac []byte, bs int) []byte {
 			return paddingVector(i, data, mac, bs)

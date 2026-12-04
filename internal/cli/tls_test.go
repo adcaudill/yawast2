@@ -1,0 +1,122 @@
+package cli
+
+import (
+	"bufio"
+	"crypto/tls"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/pkg/finding"
+
+	_ "github.com/adcaudill/yawast2/checks/all"
+)
+
+func TestParseTLSTarget(t *testing.T) {
+	for _, c := range []struct{ raw, proto, want, err string }{
+		{"mail.example.com:993", "", "tls://mail.example.com:993", ""},
+		{"mx.example.com", "smtp", "smtp://mx.example.com:25", ""},
+		{"mx.example.com:587", "smtp", "smtp://mx.example.com:587", ""},
+		{"[2001:db8::1]:636", "", "tls://[2001:db8::1]:636", ""},
+		{"db.example.com", "postgres", "postgres://db.example.com:5432", ""},
+		{"mail.example.com", "", "", "port is required"},
+		{"https://example.com", "", "", "not a URL"},
+		{"x.example.com", "gopher", "", "unknown --starttls"},
+	} {
+		u, err := parseTLSTarget(c.raw, c.proto)
+		switch {
+		case c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)):
+			t.Errorf("%s: error %v, want %q", c.raw, err, c.err)
+		case c.err == "" && (err != nil || u.String() != c.want):
+			t.Errorf("%s: %v, %v", c.raw, u, err)
+		}
+	}
+}
+
+func TestTLSChecks(t *testing.T) {
+	var ids []string
+	for _, c := range tlsChecks(engine.Registered()) {
+		ids = append(ids, c.Meta().ID)
+	}
+	for _, want := range []string{"tls.certificate", "tls.config", "tls.robot", "tls.dane", "mail.transport"} {
+		if !slices.Contains(ids, want) {
+			t.Errorf("%s missing from %v", want, ids)
+		}
+	}
+	for _, unwanted := range []string{"tls.opossum", "http.headers", "dns.records"} {
+		if slices.Contains(ids, unwanted) {
+			t.Errorf("%s should not run", unwanted)
+		}
+	}
+}
+
+// smtpServer runs an SMTP server that offers STARTTLS, then a TLS
+// handshake with httptest's certificate.
+func smtpServer(t *testing.T) string {
+	t.Helper()
+	cert := httptest.NewTLSServer(nil)
+	cfg := cert.TLS.Clone()
+	cert.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = c.Close() }()
+				_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+				r := bufio.NewReader(c)
+				_, _ = io.WriteString(c, "220 mx.test ESMTP\r\n")
+				if l, _ := r.ReadString('\n'); !strings.HasPrefix(l, "EHLO") {
+					return
+				}
+				_, _ = io.WriteString(c, "250-mx.test\r\n250 STARTTLS\r\n")
+				if l, _ := r.ReadString('\n'); !strings.HasPrefix(l, "STARTTLS") {
+					return
+				}
+				_, _ = io.WriteString(c, "220 go ahead\r\n")
+				_ = tls.Server(c, cfg).Handshake()
+			}()
+		}
+	}()
+	return ln.Addr().String()
+}
+
+func TestTLSCommandSTARTTLS(t *testing.T) {
+	addr := smtpServer(t)
+	code, out, errOut := execute("tls", addr, "--starttls", "smtp", "--checks", "tls.certificate", "-f", "json")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	var rep finding.Report
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(rep.Target, "smtp://"+addr) {
+		t.Errorf("target %q", rep.Target)
+	}
+	found := false
+	for _, o := range rep.Observations {
+		found = found || o.Kind == "tls.connection"
+	}
+	if !found || len(rep.Checks) != 1 {
+		t.Errorf("observations %+v checks %+v", rep.Observations, rep.Checks)
+	}
+	for _, f := range rep.Findings {
+		if !strings.HasPrefix(f.Location.URL, "smtp://") {
+			t.Errorf("finding location %q", f.Location.URL)
+		}
+	}
+}

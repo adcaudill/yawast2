@@ -58,10 +58,14 @@ var ErrNoAnswer = errors.New("no DNS server answered")
 // NXDOMAIN or empty answer is a response, not an error). Truncated UDP
 // answers are retried over TCP.
 func (c *Client) Query(ctx context.Context, name string, qtype uint16) (*dns.Msg, error) {
+	return c.query(ctx, name, qtype, false)
+}
+
+func (c *Client) query(ctx context.Context, name string, qtype uint16, dnssec bool) (*dns.Msg, error) {
 	m := new(dns.Msg)
 	m.SetQuestion(dns.Fqdn(name), qtype)
 	m.RecursionDesired = true
-	m.SetEdns0(4096, false)
+	m.SetEdns0(4096, dnssec)
 	last := ErrNoAnswer
 	for _, server := range c.Servers {
 		for _, network := range []string{"udp", "tcp"} {
@@ -152,4 +156,28 @@ func (c *Client) PTR(ctx context.Context, addr netip.Addr) string {
 		return ""
 	}
 	return strings.TrimSuffix(rrs[0].(*dns.PTR).Ptr, ".")
+}
+
+// Signed returns the answer records of type qtype for name, and whether
+// they are DNSSEC-signed: the resolver validated them (the AD flag) or
+// returned signatures (RRSIG records) covering them. Signatures from a
+// resolver that does not validate are not checked here.
+func (c *Client) Signed(ctx context.Context, name string, qtype uint16) ([]dns.RR, bool, error) {
+	resp, err := c.query(ctx, name, qtype, true)
+	if err != nil {
+		return nil, false, err
+	}
+	var out []dns.RR
+	signed := resp.AuthenticatedData
+	for _, rr := range resp.Answer {
+		switch v := rr.(type) {
+		case *dns.RRSIG:
+			signed = signed || v.TypeCovered == qtype
+		default:
+			if rr.Header().Rrtype == qtype {
+				out = append(out, rr)
+			}
+		}
+	}
+	return out, signed && len(out) > 0, nil
 }

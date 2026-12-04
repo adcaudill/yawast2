@@ -282,22 +282,27 @@ When adding a detection, add (or extend) the matching xenon scenario first,
 then move it from `pending` to `expected`. To scan an external instance, use
 `make xenon` and `make integration-external`.
 
+### TLS
+
+The TLS checks are specified in [parity.md](parity.md#tls) and implemented
+natively (no SSL Labs). `internal/tlsprobe` builds its own ClientHellos for
+enumeration (Go's `crypto/tls` deliberately cannot offer legacy protocols
+and suites), and completes TLS 1.0 to 1.3 handshakes itself where a probe
+needs to (renegotiation, resumption, early data, ROBOT, CBC padding). Full
+handshakes for the certificate checks use `crypto/tls`, and validation uses
+`crypto/x509` against an embedded Mozilla root store. There is one check per
+concern: `tls.certificate`, `tls.revocation`, `tls.config`, `tls.features`,
+`tls.dane`, and one per vulnerability probe. They run in `yawast scan` on
+HTTPS targets, and in `yawast tls host:port` on any TLS service, where
+`internal/starttls` performs the protocol's upgrade (SMTP, IMAP, POP3, FTP,
+LDAP, XMPP, PostgreSQL) before every connection. `mail.transport` checks the
+mail domain's MTA-STS, DANE, and TLS-RPT.
+
 ## Roadmap
 
 See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
 Not yet built, roughly in order:
 
-- **TLS:** specified in [parity.md](parity.md#tls) and implemented natively
-  (no SSL Labs). Phases 1 (certificates: `tls.certificate`,
-  `tls.revocation`), 2 (enumeration: `tls.config`, built on
-  `internal/tlsprobe`), 3 (protocol features: `tls.features`, using
-  handshakes `internal/tlsprobe` completes itself), and 4 (vulnerability
-  probes: `tls.heartbleed`, `tls.robot`, `tls.padding-oracle`, and others)
-  are done; non-HTTPS targets are to come. It has a raw ClientHello prober for protocol, cipher, and
-  group enumeration (Go's `crypto/tls` deliberately cannot negotiate legacy
-  protocols), `crypto/tls` for full handshakes, and `crypto/x509` against an
-  embedded Mozilla root store. It also covers targets beyond HTTPS: direct
-  TLS on any port, and STARTTLS.
 - **Declarative checks:** generalize `files.yaml` into request/match
   definitions for simple checks (version disclosure, misconfigurations), so
   contributors can add them without Go.

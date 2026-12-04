@@ -59,6 +59,13 @@ type Settings struct {
 	// TrustStore holds the roots TLS checks validate against. Nil means
 	// Mozilla's root store (embedded).
 	TrustStore *truststore.Store
+	// StartTLS is the protocol whose STARTTLS exchange precedes every TLS
+	// connection to the target (yawast tls --starttls), or "".
+	StartTLS string
+	// MailDomain is the email domain the mail transport checks examine
+	// (yawast tls --mail-domain). Empty means the target's registrable
+	// domain.
+	MailDomain string
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every

@@ -56,6 +56,13 @@ var ObservationKinds = map[string]string{
 		"tls13_ticket_lifetime, max_early_data, early_data.",
 	"tls.alpn": "Application protocols (ALPN) the server accepts, of h2, http/1.1, and http/1.0 offered one at a " +
 		"time. Subject: host:port; Value: the protocols, or \"none\"; Items: the protocols.",
+	"tls.dane": "The service's DANE TLSA records. Subject: _port._tcp.host; Value: how many match the served " +
+		"chain; Items: the records. Data: dnssec_signed.",
+	"mail.mta-sts": "The mail domain's MTA-STS policy. Subject: the domain; Value: its mode (enforce, testing, " +
+		"none) or \"invalid\"; Items: its mx patterns. Data: id, max_age, or reason when invalid.",
+	"mail.tls-rpt": "The mail domain's TLS-RPT report addresses. Subject: the domain; Value and Items: the addresses.",
+	"mail.dane": "DANE TLSA records for an MX host (port 25). Subject: the MX host; Value: signed, unsigned, or " +
+		"none; Items: the records.",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",

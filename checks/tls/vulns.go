@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/starttls"
 	"github.com/adcaudill/yawast2/internal/tlsprobe"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -72,13 +73,17 @@ func startVuln(ctx context.Context, env *engine.Env) (*vulnRun, bool, error) {
 }
 
 func (r *vulnRun) emit(rule string, confidence finding.Confidence, highlight string, data map[string]string) {
-	r.env.Emit(finding.Finding{RuleID: rule, Confidence: confidence, Location: finding.Location{URL: siteURL(r.addr)},
+	r.env.Emit(finding.Finding{RuleID: rule, Confidence: confidence, Location: finding.Location{URL: siteURL(r.env, r.addr)},
 		Evidence: finding.Evidence{Highlight: highlight, Data: data}})
 }
 
 // failed notes a probe that could not run, unless the server simply
 // refused it (which the probes treat as not vulnerable).
 func (r *vulnRun) failed(what string, err error) {
+	if errors.Is(err, starttls.ErrRateLimited) {
+		r.env.Note(rateLimitNote(what, err))
+		return
+	}
 	var alert *tlsprobe.Alert
 	if errors.As(err, &alert) || errors.Is(err, tlsprobe.ErrNoHandshake) {
 		r.env.Log.Debug(what+": the server refused the probe", "err", err)
@@ -301,10 +306,14 @@ func (Opossum) Meta() engine.Meta {
 	m := vulnMeta("tls.opossum", "Opossum (HTTP upgrade to TLS)", "Sends an RFC 2817 Upgrade: TLS/1.0 request to "+
 		"the HTTP port (port 80 for HTTPS targets) and checks for 101 Switching Protocols.", ruleOpossum)
 	m.Phase = engine.PhaseAnalysis
+	m.Tags = []string{"tls", "http"} // the HTTP port: not run by yawast tls
 	return m
 }
 
 func (Opossum) Run(ctx context.Context, env *engine.Env) error {
+	if env.Target.Scheme != "http" && env.Target.Scheme != "https" {
+		return nil // a TLS service from yawast tls: no HTTP port to test
+	}
 	u := &url.URL{Scheme: "http", Host: env.Target.Host, Path: "/"}
 	if env.Target.Scheme == "https" {
 		u.Host = net.JoinHostPort(env.Target.Hostname(), "80")
@@ -325,4 +334,11 @@ func (Opossum) Run(ctx context.Context, env *engine.Env) error {
 			Evidence: ev})
 	}
 	return nil
+}
+
+// rateLimitNote explains a probe stopped by a server limiting connections
+// (common for mail servers), and what to do about it.
+func rateLimitNote(what string, err error) string {
+	return what + " did not complete: " + err.Error() + ". Mail servers often limit new connections per minute; " +
+		"rerun with a lower --rate (for example --rate 0.5) or run fewer checks at a time"
 }

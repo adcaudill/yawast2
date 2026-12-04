@@ -85,7 +85,7 @@ func (Revocation) Run(ctx context.Context, env *engine.Env) error {
 		env.Emit(finding.Finding{
 			RuleID:     ruleRevoked,
 			Confidence: finding.ConfidenceCertain,
-			Location:   finding.Location{URL: siteURL(info.Addr)},
+			Location:   finding.Location{URL: siteURL(env, info.Addr)},
 			Key:        label(0, leaf),
 			Evidence:   finding.Evidence{Data: certData(leaf, data)},
 		})

@@ -2,12 +2,12 @@ package tlscheck
 
 import (
 	"context"
-	"net"
 	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/starttls"
 	"github.com/adcaudill/yawast2/internal/tlsprobe"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -67,13 +67,21 @@ func (Features) Run(ctx context.Context, env *engine.Env) error {
 		return nil // tls.config (or the version check) found no TLS to test
 	}
 	f := p.Features(ctx, res)
+	limited := false
 	for _, u := range f.Unknown {
+		if strings.Contains(u, starttls.ErrRateLimited.Error()) {
+			limited = true
+			continue
+		}
 		env.Note("TLS feature checks incomplete: " + u)
+	}
+	if limited {
+		env.Note(rateLimitNote("some TLS feature checks", starttls.ErrRateLimited))
 	}
 	env.Log.Debug("TLS features", "handshakes", p.Handshakes)
 
 	emit := func(rule, highlight string, data map[string]string) {
-		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: siteURL(addr)},
+		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: siteURL(env, addr)},
 			Evidence: finding.Evidence{Highlight: highlight, Data: data}})
 	}
 	legacy := map[string]string{"version": tlsprobe.VersionName(f.Legacy)}
@@ -176,12 +184,17 @@ func featureData(f *tlsprobe.Features) map[string]string {
 // newProber returns a prober that connects directly to addr, with a HEAD
 // request as the data that prompts servers to answer after a handshake.
 func newProber(env *engine.Env, addr, serverName string) (*tlsprobe.Prober, error) {
-	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return env.HTTP.DialDirect(ctx, addr) }, serverName)
+	p, err := tlsprobe.New(dialer(env, addr), serverName)
 	if err != nil {
 		return nil, err
 	}
-	p.AppData = []byte("HEAD / HTTP/1.1\r\nHost: " + env.Target.Host + "\r\nUser-Agent: " + env.HTTP.UserAgent() +
-		"\r\nConnection: close\r\n\r\n")
+	switch {
+	case env.Target.Scheme == "https":
+		p.AppData = []byte("HEAD / HTTP/1.1\r\nHost: " + env.Target.Host + "\r\nUser-Agent: " + env.HTTP.UserAgent() +
+			"\r\nConnection: close\r\n\r\n")
+	case env.Settings.StartTLS != "":
+		p.AppData = starttls.AppData(env.Settings.StartTLS)
+	}
 	return p, nil
 }
 

@@ -102,6 +102,8 @@ func (s *Server) serve(w dns.ResponseWriter, req *dns.Msg) {
 			switch {
 			case rr.Header().Rrtype == q.Qtype:
 				resp.Answer = append(resp.Answer, rr)
+			case rr.Header().Rrtype == dns.TypeRRSIG && rr.(*dns.RRSIG).TypeCovered == q.Qtype:
+				resp.Answer = append(resp.Answer, rr) // signatures, as a DNSSEC-aware server sends them
 			case rr.Header().Rrtype == dns.TypeCNAME && q.Qtype != dns.TypeCNAME:
 				cname = rr.(*dns.CNAME)
 			}
