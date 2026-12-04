@@ -1,35 +1,41 @@
 # Expected results of a full scan (--level intrusive) against xenon:
 # https://github.com/adcaudill/xenon
 #
-# The integration test fails if an expected finding is missing (a detection
-# regression) or if any finding matches neither `expected` nor `allowed` (a
-# false positive). When adding a scenario to xenon, add it here: under
-# `expected` once yawast detects it, or under `pending` until then.
+# The integration test scans xenon over HTTP and HTTPS and fails if:
+#   - an `expected` finding is missing (a detection regression);
+#   - a finding matches neither `expected` nor `allowed` (a false positive,
+#     including anything reported on xenon's /safe/ twins);
+#   - a vulnerable xenon scenario is not referenced by `expected` or
+#     `pending` (a new xenon scenario that needs triage).
+#
+# Matcher fields: rule (required), scenario (xenon scenario ID), path,
+# method, parameter, key, scheme (http or https; omitted means both).
 
 expected:
-  - rule: inject.sqli.error-based
-    path: /search
-    method: POST
-    parameter: query
+  - {scenario: sqli-error-search, rule: inject.sqli.error-based, path: /search, method: POST, parameter: query}
+  - {scenario: sqli-product, rule: inject.sqli.error-based, path: /product, method: GET, parameter: id}
 
-  - {rule: http.cookies.httponly.missing, path: /, key: bare_cookie}
-  - {rule: http.cookies.httponly.missing, path: /, key: secure_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.httponly.missing, path: /, key: bare_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.httponly.missing, path: /, key: secure_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.samesite.missing, path: /, key: bare_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.samesite.missing, path: /, key: httponly_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.samesite.missing, path: /, key: secure_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.samesite.missing, path: /, key: secure_httponly_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.secure.missing, path: /, key: bare_cookie, scheme: https}
+  - {scenario: cookie-flags, rule: http.cookies.secure.missing, path: /, key: httponly_cookie, scheme: https}
 
-  - {rule: http.cookies.samesite.missing, path: /, key: bare_cookie}
-  - {rule: http.cookies.samesite.missing, path: /, key: httponly_cookie}
-  - {rule: http.cookies.samesite.missing, path: /, key: secure_cookie}
-  - {rule: http.cookies.samesite.missing, path: /, key: secure_httponly_cookie}
+  # xenon does not send HSTS; not a named scenario.
+  - {rule: http.headers.hsts.missing, path: /, scheme: https}
 
-# Findings that depend on how xenon is served rather than on its scenarios.
-allowed:
-  # The Flask development server sends "Server: Werkzeug/x.y Python/x.y".
-  - rule: http.headers.server.version-disclosure
-    path: /
+# Findings that are correct but not part of xenon's scenarios.
+allowed: []
 
-# xenon scenarios yawast does not detect yet. Not asserted; this is the backlog.
+# Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
 pending:
-  - scenario: OS command injection in POST /ping (target)
-  - scenario: Login timing side-channel / user enumeration (POST /login)
-  - scenario: Password reset account enumeration (POST /reset)
-  - scenario: phpinfo() disclosure at /phpinfo.php (not linked; needs file discovery)
-  - scenario: X-Powered-By disclosure on /phpinfo.php (headers check only inspects the root)
+  - {scenario: xss-reflected-greet, note: needs a reflected XSS check}
+  - {scenario: cmdi-ping, note: needs a command injection check}
+  - {scenario: user-enum-login-timing, note: needs a timing-based user enumeration check}
+  - {scenario: user-enum-reset, note: needs a response-differential account enumeration check}
+  - {scenario: phpinfo, note: needs content discovery; X-Powered-By is only checked on the root}
+  # Partially covered: error-based detection works; boolean- and time-based
+  # techniques on /product are not implemented yet.

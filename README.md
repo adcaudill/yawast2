@@ -51,10 +51,10 @@ Only scan systems you are authorized to test.
 
 ```sh
 make build        # bin/yawast
-make test         # unit tests
+make test         # unit and integration tests
 make lint         # golangci-lint
-make xenon        # start xenon (simulated vulnerable app) in Docker
-make integration  # full scan against xenon
+make integration  # just the xenon scans (in-process, HTTP and HTTPS)
+make xenon        # run xenon in Docker, then: make integration-external
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the design, including how

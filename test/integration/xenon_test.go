@@ -1,18 +1,20 @@
-//go:build integration
-
 // Package integration runs full scans against xenon, a test application that
-// simulates real vulnerabilities safely. Run with:
+// simulates real vulnerabilities safely (https://github.com/adcaudill/xenon).
 //
-//	XENON_URL=http://127.0.0.1:5000 go test -tags integration ./test/integration/
+// By default xenon runs in-process over HTTP and HTTPS. Set XENON_URL to scan
+// an external instance instead (e.g. the Docker image).
 package integration
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/adcaudill/xenon"
 	"go.yaml.in/yaml/v3"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
@@ -22,12 +24,16 @@ import (
 )
 
 type matcher struct {
+	Scenario  string `yaml:"scenario"`
 	Rule      string `yaml:"rule"`
 	Path      string `yaml:"path"`
 	Method    string `yaml:"method"`
 	Parameter string `yaml:"parameter"`
 	Key       string `yaml:"key"`
+	Scheme    string `yaml:"scheme"`
 }
+
+func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
 
 func (m matcher) matches(f finding.Finding) bool {
 	if m.Rule != f.RuleID {
@@ -45,32 +51,106 @@ func (m matcher) matches(f finding.Finding) bool {
 }
 
 func (m matcher) String() string {
-	return fmt.Sprintf("%s %s %s param=%q key=%q", m.Rule, m.Method, m.Path, m.Parameter, m.Key)
+	return fmt.Sprintf("%s %s %s param=%q key=%q (scenario %s)", m.Rule, m.Method, m.Path, m.Parameter, m.Key, m.Scenario)
 }
 
 type expectations struct {
-	Expected []matcher           `yaml:"expected"`
-	Allowed  []matcher           `yaml:"allowed"`
-	Pending  []map[string]string `yaml:"pending"`
+	Expected []matcher `yaml:"expected"`
+	Allowed  []matcher `yaml:"allowed"`
+	Pending  []struct {
+		Scenario string `yaml:"scenario"`
+		Note     string `yaml:"note"`
+	} `yaml:"pending"`
 }
 
-func TestXenon(t *testing.T) {
-	target := os.Getenv("XENON_URL")
-	if target == "" {
-		t.Skip("XENON_URL not set")
-	}
+func load(t *testing.T) expectations {
+	t.Helper()
 	data, err := os.ReadFile("testdata/xenon.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var exp expectations
-	if err := yaml.Unmarshal(data, &exp); err != nil {
+	dec := yaml.NewDecoder(strings.NewReader(string(data)))
+	dec.KnownFields(true)
+	if err := dec.Decode(&exp); err != nil {
 		t.Fatal(err)
 	}
+	return exp
+}
 
+// TestScenarioCoverage requires every vulnerable xenon scenario to be either
+// detected (expected) or explicitly tracked as pending.
+func TestScenarioCoverage(t *testing.T) {
+	exp := load(t)
+	known := map[string]bool{}
+	for _, s := range xenon.Scenarios() {
+		known[s.ID] = true
+	}
+	tracked := map[string]bool{}
+	for _, m := range exp.Expected {
+		tracked[m.Scenario] = true
+	}
+	for _, p := range exp.Pending {
+		if tracked[p.Scenario] {
+			t.Errorf("scenario %s is both expected and pending", p.Scenario)
+		}
+		tracked[p.Scenario] = true
+	}
+	for id := range tracked {
+		if id != "" && !known[id] {
+			t.Errorf("xenon.yaml references unknown scenario %q", id)
+		}
+	}
+	for _, s := range xenon.Scenarios() {
+		if s.Vulnerable && !tracked[s.ID] {
+			t.Errorf("xenon scenario %s (%s) is neither expected nor pending", s.ID, s.Title)
+		}
+	}
+}
+
+func TestXenon(t *testing.T) {
+	exp := load(t)
+	if target := os.Getenv("XENON_URL"); target != "" {
+		u, err := url.Parse(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scan(t, exp, target, u.Scheme)
+		return
+	}
+
+	// Short delays keep the suite fast; timing checks must still tell them apart.
+	h := xenon.New(xenon.Options{TimingDelay: 50 * time.Millisecond, MaxSleep: time.Second})
+	t.Run("http", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(h)
+		defer srv.Close()
+		scan(t, exp, srv.URL, "http")
+	})
+	t.Run("https", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewTLSServer(h)
+		defer srv.Close()
+		scan(t, exp, srv.URL, "https")
+	})
+}
+
+func scan(t *testing.T, exp expectations, target, scheme string) {
 	rep := enginetest.Run(t, target, engine.Intrusive, engine.Registered()...)
 
+	var expected, allowed []matcher
 	for _, m := range exp.Expected {
+		if m.appliesTo(scheme) {
+			expected = append(expected, m)
+		}
+	}
+	for _, m := range exp.Allowed {
+		if m.appliesTo(scheme) {
+			allowed = append(allowed, m)
+		}
+	}
+
+	for _, m := range expected {
 		found := false
 		for _, f := range rep.Findings {
 			if m.matches(f) {
@@ -85,7 +165,7 @@ func TestXenon(t *testing.T) {
 
 	for _, f := range rep.Findings {
 		ok := false
-		for _, m := range append(append([]matcher{}, exp.Expected...), exp.Allowed...) {
+		for _, m := range append(append([]matcher{}, expected...), allowed...) {
 			if m.matches(f) {
 				ok = true
 				break

@@ -12,41 +12,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go vet ./... && go vet -tags integration ./...
+      - run: go vet ./...
+      # Includes the xenon integration suite, which runs xenon in-process.
       - run: go test -race ./...
 
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
         with:
           version: latest
-
-  integration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: adcaudill/xenon
-          path: .xenon
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: Start xenon
-        run: |
-          docker build -t xenon:local .xenon
-          docker run -d --name xenon -p 5000:5000 xenon:local
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5000/ >/dev/null && exit 0; sleep 1; done
-          docker logs xenon; exit 1
-      - run: go test -tags integration -count=1 -v ./test/integration/
-        env:
-          XENON_URL: http://127.0.0.1:5000
