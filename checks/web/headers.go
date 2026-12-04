@@ -81,14 +81,12 @@ func (Headers) Meta() engine.Meta {
 	}
 }
 
+// pages returns collected responses in a deterministic order (the target
+// first, then by URL), so "first page seen" choices, and therefore finding
+// locations and fingerprints, do not depend on which discovery check
+// finished first.
 func pages(env *engine.Env) []*httpx.Exchange {
-	ps := engine.Slice(env.KB, facts.Pages)
-	if len(ps) == 0 {
-		if root, ok := engine.Get(env.KB, facts.Root); ok {
-			ps = []*httpx.Exchange{root}
-		}
-	}
-	return ps
+	return facts.SortedPages(env.KB)
 }
 
 func isHTML(ex *httpx.Exchange) bool {

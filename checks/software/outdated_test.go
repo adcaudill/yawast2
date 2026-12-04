@@ -1,0 +1,117 @@
+package software_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/checks/software"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/versions"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+const fixture = `{"software": {
+	"apache_httpd": {"latest": "2.4.71"},
+	"nginx": {"latest": "1.31.10"},
+	"wordpress": {"latest": "7.1.5"},
+	"php": {"latest": "8.6.0", "8.6": "8.6.0", "8.5": "8.5.13", "8.4": "8.4.28"},
+	"apache_tomcat": {"latest": "11.0.29", "11.0": "11.0.29", "10.1": "10.1.62", "9.0": "9.0.124"},
+	"iis": {"latest": "10.0", "10.0": "10.0"},
+	"aspnet": {"latest": "4.0.30319", "4.0": "4.0.30319"},
+	"aspnet_mvc": {"latest": "5.2", "5.2": "5.2"}
+}}`
+
+func newApp() *httptest.Server {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Apache/2.4.29 (Ubuntu) OpenSSL/1.1.1 PHP/8.4.1")
+		fmt.Fprint(w, `<html><head><meta name="generator" content="WordPress 6.8.2"></head><body>
+			<a href="/aspnet">a</a> <a href="/current">c</a> <a href="/post">p</a> <a href="/feed/">f</a></body></html>`)
+	})
+	mux.HandleFunc("/aspnet", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "Microsoft-IIS/10.0")
+		w.Header().Set("X-AspNet-Version", "2.0.50727")
+		w.Header().Set("X-AspNetMvc-Version", "5.2")
+		w.Header().Set("X-Powered-By", "PHP/7.4.33")
+		fmt.Fprint(w, "ok")
+	})
+	// Current versions: no findings.
+	mux.HandleFunc("/current", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Server", "nginx/1.31.10")
+		fmt.Fprint(w, "ok")
+	})
+	// A page that mentions a server banner in its text: not a detection.
+	mux.HandleFunc("/post", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<p>Upgrading from <center>nginx/1.2.3</center> was easy.</p>")
+	})
+	mux.HandleFunc("/feed/", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml; charset=UTF-8")
+		fmt.Fprint(w, `<rss><channel><generator>https://wordpress.org/?v=6.8.2</generator></channel></rss>`)
+	})
+	// Default Tomcat error page for unknown paths.
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(404)
+		fmt.Fprint(w, `<html><body><h1>HTTP Status 404 – Not Found</h1><hr class="line" /><h3>Apache Tomcat/9.0.31</h3></body></html>`)
+	})
+	return httptest.NewServer(mux)
+}
+
+func TestOutdated(t *testing.T) {
+	db, err := versions.Parse([]byte(fixture), "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := newApp()
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Versions: db},
+		recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, discovery.Files{}, software.Outdated{})
+
+	type want struct {
+		rule string
+		conf finding.Confidence
+	}
+	expected := map[string]want{
+		"apache_httpd@2.4.29":  {"software.outdated", finding.ConfidenceTentative}, // (Ubuntu) banner
+		"php@8.4.1":            {"software.outdated", finding.ConfidenceTentative}, // same banner
+		"php@7.4.33":           {"software.unsupported", finding.ConfidenceFirm},
+		"aspnet@2.0.50727":     {"software.unsupported", finding.ConfidenceFirm},
+		"wordpress@6.8.2":      {"software.outdated", finding.ConfidenceFirm}, // generator + feed, once
+		"apache_tomcat@9.0.31": {"software.outdated", finding.ConfidenceFirm},
+	}
+	got := map[string]finding.Finding{}
+	for _, f := range rep.Findings {
+		if !strings.HasPrefix(f.RuleID, "software.") {
+			continue
+		}
+		if _, dup := got[f.Key]; dup {
+			t.Errorf("%s reported twice", f.Key)
+		}
+		got[f.Key] = f
+	}
+	for key, w := range expected {
+		f, ok := got[key]
+		if !ok || f.RuleID != w.rule || f.Confidence != w.conf {
+			t.Errorf("%s: got %s/%s, want %s/%s", key, f.RuleID, f.Confidence, w.rule, w.conf)
+		}
+	}
+	for key := range got {
+		if _, ok := expected[key]; !ok {
+			t.Errorf("unexpected: %s %s", key, got[key].RuleID)
+		}
+	}
+	if f := got["apache_tomcat@9.0.31"]; f.Location.URL != srv.URL+"/" || f.Evidence.Data["latest"] != "9.0.124" {
+		t.Errorf("tomcat finding: %s %v", f.Location.URL, f.Evidence.Data)
+	}
+	if f := got["php@8.4.1"]; f.Evidence.Data["distro"] != "Ubuntu" || f.Title != "Outdated Software: PHP 8.4.1" {
+		t.Errorf("php finding: %q %v", f.Title, f.Evidence.Data)
+	}
+	if len(rep.DataSources) != 1 || rep.DataSources[0].Origin != "fixture" {
+		t.Errorf("data sources: %+v", rep.DataSources)
+	}
+}

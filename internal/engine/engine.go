@@ -15,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/versions"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -33,6 +34,9 @@ type Settings struct {
 	// Usernames are account names known to exist on the target, tried first
 	// by user-enumeration checks.
 	Usernames []string
+	// Versions is the current-software-version data. Nil means the snapshot
+	// embedded in the binary.
+	Versions *versions.DB
 }
 
 // Config configures a scan.
@@ -89,6 +93,13 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 	}
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.Settings.Versions == nil {
+		db, err := versions.Embedded()
+		if err != nil {
+			return nil, err
+		}
+		cfg.Settings.Versions = db
 	}
 	if cfg.Settings.TimeDelay <= 0 {
 		cfg.Settings.TimeDelay = 3 * time.Second
@@ -302,6 +313,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++
 	}
+	rep.DataSources = []finding.DataSource{r.cfg.Settings.Versions.Source}
 	rep.Rules = []finding.Rule{}
 	for id := range r.usedRules {
 		if rule, ok := r.cfg.Catalog.Get(id); ok {

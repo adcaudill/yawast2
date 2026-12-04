@@ -1,0 +1,29 @@
+rules:
+  - id: software.outdated
+    name: Outdated Software
+    severity: medium
+    description: >-
+      A server or application component is older than the latest release of
+      its maintained release line, and may be missing security fixes. The
+      evidence records the product, the detected and latest versions, and where
+      the version was observed. Versions read from OS distribution banners
+      (for example "(Ubuntu)") are reported as tentative, because distributions
+      backport fixes without changing the version number.
+    remediation: >-
+      Update to the latest release of the line, and remove version details from
+      banners (Server, X-Powered-By, error pages, generator tags).
+    cwe: [1104]
+    tags: [software, versions]
+
+  - id: software.unsupported
+    name: Unsupported Software Version
+    severity: high
+    description: >-
+      A server or application component is on a release line that its vendor
+      no longer maintains, so it no longer receives security fixes.
+    remediation: Upgrade to a supported release line.
+    cwe: [1104]
+    tags: [software, versions]
+    references:
+      - title: OWASP Top 10 - Vulnerable and Outdated Components
+        url: https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/

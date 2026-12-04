@@ -104,8 +104,11 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		}
 		if ex.Response.StatusCode == 200 {
 			soft = append(soft, ex.Body)
-		} else if !versionReported {
-			versionReported = errorPageVersion(env, &root, ex)
+		} else {
+			engine.Append(env.KB, facts.ErrorPages, ex)
+			if !versionReported {
+				versionReported = errorPageVersion(env, &root, ex)
+			}
 		}
 	}
 

@@ -5,8 +5,8 @@ agents first, humans too. It is a redesign and rewrite in Go of
 [yawast-ng](https://github.com/adcaudill/yawast-ng).
 
 > **Status:** early development. Injection (SQL, XSS, command), user
-> enumeration, sensitive files, headers, and cookies are covered; TLS and DNS
-> checks from yawast-ng have not been ported yet.
+> enumeration, sensitive files, headers, cookies, CORS, and outdated software
+> are covered; TLS and DNS checks from yawast-ng have not been ported yet.
 
 ## Highlights
 
@@ -29,6 +29,10 @@ yawast scan https://staging.example.com --level intrusive --fail-on medium
 # Full active testing (POST forms, time-based payloads, login enumeration)
 # with a known account to improve user-enumeration coverage:
 yawast scan https://staging.example.com --level intrusive --username jdoe
+
+# Outdated-software checks use an embedded snapshot of adcaudill/current_versions;
+# use the newest data instead (or a file/URL):
+yawast scan https://example.com --versions latest
 
 yawast checks list          # available checks (add --json for machines)
 yawast rules list           # kinds of findings yawast can report

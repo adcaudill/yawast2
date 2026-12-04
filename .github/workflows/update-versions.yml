@@ -1,0 +1,35 @@
+name: update-versions
+
+# Refreshes the embedded snapshot of adcaudill/current_versions and opens a
+# pull request when it changes. Requires the repository setting "Allow GitHub
+# Actions to create and approve pull requests". Pull requests created with
+# GITHUB_TOKEN do not trigger other workflows; close and reopen the pull
+# request (or push to it) to run CI.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: ./scripts/update-versions.sh
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: auto/update-versions
+          commit-message: Update embedded current_versions data
+          title: Update embedded current_versions data
+          body: Automated refresh of `internal/versions/current_versions.json` from adcaudill/current_versions.
+          add-paths: internal/versions/current_versions.json

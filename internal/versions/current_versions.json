@@ -1,0 +1,47 @@
+{
+	"_copyright": "Copyright 2026 Adam Caudill <me@adamcaudill.com>",
+	"_license": "MIT",
+	"_info": "https://github.com/adcaudill/current_versions",
+	"software": {
+		"apache_httpd": {
+			"latest": "2.4.71"
+		},
+		"php": {
+			"latest": "8.6.0",
+			"8.4": "8.4.28",
+			"8.3": "8.3.37",
+			"8.2": "8.2.36",
+			"8.5": "8.5.13",
+			"8.6": "8.6.0"
+		},
+		"iis": {
+			"latest": "10.0",
+			"7.0": "7.0",
+			"7.5": "7.5",
+			"8.0": "8.0",
+			"8.5": "8.5",
+			"10.0": "10.0"
+		},
+		"aspnet_mvc": {
+			"latest": "5.2",
+			"5.2": "5.2"
+		},
+		"aspnet": {
+			"latest": "4.0.30319",
+			"4.0": "4.0.30319"
+		},
+		"nginx": {
+			"latest": "1.31.10"
+		},
+		"apache_tomcat": {
+			"latest": "11.0.29",
+			"11.0": "11.0.29",
+			"10.1": "10.1.62",
+			"10.0": "10.1.62",
+			"9.0": "9.0.124"
+		},
+		"wordpress": {
+			"latest": "7.1.5"
+		}
+	}
+}

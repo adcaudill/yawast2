@@ -26,11 +26,11 @@ Last reviewed: 2026-12-04.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 8 | 0 | 2 | 0 |
-| Response headers | 19 | 1 | 1 | 2 |
+| Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 3 | 0 | 4 | 0 |
 | Files and paths | 11 | 2 | 5 | 0 |
-| Server and application specific | 1 | 1 | 23 | 0 |
+| Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 4 | 1 | 2 | 0 |
@@ -62,7 +62,7 @@ plus application-specific probes, wordlist discovery, and DNS.
 |---|---|---|---|
 | X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
 | HSTS header not sent | `http.headers` | ✅ | |
-| Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers` (`server.version-disclosure`) | 🟡 | Any versioned `Server` header is reported, but products and modules (e.g. `mod_ssl`, `OpenSSL/1.0.2`) are not identified separately. That identification is the prerequisite for the "outdated" checks below. **M** |
+| Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner, and Apache, nginx, IIS, and PHP are identified for version checks. Python and OpenSSL are not in the version data. |
 | X-Pingback present | `http.headers` | ✅ | |
 | X-Backend-Server present | `http.headers` | ✅ | |
 | X-Runtime present (Rails) | `http.headers` | ✅ | |
@@ -133,25 +133,25 @@ plus application-specific probes, wordlist discovery, and DNS.
 
 ## Server and application specific
 
-Most "outdated" checks need **product identification** (🟡 above) and a
-**version data feed** (yawast-ng's `current_versions.json`, which is built by a
-script and downloaded at runtime). Building that pipeline once (**L**: embedded
-data, an explicit `update-data` command, and the data version recorded in
-reports) unlocks every "outdated" row below at **S** each.
+"Outdated" checks use [adcaudill/current_versions](https://github.com/adcaudill/current_versions),
+embedded in the binary (refreshed weekly by a workflow) and overridable with
+`--versions latest|<file>|<url>`. Each report records the data's origin and
+hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
+*tentative*, since distributions backport fixes without changing the version.
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
-| Apache outdated | none | ❌ | Version data feed + **S** |
-| Apache module listing / OpenSSL module version | `http.headers` (generic) | 🟡 | Reported as a versioned banner; not parsed into modules. **S** with product identification. |
-| nginx outdated | none | ❌ | Version data feed + **S** |
-| IIS outdated | none | ❌ | Version data feed + **S** |
-| PHP version disclosed / outdated | none | ❌ | Disclosure is covered generically by X-Powered-By; outdated needs the data feed. **S** |
-| ASP.NET / ASP.NET MVC outdated | none | ❌ | Version data feed + **S** |
+| Apache outdated | `software.versions` | ✅ | Better: lines no longer maintained (e.g. 2.2) are reported as *unsupported* (high), separately from *outdated* (medium). |
+| Apache module listing / OpenSSL module version | `software.versions` | 🟡 | Module tokens in Server are parsed, and PHP versions are checked. OpenSSL and other modules are identified but not in the version data. **S** if data is added. |
+| nginx outdated | `software.versions` | ✅ | Better: the stable line (the even minor below the current mainline) is not reported as outdated, since the data records only mainline. |
+| IIS outdated | `software.versions` | ✅ | Follows the data, which lists IIS 7.0–10.0 as current for their Windows releases. |
+| PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. End-of-life lines (anything not listed in the data) are reported as unsupported. |
+| ASP.NET / ASP.NET MVC outdated | `software.versions` | ✅ | From X-AspNet-Version and X-AspNetMvc-Version. |
 | ASP.NET debugging enabled (`DEBUG` verb) | none | ❌ | **S** |
 | ASP.NET handler enumeration | none | ❌ | **S** |
 | Telerik RadAsyncUpload enabled | none | ❌ | **S** |
 | Tomcat version (invalid verb, 404 page, 406 response) | none | ❌ | **M**: three fingerprinting probes. |
-| Tomcat outdated | none | ❌ | Version data feed + **S** |
+| Tomcat outdated | `software.versions` | ✅ | From Tomcat default error pages (crawled 404s and the soft-404 probes). Lines mapped elsewhere in the data (10.0 → 10.1) or absent (8.5) are unsupported. |
 | Tomcat Manager / Host Manager exposed | none | ❌ | **S** |
 | Tomcat Manager weak password | none | ❌ | **M**, intrusive (login attempts). |
 | Tomcat PUT RCE (CVE-2017-12615/12617) | none | ❌ | **M**, intrusive (writes a file). Needs a cleanup design. |
@@ -159,7 +159,7 @@ reports) unlocks every "outdated" row below at **S** each.
 | Struts sample files | none | ❌ | **S** |
 | PHP-FPM RCE (CVE-2019-11043) | none | ❌ | **M**: detection without exploitation needs care. |
 | Rails file disclosure (CVE-2019-5418) | none | ❌ | **S** |
-| WordPress version detection / outdated | none | ❌ | **M** detection, plus the version data feed. |
+| WordPress version detection / outdated | `software.versions` | ✅ | From the generator meta tag, the feed generator, and readme.html. |
 | WordPress user enumeration via wp-json | none | ❌ | **S** |
 | WordPress plugin local path disclosure | none | ❌ | **S** |
 | Jira detected / version | none | ❌ | **S** |
@@ -222,8 +222,9 @@ Not checks, but features yawast-ng has that affect what can be detected.
    and crawled phpinfo links, which need discovery that runs after crawling.
 2. **Observations in the report schema**, before checks that are mainly
    informational (DNS, technologies, WAF, sitemap).
-3. **Product identification and the version data pipeline**, which unlocks all
-   "outdated" checks and RetireJS.
+3. ~~**Product identification and the version data pipeline**~~ Done for
+   servers and WordPress. RetireJS (vulnerable JavaScript libraries) can reuse
+   the embed, refresh, and override pattern with its own dataset.
 4. **TLS**: certificate checks first (fast value), then the ClientHello prober
    and protocol/cipher enumeration, then individual vulnerability probes.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
