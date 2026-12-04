@@ -129,6 +129,13 @@ expected:
   - {scenario: error-python-traceback, rule: http.errors.detailed, path: /api/orders, data: {platform: Python, triggered_by: page}}
   - {scenario: error-java-probe, rule: http.errors.detailed, path: /calendar, data: {platform: Java, triggered_by: probe, match: java.lang.NumberFormatException}}
 
+  # Internal IP disclosed to HTTP/1.0 requests without Host.
+  - {scenario: internal-ip-no-host, rule: http.internal-ip.no-host, path: /, key: 10.20.30.40}
+
+  # Vulnerable JavaScript libraries (Retire.js data).
+  - {scenario: js-vulnerable-content, rule: js.vulnerable.medium, path: /static/js/vendor.js, key: jquery@1.8.3, data: {detection: filecontent}}
+  - {scenario: js-vulnerable-cdn, rule: js.vulnerable.medium, key: jquery@1.12.4, data: {detection: uri}}
+
 # Findings that are correct but not part of xenon's scenarios.
 allowed: []
 

@@ -17,6 +17,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/output"
+	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/version"
 	"github.com/adcaudill/yawast2/internal/versions"
@@ -40,6 +41,7 @@ type scanOpts struct {
 	timeDelay             time.Duration
 	usernames             []string
 	versionData           string
+	retireData            string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -74,6 +76,7 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
 	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
 	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
+	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
 	return cmd
 }
 
@@ -112,6 +115,10 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	vdb, err := versions.Load(cmd.Context(), o.versionData)
 	if err != nil {
 		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading version data: %w", err)}
+	}
+	retireRepo, err := retire.Load(cmd.Context(), o.retireData)
+	if err != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading retire.js data: %w", err)}
 	}
 	if len(checks) == 0 {
 		return usageErr(errors.New("no checks selected"))
@@ -159,7 +166,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		Checks:      checks,
 		Skipped:     skipped,
 		Level:       level,
-		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb},
+		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb, Retire: retireRepo},
 		Concurrency: o.concurrency,
 		HTTP:        client,
 		Catalog:     catalog,

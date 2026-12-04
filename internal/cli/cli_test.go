@@ -148,7 +148,13 @@ func TestVersionData(t *testing.T) {
 		if err := json.Unmarshal([]byte(out), &rep); err != nil {
 			t.Fatal(err)
 		}
-		if len(rep.DataSources) != 1 || rep.DataSources[0].Origin != spec {
+		origin := ""
+		for _, ds := range rep.DataSources {
+			if ds.Name == "current_versions" {
+				origin = ds.Origin
+			}
+		}
+		if origin != spec {
 			t.Errorf("data sources: %+v", rep.DataSources)
 		}
 		found := false

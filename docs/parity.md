@@ -28,7 +28,7 @@ Last reviewed: 2026-12-04.
 | Injection and active testing | 8 | 0 | 2 | 0 |
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
-| Response content | 4 | 0 | 3 | 0 |
+| Response content | 6 | 0 | 1 | 0 |
 | Files and paths | 11 | 2 | 5 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
@@ -103,10 +103,10 @@ plus application-specific probes, wordlist discovery, and DNS.
 | Detailed error messages (stack traces, framework errors) | `http.errors` | ✅ | Same rules (augustd/burp-suite-error-message-checks, embedded with permission). Better: also analyzes server errors triggered by probes; reports one finding per distinct error with a response count, not one per page; matches the most specific rule per platform; skips JavaScript, CSS, inline scripts, and binary content; and adds word boundaries to WebSEAL codes so they stop matching hashes. |
 | Insecure (`http://`) links on HTTPS pages | `http.content` | ✅ | Better: reports mixed content (subresources, marked active or passive) and forms that submit over HTTP. Plain navigation links to `http://` are not flagged, since they load nothing into the page. |
 | Internal IP address in responses | `http.content` | ✅ | Private addresses in bodies and headers. Version strings are excluded, as are neighbors when the target itself is on a private network. |
-| Internal IP via HTTP/1.0 request without Host | none | ❌ | Needs a raw request outside `net/http`'s normal path. **M** |
+| Internal IP via HTTP/1.0 request without Host | `http.no-host` | ✅ | Requests `/` and up to three crawled directories without their trailing slash (the classic IIS redirect leak); checks Location, Content-Location, other headers, and the body. Skipped when a proxy is configured, because raw requests would bypass it. |
 | External JavaScript without SRI | `http.content` | ✅ | |
 | Third-party scripts used (informational) | none | ❌ | **S**; needs informational output (see Capabilities). |
-| Vulnerable JavaScript libraries (RetireJS) | none | ❌ | Needs RetireJS data embedded and updated (same data pipeline as the "outdated" checks). **M** |
+| Vulnerable JavaScript libraries (RetireJS) | `js.libraries` | ✅ | Better: a faithful port of Retire.js matching (uri, filename, filecontent, filecontentreplace, hash, version comparison, `excludes`, hash-lookalike filter) on the current `jsrepository-v5.json`. Same-origin scripts are checked by content; third-party scripts by URL only, so the scan never requests other hosts. Severity follows the worst vulnerability; evidence lists identifiers and the first fixed version. |
 
 ## Files and paths
 
@@ -222,9 +222,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
    and crawled phpinfo links, which need discovery that runs after crawling.
 2. **Observations in the report schema**, before checks that are mainly
    informational (DNS, technologies, WAF, sitemap).
-3. ~~**Product identification and the version data pipeline**~~ Done for
-   servers and WordPress. RetireJS (vulnerable JavaScript libraries) can reuse
-   the embed, refresh, and override pattern with its own dataset.
+3. ~~**Product identification and the version data pipeline**~~ Done,
+   including vulnerable JavaScript libraries (Retire.js).
 4. **TLS**: certificate checks first (fast value), then the ClientHello prober
    and protocol/cipher enumeration, then individual vulnerability probes.
 5. **Application-specific checks** (Tomcat, ASP.NET, WordPress, Jira, Rails,
