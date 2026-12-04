@@ -109,6 +109,24 @@ func (c *Client) Proxy() *url.URL { return c.proxy }
 // UserAgent returns the User-Agent the client sends.
 func (c *Client) UserAgent() string { return c.opts.UserAgent }
 
+// Headers returns the extra headers sent with every request.
+func (c *Client) Headers() http.Header { return c.opts.Headers.Clone() }
+
+// Cookie returns the Cookie header value sent with every request, or "".
+func (c *Client) Cookie() string { return c.opts.Cookie }
+
+// Account applies rate limiting to, and counts, a request the client does
+// not send itself (a page load in a headless browser).
+func (c *Client) Account(ctx context.Context) error {
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return err
+		}
+	}
+	c.count.Add(1)
+	return nil
+}
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 

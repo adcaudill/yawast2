@@ -48,3 +48,13 @@ func TestTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestInlineScripts(t *testing.T) {
+	body := []byte(`<script>var a = 1;</script><script src="/x.js"></script>` +
+		`<script type="application/ld+json">{"a":1}</script><script type="module">import x from "./y.js";</script>` +
+		`<script type="text/template"><b>{{x}}</b></script><p>text</p>`)
+	got := htmlx.InlineScripts(body)
+	if len(got) != 2 || got[0] != "var a = 1;" || got[1] != `import x from "./y.js";` {
+		t.Errorf("%q", got)
+	}
+}

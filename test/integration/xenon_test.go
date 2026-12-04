@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -173,7 +174,10 @@ func TestXenon(t *testing.T) {
 }
 
 func scan(t *testing.T, exp expectations, target, scheme string) {
-	rep := enginetest.RunWith(t, target, engine.Intrusive, engine.Settings{TimeDelay: time.Second}, engine.Registered()...)
+	// The browser check loads every page several times in headless Chrome;
+	// it has its own tests (checks/inject/dom), so it is left out here.
+	checks := slices.DeleteFunc(engine.Registered(), func(c engine.Check) bool { return c.Meta().ID == "inject.dom.browser" })
+	rep := enginetest.RunWith(t, target, engine.Intrusive, engine.Settings{TimeDelay: time.Second}, checks...)
 
 	var expected, allowed []matcher
 	for _, m := range exp.Expected {
