@@ -364,3 +364,23 @@ rules:
     remediation: Disable methods the application does not use.
     cwe: [650]
     tags: [methods]
+
+  - id: http.errors.detailed
+    name: Detailed Error Message
+    severity: low
+    description: >-
+      A response contains a detailed error message, such as a stack trace, a
+      framework error page, or a database error. These reveal internal paths,
+      code structure, library versions, and queries, and errors triggered by
+      scanner input indicate unhandled edge cases worth investigating. The
+      evidence records the platform, the matched text, and whether a normal
+      page or a scanner probe triggered it.
+    remediation: >-
+      Handle errors centrally and return generic error pages in production;
+      log details server-side (disable debug modes such as ASP.NET
+      customErrors Off, PHP display_errors, and framework debug pages).
+    cwe: [209]
+    tags: [errors, disclosure]
+    references:
+      - title: OWASP - Error Handling Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html

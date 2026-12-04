@@ -28,7 +28,7 @@ Last reviewed: 2026-12-04.
 | Injection and active testing | 8 | 0 | 2 | 0 |
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
-| Response content | 3 | 0 | 4 | 0 |
+| Response content | 4 | 0 | 3 | 0 |
 | Files and paths | 11 | 2 | 5 | 0 |
 | Server and application specific | 8 | 1 | 16 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
@@ -100,7 +100,7 @@ plus application-specific probes, wordlist discovery, and DNS.
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
-| Detailed error messages (stack traces, framework errors) | none | ❌ | yawast2 only detects database errors, and only during SQLi testing. Needs a signature set run over all collected pages. **M** |
+| Detailed error messages (stack traces, framework errors) | `http.errors` | ✅ | Same rules (augustd/burp-suite-error-message-checks, embedded with permission). Better: also analyzes server errors triggered by probes; reports one finding per distinct error with a response count, not one per page; matches the most specific rule per platform; skips JavaScript, CSS, inline scripts, and binary content; and adds word boundaries to WebSEAL codes so they stop matching hashes. |
 | Insecure (`http://`) links on HTTPS pages | `http.content` | ✅ | Better: reports mixed content (subresources, marked active or passive) and forms that submit over HTTP. Plain navigation links to `http://` are not flagged, since they load nothing into the page. |
 | Internal IP address in responses | `http.content` | ✅ | Private addresses in bodies and headers. Version strings are excluded, as are neighbors when the target itself is on a private network. |
 | Internal IP via HTTP/1.0 request without Host | none | ❌ | Needs a raw request outside `net/http`'s normal path. **M** |

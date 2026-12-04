@@ -149,7 +149,7 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 
 	checks := slices.Clone(r.cfg.Checks)
 	sortChecks(checks)
-	for phase := PhaseRecon; phase <= PhaseActive; phase++ {
+	for phase := PhaseRecon; phase <= PhaseFinal; phase++ {
 		var batch []Check
 		for _, c := range checks {
 			if c.Meta().Phase == phase {

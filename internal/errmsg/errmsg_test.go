@@ -1,0 +1,67 @@
+package errmsg
+
+import (
+	"testing"
+)
+
+func TestEmbeddedRulesCompile(t *testing.T) {
+	rules, skipped, err := Parse(embeddedRules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(skipped) > 0 {
+		t.Errorf("skipped rules: %v", skipped)
+	}
+	if len(rules) < 90 {
+		t.Errorf("only %d rules", len(rules))
+	}
+}
+
+func TestFindPrefersSpecificMatch(t *testing.T) {
+	got := Find(Default(), []byte("java.lang.NumberFormatException: x\n\tat java.lang.Integer.parseInt(Integer.java:580)"), "text/html")
+	if len(got) != 1 || got[0].Text != "java.lang.NumberFormatException" {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestFind(t *testing.T) {
+	rules := Default()
+	tests := []struct {
+		name, ct, body string
+		platforms      []string
+	}{
+		{"aspnet", "text/html", `<h2><i>Object reference not set to an instance of an object.</i></h2>
+			[NullReferenceException: Object reference not set to an instance of an object.]
+			Xenon.Reports.Page_Load(Object sender, EventArgs e) in C:\inetpub\xenon\Reports.aspx.cs:line 42`, []string{"ASP.Net"}},
+		{"python", "text/plain", "Traceback (most recent call last):\n  File \"/srv/app/orders.py\", line 18, in get\nKeyError: 'id'", []string{"Python"}},
+		{"java", "text/html", "java.lang.NumberFormatException: For input string: \"x\"\n\tat java.lang.Integer.parseInt(Integer.java:580)", []string{"Java"}},
+		{"php", "text/html", "<b>Warning</b>:  include(config.php): failed in <b>/var/www/index.php</b> on line <b>12</b>", []string{"PHP"}},
+		// JavaScript source and inline scripts are code, not errors.
+		{"js file", "application/javascript", `throw new Error("TypeError: bad"); // app.js:10:5`, nil},
+		{"inline script", "text/html", `<script>if (e instanceof TypeError) console.log("TypeError: " + e)</script><p>ok</p>`, nil},
+		// Hashes containing WebSEAL codes are not WebSEAL errors.
+		{"hash", "text/html", `<script src="/app.38cf025a91.js"></script><link href="/s.f38cf025a.css">`, nil},
+		{"webseal", "text/html", `<p>Error code: 38cf0427</p>`, []string{"WebSEAL"}},
+		{"image", "image/png", "java.lang.NullPointerException", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := Find(rules, []byte(tt.body), tt.ct)
+			var platforms []string
+			for _, m := range got {
+				platforms = append(platforms, m.Rule.Platform)
+				if m.Text == "" || m.Context == "" {
+					t.Errorf("empty match text/context: %+v", m)
+				}
+			}
+			if len(platforms) != len(tt.platforms) {
+				t.Fatalf("platforms %v, want %v", platforms, tt.platforms)
+			}
+			for i := range platforms {
+				if platforms[i] != tt.platforms[i] {
+					t.Errorf("platforms %v, want %v", platforms, tt.platforms)
+				}
+			}
+		})
+	}
+}
