@@ -34,6 +34,9 @@ func TestFiles(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{}, web.Headers{})
 	got := map[string]string{}
 	for _, f := range rep.Findings {
+		if strings.HasSuffix(f.RuleID, ".missing") {
+			continue // site-level security headers are not this test's subject
+		}
 		got[f.RuleID] = strings.TrimPrefix(f.Location.URL, srv.URL)
 	}
 	want := map[string]string{
@@ -63,5 +66,40 @@ func TestFilesSoft404(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
 	for _, f := range rep.Findings {
 		t.Errorf("false positive on soft-404 site: %s at %s", f.RuleID, f.Location.URL)
+	}
+}
+
+func TestErrorPageVersionAndEach(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
+	mux.HandleFunc("/readme.html", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<h1>WordPress<br/> Version 6.1</h1>")
+	})
+	mux.HandleFunc("/license.txt", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "WordPress - Web publishing software")
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(404)
+		fmt.Fprint(w, "<hr><center>nginx/1.18.0 (Ubuntu)</center>")
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
+	var versionFiles, errVersion int
+	for _, f := range rep.Findings {
+		switch f.RuleID {
+		case "http.files.version-file":
+			versionFiles++
+		case "http.errors.version-disclosure":
+			errVersion++
+			if f.Evidence.Highlight != "nginx/1.18.0 (Ubuntu)" || f.Location.URL != srv.URL+"/" {
+				t.Errorf("error version: %q at %s", f.Evidence.Highlight, f.Location.URL)
+			}
+		default:
+			t.Errorf("unexpected %s", f.RuleID)
+		}
+	}
+	if versionFiles != 2 || errVersion != 1 {
+		t.Errorf("version files %d (want 2), error version %d (want 1)", versionFiles, errVersion)
 	}
 }

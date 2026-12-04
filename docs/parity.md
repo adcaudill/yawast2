@@ -26,19 +26,20 @@ Last reviewed: 2026-12-04.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 8 | 0 | 2 | 0 |
-| Response headers | 2 | 1 | 19 | 1 |
-| Cookies | 3 | 0 | 4 | 0 |
-| Response content | 0 | 0 | 7 | 0 |
-| Files and paths | 4 | 2 | 12 | 0 |
-| Server and application specific | 0 | 1 | 24 | 0 |
+| Response headers | 19 | 1 | 1 | 2 |
+| Cookies | 7 | 0 | 0 | 0 |
+| Response content | 3 | 0 | 4 | 0 |
+| Files and paths | 11 | 2 | 5 | 0 |
+| Server and application specific | 1 | 1 | 23 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 4 | 1 | 2 | 0 |
 
-yawast2 is already ahead on everything it implements: injection detection is
-substantially stronger (see the notes below). The parity gap is breadth: mostly
-small passive checks and known-path probes, plus two large areas, **TLS** and
-**version and vulnerability data** for "outdated" checks.
+yawast2 is ahead on everything it implements: injection detection is
+substantially stronger, and the passive checks are tuned to reduce
+yawast-ng's noise (see the notes below). The remaining gap is mainly two large
+areas, **TLS** and **version and vulnerability data** for "outdated" checks,
+plus application-specific probes, wordlist discovery, and DNS.
 
 ## Injection and active testing
 
@@ -62,26 +63,26 @@ small passive checks and known-path probes, plus two large areas, **TLS** and
 | X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
 | HSTS header not sent | `http.headers` | ✅ | |
 | Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers` (`server.version-disclosure`) | 🟡 | Any versioned `Server` header is reported, but products and modules (e.g. `mod_ssl`, `OpenSSL/1.0.2`) are not identified separately. That identification is the prerequisite for the "outdated" checks below. **M** |
-| X-Pingback present | none | ❌ | **S**: add to the disclosure-header list. |
-| X-Backend-Server present | none | ❌ | **S** |
-| X-Runtime present (Rails) | none | ❌ | **S** |
-| Via present | none | ❌ | **S** |
-| X-AspNet-Version present | none | ❌ | **S** |
-| X-AspNetMvc-Version present | none | ❌ | **S** |
-| X-Frame-Options missing | none | ❌ | **S**: should accept CSP `frame-ancestors` as equivalent, which yawast-ng does not. |
-| X-Frame-Options `ALLOW-FROM` (obsolete) | none | ❌ | **S** |
-| X-Content-Type-Options missing | none | ❌ | **S** |
-| Content-Security-Policy missing | none | ❌ | **S** for missing; evaluating weak policies (`unsafe-inline`, wildcards) would be better than parity. **M** |
-| Referrer-Policy missing | none | ❌ | **S** |
-| Permissions-Policy missing | none | ❌ | **S** |
-| X-XSS-Protection present (deprecated) | none | ❌ | **S** |
+| X-Pingback present | `http.headers` | ✅ | |
+| X-Backend-Server present | `http.headers` | ✅ | |
+| X-Runtime present (Rails) | `http.headers` | ✅ | |
+| Via present | `http.headers` | ✅ | |
+| X-AspNet-Version present | `http.headers` | ✅ | |
+| X-AspNetMvc-Version present | `http.headers` | ✅ | |
+| X-Frame-Options missing | `http.headers` | ✅ | Better: CSP `frame-ancestors` is accepted as equivalent. |
+| X-Frame-Options `ALLOW-FROM` (obsolete) | `http.headers` | ✅ | |
+| X-Content-Type-Options missing | `http.headers` | ✅ | |
+| Content-Security-Policy missing | `http.headers` | ✅ | Parity for missing. Evaluating weak policies (`unsafe-inline`, wildcards) would go further. **M** |
+| Referrer-Policy missing | `http.headers` | ✅ | |
+| Permissions-Policy missing | `http.headers` | ✅ | Accepts the older Feature-Policy header. |
+| X-XSS-Protection present (deprecated) | `http.headers` | ✅ | Better: `X-XSS-Protection: 0`, the recommended value, is not reported. |
 | Public-Key-Pins missing | none | ➖ | HPKP was removed from browsers; recommending it would be wrong. |
 | HSTS preload status (Chromium list) | none | ❌ | Needs the Chromium preload list (fetched or embedded). **M** |
-| Duplicate headers | none | ❌ | **S** |
-| CORS `Access-Control-Allow-Origin: *` | none | ❌ | **S** for parity. Better: send a foreign `Origin` and detect reflection with credentials. **M** |
-| Cache-Control missing, or missing no-cache / no-store / private, or `public` | none | ❌ | **S**. yawast-ng reports these on every page, which is noisy. Consider limiting them to authenticated or sensitive responses. |
-| Expires missing / in the future, Pragma no-cache missing | none | ❌ | **S**; same noise concern. |
-| Content-Type missing / no charset | none | ❌ | **S** |
+| Duplicate headers | `http.response` | ✅ | Better: only headers that must be unique, and only when the copies conflict. yawast-ng reported any repeated header, such as `Cache-Control`, that legitimately repeats. |
+| CORS `Access-Control-Allow-Origin: *` | `http.cors` | ✅ | Better: also sends a random foreign `Origin` and `null` to every page, and reports reflection when credentials are allowed (high severity). |
+| Cache-Control missing, or missing no-cache / no-store / private, or `public` | `http.response` | ✅ | Consolidated as `cache-control.cookie-cacheable`: a response that sets a cookie but can be stored by shared caches (missing `no-store`/`private`, or `public`). yawast-ng reported every page, which was mostly noise. |
+| Expires missing / in the future, Pragma no-cache missing | `http.response` | ➖ | Superseded by `Cache-Control` (RFC 9111); the case that matters is covered by `cache-control.cookie-cacheable`. |
+| Content-Type missing / no charset | `http.response` | ✅ | Better: a `<meta charset>` in the page counts as a declaration. |
 
 ## Cookies
 
@@ -90,20 +91,20 @@ small passive checks and known-path probes, plus two large areas, **TLS** and
 | Secure flag missing | `http.cookies` | ✅ | |
 | HttpOnly flag missing | `http.cookies` | ✅ | |
 | SameSite missing | `http.cookies` | ✅ | |
-| SameSite=None | none | ❌ | **S** |
-| Secure flag set over plain HTTP (ignored by browsers) | none | ❌ | **S** |
-| SameSite=None without Secure (rejected by browsers) | none | ❌ | **S** |
-| F5 BIG-IP cookie decodes to an internal IP | none | ❌ | **S**: decode the `BIGipServer*` cookie format. |
+| SameSite=None | `http.cookies` | ✅ | |
+| Secure flag set over plain HTTP (ignored by browsers) | `http.cookies` | ✅ | Reported once per site, listing the cookies. |
+| SameSite=None without Secure (rejected by browsers) | `http.cookies` | ✅ | |
+| F5 BIG-IP cookie decodes to an internal IP | `http.cookies` | ✅ | All four encodings (IPv4, IPv6, and route-domain variants); encrypted cookies are ignored. |
 
 ## Response content analysis
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
 | Detailed error messages (stack traces, framework errors) | none | ❌ | yawast2 only detects database errors, and only during SQLi testing. Needs a signature set run over all collected pages. **M** |
-| Insecure (`http://`) links on HTTPS pages | none | ❌ | **S**: crawl already parses links. |
-| Internal IP address in responses | none | ❌ | **S** for bodies and headers. |
+| Insecure (`http://`) links on HTTPS pages | `http.content` | ✅ | Better: reports mixed content (subresources, marked active or passive) and forms that submit over HTTP. Plain navigation links to `http://` are not flagged, since they load nothing into the page. |
+| Internal IP address in responses | `http.content` | ✅ | Private addresses in bodies and headers. Version strings are excluded, as are neighbors when the target itself is on a private network. |
 | Internal IP via HTTP/1.0 request without Host | none | ❌ | Needs a raw request outside `net/http`'s normal path. **M** |
-| External JavaScript without SRI | none | ❌ | **S** |
+| External JavaScript without SRI | `http.content` | ✅ | |
 | Third-party scripts used (informational) | none | ❌ | **S**; needs informational output (see Capabilities). |
 | Vulnerable JavaScript libraries (RetireJS) | none | ❌ | Needs RetireJS data embedded and updated (same data pipeline as the "outdated" checks). **M** |
 
@@ -111,24 +112,24 @@ small passive checks and known-path probes, plus two large areas, **TLS** and
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
-| phpinfo() pages | `discovery.files` | 🟡 | yawast2 probes `phpinfo.php`, `info.php`, `php_info.php`, `test.php`. yawast-ng also probes `version.php` and `x.php`, and checks crawled links named like phpinfo. **S** |
+| phpinfo() pages | `discovery.files` | 🟡 | Now probes `version.php` and `x.php` too. Still missing: checking crawled links named like phpinfo. **S** |
 | Git metadata | `discovery.files` | ✅ | Content-confirmed `/.git/config` and `/.git/HEAD`. |
 | Subversion metadata | `discovery.files` | ✅ | `/.svn/entries`, `/.svn/wc.db`. |
-| Mercurial, Bazaar, CVS metadata | none | ❌ | **S**: YAML entries (`.hg/dirstate`, `.bzr/checkout/dirstate`, `CVS/Entries`). |
+| Mercurial, Bazaar, CVS metadata | `discovery.files` | ✅ | |
 | Apache `/server-status`, `/server-info` | `discovery.files` | ✅ | |
 | .env files | `discovery.files` | ✅ | Not in yawast-ng. |
 | .DS_Store | `discovery.files` | 🟡 | Root only; yawast-ng checks every crawled directory. Parsing it to discover more files would go beyond parity. **S** |
-| nginx status page | none | ❌ | **S**: `/nginx_status`, `/status`. |
-| crossdomain.xml / clientaccesspolicy.xml | none | ❌ | **S**; flag permissive policies. |
+| nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
+| crossdomain.xml / clientaccesspolicy.xml | `discovery.files` | ✅ | Reported only when the policy allows any domain; a restrictive policy is not a finding. |
 | sitemap.xml (informational) | none | ❌ | **S**; could also seed the crawler. |
-| WS_FTP.LOG | none | ❌ | **S** |
-| readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | none | ❌ | **S**: version-revealing files for CMSs. |
-| Trace.axd, elmah.axd (ASP.NET) | none | ❌ | **S** |
+| WS_FTP.LOG | `discovery.files` | ✅ | |
+| readme.html, RELEASE-NOTES.txt, CHANGELOG.txt, license.txt | `discovery.files` | ✅ | WordPress readme and license, Tomcat release notes, Drupal changelog. Each one found is reported. |
+| Trace.axd, elmah.axd (ASP.NET) | `discovery.files` | ✅ | |
 | Backup files (`.bak`, `~`, `.old`, ... of crawled pages) | none | ❌ | **M**: derive candidates from crawled URLs; soft-404 handling already exists. |
 | Common files wordlist (14,405 paths, `--files`) | none | ❌ | **M**: needs a wordlist, opt-in flag, and concurrency; soft-404 handling exists. |
 | Common directories wordlist (21,332 paths, `--dir`) | none | ❌ | Same machinery as the files wordlist. **M** |
 | Directory listing enabled | none | ❌ | Implied by yawast-ng's directory search. **S** once directories are discovered. |
-| Special 404 pages disclosing server info | none | ❌ | yawast-ng's `SERVER_INVALID_404_FILE` / `_PATH`. **S** |
+| Special 404 pages disclosing server info | `discovery.files` | ✅ | Reported from the random-path requests already made for soft-404 detection (nginx, Apache, Tomcat, IIS, Jetty, lighttpd, OpenResty, Werkzeug). |
 
 ## Server and application specific
 
@@ -164,7 +165,7 @@ reports) unlocks every "outdated" row below at **S** each.
 | Jira detected / version | none | ❌ | **S** |
 | Jira open user registration | none | ❌ | **S** |
 | WAF detection (Cloudflare, Incapsula) | none | ❌ | **S** (informational). Useful context for interpreting active results. |
-| HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | none | ❌ | **S**: one `http.methods` check (TRACE reflection, WebDAV PROPFIND, Allow/Public headers). |
+| HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
 
 ## TLS
 
@@ -215,9 +216,10 @@ Not checks, but features yawast-ng has that affect what can be detected.
 
 ## Suggested order
 
-1. **Quick wins (mostly S):** disclosure headers, security headers, cookie
+1. ~~**Quick wins (mostly S):** disclosure headers, security headers, cookie
    variants, HTTP methods, content checks (insecure links, internal IPs, SRI),
-   and known-path YAML entries. This closes roughly 35 rows.
+   and known-path YAML entries.~~ Done, apart from per-directory `.DS_Store`
+   and crawled phpinfo links, which need discovery that runs after crawling.
 2. **Observations in the report schema**, before checks that are mainly
    informational (DNS, technologies, WAF, sitemap).
 3. **Product identification and the version data pipeline**, which unlocks all

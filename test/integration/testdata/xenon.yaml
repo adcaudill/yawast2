@@ -48,8 +48,71 @@ expected:
   - {scenario: cookie-flags, rule: http.cookies.secure.missing, path: /, key: bare_cookie, scheme: https}
   - {scenario: cookie-flags, rule: http.cookies.secure.missing, path: /, key: httponly_cookie, scheme: https}
 
-  # xenon does not send HSTS; not a named scenario.
-  - {rule: http.headers.hsts.missing, path: /, scheme: https}
+  - {scenario: cookie-flags, rule: http.cookies.samesite.none, path: /, key: none_cookie}
+  - {scenario: cookie-flags, rule: http.cookies.secure.over-http, path: /, scheme: http}
+
+  # Security headers (reported once per site, on the home page).
+  - {scenario: security-headers-missing, rule: http.headers.hsts.missing, path: /, scheme: https}
+  - {scenario: security-headers-missing, rule: http.headers.x-frame-options.missing, path: /}
+  - {scenario: security-headers-missing, rule: http.headers.x-content-type-options.missing, path: /}
+  - {scenario: security-headers-missing, rule: http.headers.csp.missing, path: /}
+  - {scenario: security-headers-missing, rule: http.headers.referrer-policy.missing, path: /}
+  - {scenario: security-headers-missing, rule: http.headers.permissions-policy.missing, path: /}
+
+  # Disclosure headers.
+  - {scenario: header-disclosure-proxy, rule: http.headers.x-pingback.disclosure, path: /blog}
+  - {scenario: header-disclosure-proxy, rule: http.headers.via.disclosure, path: /blog}
+  - {scenario: header-disclosure-proxy, rule: http.headers.x-backend-server.disclosure, path: /blog}
+  - {scenario: header-disclosure-aspnet, rule: http.headers.x-aspnet-version.disclosure, path: /legacy/default.aspx}
+  - {scenario: header-disclosure-aspnet, rule: http.headers.x-aspnetmvc-version.disclosure, path: /legacy/default.aspx}
+  - {scenario: header-disclosure-aspnet, rule: http.headers.x-powered-by.disclosure, path: /legacy/default.aspx, key: ASP.NET}
+  - {scenario: header-disclosure-runtime, rule: http.headers.x-runtime.disclosure, path: /api/status}
+
+  # Legacy header problems.
+  - {scenario: header-legacy-misconfig, rule: http.headers.duplicate, path: /legacy/default.aspx, key: X-Frame-Options}
+  - {scenario: header-legacy-misconfig, rule: http.headers.x-frame-options.allow-from, path: /legacy/default.aspx}
+  - {scenario: header-legacy-misconfig, rule: http.headers.x-xss-protection.deprecated, path: /legacy/default.aspx}
+  - {scenario: header-legacy-misconfig, rule: http.headers.content-type.charset-missing, path: /legacy/default.aspx}
+  - {scenario: header-content-type-missing, rule: http.headers.content-type.missing, path: /legacy/export}
+
+  # Legacy cookies.
+  - {scenario: cookie-legacy, rule: http.cookies.bigip.ip-disclosure, path: /legacy/default.aspx, data: {ip: 10.1.1.100, port: "80"}}
+  - {scenario: cookie-legacy, rule: http.cookies.samesite.none-insecure, path: /legacy/default.aspx, key: ASP.NET_SessionId}
+  - {scenario: cookie-legacy, rule: http.cookies.httponly.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}
+  - {scenario: cookie-legacy, rule: http.cookies.samesite.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}
+  - {scenario: cookie-legacy, rule: http.cookies.secure.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web, scheme: https}
+  - {scenario: cookie-legacy, rule: http.cookies.secure.missing, path: /legacy/default.aspx, key: ASP.NET_SessionId, scheme: https}
+  - {scenario: cache-session-public, rule: http.cookies.secure.missing, path: /account, key: account_session, scheme: https}
+
+  # Cacheable responses that set cookies.
+  - {scenario: cache-session-public, rule: http.headers.cache-control.cookie-cacheable, path: /account, data: {reason: public}}
+  - {scenario: cookie-flags, rule: http.headers.cache-control.cookie-cacheable, path: /, data: {reason: missing}}
+  - {scenario: cookie-legacy, rule: http.headers.cache-control.cookie-cacheable, path: /legacy/default.aspx}
+
+  # CORS.
+  - {scenario: cors-reflected, rule: http.cors.origin-reflected, path: /api/profile, data: {credentials: "true"}}
+  - {scenario: cors-wildcard, rule: http.cors.wildcard, path: /api/public}
+
+  # Page content.
+  - {scenario: internal-ip, rule: http.content.internal-ip, path: /about, key: 10.0.4.12}
+  - {scenario: mixed-content, rule: http.content.mixed-content, path: /gallery, data: {element: script, kind: active}, scheme: https}
+  - {scenario: mixed-content, rule: http.content.mixed-content, path: /gallery, data: {element: img, kind: passive}, scheme: https}
+  - {scenario: mixed-content, rule: http.content.sri-missing, path: /gallery, key: "https://cdn.example.com/libs/jquery/1.12.4/jquery.min.js"}
+
+  # HTTP methods and server behavior.
+  - {scenario: trace-enabled, rule: http.methods.trace, path: /}
+  - {scenario: webdav-enabled, rule: http.methods.webdav, path: /}
+  - {scenario: options-methods, rule: http.methods.risky-allowed, path: /}
+  - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /}
+
+  # More exposed files.
+  - {scenario: hg-exposed, rule: http.files.hg, path: /.hg/requires}
+  - {scenario: nginx-status, rule: http.files.nginx-status, path: /nginx_status}
+  - {scenario: crossdomain-permissive, rule: http.files.crossdomain-permissive, path: /crossdomain.xml}
+  - {scenario: ws-ftp-log, rule: http.files.ws-ftp-log, path: /WS_FTP.LOG}
+  - {scenario: version-file, rule: http.files.version-file, path: /readme.html}
+  - {scenario: elmah-exposed, rule: http.files.elmah, path: /elmah.axd}
+  - {scenario: trace-axd-exposed, rule: http.files.aspnet-trace, path: /trace.axd}
 
 # Findings that are correct but not part of xenon's scenarios.
 allowed: []

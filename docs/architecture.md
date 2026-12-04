@@ -87,9 +87,9 @@ starts; within a phase checks run concurrently.
 | Phase       | Purpose                                         | Examples                     |
 |-------------|-------------------------------------------------|------------------------------|
 | `recon`     | Fetch the target, establish baselines           | `recon.root`                 |
-| `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files` |
-| `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies` |
-| `active`    | Send payloads to injection points               | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum` |
+| `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files`, `http.methods` |
+| `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies`, `http.response`, `http.content` |
+| `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors` |
 
 Checks share results through the per-scan **knowledge base** using typed keys
 declared in `internal/facts` (`facts.Root`, `facts.Pages`, `facts.Points`).
