@@ -103,3 +103,48 @@ func TestErrorPageVersionAndEach(t *testing.T) {
 		t.Errorf("version files %d (want 2), error version %d (want 1)", versionFiles, errVersion)
 	}
 }
+
+func TestAppProbes(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
+	// Tomcat 7+: the Manager asks for credentials; the Host Manager refuses
+	// remote access (403), which is not an exposure.
+	mux.HandleFunc("/manager/html", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		fmt.Fprint(w, `<h1>401 Unauthorized</h1><p>... please examine the file <tt>conf/tomcat-users.xml</tt> ...</p>`)
+	})
+	mux.HandleFunc("/host-manager/html", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprint(w, `<h1>403 Access Denied</h1><p>... examine the file <tt>conf/tomcat-users.xml</tt> ...</p>`)
+	})
+	mux.HandleFunc("/secure/Dashboard.jspa", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<meta name="application-name" content="JIRA" data-name="jira" data-version="8.20.10">
+<meta name="ajs-version-number" content="8.20.10"> <meta name="ajs-build-number" content="820010">`)
+	})
+	mux.HandleFunc("/secure/Signup!default.jspa", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<title>Sign up for Jira - Example</title>`)
+	})
+	mux.HandleFunc("/struts2-showcase/showcase.action", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<title>Struts2 Showcase</title>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
+	got := map[string]map[string]string{}
+	for _, f := range rep.Findings {
+		got[f.RuleID+" "+strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data
+	}
+	want := []string{"app.tomcat.manager /manager/html", "app.jira.detected /secure/Dashboard.jspa",
+		"app.jira.signup /secure/Signup!default.jspa", "app.struts.sample /struts2-showcase/showcase.action"}
+	for _, k := range want {
+		if _, ok := got[k]; !ok {
+			t.Errorf("missing %s", k)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("findings: %v", got)
+	}
+	if d := got["app.jira.detected /secure/Dashboard.jspa"]; d["version"] != "8.20.10" || d["build"] != "820010" {
+		t.Errorf("jira data = %v", d)
+	}
+}

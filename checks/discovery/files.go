@@ -5,8 +5,10 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,12 +25,15 @@ import (
 var filesYAML []byte
 
 type probe struct {
-	Path    string `yaml:"path"`
-	Rule    string `yaml:"rule"`
-	Match   string `yaml:"match"`
-	NotHTML bool   `yaml:"not_html"`
-	Each    bool   `yaml:"each"`
+	Path    string            `yaml:"path"`
+	Rule    string            `yaml:"rule"`
+	Match   string            `yaml:"match"`
+	Status  []int             `yaml:"status"`
+	Extract map[string]string `yaml:"extract"`
+	NotHTML bool              `yaml:"not_html"`
+	Each    bool              `yaml:"each"`
 	re      *regexp.Regexp
+	extract map[string]*regexp.Regexp
 }
 
 func loadProbes() ([]probe, error) {
@@ -46,6 +51,22 @@ func loadProbes() ([]probe, error) {
 			return nil, fmt.Errorf("files.yaml %s: %w", doc.Probes[i].Path, err)
 		}
 		doc.Probes[i].re = re
+		if len(doc.Probes[i].Status) == 0 {
+			doc.Probes[i].Status = []int{200}
+		}
+		for name, x := range doc.Probes[i].Extract {
+			xre, err := regexp.Compile(x)
+			if err != nil {
+				return nil, fmt.Errorf("files.yaml %s: extract %s: %w", doc.Probes[i].Path, name, err)
+			}
+			if xre.NumSubexp() != 1 {
+				return nil, fmt.Errorf("files.yaml %s: extract %s needs one capture group", doc.Probes[i].Path, name)
+			}
+			if doc.Probes[i].extract == nil {
+				doc.Probes[i].extract = map[string]*regexp.Regexp{}
+			}
+			doc.Probes[i].extract[name] = xre
+		}
 	}
 	return doc.Probes, nil
 }
@@ -121,14 +142,18 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		if reported[p.Rule] && !p.Each {
 			continue
 		}
-		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p.Path}).String())
-		if err != nil || ex.Response.StatusCode != 200 {
+		// RawPath keeps sub-delimiters such as "!" literal, as written in
+		// files.yaml ("/secure/Signup!default.jspa"), where Go would escape them.
+		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p.Path, RawPath: p.Path}).String())
+		if err != nil || !slices.Contains(p.Status, ex.Response.StatusCode) {
 			continue
 		}
 		if p.NotHTML && strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html") {
 			continue
 		}
-		m := p.re.Find(ex.Body)
+		// Match only content the server produced, not the requested path
+		// echoed back (a not-found page saying "/struts2-showcase/ not found").
+		m := p.re.Find(withoutPath(ex.Body, p.Path))
 		if m == nil || matchesSoft404(p, soft) {
 			continue
 		}
@@ -136,6 +161,14 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		found = append(found, ex)
 		ev := ex.Evidence()
 		ev.Highlight = string(m)
+		for name, xre := range p.extract {
+			if xm := xre.FindSubmatch(ex.Body); xm != nil {
+				if ev.Data == nil {
+					ev.Data = map[string]string{}
+				}
+				ev.Data[name] = string(xm[1])
+			}
+		}
 		env.Emit(finding.Finding{
 			RuleID:     p.Rule,
 			Confidence: finding.ConfidenceCertain,
@@ -146,6 +179,14 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 	// Make discovered files available to analysis checks (e.g. headers).
 	engine.Append(env.KB, facts.Pages, found...)
 	return nil
+}
+
+// withoutPath removes the request path, in the forms pages echo it, from body.
+func withoutPath(body []byte, path string) []byte {
+	for _, v := range []string{path, url.PathEscape(path), html.EscapeString(path)} {
+		body = bytes.ReplaceAll(body, []byte(v), nil)
+	}
+	return body
 }
 
 func matchesSoft404(p probe, soft [][]byte) bool {
