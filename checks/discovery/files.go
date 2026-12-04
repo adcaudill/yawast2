@@ -207,21 +207,31 @@ var serverBanners = regexp.MustCompile(`nginx/\d+\.\d+(?:\.\d+)?(?: \([^)]*\))?|
 // location is the site root (the probed path is random), so the finding's
 // fingerprint is stable across runs.
 func errorPageVersion(env *engine.Env, root *url.URL, ex *httpx.Exchange) bool {
+	return reportBanner(env, root, ex, serverBanners, "error-page", nil)
+}
+
+// reportBanner reports a version banner matched by re on an error response.
+// key distinguishes banners found different ways (the soft-404 probes, a
+// Tomcat probe), so one does not hide another.
+func reportBanner(env *engine.Env, root *url.URL, ex *httpx.Exchange, re *regexp.Regexp, key string, data map[string]string) bool {
 	if ex.Response.StatusCode < 400 {
 		return false
 	}
-	m := serverBanners.Find(ex.Body)
+	m := re.Find(ex.Body)
 	if m == nil {
 		return false
 	}
 	ev := ex.Evidence()
 	ev.Highlight = string(m)
 	ev.Data = map[string]string{"status": strconv.Itoa(ex.Response.StatusCode)}
+	for k, v := range data {
+		ev.Data[k] = v
+	}
 	env.Emit(finding.Finding{
 		RuleID:     ruleErrorVersion,
 		Confidence: finding.ConfidenceCertain,
 		Location:   finding.Location{URL: root.String(), Method: "GET"},
-		Key:        "error-page",
+		Key:        key,
 		Evidence:   ev,
 	})
 	return true

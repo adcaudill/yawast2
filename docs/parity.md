@@ -30,7 +30,7 @@ Last reviewed: 2026-12-04.
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 6 | 0 | 1 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
-| Server and application specific | 20 | 0 | 5 | 0 |
+| Server and application specific | 22 | 0 | 3 | 0 |
 | TLS | 0 | 0 | 8 groups (~45 issues) | 1 |
 | DNS and network | 0 | 0 | 5 | 0 |
 | Scanner capabilities | 4 | 1 | 2 | 0 |
@@ -38,9 +38,7 @@ Last reviewed: 2026-12-04.
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
 yawast-ng's noise (see the notes below). The remaining gap is mainly **TLS**,
-plus DNS and the larger application probes (Tomcat version fingerprinting,
-weak Manager passwords, and the Tomcat and PHP-FPM remote code execution
-checks).
+plus DNS and the Tomcat and PHP-FPM remote code execution checks.
 
 ## Injection and active testing
 
@@ -151,10 +149,10 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | ASP.NET debugging enabled (`DEBUG` verb) | `apps.aspnet` | ✅ | Runs only on ASP.NET sites (version headers, session cookie, ViewState, .aspx pages). The DEBUG request goes to an .aspx page when one is crawled. A server that answers an unknown verb the same way is not reported. |
 | ASP.NET handler enumeration | `apps.aspnet` | ✅ | Random names with .aspx, .ashx, .asmx, .soap and .rem, reported as one finding that lists the mapped handlers. .rem and .soap mean .NET Remoting. |
 | Telerik RadAsyncUpload enabled | `apps.telerik` | ✅ | From same-origin `Telerik.Web.UI.WebResource.axd` scripts on crawled pages; asks the handler only whether it is registered. |
-| Tomcat version (invalid verb, 404 page, 406 response) | none | ❌ | **M**: three fingerprinting probes. |
+| Tomcat version (invalid verb, 404 page, 406 response) | `discovery.tomcat-version`, `software.versions` | ✅ | The same probes: an unknown verb, an unsatisfiable `Accept` (406), and a missing .jsp. The bodiless POST to the root is sent only at `--level intrusive`. The .jsp name is fixed per host, so findings are stable. Error pages feed the version check (outdated or unsupported), and the banner is reported as version disclosure, with the probe that found it. |
 | Tomcat outdated | `software.versions` | ✅ | From Tomcat default error pages (crawled 404s and the soft-404 probes). Lines mapped elsewhere in the data (10.0 → 10.1) or absent (8.5) are unsupported. |
 | Tomcat Manager / Host Manager exposed | `discovery.files` | ✅ | Better: only a login prompt (401) or the console itself (200) is reported. A 403 (remote access refused, Tomcat's default) is not, though its page also mentions tomcat-users.xml. |
-| Tomcat Manager weak password | none | ❌ | **M**, intrusive (login attempts). |
+| Tomcat Manager weak password | `apps.tomcat.manager-password` (intrusive) | ✅ | Fixed: yawast-ng sent the credentials without the `Basic` scheme, and to the site root rather than the Manager, so it could not succeed. Tries default and documented example accounts on the Manager and Host Manager. Only consoles that identify as Tomcat are tried, never other Basic logins. At most four attempts per username, below the lockout threshold of Tomcat's default LockOutRealm. |
 | Tomcat PUT RCE (CVE-2017-12615/12617) | none | ❌ | **M**, intrusive (writes a file). Needs a cleanup design. |
 | Tomcat Windows CGI RCE (CVE-2019-0232) | none | ❌ | **M** |
 | Struts sample files | `discovery.files` | ✅ | yawast-ng's six sample paths, confirmed by content. The requested path is ignored when matching, so a not-found page that echoes it does not count. |
