@@ -81,7 +81,7 @@ Panics are recovered and recorded as check failures.
 
 ### Phases and the knowledge base
 
-Checks run in four phases. All checks in a phase finish before the next
+Checks run in five phases. All checks in a phase finish before the next
 starts; within a phase checks run concurrently.
 
 | Phase       | Purpose                                         | Examples                     |
@@ -90,6 +90,7 @@ starts; within a phase checks run concurrently.
 | `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files`, `http.methods` |
 | `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies`, `http.response`, `http.content` |
 | `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors` |
+| `final`     | Analyze everything gathered, including responses to probes (no new requests) | `http.errors` |
 
 Checks share results through the per-scan **knowledge base** using typed keys
 declared in `internal/facts` (`facts.Root`, `facts.Pages`, `facts.Points`).
@@ -173,7 +174,9 @@ open redirect, stored XSS, and JSON/path injection points.
 `internal/httpx.Client` is created once per scan and passed to checks via
 `env.HTTP`. It applies rate limiting, proxying (e.g. Burp), extra headers and
 cookies (auth), a bounded body size, and request counting, and it buffers
-request bodies so every exchange can become evidence. There is no cookie jar:
+request bodies so every exchange can become evidence. It also keeps the
+first 200 server errors (5xx) from every check, so `final`-phase checks can
+analyze errors triggered by active probes. There is no cookie jar:
 requests are independent so checks cannot interfere with each other through
 server-set state. Authenticated scanning will be handled explicitly (session
 setup in `recon`, injected via options), not by shared mutable state.

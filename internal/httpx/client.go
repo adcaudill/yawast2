@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -48,12 +49,27 @@ func DefaultOptions() Options {
 	}
 }
 
+// maxServerErrors bounds how many 5xx responses a client retains.
+const maxServerErrors = 200
+
 // Client is safe for concurrent use.
 type Client struct {
 	hc      *http.Client
 	opts    Options
 	limiter *rate.Limiter
 	count   atomic.Int64
+
+	errMu        sync.Mutex
+	serverErrors []*Exchange
+}
+
+// ServerErrors returns the first 5xx responses received during the scan
+// (up to 200), from every check including active probes, so that error
+// pages triggered by payloads can be analyzed afterwards.
+func (c *Client) ServerErrors() []*Exchange {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	return append([]*Exchange(nil), c.serverErrors...)
 }
 
 // New creates a Client from options.
@@ -162,12 +178,20 @@ func (c *Client) Do(req *http.Request) (*Exchange, error) {
 	if truncated {
 		body = body[:c.opts.MaxBodyBytes]
 	}
-	return &Exchange{
+	ex := &Exchange{
 		Request:     req,
 		RequestBody: reqBody,
 		Response:    resp,
 		Body:        body,
 		Truncated:   truncated,
 		Duration:    time.Since(start),
-	}, nil
+	}
+	if resp.StatusCode >= 500 {
+		c.errMu.Lock()
+		if len(c.serverErrors) < maxServerErrors {
+			c.serverErrors = append(c.serverErrors, ex)
+		}
+		c.errMu.Unlock()
+	}
+	return ex, nil
 }

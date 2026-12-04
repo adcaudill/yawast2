@@ -71,4 +71,5 @@ to write checks and how active injection works.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Embedded third-party data is listed in
+[THIRD_PARTY.md](THIRD_PARTY.md) with its own terms.

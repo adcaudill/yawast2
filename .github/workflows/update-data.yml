@@ -1,6 +1,6 @@
-name: update-versions
+name: update-data
 
-# Refreshes the embedded snapshot of adcaudill/current_versions and opens a
+# Refreshes the embedded third-party data (see THIRD_PARTY.md) and opens a
 # pull request when it changes. Requires the repository setting "Allow GitHub
 # Actions to create and approve pull requests". Pull requests created with
 # GITHUB_TOKEN do not trigger other workflows; close and reopen the pull
@@ -26,10 +26,13 @@ jobs:
         with:
           go-version-file: go.mod
       - run: ./scripts/update-versions.sh
+      - run: ./scripts/update-error-rules.sh
       - uses: peter-evans/create-pull-request@v8
         with:
-          branch: auto/update-versions
-          commit-message: Update embedded current_versions data
-          title: Update embedded current_versions data
-          body: Automated refresh of `internal/versions/current_versions.json` from adcaudill/current_versions.
-          add-paths: internal/versions/current_versions.json
+          branch: auto/update-data
+          commit-message: Update embedded third-party data
+          title: Update embedded third-party data
+          body: Automated refresh of the embedded data listed in THIRD_PARTY.md.
+          add-paths: |
+            internal/versions/current_versions.json
+            internal/errmsg/match-rules.tab

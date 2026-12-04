@@ -58,9 +58,12 @@ const (
 	PhaseAnalysis
 	// PhaseActive sends attack payloads to discovered injection points.
 	PhaseActive
+	// PhaseFinal analyzes responses gathered during the whole scan,
+	// including those to active probes. It sends no requests.
+	PhaseFinal
 )
 
-var phaseNames = [...]string{"recon", "discovery", "analysis", "active"}
+var phaseNames = [...]string{"recon", "discovery", "analysis", "active", "final"}
 
 func (p Phase) String() string {
 	if p < 0 || int(p) >= len(phaseNames) {

@@ -124,6 +124,11 @@ expected:
   - {scenario: software-phpinfo-php, rule: software.unsupported, path: /phpinfo.php, key: php@5.0.4}
   - {scenario: software-nginx-error-page, rule: software.unsupported, path: /, key: nginx@1.14.0, data: {distro: Ubuntu}}
 
+  # Detailed error messages (augustd/burp-suite-error-message-checks rules).
+  - {scenario: error-aspnet-ysod, rule: http.errors.detailed, path: /legacy/report.aspx, data: {platform: ASP.Net, triggered_by: page}}
+  - {scenario: error-python-traceback, rule: http.errors.detailed, path: /api/orders, data: {platform: Python, triggered_by: page}}
+  - {scenario: error-java-probe, rule: http.errors.detailed, path: /calendar, data: {platform: Java, triggered_by: probe, match: java.lang.NumberFormatException}}
+
 # Findings that are correct but not part of xenon's scenarios.
 allowed: []
 
