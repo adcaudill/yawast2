@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/output"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/truststore"
 	"github.com/adcaudill/yawast2/internal/version"
 	"github.com/adcaudill/yawast2/internal/versions"
 	"github.com/adcaudill/yawast2/internal/wordlist"
@@ -51,6 +52,7 @@ type scanOpts struct {
 	dirsWordlist          string
 	dnsServers            []string
 	asnData               string
+	trustStore            string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -92,6 +94,8 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 		"file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)")
 	f.StringVar(&o.dirsWordlist, "dirs-wordlist", "",
 		"directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)")
+	f.StringVar(&o.trustStore, "trust-store", "mozilla",
+		"roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format")
 	f.StringSliceVar(&o.dnsServers, "dns-server", nil,
 		"DNS resolver(s) for the DNS checks, host[:port] (default: the system's)")
 	f.StringVar(&o.asnData, "asn-data", "embedded",
@@ -159,6 +163,10 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 			return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading ASN data: %w", err)}
 		}
 	}
+	trust, err := truststore.Load(cmd.Context(), o.trustStore)
+	if err != nil {
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading trust store: %w", err)}
+	}
 	retireRepo, err := retire.Load(cmd.Context(), o.retireData)
 	if err != nil {
 		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("loading retire.js data: %w", err)}
@@ -214,6 +222,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		DirWordlist:  dirsWords,
 		DNS:          dnsx.New(o.dnsServers),
 		ASN:          asnDB,
+		TrustStore:   trust,
 	}
 	rep, runErr := engine.Run(ctx, engine.Config{
 		Target:      target,

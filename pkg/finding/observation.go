@@ -36,6 +36,13 @@ var ObservationKinds = map[string]string{
 		"Value: the type; Items: the records (for MX, NS, and SRV, with the server's address and network).",
 	"dns.subdomain": "A subdomain found by enumeration. Subject: the name; Items: its addresses. Data: cname, " +
 		"asn, as_name.",
+	"tls.connection": "A TLS handshake with the target. Subject: host:port; Value: the protocol version. Data: " +
+		"cipher, alpn, ocsp_stapled, tls_scts, trusted, and without_sni (the certificate served when no SNI is sent).",
+	"tls.certificate": "A certificate the server presented (or that was fetched to complete its chain). Subject: its " +
+		"SHA-256 fingerprint; Value: its role (leaf, intermediate, root, fetched). Data: subject, issuer, sans, " +
+		"serial, not_before, not_after, key, signature, wildcard, self_signed.",
+	"tls.revocation": "The leaf certificate's revocation status. Subject: its fingerprint; Value: good, revoked, or " +
+		"unknown. Data: method (stapled OCSP, CRL, or OCSP), revoked_at, reason.",
 	"sitemap": "A sitemap. Subject: its URL. Data: source, format, page_urls, in_scope, child_sitemaps, compressed, truncated.",
 }
 

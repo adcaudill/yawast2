@@ -190,14 +190,6 @@ requests are independent so checks cannot interfere with each other through
 server-set state. Authenticated scanning will be handled explicitly (session
 setup in `recon`, injected via options), not by shared mutable state.
 
-There are two exceptions. First, DNS checks: `internal/dnsx` queries
-resolvers (the system's, or `--dns-server`), which an HTTP proxy cannot
-carry. They query resolvers, never the target, and skip targets given as
-IP addresses. Second, TLS checks (planned): an intercepting proxy
-terminates TLS, so through one they would measure the proxy's TLS instead
-of the target's. Both connect directly and note this in the report when
-`--proxy` is set.
-
 Every request a scan makes goes through this client, so a logging proxy
 such as Burp captures all of it. Requests `net/http` cannot express (no
 Host header, malformed framing, smuggling probes) are written by hand with
@@ -209,6 +201,14 @@ SOCKS connection. The bytes then reach the target exactly as written, and
 an intercepting proxy still logs them. A `forbidigo` lint rule rejects
 `net.Dial`, `tls.Client`, `http.Get`, `http.Client` and similar in
 `checks/`, so a check cannot bypass the proxy by accident.
+
+There are two exceptions. First, DNS checks: `internal/dnsx` queries
+resolvers (the system's, or `--dns-server`), which an HTTP proxy cannot
+carry. They query resolvers, never the target, and skip targets given as
+IP addresses. Second, TLS checks: an intercepting proxy
+terminates TLS, so through one they would measure the proxy's TLS instead
+of the target's. Both connect directly and note this in the report when
+`--proxy` is set.
 
 ## Output
 
@@ -288,7 +288,8 @@ See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
 Not yet built, roughly in order:
 
 - **TLS:** specified in [parity.md](parity.md#tls) and implemented natively
-  (no SSL Labs). It has a raw ClientHello prober for protocol, cipher, and
+  (no SSL Labs). Phase 1 (certificates, `tls.certificate` and
+  `tls.revocation`) is done; the rest is to come. It has a raw ClientHello prober for protocol, cipher, and
   group enumeration (Go's `crypto/tls` deliberately cannot negotiate legacy
   protocols), `crypto/tls` for full handshakes, and `crypto/x509` against an
   embedded Mozilla root store. It also covers targets beyond HTTPS: direct

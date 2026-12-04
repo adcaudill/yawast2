@@ -4,6 +4,8 @@
 package facts
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"net/url"
 	"sort"
 
@@ -53,11 +55,27 @@ var (
 	// was requested. Appended in PhaseRecon and PhaseActive.
 	DSStoreChecked = engine.NewKey[[]string]("ds-store.checked")
 
+	// TLS is the result of a TLS handshake with the target. Set in
+	// PhaseRecon by tls.certificate, for HTTPS targets.
+	TLS = engine.NewKey[TLSInfo]("tls.info")
+
 	// LinkedPaths are the paths of same-origin links, form actions, and
 	// redirects the crawler saw, whether or not it fetched them. Appended
 	// in PhaseDiscovery.
 	LinkedPaths = engine.NewKey[[]string]("crawl.linked-paths")
 )
+
+// TLSInfo describes a TLS handshake with the target and its certificate.
+type TLSInfo struct {
+	Addr       string // host:port
+	ServerName string // the SNI sent ("" for IP addresses)
+	State      *tls.ConnectionState
+	// Issuer is the leaf's issuer (served or fetched through AIA), if known.
+	Issuer *x509.Certificate
+	// Public reports whether the certificate chains to Mozilla's root store,
+	// so public-PKI rules (CA/Browser Forum, CT) apply.
+	Public bool
+}
 
 // WordlistHit is content found by requesting a wordlist entry.
 type WordlistHit struct {

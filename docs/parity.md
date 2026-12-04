@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 16 | 2 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 0 | 0 | 73 | 0 |
+| TLS | 20 | 2 | 51 | 0 |
 | DNS and network | 4 | 0 | 1 | 0 |
 | Scanner capabilities | 5 | 0 | 2 | 0 |
 
@@ -198,6 +198,14 @@ negotiate it. The design also allows TLS targets other than HTTPS (see
 - **Connections:** TLS checks connect directly, never through `--proxy`,
   because an intercepting proxy would terminate the TLS being tested.
 
+Phase 1 (certificates) is implemented in `tls.certificate` and
+`tls.revocation`, both run by `yawast scan` on HTTPS targets. A certificate
+counts as publicly trusted, so the CA/Browser Forum and CT rules apply, when
+it chains to Mozilla's store, whatever `--trust-store` says.
+`--exclude tls.revocation` keeps scans from contacting CAs for revocation.
+AIA fetching (to complete an incomplete chain) only happens when a chain is
+incomplete.
+
 Severities below are a starting guide; each rule's catalog entry gives the
 reasoning. Effort: **S** small, **M** medium, **L** large.
 
@@ -206,10 +214,10 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | Item | Status | Notes / effort |
 |---|---|---|
 | Raw ClientHello prober: SSLv2 (its own format), SSLv3, TLS 1.0–1.3; per-version enumeration of cipher suites, named groups, and signature algorithms; server preference order | ❌ | **L**. Everything under Protocols, Cipher suites, and Key exchange depends on it. Bounded by request budgets and `--rate`, since enumeration takes hundreds of handshakes. |
-| Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ❌ | **S** |
-| Direct connections, never through `--proxy` | ❌ | **S**. Decided: an intercepting proxy (Burp) terminates TLS, so through it the checks would measure the proxy, and no proxy setup avoids that. TLS checks connect directly, still under `--rate`, and the report notes this when a proxy is set (as the DNS checks do). The connection code lives in `httpx`, beside `Client.Dial`, so the lint rule against dialing in `checks/` still holds. |
-| SNI behavior: the certificate served with and without SNI, and for an unknown name | ❌ | **S**. Observation; a missing default certificate or a mismatch is useful context. |
-| Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | ❌ | **S** once the prober exists. |
+| Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ✅ | **S** |
+| Direct connections, never through `--proxy` | ✅ | **S**. Decided: an intercepting proxy (Burp) terminates TLS, so through it the checks would measure the proxy, and no proxy setup avoids that. TLS checks connect directly, still under `--rate`, and the report notes this when a proxy is set (as the DNS checks do). The connection code lives in `httpx`, beside `Client.Dial`, so the lint rule against dialing in `checks/` still holds. |
+| SNI behavior: the certificate served with and without SNI, and for an unknown name | ✅ | **S**. Observation; a missing default certificate or a mismatch is useful context. |
+| Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | 🟡 | **S** once the prober exists. The connection (version, cipher, ALPN, stapling, SCTs, SNI behavior) and the full certificate chain are recorded. Protocols, suites, groups, and signature algorithms need the prober (phase 2). |
 | Configuration summary against Mozilla's server-side TLS profiles (modern, intermediate, old, or none) | ❌ | **S**. Observation: a one-line answer to "how good is this config?", by a widely used standard. |
 
 ### Protocol versions
@@ -256,24 +264,24 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 
 | Check | ng | Severity | Status | Notes / effort |
 |---|---|---|---|---|
-| Expired, or not yet valid | ✓ | high | ❌ | |
-| Expiring soon (within 14 or 30 days) | | low | ❌ | Thresholds may be configurable. |
-| Host name not covered by the certificate | ✓ | high | ❌ | Subject alternative names only. A certificate with no SANs (CN only) is its own finding, since clients stopped using the CN around 2017. |
-| Untrusted: self-signed, or no path to a trusted root | ✓ | high | ❌ | Decided: by default, the embedded Mozilla root store (from CCADB, refreshed weekly with distrust-after dates), so results are the same on every machine. `--trust-store system` uses the operating system's store instead, for private PKI. |
-| Incomplete chain (intermediates missing; works only for clients that fetch them through AIA) | | medium | ❌ | Fails in many non-browser clients. |
-| Chain problems: wrong order, unrelated extra certificates, the root included | | info | ❌ | |
-| Distrusted CA: the chain ends at a root distrusted for certificates issued after a date (Symantec, Entrust, Chunghwa, Camerfirma, and so on) | Symantec only | high | ❌ | Uses the root store's distrust-after dates, so the list stays current without hand maintenance. |
-| Weak key: RSA below 2048 bits, ECDSA below 256 bits, DSA | ✓ | high | ❌ | |
-| Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | ❌ | ROCA is a fast fingerprint test. The Debian list needs a dataset; lower priority. |
-| Weak signature in the chain: MD2, MD5 (critical), SHA-1 (high); roots exempt | ✓ | critical / high | ❌ | |
-| Validity period beyond the CA/Browser Forum maximum for its issue date: 398 days, 200 from March 2026, 100 from March 2027, 47 from March 2029 | | low | ❌ | For publicly trusted certificates. Private PKI is exempt. |
-| No Certificate Transparency: fewer SCTs than Chrome and Apple require (embedded, stapled, or in the TLS extension) | | medium | ❌ | Publicly trusted certificates only. |
-| Revoked (CRL or OCSP) | ✓ | critical | ❌ | CRLs as well as OCSP: Let's Encrypt ended OCSP in 2025. Decided: on by default, as clients do. It contacts the CA's CRL and OCSP servers, so a flag turns it off for offline or CI use. |
-| No revocation information (no CRL distribution point and no OCSP URL) | | low | ❌ | Publicly trusted certificates only. |
-| OCSP Must-Staple certificate but no stapled response | | high | ❌ | Clients that honor it fail to connect. |
-| Wrong key usage or extended key usage (no serverAuth), or a leaf marked CA:TRUE | | medium | ❌ | |
-| Precertificate served (the CT poison extension) | | high | ❌ | A mis-issued or misconfigured certificate. |
-| Inventory: subject, SANs, issuer, validity, key, signature, serial, fingerprints, wildcard, and all certificates when several are served (RSA and ECDSA) | partial | — | ❌ | Observation. |
+| Expired, or not yet valid | ✓ | high | ✅ | |
+| Expiring soon (within 14 or 30 days) | | low | ✅ | Thresholds may be configurable. |
+| Host name not covered by the certificate | ✓ | high | ✅ | Subject alternative names only. A certificate with no SANs (CN only) is its own finding, since clients stopped using the CN around 2017. |
+| Untrusted: self-signed, or no path to a trusted root | ✓ | high | ✅ | Decided: by default, the embedded Mozilla root store (from CCADB, refreshed weekly with distrust-after dates), so results are the same on every machine. `--trust-store system` uses the operating system's store instead, for private PKI. |
+| Incomplete chain (intermediates missing; works only for clients that fetch them through AIA) | | medium | ✅ | Fails in many non-browser clients. |
+| Chain problems: wrong order, unrelated extra certificates, the root included | | info | ✅ | |
+| Distrusted CA: the chain ends at a root distrusted for certificates issued after a date (Symantec, Entrust, Chunghwa, Camerfirma, and so on) | Symantec only | high | ✅ | Uses the root store's distrust-after dates, so the list stays current without hand maintenance. |
+| Weak key: RSA below 2048 bits, ECDSA below 256 bits, DSA | ✓ | high | ✅ | |
+| Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | 🟡 | ROCA is a fast fingerprint test. The Debian list needs a dataset; lower priority. ROCA is done: the fingerprint test, with subgroups computed rather than copied. The Debian weak-key list (CVE-2008-0166) is still to do. |
+| Weak signature in the chain: MD2, MD5 (critical), SHA-1 (high); roots exempt | ✓ | critical / high | ✅ | |
+| Validity period beyond the CA/Browser Forum maximum for its issue date: 398 days, 200 from March 2026, 100 from March 2027, 47 from March 2029 | | low | ✅ | For publicly trusted certificates. Private PKI is exempt. |
+| No Certificate Transparency: fewer SCTs than Chrome and Apple require (embedded, stapled, or in the TLS extension) | | medium | ✅ | Publicly trusted certificates only. |
+| Revoked (CRL or OCSP) | ✓ | critical | ✅ | CRLs as well as OCSP: Let's Encrypt ended OCSP in 2025. Decided: on by default, as clients do. It contacts the CA's CRL and OCSP servers, so a flag turns it off for offline or CI use. |
+| No revocation information (no CRL distribution point and no OCSP URL) | | low | ✅ | Publicly trusted certificates only. |
+| OCSP Must-Staple certificate but no stapled response | | high | ✅ | Clients that honor it fail to connect. |
+| Wrong key usage or extended key usage (no serverAuth), or a leaf marked CA:TRUE | | medium | ✅ | |
+| Precertificate served (the CT poison extension) | | high | ✅ | A mis-issued or misconfigured certificate. |
+| Inventory: subject, SANs, issuer, validity, key, signature, serial, fingerprints, wildcard, and all certificates when several are served (RSA and ECDSA) | partial | — | ✅ | Observation. |
 
 ### Protocol features
 
@@ -353,8 +361,8 @@ Not checks, but features yawast-ng has that affect what can be detected.
 3. ~~**Product identification and the version data pipeline**~~ Done,
    including vulnerable JavaScript libraries (Retire.js).
 4. **TLS**, in phases:
-   1. Full handshakes with `crypto/tls`, certificate and chain checks, and the
-      embedded Mozilla root store.
+   1. ~~Full handshakes with `crypto/tls`, certificate and chain checks, and
+      the embedded Mozilla root store.~~ Done.
    2. The raw ClientHello prober, with protocol, cipher suite, key exchange,
       and signature algorithm enumeration, plus observations and the Mozilla
       profile summary.

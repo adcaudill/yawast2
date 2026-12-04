@@ -213,6 +213,10 @@ expected:
 
 # Findings that are correct but not part of xenon's scenarios.
 allowed:
+  # Over HTTPS, xenon uses Go's built-in test certificate: a self-signed CA
+  # certificate used as the leaf. Both findings are correct.
+  - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}
+  - {rule: tls.cert.usage, scheme: https}
   # The ASP.NET handler probe's .soap request reaches .NET Remoting, whose
   # error the detailed-errors check reports (at the probe's directory).
   - {rule: http.errors.detailed, path: /legacy/, data: {match: "System.Runtime.Remoting.RemotingException:"}}
