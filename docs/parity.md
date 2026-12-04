@@ -206,7 +206,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 
 | yawast-ng capability | yawast2 | Status | Notes |
 |---|---|---|---|
-| Crawling / spidering | `discovery.crawl` | ✅ | Bounded, same-origin, forms and parameters, avoids logout links. |
+| Crawling / spidering | `discovery.crawl` | ✅ | `--max-pages`, default 1,000. yawast-ng's limit is `max_spider_pages` in `~/.yawast-ng.json`, default 10,000. yawast2's default is lower because every distinct parameter found is tested by the injection checks. Breadth-first to depth 5, 8 fetches at a time, with results independent of response timing. Same-origin, collects forms and parameters, and avoids logout links. Seeded from robots.txt and sitemaps. At most 10 query-string variants of one path are fetched (calendars, paging), though every variant's parameters are tested. When the budget is reached, the report says so (`checks[].notes`). |
 | Proxy (`--proxy`, e.g. Burp) | `--proxy` | ✅ | http, https, and socks5 proxies, with credentials in the URL. All scan traffic uses it, including hand-built requests (tunneled with CONNECT or SOCKS5 so they are not rewritten); a lint rule stops checks from opening their own connections. |
 | Session cookie / headers | `--cookie`, `--header` | ✅ | |
 | JSON output | `json`, `jsonl`, `sarif`, `text` | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |

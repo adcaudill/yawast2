@@ -87,7 +87,7 @@ starts; within a phase checks run concurrently.
 | Phase       | Purpose                                         | Examples                     |
 |-------------|-------------------------------------------------|------------------------------|
 | `recon`     | Fetch the target, establish baselines           | `recon.root`, `discovery.sitemap` (robots.txt and sitemaps; seeds the crawl) |
-| `discovery` | Find content and injection points               | `discovery.crawl`, `discovery.files`, `http.methods` |
+| `discovery` | Find content and injection points               | `discovery.crawl` (breadth-first, 8 fetches at a time, `--max-pages`, default 1000), `discovery.files`, `http.methods` |
 | `analysis`  | Evaluate collected responses (no new probes)    | `http.headers`, `http.cookies`, `http.response`, `http.content` |
 | `active`    | Send payloads and probes                        | `inject.sqli`, `inject.xss`, `inject.cmdi`, `auth.user-enum`, `http.cors` |
 | `final`     | Analyze everything gathered, including responses to probes (no new requests) | `http.errors` |
@@ -214,6 +214,14 @@ Writers implement `OnEvent` (streaming) and `Finish` (final report):
 
 Reports embed the catalog entries for every rule they reference, so they are
 self-describing.
+
+A clean report must not be mistaken for full coverage. Checks record limits
+they hit (the crawl's page budget, the backup check's candidate cap) with
+`env.Note`; notes appear in each check's result (`checks[].notes`), in the
+text summary, and as SARIF tool notifications. A scan that stopped early
+(interrupted, `--max-time`, or a required check failed) sets
+`report.incomplete` with the reason, and SARIF marks the invocation
+unsuccessful. Both were added in schema 1.2.0.
 
 Exit codes are part of the CI contract: `0` success, `1` findings at or above
 `--fail-on`, `2` usage or runtime error (including an unreachable target).

@@ -65,6 +65,14 @@ func (t *textWriter) Finish(r *finding.Report) error {
 			skipped = append(skipped, c)
 		}
 	}
+	if r.Incomplete != "" {
+		fmt.Fprintf(&b, "INCOMPLETE: %s\n", r.Incomplete)
+	}
+	for _, c := range r.Checks {
+		for _, n := range c.Notes {
+			fmt.Fprintf(&b, "note (%s): %s\n", c.ID, n)
+		}
+	}
 	for _, c := range errored {
 		fmt.Fprintf(&b, "check %s failed: %s\n", c.ID, firstLine(c.Reason))
 	}

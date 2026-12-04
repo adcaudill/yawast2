@@ -3,6 +3,7 @@ package discovery
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -100,7 +101,8 @@ var dumpNames = []string{"backup.sql", "dump.sql", "database.sql", "db.sql", "da
 func (Backups) Run(ctx context.Context, env *engine.Env) error {
 	cands := backupCandidates(env)
 	if len(cands) > maxBackupCandidates {
-		env.Log.Info("backup candidates capped", "candidates", len(cands), "max", maxBackupCandidates)
+		env.Note(fmt.Sprintf("checked %d of %d backup candidates (the limit); copies of some crawled pages "+
+			"were not checked", maxBackupCandidates, len(cands)))
 		cands = cands[:maxBackupCandidates]
 	}
 	env.Log.Debug("backup candidates", "count", len(cands))
@@ -129,18 +131,23 @@ func (Backups) Run(ctx context.Context, env *engine.Env) error {
 }
 
 // backupCandidates derives candidate URLs from collected pages, deduplicated
-// and in a deterministic order.
+// and in a deterministic order: site archives and dumps first, then archives
+// of directories, then copies of pages, so the cap on candidates drops the
+// least valuable ones.
 func backupCandidates(env *engine.Env) []candidate {
 	origin := &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host}
 	at := func(p string) *url.URL { return origin.ResolveReference(&url.URL{Path: p}) }
 	seen := map[string]bool{}
-	var out []candidate
-	add := func(c candidate) {
-		if k := c.u.String(); !seen[k] {
-			seen[k] = true
-			out = append(out, c)
+	var site, dirArchives, copies []candidate
+	addTo := func(list *[]candidate) func(candidate) {
+		return func(c candidate) {
+			if k := c.u.String(); !seen[k] {
+				seen[k] = true
+				*list = append(*list, c)
+			}
 		}
 	}
+	addCopy, addDir, addSite := addTo(&copies), addTo(&dirArchives), addTo(&site)
 
 	dirs := map[string]bool{}
 	pathsSeen := map[string]bool{}
@@ -158,7 +165,7 @@ func backupCandidates(env *engine.Env) []candidate {
 			continue
 		}
 		file := func(variant string, kind candidateKind, apply func(string) string) {
-			add(candidate{u: at(dir + apply(name)), kind: kind, variant: variant, apply: apply, orig: ex})
+			addCopy(candidate{u: at(dir + apply(name)), kind: kind, variant: variant, apply: apply, orig: ex})
 		}
 		for _, s := range copySuffixes {
 			file("%s"+s, copyOf, func(n string) string { return n + s })
@@ -181,7 +188,7 @@ func backupCandidates(env *engine.Env) []candidate {
 	sort.Strings(sortedDirs)
 	for _, d := range sortedDirs {
 		for _, ext := range archiveExts {
-			add(candidate{u: at(d + ext), kind: archiveOf, variant: "directory" + ext})
+			addDir(candidate{u: at(d + ext), kind: archiveOf, variant: "directory" + ext})
 		}
 	}
 	names := append([]string{env.Target.Hostname()}, rootArchiveNames...)
@@ -190,13 +197,13 @@ func backupCandidates(env *engine.Env) []candidate {
 	}
 	for _, n := range names {
 		for _, ext := range archiveExts {
-			add(candidate{u: at("/" + n + ext), kind: archiveOf, variant: "site" + ext})
+			addSite(candidate{u: at("/" + n + ext), kind: archiveOf, variant: "site" + ext})
 		}
 	}
 	for _, n := range dumpNames {
-		add(candidate{u: at("/" + n), kind: dumpOf, variant: "database dump"})
+		addSite(candidate{u: at("/" + n), kind: dumpOf, variant: "database dump"})
 	}
-	return out
+	return append(append(site, dirArchives...), copies...)
 }
 
 type backupRun struct {

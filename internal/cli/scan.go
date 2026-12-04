@@ -40,6 +40,7 @@ type scanOpts struct {
 	maxTime               time.Duration
 	concurrency           int
 	timeDelay             time.Duration
+	maxPages              int
 	usernames             []string
 	versionData           string
 	retireData            string
@@ -76,6 +77,7 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.DurationVar(&o.timeout, "timeout", 15*time.Second, "per-request timeout")
 	f.DurationVar(&o.maxTime, "max-time", 0, "abort the scan after this duration (0 for no limit)")
 	f.IntVar(&o.concurrency, "concurrency", 4, "number of checks run in parallel")
+	f.IntVar(&o.maxPages, "max-pages", engine.DefaultMaxPages, "maximum pages to crawl")
 	f.DurationVar(&o.timeDelay, "time-delay", 3*time.Second, "delay requested by time-based injection payloads (whole seconds)")
 	f.StringSliceVar(&o.usernames, "username", nil, "known-valid username(s), tried first by user-enumeration checks")
 	f.StringVar(&o.versionData, "versions", "embedded", "current-version data: embedded, latest (download), a file path, or a URL")
@@ -111,6 +113,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 	checks, skipped, err := sel.Select(engine.Registered())
 	if err != nil {
 		return usageErr(err)
+	}
+	if o.maxPages < 1 {
+		return usageErr(errors.New("--max-pages must be at least 1"))
 	}
 	if o.timeDelay < time.Second {
 		return usageErr(errors.New("--time-delay must be at least 1s"))
@@ -169,7 +174,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, rawTarget string) e
 		Checks:      checks,
 		Skipped:     skipped,
 		Level:       level,
-		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb, Retire: retireRepo},
+		Settings:    engine.Settings{TimeDelay: o.timeDelay, Usernames: o.usernames, Versions: vdb, Retire: retireRepo, MaxPages: o.maxPages},
 		Concurrency: o.concurrency,
 		HTTP:        client,
 		Catalog:     catalog,
