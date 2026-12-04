@@ -45,6 +45,10 @@ yawast scan https://example.com --max-pages 5000
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups
 
+# PHP-FPM CVE-2019-11043 detection crashes vulnerable workers, so it is opt-in
+# (and intrusive):
+yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
+
 # Content discovery with yawast-ng's wordlists (~35,000 requests), or your own:
 yawast scan https://example.com --enable 'discovery.wordlist.*'
 yawast scan https://example.com --enable discovery.wordlist.dirs --dirs-wordlist ./dirs.txt

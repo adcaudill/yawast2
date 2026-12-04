@@ -58,6 +58,16 @@ expected:
   # Tomcat 9.0.31 shows only on its 501 and 406 pages (custom 404s).
   - {scenario: tomcat-version-probes, rule: http.errors.version-disclosure, key: tomcat, data: {probe: unknown verb}}
   - {scenario: tomcat-version-probes, rule: software.outdated, key: apache_tomcat@9.0.31}
+  # Remote code execution (apps.tomcat.put and apps.php-fpm are intrusive;
+  # apps.php-fpm is opt-in and the test runs every check).
+  - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}
+  - {scenario: tomcat-cgi-rce, rule: app.tomcat.cgi-rce, path: /reports/cgi-bin/hello.bat, data: {command: ver}}
+  - {scenario: php-fpm-cve-2019-11043, rule: app.php-fpm.cve-2019-11043, path: /forum/index.php, data: {qsl: "1765", control_status: "200"}}
+  # The forum's own banners: end-of-life PHP and nginx.
+  - {scenario: php-fpm-cve-2019-11043, rule: software.unsupported, path: /forum/index.php, key: php@7.3.10}
+  - {scenario: php-fpm-cve-2019-11043, rule: software.unsupported, path: /forum/index.php, key: nginx@1.16.1}
+  - {scenario: php-fpm-cve-2019-11043, rule: http.headers.server.version-disclosure, path: /forum/index.php, key: nginx/1.16.1}
+  - {scenario: php-fpm-cve-2019-11043, rule: http.headers.x-powered-by.disclosure, path: /forum/index.php, key: PHP/7.3.10}
   - {scenario: struts-sample, rule: app.struts.sample, path: /struts2-showcase/showcase.action}
   - {scenario: jira-detected, rule: app.jira.detected, path: /jira/secure/Dashboard.jspa, data: {version: 7.13.0, build: "713000"}}
   - {scenario: jira-signup, rule: app.jira.signup, path: '/jira/secure/Signup!default.jspa'}
