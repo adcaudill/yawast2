@@ -82,6 +82,13 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	if !ok {
 		return nil // recon failed; nothing to crawl from
 	}
+	if _, signedIn := engine.Get(env.KB, facts.Session); signedIn {
+		// recon.root may have fetched the page before the sign-in finished:
+		// crawl from what the account sees.
+		if ex, err := env.HTTP.Get(ctx, env.Target.String()); err == nil {
+			root = ex
+		}
+	}
 	maxPages, maxDepth := c.MaxPages, c.MaxDepth
 	if maxPages <= 0 {
 		maxPages = env.Settings.MaxPages

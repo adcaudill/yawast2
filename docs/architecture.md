@@ -303,12 +303,20 @@ know when a page has settled, limited to the target's site, so third-party
 telemetry does not keep it waiting. It also records the page's XHR and fetch
 requests.
 
-Two checks use it. `discovery.render` (analysis phase) renders application
-shells the HTML crawl found (`htmlx.ClientRendered`) and adds their
-rendered links, forms, and parameters to the knowledge base before the
-active checks run (`--render auto|always|never`). `inject.dom.browser`
-(opt-in) observes DOM sinks. When no browser is installed, checks note what
-went untested instead of failing.
+Three checks use it. `auth.login` (recon phase) signs in with the configured
+account and hands the session to the HTTP client (`Client.SetSession`:
+cookies merged into every request, headers such as a bearer token, and
+secrets redacted from evidence); the browser's tabs share it.
+`discovery.render` (analysis phase) renders application shells the HTML
+crawl found (`htmlx.ClientRendered`) and adds their rendered links, forms,
+and parameters, and the injection points of the API requests they make, to
+the knowledge base before the active checks run (`--render
+auto|always|never`). It also submits credential screens that have no HTML
+form once (`Tab.FindLogin`, `Tab.SubmitLogin`, which type and click with
+real input events) and records the request carrying the username
+(`facts.CapturedLogins`), which user enumeration replays over HTTP.
+`inject.dom.browser` (opt-in) observes DOM sinks. When no browser is
+installed, checks note what went untested instead of failing.
 
 ### TLS
 

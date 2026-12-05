@@ -47,6 +47,11 @@ yawast scan https://example.com --max-pages 5000
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups
 
+# Authenticated scan: sign in through the headless browser first (HTML
+# forms and script-driven sign-ins both work); the session goes with every
+# request, and is redacted from the report:
+YAWAST_LOGIN_PASSWORD='…' yawast scan https://app.example.com --login-user alice@example.com
+
 # JavaScript applications (pages rendered in the browser) are loaded in
 # headless Chrome or Chromium when one is installed, so their links and
 # forms are tested too; --render always|never overrides the detection:

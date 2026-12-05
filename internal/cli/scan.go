@@ -58,6 +58,8 @@ type scanOpts struct {
 	trustStore            string
 	browser               string
 	render                string
+	loginUser, loginPass  string
+	loginURL              string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -94,6 +96,11 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
 	f.StringVar(&o.browser, "browser", "",
 		"Chrome or Chromium executable for browser-based checks (default: found automatically)")
+	f.StringVar(&o.loginUser, "login-user", "",
+		"sign in as this user before crawling, through the headless browser (an authenticated scan)")
+	f.StringVar(&o.loginPass, "login-password", "",
+		"the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)")
+	f.StringVar(&o.loginURL, "login-url", "", "the sign-in page for --login-user (default: the target page or a usual sign-in path)")
 	f.StringVar(&o.render, "render", "auto",
 		"load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: "+
 			"auto (when a page needs it and a browser is found), always, or never")
@@ -157,6 +164,12 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 	if mode != nil {
 		checks = tlsChecks(checks)
 		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !tlsCheck(s.Meta) })
+	}
+	if o.loginPass == "" && o.loginUser != "" {
+		o.loginPass = os.Getenv("YAWAST_LOGIN_PASSWORD")
+	}
+	if (o.loginUser == "") != (o.loginPass == "") || (o.loginURL != "" && o.loginUser == "") {
+		return usageErr(errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both"))
 	}
 	switch o.render {
 	case "", "auto", "always", "never":
@@ -255,6 +268,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		TrustStore:   trust,
 		Browser:      o.browser,
 		Render:       o.render,
+	}
+	if o.loginUser != "" {
+		settings.Login = &engine.Login{URL: o.loginURL, User: o.loginUser, Password: o.loginPass}
 	}
 	pool := browser.NewPool(engine.BrowserConfig(client, o.browser))
 	defer pool.Close()

@@ -74,6 +74,15 @@ var (
 	// pages made while rendered in a browser. Appended in PhaseAnalysis by
 	// discovery.render.
 	APIRequests = engine.NewKey[[]browser.Request]("render.api-requests")
+
+	// CapturedLogins are sign-in and reset requests captured by submitting,
+	// in a browser, screens whose scripts send the credentials (no HTML
+	// form). Appended in PhaseAnalysis by discovery.render.
+	CapturedLogins = engine.NewKey[[]CapturedLogin]("render.captured-logins")
+
+	// Session is set in PhaseRecon by auth.login when the scan has signed
+	// in: requests carry the session from then on.
+	Session = engine.NewKey[SessionInfo]("auth.session")
 )
 
 // TLSInfo describes a TLS handshake with the target and its certificate.
@@ -101,6 +110,21 @@ type Form struct {
 	// Rendered marks forms found by rendering the page in a browser (they
 	// are not in the HTML the server sends).
 	Rendered bool
+}
+
+// SessionInfo describes the scan's signed-in session.
+type SessionInfo struct {
+	LoginURL *url.URL
+	User     string
+}
+
+// CapturedLogin is a credential request captured from a scripted screen:
+// Point is its username field, with the probe value the browser submitted.
+type CapturedLogin struct {
+	Page     *url.URL
+	Point    inject.Point
+	Password bool // the screen had a password input (a sign-in, not a reset)
+	Status   int  // the response status the browser received
 }
 
 // SortedPages returns Root followed by the other collected pages ordered by

@@ -1,0 +1,224 @@
+package auth_test
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/auth"
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+const sqlError = "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version"
+
+func sessionID() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// sessions is a minimal session store.
+type sessions struct {
+	mu  sync.Mutex
+	ids map[string]bool
+}
+
+func (s *sessions) issue() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id := sessionID()
+	s.ids[id] = true
+	return id
+}
+
+func (s *sessions) valid(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ids[id]
+}
+
+// formApp signs in with an HTML form and a session cookie; the account
+// area (only reachable signed in) has an injectable parameter.
+func formApp(t *testing.T) *httptest.Server {
+	s := &sessions{ids: map[string]bool{}}
+	signedIn := func(r *http.Request) bool {
+		c, err := r.Cookie("sid")
+		return err == nil && s.valid(c.Value)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><h1>Shop</h1><a href="/login">Sign in</a> <a href="/account">My account</a></body></html>`)
+	})
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><form method="post" action="/login"><input name="email" type="email">`+
+			`<input name="password" type="password"><button>Sign in</button></form></body></html>`)
+	})
+	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("email") != "alice@example.com" || r.FormValue("password") != "correct horse" {
+			fmt.Fprint(w, `<html><body><p>Wrong email or password.</p><form method="post" action="/login"><input name="email" type="email">`+
+				`<input name="password" type="password"><button>Sign in</button></form></body></html>`)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /account", func(w http.ResponseWriter, r *http.Request) {
+		if !signedIn(r) {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		fmt.Fprint(w, `<html><body><h1>Account</h1><a href="/account/orders?id=7">Order 7</a> <a href="/logout">Sign out</a></body></html>`)
+	})
+	mux.HandleFunc("GET /account/orders", func(w http.ResponseWriter, r *http.Request) {
+		if !signedIn(r) {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		if strings.Count(r.URL.Query().Get("id"), "'")%2 == 1 {
+			fmt.Fprint(w, "<p>"+sqlError+"</p>")
+			return
+		}
+		fmt.Fprint(w, "<p>Order details</p>")
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func scanSignedIn(t *testing.T, target string, login *engine.Login, checks ...engine.Check) *finding.Report {
+	t.Helper()
+	pool := browser.NewPool(browser.Config{})
+	t.Cleanup(pool.Close)
+	if !pool.Available() {
+		t.Skip("no browser")
+	}
+	all := append([]engine.Check{recon.Root{}, auth.Login{}, discovery.Crawl{MaxPages: 20}, discovery.Render{}}, checks...)
+	return enginetest.RunWith(t, target, engine.Safe, engine.Settings{Browsers: pool, Login: login}, all...)
+}
+
+func notes(rep *finding.Report) string {
+	var out []string
+	for _, c := range rep.Checks {
+		out = append(out, c.Notes...)
+	}
+	return strings.Join(out, "\n")
+}
+
+func TestLoginForm(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	srv := formApp(t)
+	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "correct horse"}, sqli.Check{})
+	s := enginetest.Observations(rep, "auth.session")
+	if len(s) != 1 || s[0].Data["cookies"] != "sid" || !strings.HasSuffix(s[0].Subject, "/login") {
+		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+	// The account area, reachable only signed in, was crawled and tested.
+	f := enginetest.Find(rep, "inject.sqli")
+	if len(f) != 1 || !strings.Contains(f[0].Location.URL, "/account/orders") {
+		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
+	}
+	// The session cookie is redacted from the evidence.
+	if c := strings.Join(f[0].Evidence.Request.Headers["Cookie"], ""); c != "sid=[redacted]" {
+		t.Errorf("Cookie in evidence: %q", c)
+	}
+}
+
+func TestLoginWrongPassword(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	srv := formApp(t)
+	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "wrong"}, sqli.Check{})
+	if len(enginetest.Observations(rep, "auth.session")) != 0 || !strings.Contains(notes(rep), "did not succeed") {
+		t.Errorf("notes: %s", notes(rep))
+	}
+	if f := enginetest.Find(rep, "inject.sqli"); len(f) != 0 {
+		t.Error("the account area is unreachable without the session")
+	}
+}
+
+// tokenApp is a single-page app: its script signs in with fetch, keeps the
+// bearer token in localStorage, and calls an API that requires it.
+func tokenApp(t *testing.T) *httptest.Server {
+	s := &sessions{ids: map[string]bool{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /static/app.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, `(function () {
+  var root = document.getElementById("root"), tok = localStorage.getItem("token");
+  if (!tok) {
+    root.innerHTML = '<div><input id="u" placeholder="Username"><input id="p" type="password"><button id="go">Sign in</button></div>';
+    document.getElementById("go").onclick = function () {
+      fetch("/api/session", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: document.getElementById("u").value, password: document.getElementById("p").value})})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j) { localStorage.setItem("token", j.token); location.reload(); } });
+    };
+    return;
+  }
+  root.textContent = "Welcome back";
+  fetch("/api/orders?status=open", {headers: {"Authorization": "Bearer " + tok}});
+})();`)
+	})
+	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) {
+		var c struct{ Username, Password string }
+		_ = json.NewDecoder(r.Body).Decode(&c)
+		if c.Username != "bob" || c.Password != "hunter22" {
+			http.Error(w, `{"error":"bad credentials"}`, http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprintf(w, `{"token":%q}`, s.issue())
+	})
+	mux.HandleFunc("GET /api/orders", func(w http.ResponseWriter, r *http.Request) {
+		if !s.valid(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")) {
+			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+		if strings.Count(r.URL.Query().Get("status"), "'")%2 == 1 {
+			w.WriteHeader(http.StatusInternalServerError)
+			fmt.Fprintf(w, `{"error":%q}`, sqlError)
+			return
+		}
+		fmt.Fprint(w, `[]`)
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<!doctype html><html><body><noscript>Enable JavaScript.</noscript><div id="root"></div><script src="/static/app.js"></script></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestLoginToken(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	srv := tokenApp(t)
+	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "bob", Password: "hunter22"}, sqli.Check{})
+	s := enginetest.Observations(rep, "auth.session")
+	if len(s) != 1 || s[0].Data["authorization"] != "Bearer" || s[0].Data["scripted"] != "true" {
+		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+	// The API the signed-in app calls, which needs the token, was tested.
+	f := enginetest.Find(rep, "inject.sqli")
+	if len(f) != 1 || !strings.Contains(f[0].Location.URL, "/api/orders") {
+		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
+	}
+	if a := strings.Join(f[0].Evidence.Request.Headers["Authorization"], ""); a != "[redacted]" {
+		t.Errorf("Authorization in evidence: %q", a)
+	}
+}

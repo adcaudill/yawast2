@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,9 +28,11 @@ var (
 	maxAPIItems    = 200
 )
 
-// scriptedLoginJS counts password inputs outside any <form>: login screens
-// whose scripts submit the credentials themselves.
-const scriptedLoginJS = `Array.from(document.querySelectorAll('input[type=password]')).filter(i => !i.form).length`
+// resetPath marks password-reset and recovery screens.
+var resetPath = regexp.MustCompile(`(?i)reset|forgot|recover|lost|password`)
+
+// maxCaptures bounds the scripted credential screens submitted.
+const maxCaptures = 3
 
 // Render loads client-rendered pages (application shells whose HTML holds
 // little but scripts) in a headless browser, so their links, forms, and
@@ -118,7 +121,7 @@ func (Render) Run(ctx context.Context, env *engine.Env) error {
 	tab.SetScope(func(host string) bool { return registrable(host) == site })
 
 	r := &renderRun{env: env, tab: tab, points: newPointSet(), linked: map[string]bool{}, visited: map[string]bool{},
-		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}}
+		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}, capturedPages: map[string]bool{}}
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		r.knownForms[formKey(f.Form)] = true
 	}
@@ -158,18 +161,20 @@ type renderItem struct {
 }
 
 type renderRun struct {
-	env        *engine.Env
-	tab        *browser.Tab
-	points     *pointSet
-	forms      []facts.Form
-	knownForms map[string]bool
-	linked     map[string]bool
-	visited    map[string]bool
-	shellPages map[string]bool // crawled pages that are shells
-	crawled    map[string]bool // every crawled HTML page
-	requests   []browser.Request
-	seenReq    map[string]bool
-	scripted   []string // pages with login inputs outside forms
+	env           *engine.Env
+	tab           *browser.Tab
+	points        *pointSet
+	forms         []facts.Form
+	knownForms    map[string]bool
+	linked        map[string]bool
+	visited       map[string]bool
+	shellPages    map[string]bool // crawled pages that are shells
+	crawled       map[string]bool // every crawled HTML page
+	requests      []browser.Request
+	seenReq       map[string]bool
+	captured      []facts.CapturedLogin
+	capturedPages map[string]bool
+	uncaptured    []string // scripted credential screens whose request was not found
 }
 
 // render loads one page and collects what it shows; it returns the
@@ -189,9 +194,6 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		base = it.u
 	}
 	r.collectRequests()
-	if n, err := browser.Evaluate[int](r.tab, scriptedLoginJS); err == nil && n > 0 {
-		r.scripted = append(r.scripted, base.String())
-	}
 
 	links, forms := htmlx.Parse(base, []byte(html))
 	for _, f := range forms {
@@ -221,7 +223,44 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		r.visited[k] = true
 		next = append(next, renderItem{u: u, depth: it.depth + 1})
 	}
+	// Last, as it changes the page: a credential screen without an HTML
+	// form is submitted once, to capture the request its script sends.
+	if f, err := r.tab.FindLogin(); err == nil && f.Scripted && (f.Password || resetPath.MatchString(base.Path)) {
+		r.capture(ctx, base, f)
+	}
 	return next, true
+}
+
+// capture submits a scripted credential screen with a username that cannot
+// exist and a random password, and records the request carrying them.
+func (r *renderRun) capture(ctx context.Context, page *url.URL, f browser.LoginFields) {
+	if len(r.captured) >= maxCaptures || r.capturedPages[page.Path] {
+		return
+	}
+	r.capturedPages[page.Path] = true
+	user := "yw" + strings.ToLower(inject.Letters(10))
+	if f.Email {
+		user += "@example.com"
+	}
+	attempt, err := r.tab.SubmitLogin(ctx, user, "Yw!"+inject.Token(14))
+	if err != nil {
+		r.uncaptured = append(r.uncaptured, page.String())
+		return
+	}
+	r.requests = append(r.requests, attempt.Requests...) // the sign-in API is also an injection point
+	for _, req := range attempt.Requests {
+		u, err := url.Parse(req.URL)
+		if err != nil || !sameOrigin(r.env.Target, u) {
+			continue
+		}
+		for _, p := range inject.FromRequest(req.Method, u, req.ContentType, req.Body, req.Headers, "login@"+page.String()) {
+			if p.Value == user {
+				r.captured = append(r.captured, facts.CapturedLogin{Page: page, Point: p, Password: f.Password, Status: req.Status})
+				return
+			}
+		}
+	}
+	r.uncaptured = append(r.uncaptured, page.String())
 }
 
 func (r *renderRun) collectRequests() {
@@ -282,12 +321,17 @@ func (r *renderRun) save(rendered int) {
 	engine.Append(env.KB, facts.Forms, r.forms...)
 	engine.Append(env.KB, facts.Points, r.points.list...)
 	engine.Append(env.KB, facts.APIRequests, r.requests...)
+	engine.Append(env.KB, facts.CapturedLogins, r.captured...)
 
 	data := map[string]string{"rendered": strconv.Itoa(rendered), "forms": strconv.Itoa(len(r.forms)),
 		"points": strconv.Itoa(len(r.points.list)), "api_requests": strconv.Itoa(len(r.requests)),
 		"api_points": strconv.Itoa(apiPoints)}
-	if len(r.scripted) > 0 {
-		data["scripted_logins"] = strings.Join(r.scripted, " ")
+	if len(r.captured) > 0 {
+		var pages []string
+		for _, c := range r.captured {
+			pages = append(pages, c.Page.String())
+		}
+		data["captured_logins"] = strings.Join(pages, " ")
 	}
 	env.Observe(finding.Observation{Kind: "crawl.render", Subject: env.Target.String(), Value: "rendered " + strconv.Itoa(rendered) + " pages",
 		Data: data})
@@ -306,9 +350,9 @@ func (r *renderRun) save(rendered int) {
 		env.Observe(finding.Observation{Kind: "api.requests", Subject: env.Target.String(), Value: strconv.Itoa(len(r.requests)) + " requests",
 			Items: items})
 	}
-	if len(r.scripted) > 0 {
-		env.Note("login inputs without an HTML form (submitted by script) on " + strings.Join(r.scripted, ", ") +
-			": user enumeration cannot test them yet")
+	if len(r.uncaptured) > 0 {
+		env.Note("credential screens without an HTML form on " + strings.Join(r.uncaptured, ", ") +
+			": submitting them sent no request carrying the username, so user enumeration could not test them")
 	}
 	env.Log.Debug("render complete", "pages", rendered, "forms", len(r.forms), "points", len(r.points.list), "requests", len(r.requests))
 }

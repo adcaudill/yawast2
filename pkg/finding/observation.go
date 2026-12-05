@@ -71,6 +71,9 @@ var ObservationKinds = map[string]string{
 		"forms, points, api_requests, scripted_logins).",
 	"api.requests": "Requests the site's scripts made while rendered in a browser (XHR, fetch). Subject: the target; " +
 		"Items: method, URL, and content type.",
+	"auth.session": "The scan signed in (--login-user). Subject: the sign-in page; Value: \"signed in\". Data: " +
+		"user, cookies (the session cookie names), authorization (the token scheme, when the app sends one), " +
+		"scripted (whether the page's script submitted the credentials).",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",

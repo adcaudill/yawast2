@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -15,10 +16,20 @@ const evidenceBodyLimit = 4 << 10
 func (e *Exchange) Evidence() finding.Evidence {
 	req := &finding.HTTPMessage{
 		Method:  e.Request.Method,
-		URL:     e.Request.URL.String(),
+		URL:     e.redact(e.Request.URL.String()),
 		Headers: cloneHeaders(e.Request.Header),
 	}
+	for k, vs := range req.Headers {
+		for i, v := range vs {
+			if strings.EqualFold(k, "Cookie") {
+				req.Headers[k][i] = e.redactCookies(v)
+			} else {
+				req.Headers[k][i] = e.redact(v)
+			}
+		}
+	}
 	req.Body, req.Truncated = clip(e.RequestBody)
+	req.Body = e.redact(req.Body)
 
 	resp := &finding.HTTPMessage{
 		Status:  e.Response.StatusCode,
@@ -28,6 +39,38 @@ func (e *Exchange) Evidence() finding.Evidence {
 	resp.Truncated = resp.Truncated || e.Truncated
 
 	return finding.Evidence{Request: req, Response: resp}
+}
+
+// redact replaces the session's secrets (cookie values, tokens, the
+// password) in s, longest first, so one secret inside another is not
+// partly revealed.
+func (e *Exchange) redact(s string) string {
+	secrets := slices.Clone(e.secrets)
+	slices.SortFunc(secrets, func(a, b string) int { return len(b) - len(a) })
+	for _, secret := range secrets {
+		if len(secret) >= 4 {
+			s = strings.ReplaceAll(s, secret, "[redacted]")
+		}
+	}
+	return s
+}
+
+// redactCookies redacts a Cookie header cookie by cookie: a value that is a
+// secret is replaced whole; others (a probe's payload) are kept.
+func (e *Exchange) redactCookies(h string) string {
+	if len(e.secrets) == 0 {
+		return h
+	}
+	parts := strings.Split(h, ";")
+	for i, part := range parts {
+		name, value, ok := strings.Cut(strings.TrimSpace(part), "=")
+		if ok && slices.Contains(e.secrets, value) {
+			parts[i] = name + "=[redacted]"
+		} else {
+			parts[i] = e.redact(strings.TrimSpace(part))
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 func cloneHeaders(h http.Header) map[string][]string {

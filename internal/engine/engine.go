@@ -73,10 +73,20 @@ type Settings struct {
 	// discovery: "auto" (when a page needs it and a browser is available;
 	// also ""), "always", or "never".
 	Render string
+	// Login, if set, signs in before the crawl (auth.login), so the scan
+	// covers what the account can reach.
+	Login *Login
 	// MailDomain is the email domain the mail transport checks examine
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.
 	MailDomain string
+}
+
+// Login is the account an authenticated scan signs in with.
+type Login struct {
+	URL      string // the sign-in page; "" to look for one
+	User     string
+	Password string
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every
