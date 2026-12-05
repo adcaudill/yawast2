@@ -114,6 +114,18 @@ expected:
   - {scenario: credentials-exposed, rule: http.files.credentials, path: /.vscode/sftp.json}
   - {scenario: credentials-exposed, rule: http.files.credentials, path: /.htpasswd}
 
+  # Secrets in client-side code (content.secrets, js.source-maps): the
+  # source map's original source is searched too.
+  - {scenario: secret-in-script, rule: http.content.secret, path: /static/js/checkout.js, data: {type: Stripe secret key}}
+  - {scenario: secret-in-script, rule: http.content.api-key, path: /static/js/checkout.js, data: {type: Google API key}}
+  - {scenario: source-map, rule: js.source-map, path: /static/js/checkout.js.map, data: {found_by: comment, sources: "2", sources_with_content: "2"}}
+  - {scenario: source-map, rule: http.content.secret, path: /static/js/checkout.js.map, data: {type: GitHub token}}
+
+  # JSON Web Tokens the site issues (http.jwt).
+  - {scenario: jwt-weak-secret, rule: http.jwt.weak-secret, path: /api/token, data: {secret: secret, alg: HS256}}
+  - {scenario: jwt-weak-secret, rule: http.jwt.no-expiry, path: /api/token}
+  - {scenario: jwt-alg-none, rule: http.jwt.alg-none, path: /api/session-legacy}
+
   # Debug tooling left on (discovery.files).
   - {scenario: werkzeug-console, rule: app.werkzeug.console, path: /console, data: {evalex_trusted: "false"}}
   - {scenario: spring-actuator, rule: app.spring.actuator, path: /actuator}

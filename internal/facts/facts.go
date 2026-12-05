@@ -33,6 +33,11 @@ var (
 	// (discovery.target), tested first with the values given.
 	TargetPoints = engine.NewKey[[]inject.Point]("inject.target-points")
 
+	// Scripts are same-origin JavaScript responses: crawled, or fetched by
+	// js.libraries because a page referenced them. Appended in
+	// PhaseAnalysis (for the active and final phases).
+	Scripts = engine.NewKey[[]*httpx.Exchange]("http.scripts")
+
 	// ErrorPages are error responses to requests for nonexistent paths, used
 	// to fingerprint servers from their default error pages. Appended in
 	// PhaseDiscovery.

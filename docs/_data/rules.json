@@ -424,6 +424,21 @@
     ]
   },
   {
+    "id": "http.content.api-key",
+    "name": "API Key in a Response",
+    "severity": "low",
+    "description": "A response contains a key that is often public by design but should be restricted: a Google API key (browser keys for Maps and similar services are meant to be visible, but an unrestricted key can be used by anyone, on your bill), or an AWS access key ID, which identifies an account and user but is not usable without its secret.",
+    "remediation": "Restrict browser keys to your sites (HTTP referrers) and to the APIs they need; for AWS, find out why the key ID is published and whether its secret is exposed too.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "content",
+      "disclosure",
+      "credentials"
+    ]
+  },
+  {
     "id": "http.content.insecure-form",
     "name": "Form Submits Over HTTP",
     "severity": "medium",
@@ -463,6 +478,22 @@
     "tags": [
       "content",
       "tls"
+    ]
+  },
+  {
+    "id": "http.content.secret",
+    "name": "Secret Exposed in a Response",
+    "severity": "high",
+    "description": "A page, file, script, or source map the site serves contains a credential that grants access on its own: a private key, a cloud or SaaS API token (GitHub, GitLab, Slack, Stripe, SendGrid, Twilio, npm, OpenAI, Anthropic, and others), an AWS secret access key, an Azure storage key, a webhook URL, or a database connection string with a password. Anyone who loads the response can use it. The evidence names the type and shows the value masked.",
+    "remediation": "Revoke and rotate the credential now, then remove it from the response: keep secrets on the server (in its environment or a secrets manager), and never build them into client-side code.",
+    "cwe": [
+      798,
+      200
+    ],
+    "tags": [
+      "content",
+      "disclosure",
+      "credentials"
     ]
   },
   {
@@ -1485,6 +1516,55 @@
     ]
   },
   {
+    "id": "http.jwt.alg-none",
+    "name": "Unsigned JSON Web Token",
+    "severity": "high",
+    "description": "The site issues or uses a JSON Web Token with the algorithm \"none\": it carries no signature, so anyone can change its claims (user, roles, expiry). If the server accepts such tokens, an attacker can sign in as anyone.",
+    "remediation": "Sign every token, and have the server accept only the algorithm it expects (reject \"none\" explicitly; most JWT libraries take an allowlist).",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "references": [
+      {
+        "title": "OWASP JSON Web Token Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "http.jwt.no-expiry",
+    "name": "JSON Web Token Without Expiry",
+    "severity": "low",
+    "description": "A JSON Web Token the site issues or uses has no expiry claim (exp), so it is valid forever unless the server tracks revocation: a token that leaks (from logs, a shared device, or a browser extension) can be replayed indefinitely.",
+    "remediation": "Give tokens a short lifetime with the exp claim, and refresh them as needed.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ]
+  },
+  {
+    "id": "http.jwt.weak-secret",
+    "name": "JSON Web Token Signed With a Common Secret",
+    "severity": "high",
+    "description": "A JSON Web Token the site issues or uses is signed (HMAC) with a secret from a list of common ones, such as a tutorial's or framework template's default; the evidence names it. Anyone who knows the secret can forge tokens with any claims, and sign in as any user.",
+    "remediation": "Sign tokens with a long random secret (at least 256 bits) kept out of source code, rotate it now (which invalidates every issued token), or use an asymmetric algorithm (RS256, ES256, EdDSA).",
+    "cwe": [
+      521,
+      347
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ]
+  },
+  {
     "id": "http.methods.risky-allowed",
     "name": "Risky HTTP Methods Advertised",
     "severity": "info",
@@ -1669,6 +1749,20 @@
         "title": "OWASP - Cross Site Scripting Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
       }
+    ]
+  },
+  {
+    "id": "js.source-map",
+    "name": "JavaScript Source Maps Published",
+    "severity": "low",
+    "description": "Source maps for the site's scripts are publicly accessible. They give the original file names and project layout and, usually, the original source code with its comments, which make it far easier to find flaws in client-side logic, hidden API routes, and leftover secrets (the secret search reads them too). The evidence counts the maps, their sources, and how many include the source itself.",
+    "remediation": "Do not deploy source maps to production, or serve them only to your error-reporting service (for example, upload them to it and delete them from the web server).",
+    "cwe": [
+      540
+    ],
+    "tags": [
+      "javascript",
+      "disclosure"
     ]
   },
   {

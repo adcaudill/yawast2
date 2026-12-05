@@ -1270,6 +1270,20 @@
     ]
   },
   {
+    "id": "js.source-maps",
+    "name": "Source maps",
+    "description": "Requests the source maps of the site's scripts (named by the script, or at the script's URL plus .map) and reports those that are published.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "javascript",
+      "disclosure"
+    ],
+    "rules": [
+      "js.source-map"
+    ]
+  },
+  {
     "id": "mail.open-relay",
     "name": "Open mail relay",
     "description": "Tests whether a mail server accepts mail for other domains from anyone, stopping before any message is sent (reserved example domains; no DATA).",
@@ -1283,6 +1297,21 @@
       "mail.smtp.open-relay"
     ],
     "opt_in": true
+  },
+  {
+    "id": "content.secrets",
+    "name": "Secrets in responses",
+    "description": "Finds credentials in collected pages and scripts: private keys, cloud and SaaS API tokens, webhooks, and connection strings with passwords.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "content",
+      "disclosure"
+    ],
+    "rules": [
+      "http.content.secret",
+      "http.content.api-key"
+    ]
   },
   {
     "id": "discovery.wordlist.results",
@@ -1310,6 +1339,22 @@
     ],
     "rules": [
       "http.errors.detailed"
+    ]
+  },
+  {
+    "id": "http.jwt",
+    "name": "JSON Web Tokens",
+    "description": "Examines the JWTs the site issues (cookies, JSON responses, API request headers) for alg \"none\", HMAC secrets from a list of common ones (tried offline), and a missing expiry.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "rules": [
+      "http.jwt.alg-none",
+      "http.jwt.weak-secret",
+      "http.jwt.no-expiry"
     ]
   },
   {
