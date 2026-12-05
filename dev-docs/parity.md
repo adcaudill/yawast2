@@ -29,8 +29,8 @@ Last reviewed: 2026-12-05.
 | Response headers | 23 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
-| Files and paths | 19 | 1 | 0 | 0 |
-| Server and application specific | 30 | 0 | 0 | 0 |
+| Files and paths | 20 | 1 | 0 | 0 |
+| Server and application specific | 33 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
@@ -130,7 +130,8 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Mercurial, Bazaar, CVS metadata | `discovery.files` | ✅ | |
 | Apache `/server-status`, `/server-info` | `discovery.files` | ✅ | |
 | .env files | `discovery.files` | ✅ | Not in yawast-ng. |
-| API descriptions: OpenAPI and Swagger specifications, Swagger UI | `discovery.files` | ✅ | Not in yawast-ng. Info: `http.files.api-description`, with the specification version and API title. Ten specification paths (JSON and YAML; HTML rejected), then three Swagger UI paths. The specification's GET and POST operations become injection points (`discovery.openapi`, recorded as an `openapi` observation): xenon scenarios `openapi-spec`, `api-sqli-openapi-query`, `api-sqli-openapi-json`. |
+| API descriptions: OpenAPI and Swagger specifications, Swagger UI | `discovery.files` | ✅ | Not in yawast-ng. Info: `http.files.api-description`, with the specification version and API title. Ten specification paths (JSON and YAML; HTML rejected), then three Swagger UI paths. Swagger UI pages (probed or crawled) are followed to the documents they show: the url in the page, its `swagger-initializer.js`, or springdoc's `swagger-config` (xenon scenarios `swagger-ui-spec`, `api-sqli-swagger-ui`). The specification's GET and POST operations become injection points (`discovery.openapi`, recorded as an `openapi` observation): xenon scenarios `openapi-spec`, `api-sqli-openapi-query`, `api-sqli-openapi-json`. |
+| security.txt (RFC 9116): missing, expired, or without Contact or Expires | `http.security-txt` | ✅ | Not in yawast-ng. `/.well-known/security.txt`, then `/security.txt`; text/plain only. Missing is info, expired low. xenon scenario `security-txt-expired`. |
 | Credential files and private keys (`.htpasswd`, `.git-credentials`, `.aws/credentials`, `.vscode/sftp.json`, `.npmrc`, `.docker/config.json`, SSH keys) | `discovery.files` | ✅ | Not in yawast-ng. Confirmed by content; HTML responses are rejected. |
 | .DS_Store | `discovery.ds-store`, `discovery.ds-store.crawled` | ✅ | Beyond yawast-ng: the files are parsed, and each finding lists the file and folder names recorded (folders are recognized by their Finder view settings). Folders are followed to their own `.DS_Store`, up to 3 levels and 50 files per check. Names found from the root seed the crawl, so unlinked pages are analyzed and tested. After the crawl, every crawled directory not already checked is checked too, which matches yawast-ng. The parser treats input as untrusted: offsets are bounds-checked, work is capped, and it is fuzz-tested. |
 | nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
@@ -183,6 +184,9 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | Symfony profiler | `discovery.files` | ✅ | Not in yawast-ng. `/_profiler/`, `/app_dev.php/_profiler/`. |
 | Laravel Ignition able to execute commands (CVE-2021-3129 precondition) | `discovery.files` | ✅ | Not in yawast-ng. `/_ignition/health-check`. |
 | GraphQL introspection enabled | `http.graphql` | ✅ | Not in yawast-ng. Probes `/graphql`, `/api/graphql`, `/v1/graphql`, `/graphql/v1`, `/query`, and crawled URLs ending in `graphql`, with a minimal introspection query (POST, then GET). Reported once per site, other endpoints listed; each endpoint is a `graphql` observation. An error counts as "introspection disabled" only when it mentions introspection or `__schema`, since some servers answer unknown paths with GraphQL-style errors. The schema's query fields become injection points (String and ID arguments, as variables; tested at the safe level, since queries are read-only; mutations are never sent): xenon scenarios `graphql-introspection`, `graphql-sqli`. |
+| Administration consoles: phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr | `discovery.files` | ✅ | Not in yawast-ng. Low (`app.admin-panel`, product and version in the evidence) for a reachable login page; the Jenkins script console without sign-in is critical (`app.jenkins.script-console`), Solr's admin API without authentication high (`app.solr.admin-unauthenticated`). xenon scenarios `admin-phpmyadmin`, `jenkins-script-console`, `solr-admin`. |
+| Rails development info pages (`/rails/info`) | `discovery.files` | ✅ | Not in yawast-ng. xenon scenario `rails-info`. |
+| Framework debug mode: Django, Rails, Symfony, Laravel, Werkzeug | `apps.debug-mode` | ✅ | Not in yawast-ng. Final phase, over pages, the soft-404 probes' not-found pages (Django's debug 404 shows on any unknown path), and server errors from active checks; responses another check reported are skipped. xenon scenario `django-debug`. |
 | WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. Recorded as `technology` observations (category `waf`, `cdn`, or `waf/cdn`), not findings. |
 | HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
 

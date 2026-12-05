@@ -614,3 +614,45 @@ rules:
     references:
       - title: PortSwigger - HTTP Host header attacks
         url: https://portswigger.net/web-security/host-header
+
+  - id: http.security-txt.missing
+    name: No security.txt
+    severity: info
+    description: >-
+      The site has no security.txt file (RFC 9116) at
+      /.well-known/security.txt. The file tells security researchers whom to
+      contact about a vulnerability; without it, reports may go to the wrong
+      place, or nowhere.
+    remediation: >-
+      Publish /.well-known/security.txt with at least a Contact (an email
+      address or form URL) and an Expires date, as text/plain.
+    tags: [policy]
+    references:
+      - title: RFC 9116 - A File Format to Aid in Security Vulnerability Disclosure
+        url: https://www.rfc-editor.org/rfc/rfc9116
+
+  - id: http.security-txt.expired
+    name: security.txt Expired
+    severity: low
+    description: >-
+      The site's security.txt has an Expires date in the past, so its
+      contact information may be out of date, and researchers are told to
+      treat it as stale.
+    remediation: Review the contact information and set Expires to a date within the next year.
+    tags: [policy]
+    references:
+      - title: RFC 9116 - A File Format to Aid in Security Vulnerability Disclosure
+        url: https://www.rfc-editor.org/rfc/rfc9116
+
+  - id: http.security-txt.invalid
+    name: security.txt Incomplete
+    severity: info
+    description: >-
+      The site's security.txt lacks a field RFC 9116 requires (Contact, or
+      Expires), or its Expires is not a valid date. The evidence names the
+      problem.
+    remediation: Add the missing field; Expires takes an RFC 3339 date and time, such as 2027-12-31T23:59:59Z.
+    tags: [policy]
+    references:
+      - title: RFC 9116 - A File Format to Aid in Security Vulnerability Disclosure
+        url: https://www.rfc-editor.org/rfc/rfc9116

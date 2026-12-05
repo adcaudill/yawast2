@@ -155,6 +155,21 @@
     ]
   },
   {
+    "id": "http.security-txt",
+    "name": "security.txt",
+    "description": "Checks for a security.txt file (RFC 9116) with Contact and an Expires date in the future.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "policy"
+    ],
+    "rules": [
+      "http.security-txt.missing",
+      "http.security-txt.expired",
+      "http.security-txt.invalid"
+    ]
+  },
+  {
     "id": "mail.bimi",
     "name": "BIMI record",
     "description": "Records the mail domain's BIMI record, and reports one that is invalid or ignored for want of an enforcing DMARC policy.",
@@ -475,7 +490,11 @@
       "app.spring.actuator",
       "app.symfony.profiler",
       "app.laravel.ignition",
-      "http.files.api-description"
+      "http.files.api-description",
+      "app.admin-panel",
+      "app.jenkins.script-console",
+      "app.solr.admin-unauthenticated",
+      "app.rails.info"
     ]
   },
   {
@@ -663,7 +682,7 @@
   {
     "id": "discovery.openapi",
     "name": "OpenAPI operations",
-    "description": "Turns the GET and POST operations of OpenAPI and Swagger documents found during the scan into injection points.",
+    "description": "Turns the GET and POST operations of OpenAPI and Swagger documents found during the scan (including those Swagger UI pages show) into injection points.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -1379,6 +1398,20 @@
       "mail.smtp.open-relay"
     ],
     "opt_in": true
+  },
+  {
+    "id": "apps.debug-mode",
+    "name": "Framework debug mode",
+    "description": "Recognizes the debug pages of Django, Rails, Symfony, Laravel, and Werkzeug in collected responses, including error pages triggered during the scan.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "apps",
+      "debug"
+    ],
+    "rules": [
+      "app.debug-mode"
+    ]
   },
   {
     "id": "content.secrets",

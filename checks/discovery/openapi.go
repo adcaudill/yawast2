@@ -1,8 +1,10 @@
 package discovery
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -11,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/apidesc"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -22,7 +25,8 @@ var openAPIMarker = regexp.MustCompile(`(?m)^\s*\{?\s*"?(?:openapi|swagger)"?\s*
 // OpenAPI reads the OpenAPI (Swagger) documents among the collected
 // responses, such as one discovery.files found at /openapi.json, and makes
 // their operations injection points, so the injection checks test an API
-// no page links to. It sends no requests.
+// no page links to. When the scan allows probes, it also follows Swagger UI
+// pages to the documents they show (swaggerUISpecs).
 type OpenAPI struct{}
 
 func (OpenAPI) Meta() engine.Meta {
@@ -30,7 +34,7 @@ func (OpenAPI) Meta() engine.Meta {
 		ID:   "discovery.openapi",
 		Name: "OpenAPI operations",
 		Description: "Turns the GET and POST operations of OpenAPI and Swagger documents found during the scan " +
-			"into injection points.",
+			"(including those Swagger UI pages show) into injection points.",
 		Phase:         engine.PhaseAnalysis, // after the files probes and the crawl; before the injection checks
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"discovery", "api"},
@@ -40,7 +44,11 @@ func (OpenAPI) Meta() engine.Meta {
 
 func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
 	seen := map[string]bool{}
-	for _, ex := range facts.SortedPages(env.KB) {
+	pages := facts.SortedPages(env.KB)
+	if env.Allows(engine.Safe) {
+		pages = append(pages, swaggerUISpecs(ctx, env, pages)...)
+	}
+	for _, ex := range pages {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -74,4 +82,75 @@ func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
 		env.Observe(finding.Observation{Kind: "openapi", Subject: u.String(), Value: doc.Title, Data: data})
 	}
 	return nil
+}
+
+// maxSwaggerFetches bounds the requests made following Swagger UI pages.
+const maxSwaggerFetches = 8
+
+var (
+	swaggerUI      = regexp.MustCompile(`swagger-ui`)
+	swaggerURL     = regexp.MustCompile(`\burl\s*:\s*["']([^"']+)["']`)
+	swaggerConfig  = regexp.MustCompile(`\bconfigUrl\s*:\s*["']([^"']+)["']`)
+	swaggerInitJS  = regexp.MustCompile(`src=["']([^"']*swagger-initializer\.js)["']`)
+	swaggerDefault = "/v3/api-docs/swagger-config" // springdoc
+)
+
+// swaggerUISpecs follows the Swagger UI pages among pages to the documents
+// they show: the url (or urls) in the page's configuration, its
+// swagger-initializer.js, or a springdoc swagger-config. Only documents on
+// the target's host are fetched.
+func swaggerUISpecs(ctx context.Context, env *engine.Env, pages []*httpx.Exchange) []*httpx.Exchange {
+	fetches := 0
+	fetched := map[string]bool{}
+	get := func(u *url.URL) *httpx.Exchange {
+		if u == nil || !strings.EqualFold(u.Host, env.Target.Host) || fetched[u.String()] || fetches >= maxSwaggerFetches {
+			return nil
+		}
+		fetched[u.String()] = true
+		fetches++
+		ex, err := env.HTTP.Get(ctx, u.String())
+		if err != nil || ex.Response.StatusCode != 200 {
+			return nil
+		}
+		return ex
+	}
+	resolve := func(base *url.URL, ref string) *url.URL {
+		u, err := base.Parse(ref)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+			return nil
+		}
+		return u
+	}
+	var specs []*httpx.Exchange
+	addSpecs := func(base *url.URL, body []byte) {
+		for _, m := range swaggerURL.FindAllSubmatch(body, 10) {
+			if ex := get(resolve(base, string(m[1]))); ex != nil && openAPIMarker.Match(ex.Body) {
+				specs = append(specs, ex)
+			}
+		}
+	}
+	for _, page := range pages {
+		if !swaggerUI.Match(page.Body) || !isHTMLPage(page) {
+			continue
+		}
+		base := page.Request.URL
+		addSpecs(base, page.Body)
+		if m := swaggerInitJS.FindSubmatch(page.Body); m != nil {
+			if js := get(resolve(base, string(m[1]))); js != nil {
+				addSpecs(js.Request.URL, js.Body)
+			}
+		}
+		cfg := swaggerDefault
+		if m := swaggerConfig.FindSubmatch(page.Body); m != nil {
+			cfg = string(m[1])
+		}
+		if c := get(resolve(base, cfg)); c != nil {
+			addSpecs(c.Request.URL, bytes.ReplaceAll(c.Body, []byte(`"url":`), []byte(`url:`)))
+		}
+	}
+	return specs
+}
+
+func isHTMLPage(ex *httpx.Exchange) bool {
+	return strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html")
 }

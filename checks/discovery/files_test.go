@@ -232,3 +232,60 @@ func TestAPIDescription(t *testing.T) {
 		t.Errorf("findings: %+v", f)
 	}
 }
+
+func TestAdminConsoles(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
+	mux.HandleFunc("/adminer.php", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<title>Login - Adminer</title><a href="https://www.adminer.org/">Adminer</a> <span class="version">4.8.1</span>`)
+	})
+	mux.HandleFunc("/script", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Script Console [Jenkins]</title></head></html>`)
+	})
+	mux.HandleFunc("/solr/admin/info/system", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"solr_home":"/var/solr/data","lucene":{"solr-spec-version":"8.11.2"}}`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
+	got := map[string]map[string]string{}
+	for _, f := range rep.Findings {
+		got[f.RuleID+" "+strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data
+	}
+	if d := got["app.admin-panel /adminer.php"]; d["product"] != "Adminer" || d["version"] != "4.8.1" {
+		t.Errorf("adminer: %v", d)
+	}
+	if _, ok := got["app.jenkins.script-console /script"]; !ok {
+		t.Errorf("jenkins: %v", got)
+	}
+	if d := got["app.solr.admin-unauthenticated /solr/admin/info/system"]; d["version"] != "8.11.2" {
+		t.Errorf("solr: %v", d)
+	}
+	if len(got) != 3 {
+		t.Errorf("findings: %v", got)
+	}
+}
+
+func TestSwaggerUIToSpec(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/docs/">API docs</a>`) })
+	mux.HandleFunc("/docs/", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, `<html><div id="swagger-ui"></div><script src="./swagger-initializer.js"></script></html>`)
+	})
+	mux.HandleFunc("/docs/swagger-initializer.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript")
+		fmt.Fprint(w, `window.ui = SwaggerUIBundle({ url: "/internal/spec.json", dom_id: '#swagger-ui' });`)
+	})
+	mux.HandleFunc("/internal/spec.json", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"openapi":"3.0.0","info":{"title":"Internal"},"paths":{"/items":{"get":{"parameters":[{"name":"q","in":"query"}]}}}}`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, discovery.OpenAPI{})
+	obs := enginetest.Observations(rep, "openapi")
+	if len(obs) != 1 || obs[0].Value != "Internal" || obs[0].Data["points"] != "1" {
+		t.Errorf("observations: %+v", obs)
+	}
+}

@@ -109,3 +109,22 @@ probes:
   - {path: /swagger-ui.html, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
   - {path: /swagger-ui/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
   - {path: /swagger/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
+  # Administration consoles: reachable login pages, and consoles open without one.
+  - {path: /phpmyadmin/, rule: app.admin-panel, match: '(?i)<title>[^<]*phpMyAdmin', tech: php, each: true, extract: {product: '(phpMyAdmin)'}}
+  - {path: /phpMyAdmin/, rule: app.admin-panel, match: '(?i)<title>[^<]*phpMyAdmin', tech: php, each: true, extract: {product: '(phpMyAdmin)'}}
+  - {path: /pma/, rule: app.admin-panel, match: '(?i)<title>[^<]*phpMyAdmin', tech: php, each: true, extract: {product: '(phpMyAdmin)'}}
+  - {path: /adminer.php, rule: app.admin-panel, match: 'Login - Adminer|https://www\.adminer\.org/', tech: php, each: true, extract: {product: '(Adminer)', version: 'class="version">([\d.]+)'}}
+  - {path: /adminer/, rule: app.admin-panel, match: 'Login - Adminer|https://www\.adminer\.org/', tech: php, each: true, extract: {product: '(Adminer)', version: 'class="version">([\d.]+)'}}
+  - {path: /login, rule: app.admin-panel, match: '<title>Sign in \[Jenkins\]</title>', tech: java, each: true, extract: {product: '(Jenkins)'}}
+  - {path: /jenkins/login, rule: app.admin-panel, match: '<title>Sign in \[Jenkins\]</title>', tech: java, each: true, extract: {product: '(Jenkins)'}}
+  - {path: /script, rule: app.jenkins.script-console, match: '<title>Script Console \[Jenkins\]</title>', tech: java}
+  - {path: /jenkins/script, rule: app.jenkins.script-console, match: '<title>Script Console \[Jenkins\]</title>', tech: java}
+  - {path: /grafana/login, rule: app.admin-panel, match: 'grafanaBootData', each: true, extract: {product: '(Grafana)', version: '"version":\s*"([\d.]+)"'}}
+  - {path: /login, rule: app.admin-panel, match: 'grafanaBootData', each: true, extract: {product: '(Grafana)', version: '"version":\s*"([\d.]+)"'}}
+  - {path: /app/home, rule: app.admin-panel, match: '<meta name="kbn-name"', each: true, extract: {product: '(kibana)', version: 'name="kbn-version" content="([\d.]+)"'}}
+  - {path: /kibana/app/home, rule: app.admin-panel, match: '<meta name="kbn-name"', each: true, extract: {product: '(kibana)', version: 'name="kbn-version" content="([\d.]+)"'}}
+  - {path: /solr/, rule: app.admin-panel, match: '<title>Solr Admin</title>', tech: java, each: true, extract: {product: '(Solr)'}}
+  - {path: /solr/admin/info/system, rule: app.solr.admin-unauthenticated, match: '"solr_home"\s*:', not_html: true, tech: java, extract: {version: '"solr-spec-version"\s*:\s*"([^"]+)"'}}
+  # Framework development pages.
+  - {path: /rails/info/properties, rule: app.rails.info, match: 'Rails version|<title>Routes</title>', tech: ruby}
+  - {path: /rails/info/routes, rule: app.rails.info, match: 'Rails version|<title>Routes</title>', tech: ruby}

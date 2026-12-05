@@ -8,6 +8,9 @@ YAWAST before it): its history follows the 0.14.0 entry.
 * New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
 * New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
+* New probes for administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr; an open Jenkins script console or Solr admin API is critical or high) and Rails' `/rails/info` pages, and a new check for framework debug pages (`apps.debug-mode`: Django, Rails, Symfony, Laravel, Werkzeug).
+* New check `http.security-txt`: a missing, expired, or incomplete security.txt.
+* Swagger UI pages are followed to the OpenAPI documents they show, whose operations are tested.
 * Identifiers in URL paths (`/item/42`) and OpenAPI path parameters are tested by every injection check (new check `discovery.path-params`).
 * Multipart forms are sent as multipart/form-data (they were sent URL-encoded), and multipart and XML request bodies (captured from rendered pages, or described by OpenAPI) are tested by every injection check.
 * New injection check `inject.xxe`: XML external entities, including JSON endpoints that also parse XML.

@@ -147,6 +147,18 @@ expected:
   - {scenario: jwt-weak-secret, rule: http.jwt.no-expiry, path: /api/token}
   - {scenario: jwt-alg-none, rule: http.jwt.alg-none, path: /api/session-legacy}
 
+  # Administration consoles, framework debug pages, and security.txt.
+  - {scenario: admin-phpmyadmin, rule: app.admin-panel, path: /phpmyadmin/, data: {product: phpMyAdmin}}
+  - {scenario: jenkins-script-console, rule: app.jenkins.script-console, path: /script}
+  - {scenario: solr-admin, rule: app.solr.admin-unauthenticated, path: /solr/admin/info/system, data: {version: 8.2.0}}
+  - {scenario: rails-info, rule: app.rails.info, path: /rails/info/properties}
+  - {scenario: django-debug, rule: app.debug-mode, path: /shop/, key: Django}
+  - {scenario: security-txt-expired, rule: http.security-txt.expired, path: /.well-known/security.txt, data: {expires: "2024-01-01T00:00:00Z"}}
+
+  # An API known only through Swagger UI's initializer script.
+  - {scenario: swagger-ui-spec, observation: openapi, subject: /partner-api/v1/openapi.json, value: Xenon Partner API, data: {tested: "2", points: "2"}}
+  - {scenario: api-sqli-swagger-ui, rule: inject.sqli, path: /partner/v1/lookup, parameter: ref, data: {technique: error-based}}
+
   # Debug tooling left on (discovery.files).
   - {scenario: werkzeug-console, rule: app.werkzeug.console, path: /console, data: {evalex_trusted: "false"}}
   - {scenario: spring-actuator, rule: app.spring.actuator, path: /actuator}
