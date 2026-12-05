@@ -12,7 +12,8 @@ description: What changed in each version of yawast.
 * New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
 * New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
-* New injection checks: path traversal and local file inclusion (`inject.path-traversal`), and server-side template injection (`inject.ssti`).
+* New injection checks: path traversal and local file inclusion (`inject.path-traversal`), server-side template injection (`inject.ssti`), and CRLF injection into response headers (`inject.crlf`).
+* New check `http.host-header`: a forged `Host` or `X-Forwarded-Host` written into links or redirects (`http.host-header.reflected`).
 * New checks for secrets the site gives away: credentials in pages, scripts, and source maps (`content.secrets`: `http.content.secret`, `http.content.api-key`, values masked), published source maps (`js.source-maps`), and weak JSON Web Tokens the site issues (`http.jwt`: alg `none`, a common HMAC secret, no expiry).
 * APIs known only from their descriptions are tested for injection: the GET and POST operations of OpenAPI and Swagger documents found during the scan (new check `discovery.openapi`), and the query fields of GraphQL schemas that answer introspection (arguments sent as variables, tested at the safe level; mutations are never sent).
 * New check `http.graphql`: GraphQL endpoints that answer introspection queries (`http.graphql.introspection`), with each endpoint found recorded as a `graphql` observation.

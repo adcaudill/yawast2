@@ -1183,6 +1183,20 @@
     ]
   },
   {
+    "id": "http.host-header",
+    "name": "Host header injection",
+    "description": "Requests pages with a forged Host and X-Forwarded-Host, and reports a header whose value the site writes into links or redirects.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "injection"
+    ],
+    "rules": [
+      "http.host-header.reflected"
+    ]
+  },
+  {
     "id": "http.no-host",
     "name": "Internal IP via requests without Host",
     "description": "Sends HTTP/1.0 requests without a Host header and looks for private IP addresses in redirects, Content-Location, other headers, and the body.",
@@ -1207,6 +1221,21 @@
     ],
     "rules": [
       "inject.cmdi"
+    ]
+  },
+  {
+    "id": "inject.crlf",
+    "name": "CRLF injection",
+    "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "crlf",
+      "headers"
+    ],
+    "rules": [
+      "inject.crlf"
     ]
   },
   {

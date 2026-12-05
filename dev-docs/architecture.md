@@ -162,7 +162,7 @@ every improvement to discovery:
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
  (crawl, forms,        (method, URL,        (sqli, xss, cmdi,
   rendered pages,       location, name,      redirect, ssti,
-  their API requests,   original value)      path traversal)
+  their API requests,   original value)      path traversal, crlf)
   API descriptions)
 ```
 

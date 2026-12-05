@@ -25,8 +25,8 @@ Last reviewed: 2026-12-05.
 
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
-| Injection and active testing | 12 | 0 | 0 | 0 |
-| Response headers | 22 | 0 | 1 | 2 |
+| Injection and active testing | 13 | 0 | 0 | 0 |
+| Response headers | 23 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
 | Files and paths | 19 | 1 | 0 | 0 |
@@ -54,6 +54,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Open redirect | `inject.redirect` | ✅ | New in yawast2. It probes parameters with redirect-like names (`url`, `next`, `return`, ...) and fields whose value is a URL or path, with a marker host under `.invalid` (never contacted). Payloads: an absolute URL, plus the protocol-relative (`//host`), backslash (`/\host`), and origin-prefix (`https://site@host`, `https://site.host`) bypasses. Confirmed by the `Location` header (resolved as a browser does), a meta refresh (with or without `url=`), or a script assigning the location. Finds all four of Firing Range's redirect pages. DOM-based redirects are `inject.redirect.dom` (browser, certain on navigation to the marker host) and `inject.redirect.dom.flow` (static). xenon scenarios `open-redirect` and `dom-xss`, with safe twins. |
 | *(not in yawast-ng)* Path traversal and local file inclusion | `inject.path-traversal` | ✅ | New in yawast2. Relative and absolute paths to `/etc/passwd` and `win.ini`, filter bypasses (nested dots, encoded slashes, a null byte, `file://`), and `php://filter`; confirmed by the file's content, which the original response must not have. OS and PHP payloads follow the identified stack. xenon scenario `traversal-download`. |
 | *(not in yawast-ng)* Server-side template injection | `inject.ssti` | ✅ | New in yawast2. Expressions multiplying two random numbers in eight syntaxes (Jinja2/Twig, FreeMarker/EL, ERB, Ruby/Pug, Spring EL, Thymeleaf, Razor, Smarty); the product must appear twice, with fresh numbers. xenon scenarios `ssti-preview`, `ssti-letter`. |
+| *(not in yawast-ng)* CRLF injection (HTTP response splitting) | `inject.crlf` | ✅ | New in yawast2. Only parameters whose value shows up in a response header (a marker is appended first) get the payloads: CR LF, bare LF or CR, double-encoded, and U+560A U+560D (servers that truncate characters to bytes), each followed by a header of the scanner's. xenon scenario `crlf-lang`. |
 | User enumeration via password-reset responses | `auth.user-enum` (response) | ✅ | Better: yawast-ng needs `--pass_reset_page` and Selenium, and prompts interactively for a valid username. yawast2 finds reset *and login* forms by crawling (including forms rendered by JavaScript, through `discovery.render`) and tries configured and common usernames. Sign-in and reset screens with no HTML form, whose scripts send the credentials, are submitted once in the browser with a username that cannot exist. The request carrying it is captured (JSON or form body), and the candidates are replayed through it over HTTP, so timing still works. When a replay gets a different status than the browser did (a per-request token added by script), the screen is skipped with a note. |
 | User enumeration via password-reset timing | `auth.user-enum` (timing) | ✅ | Better: interleaved samples with strict separation, on login and reset forms. |
 | *(not in yawast-ng)* | `auth.user-enum` on login forms | ✅ | New in yawast2. |
@@ -65,6 +66,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
 | HSTS header not sent | `http.headers` | ✅ | |
 | HSTS weak: max-age below 180 days, 0, or missing | `http.headers` | ✅ | Not in yawast-ng. `http.headers.hsts.weak`. |
+| Host header reflected in links or redirects (`Host`, `X-Forwarded-Host`) | `http.host-header` | ✅ | Not in yawast-ng. The target and up to seven crawled pages (password reset and account pages first), each header once per site. xenon scenario `host-header-recover`. |
 | Plain HTTP not redirected to HTTPS; site not served over HTTPS | `http.https` | ✅ | Not in yawast-ng. Requests `http://host/` (following redirects that stay on plain HTTP within the site) and reports content served without reaching HTTPS; an `http://` target with no HTTPS at all is `http.https.missing`. Default ports only. |
 | Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner. Apache, nginx, IIS, PHP, OpenSSL, Python, and Perl versions are checked against the version data. |
 | X-Pingback present | `http.headers` | ✅ | |

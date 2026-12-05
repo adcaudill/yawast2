@@ -185,3 +185,23 @@ rules:
     references:
       - title: PortSwigger - Server-side template injection
         url: https://portswigger.net/web-security/server-side-template-injection
+
+  - id: inject.crlf
+    name: CRLF Injection (HTTP Response Splitting)
+    severity: medium
+    description: >-
+      A parameter is written into a response header without removing line
+      breaks: a line break followed by a header of the scanner's came back
+      as a separate header. An attacker can add headers (Set-Cookie to fix a
+      session, or a Location) to responses for links they send, and with a
+      blank line, a body of their choosing (cross-site scripting), or poison
+      caches. The evidence names the line break that worked.
+    remediation: >-
+      Never copy request input into response headers unchecked: reject or
+      strip CR and LF (and their encoded and Unicode forms), and use the
+      framework's header and redirect functions, which do.
+    cwe: [93, 113]
+    tags: [injection, crlf, headers]
+    references:
+      - title: OWASP - CRLF Injection
+        url: https://owasp.org/www-community/vulnerabilities/CRLF_Injection

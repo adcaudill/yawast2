@@ -593,3 +593,24 @@ rules:
     references:
       - title: OWASP - Error Handling Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html
+
+  - id: http.host-header.reflected
+    name: Host Header Reflected in Links or Redirects
+    severity: medium
+    description: >-
+      The site builds absolute URLs from the request's Host or
+      X-Forwarded-Host header: a forged host name came back in a link or a
+      redirect. If password reset or invitation mail is built the same way,
+      an attacker who requests a reset for a victim gets the link, with its
+      token, pointed at their own host; behind a cache that does not key on
+      the header, the forged links are served to everyone. The evidence names
+      the header and counts the pages.
+    remediation: >-
+      Build absolute URLs from a configured canonical host name, not from
+      request headers; accept X-Forwarded-Host only from your own proxies,
+      and have the server reject requests for unknown hosts.
+    cwe: [644, 20]
+    tags: [headers, injection]
+    references:
+      - title: PortSwigger - HTTP Host header attacks
+        url: https://portswigger.net/web-security/host-header
