@@ -27,6 +27,9 @@ agents first, humans too. It is a redesign and rewrite in Go of
 
 ## Usage
 
+Download a release from the [releases page](https://github.com/adcaudill/yawast2/releases)
+(the macOS binaries are signed and notarized), or build from source:
+
 ```sh
 go install github.com/adcaudill/yawast2/cmd/yawast@latest
 
