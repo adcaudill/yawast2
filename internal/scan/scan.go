@@ -39,6 +39,9 @@ type Request struct {
 	Level                         string
 	Options                       Values
 	Log                           *slog.Logger
+	// Triage, if set, marks findings as suppressed (ignore rules) or as
+	// new or unchanged (a baseline); see internal/triage.
+	Triage func(*finding.Finding)
 }
 
 // Policy limits what a request may do; the MCP server's command line sets
@@ -171,6 +174,15 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if len(checks) == 0 && len(mxChecks) == 0 {
 		return nil, errors.New("no checks selected")
 	}
+	// Required checks (fetching the target) always run in their mode: the
+	// others depend on them, so --checks 'http.*' alone would find nothing.
+	for _, c := range engine.Registered() {
+		m := c.Meta()
+		if m.Required && keep(m) && !matchAny(req.Exclude, m.ID) &&
+			!slices.ContainsFunc(checks, func(x engine.Check) bool { return x.Meta().ID == m.ID }) {
+			checks = append(checks, c)
+		}
+	}
 	// The target request's parameters are injection points whenever an
 	// injection check runs, even when it was selected alone.
 	if mode == Web && slices.ContainsFunc(checks, func(c engine.Check) bool { return slices.Contains(c.Meta().Tags, "injection") }) &&
@@ -264,6 +276,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		Catalog:        catalog,
 		Tool:           finding.Tool{Name: "yawast", Version: version.String()},
 		Log:            log,
+		Triage:         req.Triage,
 	}
 	if mode == Mail && len(mxChecks) > 0 {
 		prepareMX(ctx, plan, mxChecks, v, pol, settings.MailDomain)

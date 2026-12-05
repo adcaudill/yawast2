@@ -17,9 +17,9 @@ func newDNSCmd(g *globalOpts) *cobra.Command {
 		Example: `  yawast dns example.com
   yawast dns example.com --enable dns.srv,dns.subdomains --dns-server 9.9.9.9
   yawast dns example.com --format json -o dns.json`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runScan(cmd, g, o, scan.DNS, args[0])
+			return runScan(cmd, g, o, scan.DNS, args)
 		},
 	}
 	addScanFlags(cmd.Flags(), o, scan.DNS)

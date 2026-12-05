@@ -31,15 +31,15 @@ lede: "`--format` picks the output: text for people, and JSON, JSONL, or SARIF f
 }
 ```
 
-- **`findings`**: each has a `rule_id`, `title`, `severity`, `confidence`, `check_id`, `location` (`url`, `method`, `parameter`, `parameter_in`), `evidence` (the HTTP request and response, `payload`, `highlight`, and `data`), and a stable `fingerprint`.
+- **`findings`**: each has a `rule_id`, `title`, `severity`, `confidence`, `check_id`, `location` (`url`, `method`, `parameter`, `parameter_in`), `evidence` (the HTTP request and response, `payload`, `highlight`, and `data`), and a stable `fingerprint`. With [ignore rules](/ci/#accepting-findings-ignore-rules), a matched finding has a `suppression` (`reason`, `match`, `expires`); with a [baseline](/ci/#failing-only-on-new-findings-baselines), each has a `baseline_state`: `new` or `unchanged`.
 - **`observations`**: facts that are not problems, by `kind` (such as `technology`, `tls.certificate`, `mail.spf`), with a `subject`, `value`, `items`, and `data`.
 - **`checks`**: every check's status (`ok`, `error`, or `skipped` with the reason), the notes it recorded about what limited its coverage, and, in [mail scans](/mail/), the `target` it ran against.
 - **`rules`**: the catalog entry for each rule in `findings`, so the report describes itself.
 - **`data_sources`**: the third-party data the scan used, with versions, so results can be reproduced.
-- **`stats`**: requests sent, findings by severity, and `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them.
+- **`stats`**: requests sent, findings by severity, `suppressed` and `unchanged` counts, and `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them.
 - **`incomplete`**: set, with the reason, when the scan stopped early.
 
-`schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests` in 1.5.0).
+`schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests`, `findings[].suppression`, `findings[].baseline_state`, and their counts in 1.5.0).
 
 ## JSONL events
 

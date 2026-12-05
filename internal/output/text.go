@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -64,10 +65,22 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s - %s\n\n", t.paint(styleBold, r.Tool.Name), r.Tool.Version, r.Target)
 
-	if len(r.Findings) == 0 {
-		b.WriteString("No findings.\n")
-	}
+	// Suppressed findings, and those unchanged from the baseline, are
+	// counted in the summary rather than listed.
+	var shown []finding.Finding
 	for _, f := range r.Findings {
+		if f.Suppression == nil && f.BaselineState != finding.BaselineUnchanged {
+			shown = append(shown, f)
+		}
+	}
+	if len(shown) == 0 {
+		if len(r.Findings) == 0 {
+			b.WriteString("No findings.\n")
+		} else {
+			b.WriteString("No new findings.\n")
+		}
+	}
+	for _, f := range shown {
 		fmt.Fprintf(&b, "%s %s %s\n", t.paint(severityStyle[f.Severity], "["+strings.ToUpper(f.Severity.String())+"]"),
 			t.paint(styleBold, f.Title), t.paint(styleDim, "("+f.RuleID+")"))
 		loc := f.Location.URL
@@ -142,11 +155,21 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	}
 
 	noun := "findings"
-	if len(r.Findings) == 1 {
+	if len(shown) == 1 {
 		noun = "finding"
 	}
-	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%d %s, %d requests, %s",
-		len(r.Findings), noun, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")
+	summary := fmt.Sprintf("%d %s", len(shown), noun)
+	if slices.ContainsFunc(r.Findings, func(f finding.Finding) bool { return f.BaselineState != "" }) {
+		summary = fmt.Sprintf("%d new %s, %d unchanged from the baseline", len(shown), noun, r.Stats.Unchanged)
+	}
+	if r.Stats.Suppressed > 0 {
+		summary += fmt.Sprintf(", %d suppressed", r.Stats.Suppressed)
+	}
+	if r.Stats.OutOfScope > 0 {
+		summary += fmt.Sprintf(", %d requests out of scope", r.Stats.OutOfScope)
+	}
+	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%s, %d requests, %s",
+		summary, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")
 	_, err := io.WriteString(t.w, b.String())
 	return err
 }

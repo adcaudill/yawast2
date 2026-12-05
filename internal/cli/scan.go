@@ -1,17 +1,20 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
 	"github.com/adcaudill/yawast2/internal/output"
 	"github.com/adcaudill/yawast2/internal/scan"
+	"github.com/adcaudill/yawast2/internal/triage"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -24,6 +27,9 @@ type selectionOpts struct {
 	format                string
 	outFile               string
 	failOn                string
+	config                string
+	ignoreFile            string
+	baseline              string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -36,9 +42,9 @@ func newScanCmd(g *globalOpts) *cobra.Command {
   yawast scan https://staging.example.com --level intrusive --fail-on medium
   yawast scan 'https://shop.example.com/item.php?id=7' --checks inject.sqli --param id
   yawast scan https://app.example.com/api/search --data '{"q":"x"}' --checks 'inject.*' --level intrusive`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runScan(cmd, g, o, scan.Web, args[0])
+			return runScan(cmd, g, o, scan.Web, args)
 		},
 	}
 	addScanFlags(cmd.Flags(), o, scan.Web)
@@ -56,13 +62,49 @@ func addScanFlags(f *pflag.FlagSet, o *selectionOpts, mode scan.Mode) {
 	f.StringVar(&o.level, "level", "safe", "maximum intrusiveness: passive, safe, or intrusive")
 	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
-	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none)")
+	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none); "+
+		"suppressed findings, and those unchanged from --baseline, do not count")
+	f.StringVar(&o.config, "config", "", "read settings from a YAML file: flag names as keys, plus target and ignore (command-line flags win)")
+	f.StringVar(&o.ignoreFile, "ignore-file", "", "YAML file of ignore rules (fingerprint, rule, url; each with a reason and optional expires)")
+	f.StringVar(&o.baseline, "baseline", "", "a previous JSON report: findings in it are marked unchanged, others new, and only new ones fail the build")
 	scan.AddFlags(f, mode, nil)
 }
 
 func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} }
 
-func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode, target string) error {
+func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode, args []string) error {
+	var ignores []triage.Ignore
+	target := ""
+	if len(args) > 0 {
+		target = args[0]
+	}
+	if o.config != "" {
+		cfg, err := applyConfig(cmd.Flags(), o.config)
+		if err != nil {
+			return usageErr(err)
+		}
+		if target == "" {
+			target = cfg.target
+		}
+		ignores = cfg.ignores
+	}
+	if target == "" {
+		return usageErr(errors.New("no target: give one, or set target in --config"))
+	}
+	if o.ignoreFile != "" {
+		more, err := triage.LoadIgnoreFile(o.ignoreFile)
+		if err != nil {
+			return usageErr(err)
+		}
+		ignores = append(ignores, more...)
+	}
+	tri, err := triage.New(ignores, o.baseline, time.Now())
+	if err != nil {
+		return usageErr(err)
+	}
+	for _, ig := range tri.Expired {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: ignore rule (%s) expired on %s and no longer applies\n", ig, ig.Expires)
+	}
 	failOn, failEnabled, err := parseFailOn(o.failOn)
 	if err != nil {
 		return usageErr(err)
@@ -79,11 +121,15 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	plan, err := scan.Prepare(ctx, scan.Request{
+	req := scan.Request{
 		Mode: mode, Target: target,
 		Checks: o.checks, Tags: o.tags, Exclude: o.exclude, Enable: o.enable, Level: o.level,
 		Options: opts, Log: g.logger(cmd.ErrOrStderr()),
-	}, scan.Policy{})
+	}
+	if !tri.Empty() {
+		req.Triage = tri.Apply
+	}
+	plan, err := scan.Prepare(ctx, req, scan.Policy{})
 	if err != nil {
 		return usageErr(err)
 	}
@@ -109,7 +155,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	}
 	if failEnabled {
 		for _, f := range rep.Findings {
-			if f.Severity >= failOn {
+			if f.Severity >= failOn && triage.Active(f) {
 				return &ExitError{Code: ExitFindings}
 			}
 		}

@@ -251,9 +251,17 @@ func merge(rep, part *finding.Report) {
 		rep.FinishedAt = part.FinishedAt
 	}
 	rep.Stats.Requests += part.Stats.Requests
+	rep.Stats.OutOfScope += part.Stats.OutOfScope
 	rep.Stats.BySev = map[string]int{}
+	rep.Stats.Suppressed, rep.Stats.Unchanged = 0, 0
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++
+		if f.Suppression != nil {
+			rep.Stats.Suppressed++
+		}
+		if f.BaselineState == finding.BaselineUnchanged {
+			rep.Stats.Unchanged++
+		}
 	}
 }
 

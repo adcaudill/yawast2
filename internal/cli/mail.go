@@ -18,9 +18,9 @@ func newMailCmd(g *globalOpts) *cobra.Command {
 		Example: `  yawast mail example.com
   yawast mail example.com --dkim-selector s2024 --format json
   yawast mail example.com --level intrusive --enable mail.open-relay`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runScan(cmd, g, o, scan.Mail, args[0])
+			return runScan(cmd, g, o, scan.Mail, args)
 		},
 	}
 	addScanFlags(cmd.Flags(), o, scan.Mail)
