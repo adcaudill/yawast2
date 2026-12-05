@@ -288,6 +288,13 @@ text summary, and as SARIF tool notifications. A scan that stopped early
 `report.incomplete` with the reason, and SARIF marks the invocation
 unsuccessful. Both were added in schema 1.2.0.
 
+A report can combine scans of several targets (`yawast mail`: the domain,
+then each MX host). Each check result then names its target
+(`checks[].target`, such as `mx1.example.com:25`; empty for the main target),
+and the text output shows it (`note (tls.config @ mx1.example.com:25)`).
+Findings already name their host in `location.url` (`smtp://host:25`). Added in
+schema 1.4.0.
+
 Exit codes are part of the CI contract: `0` success, `1` findings at or above
 `--fail-on`, `2` usage or runtime error (including an unreachable target).
 
@@ -416,6 +423,48 @@ parameters (`facts.InjectionPoints` applies the filter, and dedupes points by
 `--level intrusive` unless `--method` says otherwise.
 `yawast scan 'https://x/item.php?id=1' --checks inject.sqli --param id` sends
 only what the SQL injection check needs, about 4 requests against xenon.
+
+## Mail scans
+
+`yawast mail <domain>` is the only mode that scans several targets. `Prepare`
+splits the selected checks in two:
+
+- **Domain checks** (`MailDomainCheck`): the DNS-only mail checks and DNSSEC.
+  They run first, against the domain.
+- **MX checks** (`MXCheck`): the `smtp`-tagged checks and the TLS checks. They run
+  against each MX host on port 25, with STARTTLS (`smtp://host:25`), as separate
+  engine runs, two at a time, sharing the HTTP client and so the rate limit.
+
+`prepareMX` looks up the MX hosts and decides which to scan:
+
+- at most `--max-mx`, in preference order;
+- each set of addresses once (several names for one server are scanned
+  once);
+- only hosts the policy allows (`--allow-target` in `yawast mcp`);
+- for hosts run by a hosted provider (`mailx.Provider`: Google Workspace,
+  Microsoft 365, Proofpoint, ...), only the SMTP checks, unless `--mx-tls all`.
+  Their TLS is the provider's to configure, and scanning it again for every
+  customer domain risks rate limits. A provider's own domain is scanned in
+  full.
+
+Before the MX runs, one connection tests port 25. If no MX host answers, which
+is common on cloud and residential networks, the report says so instead of
+listing a failure per check. Notes about all of this go to the `mail.mx`
+result.
+
+Certificate findings on MX hosts depend on the domain's policy. Senders
+validate MX certificates only when the MTA-STS policy is in enforce mode;
+DANE validates against TLSA records instead, which `tls.dane` checks. So
+`runMail` reads the domain run's `mail.mta-sts` observation and sets
+`engine.Config.Adjust` for the MX runs. Validation findings (untrusted,
+expired, hostname mismatch, ...) keep their severity under an enforcing
+policy, and become informational otherwise. Either way they say why in
+`severity_context`. Protocol and cipher findings keep their severities.
+
+The parts' reports are merged: findings by fingerprint, observations by kind,
+subject, and value, plus check results, rules, data sources, and request
+counts. The events are passed through as they happen, except that the
+combined stream has a single `scan.start` and `scan.done`.
 
 ## Agents (MCP)
 

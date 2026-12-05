@@ -133,7 +133,7 @@ func (m *manager) start(req scan.Request) (*run, error) {
 	r := &run{
 		id: newID(), mode: req.Mode, target: plan.Config.Target.String(), level: level,
 		started: time.Now(), cancel: cancel, done: make(chan struct{}),
-		status: statusRunning, total: len(plan.Config.Checks),
+		status: statusRunning, total: plan.CheckCount(),
 	}
 	m.mu.Lock()
 	m.runs[r.id] = r

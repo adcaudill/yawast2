@@ -79,6 +79,19 @@ type Plan struct {
 	Config   engine.Config
 	deadline time.Time
 	pool     *browser.Pool
+	// mx are yawast mail's scans of the domain's MX hosts, run after the
+	// domain's, with notes about which were scanned.
+	mx    []mxPart
+	notes []string
+}
+
+// CheckCount returns how many checks the plan runs, across its parts.
+func (p *Plan) CheckCount() int {
+	n := len(p.Config.Checks)
+	for _, part := range p.mx {
+		n += len(part.cfg.Checks)
+	}
+	return n
 }
 
 // Close releases the plan's resources (the headless browser).
@@ -94,6 +107,9 @@ func (p *Plan) Run(ctx context.Context, obs engine.Observer) (*finding.Report, e
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, p.deadline)
 		defer cancel()
+	}
+	if p.Config.Settings.MailDomain != "" && (len(p.mx) > 0 || len(p.notes) > 0) {
+		return p.runMail(ctx, obs)
 	}
 	cfg := p.Config
 	cfg.Observer = obs
@@ -137,10 +153,22 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	var mxChecks []engine.Check
+	if mode == Mail {
+		for _, c := range checks {
+			if MXCheck(c.Meta()) {
+				mxChecks = append(mxChecks, c)
+			}
+		}
+	}
 	keep := modeChecks(mode)
-	checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
+	if mode == Mail {
+		keep = func(m engine.Meta) bool { return MailDomainCheck(m) || MXCheck(m) } // skips are reported once
+	}
 	skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !keep(s.Meta) })
-	if len(checks) == 0 {
+	keep = modeChecks(mode)
+	checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
+	if len(checks) == 0 && len(mxChecks) == 0 {
 		return nil, errors.New("no checks selected")
 	}
 	// The target request's parameters are injection points whenever an
@@ -207,6 +235,9 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
+	if v.Int("max-mx") < 1 {
+		return nil, errors.New("--max-mx must be at least 1")
+	}
 	plan.Config = engine.Config{
 		Explicit:       explicit,
 		TargetRedirect: redirect,
@@ -220,6 +251,13 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		Catalog:        catalog,
 		Tool:           finding.Tool{Name: "yawast", Version: version.String()},
 		Log:            log,
+	}
+	if mode == Mail && len(mxChecks) > 0 {
+		prepareMX(ctx, plan, mxChecks, v, pol, settings.MailDomain)
+		if len(checks) == 0 && len(plan.mx) == 0 {
+			plan.Close()
+			return nil, errors.New("the selected checks run on MX hosts, and none can be scanned")
+		}
 	}
 	return plan, nil
 }

@@ -133,6 +133,14 @@ type Config struct {
 	Tool        finding.Tool
 	Observer    Observer
 	Log         *slog.Logger
+	// Label names the scan's target in check results (CheckResult.Target),
+	// when a report combines scans of several targets (yawast mail).
+	Label string
+	// Adjust, if set, may change a finding's severity (and add evidence data
+	// saying why) after the rule's severity is applied: for context the
+	// check cannot see, such as whether a mail domain's policy makes senders
+	// validate its MX hosts' certificates.
+	Adjust func(*finding.Finding)
 	// Explicit lists checks named exactly on the command line, which run
 	// even when the identified stack rules them out.
 	Explicit map[string]bool
@@ -307,7 +315,7 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 	r.notify(finding.Event{Type: finding.EventScanStart, Time: rep.StartedAt, Target: rep.Target})
 
 	for _, s := range r.cfg.Skipped {
-		r.results = append(r.results, finding.CheckResult{ID: s.Meta.ID, Status: finding.CheckSkipped, Reason: s.Reason})
+		r.results = append(r.results, finding.CheckResult{ID: s.Meta.ID, Target: r.cfg.Label, Status: finding.CheckSkipped, Reason: s.Reason})
 	}
 	if tr := r.cfg.TargetRedirect; tr != nil {
 		o := finding.Observation{Kind: "target.redirect", CheckID: "engine", Subject: tr.From, Value: r.cfg.Target.String(),
@@ -370,7 +378,7 @@ func (r *runner) runPhase(ctx context.Context, batch []Check) {
 func (r *runner) runCheck(ctx context.Context, c Check) {
 	m := c.Meta()
 	log := r.cfg.Log.With("check", m.ID)
-	r.notify(finding.Event{Type: finding.EventCheckStart, Time: time.Now().UTC(), Check: &finding.CheckResult{ID: m.ID}})
+	r.notify(finding.Event{Type: finding.EventCheckStart, Time: time.Now().UTC(), Check: &finding.CheckResult{ID: m.ID, Target: r.cfg.Label}})
 
 	var (
 		count   int
@@ -423,7 +431,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 	}
 
 	if reason := r.notApplicable(env, m); reason != "" {
-		res := finding.CheckResult{ID: m.ID, Status: finding.CheckSkipped, Reason: "not applicable: " + reason}
+		res := finding.CheckResult{ID: m.ID, Target: r.cfg.Label, Status: finding.CheckSkipped, Reason: "not applicable: " + reason}
 		r.mu.Lock()
 		r.results = append(r.results, res)
 		r.mu.Unlock()
@@ -434,7 +442,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 
 	start := time.Now()
 	err := safeRun(ctx, c, env)
-	res := finding.CheckResult{ID: m.ID, Status: finding.CheckOK, DurationMS: time.Since(start).Milliseconds()}
+	res := finding.CheckResult{ID: m.ID, Target: r.cfg.Label, Status: finding.CheckOK, DurationMS: time.Since(start).Milliseconds()}
 	countMu.Lock()
 	err = errors.Join(err, emitErr)
 	res.Findings = count
@@ -476,6 +484,9 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 	}
 	f.CheckID = m.ID
 	f.Severity = rule.Severity
+	if r.cfg.Adjust != nil {
+		r.cfg.Adjust(&f)
+	}
 	if f.Title == "" {
 		f.Title = rule.Name
 	}

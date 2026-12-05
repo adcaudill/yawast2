@@ -133,6 +133,18 @@ func dialer(env *engine.Env, addr string) tlsprobe.Dialer {
 	}
 }
 
+// targetConfig is clientConfig for the target: HTTP application protocols
+// are offered only to HTTPS targets, since other servers may refuse a
+// handshake offering protocols they do not speak (Exim answers
+// no_application_protocol).
+func targetConfig(env *engine.Env, serverName string) *tls.Config {
+	cfg := clientConfig(serverName)
+	if env.Target.Scheme != "https" {
+		cfg.NextProtos = nil
+	}
+	return cfg
+}
+
 // clientConfig accepts any certificate (it is judged separately) and every
 // protocol version and suite Go supports, to complete as many handshakes
 // as possible.
@@ -181,7 +193,7 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("TLS checks connect to " + addr + " directly, not through --proxy: an intercepting proxy would " +
 			"terminate the TLS being tested")
 	}
-	state, err := handshake(ctx, env, addr, clientConfig(serverName))
+	state, err := handshake(ctx, env, addr, targetConfig(env, serverName))
 	if err != nil {
 		env.Note(fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err))
 		return nil
@@ -239,7 +251,7 @@ func restaple(ctx context.Context, env *engine.Env, addr, serverName string, sta
 		return state
 	case <-time.After(stapleRetryDelay):
 	}
-	again, err := handshake(ctx, env, addr, clientConfig(serverName))
+	again, err := handshake(ctx, env, addr, targetConfig(env, serverName))
 	if err != nil || len(again.OCSPResponse) == 0 || len(again.PeerCertificates) == 0 ||
 		!again.PeerCertificates[0].Equal(state.PeerCertificates[0]) {
 		return state
@@ -477,7 +489,7 @@ func (r *certRun) observe(ctx context.Context) {
 	}
 	if r.serverName != "" {
 		// The certificate served to clients that send no SNI.
-		if st, err := handshake(ctx, r.env, r.addr, clientConfig("")); err != nil {
+		if st, err := handshake(ctx, r.env, r.addr, targetConfig(r.env, "")); err != nil {
 			data["without_sni"] = "handshake failed"
 		} else if len(st.PeerCertificates) > 0 {
 			if c := st.PeerCertificates[0]; tlsx.Fingerprint(c) == tlsx.Fingerprint(r.leaf) {

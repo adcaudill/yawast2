@@ -281,3 +281,72 @@ rules:
       - {title: "M3AAWG: Protecting Parked Domains", url: "https://www.m3aawg.org/sites/default/files/m3aawg_parked_domains_bp-2015-12.pdf"}
     cwe: [290]
     tags: [mail, dns, spoofing]
+
+  # SMTP service of MX hosts
+  - id: mail.smtp.no-starttls
+    name: Mail Server Does Not Offer STARTTLS
+    severity: high
+    description: >-
+      The mail server does not offer STARTTLS, so mail sent to it crosses the
+      network unencrypted, readable and modifiable by anyone on the path. It
+      also cannot meet an MTA-STS or DANE policy.
+    remediation: Enable STARTTLS with a certificate for the server's host name.
+    cwe: [319]
+    tags: [mail, smtp, tls]
+
+  - id: mail.smtp.starttls-failed
+    name: Mail Server's STARTTLS Fails
+    severity: medium
+    description: >-
+      The mail server offers STARTTLS but the TLS handshake fails (no
+      protocol or cipher in common with a modern client, or a broken
+      configuration). Senders then fall back to plaintext, or defer the mail
+      if a policy requires TLS.
+    remediation: Fix the server's TLS configuration (see the TLS findings for the host).
+    tags: [mail, smtp, tls]
+
+  - id: mail.smtp.auth-plaintext
+    name: Mail Server Offers Login Without TLS
+    severity: medium
+    description: >-
+      The server offers authentication (AUTH) before STARTTLS, so a client
+      that logs in without upgrading sends its credentials in plaintext. On
+      an MX host (port 25), authentication is rarely needed at all.
+    remediation: Offer AUTH only after STARTTLS (Postfix smtpd_tls_auth_only = yes; Exim auth_advertise_hosts), or not on port 25.
+    cwe: [319]
+    tags: [mail, smtp]
+
+  - id: mail.smtp.vrfy
+    name: Mail Server Answers VRFY
+    severity: low
+    description: >-
+      The server confirms whether an address exists in reply to VRFY, which
+      lets anyone list valid users (for phishing, spam, and password
+      guessing).
+    remediation: Disable VRFY (Postfix disable_vrfy_command = yes; Exim acl_smtp_vrfy = deny).
+    cwe: [204]
+    tags: [mail, smtp]
+
+  - id: mail.smtp.expn
+    name: Mail Server Answers EXPN
+    severity: low
+    description: >-
+      The server expands mailing lists and aliases in reply to EXPN,
+      disclosing their members' addresses.
+    remediation: Disable EXPN.
+    cwe: [200]
+    tags: [mail, smtp]
+
+  - id: mail.smtp.open-relay
+    name: Open Mail Relay
+    severity: high
+    description: >-
+      The server accepted a recipient on another domain for mail from a
+      sender it does not serve: it relays mail for anyone. Spammers use open
+      relays to send in the domain's name, which gets the server and domain
+      blocklisted. yawast stops at the recipient (it never sends a message),
+      using reserved example domains; a server that accepts recipients and
+      rejects messages later would also be reported.
+    remediation: Relay only for authenticated users and the networks the server serves (Postfix smtpd_relay_restrictions; Exchange receive connectors).
+    cwe: [284]
+    tags: [mail, smtp]

@@ -56,6 +56,9 @@ Targeted questions:
   checks: ["tls.certificate"]}; each tls.certificate observation has data.key and data.signature.
   Mail and other services: options {starttls: "smtp"}.
 - DNS: scan {mode: "dns", target: "example.com"}.
+- Mail security (MX, SPF, DMARC, DKIM, MTA-STS, DANE, and each MX host's SMTP and TLS): scan {mode: "mail",
+  target: "example.com"}; options {dkim-selector: ["s2024"]} adds DKIM selectors to look for. Results for MX
+  hosts name the host in the finding URL (smtp://host:25) and in checks[].target.
 
 Levels: passive (no requests beyond fetching pages), safe (default), intrusive (time-based payloads,
 non-idempotent requests). list_options describes the options; some are fixed by whoever runs this server.`

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/scan"
+	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 func newTarget() *httptest.Server {
@@ -310,7 +311,7 @@ func TestObservationOutput(t *testing.T) {
 	for _, o := range rep.Observations {
 		kinds[o.Kind] = true
 	}
-	if rep.SchemaVersion != "1.3.0" || !kinds["crawl"] || !kinds["technology"] || !kinds["injection.points"] {
+	if rep.SchemaVersion != finding.SchemaVersion || !kinds["crawl"] || !kinds["technology"] || !kinds["injection.points"] {
 		t.Errorf("schema %s, observation kinds %v", rep.SchemaVersion, kinds)
 	}
 

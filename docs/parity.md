@@ -33,7 +33,7 @@ Last reviewed: 2026-12-04.
 | Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 71 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
-| Mail | 7 | 0 | 0 | 0 |
+| Mail | 11 | 0 | 0 | 0 |
 | Scanner capabilities | 11 | 0 | 1 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
@@ -235,7 +235,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | Item | Status | Notes / effort |
 |---|---|---|
 | Raw ClientHello prober: SSLv2 (its own format), SSLv3, TLS 1.0–1.3; per-version enumeration of cipher suites, named groups, and signature algorithms; server preference order | ✅ | **L**. Everything under Protocols, Cipher suites, and Key exchange depends on it. Bounded by request budgets and `--rate`, since enumeration takes hundreds of handshakes. |
-| Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ✅ | **S** |
+| Full handshakes with `crypto/tls` (certificate chain, ALPN, resumption, stapled OCSP, SCTs) | ✅ | **S**. HTTP application protocols are offered only to HTTPS targets: mail servers such as Exim refuse a handshake that offers protocols they do not speak, which stopped the certificate checks on those servers. |
 | Direct connections, never through `--proxy` | ✅ | **S**. Decided: an intercepting proxy (Burp) terminates TLS, so through it the checks would measure the proxy, and no proxy setup avoids that. TLS checks connect directly, still under `--rate`, and the report notes this when a proxy is set (as the DNS checks do). The connection code lives in `httpx`, beside `Client.Dial`, so the lint rule against dialing in `checks/` still holds. |
 | SNI behavior: the certificate served with and without SNI, and for an unknown name | ✅ | **S**. Observation; a missing default certificate or a mismatch is useful context. |
 | Observations: protocols, suites per protocol (in server order), groups, signature algorithms, ALPN, extensions, the full certificate chain | ✅ | **S** once the prober exists. Recorded by `tls.certificate` (the connection and chain) and `tls.config` (protocols with their suites, groups, DH parameters, and the Mozilla profile). |
@@ -375,6 +375,10 @@ read DNS only.
 | *(not in yawast-ng)* DKIM | `mail.dkim` | ✅ | Selectors cannot be listed, so 50 common ones are tried (Google, Microsoft 365, Fastmail, Proton, Zoho, sending services, and generic names), plus any given with `--dkim-selector`. Each key: RSA under 1024 bits (high), 1024 bits (low), SHA-1 only, testing mode (`t=y`), invalid; revoked keys are recorded. A domain answering every selector (a wildcard TXT record) is detected, and then only given selectors count. Not finding a key is never a finding. |
 | *(not in yawast-ng)* Domains that send no mail | `mail.dmarc` | ✅ | A domain with no MX records whose SPF policy authorizes no one (or that has none) should publish `v=spf1 -all` and DMARC `p=reject`, or it can be spoofed, as is common with parked and web-only domains. Reported once, with what is missing (and a null MX recommended), instead of as missing SPF and DMARC. |
 | *(not in yawast-ng)* MTA-STS, TLS-RPT, DANE (mail transport security) | `mail.transport` | ✅ | See the TLS section. |
+| *(not in yawast-ng)* Every MX host scanned | `yawast mail` | ✅ | Each MX host, on port 25 with STARTTLS, gets the SMTP checks and the TLS checks (certificate, protocols, cipher suites, features, vulnerabilities, DANE), in one combined report whose check results name their host (schema 1.4.0). At most `--max-mx` hosts (10), each set of addresses once, and only allowed targets over MCP. Hosts run by a hosted provider get the SMTP checks only, unless `--mx-tls all`, since their TLS is the provider's (a provider's own domain is scanned in full). If port 25 is blocked on the scanning network, the report says so once. debian.org (3 self-hosted Exim MX hosts): about 160 seconds and 800 connections. |
+| *(not in yawast-ng)* SMTP service | `mail.smtp` | ✅ | One connection per MX host: STARTTLS not offered (high) or failing (medium), authentication offered before STARTTLS (medium), VRFY and EXPN answered for `postmaster` (low). The greeting, EHLO extensions, recognized software (Postfix, Exim with version, Exchange, ...), and the negotiated TLS version and suite are recorded. Rate-limited greetings (421) are noted, not reported. Also runs in `yawast tls --starttls smtp`. |
+| *(not in yawast-ng)* MX certificates judged by policy | `yawast mail` | ✅ | Senders validate MX certificates only under an MTA-STS policy in enforce mode. Without one, certificate validation findings on MX hosts (untrusted, expired, hostname mismatch, ...) are informational; with one, they keep their severity, since enforcing senders will not deliver. Each says which applies (`severity_context`). |
+| *(not in yawast-ng)* Open relay | `mail.open-relay` (opt-in, intrusive) | ✅ | Offers mail from a reserved example domain (and from the domain's postmaster) to a recipient on another reserved domain, and stops when the recipient is accepted or refused: no message is ever sent (no `DATA`), and the transaction is reset. A server that accepts recipients and rejects messages later would also be reported, hence firm confidence. |
 
 ## Scanner capabilities
 
