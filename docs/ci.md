@@ -57,6 +57,22 @@ Observations (technologies, TLS details, DNS records) never affect the exit code
 
 ## Keeping scans fast and focused
 
+### Limiting the URLs it touches
+
+Shared staging environments have pages a scanner must never touch: sign-out, deletes, admin actions, third-party callbacks. `--exclude-url` takes path prefixes, or regular expressions (prefixed with `re:`) matched against the whole URL; `--include-url` limits the scan to what matches:
+
+```sh
+# Never touch these
+yawast scan https://staging.example.com --exclude-url /logout,/admin/ --exclude-url 're:[?&]action=delete\b'
+
+# Only the API
+yawast scan https://staging.example.com/api/ --include-url /api/
+```
+
+The scope is enforced in yawast's HTTP client, so the crawler and every check honor it; requests it refused are counted as `stats.out_of_scope_requests` in the report. It applies to URLs on the target's domain (fetching a certificate authority's revocation data is not affected). The headless browser, used for client-rendered pages, loads only pages in scope, but requests their own scripts make are not filtered.
+
+### Choosing checks
+
 A pull request pipeline rarely needs everything. Scope the scan:
 
 ```sh

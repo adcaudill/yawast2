@@ -5,6 +5,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.15.0 - In Development
 
+* `--include-url` and `--exclude-url` limit the URLs on the target's site that the scan requests (path prefixes, or `re:` regular expressions), enforced for the crawler and every check; refused requests are counted in the report (`stats.out_of_scope_requests`, report schema 1.5.0).
 * Fixed: credentials given with `--header` (Authorization, and headers named like keys, tokens, or sessions) and `--cookie` were written unredacted into reports' request evidence; they are now redacted, in responses too (pages that echo them).
 * New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.

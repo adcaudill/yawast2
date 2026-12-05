@@ -40,6 +40,9 @@ type Options struct {
 	InsecureSkipVerify bool
 	// FollowRedirects controls automatic redirect handling.
 	FollowRedirects bool
+	// Scope, if set, limits the URLs on the target's site that may be
+	// requested; others fail with ErrOutOfScope and are never sent.
+	Scope *Scope
 }
 
 // DefaultOptions returns sensible defaults.
@@ -62,6 +65,8 @@ type Client struct {
 	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
 	count   atomic.Int64
+	// outOfScope counts requests the scope refused.
+	outOfScope atomic.Int64
 
 	errMu        sync.Mutex
 	serverErrors []*Exchange
@@ -220,6 +225,9 @@ func (c *Client) Account(ctx context.Context) error {
 	return nil
 }
 
+// OutOfScopeCount returns how many requests the URL scope refused.
+func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 
@@ -258,6 +266,10 @@ func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) 
 }
 
 func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
+	if !c.opts.Scope.Allows(req.URL) {
+		c.outOfScope.Add(1)
+		return nil, ErrOutOfScope
+	}
 	ctx := req.Context()
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {

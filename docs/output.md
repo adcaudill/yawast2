@@ -17,7 +17,7 @@ lede: "`--format` picks the output: text for people, and JSON, JSONL, or SARIF f
 
 ```json
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "tool": {"name": "yawast", "version": "{{ site.data.release.version }}"},
   "target": "https://staging.example.com/",
   "started_at": "2026-12-05T07:40:27Z",
@@ -36,9 +36,10 @@ lede: "`--format` picks the output: text for people, and JSON, JSONL, or SARIF f
 - **`checks`**: every check's status (`ok`, `error`, or `skipped` with the reason), the notes it recorded about what limited its coverage, and, in [mail scans](/mail/), the `target` it ran against.
 - **`rules`**: the catalog entry for each rule in `findings`, so the report describes itself.
 - **`data_sources`**: the third-party data the scan used, with versions, so results can be reproduced.
+- **`stats`**: requests sent, findings by severity, and `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them.
 - **`incomplete`**: set, with the reason, when the scan stopped early.
 
-`schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0).
+`schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests` in 1.5.0).
 
 ## JSONL events
 
