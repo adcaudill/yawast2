@@ -89,6 +89,12 @@ var ObservationKinds = map[string]string{
 	"mail.smtp": "A mail server's SMTP service. Subject: host:port; Value: its greeting; Items: the EHLO extensions " +
 		"offered before STARTTLS. Data: software (recognized from the greeting), starttls (ok, failed, or not offered), " +
 		"tls (the version and cipher suite negotiated), auth_after_tls.",
+	"mail.client": "A mail client endpoint of the mail domain (submission, IMAP, POP3). Subject: host:port; Value: the " +
+		"protocol; Items: capabilities offered before TLS. Data: source (srv, autoconfig, or guessed), tls (implicit, " +
+		"starttls, or none), version, certificate (valid, or its problems), provider (when run by a hosted provider, and " +
+		"not checked), error.",
+	"mail.bimi": "The mail domain's BIMI record. Subject: default._bimi.<domain>; Value: the logo URL. Data: record, " +
+		"logo, certificate (the Verified Mark Certificate URL).",
 	"stack": "The technology stack the scan identified. Subject: the target; Value: a summary, such as \"nginx, " +
 		"unix, php, wordpress (behind cloudflare)\"; Items: each value's evidence. Data: per dimension (edge, " +
 		"server, os, language, framework, database), the values with their confidence.",

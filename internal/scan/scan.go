@@ -190,6 +190,9 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if mode == DNS || mode == Mail {
 		settings.MailDomain = target.Hostname() // the domain given, not its registrable domain
 	}
+	if len(pol.Allow) > 0 {
+		settings.AllowHost = pol.Allows
+	}
 	client, err := httpx.New(hopts)
 	if err != nil {
 		return nil, err

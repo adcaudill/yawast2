@@ -87,6 +87,10 @@ type Settings struct {
 	// (--param): query, form, and JSON fields (by path, such as
 	// "filter.limit"), cookies, and headers.
 	Params []string
+	// AllowHost, if set, says whether a check may connect to a host other
+	// than the target that the target's records name (a mail domain's
+	// client endpoints): the MCP server's --allow-target.
+	AllowHost func(host string) bool
 	// DKIMSelectors are DKIM selectors to check, besides common ones
 	// (--dkim-selector).
 	DKIMSelectors []string
