@@ -350,3 +350,80 @@ rules:
     remediation: Relay only for authenticated users and the networks the server serves (Postfix smtpd_relay_restrictions; Exchange receive connectors).
     cwe: [284]
     tags: [mail, smtp]
+
+  # Mail client endpoints (submission, IMAP, POP3)
+  - id: mail.client.no-tls
+    name: Mail Client Endpoint Without TLS
+    severity: high
+    description: >-
+      A submission, IMAP, or POP3 endpoint published for the domain does not
+      offer TLS (STARTTLS), so users' passwords and mail cross the network in
+      plaintext.
+    remediation: Offer implicit TLS (ports 465, 993, 995) or STARTTLS, and require it before login (RFC 8314).
+    references:
+      - {title: "RFC 8314", url: "https://www.rfc-editor.org/rfc/rfc8314"}
+    cwe: [319]
+    tags: [mail, tls]
+
+  - id: mail.client.plaintext-auth
+    name: Mail Client Endpoint Accepts Login Before TLS
+    severity: medium
+    description: >-
+      The endpoint offers login before STARTTLS (IMAP without LOGINDISABLED,
+      POP3 USER or SASL, SMTP AUTH), so a client that does not upgrade, or an
+      attacker who strips the STARTTLS offer, gets the password in
+      plaintext.
+    remediation: Refuse login until TLS is in place (Dovecot disable_plaintext_auth = yes; Postfix smtpd_tls_auth_only = yes), or use implicit TLS ports.
+    cwe: [319]
+    tags: [mail, tls]
+
+  - id: mail.client.tls-failed
+    name: Mail Client Endpoint's TLS Fails
+    severity: medium
+    description: The endpoint offers TLS, but a handshake with a modern client fails.
+    remediation: Fix the endpoint's TLS configuration (yawast tls host:port checks it in full).
+    tags: [mail, tls]
+
+  - id: mail.client.cert-invalid
+    name: Mail Client Endpoint's Certificate Is Invalid
+    severity: medium
+    description: >-
+      The endpoint's certificate is not trusted, has expired, or does not
+      name the host. Mail clients validate certificates, so users see
+      warnings, which teaches them to accept an attacker's certificate, or
+      cannot connect.
+    remediation: Install a publicly trusted certificate for the host name clients use, with its full chain.
+    cwe: [295]
+    tags: [mail, tls]
+
+  - id: mail.client.autoconfig-plain
+    name: Mail Autoconfiguration Tells Clients to Use No TLS
+    severity: medium
+    description: >-
+      The domain's autoconfiguration file (autoconfig.<domain>, used by
+      Thunderbird and other clients) configures a server with socketType
+      plain, so clients set up from it send passwords and mail in
+      plaintext.
+    remediation: Set socketType to SSL (implicit TLS) or STARTTLS for every server in the file.
+    cwe: [319]
+    tags: [mail, tls]
+
+  # BIMI
+  - id: mail.bimi.invalid
+    name: BIMI Record Is Invalid
+    severity: low
+    description: >-
+      The domain's BIMI record (default._bimi) is malformed or uses URLs that
+      are not HTTPS, so mail clients show no logo.
+    remediation: Publish "v=BIMI1; l=https://.../logo.svg; a=https://.../vmc.pem".
+    tags: [mail, dns]
+
+  - id: mail.bimi.dmarc-not-enforcing
+    name: BIMI Published Without an Enforcing DMARC Policy
+    severity: info
+    description: >-
+      BIMI logos are shown only for domains whose DMARC policy is quarantine
+      or reject for all mail (pct=100); with the current policy, clients
+      ignore the BIMI record.
+    remediation: Move DMARC to p=quarantine or p=reject with pct=100.
+    tags: [mail, dns]

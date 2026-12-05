@@ -136,3 +136,174 @@ func Extension(ext []string, name string) (string, bool) {
 	}
 	return "", false
 }
+
+// Inspection is what a mail client endpoint offers before TLS.
+type Inspection struct {
+	Greeting string
+	// Capabilities are the uppercased capabilities (IMAP CAPABILITY, POP3
+	// CAPA, SMTP EHLO keywords with parameters) offered before TLS.
+	Capabilities []string
+	// PlaintextLogin is set when the server would accept a password before
+	// TLS: IMAP without LOGINDISABLED, POP3 USER or SASL, SMTP AUTH.
+	PlaintextLogin bool
+	// Upgraded is set when STARTTLS was offered and accepted: the next bytes
+	// on the connection are the client's TLS handshake.
+	Upgraded bool
+}
+
+// Inspect reads a mail client endpoint's greeting and capabilities (proto is
+// smtp, imap, or pop3), then, if STARTTLS is offered, requests it.
+func Inspect(ctx context.Context, conn net.Conn, proto string) (*Inspection, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(dl)
+	} else {
+		_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	}
+	defer func() { _ = conn.SetDeadline(time.Time{}) }()
+	r := &lineReader{conn: conn}
+	switch proto {
+	case "smtp":
+		return inspectSMTP(conn, r)
+	case "imap":
+		return inspectIMAP(conn, r)
+	case "pop3":
+		return inspectPOP3(conn, r)
+	}
+	return nil, fmt.Errorf("cannot inspect %q", proto)
+}
+
+func inspectSMTP(conn net.Conn, r *lineReader) (*Inspection, error) {
+	code, lines, err := r.reply()
+	if err != nil {
+		return nil, err
+	}
+	if err := expect(code, "220", lines); err != nil {
+		return nil, err
+	}
+	in := &Inspection{Greeting: strings.Join(lines, " ")}
+	if err := send(conn, "EHLO "+heloName(conn)+"\r\n"); err != nil {
+		return nil, err
+	}
+	code, lines, err = r.reply()
+	if err != nil {
+		return nil, err
+	}
+	if code != "250" {
+		return in, fmt.Errorf("EHLO refused: %s", strings.Join(lines, " / "))
+	}
+	for _, l := range lines[1:] {
+		if len(l) > 4 {
+			f := strings.Fields(l[4:])
+			if len(f) > 0 {
+				f[0] = strings.ToUpper(f[0])
+				in.Capabilities = append(in.Capabilities, strings.Join(f, " "))
+			}
+		}
+	}
+	_, in.PlaintextLogin = Extension(in.Capabilities, "AUTH")
+	if _, ok := Extension(in.Capabilities, "STARTTLS"); !ok {
+		return in, nil
+	}
+	if err := send(conn, "STARTTLS\r\n"); err != nil {
+		return in, err
+	}
+	code, _, err = r.reply()
+	in.Upgraded = err == nil && code == "220"
+	return in, err
+}
+
+func inspectIMAP(conn net.Conn, r *lineReader) (*Inspection, error) {
+	greeting, err := r.line()
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(greeting, "* OK") {
+		return nil, fmt.Errorf("unexpected greeting %q", greeting)
+	}
+	in := &Inspection{Greeting: greeting}
+	if err := send(conn, "a1 CAPABILITY\r\n"); err != nil {
+		return nil, err
+	}
+	for {
+		line, err := r.line()
+		if err != nil {
+			return in, err
+		}
+		if rest, ok := strings.CutPrefix(line, "* CAPABILITY "); ok {
+			for _, c := range strings.Fields(rest) {
+				in.Capabilities = append(in.Capabilities, strings.ToUpper(c))
+			}
+		}
+		if strings.HasPrefix(line, "a1 ") {
+			break
+		}
+	}
+	in.PlaintextLogin = !hasCap(in.Capabilities, "LOGINDISABLED")
+	if !hasCap(in.Capabilities, "STARTTLS") {
+		return in, nil
+	}
+	if err := send(conn, "a2 STARTTLS\r\n"); err != nil {
+		return in, err
+	}
+	for {
+		line, err := r.line()
+		if err != nil {
+			return in, err
+		}
+		if strings.HasPrefix(line, "a2 ") {
+			in.Upgraded = strings.HasPrefix(line, "a2 OK")
+			return in, nil
+		}
+	}
+}
+
+func inspectPOP3(conn net.Conn, r *lineReader) (*Inspection, error) {
+	greeting, err := r.line()
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(greeting, "+OK") {
+		return nil, fmt.Errorf("unexpected greeting %q", greeting)
+	}
+	in := &Inspection{Greeting: greeting}
+	if err := send(conn, "CAPA\r\n"); err != nil {
+		return nil, err
+	}
+	line, err := r.line()
+	if err != nil {
+		return in, err
+	}
+	if strings.HasPrefix(line, "+OK") {
+		for {
+			l, err := r.line()
+			if err != nil {
+				return in, err
+			}
+			if l == "." {
+				break
+			}
+			in.Capabilities = append(in.Capabilities, strings.ToUpper(strings.TrimSpace(l)))
+		}
+	}
+	in.PlaintextLogin = hasCap(in.Capabilities, "USER") || hasCap(in.Capabilities, "SASL")
+	if !hasCap(in.Capabilities, "STLS") {
+		return in, nil
+	}
+	if err := send(conn, "STLS\r\n"); err != nil {
+		return in, err
+	}
+	line, err = r.line()
+	in.Upgraded = err == nil && strings.HasPrefix(line, "+OK")
+	return in, err
+}
+
+// hasCap reports whether caps has name (as a word, or name followed by
+// parameters or "=").
+func hasCap(caps []string, name string) bool {
+	for _, c := range caps {
+		if c == name || strings.HasPrefix(c, name+" ") || strings.HasPrefix(c, name+"=") {
+			return true
+		}
+	}
+	return false
+}

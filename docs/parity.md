@@ -33,7 +33,7 @@ Last reviewed: 2026-12-04.
 | Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 71 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
-| Mail | 11 | 0 | 0 | 0 |
+| Mail | 13 | 0 | 0 | 0 |
 | Scanner capabilities | 11 | 0 | 1 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
@@ -378,6 +378,8 @@ read DNS only.
 | *(not in yawast-ng)* Every MX host scanned | `yawast mail` | ✅ | Each MX host, on port 25 with STARTTLS, gets the SMTP checks and the TLS checks (certificate, protocols, cipher suites, features, vulnerabilities, DANE), in one combined report whose check results name their host (schema 1.4.0). At most `--max-mx` hosts (10), each set of addresses once, and only allowed targets over MCP. Hosts run by a hosted provider get the SMTP checks only, unless `--mx-tls all`, since their TLS is the provider's (a provider's own domain is scanned in full). If port 25 is blocked on the scanning network, the report says so once. debian.org (3 self-hosted Exim MX hosts): about 160 seconds and 800 connections. |
 | *(not in yawast-ng)* SMTP service | `mail.smtp` | ✅ | One connection per MX host: STARTTLS not offered (high) or failing (medium), authentication offered before STARTTLS (medium), VRFY and EXPN answered for `postmaster` (low). The greeting, EHLO extensions, recognized software (Postfix, Exim with version, Exchange, ...), and the negotiated TLS version and suite are recorded. Rate-limited greetings (421) are noted, not reported. Also runs in `yawast tls --starttls smtp`. |
 | *(not in yawast-ng)* MX certificates judged by policy | `yawast mail` | ✅ | Senders validate MX certificates only under an MTA-STS policy in enforce mode. Without one, certificate validation findings on MX hosts (untrusted, expired, hostname mismatch, ...) are informational; with one, they keep their severity, since enforcing senders will not deliver. Each says which applies (`severity_context`). |
+| *(not in yawast-ng)* Mail client endpoints (submission, IMAP, POP3) | `mail.clients` | ✅ | Found from SRV records (RFC 6186 and 8314; a `.` target means not offered), the Thunderbird autoconfiguration file (`autoconfig.<domain>`, or `.well-known` on the domain), or, when neither exists, the usual names (`mail`, `imap`, `smtp`, `pop`) on the standard ports. Each endpoint is checked as a client would: no TLS (high), login offered before STARTTLS (IMAP without LOGINDISABLED, POP3 USER or SASL, SMTP AUTH: medium), a failing handshake, and a certificate that is untrusted, expired, or does not name the host (medium, since clients validate). Autoconfiguration that tells clients to use no TLS is reported. Endpoints run by hosted providers are recorded but not checked, and over MCP only allowed targets are contacted. Only in `yawast mail`. |
+| *(not in yawast-ng)* BIMI | `mail.bimi` | ✅ | The `default._bimi` record is recorded (logo and Verified Mark Certificate URLs). Reported when malformed or not HTTPS, and, for information, when DMARC does not enforce, since clients then ignore it. |
 | *(not in yawast-ng)* Open relay | `mail.open-relay` (opt-in, intrusive) | ✅ | Offers mail from a reserved example domain (and from the domain's postmaster) to a recipient on another reserved domain, and stops when the recipient is accepted or refused: no message is ever sent (no `DATA`), and the transaction is reset. A server that accepts recipients and rejects messages later would also be reported, hence firm confidence. |
 
 ## Scanner capabilities

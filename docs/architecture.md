@@ -461,6 +461,12 @@ expired, hostname mismatch, ...) keep their severity under an enforcing
 policy, and become informational otherwise. Either way they say why in
 `severity_context`. Protocol and cipher findings keep their severities.
 
+Mail client endpoints (`mail.clients`, tagged `mail-client`) are part of the
+domain run. They are found from SRV records, autoconfiguration, or the usual
+names, and are connected to directly. Unlike MX hosts they are not separate
+engine runs: one connection per endpoint, inside one check. The allowlist
+reaches the check as `Settings.AllowHost`.
+
 The parts' reports are merged: findings by fingerprint, observations by kind,
 subject, and value, plus check results, rules, data sources, and request
 counts. The events are passed through as they happen, except that the

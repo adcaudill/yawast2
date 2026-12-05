@@ -97,8 +97,9 @@ yawast tls mx1.example.com --starttls smtp --rate 0.5
 # selectors, plus any you name), MTA-STS, TLS-RPT, and DANE:
 yawast mail example.com --dkim-selector s2024
 # Every MX host's SMTP service and TLS are checked too (hosted providers'
-# TLS only with --mx-tls all); the open relay test is opt-in and intrusive,
-# and never sends a message:
+# TLS only with --mx-tls all), and so are the submission, IMAP, and POP3
+# endpoints the domain publishes; the open relay test is opt-in and
+# intrusive, and never sends a message:
 yawast mail example.com --level intrusive --enable mail.open-relay
 
 # A domain's DNS alone (records, CAA, DNSSEC, MTA-STS, DANE), without a web
