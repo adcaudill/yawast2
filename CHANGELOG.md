@@ -5,6 +5,8 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* Releases carry build provenance (`gh attestation verify`) for the archives, the checksums, and both container images; the GitHub Action verifies it when it installs yawast.
+* The JSON report's schema is published at https://yawast.com/schema/report.json.
 * Authenticated scans watch the session: when it's lost (it expired, or a request ended it), yawast signs in again and retries the request, and reports how often that happened; a session it can't restore marks the report incomplete. `--logged-out-match`, `--login-check-url`, and `--logged-in-match` describe how an app shows it.
 * `--profile app` (and the action's `profile` input) tests the application only, for an app the CI job runs itself: deployment checks (TLS, DNS, HTTPS and HSTS, server banners, proxies and caches) and deployment findings are left out, and the report says so.
 * A target on the scanning machine (`localhost`, loopback addresses) is scanned without a rate limit unless `--rate` is given, with a note in the report.

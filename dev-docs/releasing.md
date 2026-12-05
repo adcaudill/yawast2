@@ -25,7 +25,9 @@ the version's `CHANGELOG.md` section as its notes.
    and pushes the container images (`ghcr.io/adcaudill/yawast:<version>` and
    `:<version>-chrome`, plus `:latest` and `:chrome` for non-prereleases,
    for linux/amd64 and linux/arm64). The images are public as soon as they
-   are pushed, before the draft is published.
+   are pushed, before the draft is published. It then attests build
+   provenance for the archives, the checksums file, and both images
+   (`gh attestation verify`; the action checks it from 0.16.0).
 4. Review the draft release, then publish it.
 5. Homebrew: the tap's update workflow (`adcaudill/homebrew-tap`,
    `.github/workflows/update.yml`) checks for new releases daily. It verifies

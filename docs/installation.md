@@ -42,6 +42,15 @@ Check the archive against the release's checksums file:
 shasum -a 256 -c --ignore-missing yawast_{{ site.data.release.version }}_checksums.txt
 ```
 
+From 0.16.0, releases also carry build provenance: an attestation, signed by GitHub, that the archive (or image) was built by yawast's release workflow from its tagged source. Check it with the GitHub CLI:
+
+```sh
+gh attestation verify yawast_{{ site.data.release.version }}_linux_amd64.tar.gz --repo adcaudill/yawast2
+gh attestation verify oci://ghcr.io/adcaudill/yawast:{{ site.data.release.version }} --repo adcaudill/yawast2
+```
+
+The GitHub Action checks it when it installs yawast.
+
 The macOS binaries are signed with a Developer ID certificate and notarized by Apple, so Gatekeeper runs them without warnings. To check the signature yourself:
 
 ```sh

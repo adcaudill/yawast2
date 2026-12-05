@@ -35,7 +35,9 @@ jobs:
     environment: release
     permissions:
       contents: write
-      packages: write   # container images on ghcr.io
+      packages: write       # container images on ghcr.io
+      id-token: write       # build provenance attestations
+      attestations: write
     env:
       MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
       MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
@@ -84,6 +86,41 @@ jobs:
           args: release --clean --release-notes ${{ runner.temp }}/notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build provenance (SLSA), verifiable with gh attestation verify: for
+      # the archives and checksums, and for both images' manifests.
+      - name: Attest the archives
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*checksums.txt
+      - name: Image digests
+        if: startsWith(github.ref, 'refs/tags/')
+        id: digests
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for tag in "$v" "$v-chrome"; do
+            d=$(docker buildx imagetools inspect "ghcr.io/adcaudill/yawast:$tag" | awk '/^Digest:/ {print $2; exit}')
+            [ -n "$d" ] || { echo "::error::no digest for ghcr.io/adcaudill/yawast:$tag"; exit 1; }
+            [ "$tag" = "$v" ] && echo "image=$d" >> "$GITHUB_OUTPUT" || echo "chrome=$d" >> "$GITHUB_OUTPUT"
+          done
+      - name: Attest the image
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/adcaudill/yawast
+          subject-digest: ${{ steps.digests.outputs.image }}
+          push-to-registry: true
+      - name: Attest the chrome image
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/adcaudill/yawast
+          subject-digest: ${{ steps.digests.outputs.chrome }}
+          push-to-registry: true
 
       - name: Dry run (nothing published)
         if: "!startsWith(github.ref, 'refs/tags/')"

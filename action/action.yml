@@ -90,6 +90,11 @@ runs:
         curl -fsSLO "$base/$archive"
         curl -fsSL "$base/yawast_${version}_checksums.txt" | grep " $archive\$" > checksums.txt
         if command -v sha256sum >/dev/null; then sha256sum -c checksums.txt; else shasum -a 256 -c checksums.txt; fi
+        # Releases from 0.16.0 on have build provenance: check it too.
+        IFS=. read -r major minor _ <<< "$version"
+        if [ "$major" -gt 0 ] || [ "$minor" -ge 16 ]; then
+          gh attestation verify "$archive" --repo adcaudill/yawast2 --signer-workflow adcaudill/yawast2/.github/workflows/release.yml
+        fi
         tar xzf "$archive" yawast
         echo "$dir" >> "$GITHUB_PATH"
         echo "Installed yawast $version"
