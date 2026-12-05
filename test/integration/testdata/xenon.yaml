@@ -43,6 +43,11 @@ expected:
   - {scenario: ssti-preview, rule: inject.ssti, path: /preview, parameter: name, data: {syntax: double-curly}}
   - {scenario: ssti-letter, rule: inject.ssti, path: /letter, method: POST, parameter: greeting, data: {syntax: dollar-curly}}
 
+  # CRLF injection and Host header injection.
+  - {scenario: crlf-lang, rule: inject.crlf, path: /lang, parameter: set, data: {technique: crlf}}
+  - {scenario: host-header-recover, rule: http.host-header.reflected, path: /account/recover, key: Host, data: {reflected_in: link}}
+  - {scenario: host-header-recover, rule: http.host-header.reflected, path: /account/recover, key: X-Forwarded-Host, data: {reflected_in: link}}
+
   # User enumeration.
   - {scenario: user-enum-login-timing, rule: auth.user-enum.timing, path: /login, parameter: username}
   - {scenario: user-enum-reset, rule: auth.user-enum.response, path: /reset, parameter: username}

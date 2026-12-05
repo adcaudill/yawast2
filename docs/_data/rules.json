@@ -1475,6 +1475,27 @@
     ]
   },
   {
+    "id": "http.host-header.reflected",
+    "name": "Host Header Reflected in Links or Redirects",
+    "severity": "medium",
+    "description": "The site builds absolute URLs from the request's Host or X-Forwarded-Host header: a forged host name came back in a link or a redirect. If password reset or invitation mail is built the same way, an attacker who requests a reset for a victim gets the link, with its token, pointed at their own host; behind a cache that does not key on the header, the forged links are served to everyone. The evidence names the header and counts the pages.",
+    "remediation": "Build absolute URLs from a configured canonical host name, not from request headers; accept X-Forwarded-Host only from your own proxies, and have the server reject requests for unknown hosts.",
+    "cwe": [
+      644,
+      20
+    ],
+    "tags": [
+      "headers",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - HTTP Host header attacks",
+        "url": "https://portswigger.net/web-security/host-header"
+      }
+    ]
+  },
+  {
     "id": "http.https.missing",
     "name": "Site Not Served Over HTTPS",
     "severity": "high",
@@ -1620,6 +1641,28 @@
       {
         "title": "OWASP - OS Command Injection Defense Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.crlf",
+    "name": "CRLF Injection (HTTP Response Splitting)",
+    "severity": "medium",
+    "description": "A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked.",
+    "remediation": "Never copy request input into response headers unchecked: reject or strip CR and LF (and their encoded and Unicode forms), and use the framework's header and redirect functions, which do.",
+    "cwe": [
+      93,
+      113
+    ],
+    "tags": [
+      "injection",
+      "crlf",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "OWASP - CRLF Injection",
+        "url": "https://owasp.org/www-community/vulnerabilities/CRLF_Injection"
       }
     ]
   },
