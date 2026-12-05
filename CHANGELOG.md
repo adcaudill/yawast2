@@ -5,6 +5,8 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* Every rule has a page on yawast.com (`/rules/<rule-id>/`) with what it means, how yawast finds it, and how to fix it; the most common findings also explain their impact, with fixes for common platforms. SARIF results link to these pages, and rules gain optional `impact` and `details` (report schema 1.6.0).
+* Fixed: the website's rule and check lists showed only part of the list, because some descriptions mention HTML elements.
 * Releases carry build provenance (`gh attestation verify`) for the archives, the checksums, and both container images; the GitHub Action verifies it when it installs yawast.
 * The JSON report's schema is published at https://yawast.com/schema/report.json.
 * Authenticated scans watch the session: when it's lost (it expired, or a request ended it), yawast signs in again and retries the request, and reports how often that happened; a session it can't restore marks the report incomplete. `--logged-out-match`, `--login-check-url`, and `--logged-in-match` describe how an app shows it.
