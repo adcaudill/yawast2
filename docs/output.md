@@ -2,8 +2,8 @@
 layout: doc
 title: Output formats
 permalink: /output/
-description: yawast's text, JSON, JSONL, and SARIF output, and the report schema.
-lede: "`--format` picks the output: text for people, and JSON, JSONL, or SARIF for machines. `-o` writes it to a file."
+description: yawast's text, JSON, JSONL, SARIF, Markdown, and JUnit output, and the report schema.
+lede: "`--format` picks the output: text for people, JSON, JSONL, or SARIF for machines, and Markdown or JUnit for CI pages. `-o` writes it to a file."
 ---
 
 | Format | Use |
@@ -12,6 +12,8 @@ lede: "`--format` picks the output: text for people, and JSON, JSONL, or SARIF f
 | `json` | The full report, written when the scan ends. |
 | `jsonl` | One event per line as the scan runs: for long scans, and for tools that act on partial results. |
 | `sarif` | SARIF 2.1.0, for GitHub code scanning and other tools that read it. |
+| `markdown` | A summary for CI job pages (`$GITHUB_STEP_SUMMARY`) and pull request comments: counts, and a table of new findings, most severe first (up to 100). |
+| `junit` | JUnit XML for CI test report views (GitLab, Jenkins, Azure DevOps): each finding is a failed test, suppressed or unchanged ones are skipped, and a failed check is an error. |
 
 ## The JSON report
 

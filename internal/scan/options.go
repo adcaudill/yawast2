@@ -118,6 +118,8 @@ var Options = []Option{
 		Usage: "the Content-Type of --data (default: application/json for a JSON body, else application/x-www-form-urlencoded)"},
 	{Name: "param", Kind: Strings, Modes: webOnly,
 		Usage: "test only parameters with these names (query, form, and JSON fields by path, such as filter.limit)"},
+	{Name: "wait", Kind: Duration, Default: time.Duration(0), Modes: webOnly,
+		Usage: "keep trying the target for up to this long before scanning (for CI jobs that just started the application), e.g. 60s"},
 	{Name: "include-url", Kind: Strings, Modes: webOnly,
 		Usage: "only request URLs on the target's site matching these: path prefixes (/api/) or re:regular expressions matched against the whole URL"},
 	{Name: "exclude-url", Kind: Strings, Modes: webOnly,

@@ -84,6 +84,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 		newMCPCmd(),
 		newChecksCmd(),
 		newRulesCmd(),
+		newReportCmd(),
 		&cobra.Command{
 			Use:   "version",
 			Short: "Print the version",

@@ -21,6 +21,7 @@ redirect_from:
 | `yawast mcp` | Runs an MCP server for AI agents | [AI agents](/mcp/) |
 | `yawast checks list` | Lists the checks (`--json` for machines) | [Checks](/checks/) |
 | `yawast rules list` | Lists the kinds of finding | [Rules](/rules/) |
+| `yawast report <report.json>` | Renders a saved JSON report in another format | [Output formats](/output/) |
 
 ## Your first scan
 

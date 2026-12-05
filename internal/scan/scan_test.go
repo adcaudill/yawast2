@@ -2,6 +2,7 @@ package scan_test
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -264,5 +265,39 @@ paths:
 		if c.ID == "discovery.openapi" && (c.Status != finding.CheckError || !strings.Contains(c.Reason, "not an OpenAPI")) {
 			t.Errorf("bad document: %+v", c)
 		}
+	}
+}
+
+// TestWait starts the target after the scan begins: --wait keeps trying.
+func TestWait(t *testing.T) {
+	prev := *scan.WaitInterval
+	*scan.WaitInterval = 100 * time.Millisecond
+	defer func() { *scan.WaitInterval = prev }()
+
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	_ = l.Close() // nothing listens yet
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			return
+		}
+		srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("up")) }),
+			ReadHeaderTimeout: time.Second}
+		t.Cleanup(func() { _ = srv.Close() })
+		_ = srv.Serve(l)
+	}()
+	rep := run(t, scan.Request{Target: "http://" + addr + "/", Checks: []string{"http.headers"}, Options: scan.Values{"wait": 5 * time.Second}})
+	if rep.Stats.Requests == 0 {
+		t.Error("no requests")
+	}
+
+	_, err = scan.Prepare(context.Background(), scan.Request{Target: "http://127.0.0.1:1/", Options: scan.Values{"wait": 300 * time.Millisecond}}, scan.Policy{})
+	if err == nil || !strings.Contains(err.Error(), "did not answer within --wait") {
+		t.Errorf("never up: %v", err)
 	}
 }
