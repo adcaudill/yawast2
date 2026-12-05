@@ -1,0 +1,139 @@
+name: yawast
+description: Scan a web application with yawast, write SARIF and a job summary, and fail on findings.
+author: Adam Caudill
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  target:
+    description: The URL to scan (optional when the config file names a target).
+    required: false
+    default: ""
+  config:
+    description: A yawast config file (YAML) in the repository.
+    required: false
+    default: ""
+  args:
+    description: More command-line arguments, shell-quoted (for example "--level passive --exclude-url /logout").
+    required: false
+    default: ""
+  fail-on:
+    description: Fail the step when a finding is at or above this severity (info, low, medium, high, critical, none). Suppressed findings, and those unchanged from a baseline, do not count.
+    required: false
+    default: high
+  sarif:
+    description: Where to write SARIF (for github/codeql-action/upload-sarif); empty for none.
+    required: false
+    default: yawast.sarif
+  summary:
+    description: Write a Markdown summary of the findings to the job page.
+    required: false
+    default: "true"
+  version:
+    description: The yawast release to install (0.15.0, or latest), or "none" to use yawast already on PATH. Default the release matching this action's tag, else latest.
+    required: false
+    default: ""
+
+outputs:
+  report:
+    description: The JSON report's path.
+    value: ${{ steps.scan.outputs.report }}
+  sarif:
+    description: The SARIF file's path, if written.
+    value: ${{ steps.report.outputs.sarif }}
+  exit-code:
+    description: yawast's exit code (0 clean, 1 findings at or above fail-on, 2 error).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install yawast
+      shell: bash
+      env:
+        YAWAST_VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        version="$YAWAST_VERSION"
+        if [ "$version" = "none" ]; then
+          command -v yawast >/dev/null || { echo "::error::version: none, but yawast is not on PATH"; exit 1; }
+          exit 0
+        fi
+        if [ -z "$version" ]; then
+          case "$ACTION_REF" in v[0-9]*) version="${ACTION_REF#v}" ;; *) version=latest ;; esac
+        fi
+        if [ "$version" = "latest" ]; then
+          version=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/adcaudill/yawast2/releases/latest | jq -r .tag_name)
+          version="${version#v}"
+        fi
+        case "$RUNNER_OS" in
+          Linux) os=linux ;; macOS) os=darwin ;;
+          *) echo "::error::the yawast action runs on Linux and macOS runners"; exit 1 ;;
+        esac
+        case "$RUNNER_ARCH" in X64) arch=amd64 ;; ARM64) arch=arm64 ;; *) echo "::error::unsupported runner architecture $RUNNER_ARCH"; exit 1 ;; esac
+        archive="yawast_${version}_${os}_${arch}.tar.gz"
+        base="https://github.com/adcaudill/yawast2/releases/download/v${version}"
+        dir="$RUNNER_TEMP/yawast-bin"
+        mkdir -p "$dir"
+        cd "$dir"
+        curl -fsSLO "$base/$archive"
+        curl -fsSL "$base/yawast_${version}_checksums.txt" | grep " $archive\$" > checksums.txt
+        if command -v sha256sum >/dev/null; then sha256sum -c checksums.txt; else shasum -a 256 -c checksums.txt; fi
+        tar xzf "$archive" yawast
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "Installed yawast $version"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        CONFIG: ${{ inputs.config }}
+        ARGS: ${{ inputs.args }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set -uo pipefail
+        report="$RUNNER_TEMP/yawast.json"
+        set --
+        [ -n "$TARGET" ] && set -- "$TARGET"
+        [ -n "$CONFIG" ] && set -- "$@" --config "$CONFIG"
+        # ARGS comes from the workflow's author, shell-quoted.
+        eval "set -- \"\$@\" $ARGS"
+        yawast scan "$@" --fail-on "$FAIL_ON" --format json -o "$report"
+        code=$?
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Report
+      id: report
+      if: always() && steps.scan.outputs.report != ''
+      shell: bash
+      env:
+        REPORT: ${{ steps.scan.outputs.report }}
+        SARIF: ${{ inputs.sarif }}
+        SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -euo pipefail
+        [ -s "$REPORT" ] || { echo "::warning::yawast wrote no report"; exit 0; }
+        if [ -n "$SARIF" ]; then
+          yawast report "$REPORT" --format sarif -o "$SARIF"
+          echo "sarif=$SARIF" >> "$GITHUB_OUTPUT"
+        fi
+        if [ "$SUMMARY" = "true" ]; then
+          yawast report "$REPORT" --format markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Result
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        case "$CODE" in
+          0) ;;
+          1) echo "::error::yawast found issues at or above fail-on"; exit 1 ;;
+          *) echo "::error::yawast failed (exit $CODE); see the Scan step"; exit "${CODE:-2}" ;;
+        esac
