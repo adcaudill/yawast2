@@ -26,6 +26,8 @@ const (
 	ruleCookieNoneInsecure = "http.cookies.samesite.none-insecure"
 	ruleCookieSecureHTTP   = "http.cookies.secure.over-http"
 	ruleCookieBigIP        = "http.cookies.bigip.ip-disclosure"
+	ruleCookiePrefix       = "http.cookies.prefix-invalid"
+	ruleCookieDomain       = "http.cookies.domain-broad"
 )
 
 // Cookies inspects cookie attributes on every collected response.
@@ -41,7 +43,7 @@ func (Cookies) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
-			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP},
+			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookiePrefix, ruleCookieDomain},
 	}
 }
 
@@ -100,6 +102,12 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 					emit(ruleCookieNoneInsecure, nil)
 				}
 			}
+			if problems := prefixProblems(c, https); len(problems) > 0 {
+				emit(ruleCookiePrefix, map[string]string{"problems": strings.Join(problems, "; ")})
+			}
+			if c.Domain != "" && sessionCookie.MatchString(c.Name) {
+				emit(ruleCookieDomain, map[string]string{"domain": c.Domain})
+			}
 			if strings.HasPrefix(strings.ToLower(c.Name), "bigipserver") {
 				if ip, port, ok := decodeBigIP(c.Value); ok {
 					emit(ruleCookieBigIP, map[string]string{
@@ -119,6 +127,35 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 	return nil
+}
+
+// sessionCookie recognizes cookies that likely carry a session or
+// credentials.
+var sessionCookie = regexp.MustCompile(`(?i)sess|^sid$|_sid$|auth|token|jwt|login|remember|identity|^connect\.sid$`)
+
+// prefixProblems lists why browsers reject a cookie with a __Secure- or
+// __Host- prefix (RFC 6265bis): it lacks Secure, was set over HTTP, or (for
+// __Host-) has a Domain or a Path other than /.
+func prefixProblems(c *http.Cookie, https bool) []string {
+	lower := strings.ToLower(c.Name)
+	host := strings.HasPrefix(lower, "__host-")
+	if !host && !strings.HasPrefix(lower, "__secure-") {
+		return nil
+	}
+	var out []string
+	if !c.Secure {
+		out = append(out, "no Secure attribute")
+	}
+	if !https {
+		out = append(out, "set over HTTP")
+	}
+	if host && c.Domain != "" {
+		out = append(out, "a Domain attribute")
+	}
+	if host && c.Path != "/" {
+		out = append(out, "Path is not /")
+	}
+	return out
 }
 
 var (

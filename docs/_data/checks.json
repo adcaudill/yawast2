@@ -790,7 +790,9 @@
       "http.cookies.samesite.none",
       "http.cookies.samesite.none-insecure",
       "http.cookies.secure.over-http",
-      "http.cookies.bigip.ip-disclosure"
+      "http.cookies.bigip.ip-disclosure",
+      "http.cookies.prefix-invalid",
+      "http.cookies.domain-broad"
     ]
   },
   {
@@ -819,6 +821,20 @@
     ],
     "observes": [
       "http.csp"
+    ]
+  },
+  {
+    "id": "http.csrf",
+    "name": "Cross-site request forgery",
+    "description": "Reports POST forms without an anti-CSRF token when the site's session cookies are sent on cross-site requests (no SameSite=Lax or Strict).",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "csrf",
+      "forms"
+    ],
+    "rules": [
+      "http.csrf.missing-token"
     ]
   },
   {
@@ -1206,6 +1222,20 @@
     ],
     "rules": [
       "http.files.ds-store"
+    ]
+  },
+  {
+    "id": "http.cache-poisoning",
+    "name": "Web cache poisoning",
+    "description": "Requests pages under unique cache-busting URLs with forged-host headers (X-Forwarded-Host and similar), and reports responses a cache then serves to requests without the header.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "cache"
+    ],
+    "rules": [
+      "http.cache-poisoning"
     ]
   },
   {
