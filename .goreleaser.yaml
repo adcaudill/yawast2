@@ -54,12 +54,39 @@ archives:
       - CHANGELOG.md
       - THIRD_PARTY.md
 
+# Container images on GHCR: ghcr.io/adcaudill/yawast (the binary on
+# distroless) and its -chrome tags (with Chromium, for the browser checks),
+# multi-arch (linux/amd64, linux/arm64). A tag release pushes them; a
+# snapshot (dry run) builds them locally, one per platform. "latest" and
+# "chrome" are left off prereleases.
+dockers_v2:
+  - id: image
+    ids: [yawast]
+    dockerfile: docker/Dockerfile
+    images: ["ghcr.io/adcaudill/yawast"]
+    tags: ["{{ .Version }}", "{{ if not .Prerelease }}latest{{ end }}"]
+    platforms: [linux/amd64, linux/arm64]
+    labels: &labels
+      org.opencontainers.image.source: https://github.com/adcaudill/yawast2
+      org.opencontainers.image.title: yawast
+      org.opencontainers.image.description: Security scanning built for automation
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.licenses: MIT
+  - id: image-chrome
+    ids: [yawast]
+    dockerfile: docker/Dockerfile.chrome
+    images: ["ghcr.io/adcaudill/yawast"]
+    tags: ["{{ .Version }}-chrome", "{{ if not .Prerelease }}chrome{{ end }}"]
+    platforms: [linux/amd64, linux/arm64]
+    labels: *labels
+
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
   algorithm: sha256
 
 snapshot:
-  version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
+  version_template: "{{ incpatch .Version }}-snapshot-{{ .ShortCommit }}"
 
 # The release notes are the version's CHANGELOG.md section, passed with
 # --release-notes. (Disabling the changelog would drop them too.)

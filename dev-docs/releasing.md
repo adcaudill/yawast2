@@ -21,7 +21,11 @@ the version's `CHANGELOG.md` section as its notes.
 
 3. The workflow runs the tests, then waits for approval in the `release`
    environment (Actions → the run → Review deployments). Once approved, it
-   builds, signs and notarizes the macOS binaries, and creates a draft release.
+   builds, signs and notarizes the macOS binaries, creates a draft release,
+   and pushes the container images (`ghcr.io/adcaudill/yawast:<version>` and
+   `:<version>-chrome`, plus `:latest` and `:chrome` for non-prereleases,
+   for linux/amd64 and linux/arm64). The images are public as soon as they
+   are pushed, before the draft is published.
 4. Review the draft release, then publish it.
 5. Homebrew: the tap's update workflow (`adcaudill/homebrew-tap`,
    `.github/workflows/update.yml`) checks for new releases daily. It verifies
@@ -33,6 +37,10 @@ the version's `CHANGELOG.md` section as its notes.
 A tag without a `CHANGELOG.md` section fails before anything is built, and a
 release job with any signing secret missing fails rather than shipping
 unsigned macOS binaries.
+
+The first push creates the `yawast` package on GHCR as private: once, make it
+public (the package's settings → Change visibility) and link it to the
+repository, so `docker pull` works without signing in.
 
 ## Dry run
 

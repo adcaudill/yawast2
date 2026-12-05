@@ -9,6 +9,7 @@ description: What changed in each version of yawast.
 
 ## 0.15.0 - In Development
 
+* Container images for linux/amd64 and linux/arm64: `ghcr.io/adcaudill/yawast` (distroless, non-root) and its `-chrome` tags with Chromium for the browser checks.
 * `yawast report <report.json> --format <format>` renders a saved JSON report in any format, so one scan can produce SARIF, a summary, and JUnit XML.
 * New output formats: `markdown` (a summary for `$GITHUB_STEP_SUMMARY` and pull request comments) and `junit` (for GitLab, Jenkins, and Azure DevOps test reports).
 * `--wait <duration>` keeps trying the target before scanning, for CI jobs that just started the application.

@@ -2,7 +2,7 @@
 layout: doc
 title: Installation
 permalink: /installation/
-description: Install yawast with Homebrew, a release download, or Go.
+description: Install yawast with Homebrew, a release download, a container image, or Go.
 lede: yawast is a single static binary for macOS, Linux, and Windows, on amd64 and arm64. It needs no runtime or other dependencies.
 ---
 
@@ -47,6 +47,17 @@ The macOS binaries are signed with a Developer ID certificate and notarized by A
 ```sh
 codesign -dv yawast 2>&1 | grep TeamIdentifier    # TeamIdentifier=2QZH4ZXY32
 ```
+
+## Container image
+
+Images for linux/amd64 and linux/arm64 are on GitHub's registry: `ghcr.io/adcaudill/yawast` (the binary on a minimal base, about 10 MB) and its `-chrome` tags, which add Chromium for [signing in](/usage/) and client-rendered applications.
+
+```sh
+docker run --rm ghcr.io/adcaudill/yawast scan https://staging.example.com
+docker run --rm ghcr.io/adcaudill/yawast:chrome scan https://app.example.com --login-user ci-bot
+```
+
+Tags: `latest` and `chrome` follow the newest release; `<version>` and `<version>-chrome` pin one. Mount a directory to read a config file or write reports: `-v "$PWD:/work" ... --config yawast.yaml -o report.json`.
 
 ## Build from source
 

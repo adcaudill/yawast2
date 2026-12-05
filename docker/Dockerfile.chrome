@@ -1,0 +1,13 @@
+# The yawast image with Chromium, for the checks that use a browser: signing
+# in (--login-user), client-rendered applications, and DOM XSS confirmation.
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 65532 yawast
+ARG TARGETPLATFORM
+COPY $TARGETPLATFORM/yawast /usr/local/bin/yawast
+USER 65532
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/yawast"]
+CMD ["--help"]

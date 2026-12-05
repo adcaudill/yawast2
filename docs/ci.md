@@ -158,13 +158,16 @@ yawast scan http://localhost:8080 --wait 90s --fail-on high
 
 ## Other CI systems
 
-yawast is a single binary with no dependencies, so any runner that can download a file can run it. Use `--format json` (or `jsonl`, for long scans that stream results) and the exit codes. See [Output formats](/output/) for the report schema.
+yawast is a single binary with no dependencies, so any runner that can download a file can run it, and the [container image](/installation/#container-image) (`ghcr.io/adcaudill/yawast`, or `:chrome` with a browser) can be a job's image. Use `--format json` (or `jsonl`, for long scans that stream results) and the exit codes. See [Output formats](/output/) for the report schema.
 
 GitLab, Jenkins, and Azure DevOps show JUnit XML as test results. In GitLab:
 
 ```yaml
 dast:
   stage: test
+  image:
+    name: ghcr.io/adcaudill/yawast:latest
+    entrypoint: [""]
   script:
     - yawast scan "$STAGING_URL" --format junit -o yawast.xml --fail-on high
   artifacts:
