@@ -38,6 +38,11 @@ expected:
   - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
   - {scenario: cmdi-blind-lookup, rule: inject.cmdi, path: /lookup, parameter: host, data: {technique: time-based}}
 
+  # Path traversal and template injection.
+  - {scenario: traversal-download, rule: inject.path-traversal, path: /download, parameter: file, data: {technique: relative, file: /etc/passwd}}
+  - {scenario: ssti-preview, rule: inject.ssti, path: /preview, parameter: name, data: {syntax: double-curly}}
+  - {scenario: ssti-letter, rule: inject.ssti, path: /letter, method: POST, parameter: greeting, data: {syntax: dollar-curly}}
+
   # User enumeration.
   - {scenario: user-enum-login-timing, rule: auth.user-enum.timing, path: /login, parameter: username}
   - {scenario: user-enum-reset, rule: auth.user-enum.response, path: /reset, parameter: username}

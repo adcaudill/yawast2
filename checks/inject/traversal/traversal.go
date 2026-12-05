@@ -1,0 +1,143 @@
+// Package traversal detects path traversal and local file inclusion.
+package traversal
+
+import (
+	"context"
+	"regexp"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Check{}) }
+
+const rule = "inject.path-traversal"
+
+// target is a file every system of a kind has, with a pattern only its
+// content matches.
+type target struct {
+	os, file string
+	re       *regexp.Regexp
+}
+
+var (
+	passwd = target{"unix", "/etc/passwd", regexp.MustCompile(`root:[^:\n]*:0:0:`)}
+	winini = target{"windows", `C:\Windows\win.ini`, regexp.MustCompile(`(?i)\[(?:fonts|extensions|mci extensions|files)\]`)}
+	// phpSource is index.php through php://filter, base64-encoded: "<?php".
+	phpSource = target{"php", "index.php", regexp.MustCompile(`PD9waHA`)}
+)
+
+// payload replaces the parameter's value.
+type payload struct {
+	name, value string
+	t           target
+}
+
+const depth = 10 // ../ levels: more than any real web root needs
+
+var payloads = []payload{
+	{"relative", strings.Repeat("../", depth) + "etc/passwd", passwd},
+	{"absolute", "/etc/passwd", passwd},
+	{"nested-dots", strings.Repeat("....//", depth) + "etc/passwd", passwd},
+	{"url-encoded", strings.Repeat("..%2f", depth) + "etc%2fpasswd", passwd},
+	{"null-byte", strings.Repeat("../", depth) + "etc/passwd\x00.png", passwd},
+	{"file-uri", "file:///etc/passwd", passwd},
+	{"windows-relative", strings.Repeat(`..\`, depth) + `windows\win.ini`, winini},
+	{"windows-forward", strings.Repeat("../", depth) + "windows/win.ini", winini},
+	{"windows-absolute", `C:\Windows\win.ini`, winini},
+	{"php-filter", "php://filter/convert.base64-encode/resource=index", phpSource},
+}
+
+// Check tests each injection point for path traversal: values that name a
+// file every system has (/etc/passwd, win.ini) by relative and absolute
+// paths, with common filter bypasses (nested dots, encoded slashes, a null
+// byte), and PHP's php://filter. A finding needs the file's content in the
+// response, which the response to the original value does not have.
+type Check struct{}
+
+func (Check) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "inject.path-traversal",
+		Name: "Path traversal",
+		Description: "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and " +
+			"php://filter, and reports parameters whose responses contain the file.",
+		Phase:         engine.PhaseActive,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"injection", "traversal"},
+		Rules:         []string{rule},
+	}
+}
+
+func (Check) Run(ctx context.Context, env *engine.Env) error {
+	skip := map[string]bool{}
+	profile := stack.Of(env)
+	for _, os := range []string{"unix", "windows"} {
+		if ex, why := profile.Excludes(stack.OS, os); ex {
+			skip[os] = true
+			env.Note("skipped " + os + " path payloads, which cannot apply to this stack: " + why + "; --stack off sends them")
+		}
+	}
+	if ex, _ := profile.Excludes(stack.Language, "php"); ex {
+		skip["php"] = true
+	}
+	for _, p := range facts.InjectionPoints(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !env.AllowsPoint(p) {
+			continue
+		}
+		if f := test(ctx, env, p, skip); f != nil {
+			env.Emit(*f)
+		}
+	}
+	return nil
+}
+
+func test(ctx context.Context, env *engine.Env, p inject.Point, skip map[string]bool) *finding.Finding {
+	var base *httpx.Exchange
+	for _, pl := range payloads {
+		if skip[pl.t.os] {
+			continue
+		}
+		if base == nil {
+			req, err := p.Baseline(ctx)
+			if err != nil {
+				return nil
+			}
+			if base, err = env.HTTP.Do(req); err != nil {
+				return nil
+			}
+		}
+		if pl.t.re.Match(base.Body) {
+			continue // the file's content is there anyway
+		}
+		req, err := p.Build(ctx, pl.value, inject.Replace)
+		if err != nil {
+			continue
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		m := pl.t.re.Find(ex.Body)
+		if m == nil {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = pl.value
+		ev.Highlight = string(m)
+		ev.Data = map[string]string{"technique": pl.name, "file": pl.t.file}
+		return &finding.Finding{
+			RuleID: rule, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+			Evidence: ev,
+		}
+	}
+	return nil
+}

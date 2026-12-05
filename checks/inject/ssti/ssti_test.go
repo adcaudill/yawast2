@@ -1,0 +1,57 @@
+package ssti_test
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/ssti"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+)
+
+// render evaluates products in one template syntax, as an engine would.
+func render(re *regexp.Regexp) func(string) string {
+	return func(s string) string {
+		return re.ReplaceAllStringFunc(s, func(m string) string {
+			sub := re.FindStringSubmatch(m)
+			a, _ := strconv.Atoi(sub[1])
+			b, _ := strconv.Atoi(sub[2])
+			return strconv.Itoa(a * b)
+		})
+	}
+}
+
+func TestSSTI(t *testing.T) {
+	jinja := render(regexp.MustCompile(`\{\{\s*(\d+)\s*\*\s*(\d+)\s*\}\}`))
+	freemarker := render(regexp.MustCompile(`\$\{\s*(\d+)\s*\*\s*(\d+)\s*\}`))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/hello?name=x">a</a> <a href="/letter?greeting=x">b</a> <a href="/echo?q=x">c</a>`)
+	})
+	mux.HandleFunc("/hello", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, jinja("Hello "+r.URL.Query().Get("name"))) })
+	mux.HandleFunc("/letter", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, freemarker("Dear "+r.URL.Query().Get("greeting")))
+	})
+	// Reflects input (escaped) but evaluates nothing.
+	mux.HandleFunc("/echo", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, html.EscapeString(r.URL.Query().Get("q"))) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, ssti.Check{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		u, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+		got[u] = f.Evidence.Data["syntax"]
+	}
+	if got["/hello"] != "double-curly" || got["/letter"] != "dollar-curly" || len(got) != 2 {
+		t.Errorf("findings: %v", got)
+	}
+}
