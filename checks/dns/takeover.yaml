@@ -1,0 +1,26 @@
+# Services where a CNAME left pointing at a deleted resource can be claimed
+# by someone else (from the can-i-take-over-xyz project's list of
+# vulnerable and edge-case services). A host matches a service when its
+# CNAME chain ends in one of `cname` suffixes, and is claimable when the
+# target does not resolve (`nxdomain: true`) or the site answers with the
+# service's `fingerprint` (a Go regular expression). `edge: true` marks
+# services where claiming takes extra conditions (lower confidence).
+services:
+  - {service: AWS S3, cname: [s3.amazonaws.com, s3-website, amazonaws.com], fingerprint: 'NoSuchBucket|The specified bucket does not exist'}
+  - {service: AWS Elastic Beanstalk, cname: [elasticbeanstalk.com], nxdomain: true}
+  - {service: Microsoft Azure, cname: [azurewebsites.net, cloudapp.net, cloudapp.azure.com, azure-api.net, azurehdinsight.net, azureedge.net, azurecontainer.io, database.windows.net, azuredatalakestore.net, search.windows.net, azurecr.io, redis.cache.windows.net, servicebus.windows.net, visualstudio.com, trafficmanager.net, blob.core.windows.net], nxdomain: true}
+  - {service: GitHub Pages, cname: [github.io], fingerprint: "There isn't a GitHub Pages site here\\."}
+  - {service: Bitbucket, cname: [bitbucket.io], fingerprint: 'Repository not found'}
+  - {service: Pantheon, cname: [pantheonsite.io], fingerprint: '404 error unknown site!|The gods are wise'}
+  - {service: Surge.sh, cname: [surge.sh], fingerprint: 'project not found'}
+  - {service: Ghost, cname: [ghost.io], fingerprint: 'Site unavailable\.&#124;Failed to resolve DNS path for this host|Failed to resolve DNS path for this host'}
+  - {service: Help Scout, cname: [helpscoutdocs.com], fingerprint: 'No settings were found for this company:'}
+  - {service: ReadMe, cname: [readme.io], fingerprint: 'Project doesnt exist\.\.\. yet!'}
+  - {service: WordPress.com, cname: [wordpress.com], fingerprint: 'Do you want to register .*\.wordpress\.com\?'}
+  - {service: Agile CRM, cname: [agilecrm.com], fingerprint: 'Sorry, this page is no longer available\.'}
+  - {service: Canny, cname: [canny.io], fingerprint: 'Company Not Found|There is no such company\. Did you enter the right URL\?'}
+  - {service: Heroku, cname: [herokuapp.com, herokudns.com], fingerprint: 'No such app|herokucdn\.com/error-pages/no-such-app\.html', edge: true}
+  - {service: Shopify, cname: [myshopify.com], fingerprint: 'Sorry, this shop is currently unavailable\.', edge: true}
+  - {service: Fastly, cname: [fastly.net], fingerprint: 'Fastly error: unknown domain', edge: true}
+  - {service: Tumblr, cname: [domains.tumblr.com], fingerprint: "Whatever you were looking for doesn't currently exist at this address", edge: true}
+  - {service: Zendesk, cname: [zendesk.com], fingerprint: 'Help Center Closed', edge: true}

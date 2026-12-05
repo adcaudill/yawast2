@@ -25,3 +25,42 @@ rules:
     remediation: Enable DNSSEC at your DNS provider and publish the DS record with your registrar.
     cwe: [345]
     tags: [dns]
+
+  - id: dns.zone-transfer
+    name: DNS Zone Transfer Allowed
+    severity: medium
+    description: >-
+      A name server for the domain sends the whole zone to anyone who asks
+      (AXFR). The zone lists every name in the domain, including internal
+      hosts, staging and administration sites, and services an attacker
+      would otherwise have to find by guessing. The evidence counts the
+      records and lists some of the names.
+    remediation: >-
+      Allow zone transfers only to your secondary name servers, by address
+      (and with TSIG keys): for example, allow-transfer in BIND, or the
+      provider's setting for secondary DNS.
+    cwe: [200]
+    tags: [dns]
+
+  - id: dns.takeover
+    name: Subdomain Takeover
+    severity: high
+    description: >-
+      A host name in the domain is a CNAME to something that no longer
+      exists: a cloud resource that was deleted (the service's name does not
+      resolve, or the service answers that there is no such site), or a
+      domain that is not registered. Anyone can create that resource in
+      their own account, or register that domain, and then serve their
+      content under your host name: phishing pages, malware, cookie theft
+      for the parent domain, and certificates issued for the name. The
+      evidence shows the CNAME chain, the service, and why it is claimable.
+      Services marked as edge cases need extra conditions to claim (lower
+      confidence).
+    remediation: >-
+      Remove the CNAME record (or point it at a resource you own), and
+      remove DNS records when you delete the resources they point to.
+    cwe: [350]
+    tags: [dns]
+    references:
+      - title: can-i-take-over-xyz
+        url: https://github.com/EdOverflow/can-i-take-over-xyz

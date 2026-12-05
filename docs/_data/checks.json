@@ -141,6 +141,19 @@
     "opt_in": true
   },
   {
+    "id": "dns.zone-transfer",
+    "name": "DNS zone transfer",
+    "description": "Asks each of the domain's name servers for a zone transfer (AXFR) and reports those that send it.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "dns"
+    ],
+    "rules": [
+      "dns.zone-transfer"
+    ]
+  },
+  {
     "id": "http.https",
     "name": "HTTPS use",
     "description": "Checks that the site is served over HTTPS, and that plain HTTP requests are redirected to it.",
@@ -520,6 +533,19 @@
     ],
     "rules": [
       "http.errors.version-disclosure"
+    ]
+  },
+  {
+    "id": "dns.takeover",
+    "name": "Subdomain takeover",
+    "description": "Follows the CNAMEs of the host name (and subdomains found by dns.subdomains) and reports those pointing at deleted cloud resources or unregistered domains.",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns"
+    ],
+    "rules": [
+      "dns.takeover"
     ]
   },
   {

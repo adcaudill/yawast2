@@ -11,6 +11,7 @@ import (
 	"github.com/miekg/dns"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/wordlist"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -91,7 +92,9 @@ func (SRV) Run(ctx context.Context, env *engine.Env) error {
 // Subdomains looks up common subdomain labels (yawast-ng's list of 2,354)
 // under the registrable domain. Names that only match a wildcard record
 // (the domain answers random labels too) are not reported. Opt-in: about
-// two queries per name.
+// two queries per name (three for names that do not resolve, to keep those
+// with a CNAME, which may be dangling). Names found are shared
+// (facts.Subdomains) with dns.takeover.
 type Subdomains struct{}
 
 func (Subdomains) Meta() engine.Meta {
@@ -125,12 +128,27 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 		env.Note(fmt.Sprintf("*.%s has a wildcard record; names that resolve only to its addresses were ignored", root))
 	}
 
+	var mu sync.Mutex
+	var found []string
+	defer func() { engine.Append(env.KB, facts.Subdomains, found...) }()
 	parallel(ctx, wordlist.Subdomains(), func(label string) {
 		name := strings.ToLower(label) + "." + root
 		addrs := c.Addrs(ctx, name)
 		if len(addrs) == 0 {
+			// A CNAME that leads nowhere is kept: it may be dangling
+			// (dns.takeover).
+			if target, ok := c.CNAME(ctx, name); ok {
+				mu.Lock()
+				found = append(found, name)
+				mu.Unlock()
+				env.Observe(finding.Observation{Kind: "dns.subdomain", Subject: name,
+					Data: map[string]string{"cname": target, "resolves": "false"}})
+			}
 			return
 		}
+		mu.Lock()
+		found = append(found, name)
+		mu.Unlock()
 		if len(wildcard) > 0 && !slices.ContainsFunc(addrs, func(a netip.Addr) bool { return !wildcard[a] }) {
 			return
 		}
