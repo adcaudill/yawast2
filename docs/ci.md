@@ -80,15 +80,57 @@ A pull request pipeline rarely needs everything. Scope the scan:
 yawast scan "$PREVIEW_URL" --level passive --fail-on high
 
 # The checks that matter for this service
-yawast scan "$PREVIEW_URL" --checks 'http.*,inject.*' --max-time 10m
+yawast scan "$PREVIEW_URL" --checks 'discovery.crawl,http.*,inject.*' --max-time 10m
 
 # Just the TLS configuration
 yawast tls api.example.com:443 --fail-on medium
 ```
 
-## Tracking findings over time
+## Keeping settings in the repository
 
-Each finding has a `fingerprint`: a hash of its rule, normalized URL, method, parameter, and key. It stays the same from run to run as long as the issue is the same, so you can diff two JSON reports, or suppress known findings by fingerprint.
+`--config` reads settings from a YAML file, so the pipeline's command stays short and the settings are reviewed like code. Keys are the command's flag names; `target` names the target (when the command line gives none), and `ignore` holds ignore rules. `${NAME}` is replaced by the environment variable `NAME`, which must be set, so secrets stay in the CI system's secret store:
+
+```yaml
+# yawast.yaml
+target: https://staging.example.com
+level: safe
+fail-on: medium
+format: sarif
+output: yawast.sarif
+exclude-url: [/logout, /admin/]
+header:
+  - "Authorization: Bearer ${STAGING_API_TOKEN}"
+ignore:
+  - rule: http.headers.permissions-policy.missing
+    reason: no browser features in use; tracked in SEC-142
+    expires: 2027-03-31
+```
+
+```sh
+yawast scan --config yawast.yaml
+```
+
+Flags on the command line win over the file. Credentials given with `--header` and `--cookie` (or their keys in the file) are redacted from the report.
+
+## Accepting findings: ignore rules
+
+An ignore rule marks findings you have dealt with: a fingerprint (one finding), a `rule` (a pattern such as `http.headers.*`), a `url` (a path prefix such as `/legacy/`, or a `re:` regular expression), or a combination, each with a required `reason` and an optional `expires` date, after which the rule stops applying (and yawast says so), so accepted risks come back for review. Put them under `ignore:` in the config file, or in a file of their own:
+
+```sh
+yawast scan https://staging.example.com --ignore-file .yawast-ignore.yaml --fail-on low
+```
+
+Ignored findings stay in the report, with a `suppression` saying why, and SARIF marks them suppressed; they don't count toward `--fail-on`.
+
+## Failing only on new findings: baselines
+
+`--baseline` compares the scan with a previous JSON report. Findings in it are `unchanged`, the rest `new`, and only new ones count toward `--fail-on`. A pull request pipeline can keep the main branch's last report as an artifact and fail only on what the change introduced:
+
+```sh
+yawast scan "$PREVIEW_URL" --baseline main-report.json --fail-on low --format json -o report.json
+```
+
+Findings are matched by `fingerprint`: a hash of the rule, normalized URL, method, parameter, and key, which stays the same from run to run as long as the issue is the same. SARIF records the state as `baselineState`; text output lists only new findings, with the others counted in the summary.
 
 ## Other CI systems
 

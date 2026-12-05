@@ -152,6 +152,28 @@ type Finding struct {
 	Key         string    `json:"key,omitempty"`
 	Fingerprint string    `json:"fingerprint"`
 	Timestamp   time.Time `json:"timestamp"`
+	// BaselineState is set when the scan compared against a baseline
+	// report (--baseline): new, or unchanged (in the baseline). Added in
+	// schema 1.5.0.
+	BaselineState string `json:"baseline_state,omitempty"`
+	// Suppression is set when an ignore rule matched the finding. Added in
+	// schema 1.5.0.
+	Suppression *Suppression `json:"suppression,omitempty"`
+}
+
+// Baseline states.
+const (
+	BaselineNew       = "new"
+	BaselineUnchanged = "unchanged"
+)
+
+// Suppression says why a finding is ignored.
+type Suppression struct {
+	Reason string `json:"reason"`
+	// Match is the ignore rule that matched, such as "rule http.headers.*,
+	// url /legacy/".
+	Match   string `json:"match"`
+	Expires string `json:"expires,omitempty"`
 }
 
 // ComputeFingerprint returns a stable identifier used for de-duplication,

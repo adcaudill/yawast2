@@ -74,11 +74,20 @@ type sarifRule struct {
 }
 
 type sarifResult struct {
-	RuleID              string            `json:"ruleId"`
-	Level               string            `json:"level"`
-	Message             sarifText         `json:"message"`
-	Locations           []sarifLocation   `json:"locations"`
-	PartialFingerprints map[string]string `json:"partialFingerprints"`
+	RuleID              string             `json:"ruleId"`
+	Level               string             `json:"level"`
+	Message             sarifText          `json:"message"`
+	Locations           []sarifLocation    `json:"locations"`
+	PartialFingerprints map[string]string  `json:"partialFingerprints"`
+	BaselineState       string             `json:"baselineState,omitempty"`
+	Suppressions        []sarifSuppression `json:"suppressions,omitempty"`
+}
+
+// sarifSuppression records an ignore rule ("external": in a file outside
+// the scanned code).
+type sarifSuppression struct {
+	Kind          string `json:"kind"`
+	Justification string `json:"justification,omitempty"`
 }
 
 type sarifLocation struct {
@@ -144,13 +153,18 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 		}
 		var loc sarifLocation
 		loc.PhysicalLocation.ArtifactLocation.URI = f.Location.URL
-		results = append(results, sarifResult{
+		res := sarifResult{
 			RuleID:              f.RuleID,
 			Level:               sarifLevel(f.Severity),
 			Message:             sarifText{msg},
 			Locations:           []sarifLocation{loc},
 			PartialFingerprints: map[string]string{"yawast/v1": f.Fingerprint},
-		})
+			BaselineState:       f.BaselineState,
+		}
+		if f.Suppression != nil {
+			res.Suppressions = []sarifSuppression{{Kind: "external", Justification: f.Suppression.Reason}}
+		}
+		results = append(results, res)
 	}
 
 	// Failed checks and coverage limits are notifications; a scan that

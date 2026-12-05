@@ -1,0 +1,111 @@
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func writeFile(t *testing.T, name, body string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// sqliOnly runs the header checks, which report newTarget's X-Powered-By (low).
+const sqliOnly = "checks: [recon.root, http.headers]\nfail-on: low\nformat: json\n"
+
+func TestConfigFile(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+
+	// The target and settings come from the file; ${NAME} is expanded.
+	t.Setenv("YAWAST_TEST_TARGET", srv.URL)
+	cfg := writeFile(t, "yawast.yaml", "target: ${YAWAST_TEST_TARGET}\n"+sqliOnly)
+	code, out, stderr := execute("scan", "--config", cfg)
+	if code != ExitFindings {
+		t.Fatalf("code %d, stderr %s", code, stderr)
+	}
+	var rep finding.Report
+	if err := json.Unmarshal([]byte(out), &rep); err != nil || len(rep.Findings) == 0 || !strings.HasPrefix(rep.Findings[0].RuleID, "http.headers.") {
+		t.Fatalf("report: %v %s", err, out)
+	}
+
+	// The command line wins over the file.
+	if code, _, _ := execute("scan", "--config", cfg, "--fail-on", "none"); code != ExitOK {
+		t.Errorf("--fail-on none on the command line: code %d", code)
+	}
+	// Lists keep commas inside elements (a regular expression).
+	cfg2 := writeFile(t, "scope.yaml", "target: "+srv.URL+"/a/\n"+sqliOnly+"exclude-url: ['re:/a{1,3}/']\n")
+	if code, _, stderr := execute("scan", "--config", cfg2); code != ExitFailure || !strings.Contains(stderr, "outside") {
+		t.Errorf("excluded by a regular expression with a comma: code %d, %s", code, stderr)
+	}
+
+	for name, body := range map[string]string{
+		"unknown key":   "target: " + srv.URL + "\nspeed: fast\n",
+		"unset env":     "target: ${YAWAST_TEST_UNSET_VARIABLE}\n",
+		"list for flag": "target: " + srv.URL + "\nlevel: [safe]\n",
+	} {
+		if code, _, stderr := execute("scan", "--config", writeFile(t, "bad.yaml", body)); code != ExitFailure {
+			t.Errorf("%s: code %d, stderr %s", name, code, stderr)
+		}
+	}
+	if code, _, _ := execute("scan"); code != ExitFailure {
+		t.Errorf("no target: code %d", code)
+	}
+}
+
+func TestIgnoreAndBaseline(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	args := []string{"scan", srv.URL, "--checks", "recon.root,http.headers", "--fail-on", "low", "--format", "json"}
+
+	// An ignore rule suppresses the finding: it stays in the report, marked,
+	// and no longer fails the build.
+	ign := writeFile(t, "ignore.yaml", "- rule: http.headers.*\n  url: /\n  reason: test fixture, not a real app\n")
+	code, out, _ := execute(append(args, "--ignore-file", ign)...)
+	var rep finding.Report
+	_ = json.Unmarshal([]byte(out), &rep)
+	if code != ExitOK || len(rep.Findings) == 0 || rep.Findings[0].Suppression == nil || rep.Stats.Suppressed != len(rep.Findings) {
+		t.Errorf("ignored: code %d, %s", code, out)
+	}
+	// An expired rule does not apply, and says so.
+	old := writeFile(t, "old.yaml", "ignore:\n  - rule: http.*\n    reason: accepted until fixed\n    expires: 2020-01-01\n")
+	if code, _, stderr := execute(append(args, "--ignore-file", old)...); code != ExitFindings || !strings.Contains(stderr, "expired") {
+		t.Errorf("expired: code %d, stderr %s", code, stderr)
+	}
+	if code, _, _ := execute(append(args, "--ignore-file", writeFile(t, "noreason.yaml", "- rule: http.headers.*\n"))...); code != ExitFailure {
+		t.Errorf("no reason: code %d", code)
+	}
+
+	// A baseline: the same findings are unchanged, and pass.
+	base := writeFile(t, "base.json", func() string { _, o, _ := execute(args...); return o }())
+	code, out, _ = execute(append(args, "--baseline", base)...)
+	rep = finding.Report{}
+	_ = json.Unmarshal([]byte(out), &rep)
+	if code != ExitOK || rep.Stats.Unchanged == 0 || rep.Findings[0].BaselineState != finding.BaselineUnchanged {
+		t.Errorf("baseline: code %d, %s", code, out)
+	}
+	// Against an empty baseline, they are new, and fail.
+	empty := writeFile(t, "empty.json", `{"schema_version":"1.5.0","findings":[]}`)
+	if code, _, _ := execute(append(args, "--baseline", empty)...); code != ExitFindings {
+		t.Errorf("new against an empty baseline: code %d", code)
+	}
+	// SARIF carries both.
+	_, sarif, _ := execute("scan", srv.URL, "--checks", "recon.root,http.headers", "--format", "sarif", "--ignore-file", ign, "--baseline", base)
+	if !strings.Contains(sarif, `"baselineState": "unchanged"`) || !strings.Contains(sarif, `"kind": "external"`) {
+		t.Errorf("SARIF: %s", sarif)
+	}
+	// Text lists new findings only.
+	_, text, _ := execute("scan", srv.URL, "--checks", "recon.root,http.headers", "--baseline", base)
+	if !strings.Contains(text, "No new findings.") || !strings.Contains(text, "unchanged from the baseline") {
+		t.Errorf("text: %s", text)
+	}
+}

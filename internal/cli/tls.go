@@ -19,9 +19,9 @@ func newTLSCmd(g *globalOpts) *cobra.Command {
   yawast tls mx1.example.com --starttls smtp
   yawast tls mx1.example.com:25 --starttls smtp --mail-domain example.com
   yawast tls db.example.com --starttls postgres --format json`,
-		Args: cobra.ExactArgs(1),
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runScan(cmd, g, o, scan.TLS, args[0])
+			return runScan(cmd, g, o, scan.TLS, args)
 		},
 	}
 	addScanFlags(cmd.Flags(), o, scan.TLS)

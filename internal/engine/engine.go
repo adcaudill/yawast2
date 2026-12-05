@@ -145,6 +145,9 @@ type Config struct {
 	// check cannot see, such as whether a mail domain's policy makes senders
 	// validate its MX hosts' certificates.
 	Adjust func(*finding.Finding)
+	// Triage, if set, marks each finding (once its fingerprint is known) as
+	// suppressed or as new or unchanged against a baseline.
+	Triage func(*finding.Finding)
 	// Explicit lists checks named exactly on the command line, which run
 	// even when the identified stack rules them out.
 	Explicit map[string]bool
@@ -498,6 +501,9 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 		f.Timestamp = time.Now().UTC()
 	}
 	f.Fingerprint = f.ComputeFingerprint()
+	if r.cfg.Triage != nil {
+		r.cfg.Triage(&f)
+	}
 
 	r.mu.Lock()
 	if r.seen[f.Fingerprint] {
@@ -576,6 +582,12 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	}
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++
+		if f.Suppression != nil {
+			rep.Stats.Suppressed++
+		}
+		if f.BaselineState == finding.BaselineUnchanged {
+			rep.Stats.Unchanged++
+		}
 	}
 	rep.DataSources = append([]finding.DataSource(nil), r.data...)
 	sort.Slice(rep.DataSources, func(i, j int) bool { return rep.DataSources[i].Name < rep.DataSources[j].Name })
