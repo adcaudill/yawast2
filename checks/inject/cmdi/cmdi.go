@@ -12,6 +12,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -64,7 +65,27 @@ var windowsWrappers = []wrapper{
 	{"win-or", "||{c}"},
 }
 
+// shells says which shells' payloads to send: both, unless the identified
+// stack rules one out (a Windows server needs no POSIX payloads, and the
+// reverse).
+type shells struct{ posix, windows bool }
+
+func shellsFor(env *engine.Env) shells {
+	sh := shells{posix: true, windows: true}
+	profile := stack.Of(env)
+	if ex, why := profile.Excludes(stack.OS, "windows"); ex {
+		sh.windows = false
+		env.Note("skipped Windows shell payloads, which cannot apply to this stack: " + why + "; --stack off sends them")
+	}
+	if ex, why := profile.Excludes(stack.OS, "unix"); ex {
+		sh.posix = false
+		env.Note("skipped POSIX shell payloads, which cannot apply to this stack: " + why + "; --stack off sends them")
+	}
+	return sh
+}
+
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	var sh *shells
 	for _, p := range engine.Slice(env.KB, facts.Points) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -72,12 +93,16 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		if f := outputBased(ctx, env, p); f != nil {
+		if sh == nil {
+			s := shellsFor(env)
+			sh = &s
+		}
+		if f := outputBased(ctx, env, p, *sh); f != nil {
 			env.Emit(*f)
 			continue
 		}
 		if env.Allows(engine.Intrusive) {
-			if f := timeBased(ctx, env, p); f != nil {
+			if f := timeBased(ctx, env, p, *sh); f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -120,7 +145,7 @@ func echoCommand(windows bool) (cmd, marker string) {
 	return "echo " + a + "''" + b, a + b
 }
 
-func outputBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
 	try := func(w wrapper, windows bool) (*httpx.Exchange, string, string, bool) {
 		cmd, marker := echoCommand(windows)
 		payload := strings.ReplaceAll(w.tmpl, "{c}", cmd)
@@ -134,6 +159,9 @@ func outputBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.
 		windows  bool
 		wrappers []wrapper
 	}{{false, posixWrappers}, {true, windowsWrappers}} {
+		if (set.windows && !sh.windows) || (!set.windows && !sh.posix) {
+			continue
+		}
 		for _, w := range set.wrappers {
 			ex, payload, marker, ok := try(w, set.windows)
 			if !ok {
@@ -171,8 +199,11 @@ var timeWrappers = []struct {
 	{windowsWrappers[0], "ping -n {d1} 127.0.0.1"},
 }
 
-func timeBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
 	for _, tw := range timeWrappers {
+		if windows := strings.HasPrefix(tw.cmd, "ping -n"); (windows && !sh.windows) || (!windows && !sh.posix) {
+			continue
+		}
 		var first *httpx.Exchange
 		var firstPayload string
 		probe := func(ctx context.Context, secs int) (time.Duration, error) {

@@ -267,3 +267,41 @@ func TestObservations(t *testing.T) {
 		}
 	}
 }
+
+func TestRequiresNotApplicable(t *testing.T) {
+	engine.SetApplicability(func(_ *engine.Env, r engine.Requirement) (bool, string) {
+		return r.Names[0] == "php", "language is aspnet (test)"
+	})
+	defer engine.SetApplicability(nil)
+
+	ran := map[string]bool{}
+	var mu sync.Mutex
+	check := func(id string, needs string) fakeCheck {
+		return fakeCheck{
+			meta: engine.Meta{ID: id, Phase: engine.PhaseActive,
+				Requires: []engine.Requirement{{Dimension: "language", Names: []string{needs}}}},
+			run: func(context.Context, *engine.Env) error { mu.Lock(); ran[id] = true; mu.Unlock(); return nil },
+		}
+	}
+	cat, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse("http://example.test/")
+	rep, err := engine.Run(context.Background(), engine.Config{
+		Target: u, Catalog: cat, Level: engine.Safe,
+		Checks:   []engine.Check{check("a.php", "php"), check("a.java", "java"), check("a.named", "php")},
+		Explicit: map[string]bool{"a.named": true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ran["a.php"] || !ran["a.java"] || !ran["a.named"] {
+		t.Errorf("ran = %v", ran)
+	}
+	for _, c := range rep.Checks {
+		if c.ID == "a.php" && (c.Status != finding.CheckSkipped || !strings.Contains(c.Reason, "not applicable: needs language php, and language is aspnet")) {
+			t.Errorf("a.php: %s %q", c.Status, c.Reason)
+		}
+	}
+}

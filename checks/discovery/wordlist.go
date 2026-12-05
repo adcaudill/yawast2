@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/internal/wordlist"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -87,6 +88,15 @@ func (w Wordlist) Run(ctx context.Context, env *engine.Env) error {
 	}
 	origin := &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host}
 	nf := &notFound{env: env}
+	if !w.Dirs {
+		// Guessed file names for a language the site does not run are
+		// wasted requests (thousands of .php names on an ASP.NET site).
+		var filtered stack.Filtered
+		words, filtered = stackProfile(ctx, env).FilterPaths(words)
+		if n := filtered.Note("file names"); n != "" {
+			env.Note(n)
+		}
+	}
 
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
@@ -237,4 +247,18 @@ func (WordlistResults) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 	return nil
+}
+
+// stackProfile returns the stack profile for checks that run in the recon
+// phase, when the target page may not have been fetched yet: it fetches the
+// page itself then.
+func stackProfile(ctx context.Context, env *engine.Env) *stack.Profile {
+	if _, ok := engine.Get(env.KB, facts.Root); ok {
+		return stack.Of(env)
+	}
+	ex, err := env.HTTP.Get(ctx, env.Target.String())
+	if err != nil {
+		return stack.FromExchanges(env.Settings)
+	}
+	return stack.FromExchanges(env.Settings, ex)
 }

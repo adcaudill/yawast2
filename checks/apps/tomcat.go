@@ -8,6 +8,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -52,6 +53,7 @@ func (TomcatManagerPassword) Meta() engine.Meta {
 		Description: "Tries default and example credentials (at most four per username) on Tomcat Manager " +
 			"and Host Manager logins.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"apps", "tomcat", "auth"},
 		Rules:         []string{ruleTomcatWeakPassword},

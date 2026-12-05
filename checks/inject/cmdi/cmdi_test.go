@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -105,5 +106,41 @@ func TestSafeLevelSkipsTimeAndPOST(t *testing.T) {
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Errorf("safe level sent time-based payloads (took %v)", time.Since(start))
+	}
+}
+
+// TestShellsByStack: on an identified Unix stack, Windows payloads are not
+// sent (and with --stack off they are).
+func TestShellsByStack(t *testing.T) {
+	var windowsPayloads, total atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		total.Add(1)
+		if strings.Contains(r.URL.RawQuery, "%5E") || strings.Contains(r.URL.RawQuery, "ping+-n") {
+			windowsPayloads.Add(1)
+		}
+		fmt.Fprint(w, "<p>ok</p>")
+	}))
+	defer srv.Close()
+	seed := enginetest.Seed{Points: []inject.Point{point(t, srv.URL, "GET", "/q", "q", "1")}}
+	for _, c := range []struct {
+		settings engine.Settings
+		windows  bool
+	}{
+		{engine.Settings{TimeDelay: time.Second, Assume: []string{"linux"}}, false},
+		{engine.Settings{TimeDelay: time.Second, Assume: []string{"linux"}, Stack: "off"}, true},
+	} {
+		windowsPayloads.Store(0)
+		total.Store(0)
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, c.settings, seed, cmdi.Check{})
+		if (windowsPayloads.Load() > 0) != c.windows || total.Load() == 0 {
+			t.Errorf("stack %q: %d Windows payloads of %d", c.settings.Stack, windowsPayloads.Load(), total.Load())
+		}
+		var notes []string
+		for _, r := range rep.Checks {
+			notes = append(notes, r.Notes...)
+		}
+		if !c.windows && !strings.Contains(strings.Join(notes, " "), "skipped Windows shell payloads") {
+			t.Errorf("notes: %v", notes)
+		}
 	}
 }

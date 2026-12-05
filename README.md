@@ -57,6 +57,12 @@ YAWAST_LOGIN_PASSWORD='…' yawast scan https://app.example.com --login-user ali
 # forms are tested too; --render always|never overrides the detection:
 yawast scan https://app.example.com --render always
 
+# Probes the identified stack rules out are skipped (no .php guesses on an
+# ASP.NET site, no Windows payloads on Linux; the report notes each skip).
+# Declare what the scan cannot see behind a CDN, or turn filtering off:
+yawast scan https://example.com --assume php,linux
+yawast scan https://example.com --stack off
+
 # DOM-based XSS is found by static analysis of page scripts by default;
 # confirming it in headless Chrome (or Chromium) is opt-in:
 yawast scan https://example.com --enable inject.dom.browser

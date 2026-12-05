@@ -8,6 +8,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -37,6 +38,7 @@ func (Rails) Meta() engine.Meta {
 		Name:          "Ruby on Rails",
 		Description:   "On Rails sites, checks for file disclosure through the Accept header (CVE-2019-5418).",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "ruby")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "rails"},
 		Rules:         []string{ruleRails5418},

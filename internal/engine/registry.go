@@ -117,3 +117,10 @@ func matchAny(patterns []string, id string) bool {
 	}
 	return false
 }
+
+// Explicit reports whether the check was named exactly (not by a pattern)
+// in Include or Enable: such checks run even when the identified stack
+// rules them out.
+func (s Selection) Explicit(id string) bool {
+	return slices.Contains(s.Include, id) || slices.Contains(s.Enable, id)
+}

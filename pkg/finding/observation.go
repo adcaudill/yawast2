@@ -77,6 +77,9 @@ var ObservationKinds = map[string]string{
 	"target.redirect": "How the scan target was resolved from the URL given. Subject: the URL given; Value: the URL " +
 		"scanned; Items: the redirects followed (from http to https, between www and the bare domain). Data: " +
 		"https_fallback (the http:// URL did not answer), offsite_not_followed (a redirect to another site).",
+	"stack": "The technology stack the scan identified. Subject: the target; Value: a summary, such as \"nginx, " +
+		"unix, php, wordpress (behind cloudflare)\"; Items: each value's evidence. Data: per dimension (edge, " +
+		"server, os, language, framework, database), the values with their confidence.",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",
