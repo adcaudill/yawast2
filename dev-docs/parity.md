@@ -26,11 +26,11 @@ Last reviewed: 2026-12-05.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 10 | 0 | 0 | 0 |
-| Response headers | 20 | 0 | 1 | 2 |
+| Response headers | 22 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 7 | 0 | 0 | 0 |
-| Files and paths | 17 | 1 | 0 | 0 |
-| Server and application specific | 25 | 0 | 0 | 0 |
+| Files and paths | 18 | 1 | 0 | 0 |
+| Server and application specific | 29 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
@@ -62,6 +62,8 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 |---|---|---|---|
 | X-Powered-By present | `http.headers` | ✅ | Checked on every collected page; each value reported once. |
 | HSTS header not sent | `http.headers` | ✅ | |
+| HSTS weak: max-age below 180 days, 0, or missing | `http.headers` | ✅ | Not in yawast-ng. `http.headers.hsts.weak`. |
+| Plain HTTP not redirected to HTTPS; site not served over HTTPS | `http.https` | ✅ | Not in yawast-ng. Requests `http://host/` (following redirects that stay on plain HTTP within the site) and reports content served without reaching HTTPS; an `http://` target with no HTTPS at all is `http.https.missing`. Default ports only. |
 | Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner. Apache, nginx, IIS, PHP, OpenSSL, Python, and Perl versions are checked against the version data. |
 | X-Pingback present | `http.headers` | ✅ | |
 | X-Backend-Server present | `http.headers` | ✅ | |
@@ -118,6 +120,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Mercurial, Bazaar, CVS metadata | `discovery.files` | ✅ | |
 | Apache `/server-status`, `/server-info` | `discovery.files` | ✅ | |
 | .env files | `discovery.files` | ✅ | Not in yawast-ng. |
+| Credential files and private keys (`.htpasswd`, `.git-credentials`, `.aws/credentials`, `.vscode/sftp.json`, `.npmrc`, `.docker/config.json`, SSH keys) | `discovery.files` | ✅ | Not in yawast-ng. Confirmed by content; HTML responses are rejected. |
 | .DS_Store | `discovery.ds-store`, `discovery.ds-store.crawled` | ✅ | Beyond yawast-ng: the files are parsed, and each finding lists the file and folder names recorded (folders are recognized by their Finder view settings). Folders are followed to their own `.DS_Store`, up to 3 levels and 50 files per check. Names found from the root seed the crawl, so unlinked pages are analyzed and tested. After the crawl, every crawled directory not already checked is checked too, which matches yawast-ng. The parser treats input as untrusted: offsets are bounds-checked, work is capped, and it is fuzz-tested. |
 | nginx status page | `discovery.files` | ✅ | `/nginx_status`, `/status`. |
 | crossdomain.xml / clientaccesspolicy.xml | `discovery.files` | ✅ | Reported only when the policy allows any domain; a restrictive policy is not a finding. |
@@ -164,6 +167,10 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | WordPress plugin local path disclosure | `apps.wordpress` | ✅ | yawast-ng's list of plugin files that fail when requested directly. |
 | Jira detected / version | `discovery.files` | ✅ | `/secure/Dashboard.jspa` and `/jira/secure/Dashboard.jspa`; version and build in evidence data. |
 | Jira open user registration | `discovery.files` | ✅ | |
+| Werkzeug debugger console | `discovery.files` | ✅ | Not in yawast-ng. `/console`, Python sites; the evidence records `EVALEX_TRUSTED` (true: no PIN). |
+| Spring Boot Actuator sensitive endpoints | `discovery.files` | ✅ | Not in yawast-ng. `/actuator` listing env, heapdump, and similar; `/actuator/env`; Spring Boot 1 `/env`. |
+| Symfony profiler | `discovery.files` | ✅ | Not in yawast-ng. `/_profiler/`, `/app_dev.php/_profiler/`. |
+| Laravel Ignition able to execute commands (CVE-2021-3129 precondition) | `discovery.files` | ✅ | Not in yawast-ng. `/_ignition/health-check`. |
 | WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. Recorded as `technology` observations (category `waf`, `cdn`, or `waf/cdn`), not findings. |
 | HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
 

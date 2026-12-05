@@ -22,10 +22,10 @@ yawast scan https://staging.example.com
 ## What it finds
 
 - **Injection:** SQL injection (error, boolean, and time-based), reflected XSS, command injection, open redirects, and DOM-based XSS. DOM XSS is found by static analysis, with confirmation in a browser as an opt-in check.
-- **Configuration:** security headers, cookies, CORS, Content-Security-Policy weaknesses (not just whether there is one), and HTTP methods.
-- **Exposure:** Git and Mercurial repositories, `.env` files, backups, `.DS_Store` files, directory listings, `phpinfo()` pages, detailed error messages, and internal IP addresses.
+- **Configuration:** HTTPS use (plain HTTP served without a redirect), security headers (including weak HSTS), cookies, CORS, Content-Security-Policy weaknesses (not just whether there is one), and HTTP methods.
+- **Exposure:** Git and Mercurial repositories, `.env` files, credential files and private keys, backups, `.DS_Store` files, directory listings, `phpinfo()` pages, detailed error messages, and internal IP addresses.
 - **Software:** outdated or unsupported servers and languages, and JavaScript libraries with known vulnerabilities.
-- **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, and PHP-FPM (CVE-2019-11043).
+- **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), and debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition).
 - **Accounts:** user enumeration through login and password reset forms.
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
 

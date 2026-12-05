@@ -76,3 +76,21 @@ probes:
     extract: {version: 'name="ajs-version-number" content="([\d.]+)"', build: 'name="ajs-build-number" content="(\d+)"'}
   - {path: '/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira', tech: java}
   - {path: '/jira/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira', tech: java}
+  # Credentials and keys: dotfiles from home directories and developer tools.
+  - {path: /.htpasswd, rule: http.files.credentials, match: '(?m)^[^:\s#]+:(?:\$apr1\$|\$2[aby]\$|\$[156]\$|\{SHA\}|[A-Za-z0-9./]{13}$)', not_html: true, each: true}
+  - {path: /.git-credentials, rule: http.files.credentials, match: '(?m)^https?://[^:/\s]+:[^@\s]+@', not_html: true, each: true}
+  - {path: /.aws/credentials, rule: http.files.credentials, match: '(?mi)^\s*aws_access_key_id\s*=', not_html: true, each: true}
+  - {path: /.vscode/sftp.json, rule: http.files.credentials, match: '"(?:password|passphrase|privateKeyPath)"\s*:', not_html: true, each: true}
+  - {path: /.npmrc, rule: http.files.credentials, match: '(?m)_authToken\s*=|^\s*_auth\s*=|_password\s*=', not_html: true, each: true}
+  - {path: /.docker/config.json, rule: http.files.credentials, match: '"auths"\s*:\s*\{\s*"[^"]+"\s*:\s*\{[^}]*"auth"\s*:\s*"', not_html: true, each: true}
+  - {path: /.ssh/id_rsa, rule: http.files.credentials, match: '-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----', not_html: true, each: true}
+  - {path: /.ssh/id_ed25519, rule: http.files.credentials, match: '-----BEGIN OPENSSH PRIVATE KEY-----', not_html: true, each: true}
+  - {path: /id_rsa, rule: http.files.credentials, match: '-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----', not_html: true, each: true}
+  # Debug consoles and framework tooling.
+  - {path: /console, rule: app.werkzeug.console, match: 'Werkzeug\b.{0,60}\b(?:Debugger|Console)|__debugger__', tech: python, extract: {evalex_trusted: 'EVALEX_TRUSTED\s*=\s*(true|false)'}}
+  - {path: /actuator, rule: app.spring.actuator, match: '(?s)"_links"\s*:\s*\{.*"(?:env|heapdump|threaddump|configprops|loggers|mappings|beans)"\s*:\s*\{', tech: java}
+  - {path: /actuator/env, rule: app.spring.actuator, match: '"(?:activeProfiles|propertySources)"\s*:', not_html: true, tech: java}
+  - {path: /env, rule: app.spring.actuator, match: '"systemProperties"\s*:\s*\{', not_html: true, tech: java}
+  - {path: /_profiler/, rule: app.symfony.profiler, match: '<title>Symfony Profiler</title>|class="sf-toolbar', tech: php}
+  - {path: /app_dev.php/_profiler/, rule: app.symfony.profiler, match: '<title>Symfony Profiler</title>|class="sf-toolbar', tech: php}
+  - {path: /_ignition/health-check, rule: app.laravel.ignition, match: '"can_execute_commands"\s*:\s*true', not_html: true, tech: php}
