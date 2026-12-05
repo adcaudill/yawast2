@@ -34,8 +34,8 @@ func keptHeader(name string) bool {
 }
 
 // FromRequest returns the points of a request captured from a page's
-// scripts: its query parameters, and the fields of a JSON or
-// form-urlencoded body. headers are the request's headers; those an API
+// scripts: its query parameters, and the fields of a JSON, XML,
+// multipart, or form-urlencoded body. headers are the request's headers; those an API
 // may need (Accept, Authorization, X-*) are sent with every payload.
 func FromRequest(method string, u *url.URL, contentType, body string, headers map[string]string, source string) []Point {
 	hdr := http.Header{}
@@ -51,6 +51,23 @@ func FromRequest(method string, u *url.URL, contentType, body string, headers ma
 	case strings.HasSuffix(mt, "json") && json.Valid([]byte(body)):
 		base.JSON = []byte(body)
 		bodyPoints = jsonPoints(base)
+	case (mt == "application/xml" || mt == "text/xml" || strings.HasSuffix(mt, "+xml")) && body != "":
+		base.XML, base.XMLType = []byte(body), contentType
+		bodyPoints = xmlPoints(base)
+	case mt == "multipart/form-data":
+		if fields, files, ok := parseMultipart(contentType, body); ok {
+			base.Body, base.Files, base.Multipart = fields, files, true
+			names := make([]string, 0, len(fields))
+			for name := range fields {
+				names = append(names, name)
+			}
+			sort.Strings(names)
+			for _, name := range names {
+				p := base
+				p.Location, p.Name, p.Value = LocMultipart, name, fields.Get(name)
+				bodyPoints = append(bodyPoints, p)
+			}
+		}
 	case mt == "application/x-www-form-urlencoded":
 		if v, err := url.ParseQuery(body); err == nil {
 			base.Body = v

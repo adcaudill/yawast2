@@ -1337,6 +1337,21 @@
     ]
   },
   {
+    "id": "inject.xxe",
+    "name": "XML external entities",
+    "description": "Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a system file, and reports requests whose responses contain the file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "xxe",
+      "xml"
+    ],
+    "rules": [
+      "inject.xxe"
+    ]
+  },
+  {
     "id": "js.source-maps",
     "name": "Source maps",
     "description": "Requests the source maps of the site's scripts (named by the script, or at the script's URL plus .map) and reports those that are published.",

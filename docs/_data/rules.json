@@ -1837,6 +1837,27 @@
     ]
   },
   {
+    "id": "inject.xxe",
+    "name": "XML External Entity Injection",
+    "severity": "high",
+    "description": "The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML.",
+    "remediation": "Disable DTDs (or at least external entities and external DTDs) in the XML parser; most parsers have a secure-processing setting. If an endpoint does not need XML, reject XML content types.",
+    "cwe": [
+      611
+    ],
+    "tags": [
+      "injection",
+      "xxe",
+      "xml"
+    ],
+    "references": [
+      {
+        "title": "OWASP XML External Entity Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
     "id": "js.source-map",
     "name": "JavaScript Source Maps Published",
     "severity": "low",

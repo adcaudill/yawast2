@@ -1,5 +1,5 @@
-github.com/adcaudill/xenon v0.27.0 h1:gxpqOQDJxDAk/QLu2v0orLaYZJlcrQnqHD76UXChKX8=
-github.com/adcaudill/xenon v0.27.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
+github.com/adcaudill/xenon v0.28.0 h1:BaHeFcztBv1Fvrvs61yx/9CI2IubZQyhPmg7OOKoZrk=
+github.com/adcaudill/xenon v0.28.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
 github.com/chromedp/cdproto v0.160.12 h1:fwTiBVrjGGVAUo2YDqdbfwYnKqpGcUXvy6e2aMfWwHQ=
 github.com/chromedp/cdproto v0.160.12/go.mod h1:h68JaIuFr9o3yiayxEYhBdvaxgYO3shDrPSYhNlyfu0=
 github.com/chromedp/chromedp v0.24.3 h1:smQ7CE5N8XWZoj7YqRsZ+5fl0NoEImcwOuPi5Y5VkVQ=

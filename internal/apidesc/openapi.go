@@ -6,7 +6,9 @@ package apidesc
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
+	"mime/multipart"
 	"net/url"
 	"regexp"
 	"sort"
@@ -243,19 +245,30 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 				} else {
 					v = r.example(m["schema"], 0)
 				}
-				if ct == "application/x-www-form-urlencoded" {
+				switch ct {
+				case "application/x-www-form-urlencoded":
 					if obj, ok := v.(map[string]any); ok {
 						for k, x := range obj {
 							form.Set(k, scalarString(x))
 						}
 					}
-				} else {
+				case "multipart/form-data":
+					fields, files := multipartFields(r, m["schema"], v)
+					b, mct, err := multipartRequest(fields, files)
+					if err != nil {
+						return nil, "request bodies that could not be built"
+					}
+					contentType, body = mct, b
+				case "application/xml":
+					contentType, body = "application/xml", toXML(xmlRootName(r, m["schema"]), v)
+				default:
 					jsonBody = v
 				}
 			}
 		}
 	}
 	switch {
+	case body != "":
 	case jsonBody != nil:
 		b, err := json.Marshal(jsonable(jsonBody))
 		if err != nil {
@@ -290,6 +303,16 @@ func pathPoints(method string, u *url.URL, template string, values map[string]st
 		base.JSON = []byte(body)
 	case "application/x-www-form-urlencoded":
 		base.Body, _ = url.ParseQuery(body)
+	case "application/xml":
+		base.XML = []byte(body)
+	default:
+		if strings.HasPrefix(contentType, "multipart/") {
+			// The path point resends the operation's other points' body.
+			for _, p := range inject.FromRequest(method, u, contentType, body, nil, "") {
+				base.Body, base.Files, base.Multipart = p.Body, p.Files, p.Multipart
+				break
+			}
+		}
 	}
 	var out []inject.Point
 	for i, seg := range strings.Split(template, "/") {
@@ -302,7 +325,8 @@ func pathPoints(method string, u *url.URL, template string, values map[string]st
 	return out
 }
 
-// pickMedia chooses the request body type to send: JSON, then a form.
+// pickMedia chooses the request body type to send: JSON, then a form,
+// multipart, or XML.
 func pickMedia(content map[string]any) (string, any) {
 	keys := make([]string, 0, len(content))
 	for k := range content {
@@ -314,10 +338,124 @@ func pickMedia(content map[string]any) (string, any) {
 			return "application/json", content[k]
 		}
 	}
-	if m, ok := content["application/x-www-form-urlencoded"]; ok {
-		return "application/x-www-form-urlencoded", m
+	for _, ct := range []string{"application/x-www-form-urlencoded", "multipart/form-data"} {
+		if m, ok := content[ct]; ok {
+			return ct, m
+		}
+	}
+	for _, k := range keys {
+		if mt := strings.ToLower(strings.TrimSpace(strings.Split(k, ";")[0])); mt == "application/xml" || mt == "text/xml" || strings.HasSuffix(mt, "+xml") {
+			return "application/xml", content[k]
+		}
 	}
 	return "", nil
+}
+
+// multipartFields splits an example object into text fields and the names
+// of file fields (format binary).
+func multipartFields(r *resolver, schema, v any) (url.Values, []string) {
+	props := map[string]any{}
+	if s, ok := r.deref(schema).(map[string]any); ok {
+		props, _ = s["properties"].(map[string]any)
+	}
+	fields := url.Values{}
+	var files []string
+	obj, _ := v.(map[string]any)
+	keys := make([]string, 0, len(obj))
+	for k := range obj {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if ps, ok := r.deref(props[k]).(map[string]any); ok && str(ps["format"]) == "binary" {
+			files = append(files, k)
+			continue
+		}
+		fields.Set(k, scalarString(obj[k]))
+	}
+	return fields, files
+}
+
+// multipartRequest encodes a multipart body, with a small text file for
+// each file field.
+func multipartRequest(fields url.Values, files []string) (string, string, error) {
+	var buf strings.Builder
+	w := multipart.NewWriter(&buf)
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if err := w.WriteField(k, fields.Get(k)); err != nil {
+			return "", "", err
+		}
+	}
+	for _, f := range files {
+		part, err := w.CreateFormFile(f, "test.txt")
+		if err != nil {
+			return "", "", err
+		}
+		_, _ = part.Write([]byte("test\n"))
+	}
+	if err := w.Close(); err != nil {
+		return "", "", err
+	}
+	return buf.String(), w.FormDataContentType(), nil
+}
+
+// xmlRootName names an XML body's root element: the schema's xml.name, or
+// the name of the schema it references, or "request".
+func xmlRootName(r *resolver, schema any) string {
+	name := "request"
+	if m, ok := schema.(map[string]any); ok {
+		if ref, ok := m["$ref"].(string); ok {
+			name = ref[strings.LastIndexByte(ref, '/')+1:]
+		}
+	}
+	if s, ok := r.deref(schema).(map[string]any); ok {
+		if x, ok := s["xml"].(map[string]any); ok && str(x["name"]) != "" {
+			name = str(x["name"])
+		}
+	}
+	return name
+}
+
+// toXML renders an example value as XML: objects as child elements (sorted),
+// arrays as repeated elements.
+func toXML(name string, v any) string {
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
+	writeXML(&b, name, jsonable(v), 0)
+	return b.String()
+}
+
+func writeXML(b *strings.Builder, name string, v any, depth int) {
+	if depth > maxSchemaDepth {
+		return
+	}
+	switch x := v.(type) {
+	case []any:
+		for _, el := range x {
+			writeXML(b, name, el, depth+1)
+		}
+		return
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		b.WriteString("<" + name + ">")
+		for _, k := range keys {
+			writeXML(b, k, x[k], depth+1)
+		}
+		b.WriteString("</" + name + ">")
+		return
+	}
+	var esc strings.Builder
+	_ = xml.EscapeText(&esc, []byte(scalarString(v)))
+	b.WriteString("<" + name + ">" + esc.String() + "</" + name + ">")
 }
 
 // resolver follows local references (#/components/..., #/definitions/...).

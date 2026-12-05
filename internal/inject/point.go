@@ -11,6 +11,7 @@ package inject
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -20,13 +21,14 @@ import (
 type Location string
 
 const (
-	LocQuery  Location = "query"
-	LocForm   Location = "body-form" // application/x-www-form-urlencoded
-	LocHeader Location = "header"
-	LocCookie Location = "cookie"
-	LocJSON   Location = "body-json" // a field of a JSON body, named by its path
-	LocPath   Location = "path"      // a segment of the URL path (Point.Segment)
-	// Planned: LocMultipart, LocXML.
+	LocQuery     Location = "query"
+	LocForm      Location = "body-form" // application/x-www-form-urlencoded
+	LocHeader    Location = "header"
+	LocCookie    Location = "cookie"
+	LocJSON      Location = "body-json"      // a field of a JSON body, named by its path
+	LocPath      Location = "path"           // a segment of the URL path (Point.Segment)
+	LocMultipart Location = "body-multipart" // a field of a multipart/form-data body
+	LocXML       Location = "body-xml"       // the text of an XML element, named by its path
 )
 
 // Mode controls how a payload is combined with the original value.
@@ -62,6 +64,16 @@ type Point struct {
 	// Segment is the index of a LocPath point's segment in the URL's path,
 	// split on "/" (so 1 is the first segment).
 	Segment int
+	// Multipart says Body is sent as multipart/form-data (LocMultipart
+	// points, and other points of such a request), with a small text file
+	// for each of Files, the form's file inputs.
+	Multipart bool
+	Files     []string
+	// XML is the original XML body; LocXML points replace the bytes at
+	// XMLSpan (an element's text). XMLType is its content type.
+	XML     []byte
+	XMLSpan [2]int
+	XMLType string
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -104,9 +116,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	if mode == Append {
 		val = p.Value + payload
 	}
-
 	u := *p.URL
-	var body string // url.Values.Encode sorts keys, keeping requests deterministic
 	method := strings.ToUpper(p.Method)
 	if method == "" {
 		method = http.MethodGet
@@ -117,18 +127,6 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		q := u.Query()
 		q.Set(p.Name, val)
 		u.RawQuery = q.Encode()
-	case LocForm:
-		b := cloneValues(p.Body)
-		b.Set(p.Name, val)
-		body = b.Encode()
-	case LocHeader, LocCookie:
-		body = p.Body.Encode()
-	case LocJSON:
-		b, err := replaceJSON(p.JSON, p.JSONPath, val)
-		if err != nil {
-			return nil, err
-		}
-		body = string(b)
 	case LocPath:
 		segs := strings.Split(u.EscapedPath(), "/")
 		if p.Segment <= 0 || p.Segment >= len(segs) {
@@ -141,36 +139,25 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 			return nil, err
 		}
 		u.Path, u.RawPath = dec, raw
-		if len(p.JSON) > 0 {
-			body = string(p.JSON)
-		} else if len(p.Body) > 0 {
-			body = p.Body.Encode()
-		}
+	case LocForm, LocJSON, LocMultipart, LocXML, LocHeader, LocCookie:
 	default:
 		return nil, fmt.Errorf("inject: unsupported location %q", p.Location)
 	}
 
-	var req *http.Request
-	var err error
-	switch {
-	case p.Location == LocJSON || len(p.JSON) > 0:
-		if p.Location != LocJSON && p.Location != LocPath {
-			body = string(p.JSON) // another point of a request with a JSON body
-		}
-		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
-		if err == nil {
-			req.Header.Set("Content-Type", "application/json")
-		}
-	case p.Location == LocForm || len(p.Body) > 0:
-		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
-		if err == nil {
-			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		}
-	default:
-		req, err = http.NewRequestWithContext(ctx, method, u.String(), nil)
-	}
+	body, contentType, err := p.body(val)
 	if err != nil {
 		return nil, err
+	}
+	var rdr io.Reader
+	if contentType != "" {
+		rdr = strings.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), rdr)
+	if err != nil {
+		return nil, err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	for k, vs := range p.Header {
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
@@ -183,6 +170,37 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		req.AddCookie(&http.Cookie{Name: p.Name, Value: val}) //nolint:gosec // request cookie; Set-Cookie attributes do not apply
 	}
 	return req, nil
+}
+
+// body returns the request body and its type: the targeted field set to val
+// for body points, and the request's body unchanged for other points.
+// url.Values.Encode sorts keys, keeping requests deterministic.
+func (p Point) body(val string) (string, string, error) {
+	switch {
+	case p.Location == LocJSON:
+		b, err := replaceJSON(p.JSON, p.JSONPath, val)
+		return string(b), "application/json", err
+	case p.Location == LocXML:
+		b, err := replaceXML(p.XML, p.XMLSpan, val)
+		return string(b), p.xmlType(), err
+	case p.Location == LocMultipart:
+		b := cloneValues(p.Body)
+		b.Set(p.Name, val)
+		return multipartBody(b, p.Files)
+	case p.Location == LocForm:
+		b := cloneValues(p.Body)
+		b.Set(p.Name, val)
+		return b.Encode(), "application/x-www-form-urlencoded", nil
+	case len(p.JSON) > 0:
+		return string(p.JSON), "application/json", nil
+	case len(p.XML) > 0:
+		return string(p.XML), p.xmlType(), nil
+	case p.Multipart:
+		return multipartBody(p.Body, p.Files)
+	case len(p.Body) > 0:
+		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
+	}
+	return "", "", nil
 }
 
 // Baseline builds the request with the original value, for differential
