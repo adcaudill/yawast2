@@ -529,7 +529,9 @@
         "title": "can-i-take-over-xyz",
         "url": "https://github.com/EdOverflow/can-i-take-over-xyz"
       }
-    ]
+    ],
+    "impact": "An attacker can claim the resource your DNS still points at and serve any content under your host name: convincing phishing pages, malware, scripts that read cookies scoped to your domain, and certificates issued for the name.",
+    "details": "A host name is a CNAME to a cloud resource that no longer exists (an app,\nbucket, or site that was deleted), or to a domain that isn't registered.\nMany services let anyone create a resource with that name, and then answer\nfor your host. The finding shows the CNAME chain, the service, and why it is\nclaimable.\n\n## How to fix it\n\nRemove the DNS record, or point it at a resource you own. Make removing DNS\nrecords part of decommissioning cloud resources, and review records pointing\nat third-party services regularly."
   },
   {
     "id": "dns.zone-transfer",
@@ -636,7 +638,9 @@
       "content",
       "disclosure",
       "credentials"
-    ]
+    ],
+    "impact": "Anyone who loads the page or script gets a working credential: depending on the service, they can read or change data, send email or payments in your name, or run up costs on your account.",
+    "details": "A response contains a credential that grants access on its own (an API\ntoken, a private key, a connection string with a password), usually because a\nserver-side secret was built into client-side code or left in a source map.\nThe finding shows the value masked, and its type.\n\n## How to fix it\n\nRevoke and rotate the credential first: it has been public for as long as\nthe page has been served. Then keep secrets on the server: client-side code\nshould call your backend, which holds the key. Check your build: tools such\nas Vite and webpack inline environment variables (`import.meta.env`,\n`process.env`) into bundles, and only variables meant to be public should be\nexposed to client code. Remove source maps from production, or upload them\nprivately to your error-reporting service."
   },
   {
     "id": "http.content.sri-missing",
@@ -695,7 +699,9 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "impact": "Scripts can read the cookie, so any cross-site scripting flaw can steal it; for a session cookie, that means taking over the user's session from anywhere.",
+    "details": "The `HttpOnly` attribute hides a cookie from JavaScript (`document.cookie`)\nwhile browsers still send it with requests. Session and authentication\ncookies almost never need to be read by scripts.\n\n## How to fix it\n\nSet `HttpOnly` on every cookie scripts don't need to read:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_HTTPONLY = True` (Django, the default),\n`cookie: { httpOnly: true }` (express-session), `HttpOnly = true` in\nASP.NET's cookie options."
   },
   {
     "id": "http.cookies.prefix-invalid",
@@ -728,7 +734,9 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "impact": "Without SameSite, browsers that don't default to Lax send the cookie with requests that other sites trigger, which is what cross-site request forgery needs: another site can submit forms to yours as a signed-in user.",
+    "details": "`SameSite` controls whether a cookie is sent with cross-site requests.\n`Lax` (sent on top-level navigation, not on cross-site form posts or\nsubrequests) suits most session cookies; `Strict` sends it only from your own\nsite.\n\n## How to fix it\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nUse `SameSite=None; Secure` only for cookies that must work in cross-site\ncontexts (embedded widgets, some single sign-on flows), and protect those\nendpoints with CSRF tokens."
   },
   {
     "id": "http.cookies.samesite.none",
@@ -767,7 +775,9 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "impact": "The browser also sends the cookie over plain HTTP, where anyone on the network can read it: a single unencrypted request (an `http://` link, an image) is enough to expose a session cookie.",
+    "details": "The `Secure` attribute tells browsers to send a cookie only over HTTPS.\n\n## How to fix it\n\nSet `Secure` on every cookie of an HTTPS site:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_SECURE = True` and `CSRF_COOKIE_SECURE = True`\n(Django), `cookie: { secure: true }` (express-session, with\n`app.set(\"trust proxy\", 1)` behind a proxy). The `__Host-` name prefix makes\nbrowsers require it."
   },
   {
     "id": "http.cookies.secure.over-http",
@@ -800,7 +810,9 @@
         "title": "PortSwigger - CORS vulnerabilities",
         "url": "https://portswigger.net/web-security/cors"
       }
-    ]
+    ],
+    "impact": "Any website a signed-in user visits can read your API's responses as that user (personal data, tokens, anything the API returns) because your server tells the browser that every origin is trusted with credentials.",
+    "details": "The server copies the request's `Origin` header into\n`Access-Control-Allow-Origin` and also sends\n`Access-Control-Allow-Credentials: true`. yawast confirms it with a random\nforeign origin (and `null`, which sandboxed frames and local files send).\n\n## How to fix it\n\nAllow only the origins that need access, compared exactly:\n\n```javascript\n// Express (cors)\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));\n```\n\nDon't match origins with `startsWith`, `endsWith`, or unanchored regular\nexpressions (`evil-example.com` and `example.com.evil.net` slip through),\nand never allow `null` with credentials."
   },
   {
     "id": "http.cors.wildcard",
@@ -1210,7 +1222,9 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "impact": "An attacker reads the application's configuration: database passwords, API keys, signing secrets, and cloud credentials, which often give direct access to data and infrastructure.",
+    "details": "The site serves a `.env` file (environment variables for the application),\nusually because the project directory is the web root.\n\n## How to fix it\n\nServe only a public directory (`public/`, `dist/`, `static/`), not the project\nroot, and block dotfiles at the web server:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nRotate every secret the file contained, and check access logs for earlier\ndownloads."
   },
   {
     "id": "http.files.git",
@@ -1224,7 +1238,9 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "impact": "An attacker can download the repository: the application's full source code and history, which often includes credentials, API keys, and internal details committed at some point, and makes finding other flaws much easier.",
+    "details": "The site serves its `.git` directory, usually because the site was deployed\nwith `git clone` or `git pull` into the web root. Tools can rebuild the whole\nrepository from these files, even without directory listings.\n\n## How to fix it\n\nDeploy build artifacts rather than a checkout, or keep `.git` outside the web\nroot. Block dotfiles at the web server as a safety net:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nThen assume everything in the repository's history is public: rotate any\ncredentials that were ever committed."
   },
   {
     "id": "http.files.hg",
@@ -1420,7 +1436,9 @@
         "title": "Mitigate cross-site scripting with a strict CSP (web.dev)",
         "url": "https://web.dev/articles/strict-csp"
       }
-    ]
+    ],
+    "impact": "Without a Content-Security-Policy, any script that gets into a page (through cross-site scripting or a compromised third-party script) runs with the page's full privileges, and nothing limits where the page loads code from or sends data to.",
+    "details": "A Content-Security-Policy tells browsers which scripts, styles, frames, and\nconnections a page may use. It is a second line of defense: it doesn't fix\nXSS, but a strict policy stops most injected scripts from running.\n\n## How to fix it\n\nStart with a nonce-based policy, which works with most applications:\n\n```text\nContent-Security-Policy: script-src 'nonce-{random}' 'strict-dynamic'; object-src 'none'; base-uri 'none'\n```\n\nGenerate a new random nonce for each response and add it to your `\u003cscript\u003e`\ntags (`\u003cscript nonce=\"{random}\"\u003e`). `'strict-dynamic'` lets those scripts\nload others. Roll it out with `Content-Security-Policy-Report-Only` first to\nsee what would break. Avoid `'unsafe-inline'` and `'unsafe-eval'` in\n`script-src`: they disable most of the protection. yawast's `http.csp.*`\nrules review a policy you already have."
   },
   {
     "id": "http.headers.duplicate",
@@ -1454,7 +1472,9 @@
         "title": "MDN - Strict-Transport-Security",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security"
       }
-    ]
+    ],
+    "impact": "Users who type your address, or follow an `http://` link, first connect over plain HTTP; an attacker on their network (public Wi-Fi, a compromised router) can intercept that request and keep them on an unencrypted copy of the site (SSL stripping), reading and changing everything.",
+    "details": "`Strict-Transport-Security` tells browsers to use HTTPS for your site for a\nperiod of time, so after the first visit they never connect over plain HTTP.\n\n## How to fix it\n\nSend it on every HTTPS response:\n\n```nginx\nadd_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n```\n\n```javascript\n// Express, with helmet\napp.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }));\n```\n\nMake sure every subdomain serves HTTPS before adding `includeSubDomains`.\nTo protect first visits too, add `preload` and submit the domain at\nhstspreload.org, once you're sure HTTPS is permanent: removal from the list\nis slow."
   },
   {
     "id": "http.headers.hsts.weak",
@@ -1587,7 +1607,9 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "impact": "Browsers may guess (\"sniff\") a response's type from its content, so a file served as text or an image can be run as a script or rendered as HTML; with user uploads, that can become cross-site scripting.",
+    "details": "`X-Content-Type-Options: nosniff` tells browsers to trust the\n`Content-Type` header and not to guess.\n\n## How to fix it\n\nSend it on every response, and send accurate `Content-Type` headers:\n\n```nginx\nadd_header X-Content-Type-Options \"nosniff\" always;\n```\n\nMost frameworks' security middleware (helmet, Django's `SecurityMiddleware`,\nSpring Security) adds it by default."
   },
   {
     "id": "http.headers.x-frame-options.allow-from",
@@ -1619,7 +1641,9 @@
         "title": "OWASP - Clickjacking Defense Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "Another site can load your pages in a hidden frame and trick users into clicking buttons on them (clickjacking): changing settings, confirming payments, or granting permissions while they think they're using the other site.",
+    "details": "Pages that may not be framed should say so, with `X-Frame-Options` or the\nContent-Security-Policy `frame-ancestors` directive, which supersedes it.\n\n## How to fix it\n\n```text\nContent-Security-Policy: frame-ancestors 'none'\nX-Frame-Options: DENY\n```\n\nUse `frame-ancestors 'self'` (and `X-Frame-Options: SAMEORIGIN`) if your own\npages frame each other, or list the origins that may frame you. Sending both\nheaders covers older browsers."
   },
   {
     "id": "http.headers.x-pingback.disclosure",
@@ -1785,7 +1809,9 @@
     "tags": [
       "auth",
       "jwt"
-    ]
+    ],
+    "impact": "Anyone who knows the secret can sign their own tokens with any claims: sign in as any user, including administrators, without a password.",
+    "details": "The site's JSON Web Tokens are signed with HMAC using a secret from a list of\ncommon defaults (a tutorial's or framework template's value), which yawast\nfound by checking the token's signature offline. The finding names the\nsecret.\n\n## How to fix it\n\nSign tokens with a long random secret (32 bytes or more from a secure random\ngenerator), kept in your secrets manager rather than in code, and rotate it\nnow, which invalidates every existing token. Consider asymmetric signatures\n(RS256, ES256, EdDSA), so the services that verify tokens can't sign them.\nConfigure verification to accept only the algorithm you use."
   },
   {
     "id": "http.methods.risky-allowed",
@@ -1892,7 +1918,9 @@
         "title": "OWASP - OS Command Injection Defense Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "An attacker runs operating-system commands on the server with the application's privileges: reading files and secrets, installing malware or cryptominers, and moving on to other systems the server can reach. This is usually a complete compromise of the server.",
+    "details": "The application passes the parameter to a shell (`sh -c`, `cmd.exe /c`,\n`system()`, backticks, `exec` with a command string), and shell syntax in the\nvalue (`;`, `|`, `\u0026\u0026`, `$(...)`, backticks) runs commands of the attacker's\nchoice. yawast confirms it by having the shell join a split marker, which\nplain reflection cannot produce, or, for blind injection, with a delay.\n\n## How to fix it\n\nAvoid the shell: call the program directly with an argument list, so the\nvalue is one argument whatever it contains.\n\n```python\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)   # not shell=True\n```\n\n```javascript\nexecFile(\"ping\", [\"-c\", \"1\", host]);                     // not exec(`ping ${host}`)\n```\n\nValidate the value against what it should be (a host name, an IP address)\nbefore using it, and add `--` before user-supplied arguments so they cannot be\nread as options. Better still, use a library for the task (DNS lookups, image\nconversion) instead of a command."
   },
   {
     "id": "inject.crlf",
@@ -1914,7 +1942,9 @@
         "title": "OWASP - CRLF Injection",
         "url": "https://owasp.org/www-community/vulnerabilities/CRLF_Injection"
       }
-    ]
+    ],
+    "impact": "An attacker adds headers to responses for links they send: a `Set-Cookie` that fixes the victim's session, a redirect, or, with a blank line, a response body of their own (cross-site scripting). Behind a cache, the forged response can be served to everyone.",
+    "details": "The application copies the parameter into a response header (a redirect's\n`Location`, a cookie, a language header) without removing line breaks, so a\nCR LF in the value starts a new header. yawast confirms it by adding a header\nof its own and finding it in the response.\n\n## How to fix it\n\nUse the framework's functions to set headers and redirects, which reject or\nstrip line breaks (current versions of most frameworks do), and reject CR and\nLF in values you put into headers yourself. Values that end up in headers\nshould be validated for what they are (a language code, a path) rather than\npassed through."
   },
   {
     "id": "inject.path-traversal",
@@ -1935,7 +1965,9 @@
         "title": "OWASP - Path Traversal",
         "url": "https://owasp.org/www-community/attacks/Path_Traversal"
       }
-    ]
+    ],
+    "impact": "An attacker reads any file the application can: source code, configuration with database passwords and API keys, private keys, and other users' files. Where the file is included as code (PHP `include`), it can lead to remote code execution.",
+    "details": "The application builds a file path from the parameter, and `../` sequences\n(or an absolute path) in it reach files outside the intended directory.\nyawast confirms it by reading a file every system has (`/etc/passwd`,\n`win.ini`) and finding its content in the response; the finding's `technique`\nnames how, including filter bypasses such as `....//` or encoded slashes.\n\n## How to fix it\n\nDo not build paths from input. Map what the user may choose to files you\ncontrol: an ID or a name looked up in a table or an allowlist. When a path is\nunavoidable, resolve it and check that the result is inside the base\ndirectory:\n\n```python\nbase = Path(\"/srv/downloads\").resolve()\ntarget = (base / name).resolve()\nif not target.is_relative_to(base):\n    abort(404)\n```\n\n```go\n// Go 1.24+: os.Root confines every open to the directory.\nroot, _ := os.OpenRoot(\"/srv/downloads\")\nf, err := root.Open(name)\n```\n\nNever pass input to `include`, `require`, or template loaders."
   },
   {
     "id": "inject.redirect.dom",
@@ -1983,7 +2015,9 @@
         "title": "OWASP - Unvalidated Redirects and Forwards Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "Links on your trusted domain send users to a site of the attacker's choice: phishing pages that look like yours, malware downloads, or, in OAuth and single sign-on flows, a host that receives users' tokens.",
+    "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path."
   },
   {
     "id": "inject.sqli",
@@ -2003,7 +2037,9 @@
         "title": "OWASP - SQL Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "An attacker can read data the application never meant to show (other users' records, password hashes, secrets in the database), change or delete it, and sometimes bypass sign-in. Depending on the database and its privileges, SQL injection can also read files or run commands on the database server.",
+    "details": "The application builds a SQL query by inserting the parameter's value into the\nquery text, so characters in the value (a quote, a comment, `OR 1=1`) change\nthe query itself. yawast confirms it in one of three ways, named in the\nfinding's `technique`: a database error caused by a quote (error-based),\nresponses that follow true and false conditions (boolean-based), or a delay\nthe database was told to make (time-based).\n\n## How to fix it\n\nUse parameterized queries (prepared statements) everywhere input reaches SQL;\nthe database then treats the value as data, never as SQL.\n\n```python\n# Python (DB-API)\ncursor.execute(\"SELECT * FROM products WHERE id = %s\", (product_id,))\n```\n\n```javascript\n// Node.js (pg)\nawait client.query(\"SELECT * FROM products WHERE id = $1\", [productId]);\n```\n\n```java\n// Java (JDBC)\nPreparedStatement ps = conn.prepareStatement(\"SELECT * FROM products WHERE id = ?\");\nps.setInt(1, productId);\n```\n\nORMs are safe when used as intended, but not their raw-SQL escape hatches\n(string-built `whereRaw`, `.raw()`, `execute()`): pass values as parameters\nthere too. Identifiers (table and column names, `ORDER BY` columns) cannot be\nparameters, so map them from an allowlist. Run the application's database\naccount with the least privilege it needs."
   },
   {
     "id": "inject.ssti",
@@ -2024,7 +2060,9 @@
         "title": "PortSwigger - Server-side template injection",
         "url": "https://portswigger.net/web-security/server-side-template-injection"
       }
-    ]
+    ],
+    "impact": "Template engines give templates access to the application's objects, and usually a way from there to the runtime, so server-side template injection typically becomes remote code execution on the server.",
+    "details": "The application builds a template from user input (for example, rendering\n`\"Hello \" + name` as a template) instead of passing the input to a fixed\ntemplate as data. yawast sends expressions that multiply two random numbers in\nthe syntax of common engines and finds their product in the response; the\nfinding names the syntax that worked and the engines that use it.\n\n## How to fix it\n\nKeep templates fixed and pass input as context:\n\n```python\n# Jinja2: vulnerable\nrender_template_string(\"Hello \" + name)\n# safe\nrender_template_string(\"Hello {{ name }}\", name=name)\n```\n\nIf users must author templates (email designers, CMS themes), use a\nlogic-less format (Mustache) or the engine's sandbox, and treat sandbox\nescapes as a known risk: keep the engine updated."
   },
   {
     "id": "inject.xss.dom",
@@ -2044,7 +2082,9 @@
         "title": "OWASP - DOM based XSS Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "As with reflected XSS, an attacker's script runs in the victim's session on your site; with DOM-based XSS the payload often travels in the URL fragment, which never reaches the server, so server-side filters and logs do not see it.",
+    "details": "The page's own JavaScript takes a value an attacker controls (a source such\nas `location.hash`, `location.search`, or `postMessage` data) and passes it to\na sink that interprets it as HTML or code: `innerHTML`, `outerHTML`,\n`document.write`, `insertAdjacentHTML`, `eval`, `setTimeout` with a string,\nor a `javascript:` URL. The finding names the source and sink yawast traced.\n\n## How to fix it\n\nWrite text as text: use `textContent` or `innerText` instead of `innerHTML`,\nand `element.setAttribute` for attributes. When HTML is needed, sanitize it\nwith a maintained library such as DOMPurify. Never pass strings to `eval`,\n`new Function`, or string forms of `setTimeout` and `setInterval`. Trusted\nTypes (`require-trusted-types-for 'script'` in the CSP) makes browsers refuse\nstrings at these sinks, which finds the remaining cases."
   },
   {
     "id": "inject.xss.dom.flow",
@@ -2084,7 +2124,9 @@
         "title": "OWASP - Cross Site Scripting Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "An attacker who gets a user to open a crafted link runs their own script in that user's session on your site: they can read what the user sees, act as the user (change their email or password, make purchases), and steal tokens that scripts can reach.",
+    "details": "The page writes the parameter's value into its HTML without encoding it for\nwhere it lands, so markup or script in the value becomes part of the page.\nyawast reports the context it confirmed (`html`, `attribute`, `raw-text` for\na script block, and so on) with a payload that breaks out of it.\n\n## How to fix it\n\nEncode output for its context, which templating engines do by default:\nReact, Vue, and Angular escape interpolated values, as do Jinja2, Django,\nERB, and Razor. The bugs come from bypassing that:\n\n- `dangerouslySetInnerHTML`, `v-html`, `[innerHTML]`, `{% autoescape off %}`, `|safe`, `html_safe`, `@Html.Raw`;\n- values written into `\u003cscript\u003e` blocks or event-handler attributes, where HTML encoding is not enough: serialize data as JSON into a `data-` attribute or a `\u003cscript type=\"application/json\"\u003e` block instead;\n- user-supplied URLs in `href` or `src`: allow only `http:` and `https:` schemes.\n\nA Content-Security-Policy without `'unsafe-inline'` (with nonces or hashes)\nstops most injected scripts from running, as a second layer."
   },
   {
     "id": "inject.xxe",
@@ -2105,7 +2147,9 @@
         "title": "OWASP XML External Entity Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "impact": "An attacker reads files from the server, makes it send requests to internal services (server-side request forgery, including cloud metadata endpoints that hand out credentials), and can exhaust it with entity expansion.",
+    "details": "The application parses XML with external entities enabled: a document can\ndeclare an entity that the parser fills from a file or URL. yawast sends a\ndocument whose entity reads `/etc/passwd` or `win.ini` and finds the file in\nthe response. A `technique` of `content-type-switch` means an endpoint that\nexpects JSON also accepted XML.\n\n## How to fix it\n\nTurn off DTDs (or at least external entities) in the parser:\n\n```java\nDocumentBuilderFactory f = DocumentBuilderFactory.newInstance();\nf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true);\n```\n\n```python\n# Python: use defusedxml instead of xml.etree / lxml for untrusted input\nfrom defusedxml.ElementTree import fromstring\n```\n\nIn .NET, `XmlReaderSettings.DtdProcessing = DtdProcessing.Prohibit` (the\ndefault since .NET 4.5.2 for `XmlReader`). Endpoints that only need JSON\nshould reject other content types."
   },
   {
     "id": "js.source-map",
@@ -2943,7 +2987,9 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "impact": "Browsers and other clients refuse the connection with a full-page error, so the site is effectively down for users, and people who click through warnings learn to ignore them.",
+    "details": "The server presents a certificate whose validity period has ended (or, for\nan intermediate, a CA certificate that has).\n\n## How to fix it\n\nRenew the certificate and install it, with its current intermediates.\nAutomate renewal (ACME clients such as certbot, Caddy, or your platform's\nmanaged certificates), and monitor expiry so a failed renewal is noticed;\ncertificate lifetimes are getting shorter (200 days from March 2026, 100\nfrom March 2027)."
   },
   {
     "id": "tls.cert.expiring",
@@ -3612,7 +3658,9 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "impact": "Clients that negotiate TLS 1.0 or 1.1 use protocol versions with known weaknesses and without modern cipher suites, and the server's support for them may fail compliance requirements (PCI DSS requires their removal).",
+    "details": "TLS 1.0 and 1.1 were deprecated by RFC 8996 in 2021, and current browsers no\nlonger support them. Every supported client speaks TLS 1.2 or 1.3.\n\n## How to fix it\n\nAllow only TLS 1.2 and 1.3:\n\n```nginx\nssl_protocols TLSv1.2 TLSv1.3;\n```\n\n```apache\nSSLProtocol -all +TLSv1.2 +TLSv1.3\n```\n\nOn load balancers and CDNs, choose a security policy with a TLS 1.2 minimum."
   },
   {
     "id": "tls.protocol.intolerance",

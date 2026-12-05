@@ -1,0 +1,36 @@
+---
+layout: doc
+title: "Internal IP Address Disclosed"
+permalink: /rules/http.content.internal-ip/
+section: reference
+rule: http.content.internal-ip
+description: "A response contains a private (RFC 1918) IP address, revealing internal network addressing."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.content.internal-ip</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a></p>
+
+## What it means
+
+A response contains a private (RFC 1918) IP address, revealing internal network addressing.
+
+## How to fix it
+
+Remove internal addresses from pages, comments, and headers.
+
+## How yawast finds it
+
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses. It runs at the passive level.
+
+## References
+
+- [CWE-200](https://cwe.mitre.org/data/definitions/200.html)
+
+## Related findings
+
+- [Form Submits Over HTTP](/rules/http.content.insecure-form/) (`http.content.insecure-form`)
+- [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
+- [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

@@ -1,0 +1,41 @@
+---
+layout: doc
+title: "SameSite=None Cookie Without Secure"
+permalink: /rules/http.cookies.samesite.none-insecure/
+section: reference
+rule: http.cookies.samesite.none-insecure
+description: "A cookie sets SameSite=None without the Secure attribute."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.cookies.samesite.none-insecure</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/614.html">CWE-614</a></p>
+
+## What it means
+
+A cookie sets SameSite=None without the Secure attribute. Browsers reject such cookies, so the feature relying on it may silently fail.
+
+## How to fix it
+
+Add the Secure attribute to SameSite=None cookies (and serve the site over HTTPS).
+
+## How yawast finds it
+
+The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses. It runs at the passive level.
+
+## References
+
+- [CWE-614](https://cwe.mitre.org/data/definitions/614.html)
+
+## Related findings
+
+- [Internal Address in F5 BIG-IP Cookie](/rules/http.cookies.bigip.ip-disclosure/) (`http.cookies.bigip.ip-disclosure`)
+- [Session Cookie Shared With Subdomains](/rules/http.cookies.domain-broad/) (`http.cookies.domain-broad`)
+- [Cookie Missing HttpOnly Flag](/rules/http.cookies.httponly.missing/) (`http.cookies.httponly.missing`)
+- [Cookie Prefix Requirements Not Met](/rules/http.cookies.prefix-invalid/) (`http.cookies.prefix-invalid`)
+- [Cookie Missing SameSite Attribute](/rules/http.cookies.samesite.missing/) (`http.cookies.samesite.missing`)
+- [Cookie with SameSite=None](/rules/http.cookies.samesite.none/) (`http.cookies.samesite.none`)
+- [Cookie Missing Secure Flag](/rules/http.cookies.secure.missing/) (`http.cookies.secure.missing`)
+- [Secure Cookie Set Over HTTP](/rules/http.cookies.secure.over-http/) (`http.cookies.secure.over-http`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

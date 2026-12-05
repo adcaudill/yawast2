@@ -1,0 +1,41 @@
+---
+layout: doc
+title: "Session Cookie Shared With Subdomains"
+permalink: /rules/http.cookies.domain-broad/
+section: reference
+rule: http.cookies.domain-broad
+description: "A session or credential cookie is set with a Domain attribute, so browsers send it to every subdomain of that domain too."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.cookies.domain-broad</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/1275.html">CWE-1275</a></p>
+
+## What it means
+
+A session or credential cookie is set with a Domain attribute, so browsers send it to every subdomain of that domain too. Any subdomain that is compromised, taken over, or simply less trusted (a marketing site, a user-content host) receives the session, and can set cookies that override it.
+
+## How to fix it
+
+Leave Domain off session cookies (a host-only cookie), ideally with the __Host- prefix.
+
+## How yawast finds it
+
+The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses. It runs at the passive level.
+
+## References
+
+- [CWE-1275](https://cwe.mitre.org/data/definitions/1275.html)
+
+## Related findings
+
+- [Internal Address in F5 BIG-IP Cookie](/rules/http.cookies.bigip.ip-disclosure/) (`http.cookies.bigip.ip-disclosure`)
+- [Cookie Missing HttpOnly Flag](/rules/http.cookies.httponly.missing/) (`http.cookies.httponly.missing`)
+- [Cookie Prefix Requirements Not Met](/rules/http.cookies.prefix-invalid/) (`http.cookies.prefix-invalid`)
+- [Cookie Missing SameSite Attribute](/rules/http.cookies.samesite.missing/) (`http.cookies.samesite.missing`)
+- [Cookie with SameSite=None](/rules/http.cookies.samesite.none/) (`http.cookies.samesite.none`)
+- [SameSite=None Cookie Without Secure](/rules/http.cookies.samesite.none-insecure/) (`http.cookies.samesite.none-insecure`)
+- [Cookie Missing Secure Flag](/rules/http.cookies.secure.missing/) (`http.cookies.secure.missing`)
+- [Secure Cookie Set Over HTTP](/rules/http.cookies.secure.over-http/) (`http.cookies.secure.over-http`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

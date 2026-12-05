@@ -20,4 +20,5 @@ awk '/^## [0-9]+\.[0-9]+\.[0-9]+ - [0-9]{4}-[0-9]{2}-[0-9]{2}/ {
 	printf "# Generated from CHANGELOG.md by scripts/update-site-data.sh.\nversion: \"%s\"\ndate: \"%s\"\n", $2, $4; exit
 }' CHANGELOG.md > docs/_data/release.yml
 go run ./scripts/reportschema    # docs/schema/report.json
+go run ./scripts/rulepages       # docs/rules/<rule-id>.md
 rm -rf "$(dirname "$bin")"

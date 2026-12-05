@@ -1,0 +1,62 @@
+---
+layout: doc
+title: "MD5 Handshake Signature Accepted"
+permalink: /rules/tls.sigalg.md5/
+section: reference
+rule: tls.sigalg.md5
+description: "Offered only MD5 signature algorithms, the server signed its TLS 1.2 key exchange with MD5."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>tls.sigalg.md5</code> <span class="badge sev-medium">medium</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a></p>
+
+## What it means
+
+Offered only MD5 signature algorithms, the server signed its TLS 1.2 key exchange with MD5. MD5 collisions make transcript collision attacks practical (SLOTH, CVE-2015-7575).
+
+## How to fix it
+
+Disable MD5 signature algorithms in the server's TLS configuration.
+
+## How yawast finds it
+
+The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and key exchange): Enumerates protocol versions, cipher suites, groups, and key exchange parameters with raw ClientHellos, and compares the configuration with Mozilla's profiles. It runs at the safe level.
+
+## References
+
+- [SLOTH](https://www.mitls.org/pages/attacks/SLOTH)
+- [CWE-328](https://cwe.mitre.org/data/definitions/328.html)
+
+## Related findings
+
+- [3DES Cipher Suites (64-bit Block)](/rules/tls.cipher.3des/) (`tls.cipher.3des`)
+- [CBC Cipher Suites in TLS 1.2](/rules/tls.cipher.cbc/) (`tls.cipher.cbc`)
+- [Cipher Suites With Truncated Authentication Tags](/rules/tls.cipher.ccm8/) (`tls.cipher.ccm8`)
+- [Server Does Not Enforce Its Cipher Suite Order](/rules/tls.cipher.client-order/) (`tls.cipher.client-order`)
+- [DES, RC2, or IDEA Cipher Suites](/rules/tls.cipher.des-rc2-idea/) (`tls.cipher.des-rc2-idea`)
+- [Export Cipher Suites](/rules/tls.cipher.export/) (`tls.cipher.export`)
+- [Integrity-Only TLS 1.3 Cipher Suites](/rules/tls.cipher.integrity-only/) (`tls.cipher.integrity-only`)
+- [No AEAD Cipher Suite in TLS 1.2](/rules/tls.cipher.no-aead/) (`tls.cipher.no-aead`)
+- [Cipher Suites Without Forward Secrecy](/rules/tls.cipher.no-forward-secrecy/) (`tls.cipher.no-forward-secrecy`)
+- [NULL or Anonymous Cipher Suites](/rules/tls.cipher.null-anon/) (`tls.cipher.null-anon`)
+- [RC4 Cipher Suites](/rules/tls.cipher.rc4/) (`tls.cipher.rc4`)
+- [Diffie-Hellman Group Below 1024 Bits](/rules/tls.dh.broken/) (`tls.dh.broken`)
+- [Diffie-Hellman Key Reuse](/rules/tls.dh.key-reuse/) (`tls.dh.key-reuse`)
+- [Well-Known Diffie-Hellman Prime Below 2048 Bits](/rules/tls.dh.known-prime/) (`tls.dh.known-prime`)
+- [Diffie-Hellman Group Below 2048 Bits](/rules/tls.dh.weak/) (`tls.dh.weak`)
+- [DROWN (SSL 2.0 Enabled)](/rules/tls.drown/) (`tls.drown`)
+- [ECDHE Key Reuse](/rules/tls.ecdh.key-reuse/) (`tls.ecdh.key-reuse`)
+- [Weak or Deprecated Elliptic Curves](/rules/tls.ecdh.weak-group/) (`tls.ecdh.weak-group`)
+- [No Post-Quantum Key Exchange](/rules/tls.kx.no-post-quantum/) (`tls.kx.no-post-quantum`)
+- [POODLE (SSL 3.0 with CBC Suites)](/rules/tls.poodle/) (`tls.poodle`)
+- [TLS 1.0 or 1.1 Enabled](/rules/tls.protocol.deprecated/) (`tls.protocol.deprecated`)
+- [TLS ClientHello Intolerance](/rules/tls.protocol.intolerance/) (`tls.protocol.intolerance`)
+- [TLS 1.3 Downgrade Protection Missing](/rules/tls.protocol.no-downgrade-sentinel/) (`tls.protocol.no-downgrade-sentinel`)
+- [Neither TLS 1.2 nor TLS 1.3 Supported](/rules/tls.protocol.no-modern/) (`tls.protocol.no-modern`)
+- [TLS 1.3 Not Supported](/rules/tls.protocol.no-tls13/) (`tls.protocol.no-tls13`)
+- [SSL 2.0 Enabled](/rules/tls.protocol.sslv2/) (`tls.protocol.sslv2`)
+- [SSL 3.0 Enabled](/rules/tls.protocol.sslv3/) (`tls.protocol.sslv3`)
+- [SHA-1 Handshake Signature Accepted](/rules/tls.sigalg.sha1/) (`tls.sigalg.sha1`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

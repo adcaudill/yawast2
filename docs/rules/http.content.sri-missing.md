@@ -1,0 +1,37 @@
+---
+layout: doc
+title: "Cross-Origin Script Without Subresource Integrity"
+permalink: /rules/http.content.sri-missing/
+section: reference
+rule: http.content.sri-missing
+description: "A script is loaded from another origin without an integrity hash, so a compromise of that origin (such as a CDN) runs attacker code in this site."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.content.sri-missing</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/353.html">CWE-353</a></p>
+
+## What it means
+
+A script is loaded from another origin without an integrity hash, so a compromise of that origin (such as a CDN) runs attacker code in this site.
+
+## How to fix it
+
+Add integrity and crossorigin attributes, or self-host the script.
+
+## How yawast finds it
+
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses. It runs at the passive level.
+
+## References
+
+- [MDN - Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity)
+- [CWE-353](https://cwe.mitre.org/data/definitions/353.html)
+
+## Related findings
+
+- [Form Submits Over HTTP](/rules/http.content.insecure-form/) (`http.content.insecure-form`)
+- [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
+- [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

@@ -1,0 +1,36 @@
+---
+layout: doc
+title: "Form Submits Over HTTP"
+permalink: /rules/http.content.insecure-form/
+section: reference
+rule: http.content.insecure-form
+description: "A form on an HTTPS page submits to a plain-HTTP URL, sending its contents (possibly credentials) unencrypted."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.content.insecure-form</code> <span class="badge sev-medium">medium</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a></p>
+
+## What it means
+
+A form on an HTTPS page submits to a plain-HTTP URL, sending its contents (possibly credentials) unencrypted.
+
+## How to fix it
+
+Submit forms to HTTPS URLs.
+
+## How yawast finds it
+
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses. It runs at the passive level.
+
+## References
+
+- [CWE-319](https://cwe.mitre.org/data/definitions/319.html)
+
+## Related findings
+
+- [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
+- [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
+- [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

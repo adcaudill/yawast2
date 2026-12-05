@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 
 	"go.yaml.in/yaml/v3"
@@ -19,7 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
-//go:embed catalog/*.yaml
+//go:embed catalog/*.yaml catalog/details/*.md
 var catalogFS embed.FS
 
 // idPattern enforces lowercase dotted IDs with at least two segments.
@@ -74,7 +76,49 @@ func Load(fsys fs.FS) (*Catalog, error) {
 			c.byID[r.ID] = r
 		}
 	}
+	if err := loadDetails(fsys, c); err != nil {
+		return nil, err
+	}
 	return c, nil
+}
+
+// loadDetails reads catalog/details/<rule-id>.md: the rule's Details
+// (Markdown), after optional YAML front matter with its Impact.
+func loadDetails(fsys fs.FS, c *Catalog) error {
+	paths, err := fs.Glob(fsys, "catalog/details/*.md")
+	if err != nil {
+		return err
+	}
+	for _, p := range paths {
+		id := strings.TrimSuffix(path.Base(p), ".md")
+		r, ok := c.byID[id]
+		if !ok {
+			return fmt.Errorf("%s: no rule %q", p, id)
+		}
+		data, err := fs.ReadFile(fsys, p)
+		if err != nil {
+			return err
+		}
+		body := string(data)
+		if rest, ok := strings.CutPrefix(body, "---\n"); ok {
+			front, after, found := strings.Cut(rest, "\n---\n")
+			if !found {
+				return fmt.Errorf("%s: unterminated front matter", p)
+			}
+			var meta struct {
+				Impact string `yaml:"impact"`
+			}
+			dec := yaml.NewDecoder(strings.NewReader(front))
+			dec.KnownFields(true)
+			if err := dec.Decode(&meta); err != nil {
+				return fmt.Errorf("%s: %w", p, err)
+			}
+			r.Impact, body = strings.TrimSpace(meta.Impact), after
+		}
+		r.Details = strings.TrimSpace(body)
+		c.byID[id] = r
+	}
+	return nil
 }
 
 func validate(r finding.Rule) error {

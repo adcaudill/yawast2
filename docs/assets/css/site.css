@@ -569,6 +569,11 @@ a.card:hover { border-color: var(--border-strong); transform: translateY(-2px); 
   border: 1px solid var(--border); color: var(--muted); background: var(--bg-soft); white-space: nowrap;
 }
 .badge.sev-critical, .badge.sev-high, .badge.sev-medium, .badge.sev-low, .badge.sev-info { border-color: currentColor; background: transparent; }
+.badge.sev-critical { color: var(--sev-critical); }
+.badge.sev-high { color: var(--sev-high); }
+.badge.sev-medium { color: var(--sev-medium); }
+.badge.sev-low { color: var(--sev-low); }
+.badge.sev-info { color: var(--sev-info); }
 :root:not([data-theme="dark"]) .badge.sev-medium { color: #a8700a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.sev-medium { color: var(--sev-medium); } }
 .badge.optin { color: var(--accent); border-color: var(--accent); background: transparent; }
@@ -623,3 +628,10 @@ a.card:hover { border-color: var(--border-strong); transform: translateY(-2px); 
   .section { padding: 64px 0; }
   .cmd { font-size: .82rem; }
 }
+
+/* Rule pages, and links to them from the rule list. */
+.ref-item .ref-id a, .ref-item .ref-name a { color: inherit; text-decoration: none; }
+.ref-item .ref-id a:hover, .ref-item .ref-name a:hover { text-decoration: underline; }
+.prose .rule-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 1.5rem; }
+.prose .rule-meta code { font-size: .9rem; }
+.prose .rule-meta a.badge { text-decoration: none; }

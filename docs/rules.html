@@ -4,7 +4,7 @@ title: Rules
 permalink: /rules/
 section: reference
 description: Every kind of finding yawast reports, with its severity, description, and remediation.
-lede: A rule is a kind of finding. Its ID is stable, so you can filter, suppress, and track findings by it. Each rule includes a description and remediation.
+lede: A rule is a kind of finding. Its ID is stable, so you can filter, suppress, and track findings by it. Each rule has a page explaining what it means, its impact, and how to fix it.
 ---
 {%- assign rules = site.data.rules | sort: "id" -%}
 {%- assign families = "" | split: "" -%}
@@ -36,16 +36,16 @@ lede: A rule is a kind of finding. Its ID is stable, so you can filter, suppress
   <li class="ref-item" id="{{ r.id }}" data-family="{{ r.id | split: '.' | first }}" data-severity="{{ r.severity }}"
       data-text="{% capture text %}{{ r.id }} {{ r.name }} {{ r.description }}{% endcapture %}{{ text | downcase | escape }}">
     <header>
-      <span class="ref-id">{{ r.id }}</span>
-      <span class="ref-name">{{ r.name }}</span>
+      <span class="ref-id"><a href="{{ '/rules/' | append: r.id | append: '/' | relative_url }}">{{ r.id }}</a></span>
+      <span class="ref-name"><a href="{{ '/rules/' | append: r.id | append: '/' | relative_url }}">{{ r.name | escape }}</a></span>
       <span class="badges"><span class="badge sev-{{ r.severity }}">{{ r.severity }}</span>{% for c in r.cwe %}<span class="badge">CWE-{{ c }}</span>{% endfor %}</span>
     </header>
-    <p>{{ r.description }}</p>
+    <p>{{ r.description | escape }}</p>
     {%- if r.remediation or r.references %}
     <details>
       <summary>Remediation{% if r.references %} and references{% endif %}</summary>
-      {%- if r.remediation %}<p>{{ r.remediation }}</p>{% endif %}
-      {%- if r.references %}<p>{% for ref in r.references %}<a href="{{ ref.url }}">{{ ref.title | default: ref.url }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</p>{% endif %}
+      {%- if r.remediation %}<p>{{ r.remediation | escape }}</p>{% endif %}
+      {%- if r.references %}<p>{% for ref in r.references %}<a href="{{ ref.url }}">{{ ref.title | default: ref.url | escape }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</p>{% endif %}
     </details>
     {%- endif %}
   </li>

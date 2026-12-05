@@ -16,7 +16,7 @@ import (
 
 // SchemaVersion is the version of the JSON report schema. Bump the major
 // component on any breaking change to field names or semantics.
-const SchemaVersion = "1.5.0"
+const SchemaVersion = "1.6.0"
 
 // Severity ranks the impact of a finding.
 type Severity int
@@ -106,6 +106,11 @@ type Rule struct {
 	CWE         []int       `json:"cwe,omitempty" yaml:"cwe"`
 	Tags        []string    `json:"tags,omitempty" yaml:"tags"`
 	References  []Reference `json:"references,omitempty" yaml:"references"`
+	// Impact says what an attacker can do with the finding, and Details
+	// (Markdown) explains it further, with examples of fixes. Both are
+	// optional. Added in schema 1.6.0.
+	Impact  string `json:"impact,omitempty" yaml:"impact"`
+	Details string `json:"details,omitempty" yaml:"details"`
 }
 
 // Location identifies where a finding was observed.

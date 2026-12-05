@@ -1,0 +1,41 @@
+---
+layout: doc
+title: "Secure Cookie Set Over HTTP"
+permalink: /rules/http.cookies.secure.over-http/
+section: reference
+rule: http.cookies.secure.over-http
+description: "A cookie with the Secure attribute was set by a plain-HTTP response."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.cookies.secure.over-http</code> <span class="badge sev-info">info</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a></p>
+
+## What it means
+
+A cookie with the Secure attribute was set by a plain-HTTP response. Browsers ignore it, which indicates the site is (also) served without TLS.
+
+## How to fix it
+
+Serve the site over HTTPS only and redirect HTTP.
+
+## How yawast finds it
+
+The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses. It runs at the passive level.
+
+## References
+
+- [CWE-319](https://cwe.mitre.org/data/definitions/319.html)
+
+## Related findings
+
+- [Internal Address in F5 BIG-IP Cookie](/rules/http.cookies.bigip.ip-disclosure/) (`http.cookies.bigip.ip-disclosure`)
+- [Session Cookie Shared With Subdomains](/rules/http.cookies.domain-broad/) (`http.cookies.domain-broad`)
+- [Cookie Missing HttpOnly Flag](/rules/http.cookies.httponly.missing/) (`http.cookies.httponly.missing`)
+- [Cookie Prefix Requirements Not Met](/rules/http.cookies.prefix-invalid/) (`http.cookies.prefix-invalid`)
+- [Cookie Missing SameSite Attribute](/rules/http.cookies.samesite.missing/) (`http.cookies.samesite.missing`)
+- [Cookie with SameSite=None](/rules/http.cookies.samesite.none/) (`http.cookies.samesite.none`)
+- [SameSite=None Cookie Without Secure](/rules/http.cookies.samesite.none-insecure/) (`http.cookies.samesite.none-insecure`)
+- [Cookie Missing Secure Flag](/rules/http.cookies.secure.missing/) (`http.cookies.secure.missing`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

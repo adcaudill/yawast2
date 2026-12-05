@@ -1,0 +1,58 @@
+---
+layout: doc
+title: "Cookie Missing Secure Flag"
+permalink: /rules/http.cookies.secure.missing/
+section: reference
+rule: http.cookies.secure.missing
+description: "A cookie set over HTTPS lacks the Secure flag, so it may be sent over an unencrypted connection."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>http.cookies.secure.missing</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/614.html">CWE-614</a></p>
+
+## What it means
+
+A cookie set over HTTPS lacks the Secure flag, so it may be sent over an unencrypted connection.
+
+## Impact
+
+The browser also sends the cookie over plain HTTP, where anyone on the network can read it: a single unencrypted request (an `http://` link, an image) is enough to expose a session cookie.
+
+## How it works
+
+The `Secure` attribute tells browsers to send a cookie only over HTTPS.
+
+## How to fix it
+
+Set `Secure` on every cookie of an HTTPS site:
+
+```text
+Set-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax
+```
+
+In frameworks: `SESSION_COOKIE_SECURE = True` and `CSRF_COOKIE_SECURE = True`
+(Django), `cookie: { secure: true }` (express-session, with
+`app.set("trust proxy", 1)` behind a proxy). The `__Host-` name prefix makes
+browsers require it.
+
+## How yawast finds it
+
+The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses. It runs at the passive level.
+
+## References
+
+- [CWE-614](https://cwe.mitre.org/data/definitions/614.html)
+
+## Related findings
+
+- [Internal Address in F5 BIG-IP Cookie](/rules/http.cookies.bigip.ip-disclosure/) (`http.cookies.bigip.ip-disclosure`)
+- [Session Cookie Shared With Subdomains](/rules/http.cookies.domain-broad/) (`http.cookies.domain-broad`)
+- [Cookie Missing HttpOnly Flag](/rules/http.cookies.httponly.missing/) (`http.cookies.httponly.missing`)
+- [Cookie Prefix Requirements Not Met](/rules/http.cookies.prefix-invalid/) (`http.cookies.prefix-invalid`)
+- [Cookie Missing SameSite Attribute](/rules/http.cookies.samesite.missing/) (`http.cookies.samesite.missing`)
+- [Cookie with SameSite=None](/rules/http.cookies.samesite.none/) (`http.cookies.samesite.none`)
+- [SameSite=None Cookie Without Secure](/rules/http.cookies.samesite.none-insecure/) (`http.cookies.samesite.none-insecure`)
+- [Secure Cookie Set Over HTTP](/rules/http.cookies.secure.over-http/) (`http.cookies.secure.over-http`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

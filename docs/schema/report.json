@@ -403,6 +403,12 @@
                 "url"
               ]
             }
+          },
+          "impact": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
           }
         },
         "required": [
@@ -445,7 +451,7 @@
   "$id": "https://yawast.com/schema/report.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "yawast report",
-  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.5.0. Versions only add fields; see https://yawast.com/output/.",
+  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.6.0. Versions only add fields; see https://yawast.com/output/.",
   "required": [
     "schema_version",
     "tool",

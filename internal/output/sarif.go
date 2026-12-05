@@ -137,9 +137,7 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 				"security-severity": securitySeverity[rule.Severity],
 			},
 		}
-		if len(rule.References) > 0 {
-			sr.HelpURI = rule.References[0].URL
-		}
+		sr.HelpURI = "https://yawast.com/rules/" + rule.ID + "/"
 		driver.Rules = append(driver.Rules, sr)
 	}
 
