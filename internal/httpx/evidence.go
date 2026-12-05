@@ -37,6 +37,13 @@ func (e *Exchange) Evidence() finding.Evidence {
 	}
 	resp.Body, resp.Truncated = clip(e.Body)
 	resp.Truncated = resp.Truncated || e.Truncated
+	// Responses can echo credentials too (debug pages, Set-Cookie).
+	resp.Body = e.redact(resp.Body)
+	for k, vs := range resp.Headers {
+		for i, v := range vs {
+			resp.Headers[k][i] = e.redact(v)
+		}
+	}
 
 	return finding.Evidence{Request: req, Response: resp}
 }
