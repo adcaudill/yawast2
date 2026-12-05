@@ -33,6 +33,7 @@ Last reviewed: 2026-12-04.
 | Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 71 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
+| Mail | 7 | 0 | 0 | 0 |
 | Scanner capabilities | 11 | 0 | 1 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
@@ -356,6 +357,24 @@ tested against xenon.
 | Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | `dns.records`, `dns.srv` (opt-in) | ✅ | Recorded as observations. Addresses get reverse DNS and their network owner. MX, NS and SRV targets get their address and owner, and null MX is recognized. Owners come from iptoasn.com data (public domain), embedded and refreshed weekly like the other datasets, so scans never download it. The weekly job rewrites the 11 MB upstream file into a 3 MB lookup format (no unrouted ranges, merged ranges, names stored once) that is exact for every IPv4 and IPv6 range. `--asn-data` takes another copy. The SRV list is yawast-ng's 775 names plus about 45 common services it lacked (SIP, XMPP, LDAP, Kerberos, autodiscover). |
 | Subdomain enumeration (2,354 names, `--subdomains`) | `dns.subdomains` (opt-in) | ✅ | Same list. Better: wildcard domains are detected with random labels, and names that resolve only to the wildcard's addresses are ignored. |
 | Open ports (`--ports`) | none | ❌ | Deferred. **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
+
+## Mail
+
+yawast-ng printed a domain's TXT and MX records; it did not evaluate them.
+`yawast mail <domain>` checks a domain's mail security: the DNS policies here,
+and (below) its MX hosts and client endpoints. The DNS checks here also run in
+`yawast scan` (for the target's registrable domain) and `yawast dns`. All of them
+read DNS only.
+
+| Check | yawast2 | Status | Notes |
+|---|---|---|---|
+| *(not in yawast-ng)* `yawast mail <domain>` command | `yawast mail` | ✅ | A scan mode of its own, in the CLI and over MCP (`mode: mail`). The domain given is the one checked, not its registrable domain, so mail subdomains (`news.example.com`) can be checked; `yawast dns` does the same. |
+| *(not in yawast-ng)* MX records | `mail.mx` | ✅ | MX hosts that are aliases (CNAME), IP addresses, unresolvable, in a domain that does not exist (anyone may be able to register it and receive the mail: high), or on private and reserved addresses; a null MX mixed with other records. Each MX host is recorded with its addresses and, for 30 hosted services (Google Workspace, Microsoft 365, Proofpoint, Mimecast, ...), the provider. |
+| *(not in yawast-ng)* SPF | `mail.spf` | ✅ | Evaluated as receivers do (RFC 7208): includes and redirects are followed to count DNS-querying terms (over 10 is a permanent error, which real policies hit) and void lookups (over 2). Multiple records, invalid terms, includes of domains without SPF, and loops are permanent errors too, reported as one finding listing the problems. `+all`, including through an include, is high; `?all` or no `all` is low; `~all` is informational, since it is sound with an enforcing DMARC policy. The deprecated `ptr` is noted. Macros are counted but not expanded. |
+| *(not in yawast-ng)* DMARC | `mail.dmarc` | ✅ | The policy that applies to the domain (its record, or its organizational domain's subdomain policy): missing, invalid (including a record with `v=DMARC1` out of place, or several records), `p=none` or `pct` below 100, `sp` weaker than `p`, no `rua`, and report addresses on other domains without the RFC 7489 section 7.1 authorization record, whose reports are never sent. |
+| *(not in yawast-ng)* DKIM | `mail.dkim` | ✅ | Selectors cannot be listed, so 50 common ones are tried (Google, Microsoft 365, Fastmail, Proton, Zoho, sending services, and generic names), plus any given with `--dkim-selector`. Each key: RSA under 1024 bits (high), 1024 bits (low), SHA-1 only, testing mode (`t=y`), invalid; revoked keys are recorded. A domain answering every selector (a wildcard TXT record) is detected, and then only given selectors count. Not finding a key is never a finding. |
+| *(not in yawast-ng)* Domains that send no mail | `mail.dmarc` | ✅ | A domain with no MX records whose SPF policy authorizes no one (or that has none) should publish `v=spf1 -all` and DMARC `p=reject`, or it can be spoofed, as is common with parked and web-only domains. Reported once, with what is missing (and a null MX recommended), instead of as missing SPF and DMARC. |
+| *(not in yawast-ng)* MTA-STS, TLS-RPT, DANE (mail transport security) | `mail.transport` | ✅ | See the TLS section. |
 
 ## Scanner capabilities
 

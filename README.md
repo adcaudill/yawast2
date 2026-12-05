@@ -93,6 +93,10 @@ yawast scan https://intranet.example --trust-store system --exclude tls.revocati
 yawast tls imap.example.com:993
 yawast tls mx1.example.com --starttls smtp --rate 0.5
 
+# A domain's mail security: MX records, SPF, DMARC, DKIM (at common
+# selectors, plus any you name), MTA-STS, TLS-RPT, and DANE:
+yawast mail example.com --dkim-selector s2024
+
 # A domain's DNS alone (records, CAA, DNSSEC, MTA-STS, DANE), without a web
 # scan:
 yawast dns example.com

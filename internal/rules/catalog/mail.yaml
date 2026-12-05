@@ -1,0 +1,283 @@
+rules:
+  # MX records
+  - id: mail.mx.cname
+    name: MX Host Is a CNAME
+    severity: low
+    description: >-
+      An MX record names a host that is an alias (CNAME). RFC 2181 and RFC
+      5321 require MX records to name a host with addresses; some sending
+      servers refuse or mishandle aliases, so mail may be delayed or lost.
+    remediation: Point the MX record at the canonical host name the alias resolves to.
+    references:
+      - {title: "RFC 2181 section 10.3", url: "https://www.rfc-editor.org/rfc/rfc2181#section-10.3"}
+    tags: [mail, dns]
+
+  - id: mail.mx.ip-literal
+    name: MX Record Names an IP Address
+    severity: low
+    description: >-
+      An MX record names an IP address instead of a host name. MX records
+      must name hosts; senders look the "name" up as a host and fail, so mail
+      to this exchanger is not delivered.
+    remediation: Give the server a host name with an A or AAAA record, and name that in the MX record.
+    tags: [mail, dns]
+
+  - id: mail.mx.unresolvable
+    name: MX Host Does Not Resolve
+    severity: medium
+    description: >-
+      An MX host has no IPv4 or IPv6 address, so mail routed to it cannot be
+      delivered: senders try the other exchangers, or queue and bounce the
+      mail if there are none.
+    remediation: Remove the MX record, or give the host addresses.
+    tags: [mail, dns]
+
+  - id: mail.mx.dangling
+    name: MX Host's Domain Does Not Exist
+    severity: high
+    description: >-
+      An MX record names a host in a domain that does not exist. If that
+      domain is unregistered, anyone can register it, publish the host, and
+      receive the domain's mail, including password-reset messages.
+    remediation: Remove the MX record, or correct it to a host the domain's owner controls.
+    cwe: [672]
+    tags: [mail, dns]
+
+  - id: mail.mx.private-address
+    name: MX Host Has a Private Address
+    severity: medium
+    description: >-
+      An MX host resolves to a private, loopback, link-local, or other
+      non-public address. Senders on the internet cannot reach it, and the
+      record discloses internal addressing.
+    remediation: Publish the server's public address, and use split DNS for internal names.
+    tags: [mail, dns]
+
+  - id: mail.mx.null-mixed
+    name: Null MX Published With Other MX Records
+    severity: low
+    description: >-
+      The domain publishes a null MX record (". " with preference 0, meaning
+      it accepts no mail) together with other MX records. RFC 7505 requires
+      the null MX to be the only one; senders may treat the domain either
+      way.
+    remediation: Keep the null MX alone if the domain accepts no mail; otherwise remove it.
+    references:
+      - {title: "RFC 7505", url: "https://www.rfc-editor.org/rfc/rfc7505"}
+    tags: [mail, dns]
+
+  # SPF
+  - id: mail.spf.missing
+    name: No SPF Record
+    severity: medium
+    description: >-
+      The domain publishes no SPF record, so receiving servers cannot tell
+      which servers may send mail for it. Without SPF (and DKIM), DMARC
+      cannot pass for the domain's mail, and spoofed mail is harder to
+      reject.
+    remediation: >-
+      Publish a TXT record such as "v=spf1 include:<provider> -all" listing
+      the servers and services that send the domain's mail.
+    references:
+      - {title: "RFC 7208", url: "https://www.rfc-editor.org/rfc/rfc7208"}
+    tags: [mail, dns, spoofing]
+
+  - id: mail.spf.permerror
+    name: SPF Policy Fails to Evaluate
+    severity: medium
+    description: >-
+      The SPF policy has a permanent error, so receivers treat it as invalid:
+      more than one record, an invalid term, more than 10 DNS-querying terms
+      (include, a, mx, ptr, exists, redirect, counted across includes), more
+      than two lookups that return nothing, an include or redirect to a
+      domain without SPF, or a loop. The domain's mail then fails SPF, and
+      spoofed mail is not rejected on SPF grounds.
+    remediation: >-
+      Fix the reported problem. To stay under 10 lookups, remove includes for
+      services no longer used, or replace includes with ip4 and ip6 ranges.
+    references:
+      - {title: "RFC 7208 section 4.6.4", url: "https://www.rfc-editor.org/rfc/rfc7208#section-4.6.4"}
+    tags: [mail, dns, spoofing]
+
+  - id: mail.spf.pass-all
+    name: SPF Policy Allows Any Sender
+    severity: high
+    description: >-
+      The SPF policy passes mail from any server: it ends in "+all" (or
+      "all"), or includes a policy that does. Anyone can send mail that
+      passes SPF for the domain, which also lets spoofed mail pass DMARC.
+    remediation: End the policy with "-all" (or "~all"), and remove includes that pass everyone.
+    cwe: [290]
+    tags: [mail, dns, spoofing]
+
+  - id: mail.spf.neutral-all
+    name: SPF Policy Does Not Reject Other Senders
+    severity: low
+    description: >-
+      The SPF policy ends in "?all", or has no "all" mechanism and no
+      redirect: mail from servers it does not list gets a neutral result,
+      which receivers treat as if there were no SPF.
+    remediation: End the policy with "-all" (or "~all" while DMARC enforces).
+    tags: [mail, dns, spoofing]
+
+  - id: mail.spf.softfail
+    name: SPF Policy Soft-Fails Other Senders
+    severity: info
+    description: >-
+      The SPF policy ends in "~all": mail from servers it does not list is
+      accepted but marked. This is common and sound while a DMARC policy of
+      quarantine or reject acts on the failures; on its own it protects
+      little.
+    remediation: Rely on an enforcing DMARC policy, or end the policy with "-all".
+    tags: [mail, dns, spoofing]
+
+  - id: mail.spf.ptr
+    name: SPF Policy Uses the Deprecated ptr Mechanism
+    severity: info
+    description: >-
+      The ptr mechanism is slow, unreliable, and deprecated (RFC 7208 section
+      5.5); many receivers skip it, so the servers it matches may fail SPF.
+    remediation: Replace ptr with ip4, ip6, a, or include mechanisms.
+    tags: [mail, dns]
+
+  # DMARC
+  - id: mail.dmarc.missing
+    name: No DMARC Policy
+    severity: medium
+    description: >-
+      The domain publishes no DMARC record (at _dmarc.<domain>, or at its
+      organizational domain). Receivers apply no policy to mail that fails
+      SPF and DKIM alignment, so mail spoofing the domain in the From header,
+      which users see, is delivered.
+    remediation: >-
+      Publish "v=DMARC1; p=none; rua=mailto:<reports address>", review the
+      reports, then move to p=quarantine and p=reject.
+    references:
+      - {title: "RFC 7489", url: "https://www.rfc-editor.org/rfc/rfc7489"}
+    cwe: [290]
+    tags: [mail, dns, spoofing]
+
+  - id: mail.dmarc.invalid
+    name: DMARC Record Is Invalid
+    severity: medium
+    description: >-
+      The domain's DMARC record cannot be used (more than one record, not
+      starting with v=DMARC1, no or an invalid policy, or a malformed tag),
+      so receivers apply no DMARC policy.
+    remediation: Publish a single valid record, such as "v=DMARC1; p=quarantine; rua=mailto:<address>".
+    tags: [mail, dns, spoofing]
+
+  - id: mail.dmarc.not-enforcing
+    name: DMARC Policy Does Not Enforce
+    severity: low
+    description: >-
+      The DMARC policy is p=none (monitoring only), or applies to only part
+      of the mail (pct below 100): receivers deliver mail that spoofs the
+      domain as if there were no policy.
+    remediation: Once reports show the domain's legitimate mail passes, move to p=quarantine and then p=reject, with pct=100.
+    tags: [mail, dns, spoofing]
+
+  - id: mail.dmarc.subdomain-weaker
+    name: DMARC Policy Is Weaker for Subdomains
+    severity: low
+    description: >-
+      The record's subdomain policy (sp) is weaker than its policy (p), so
+      mail spoofing subdomains that publish no record of their own, including
+      ones that do not exist, is treated more leniently than mail spoofing
+      the domain.
+    remediation: Set sp to the same policy as p, or remove sp.
+    tags: [mail, dns, spoofing]
+
+  - id: mail.dmarc.no-reports
+    name: DMARC Policy Requests No Reports
+    severity: info
+    description: >-
+      The DMARC record has no rua tag, so the domain receives no aggregate
+      reports and cannot see who sends mail in its name, or whether its own
+      mail passes.
+    remediation: Add rua=mailto:<address> (or a reporting service's address).
+    tags: [mail, dns]
+
+  - id: mail.dmarc.reports-unauthorized
+    name: DMARC Reports Go to an Unauthorized Domain
+    severity: low
+    description: >-
+      The record sends reports to an address on another domain that has not
+      published the authorization record (<domain>._report._dmarc.<their
+      domain>) required by RFC 7489 section 7.1, so receivers send those
+      reports nowhere.
+    remediation: Ask the report receiver to publish the authorization record, or use an address on the domain.
+    references:
+      - {title: "RFC 7489 section 7.1", url: "https://www.rfc-editor.org/rfc/rfc7489#section-7.1"}
+    tags: [mail, dns]
+
+  # DKIM
+  - id: mail.dkim.key-broken
+    name: DKIM Key Shorter Than 1024 Bits
+    severity: high
+    description: >-
+      A published DKIM key is an RSA key of fewer than 1024 bits. Such keys
+      can be factored, letting anyone sign mail as the domain; receivers
+      following RFC 8301 also ignore its signatures.
+    remediation: Generate a 2048-bit RSA (or Ed25519, alongside RSA) key, publish it under a new selector, and remove this one.
+    references:
+      - {title: "RFC 8301", url: "https://www.rfc-editor.org/rfc/rfc8301"}
+    cwe: [326]
+    tags: [mail, dns]
+
+  - id: mail.dkim.key-1024
+    name: 1024-bit DKIM Key
+    severity: low
+    description: >-
+      A published DKIM key is a 1024-bit RSA key, the minimum RFC 8301
+      allows, and below current recommendations (2048 bits). Factoring such
+      keys is within reach of well-resourced attackers.
+    remediation: Rotate to a 2048-bit RSA key under a new selector.
+    cwe: [326]
+    tags: [mail, dns]
+
+  - id: mail.dkim.sha1
+    name: DKIM Key Allows Only SHA-1 Signatures
+    severity: low
+    description: >-
+      The key's h= tag allows only SHA-1. RFC 8301 forbids SHA-1 DKIM
+      signatures, so receivers treat this selector's signatures as invalid.
+    remediation: Remove the h= tag, or set h=sha256.
+    tags: [mail, dns]
+
+  - id: mail.dkim.testing
+    name: DKIM Key in Testing Mode
+    severity: info
+    description: >-
+      The key has t=y, which asks receivers to treat signature failures as
+      if the mail were unsigned, so DKIM gives little protection.
+    remediation: Remove t=y once signing works.
+    tags: [mail, dns]
+
+  - id: mail.dkim.invalid
+    name: DKIM Key Record Is Invalid
+    severity: low
+    description: >-
+      A record at a DKIM selector cannot be used as a key (malformed, an
+      unknown key type, or a key that does not decode), so signatures that
+      use the selector fail.
+    remediation: Republish the key record as generated by the signing system.
+    tags: [mail, dns]
+
+  # Domains that send and receive no mail
+  - id: mail.no-mail.spoofable
+    name: Domain That Sends No Mail Can Be Spoofed
+    severity: medium
+    description: >-
+      The domain receives no mail (no MX records) and its SPF record
+      authorizes no senders, or it has none, but it does not publish both
+      "v=spf1 -all" and a DMARC policy of p=reject. Mail spoofing it, such as
+      phishing that uses a brand's parked or web-only domain, is delivered.
+    remediation: >-
+      Publish "v=spf1 -all", "v=DMARC1; p=reject" at _dmarc, and a null MX
+      ("0 ."), which together tell receivers that the domain sends and
+      receives no mail.
+    references:
+      - {title: "M3AAWG: Protecting Parked Domains", url: "https://www.m3aawg.org/sites/default/files/m3aawg_parked_domains_bp-2015-12.pdf"}
+    cwe: [290]
+    tags: [mail, dns, spoofing]

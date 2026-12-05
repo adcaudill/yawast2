@@ -157,7 +157,7 @@ type CheckInfo struct {
 }
 
 type listChecksIn struct {
-	Mode  string `json:"mode,omitempty" jsonschema:"only checks that run in this mode: web, tls, or dns"`
+	Mode  string `json:"mode,omitempty" jsonschema:"only checks that run in this mode: web, tls, dns, or mail"`
 	Tag   string `json:"tag,omitempty" jsonschema:"only checks with this tag"`
 	Query string `json:"query,omitempty" jsonschema:"only checks whose ID, name, or description contains this text"`
 }
@@ -167,12 +167,11 @@ type listChecksOut struct {
 }
 
 func checkModes(m engine.Meta) []string {
-	modes := []string{string(scan.Web)}
-	if scan.TLSCheck(m) {
-		modes = append(modes, string(scan.TLS))
-	}
-	if scan.DNSCheck(m) {
-		modes = append(modes, string(scan.DNS))
+	var modes []string
+	for _, mode := range scan.Modes {
+		if scan.Runs(mode, m) {
+			modes = append(modes, string(mode))
+		}
 	}
 	return modes
 }
@@ -295,7 +294,7 @@ type OptionInfo struct {
 }
 
 type listOptionsIn struct {
-	Mode string `json:"mode,omitempty" jsonschema:"only options for this mode: web, tls, or dns"`
+	Mode string `json:"mode,omitempty" jsonschema:"only options for this mode: web, tls, dns, or mail"`
 }
 
 type listOptionsOut struct {
@@ -359,8 +358,8 @@ func formatValue(v any) string {
 // scanIn is the scan tool's input. Options' schema is generated from
 // scan.Options (see scanSchema).
 type scanIn struct {
-	Target      string         `json:"target" jsonschema:"a URL (web), host:port (tls), or domain (dns)"`
-	Mode        string         `json:"mode,omitempty" jsonschema:"web (default), tls, or dns"`
+	Target      string         `json:"target" jsonschema:"a URL (web), host:port (tls), or domain (dns, mail)"`
+	Mode        string         `json:"mode,omitempty" jsonschema:"web (default), tls, dns, or mail"`
 	Checks      []string       `json:"checks,omitempty" jsonschema:"check ID patterns to run, such as inject.sqli or tls.*; default all"`
 	Tags        []string       `json:"tags,omitempty" jsonschema:"only checks with one of these tags"`
 	Exclude     []string       `json:"exclude,omitempty" jsonschema:"check ID patterns to skip"`
@@ -376,7 +375,9 @@ func scanSchema() (*jsonschema.Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.Properties["mode"].Enum = []any{"web", "tls", "dns"}
+	for _, m := range scan.Modes {
+		s.Properties["mode"].Enum = append(s.Properties["mode"].Enum, string(m))
+	}
 	s.Properties["level"].Enum = []any{"passive", "safe", "intrusive"}
 	opts := &jsonschema.Schema{Type: "object", Properties: map[string]*jsonschema.Schema{},
 		// Other properties are rejected by scan.FromJSON, which says why (an
@@ -437,7 +438,7 @@ func (s *Server) scan(ctx context.Context, req *mcp.CallToolRequest, in scanIn) 
 		mode = scan.Web
 	}
 	if !slices.Contains(scan.Modes, mode) {
-		return nil, ScanOut{}, fmt.Errorf("unknown mode %q: web, tls, or dns", in.Mode)
+		return nil, ScanOut{}, fmt.Errorf("unknown mode %q (see the scan tool's mode values)", in.Mode)
 	}
 	opts, err := scan.FromJSON(in.Options, mode)
 	if err != nil {

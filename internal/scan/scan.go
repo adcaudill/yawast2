@@ -137,10 +137,9 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	if keep := modeChecks(mode); keep != nil {
-		checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
-		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !keep(s.Meta) })
-	}
+	keep := modeChecks(mode)
+	checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
+	skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !keep(s.Meta) })
 	if len(checks) == 0 {
 		return nil, errors.New("no checks selected")
 	}
@@ -159,6 +158,9 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	settings, hopts, err := settingsFrom(ctx, v, mode)
 	if err != nil {
 		return nil, err
+	}
+	if mode == DNS || mode == Mail {
+		settings.MailDomain = target.Hostname() // the domain given, not its registrable domain
 	}
 	client, err := httpx.New(hopts)
 	if err != nil {
@@ -317,6 +319,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	s.Stack = v.String("stack")
 	s.Assume = v.Strings("assume")
 	s.Params = v.Strings("param")
+	s.DKIMSelectors = v.Strings("dkim-selector")
 	if mode == TLS {
 		s.StartTLS, s.MailDomain = v.String("starttls"), v.String("mail-domain")
 	}
@@ -364,21 +367,41 @@ func parseHeaders(raw []string) (http.Header, error) {
 	return h, nil
 }
 
-// modeChecks returns the filter for mode's checks (nil: all).
+// modeChecks returns the filter for mode's checks.
 func modeChecks(mode Mode) func(engine.Meta) bool {
 	switch mode {
 	case TLS:
 		return TLSCheck
 	case DNS:
 		return DNSCheck
+	case Mail:
+		return MailDomainCheck
 	}
-	return nil
+	return WebCheck
 }
 
-// TLSCheck keeps the checks yawast tls runs: TLS and mail transport checks,
-// without those that test the HTTP side.
+// Runs reports whether a check runs in mode (for listing checks).
+func Runs(mode Mode, m engine.Meta) bool { return modeChecks(mode)(m) }
+
+// WebCheck keeps the checks yawast scan runs: all but those that test mail
+// servers and mail client endpoints (yawast mail).
+func WebCheck(m engine.Meta) bool {
+	return !slices.Contains(m.Tags, "smtp") && !slices.Contains(m.Tags, "mail-client")
+}
+
+// TLSCheck keeps the checks yawast tls runs: TLS and mail checks (for SMTP
+// services), without those that test the HTTP side or mail client
+// endpoints.
 func TLSCheck(m engine.Meta) bool {
-	return (slices.Contains(m.Tags, "tls") || slices.Contains(m.Tags, "mail")) && !slices.Contains(m.Tags, "http")
+	return (slices.Contains(m.Tags, "tls") || slices.Contains(m.Tags, "mail")) && !slices.Contains(m.Tags, "http") &&
+		!slices.Contains(m.Tags, "mail-client")
+}
+
+// MailDomainCheck keeps the checks yawast mail runs against the domain
+// itself: the mail checks that read DNS or connect to the domain's client
+// endpoints, and DNSSEC.
+func MailDomainCheck(m engine.Meta) bool {
+	return (slices.Contains(m.Tags, "mail") && !slices.Contains(m.Tags, "smtp")) || m.ID == "dns.dnssec"
 }
 
 // DNSCheck keeps the DNS checks, without the TLS checks that also read DNS
@@ -392,12 +415,12 @@ func ParseTarget(mode Mode, raw, startTLS string) (*url.URL, error) {
 	switch mode {
 	case TLS:
 		return parseTLSTarget(raw, startTLS)
-	case DNS:
+	case DNS, Mail:
 		return parseDomain(raw)
 	case Web, "":
 		return parseURL(raw)
 	}
-	return nil, fmt.Errorf("unknown scan mode %q (web, tls, or dns)", mode)
+	return nil, fmt.Errorf("unknown scan mode %q (web, tls, dns, or mail)", mode)
 }
 
 func parseURL(raw string) (*url.URL, error) {
