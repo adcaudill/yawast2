@@ -61,8 +61,8 @@ checksum:
 snapshot:
   version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
 
-changelog:
-  disable: true # the notes come from CHANGELOG.md (--release-notes)
+# The release notes are the version's CHANGELOG.md section, passed with
+# --release-notes. (Disabling the changelog would drop them too.)
 
 release:
   github:
