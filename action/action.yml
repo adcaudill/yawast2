@@ -14,6 +14,10 @@ inputs:
     description: A yawast config file (YAML) in the repository.
     required: false
     default: ""
+  profile:
+    description: "app: test only the application (for an app the job runs itself, such as with npm start), leaving out deployment checks: TLS, DNS, HSTS, server banners, proxies and caches."
+    required: false
+    default: ""
   args:
     description: More command-line arguments, shell-quoted (for example "--level passive --exclude-url /logout").
     required: false
@@ -99,12 +103,14 @@ runs:
         ARGS: ${{ inputs.args }}
         FAIL_ON: ${{ inputs.fail-on }}
         REPORT: ${{ inputs.report }}
+        PROFILE: ${{ inputs.profile }}
       run: |
         set -uo pipefail
         report="$REPORT"
         set --
         [ -n "$TARGET" ] && set -- "$TARGET"
         [ -n "$CONFIG" ] && set -- "$@" --config "$CONFIG"
+        [ -n "$PROFILE" ] && set -- "$@" --profile "$PROFILE"
         # ARGS comes from the workflow's author, shell-quoted.
         eval "set -- \"\$@\" $ARGS"
         yawast scan "$@" --fail-on "$FAIL_ON" --format json -o "$report"

@@ -265,12 +265,15 @@ func merge(rep, part *finding.Report) {
 	}
 }
 
-// addNotes attaches the plan's notes to the mail.mx result (or the first).
+// addNotes attaches the plan's notes to the mail.mx result, or recon.root's (or the first).
 func addNotes(rep *finding.Report, notes []string) {
 	if rep == nil || len(notes) == 0 || len(rep.Checks) == 0 {
 		return
 	}
 	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "mail.mx" && c.Target == "" })
+	if i < 0 {
+		i = slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "recon.root" })
+	}
 	if i < 0 {
 		i = 0
 	}

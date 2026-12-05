@@ -42,7 +42,7 @@ func (CachePoisoning) Meta() engine.Meta {
 			"and similar), and reports responses a cache then serves to requests without the header.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
-		Tags:          []string{"headers", "cache"},
+		Tags:          []string{"headers", "cache", "deployment"},
 		Rules:         []string{ruleCachePoisoning},
 	}
 }

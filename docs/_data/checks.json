@@ -160,7 +160,8 @@
     "phase": "recon",
     "intrusiveness": "passive",
     "tags": [
-      "transport"
+      "transport",
+      "deployment"
     ],
     "rules": [
       "http.https.no-redirect",
@@ -174,7 +175,8 @@
     "phase": "recon",
     "intrusiveness": "passive",
     "tags": [
-      "policy"
+      "policy",
+      "deployment"
     ],
     "rules": [
       "http.security-txt.missing",
@@ -555,7 +557,8 @@
     "phase": "discovery",
     "intrusiveness": "safe",
     "tags": [
-      "methods"
+      "methods",
+      "deployment"
     ],
     "rules": [
       "http.methods.trace",
@@ -908,7 +911,8 @@
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
-      "waf"
+      "waf",
+      "deployment"
     ],
     "observes": [
       "technology"
@@ -1232,7 +1236,8 @@
     "intrusiveness": "safe",
     "tags": [
       "headers",
-      "cache"
+      "cache",
+      "deployment"
     ],
     "rules": [
       "http.cache-poisoning"
@@ -1288,7 +1293,8 @@
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
-      "disclosure"
+      "disclosure",
+      "deployment"
     ],
     "rules": [
       "http.internal-ip.no-host"

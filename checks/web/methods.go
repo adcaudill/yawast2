@@ -36,7 +36,7 @@ func (Methods) Meta() engine.Meta {
 			"methods advertised by OPTIONS.",
 		Phase:         engine.PhaseDiscovery,
 		Intrusiveness: engine.Safe,
-		Tags:          []string{"methods"},
+		Tags:          []string{"methods", "deployment"},
 		Rules:         []string{ruleTrace, ruleWebDAV, ruleAllowed},
 		Observes:      []string{"http.methods"},
 	}

@@ -10,7 +10,7 @@ rules:
       Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" on all
       HTTPS responses, and consider HSTS preloading.
     cwe: [319]
-    tags: [headers, tls]
+    tags: [headers, tls, deployment]
     references:
       - title: MDN - Strict-Transport-Security
         url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
@@ -78,7 +78,7 @@ rules:
       Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" (a
       year, the minimum for preloading) on all HTTPS responses.
     cwe: [319]
-    tags: [headers, tls]
+    tags: [headers, tls, deployment]
     references:
       - title: RFC 6797 - HTTP Strict Transport Security
         url: https://www.rfc-editor.org/rfc/rfc6797
@@ -101,7 +101,7 @@ rules:
       select known exploits.
     remediation: Configure the server to omit version information from the Server header.
     cwe: [200]
-    tags: [headers, disclosure]
+    tags: [headers, disclosure, deployment]
 
   - id: http.cookies.secure.missing
     name: Cookie Missing Secure Flag
@@ -153,7 +153,7 @@ rules:
       handled the request, exposing internal infrastructure.
     remediation: Strip the header at the load balancer or reverse proxy.
     cwe: [200]
-    tags: [headers, disclosure]
+    tags: [headers, disclosure, deployment]
 
   - id: http.headers.x-runtime.disclosure
     name: X-Runtime Header Present
@@ -174,7 +174,7 @@ rules:
       and version, revealing infrastructure.
     remediation: Configure proxies not to add, or to anonymize, the Via header.
     cwe: [200]
-    tags: [headers, disclosure]
+    tags: [headers, disclosure, deployment]
 
   - id: http.headers.x-aspnet-version.disclosure
     name: ASP.NET Version Disclosure
@@ -471,7 +471,7 @@ rules:
       headers do not.
     remediation: Use custom error pages, or disable server tokens (e.g. nginx server_tokens off, Apache ServerSignature Off).
     cwe: [200]
-    tags: [disclosure]
+    tags: [disclosure, deployment]
 
   # Cookies.
   - id: http.cookies.samesite.none
@@ -502,7 +502,7 @@ rules:
       Browsers ignore it, which indicates the site is (also) served without TLS.
     remediation: Serve the site over HTTPS only and redirect HTTP.
     cwe: [319]
-    tags: [cookies]
+    tags: [cookies, deployment]
 
   - id: http.cookies.bigip.ip-disclosure
     name: Internal Address in F5 BIG-IP Cookie

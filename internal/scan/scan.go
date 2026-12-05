@@ -117,7 +117,9 @@ func (p *Plan) Run(ctx context.Context, obs engine.Observer) (*finding.Report, e
 	}
 	cfg := p.Config
 	cfg.Observer = obs
-	return engine.Run(ctx, cfg)
+	rep, err := engine.Run(ctx, cfg)
+	addNotes(rep, p.notes)
+	return rep, err
 }
 
 // Prepare validates a request and builds its plan: it parses the target,
@@ -138,6 +140,21 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	}
 	if !pol.Allows(target.Hostname()) {
 		return nil, fmt.Errorf("target %s is not allowed (allowed: %s)", target.Hostname(), strings.Join(pol.Allow, ", "))
+	}
+
+	// A target on this machine needs no rate limit: nothing else shares
+	// the server. (Only the target decides this, not --profile, which an
+	// MCP client may set while the rate is the operator's.) Settings given
+	// explicitly win.
+	var notes []string
+	if mode == Web && loopback(target.Hostname()) {
+		if _, set := v["rate"]; !set {
+			v["rate"] = 0.0
+			notes = append(notes, "the target is on this machine, so requests were sent without a rate limit (set --rate to limit them)")
+		}
+		if _, set := v["concurrency"]; !set && v.String("profile") == "app" {
+			v["concurrency"] = 8
+		}
 	}
 
 	levelName := req.Level
@@ -174,6 +191,19 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
 	if len(checks) == 0 && len(mxChecks) == 0 {
 		return nil, errors.New("no checks selected")
+	}
+	// The app profile tests the application, not how it is deployed.
+	if mode == Web && v.String("profile") == "app" {
+		n := len(checks)
+		checks = slices.DeleteFunc(checks, func(c engine.Check) bool {
+			m := c.Meta()
+			return !sel.Explicit(m.ID) && slices.ContainsFunc(m.Tags, func(t string) bool { return appProfileSkips[t] })
+		})
+		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool {
+			return slices.ContainsFunc(s.Meta.Tags, func(t string) bool { return appProfileSkips[t] })
+		})
+		notes = append(notes, fmt.Sprintf("--profile app: %d deployment checks (TLS, DNS, HTTPS and HSTS, server banners, "+
+			"proxies and caches) and deployment findings were left out; scan a deployed environment for those", n-len(checks)))
 	}
 	// Required checks (fetching the target) always run in their mode: the
 	// others depend on them, so --checks 'http.*' alone would find nothing.
@@ -284,6 +314,10 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		Log:            log,
 		Triage:         req.Triage,
 	}
+	if mode == Web && v.String("profile") == "app" {
+		plan.Config.DropRuleTags = []string{"deployment"}
+	}
+	plan.notes = append(plan.notes, notes...)
 	if mode == Mail && len(mxChecks) > 0 {
 		prepareMX(ctx, plan, mxChecks, v, pol, settings.MailDomain)
 		if len(checks) == 0 && len(plan.mx) == 0 {
@@ -473,6 +507,18 @@ func waitFor(ctx context.Context, c *httpx.Client, target *url.URL, d time.Durat
 		case <-time.After(waitInterval):
 		}
 	}
+}
+
+// appProfileSkips are the check tags the app profile leaves out.
+var appProfileSkips = map[string]bool{"tls": true, "dns": true, "mail": true, "deployment": true}
+
+// loopback reports whether host is this machine.
+func loopback(host string) bool {
+	if strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // maxAPIDoc bounds an API description read from a file or URL.

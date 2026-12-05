@@ -152,6 +152,10 @@ type Config struct {
 	// check cannot see, such as whether a mail domain's policy makes senders
 	// validate its MX hosts' certificates.
 	Adjust func(*finding.Finding)
+	// DropRuleTags lists rule tags whose findings are not recorded: the
+	// app profile drops deployment findings (HSTS, server banners) from
+	// checks that also report on the application.
+	DropRuleTags []string
 	// Triage, if set, marks each finding (once its fingerprint is known) as
 	// suppressed or as new or unchanged against a baseline.
 	Triage func(*finding.Finding)
@@ -501,6 +505,11 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 	rule, ok := r.cfg.Catalog.Get(f.RuleID)
 	if !ok {
 		return false, fmt.Errorf("%w %q", errUnknownRule, f.RuleID)
+	}
+	for _, t := range rule.Tags {
+		if slices.Contains(r.cfg.DropRuleTags, t) {
+			return false, nil
+		}
 	}
 	f.CheckID = m.ID
 	f.Severity = rule.Severity

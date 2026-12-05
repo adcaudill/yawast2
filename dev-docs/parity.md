@@ -34,7 +34,7 @@ Last reviewed: 2026-12-05.
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 7 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
-| Scanner capabilities | 14 | 0 | 1 | 0 |
+| Scanner capabilities | 15 | 0 | 1 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
@@ -428,6 +428,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 | Session cookie / headers | `--cookie`, `--header` | ✅ | Credentials given this way (`--cookie` values, and headers named like credentials) are redacted from evidence. |
 | *(not in yawast-ng)* API descriptions from files | `--openapi`, `--graphql-schema`, `--graphql-url` | ✅ | New in yawast2. OpenAPI documents are rebased onto the target (servers keep their path); GraphQL schemas in SDL or introspection JSON. |
 | *(not in yawast-ng)* CI triage: config file, ignore rules, baselines | `--config`, `--ignore-file`, `--baseline` | ✅ | New in yawast2. Findings are marked (not dropped) as suppressed or new/unchanged when recorded, so JSONL, SARIF, and `--fail-on` agree. |
+| *(not in yawast-ng)* App profile | `--profile app` | ✅ | New in yawast2. Leaves out checks tagged `tls`, `dns`, `mail`, or `deployment`, and findings whose rule is tagged `deployment` (HSTS, server banners, the default error page's version, Secure cookies over HTTP), unless a check is named exactly. Loopback targets get no rate limit (profile or not; an MCP client can set the profile but not the rate). |
 | *(not in yawast-ng)* URL scope | `--include-url`, `--exclude-url` | ✅ | New in yawast2. Path prefixes or `re:` expressions, enforced in the HTTP client for the crawler and every check; refused requests counted in `stats.out_of_scope_requests`. |
 | JSON output | `json`, `jsonl`, `sarif`, `markdown`, `junit`, `text` (`yawast report` converts a saved report) | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |
 | Authenticated scanning by logging in (`--user`/`--password`, login form detection) | `auth.login` | ✅ | `--login-user`, `--login-password` (or `YAWAST_LOGIN_PASSWORD`, kept out of shell history), and optionally `--login-url`; otherwise the target page and the usual sign-in paths are tried. The sign-in runs in the headless browser in the recon phase, so HTML forms and script-driven sign-ins (fetch, bearer tokens in storage) both work. Success means the password input is gone and the server did not refuse (401/403). The session (the browser's cookies for the target, and the `Authorization` header the app's own requests carry) is sent with every later request, merged with any cookie a probe sets, and shared by the browser's tabs. Its secrets and the password are redacted from evidence. The crawl re-reads the target page signed in, and avoids logout links. A failed sign-in leaves the scan unauthenticated, with a note. Not handled: multi-step sign-ins (username, then password on a second page), CAPTCHAs, MFA, and sessions that expire mid-scan. xenon scenario `members-sqli` (`TestXenonAuthenticated`). |

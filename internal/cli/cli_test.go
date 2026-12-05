@@ -256,7 +256,12 @@ func TestMaxPagesNote(t *testing.T) {
 		t.Fatalf("sarif: %v", err)
 	}
 	inv := sarif.Runs[0].Invocations[0]
-	if !inv.ExecutionSuccessful || len(inv.Notifications) != 1 || inv.Notifications[0].Level != "note" {
+	// The page-limit note (and, for this local target, the rate note).
+	limit := false
+	for _, n := range inv.Notifications {
+		limit = limit || (n.Level == "note" && strings.Contains(n.Message.Text, "page limit"))
+	}
+	if !inv.ExecutionSuccessful || !limit {
 		t.Errorf("sarif invocation: %+v", inv)
 	}
 

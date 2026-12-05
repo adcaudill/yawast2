@@ -110,7 +110,7 @@ func (WAF) Meta() engine.Meta {
 		Description:   "Recognizes web application firewalls and CDNs (Cloudflare, Imperva, Akamai, F5, ...) by their headers and cookies.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
-		Tags:          []string{"waf"},
+		Tags:          []string{"waf", "deployment"},
 		Observes:      []string{"technology"},
 	}
 }

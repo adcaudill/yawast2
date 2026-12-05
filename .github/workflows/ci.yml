@@ -65,6 +65,7 @@ jobs:
           version: none
           target: http://127.0.0.1:8765/
           args: --checks recon.root,http.headers --level passive
+          profile: app
           fail-on: none
           sarif: ${{ runner.temp }}/out.sarif
       - name: Scan (fails on findings)

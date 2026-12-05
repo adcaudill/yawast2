@@ -118,6 +118,8 @@ var Options = []Option{
 		Usage: "the Content-Type of --data (default: application/json for a JSON body, else application/x-www-form-urlencoded)"},
 	{Name: "param", Kind: Strings, Modes: webOnly,
 		Usage: "test only parameters with these names (query, form, and JSON fields by path, such as filter.limit)"},
+	{Name: "profile", Kind: String, Enum: []string{"app"}, Modes: webOnly,
+		Usage: "app: test the application only, for an app running in the CI job: skip deployment checks (TLS, DNS, HSTS, server banners, proxies and caches); a target on this machine is scanned without a rate limit with or without it"},
 	{Name: "wait", Kind: Duration, Default: time.Duration(0), Modes: webOnly,
 		Usage: "keep trying the target for up to this long before scanning (for CI jobs that just started the application), e.g. 60s"},
 	{Name: "include-url", Kind: Strings, Modes: webOnly,
