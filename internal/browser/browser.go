@@ -129,6 +129,7 @@ type Request struct {
 	URL         string
 	ContentType string
 	Body        string
+	Headers     map[string]string
 	Page        string // the page that made it
 }
 
@@ -230,10 +231,12 @@ func (t *Tab) observe(ev any) {
 		t.inflight[e.RequestID] = true
 		t.last = time.Now()
 		if e.Type == "XHR" || e.Type == "Fetch" {
-			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page}
+			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page, Headers: map[string]string{}}
 			for k, v := range e.Request.Headers {
+				s, _ := v.(string)
+				r.Headers[k] = s
 				if strings.EqualFold(k, "Content-Type") {
-					r.ContentType, _ = v.(string)
+					r.ContentType = s
 				}
 			}
 			for _, entry := range e.Request.PostDataEntries {

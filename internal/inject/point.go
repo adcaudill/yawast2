@@ -24,7 +24,8 @@ const (
 	LocForm   Location = "body-form" // application/x-www-form-urlencoded
 	LocHeader Location = "header"
 	LocCookie Location = "cookie"
-	// Planned: LocPath, LocJSON, LocMultipart, LocXML.
+	LocJSON   Location = "body-json" // a field of a JSON body, named by its path
+	// Planned: LocPath, LocMultipart, LocXML.
 )
 
 // Mode controls how a payload is combined with the original value.
@@ -47,6 +48,13 @@ type Point struct {
 	Body url.Values
 	// Source describes how the point was discovered (for evidence/debugging).
 	Source string
+	// JSON is the original JSON body, sent with every request to the point
+	// (LocJSON points replace the field at JSONPath in it).
+	JSON     []byte
+	JSONPath []any // object keys (string) and array indexes (int)
+	// Header holds request headers the point's requests carry (captured from
+	// a browser: an API's Accept, Authorization, or X- headers).
+	Header http.Header
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -97,22 +105,40 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		body = b.Encode()
 	case LocHeader, LocCookie:
 		body = p.Body.Encode()
+	case LocJSON:
+		b, err := replaceJSON(p.JSON, p.JSONPath, val)
+		if err != nil {
+			return nil, err
+		}
+		body = string(b)
 	default:
 		return nil, fmt.Errorf("inject: unsupported location %q", p.Location)
 	}
 
 	var req *http.Request
 	var err error
-	if p.Location == LocForm || len(p.Body) > 0 {
+	switch {
+	case p.Location == LocJSON || len(p.JSON) > 0:
+		if p.Location != LocJSON {
+			body = string(p.JSON) // another point of a request with a JSON body
+		}
+		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+	case p.Location == LocForm || len(p.Body) > 0:
 		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
 		if err == nil {
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		}
-	} else {
+	default:
 		req, err = http.NewRequestWithContext(ctx, method, u.String(), nil)
 	}
 	if err != nil {
 		return nil, err
+	}
+	for k, vs := range p.Header {
+		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
 
 	switch p.Location {

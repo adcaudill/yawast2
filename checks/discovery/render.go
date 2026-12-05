@@ -242,8 +242,37 @@ func (r *renderRun) collectRequests() {
 	}
 }
 
+// apiPoints turns the captured same-origin requests into injection points;
+// it returns the other hosts of the site the scripts called, which are not
+// tested (they are other targets).
+func (r *renderRun) apiPoints() (n int, otherHosts []string) {
+	seen := map[string]bool{}
+	before := len(r.points.list)
+	for _, req := range r.requests {
+		u, err := url.Parse(req.URL)
+		if err != nil {
+			continue
+		}
+		if !sameOrigin(r.env.Target, u) {
+			if h := u.Host; !seen[h] {
+				seen[h] = true
+				otherHosts = append(otherHosts, h)
+			}
+			continue
+		}
+		r.points.add(inject.FromRequest(req.Method, u, req.ContentType, req.Body, req.Headers, "api@"+req.Page)...)
+	}
+	sort.Strings(otherHosts)
+	return len(r.points.list) - before, otherHosts
+}
+
 func (r *renderRun) save(rendered int) {
 	env := r.env
+	apiPoints, otherHosts := r.apiPoints()
+	if len(otherHosts) > 0 {
+		env.Note("the site's scripts call other hosts (" + strings.Join(otherHosts, ", ") +
+			"); their requests were not tested: scan them as targets of their own")
+	}
 	paths := make([]string, 0, len(r.linked))
 	for p := range r.linked {
 		paths = append(paths, p)
@@ -255,7 +284,8 @@ func (r *renderRun) save(rendered int) {
 	engine.Append(env.KB, facts.APIRequests, r.requests...)
 
 	data := map[string]string{"rendered": strconv.Itoa(rendered), "forms": strconv.Itoa(len(r.forms)),
-		"points": strconv.Itoa(len(r.points.list)), "api_requests": strconv.Itoa(len(r.requests))}
+		"points": strconv.Itoa(len(r.points.list)), "api_requests": strconv.Itoa(len(r.requests)),
+		"api_points": strconv.Itoa(apiPoints)}
 	if len(r.scripted) > 0 {
 		data["scripted_logins"] = strings.Join(r.scripted, " ")
 	}
