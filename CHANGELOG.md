@@ -8,6 +8,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 * New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
 * New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
+* APIs known only from their descriptions are tested for injection: the GET and POST operations of OpenAPI and Swagger documents found during the scan (new check `discovery.openapi`), and the query fields of GraphQL schemas that answer introspection (arguments sent as variables, tested at the safe level; mutations are never sent).
 * New check `http.graphql`: GraphQL endpoints that answer introspection queries (`http.graphql.introspection`), with each endpoint found recorded as a `graphql` observation.
 * New file probes for published API descriptions: OpenAPI and Swagger specifications, and Swagger UI (`http.files.api-description`).
 * New finding `tls.cert.p256-ca`: the certificate chains through a CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 ([announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/)).

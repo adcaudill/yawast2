@@ -1,0 +1,150 @@
+package apidesc
+
+import (
+	"net/url"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/internal/inject"
+)
+
+func mustURL(t *testing.T, s string) *url.URL {
+	t.Helper()
+	u, err := url.Parse(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+func describe(pts []inject.Point) []string {
+	var out []string
+	for _, p := range pts {
+		u := *p.URL
+		u.RawQuery = ""
+		out = append(out, p.Method+" "+u.String()+" "+string(p.Location)+" "+p.Name+"="+p.Value)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func TestSwagger2YAML(t *testing.T) {
+	doc := `swagger: 2.0
+info: {title: Pets}
+host: api.example.com
+basePath: /v1
+schemes: [https]
+paths:
+  /pets:
+    get:
+      parameters:
+        - {name: tag, in: query, type: string, enum: [dog, cat]}
+        - {name: X-Trace, in: header, type: string}
+    post:
+      parameters:
+        - name: body
+          in: body
+          schema: {$ref: "#/definitions/Pet"}
+  /pets/{id}/notes:
+    post:
+      parameters:
+        - {name: id, in: path, type: integer}
+        - {name: note, in: formData, type: string}
+    put:
+      parameters:
+        - {name: id, in: path, type: integer}
+definitions:
+  Pet:
+    allOf:
+      - {$ref: "#/definitions/Named"}
+      - properties: {age: {type: integer}}
+  Named:
+    properties: {name: {type: string, example: Rex}}
+`
+	got, err := ParseOpenAPI(mustURL(t, "https://api.example.com/docs/swagger.yaml"), []byte(doc))
+	if err != nil || got == nil {
+		t.Fatalf("%v %v", got, err)
+	}
+	if got.Version != "2.0" || got.Title != "Pets" || got.Base.String() != "https://api.example.com/v1" ||
+		got.Operations != 4 || got.Tested != 3 || got.Skipped["PUT operations"] != 1 {
+		t.Errorf("summary: %+v", got)
+	}
+	want := []string{
+		"GET https://api.example.com/v1/pets query tag=dog",
+		"POST https://api.example.com/v1/pets body-json age=1",
+		"POST https://api.example.com/v1/pets body-json name=Rex",
+		"POST https://api.example.com/v1/pets/1/notes body-form note=test",
+	}
+	if d := describe(got.Points); strings.Join(d, "\n") != strings.Join(want, "\n") {
+		t.Errorf("points:\n%s", strings.Join(d, "\n"))
+	}
+}
+
+func TestOpenAPI3Servers(t *testing.T) {
+	doc := `{"openapi": "3.1.0", "info": {"title": "T"},
+  "servers": [{"url": "https://{env}.example.com/{base}", "variables": {"env": {"default": "api"}, "base": {"default": "v2"}}}],
+  "paths": {"/items": {"get": {"parameters": [{"name": "q", "in": "query", "schema": {"type": ["string", "null"]}}]}}}}`
+	got, err := ParseOpenAPI(mustURL(t, "https://api.example.com/openapi.json"), []byte(doc))
+	if err != nil || got == nil {
+		t.Fatalf("%v %v", got, err)
+	}
+	if d := describe(got.Points); len(d) != 1 || d[0] != "GET https://api.example.com/v2/items query q=test" {
+		t.Errorf("points: %v", d)
+	}
+
+	// A server on another host is another target: nothing is tested.
+	got, _ = ParseOpenAPI(mustURL(t, "https://www.example.com/openapi.json"), []byte(doc))
+	if got == nil || len(got.Points) != 0 || got.Skipped["server on another host (api.example.com)"] != 1 {
+		t.Errorf("other host: %+v", got)
+	}
+}
+
+func TestNotOpenAPI(t *testing.T) {
+	for _, body := range []string{"<html>openapi: 3</html>", `{"openapi": "3.0.0"}`, `{"swagger": "1.2", "paths": {}}`, "x: [", ""} {
+		if got, err := ParseOpenAPI(mustURL(t, "https://example.com/x"), []byte(body)); got != nil || err != nil {
+			t.Errorf("%q: %+v %v", body, got, err)
+		}
+	}
+}
+
+const schema = `{"data": {"__schema": {"queryType": {"name": "Query"}, "mutationType": {"name": "Mutation"}, "types": [
+ {"kind": "OBJECT", "name": "Query", "fields": [
+   {"name": "user", "args": [{"name": "login", "type": {"kind": "NON_NULL", "ofType": {"kind": "SCALAR", "name": "String"}}},
+                             {"name": "limit", "type": {"kind": "SCALAR", "name": "Int"}}],
+    "type": {"kind": "OBJECT", "name": "User"}},
+   {"name": "count", "args": [{"name": "id", "type": {"kind": "SCALAR", "name": "ID"}}, {"name": "n", "type": {"kind": "NON_NULL", "ofType": {"kind": "SCALAR", "name": "Int"}}}],
+    "type": {"kind": "SCALAR", "name": "Int"}},
+   {"name": "search", "args": [{"name": "filter", "type": {"kind": "NON_NULL", "ofType": {"kind": "INPUT_OBJECT", "name": "Filter"}}}, {"name": "q", "type": {"kind": "SCALAR", "name": "String"}}],
+    "type": {"kind": "LIST", "ofType": {"kind": "OBJECT", "name": "User"}}},
+   {"name": "tags", "args": [{"name": "names", "type": {"kind": "LIST", "ofType": {"kind": "SCALAR", "name": "String"}}}],
+    "type": {"kind": "SCALAR", "name": "String"}},
+   {"name": "me", "args": [], "type": {"kind": "OBJECT", "name": "User"}}]},
+ {"kind": "OBJECT", "name": "Mutation", "fields": [{"name": "deleteUser", "args": [{"name": "login", "type": {"kind": "SCALAR", "name": "String"}}], "type": {"kind": "SCALAR", "name": "Boolean"}}]},
+ {"kind": "OBJECT", "name": "User", "fields": [{"name": "login", "args": [], "type": {"kind": "SCALAR", "name": "String"}}]}]}}}`
+
+func TestGraphQLPoints(t *testing.T) {
+	s, err := ParseSchema([]byte(schema))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pts := GraphQLPoints(mustURL(t, "https://example.com/graphql"), s)
+	var names []string
+	for _, p := range pts {
+		names = append(names, p.Name)
+		if !p.ReadOnly || !p.Idempotent() || p.Method != "POST" || p.Location != inject.LocJSON {
+			t.Errorf("%s: %+v", p.Name, p)
+		}
+	}
+	// search needs an input object; tags takes only a list; me has no
+	// arguments; mutations are never tested.
+	if strings.Join(names, " ") != "user.login count.id" {
+		t.Errorf("points: %v", names)
+	}
+	if q := string(pts[0].JSON); !strings.Contains(q, `query Yawast($login: String!) { user(login: $login) { __typename } }`) {
+		t.Errorf("user query: %s", q)
+	}
+	if q := string(pts[1].JSON); !strings.Contains(q, `count(id: $id, n: $n) }`) || !strings.Contains(q, `"n":1`) {
+		t.Errorf("count query: %s", q)
+	}
+}

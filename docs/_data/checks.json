@@ -661,6 +661,20 @@
     ]
   },
   {
+    "id": "discovery.openapi",
+    "name": "OpenAPI operations",
+    "description": "Turns the GET and POST operations of OpenAPI and Swagger documents found during the scan into injection points.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery",
+      "api"
+    ],
+    "observes": [
+      "openapi"
+    ]
+  },
+  {
     "id": "discovery.phpinfo",
     "name": "phpinfo() pages (crawled)",
     "description": "Recognizes phpinfo() output on crawled pages, and requests linked paths named like phpinfo pages, whatever their name or location.",
@@ -750,6 +764,23 @@
     ],
     "observes": [
       "http.csp"
+    ]
+  },
+  {
+    "id": "http.graphql",
+    "name": "GraphQL introspection",
+    "description": "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, and makes the arguments of the schema's queries injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "graphql"
+    ],
+    "rules": [
+      "http.graphql.introspection"
+    ],
+    "observes": [
+      "graphql"
     ]
   },
   {
@@ -1149,23 +1180,6 @@
     ],
     "rules": [
       "http.files.directory-listing"
-    ]
-  },
-  {
-    "id": "http.graphql",
-    "name": "GraphQL introspection",
-    "description": "Looks for GraphQL endpoints at common paths and crawled URLs, and checks whether they answer introspection queries.",
-    "phase": "active",
-    "intrusiveness": "safe",
-    "tags": [
-      "api",
-      "graphql"
-    ],
-    "rules": [
-      "http.graphql.introspection"
-    ],
-    "observes": [
-      "graphql"
     ]
   },
   {

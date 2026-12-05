@@ -55,6 +55,9 @@ type Point struct {
 	// Header holds request headers the point's requests carry (captured from
 	// a browser: an API's Accept, Authorization, or X- headers).
 	Header http.Header
+	// ReadOnly marks a request known to be free of side effects whatever its
+	// method: a GraphQL query, which is sent by POST.
+	ReadOnly bool
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -69,10 +72,14 @@ func (p Point) Key() string {
 }
 
 // Idempotent reports whether sending payloads to this point should be free of
-// side effects according to HTTP semantics. Non-idempotent points (POST form
+// side effects according to HTTP semantics (or because the point is marked
+// read-only). Non-idempotent points (POST form
 // submissions, for example) may create or modify data on the target, so the
 // engine only allows injecting into them at the "intrusive" level.
 func (p Point) Idempotent() bool {
+	if p.ReadOnly {
+		return true
+	}
 	switch strings.ToUpper(p.Method) {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return true
