@@ -26,8 +26,8 @@ Last reviewed: 2026-12-05.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 16 | 0 | 0 | 0 |
-| Response headers | 23 | 0 | 1 | 2 |
-| Cookies | 7 | 0 | 0 | 0 |
+| Response headers | 24 | 0 | 1 | 2 |
+| Cookies | 10 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
 | Files and paths | 20 | 1 | 0 | 0 |
 | Server and application specific | 33 | 0 | 0 | 0 |
@@ -70,6 +70,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | HSTS header not sent | `http.headers` | ✅ | |
 | HSTS weak: max-age below 180 days, 0, or missing | `http.headers` | ✅ | Not in yawast-ng. `http.headers.hsts.weak`. |
 | Host header reflected in links or redirects (`Host`, `X-Forwarded-Host`) | `http.host-header` | ✅ | Not in yawast-ng. The target and up to seven crawled pages (password reset and account pages first), each header once per site. xenon scenario `host-header-recover`. |
+| Web cache poisoning through unkeyed headers (`X-Forwarded-Host`, `X-Host`, `X-Forwarded-Server`, `X-HTTP-Host-Override`, `Forwarded`) | `http.cache-poisoning` | ✅ | Not in yawast-ng. Each probe uses its own cache-busting query parameter, so only the scanner's URL can be poisoned; pages showing cache headers are tried first (up to five). xenon scenario `cache-poisoning-news`. Request smuggling is deliberately not tested (risky against shared infrastructure). |
 | Plain HTTP not redirected to HTTPS; site not served over HTTPS | `http.https` | ✅ | Not in yawast-ng. Requests `http://host/` (following redirects that stay on plain HTTP within the site) and reports content served without reaching HTTPS; an `http://` target with no HTTPS at all is `http.https.missing`. Default ports only. |
 | Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner. Apache, nginx, IIS, PHP, OpenSSL, Python, and Perl versions are checked against the version data. |
 | X-Pingback present | `http.headers` | ✅ | |
@@ -104,6 +105,9 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Secure flag set over plain HTTP (ignored by browsers) | `http.cookies` | ✅ | Reported once per site, listing the cookies. |
 | SameSite=None without Secure (rejected by browsers) | `http.cookies` | ✅ | |
 | F5 BIG-IP cookie decodes to an internal IP | `http.cookies` | ✅ | All four encodings (IPv4, IPv6, and route-domain variants); encrypted cookies are ignored. |
+| `__Secure-` / `__Host-` prefix requirements not met (browsers reject the cookie) | `http.cookies` | ✅ | Not in yawast-ng. Secure, HTTPS, and for `__Host-` no Domain and Path=/. xenon scenario `cookie-prefix`. |
+| Session cookie with a Domain attribute (shared with subdomains) | `http.cookies` | ✅ | Not in yawast-ng. Session-like names only. xenon scenario `cookie-domain`. |
+| Forms without anti-CSRF tokens | `http.csrf` | ✅ | Not in yawast-ng. Only when a session-like cookie lacks SameSite=Lax/Strict; sign-in forms and search boxes are left out; one finding per site listing the forms (tentative). xenon scenario `csrf-forms`. |
 
 ## Response content analysis
 

@@ -23,7 +23,7 @@ yawast scan https://staging.example.com
 ## What it finds
 
 - **Injection:** SQL injection (error, boolean, and time-based), reflected XSS, command injection, path traversal, server-side template injection, CRLF injection, Host header injection, XML external entities (XXE), open redirects, and DOM-based XSS. DOM XSS is found by static analysis, with confirmation in a browser as an opt-in check.
-- **Configuration:** a security.txt file, HTTPS use (plain HTTP served without a redirect), security headers (including weak HSTS), cookies, CORS, Content-Security-Policy weaknesses (not just whether there is one), and HTTP methods.
+- **Configuration:** a security.txt file, HTTPS use (plain HTTP served without a redirect), security headers (including weak HSTS), cookies (including prefixes and domains), CSRF tokens, web cache poisoning, CORS, Content-Security-Policy weaknesses (not just whether there is one), and HTTP methods.
 - **Exposure:** Git and Mercurial repositories, `.env` files, credential files and private keys, secrets in pages and scripts, published source maps, published API descriptions (OpenAPI, Swagger), GraphQL introspection, backups, `.DS_Store` files, directory listings, `phpinfo()` pages, detailed error messages, and internal IP addresses.
 - **Software:** outdated or unsupported servers and languages, and JavaScript libraries with known vulnerabilities.
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).

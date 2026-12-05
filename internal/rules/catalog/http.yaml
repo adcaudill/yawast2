@@ -656,3 +656,78 @@ rules:
     references:
       - title: RFC 9116 - A File Format to Aid in Security Vulnerability Disclosure
         url: https://www.rfc-editor.org/rfc/rfc9116
+
+  - id: http.cookies.prefix-invalid
+    name: Cookie Prefix Requirements Not Met
+    severity: low
+    description: >-
+      A cookie's name starts with __Secure- or __Host-, but it breaks the
+      prefix's rules: it lacks Secure, was set over HTTP, or (for __Host-)
+      has a Domain attribute or a Path other than /. Browsers reject such
+      cookies, so the protection the prefix was meant to give (and often the
+      cookie itself) is missing. The evidence lists the problems.
+    remediation: >-
+      Set __Secure- cookies with Secure over HTTPS; set __Host- cookies with
+      Secure, Path=/, and no Domain.
+    cwe: [1275, 614]
+    tags: [cookies]
+    references:
+      - title: MDN - Cookie prefixes
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#cookie_prefixes
+
+  - id: http.cookies.domain-broad
+    name: Session Cookie Shared With Subdomains
+    severity: low
+    description: >-
+      A session or credential cookie is set with a Domain attribute, so
+      browsers send it to every subdomain of that domain too. Any subdomain
+      that is compromised, taken over, or simply less trusted (a marketing
+      site, a user-content host) receives the session, and can set cookies
+      that override it.
+    remediation: >-
+      Leave Domain off session cookies (a host-only cookie), ideally with the
+      __Host- prefix.
+    cwe: [1275]
+    tags: [cookies]
+
+  - id: http.csrf.missing-token
+    name: Form Without CSRF Protection
+    severity: low
+    description: >-
+      A POST form has no anti-CSRF token, and the site's session cookies are
+      sent on cross-site requests (a session-like cookie has no SameSite=Lax
+      or Strict, and only some browsers default to Lax). Another site can
+      submit the form in a signed-in user's browser, as the user. Detection
+      is by field names and values, so a token under an unusual name, or a
+      protection by header, may be missed (tentative confidence).
+    remediation: >-
+      Add a per-session or per-request token to state-changing forms (most
+      frameworks do this when enabled), and set session cookies with
+      SameSite=Lax or Strict.
+    cwe: [352]
+    tags: [csrf, forms]
+    references:
+      - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+
+  - id: http.cache-poisoning
+    name: Web Cache Poisoning
+    severity: high
+    description: >-
+      A cache in front of the site stores responses built from a header it
+      does not key on: a page requested with a forged host in that header
+      (X-Forwarded-Host or similar) was then served, forged host included, to
+      a request without the header. An attacker can make the cache serve
+      every visitor a page whose links, scripts, or redirects point at their
+      host. The scanner used a unique URL, so no real page was affected. The
+      evidence names the header and the cache's response headers.
+    remediation: >-
+      Do not build responses from unkeyed headers (accept X-Forwarded-Host
+      only from your own proxies, or not at all), or add the header to the
+      cache key (Vary), and do not cache responses that reflect request
+      headers.
+    cwe: [349, 444]
+    tags: [headers, cache]
+    references:
+      - title: PortSwigger - Web cache poisoning
+        url: https://portswigger.net/web-security/web-cache-poisoning

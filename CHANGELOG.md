@@ -9,6 +9,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
 * New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
 * New probes for administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr; an open Jenkins script console or Solr admin API is critical or high) and Rails' `/rails/info` pages, and a new check for framework debug pages (`apps.debug-mode`: Django, Rails, Symfony, Laravel, Werkzeug).
+* New web checks: cookie prefixes that browsers reject and session cookies shared with subdomains (`http.cookies`), forms without CSRF tokens when session cookies lack SameSite (`http.csrf`), and web cache poisoning through unkeyed headers (`http.cache-poisoning`, using cache-busting URLs so no real page is affected).
 * New DNS checks: zone transfers (`dns.zone-transfer`), and subdomain takeover (`dns.takeover`: CNAMEs to deleted cloud resources or unregistered domains, for the host and enumerated subdomains, which now include names whose CNAME does not resolve).
 * New check `http.security-txt`: a missing, expired, or incomplete security.txt.
 * Swagger UI pages are followed to the OpenAPI documents they show, whose operations are tested.

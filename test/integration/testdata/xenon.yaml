@@ -199,6 +199,12 @@ expected:
   - {scenario: security-headers-missing, rule: http.headers.referrer-policy.missing, path: /}
   - {scenario: security-headers-missing, rule: http.headers.permissions-policy.missing, path: /}
 
+  # Cookie prefixes and domains (HTTPS only), cache poisoning, and CSRF.
+  - {scenario: cookie-prefix, rule: http.cookies.prefix-invalid, path: /prefs, key: __Host-prefs, scheme: https, data: {problems: Path is not /}}
+  - {scenario: cookie-domain, rule: http.cookies.domain-broad, path: /prefs, key: remember_token, scheme: https}
+  - {scenario: cache-poisoning-news, rule: http.cache-poisoning, path: /news, key: X-Forwarded-Host, data: {x-cache: HIT}}
+  - {scenario: csrf-forms, rule: http.csrf.missing-token, path: /ping, method: POST}
+
   # Disclosure headers.
   - {scenario: header-disclosure-proxy, rule: http.headers.x-pingback.disclosure, path: /blog}
   - {scenario: header-disclosure-proxy, rule: http.headers.via.disclosure, path: /blog}
