@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,7 +26,9 @@ var loginPaths = []string{"/login", "/signin", "/sign-in", "/log-in", "/user/log
 // script-driven sign-ins both work. The session it gets (cookies, and the
 // bearer token the app sends, if any) goes with every later request, and
 // the browser's tabs share it. Secrets are redacted from evidence. When the
-// sign-in fails, the scan continues unauthenticated, with a note.
+// sign-in fails, the scan continues unauthenticated, with a note. The
+// session is watched for the rest of the scan (httpx.SessionGuard): when it
+// is lost, yawast signs in again and retries the request.
 type Login struct{}
 
 func (Login) Meta() engine.Meta {
@@ -52,10 +55,56 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("signing in needs Chrome or Chromium (set --browser); the scan is unauthenticated")
 		return nil
 	}
+	in, problem := signIn(ctx, env, pool)
+	if problem != "" {
+		env.Note(problem + "; the scan is unauthenticated")
+		return nil
+	}
+	env.HTTP.SetSession(in.session)
+	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User})
+
+	// Watch the session, and sign in again when it is lost.
+	guard := &httpx.SessionGuard{LoginPath: in.page.Path, CookieNames: in.cookies, LoggedIn: cfg.LoggedIn, LoggedOut: cfg.LoggedOut,
+		Restore: func(ctx context.Context) (*httpx.Session, error) {
+			pool, done := env.Browser()
+			defer done()
+			again, problem := signIn(ctx, env, pool)
+			if problem != "" {
+				return nil, errors.New(problem)
+			}
+			return again.session, nil
+		}}
+	if cfg.CheckURL != "" {
+		if u, err := env.Target.Parse(cfg.CheckURL); err == nil {
+			guard.CheckURL = u.String()
+		}
+	}
+	env.HTTP.SetSessionGuard(guard)
+
+	data := map[string]string{"user": cfg.User, "cookies": strings.Join(in.cookies, ", "), "scripted": boolString(in.scripted)}
+	if a := in.session.Headers.Get("Authorization"); a != "" {
+		scheme, _, _ := strings.Cut(a, " ")
+		data["authorization"] = scheme
+	}
+	env.Observe(finding.Observation{Kind: "auth.session", Subject: in.page.String(), Value: "signed in", Data: data})
+	return nil
+}
+
+// signedIn is a session from signing in.
+type signedIn struct {
+	session  *httpx.Session
+	page     *url.URL // the sign-in page
+	cookies  []string // the session's cookie names
+	scripted bool
+}
+
+// signIn signs in through the browser, returning the session, or why it
+// failed.
+func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool) (*signedIn, string) {
+	cfg := env.Settings.Login
 	tab, err := pool.NewTab(ctx, nil)
 	if err != nil {
-		env.Note("the headless browser could not start (" + err.Error() + "); the scan is unauthenticated")
-		return nil
+		return nil, "the headless browser could not start (" + err.Error() + ")"
 	}
 	defer tab.Close()
 	site := env.Target.Hostname()
@@ -67,18 +116,15 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		if cfg.URL != "" {
 			where = cfg.URL
 		}
-		env.Note("no sign-in form (a username and a password input) found at " + where + " (set --login-url); the scan is unauthenticated")
-		return nil
+		return nil, "no sign-in form (a username and a password input) found at " + where + " (set --login-url)"
 	}
 	attempt, err := tab.SubmitLogin(ctx, cfg.User, cfg.Password)
 	if err != nil {
-		env.Note("signing in at " + page.String() + " failed (" + err.Error() + "); the scan is unauthenticated")
-		return nil
+		return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
 	}
 	if !attempt.PasswordGone || rejected(attempt.Requests) {
-		env.Note("signing in at " + page.String() + " as " + cfg.User + " did not succeed (the sign-in form is still shown, " +
-			"or the server refused it); check the credentials. The scan is unauthenticated")
-		return nil
+		return nil, "signing in at " + page.String() + " as " + cfg.User + " did not succeed (the sign-in form is still shown, " +
+			"or the server refused it); check the credentials"
 	}
 
 	// The session: the browser's cookies for the target, and the bearer
@@ -108,20 +154,10 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		secrets = append(secrets, a, token)
 	}
 	if cookie == "" && len(headers) == 0 {
-		env.Note("signed in at " + page.String() + ", but found no session cookie or token to send with the scan's " +
-			"requests; the scan is unauthenticated")
-		return nil
+		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
-	env.HTTP.SetSession(&httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets})
-	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: page, User: cfg.User})
-
-	data := map[string]string{"user": cfg.User, "cookies": strings.Join(names, ", "), "scripted": boolString(fields.Scripted)}
-	if a := headers.Get("Authorization"); a != "" {
-		scheme, _, _ := strings.Cut(a, " ")
-		data["authorization"] = scheme
-	}
-	env.Observe(finding.Observation{Kind: "auth.session", Subject: page.String(), Value: "signed in", Data: data})
-	return nil
+	return &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
+		scripted: fields.Scripted}, ""
 }
 
 func boolString(b bool) string {

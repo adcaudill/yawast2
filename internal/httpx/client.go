@@ -73,6 +73,9 @@ type Client struct {
 
 	session atomic.Pointer[Session]
 
+	// guard watches a signed-in session (SetSessionGuard).
+	guardMu sync.Mutex
+	guard   *guardState
 	// secrets are the credentials given in options (--cookie values and
 	// sensitive --header values), redacted from evidence like the session's.
 	secrets []string
@@ -303,6 +306,15 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if c.opts.Cookie != "" {
 		req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), c.opts.Cookie))
 	}
+	baseHeader := req.Header.Clone() // without the session, for a retry after signing in again
+	// Requests the guard makes itself (a check, a retry) are not watched;
+	// others wait while the guard signs in again.
+	gen := -1
+	if gs := c.guardState(); gs != nil && ctx.Value(guardCtxKey{}) == nil {
+		gs.mu.Lock()
+		gen = gs.gen
+		gs.mu.Unlock()
+	}
 	secrets := slices.Clone(c.secrets)
 	if s := c.session.Load(); s != nil {
 		if s.Cookie != "" {
@@ -342,6 +354,9 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		Duration:    time.Since(start),
 	}
 	c.recordServerError(ex)
+	if gen >= 0 && c.observe(ctx, ex, gen) {
+		return c.do(retryRequest(req, baseHeader, reqBody), limit)
+	}
 	return ex, nil
 }
 

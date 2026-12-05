@@ -154,6 +154,12 @@ var Options = []Option{
 		Usage: "the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)"},
 	{Name: "login-url", Kind: String, Modes: webOnly, Access: CLIOnly,
 		Usage: "the sign-in page for --login-user (default: the target page or a usual sign-in path)"},
+	{Name: "login-check-url", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "a page that needs the session, requested to confirm it was lost before signing in again (default: inferred from the scan)"},
+	{Name: "logged-in-match", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "a regular expression matching --login-check-url while signed in (such as Sign out)"},
+	{Name: "logged-out-match", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "a regular expression matching pages (or redirects) shown when the session is lost (such as Your session has expired)"},
 	{Name: "stack", Kind: String, Default: "auto", Enum: []string{"auto", "off"}, Modes: webOnly,
 		Usage: "skip probes the identified technology stack rules out (thousands of .php guesses on an ASP.NET site, " +
 			"Windows payloads on Linux): auto, or off to send them all"},
