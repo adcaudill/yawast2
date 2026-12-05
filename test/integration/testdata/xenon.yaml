@@ -38,6 +38,11 @@ expected:
   - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
   - {scenario: cmdi-blind-lookup, rule: inject.cmdi, path: /lookup, parameter: host, data: {technique: time-based}}
 
+  # Injection through path segments: an id in a crawled path, and an OpenAPI
+  # path parameter.
+  - {scenario: path-sqli-item, rule: inject.sqli, path: /catalog/item/1001, parameter: "path[catalog/item/{}]", data: {technique: error-based}}
+  - {scenario: api-sqli-openapi-path, rule: inject.sqli, path: /api/v2/orders/1001, parameter: orderId, data: {technique: error-based}}
+
   # Path traversal and template injection.
   - {scenario: traversal-download, rule: inject.path-traversal, path: /download, parameter: file, data: {technique: relative, file: /etc/passwd}}
   - {scenario: ssti-preview, rule: inject.ssti, path: /preview, parameter: name, data: {syntax: double-curly}}
@@ -147,7 +152,7 @@ expected:
   # GraphQL schema's query fields do (its mutation is left out), and
   # /safe/graphql, linked from the home page, refuses introspection.
   - {scenario: openapi-spec, rule: http.files.api-description, path: /openapi.json, data: {spec_version: 3.0.3, title: Xenon Inventory API}}
-  - {scenario: openapi-spec, observation: openapi, subject: /openapi.json, value: Xenon Inventory API, data: {operations: "6", tested: "4", points: "8", skipped: "DELETE operations: 1; operations with no query or body parameters: 1"}}
+  - {scenario: openapi-spec, observation: openapi, subject: /openapi.json, value: Xenon Inventory API, data: {operations: "7", tested: "6", points: "10", skipped: "DELETE operations: 1"}}
   - {scenario: api-sqli-openapi-query, rule: inject.sqli, path: /api/v2/inventory, method: GET, parameter: sku, data: {technique: error-based}}
   - {scenario: api-sqli-openapi-json, rule: inject.sqli, path: /api/v2/orders/search, method: POST, parameter: customer.email, data: {technique: error-based}}
   - {scenario: graphql-introspection, rule: http.graphql.introspection, path: /graphql, method: POST, data: {query_type: Query, mutation_type: Mutation}}

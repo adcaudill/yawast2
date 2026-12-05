@@ -75,6 +75,7 @@ definitions:
 		"POST https://api.example.com/v1/pets body-json age=1",
 		"POST https://api.example.com/v1/pets body-json name=Rex",
 		"POST https://api.example.com/v1/pets/1/notes body-form note=test",
+		"POST https://api.example.com/v1/pets/1/notes path id=1",
 	}
 	if d := describe(got.Points); strings.Join(d, "\n") != strings.Join(want, "\n") {
 		t.Errorf("points:\n%s", strings.Join(d, "\n"))

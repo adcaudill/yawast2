@@ -267,14 +267,39 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 	}
 
 	u := *base
-	u.Path = strings.TrimSuffix(base.Path, "/") + "/" + strings.TrimPrefix(full, "/")
+	prefix := strings.TrimSuffix(base.Path, "/") + "/"
+	u.Path = prefix + strings.TrimPrefix(full, "/")
 	u.RawPath = ""
 	u.RawQuery = q.Encode()
 	pts := inject.FromRequest(method, &u, contentType, body, nil, "openapi@"+source)
+	pts = append(pts, pathPoints(method, &u, prefix+strings.TrimPrefix(path, "/"), values, contentType, body, source)...)
 	if len(pts) == 0 {
-		return nil, "operations with no query or body parameters"
+		return nil, "operations with nothing to inject"
 	}
 	return pts, ""
+}
+
+var wholeParam = regexp.MustCompile(`^\{([^}/]+)\}$`)
+
+// pathPoints returns a point for each path parameter that is a whole
+// segment of the path template (/orders/{id}; not /files/{name}.json).
+func pathPoints(method string, u *url.URL, template string, values map[string]string, contentType, body, source string) []inject.Point {
+	base := inject.Point{Method: method, URL: u, Location: inject.LocPath, Source: "openapi@" + source}
+	switch contentType {
+	case "application/json":
+		base.JSON = []byte(body)
+	case "application/x-www-form-urlencoded":
+		base.Body, _ = url.ParseQuery(body)
+	}
+	var out []inject.Point
+	for i, seg := range strings.Split(template, "/") {
+		if m := wholeParam.FindStringSubmatch(seg); m != nil {
+			p := base
+			p.Name, p.Value, p.Segment = m[1], values[m[1]], i
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // pickMedia chooses the request body type to send: JSON, then a form.
