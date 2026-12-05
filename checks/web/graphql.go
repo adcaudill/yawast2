@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -54,6 +55,11 @@ func (GraphQL) Meta() engine.Meta {
 }
 
 func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
+	if len(env.Settings.GraphQLSchema) > 0 {
+		if err := schemaFromFile(env); err != nil {
+			return err
+		}
+	}
 	var first *httpx.Exchange
 	var firstR *introspection
 	var enabled []string
@@ -263,4 +269,26 @@ func parseGraphQL(ex *httpx.Exchange) *introspection {
 		}
 	}
 	return r
+}
+
+// schemaFromFile makes the query fields of the schema given with
+// --graphql-schema injection points, at --graphql-url (default /graphql).
+func schemaFromFile(env *engine.Env) error {
+	schema, err := apidesc.ParseSchemaFile(env.Settings.GraphQLSchema)
+	if err != nil {
+		return fmt.Errorf("--graphql-schema: %w", err)
+	}
+	ref := env.Settings.GraphQLURL
+	if ref == "" {
+		ref = "/graphql"
+	}
+	endpoint, err := env.Target.Parse(ref)
+	if err != nil {
+		return fmt.Errorf("--graphql-url: %w", err)
+	}
+	pts := apidesc.GraphQLPoints(endpoint, schema)
+	engine.Append(env.KB, facts.Points, pts...)
+	env.Observe(finding.Observation{Kind: "graphql", Subject: endpoint.String(), Value: "schema from --graphql-schema",
+		Data: map[string]string{"points": strconv.Itoa(len(pts))}})
+	return nil
 }

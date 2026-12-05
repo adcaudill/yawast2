@@ -34,7 +34,7 @@ Last reviewed: 2026-12-05.
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 7 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
-| Scanner capabilities | 13 | 0 | 1 | 0 |
+| Scanner capabilities | 14 | 0 | 1 | 0 |
 
 yawast2 is ahead on everything it implements: injection detection is
 substantially stronger, and the passive checks are tuned to reduce
@@ -426,6 +426,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 | *(not in yawast-ng)* AI agent interface | `yawast mcp` | ✅ | New in yawast2. An MCP server (stdio) whose tools list checks, rules, and options, run scans (targeted or full, web, TLS, or DNS), and page through results and evidence. The tools are generated from the check registry, the rule catalog, and the option table that the command line also uses, so new checks and options reach agents unchanged. The person running the server sets the limits: `--allow-target` (optional), `--max-level`, `--max-scans`, and the options that read files or URLs, choose executables, set the proxy, or set the request rate, which agents cannot change. Signing in is not offered to agents. |
 | Proxy (`--proxy`, e.g. Burp) | `--proxy` | ✅ | http, https, and socks5 proxies, with credentials in the URL. All scan traffic uses it, including hand-built requests (tunneled with CONNECT or SOCKS5 so they are not rewritten); a lint rule stops checks from opening their own connections. |
 | Session cookie / headers | `--cookie`, `--header` | ✅ | Credentials given this way (`--cookie` values, and headers named like credentials) are redacted from evidence. |
+| *(not in yawast-ng)* API descriptions from files | `--openapi`, `--graphql-schema`, `--graphql-url` | ✅ | New in yawast2. OpenAPI documents are rebased onto the target (servers keep their path); GraphQL schemas in SDL or introspection JSON. |
 | *(not in yawast-ng)* CI triage: config file, ignore rules, baselines | `--config`, `--ignore-file`, `--baseline` | ✅ | New in yawast2. Findings are marked (not dropped) as suppressed or new/unchanged when recorded, so JSONL, SARIF, and `--fail-on` agree. |
 | *(not in yawast-ng)* URL scope | `--include-url`, `--exclude-url` | ✅ | New in yawast2. Path prefixes or `re:` expressions, enforced in the HTTP client for the crawler and every check; refused requests counted in `stats.out_of_scope_requests`. |
 | JSON output | `json`, `jsonl`, `sarif`, `text` | ✅ | Better: versioned schema, stable rule IDs, fingerprints, SARIF, exit codes. |

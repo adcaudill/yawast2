@@ -48,6 +48,18 @@ type OpenAPI struct {
 // enums, or are made up by type. It returns nil, nil when body is not such a
 // document.
 func ParseOpenAPI(docURL *url.URL, body []byte) (*OpenAPI, error) {
+	return parseOpenAPI(docURL, body, false)
+}
+
+// ParseOpenAPIAt reads an OpenAPI document that was not fetched from the
+// target (a file in the repository, given with --openapi) for the target:
+// its server's path is kept, and its scheme and host are the target's,
+// since a document usually names production while CI scans staging.
+func ParseOpenAPIAt(target *url.URL, body []byte) (*OpenAPI, error) {
+	return parseOpenAPI(target, body, true)
+}
+
+func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
 	var doc map[string]any
 	if err := yaml.Unmarshal(body, &doc); err != nil || doc == nil {
 		return nil, nil //nolint:nilerr // not a document: not an error
@@ -71,6 +83,9 @@ func ParseOpenAPI(docURL *url.URL, body []byte) (*OpenAPI, error) {
 	base, err := baseURL(docURL, doc, v2)
 	if err != nil {
 		return nil, err
+	}
+	if rebase {
+		base.Scheme, base.Host = docURL.Scheme, docURL.Host
 	}
 	out.Base = base
 	if !strings.EqualFold(base.Host, docURL.Host) {
