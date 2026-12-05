@@ -9,7 +9,9 @@ the version's `CHANGELOG.md` section as its notes.
 ## Making a release
 
 1. Change the version's heading in `CHANGELOG.md` from `In Development` to the
-   release date (`## 0.14.0 - 2026-12-10`), and merge that to `main`.
+   release date (`## 0.14.0 - 2026-12-10`), run `scripts/update-site-data.sh`
+   (the website shows the latest dated version, and CI checks the data is
+   current), and merge that to `main`.
 2. Tag the commit and push the tag:
 
    ```sh

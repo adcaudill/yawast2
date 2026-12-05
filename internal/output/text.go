@@ -3,41 +3,89 @@ package output
 import (
 	"fmt"
 	"io"
+	"os"
+	"runtime"
 	"sort"
 	"strings"
 
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
-type textWriter struct{ w io.Writer }
+type textWriter struct {
+	w     io.Writer
+	color bool
+}
+
+// ANSI styles for terminals. Severity colors use the 256-color palette,
+// which every current terminal supports.
+var severityStyle = map[finding.Severity]string{
+	finding.SeverityCritical: "1;38;5;196",
+	finding.SeverityHigh:     "1;38;5;208",
+	finding.SeverityMedium:   "1;38;5;220",
+	finding.SeverityLow:      "1;38;5;75",
+	finding.SeverityInfo:     "1;38;5;245",
+}
+
+const (
+	styleBold = "1"
+	styleDim  = "2"
+)
+
+// paint wraps s in an ANSI style when writing to a terminal.
+func (t *textWriter) paint(style, s string) string {
+	if !t.color || s == "" {
+		return s
+	}
+	return "\x1b[" + style + "m" + s + "\x1b[0m"
+}
+
+// useColor reports whether w is a terminal that should get colors: not when
+// output is piped or written to a file, or NO_COLOR (no-color.org) is set,
+// or TERM is dumb. Windows consoles get colors in Windows Terminal, which
+// interprets ANSI sequences.
+func useColor(w io.Writer) bool {
+	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	if runtime.GOOS == "windows" && os.Getenv("WT_SESSION") == "" {
+		return false
+	}
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
 
 func (*textWriter) OnEvent(finding.Event) {}
 
 func (t *textWriter) Finish(r *finding.Report) error {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s %s - %s\n\n", r.Tool.Name, r.Tool.Version, r.Target)
+	fmt.Fprintf(&b, "%s %s - %s\n\n", t.paint(styleBold, r.Tool.Name), r.Tool.Version, r.Target)
 
 	if len(r.Findings) == 0 {
 		b.WriteString("No findings.\n")
 	}
 	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "[%s] %s (%s)\n", strings.ToUpper(f.Severity.String()), f.Title, f.RuleID)
+		fmt.Fprintf(&b, "%s %s %s\n", t.paint(severityStyle[f.Severity], "["+strings.ToUpper(f.Severity.String())+"]"),
+			t.paint(styleBold, f.Title), t.paint(styleDim, "("+f.RuleID+")"))
 		loc := f.Location.URL
 		if f.Location.Method != "" {
 			loc = f.Location.Method + " " + loc
 		}
-		fmt.Fprintf(&b, "    at:        %s\n", loc)
+		fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "at:        "), loc)
 		if f.Location.Parameter != "" {
-			fmt.Fprintf(&b, "    parameter: %s (%s)\n", f.Location.Parameter, f.Location.ParameterIn)
+			fmt.Fprintf(&b, "    %s%s (%s)\n", t.paint(styleDim, "parameter: "), f.Location.Parameter, f.Location.ParameterIn)
 		}
 		if f.Key != "" {
-			fmt.Fprintf(&b, "    item:      %s\n", f.Key)
+			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "item:      "), f.Key)
 		}
 		if f.Evidence.Payload != "" {
-			fmt.Fprintf(&b, "    payload:   %q\n", f.Evidence.Payload)
+			fmt.Fprintf(&b, "    %s%q\n", t.paint(styleDim, "payload:   "), f.Evidence.Payload)
 		}
 		if f.Evidence.Highlight != "" {
-			fmt.Fprintf(&b, "    evidence:  %s\n", f.Evidence.Highlight)
+			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "evidence:  "), f.Evidence.Highlight)
 		}
 		if len(f.Evidence.Data) > 0 {
 			keys := make([]string, 0, len(f.Evidence.Data))
@@ -49,12 +97,12 @@ func (t *textWriter) Finish(r *finding.Report) error {
 			for i, k := range keys {
 				parts[i] = k + "=" + f.Evidence.Data[k]
 			}
-			fmt.Fprintf(&b, "    details:   %s\n", strings.Join(parts, "; "))
+			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "details:   "), strings.Join(parts, "; "))
 		}
 		b.WriteByte('\n')
 	}
 
-	writeObservations(&b, r.Observations)
+	t.writeObservations(&b, r.Observations)
 
 	var errored, skipped, optIn []finding.CheckResult
 	for _, c := range r.Checks {
@@ -93,8 +141,12 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		fmt.Fprintf(&b, "off by default (run with --enable): %s\n", strings.Join(ids, ", "))
 	}
 
-	fmt.Fprintf(&b, "\n%d findings, %d requests, %s\n",
-		len(r.Findings), r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))
+	noun := "findings"
+	if len(r.Findings) == 1 {
+		noun = "finding"
+	}
+	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%d %s, %d requests, %s",
+		len(r.Findings), noun, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")
 	_, err := io.WriteString(t.w, b.String())
 	return err
 }
@@ -108,11 +160,11 @@ func firstLine(s string) string {
 
 // writeObservations prints one line per observation; long lists are
 // summarized (the JSON output has them in full).
-func writeObservations(b *strings.Builder, obs []finding.Observation) {
+func (t *textWriter) writeObservations(b *strings.Builder, obs []finding.Observation) {
 	if len(obs) == 0 {
 		return
 	}
-	b.WriteString("Observations:\n")
+	b.WriteString(t.paint(styleBold, "Observations:") + "\n")
 	for _, o := range obs {
 		var line string
 		switch o.Kind {
@@ -165,7 +217,7 @@ func writeObservations(b *strings.Builder, obs []finding.Observation) {
 			}
 			line = strings.Join(parts, ": ")
 		}
-		fmt.Fprintf(b, "  %-20s %s\n", o.Kind, line)
+		fmt.Fprintf(b, "  %s %s\n", t.paint(styleDim, fmt.Sprintf("%-20s", o.Kind)), line)
 	}
 	b.WriteByte('\n')
 }

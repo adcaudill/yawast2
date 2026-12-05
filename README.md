@@ -4,6 +4,9 @@ A web application security scanner built for automation: CI pipelines and AI
 agents first, humans too. It is a redesign and rewrite in Go of
 [yawast-ng](https://github.com/adcaudill/yawast-ng).
 
+**Website and documentation: [yawast.com](https://yawast.com)** (source in
+[`docs/`](docs/); developer documentation is in [`dev-docs/`](dev-docs/)).
+
 > **Status:** early development. Injection (SQL, XSS, command), user
 > enumeration, sensitive files, headers, cookies, CORS, outdated software,
 > DNS, and TLS (certificates, configuration, protocol features, and
@@ -178,7 +181,7 @@ make integration  # just the xenon scans (in-process, HTTP and HTTPS)
 make xenon        # run xenon in Docker, then: make integration-external
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the design, including how
+See [dev-docs/architecture.md](dev-docs/architecture.md) for the design, including how
 to write checks and how active injection works.
 
 ## License

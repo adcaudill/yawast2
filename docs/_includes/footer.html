@@ -1,0 +1,41 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        {% include brand.html %}
+        <p>Open-source security scanning for web applications, TLS, DNS, and mail. Built for CI pipelines and AI agents.</p>
+      </div>
+      <div>
+        <h4>Docs</h4>
+        <ul>
+          <li><a href="{{ '/installation/' | relative_url }}">Installation</a></li>
+          <li><a href="{{ '/usage/' | relative_url }}">Using yawast</a></li>
+          <li><a href="{{ '/ci/' | relative_url }}">CI pipelines</a></li>
+          <li><a href="{{ '/mcp/' | relative_url }}">AI agents (MCP)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Reference</h4>
+        <ul>
+          <li><a href="{{ '/checks/' | relative_url }}">Checks</a></li>
+          <li><a href="{{ '/rules/' | relative_url }}">Rules</a></li>
+          <li><a href="{{ '/changelog/' | relative_url }}">Changelog</a></li>
+          <li><a href="{{ '/faq/' | relative_url }}">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <ul>
+          <li><a href="{{ site.github }}">GitHub</a></li>
+          <li><a href="{{ site.github }}/releases">Releases</a></li>
+          <li><a href="{{ '/blog/' | relative_url }}">Blog</a></li>
+          <li><a href="{{ '/about/' | relative_url }}">About</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© {{ site.time | date: '%Y' }} Adam Caudill · MIT License</span>
+      <span>Only scan systems you are authorized to test.</span>
+    </div>
+  </div>
+</footer>

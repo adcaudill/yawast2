@@ -1,4 +1,4 @@
-# Release builds: see docs/releasing.md. The release workflow runs this on a
+# Release builds: see dev-docs/releasing.md. The release workflow runs this on a
 # version tag, in the release environment (which holds the signing secrets),
 # and publishes a draft release.
 version: 2

@@ -1,0 +1,50 @@
+title: yawast
+tagline: Security scanning built for automation
+description: >-
+  yawast is an open-source security scanner for web applications, TLS, DNS,
+  and mail: one fast, signed binary built for CI pipelines and AI agents.
+url: "https://yawast.com"
+baseurl: ""
+lang: en
+author: Adam Caudill
+repository: adcaudill/yawast2
+github: "https://github.com/adcaudill/yawast2"
+logo: /assets/img/icon.svg
+social:
+  name: yawast
+  links:
+    - https://github.com/adcaudill/yawast2
+
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+  auto_ids: true
+
+# The old site's post URLs, kept so links to them still work.
+permalink: /blog/:year/:month/:day/:title/
+
+plugins:
+  - jekyll-feed
+  - jekyll-redirect-from
+  - jekyll-sitemap
+  - jekyll-seo-tag
+
+feed:
+  path: feed.xml
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor
+  - .bundle

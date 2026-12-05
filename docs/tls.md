@@ -1,0 +1,34 @@
+---
+layout: doc
+title: TLS services
+permalink: /tls/
+description: Check the TLS configuration of HTTPS sites and any other TLS service, including STARTTLS.
+lede: yawast checks certificates, protocols, cipher suites, key exchange, protocol features, and implementation vulnerabilities, using its own ClientHellos rather than a TLS library's defaults.
+redirect_from:
+  - /openssl/
+---
+
+`yawast scan` checks a website's TLS as part of the scan. `yawast tls` checks any other TLS service:
+
+```sh
+yawast tls mail.example.com:993                    # direct TLS on any port
+yawast tls mx1.example.com --starttls smtp         # STARTTLS (port defaults to the protocol's)
+yawast tls db.example.com --starttls postgres
+```
+
+STARTTLS works for `smtp`, `imap`, `pop3`, `ftp`, `ldap`, `xmpp`, `xmpp-server`, and `postgres`. For SMTP, `yawast tls` also checks the mail domain's transport security (MTA-STS, TLS-RPT, DANE) and the SMTP service. [`yawast mail`](/mail/) checks every MX host of a domain at once.
+
+## What it checks
+
+- **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's). Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.
+- **Protocols and cipher suites.** SSL 2.0 through TLS 1.3 are enumerated with hand-built ClientHellos. yawast flags legacy and weak suites, missing forward secrecy, server preference, key exchange groups (including post-quantum), and weak Diffie-Hellman parameters.
+- **Features.** Secure renegotiation, compression, session resumption, OCSP stapling, ALPN, version intolerance, and more.
+- **Vulnerabilities.** Heartbleed, CCS injection, ROBOT, padding oracles, Ticketbleed, and Opossum, each tested directly.
+
+Each result is a finding (a problem) or an observation (a fact, such as the protocols and suites in server order, or each certificate in the chain with its key and signature algorithm).
+
+```sh
+yawast tls example.com:443 --checks tls.certificate --format json
+```
+
+TLS checks always connect directly, never through `--proxy`.

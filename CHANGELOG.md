@@ -3,10 +3,17 @@
 yawast continues from [yawast-ng](https://github.com/adcaudill/yawast-ng) (and
 YAWAST before it): its history follows the 0.14.0 entry.
 
+## 0.15.0 - In Development
+
+* Text output is colored in a terminal: severities, titles, and section headings. It stays plain when piped or written to a file, or when `NO_COLOR` is set.
+* `yawast checks list --json` includes each check's technology requirements (`requires`).
+* The text summary says "1 finding", not "1 findings".
+* A new website, [yawast.com](https://yawast.com), with documentation for every command, CI, and MCP, and generated check and rule references.
+
 ## 0.14.0 - 2026-12-05
 
 yawast has been rewritten in Go, as a single static binary built for automation:
-CI pipelines and AI agents first, humans too. See `docs/parity.md` for a
+CI pipelines and AI agents first, humans too. See `dev-docs/parity.md` for a
 check-by-check comparison with yawast-ng.
 
 **Scanning and output**

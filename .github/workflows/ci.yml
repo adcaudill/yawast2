@@ -17,6 +17,15 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
+      # The site's check and rule lists, release, and changelog are generated
+      # from the code (docs/README.md).
+      - name: Site data is current
+        run: |
+          ./scripts/update-site-data.sh
+          git diff --exit-code -- docs/_data docs/changelog.md || {
+            echo "::error::docs/ data is out of date: run scripts/update-site-data.sh and commit the result"
+            exit 1
+          }
       # Includes the xenon integration suite, which runs xenon in-process.
       - run: go test -race ./...
 

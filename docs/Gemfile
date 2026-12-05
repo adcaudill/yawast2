@@ -1,0 +1,26 @@
+# For previewing the site locally (bundle exec jekyll serve). GitHub Pages
+# builds it with its own gem set (github-pages); these are the same versions
+# of Jekyll, Liquid, and the plugins the site uses. (The github-pages gem
+# itself does not install on Ruby 4.)
+source "https://rubygems.org"
+
+gem "jekyll", "~> 3.10"
+gem "liquid", "~> 4.0.4"
+gem "kramdown", "~> 2.4"
+gem "kramdown-parser-gfm", "~> 1.1"
+gem "rouge", "~> 3.30"
+gem "webrick"
+
+group :jekyll_plugins do
+  gem "jekyll-feed"
+  gem "jekyll-redirect-from"
+  gem "jekyll-sitemap"
+  gem "jekyll-seo-tag"
+end
+
+# Gems Ruby 3.4+ no longer bundles, which Jekyll 3 needs.
+gem "csv"
+gem "logger"
+gem "base64"
+gem "bigdecimal"
+gem "ostruct"

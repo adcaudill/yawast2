@@ -1,0 +1,34 @@
+# Header links; section marks the pages that highlight each one.
+header:
+  - {title: Docs, url: /installation/, section: docs}
+  - {title: Checks, url: /checks/, section: reference}
+  - {title: AI agents, url: /mcp/, section: mcp}
+  - {title: Blog, url: /blog/, section: blog}
+  - {title: Changelog, url: /changelog/, section: changelog}
+
+# The docs sidebar.
+docs:
+  - title: Get started
+    pages:
+      - {title: Installation, url: /installation/}
+      - {title: Using yawast, url: /usage/}
+  - title: Scanning
+    pages:
+      - {title: Websites, url: /web/}
+      - {title: TLS services, url: /tls/}
+      - {title: DNS, url: /dns/}
+      - {title: Mail, url: /mail/}
+  - title: Integrations
+    pages:
+      - {title: CI pipelines, url: /ci/}
+      - {title: AI agents (MCP), url: /mcp/}
+  - title: Reference
+    pages:
+      - {title: Checks, url: /checks/}
+      - {title: Rules, url: /rules/}
+      - {title: Output formats, url: /output/}
+      - {title: Changelog, url: /changelog/}
+  - title: Project
+    pages:
+      - {title: FAQ, url: /faq/}
+      - {title: About, url: /about/}

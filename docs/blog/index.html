@@ -1,0 +1,24 @@
+---
+layout: default
+title: Blog
+permalink: /blog/
+section: blog
+description: News and releases from the yawast project.
+---
+<div class="container doc-layout" style="grid-template-columns: minmax(0, 1fr); max-width: 820px;">
+  <div class="prose" style="max-width: none;">
+    <h1>Blog</h1>
+    <p class="doc-lede">Releases and news from the project, back to the original YAWAST. <a href="{{ '/feed.xml' | relative_url }}">RSS feed</a>.</p>
+    <ul class="post-list">
+      {%- for post in site.posts %}
+      <li>
+        <a href="{{ post.url | relative_url }}">
+          <span class="post-meta">{{ post.date | date: "%B %-d, %Y" }}{% if post.archived %} · {{ post.archived }}{% endif %}</span>
+          <h3>{{ post.title }}</h3>
+          <p>{{ post.description | default: post.excerpt | strip_html | truncatewords: 32 }}</p>
+        </a>
+      </li>
+      {%- endfor %}
+    </ul>
+  </div>
+</div>
