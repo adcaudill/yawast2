@@ -12,6 +12,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -65,6 +67,54 @@ type Client struct {
 	serverErrors []*Exchange
 
 	session atomic.Pointer[Session]
+
+	// secrets are the credentials given in options (--cookie values and
+	// sensitive --header values), redacted from evidence like the session's.
+	secrets []string
+}
+
+// sensitiveHeader recognizes request headers whose values are credentials.
+var sensitiveHeader = regexp.MustCompile(`(?i)authorization|auth|token|key|secret|session|cookie|password|passwd|signature|credential`)
+
+// minOptionSecret is the shortest value from options treated as a secret:
+// shorter cookie values (theme=dark) are rarely credentials, and replacing
+// them everywhere would garble evidence.
+const minOptionSecret = 8
+
+// optionSecrets returns the credentials in opts: every value of Cookie, and
+// the values of sensitive headers (with any scheme, such as "Bearer",
+// removed too, so the token alone is also caught).
+func optionSecrets(opts Options) []string {
+	var out []string
+	add := func(v string) {
+		if v = strings.TrimSpace(v); len(v) >= minOptionSecret {
+			out = append(out, v)
+		}
+	}
+	for _, part := range strings.Split(opts.Cookie, ";") {
+		if _, v, ok := strings.Cut(strings.TrimSpace(part), "="); ok {
+			add(v)
+		}
+	}
+	for name, vs := range opts.Headers {
+		if !sensitiveHeader.MatchString(name) {
+			continue
+		}
+		for _, v := range vs {
+			add(v)
+			if strings.EqualFold(name, "Cookie") {
+				for _, part := range strings.Split(v, ";") {
+					if _, cv, ok := strings.Cut(strings.TrimSpace(part), "="); ok {
+						add(cv)
+					}
+				}
+			}
+			if _, token, ok := strings.Cut(strings.TrimSpace(v), " "); ok {
+				add(token)
+			}
+		}
+	}
+	return out
 }
 
 // Session is an authenticated session, sent with every request: cookies
@@ -138,7 +188,7 @@ func New(opts Options) (*Client, error) {
 	if !opts.FollowRedirects {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
-	c := &Client{hc: hc, opts: opts, proxy: pu}
+	c := &Client{hc: hc, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
 		c.limiter = rate.NewLimiter(rate.Limit(opts.RequestsPerSecond), burst)
@@ -241,7 +291,7 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if c.opts.Cookie != "" {
 		req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), c.opts.Cookie))
 	}
-	var secrets []string
+	secrets := slices.Clone(c.secrets)
 	if s := c.session.Load(); s != nil {
 		if s.Cookie != "" {
 			req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), s.Cookie))
@@ -251,7 +301,7 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 				req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 			}
 		}
-		secrets = s.Secrets
+		secrets = append(secrets, s.Secrets...)
 	}
 
 	c.count.Add(1)
