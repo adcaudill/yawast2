@@ -779,7 +779,8 @@
       319
     ],
     "tags": [
-      "cookies"
+      "cookies",
+      "deployment"
     ]
   },
   {
@@ -1021,7 +1022,8 @@
       200
     ],
     "tags": [
-      "disclosure"
+      "disclosure",
+      "deployment"
     ]
   },
   {
@@ -1444,7 +1446,8 @@
     ],
     "tags": [
       "headers",
-      "tls"
+      "tls",
+      "deployment"
     ],
     "references": [
       {
@@ -1464,7 +1467,8 @@
     ],
     "tags": [
       "headers",
-      "tls"
+      "tls",
+      "deployment"
     ],
     "references": [
       {
@@ -1510,7 +1514,8 @@
     ],
     "tags": [
       "headers",
-      "disclosure"
+      "disclosure",
+      "deployment"
     ]
   },
   {
@@ -1524,7 +1529,8 @@
     ],
     "tags": [
       "headers",
-      "disclosure"
+      "disclosure",
+      "deployment"
     ]
   },
   {
@@ -1566,7 +1572,8 @@
     ],
     "tags": [
       "headers",
-      "disclosure"
+      "disclosure",
+      "deployment"
     ]
   },
   {

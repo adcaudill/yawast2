@@ -33,7 +33,7 @@ func (SecurityTxt) Meta() engine.Meta {
 		Description:   "Checks for a security.txt file (RFC 9116) with Contact and an Expires date in the future.",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
-		Tags:          []string{"policy"},
+		Tags:          []string{"policy", "deployment"},
 		Rules:         []string{ruleSecurityTxtMissing, ruleSecurityTxtExpired, ruleSecurityTxtInvalid},
 	}
 }

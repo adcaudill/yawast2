@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +17,7 @@ import (
 
 	_ "github.com/adcaudill/yawast2/checks/all"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/scan"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -299,5 +301,44 @@ func TestWait(t *testing.T) {
 	_, err = scan.Prepare(context.Background(), scan.Request{Target: "http://127.0.0.1:1/", Options: scan.Values{"wait": 300 * time.Millisecond}}, scan.Policy{})
 	if err == nil || !strings.Contains(err.Error(), "did not answer within --wait") {
 		t.Errorf("never up: %v", err)
+	}
+}
+
+// TestAppProfile scans xenon with --profile app: no deployment checks or
+// findings, the application's findings kept, and notes saying so.
+func TestAppProfile(t *testing.T) {
+	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: time.Second}))
+	defer x.Close()
+	catalog, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := scan.Values{"time-delay": time.Second, "profile": "app"}
+	rep := run(t, scan.Request{Target: x.URL + "/", Checks: []string{"recon.*", "discovery.crawl", "discovery.files", "http.*", "inject.xss"}, Options: opts})
+	var notes []string
+	for _, c := range rep.Checks {
+		notes = append(notes, c.Notes...)
+		if c.ID == "http.methods" || c.ID == "http.waf" || c.ID == "http.no-host" {
+			t.Errorf("deployment check %s ran", c.ID)
+		}
+	}
+	app := false
+	for _, f := range rep.Findings {
+		if r, ok := catalog.Get(f.RuleID); ok && slices.Contains(r.Tags, "deployment") {
+			t.Errorf("deployment finding %s", f.RuleID)
+		}
+		app = app || strings.HasPrefix(f.RuleID, "inject.xss") || strings.HasPrefix(f.RuleID, "http.files.")
+	}
+	if !app {
+		t.Error("no application findings")
+	}
+	joined := strings.Join(notes, "\n")
+	if !strings.Contains(joined, "--profile app:") || !strings.Contains(joined, "without a rate limit") {
+		t.Errorf("notes: %s", joined)
+	}
+	// A check named exactly still runs.
+	rep = run(t, scan.Request{Target: x.URL + "/", Checks: []string{"http.methods"}, Options: opts})
+	if !slices.ContainsFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "http.methods" }) {
+		t.Error("an explicitly named deployment check was left out")
 	}
 }

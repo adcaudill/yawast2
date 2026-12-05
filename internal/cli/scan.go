@@ -109,7 +109,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	if err != nil {
 		return usageErr(err)
 	}
-	opts, err := scan.FromFlags(cmd.Flags(), false)
+	opts, err := scan.FromFlags(cmd.Flags(), true) // only what was set: defaults can depend on --profile
 	if err != nil {
 		return usageErr(err)
 	}

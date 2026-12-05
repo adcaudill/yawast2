@@ -7,6 +7,11 @@ description: What changed in each version of yawast.
 
 <!-- Generated from CHANGELOG.md by scripts/update-site-data.sh; edit that instead. -->
 
+## 0.16.0 - In Development
+
+* `--profile app` (and the action's `profile` input) tests the application only, for an app the CI job runs itself: deployment checks (TLS, DNS, HTTPS and HSTS, server banners, proxies and caches) and deployment findings are left out, and the report says so.
+* A target on the scanning machine (`localhost`, loopback addresses) is scanned without a rate limit unless `--rate` is given, with a note in the report.
+
 ## 0.15.0 - 2026-12-05
 
 A release about running yawast unattended: in CI it now keeps settings in the

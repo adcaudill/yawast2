@@ -56,7 +56,7 @@ func (HTTPS) Meta() engine.Meta {
 		Description:   "Checks that the site is served over HTTPS, and that plain HTTP requests are redirected to it.",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
-		Tags:          []string{"transport"},
+		Tags:          []string{"transport", "deployment"},
 		Rules:         []string{ruleNoHTTPSRedirect, ruleNoHTTPS},
 	}
 }

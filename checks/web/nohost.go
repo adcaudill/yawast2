@@ -35,7 +35,7 @@ func (NoHost) Meta() engine.Meta {
 			"redirects, Content-Location, other headers, and the body.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
-		Tags:          []string{"disclosure"},
+		Tags:          []string{"disclosure", "deployment"},
 		Rules:         []string{ruleNoHostIP},
 	}
 }

@@ -41,7 +41,42 @@ jobs:
 ```
 {% endraw %}
 
-Inputs: `target`, `config`, `args` (more arguments, shell-quoted), `fail-on` (default `high`), `report` (the JSON report, default `yawast.json`), `sarif` (default `yawast.sarif`; empty for none), `summary` (default `true`), and `version` (a release, `latest`, or `none` for yawast already on the path). Outputs: `report`, `sarif`, and `exit-code`, set when the step succeeds; when it fails on findings, the files are still where the inputs say, for `actions/upload-artifact` with `if: always()`. The action runs on Linux and macOS runners; for others, use the [container image](/installation/#container-image).
+Inputs: `target`, `config`, `profile` (`app`; see below), `args` (more arguments, shell-quoted), `fail-on` (default `high`), `report` (the JSON report, default `yawast.json`), `sarif` (default `yawast.sarif`; empty for none), `summary` (default `true`), and `version` (a release, `latest`, or `none` for yawast already on the path). Outputs: `report`, `sarif`, and `exit-code`, set when the step succeeds; when it fails on findings, the files are still where the inputs say, for `actions/upload-artifact` with `if: always()`. The action runs on Linux and macOS runners; for others, use the [container image](/installation/#container-image).
+
+### An app the job runs itself
+
+For DAST on every pull request, run the application in the job and scan it there. `profile: app` tests the application and leaves out deployment checks (TLS, DNS, HSTS, server banners, proxies and caches), which a local server can't answer for. A target on the runner is scanned without a rate limit, and since the instance is thrown away, the intrusive level is safe to use:
+
+{% raw %}
+```yaml
+jobs:
+  dast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: npm start &                    # the production build, not a dev server
+      - uses: adcaudill/yawast2/action@v{% endraw %}{{ site.data.release.version }}{% raw %}
+        with:
+          target: http://localhost:3000
+          profile: app
+          args: --wait 60s --level intrusive
+          fail-on: medium
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: yawast.sarif
+          category: yawast
+```
+{% endraw %}
+
+Deployment configuration still needs checking: scan staging or production with the default profile on a schedule.
 
 ### Without the action
 
