@@ -19,7 +19,7 @@ source (`yawast/reporting/enums.py`).
 an existing check; **M** a new check of moderate size; **L** substantial
 infrastructure.
 
-Last reviewed: 2026-12-04.
+Last reviewed: 2026-12-05.
 
 ## Summary
 
@@ -31,7 +31,7 @@ Last reviewed: 2026-12-04.
 | Response content | 7 | 0 | 0 | 0 |
 | Files and paths | 17 | 1 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
-| TLS | 71 | 1 | 0 | 1 |
+| TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 5 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
 | Scanner capabilities | 11 | 0 | 1 | 0 |
@@ -293,6 +293,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | Chain problems: wrong order, unrelated extra certificates, the root included | | info | ✅ | |
 | Distrusted CA: the chain ends at a root distrusted for certificates issued after a date (Symantec, Entrust, Chunghwa, Camerfirma, and so on) | Symantec only | high | ✅ | Uses the root store's distrust-after dates, so the list stays current without hand maintenance. |
 | Weak key: RSA below 2048 bits, ECDSA below 256 bits, DSA | ✓ | high | ✅ | |
+| CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 | | medium | ✅ | `tls.cert.p256-ca`. Reported only when every chain to Mozilla's store (standing in for Chrome's) passes through a P-256 intermediate or root, so a cross-signed path that avoids P-256 is not reported. Skipped for STARTTLS services, which browsers do not use. Common today: Google Trust Services' WE1 and WE2 and Sectigo's E36 intermediates are P-256. |
 | Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | 🟡 | ROCA is a fast fingerprint test. The Debian list needs a dataset; lower priority. ROCA is done: the fingerprint test, with subgroups computed rather than copied. The Debian weak-key list (CVE-2008-0166) is still to do. |
 | Weak signature in the chain: MD2, MD5 (critical), SHA-1 (high); roots exempt | ✓ | critical / high | ✅ | |
 | Validity period beyond the CA/Browser Forum maximum for its issue date: 398 days, 200 from March 2026, 100 from March 2027, 47 from March 2029 | | low | ✅ | For publicly trusted certificates. Private PKI is exempt. |

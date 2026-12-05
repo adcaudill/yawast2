@@ -267,3 +267,62 @@ func TestOnlyHTTPS(t *testing.T) {
 		t.Errorf("http target: %s", rules(rep))
 	}
 }
+
+func TestChromeP256CA(t *testing.T) {
+	publicStore := func(t *testing.T, roots ...*tlsxtest.CA) *truststore.Store {
+		t.Helper()
+		store := tlsxtest.Store(t, nil, roots...)
+		prev := mozillaStore
+		mozillaStore = func() (*truststore.Store, error) { return store, nil }
+		t.Cleanup(func() { mozillaStore = prev })
+		return store
+	}
+
+	t.Run("P-256 intermediate", func(t *testing.T) {
+		root := tlsxtest.NewRoot(t, "P-384 Root")
+		inter := root.IntermediateKey(t, "P-256 Intermediate", tlsxtest.Key(t))
+		store := publicStore(t, root)
+		leaf, key := inter.Issue(t, leafTemplate(), nil)
+		f := enginetest.Find(scan(t, serve(t, key, nil, leaf, inter.Cert), store, Certificate{}), ruleP256CA)
+		if len(f) != 1 || f[0].Evidence.Data["p256_ca_keys"] != "P-256 Intermediate (intermediate)" ||
+			f[0].Evidence.Data["chrome_distrust"] != "2027-03-15" {
+			t.Fatalf("findings: %+v", f)
+		}
+	})
+
+	t.Run("P-256 root", func(t *testing.T) {
+		root := tlsxtest.NewRootKey(t, "P-256 Root", tlsxtest.Key(t))
+		inter := root.Intermediate(t, "P-384 Intermediate")
+		store := publicStore(t, root)
+		leaf, key := inter.Issue(t, leafTemplate(), nil)
+		f := enginetest.Find(scan(t, serve(t, key, nil, leaf, inter.Cert), store, Certificate{}), ruleP256CA)
+		if len(f) != 1 || f[0].Evidence.Data["p256_ca_keys"] != "P-256 Root (root)" {
+			t.Fatalf("findings: %+v", f)
+		}
+	})
+
+	t.Run("private CA", func(t *testing.T) {
+		root := tlsxtest.NewRootKey(t, "Private P-256 Root", tlsxtest.Key(t))
+		store := tlsxtest.Store(t, nil, root)
+		publicStore(t, tlsxtest.NewRoot(t, "Unrelated Public Root"))
+		leaf, key := root.Issue(t, leafTemplate(), nil)
+		if got := rules(scan(t, serve(t, key, nil, leaf), store, Certificate{})); strings.Contains(got, ruleP256CA) {
+			t.Errorf("judged a private CA by Chrome's policy:\n%s", got)
+		}
+	})
+
+	t.Run("cross-signed to a P-384 root", func(t *testing.T) {
+		// One intermediate key, certified by a P-256 root and a P-384 root:
+		// Chrome can still build a chain without P-256.
+		old := tlsxtest.NewRootKey(t, "Old P-256 Root", tlsxtest.Key(t))
+		next := tlsxtest.NewRoot(t, "New P-384 Root")
+		k := tlsxtest.KeyP384(t)
+		viaOld, viaNext := old.IntermediateKey(t, "Issuing CA", k), next.IntermediateKey(t, "Issuing CA", k)
+		store := publicStore(t, old, next)
+		leaf, key := viaOld.Issue(t, leafTemplate(), nil)
+		rep := scan(t, serve(t, key, nil, leaf, viaOld.Cert, viaNext.Cert), store, Certificate{})
+		if got := rules(rep); strings.Contains(got, ruleP256CA) {
+			t.Errorf("reported although a chain avoids P-256:\n%s", got)
+		}
+	})
+}

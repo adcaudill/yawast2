@@ -37,6 +37,17 @@ func Key(t testing.TB) crypto.Signer {
 	return k
 }
 
+// KeyP384 returns a new P-384 key, the default for CAs: Chrome distrusts
+// CA keys using P-256 from March 15, 2027.
+func KeyP384(t testing.TB) crypto.Signer {
+	t.Helper()
+	k, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
 // Template returns a leaf template for the given names, valid from an hour
 // ago for 90 days.
 func Template(names ...string) *x509.Certificate {
@@ -58,10 +69,15 @@ func first(names []string) string {
 	return "leaf"
 }
 
-// NewRoot creates a self-signed root CA.
+// NewRoot creates a self-signed root CA with a P-384 key.
 func NewRoot(t testing.TB, name string) *CA {
 	t.Helper()
-	key := Key(t)
+	return NewRootKey(t, name, KeyP384(t))
+}
+
+// NewRootKey creates a self-signed root CA with key.
+func NewRootKey(t testing.TB, name string, key crypto.Signer) *CA {
+	t.Helper()
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(serial.Add(1) + 1000),
 		Subject:               pkix.Name{CommonName: name, Organization: []string{"Test"}},
@@ -79,10 +95,15 @@ func NewRoot(t testing.TB, name string) *CA {
 	return &CA{Cert: c, Key: key}
 }
 
-// Intermediate issues an intermediate CA.
+// Intermediate issues an intermediate CA with a P-384 key.
 func (ca *CA) Intermediate(t testing.TB, name string) *CA {
 	t.Helper()
-	key := Key(t)
+	return ca.IntermediateKey(t, name, KeyP384(t))
+}
+
+// IntermediateKey issues an intermediate CA with key.
+func (ca *CA) IntermediateKey(t testing.TB, name string, key crypto.Signer) *CA {
+	t.Helper()
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(serial.Add(1) + 1000),
 		Subject:               pkix.Name{CommonName: name, Organization: []string{"Test"}},

@@ -50,13 +50,15 @@ const (
 	ruleNoStapling    = "tls.ocsp.no-stapling"
 	ruleUsage         = "tls.cert.usage"
 	rulePrecert       = "tls.cert.precertificate"
+	ruleP256CA        = "tls.cert.p256-ca"
 	expiringThreshold = 30 * 24 * time.Hour
 )
 
 // Certificate performs a TLS handshake with an HTTPS target and checks the
 // certificate and chain: validity dates, host name, trust (completing a
 // chain the server left incomplete from AIA URLs, as browsers do),
-// distrusted CAs, keys (including ROCA), signatures, and, for publicly
+// distrusted CAs, keys (including ROCA, and CA keys using P-256, which Chrome
+// will distrust), signatures, and, for publicly
 // trusted certificates, CA/Browser Forum validity limits, Certificate
 // Transparency, and revocation information. It records the connection and
 // every certificate as observations.
@@ -67,13 +69,13 @@ func (Certificate) Meta() engine.Meta {
 		ID:   "tls.certificate",
 		Name: "TLS certificate",
 		Description: "Checks the server's certificate and chain: dates, host name, trust and distrusted CAs, keys " +
-			"(including ROCA), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
+			"(including ROCA and P-256 CA keys Chrome will distrust), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"tls", "certificate"},
 		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted,
 			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
-			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert},
+			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert, ruleP256CA},
 		Observes: []string{"tls.connection", "tls.certificate"},
 	}
 }
@@ -222,11 +224,13 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		public = tlsx.Verify(r.served, mozilla, fetch)
 	}
 	r.public = public.Trusted() || public.Distrusted != nil
+	r.publicChains = public.Chains
 
 	r.dates()
 	r.hostName()
 	r.chainTrust(store)
 	r.keysAndSignatures()
+	r.chromeP256()
 	r.leafPolicy()
 	r.observe(ctx)
 
@@ -268,7 +272,10 @@ type certRun struct {
 	leaf       *x509.Certificate
 	trust      tlsx.Trust
 	public     bool
-	now        time.Time
+	// publicChains are the chains to Mozilla's store, which stands in for
+	// the browsers' root stores.
+	publicChains [][]*x509.Certificate
+	now          time.Time
 }
 
 // fetchIssuer returns a function that fetches a CA certificate from an AIA
@@ -439,6 +446,35 @@ func (r *certRun) keysAndSignatures() {
 				certData(c, map[string]string{"signature": c.SignatureAlgorithm.String()}))
 		}
 	}
+}
+
+// chromeP256 reports a publicly trusted certificate whose every chain
+// passes through a CA key using ECDSA P-256, which Chrome stops trusting on
+// tlsx.ChromeP256Distrust. Browsers do not connect to STARTTLS services, so
+// they are skipped.
+func (r *certRun) chromeP256() {
+	if r.env.Settings.StartTLS != "" || len(r.publicChains) == 0 {
+		return
+	}
+	var hit []string
+	for _, chain := range r.publicChains {
+		var names []string
+		for i, c := range chain {
+			if i > 0 && tlsx.P256(c.PublicKey) {
+				names = append(names, label(i, c))
+			}
+		}
+		if len(names) == 0 {
+			return // a chain Chrome will still trust
+		}
+		if hit == nil {
+			hit = names
+		}
+	}
+	r.emit(ruleP256CA, label(0, r.leaf), hit[0], finding.ConfidenceFirm, certData(r.leaf, map[string]string{
+		"p256_ca_keys":    strings.Join(hit, "; "),
+		"chrome_distrust": tlsx.ChromeP256Distrust.Format("2006-01-02"),
+	}))
 }
 
 func (r *certRun) leafPolicy() {
