@@ -24,6 +24,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/output"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/internal/truststore"
 	"github.com/adcaudill/yawast2/internal/version"
 	"github.com/adcaudill/yawast2/internal/versions"
@@ -61,6 +62,8 @@ type scanOpts struct {
 	loginUser, loginPass  string
 	loginURL              string
 	phpPage               string
+	stackMode             string
+	assume                []string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -102,6 +105,12 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVar(&o.loginPass, "login-password", "",
 		"the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)")
 	f.StringVar(&o.loginURL, "login-url", "", "the sign-in page for --login-user (default: the target page or a usual sign-in path)")
+	f.StringVar(&o.stackMode, "stack", "auto",
+		"skip probes the identified technology stack rules out (thousands of .php guesses on an ASP.NET site, "+
+			"Windows payloads on Linux): auto, or off to send them all")
+	f.StringSliceVar(&o.assume, "assume", nil,
+		"technologies the scan cannot see, such as behind a CDN: php, aspnet, java, linux, windows, mysql, ... "+
+			"(or dimension:name, e.g. server:nginx)")
 	f.StringVar(&o.phpPage, "php-page", "",
 		"a PHP script (path or URL) for the PHP-FPM CVE-2019-11043 check, in addition to those found by crawling "+
 			"(enable the check with --enable apps.php-fpm)")
@@ -180,6 +189,16 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 	}
 	if (o.loginUser == "") != (o.loginPass == "") || (o.loginURL != "" && o.loginUser == "") {
 		return usageErr(errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both"))
+	}
+	switch o.stackMode {
+	case "", "auto", "off":
+	default:
+		return usageErr(fmt.Errorf("--stack must be auto or off, not %q", o.stackMode))
+	}
+	for _, a := range o.assume {
+		if _, _, err := stack.ParseAssumption(a); err != nil {
+			return usageErr(fmt.Errorf("--assume: %w", err))
+		}
 	}
 	switch o.render {
 	case "", "auto", "always", "never":
@@ -279,6 +298,8 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		Browser:      o.browser,
 		Render:       o.render,
 		PHPPage:      o.phpPage,
+		Stack:        o.stackMode,
+		Assume:       o.assume,
 	}
 	if o.loginUser != "" {
 		settings.Login = &engine.Login{URL: o.loginURL, User: o.loginUser, Password: o.loginPass}
@@ -295,7 +316,14 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 	if mode == nil {
 		target, redirect = engine.ResolveTarget(ctx, client, target)
 	}
+	explicit := map[string]bool{}
+	for _, c := range checks {
+		if id := c.Meta().ID; sel.Explicit(id) {
+			explicit[id] = true
+		}
+	}
 	rep, runErr := engine.Run(ctx, engine.Config{
+		Explicit:       explicit,
 		TargetRedirect: redirect,
 		Target:         target,
 		Checks:         checks,

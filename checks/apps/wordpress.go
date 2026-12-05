@@ -14,6 +14,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -74,6 +75,7 @@ func (WordPress) Meta() engine.Meta {
 		Description: "On WordPress sites, checks whether the REST API lists users and whether plugin files " +
 			"disclose the install path.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "php")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "wordpress"},
 		Rules:         []string{ruleWPUsers, ruleWPPath},

@@ -10,6 +10,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -48,6 +49,7 @@ func (PHPFPM) Meta() engine.Meta {
 		Description: "On nginx + PHP sites, sends the public PoC's detection requests (newline in PATH_INFO, " +
 			"query strings of 1500-1950 bytes), which crash vulnerable PHP-FPM workers. Off by default.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "php"), stack.Needs(stack.Server, "nginx")},
 		Intrusiveness: engine.Intrusive,
 		OptIn:         true,
 		Tags:          []string{"apps", "php", "rce"},

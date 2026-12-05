@@ -92,6 +92,11 @@ type Meta struct {
 	// meaningless (e.g. the target cannot be reached). Its failure stops the
 	// scan after the current phase and is returned from Run as an error.
 	Required bool `json:"required,omitempty"`
+	// Requires lists technologies the check needs (all of them, each any of
+	// its names). When the identified stack rules one out, the check does not
+	// run, and the report says why ("not applicable"). Unknown never rules
+	// anything out (see internal/stack).
+	Requires []Requirement
 	// OptIn marks a check that is off by default because of its cost (for
 	// example, it multiplies the number of requests). It runs only when named
 	// in Selection.Enable, or by its exact ID in Selection.Include.
@@ -107,3 +112,18 @@ type Check interface {
 	Meta() Meta
 	Run(ctx context.Context, env *Env) error
 }
+
+// Requirement is a technology a check needs: any of Names in Dimension
+// (os, server, language, framework; see internal/stack).
+type Requirement struct {
+	Dimension string
+	Names     []string
+}
+
+// applicability decides whether the stack rules a requirement out; set by
+// internal/stack (SetApplicability), which the engine cannot import.
+var applicability func(env *Env, r Requirement) (bool, string)
+
+// SetApplicability installs the function that decides whether a check's
+// requirements are ruled out.
+func SetApplicability(f func(env *Env, r Requirement) (bool, string)) { applicability = f }

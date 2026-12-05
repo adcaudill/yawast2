@@ -6,6 +6,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -26,6 +27,7 @@ func (Telerik) Meta() engine.Meta {
 		Description: "On sites loading Telerik.Web.UI.WebResource.axd, checks whether the RadAsyncUpload " +
 			"handler is enabled.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "aspnet")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "aspnet", "telerik"},
 		Rules:         []string{ruleTelerikRAU},

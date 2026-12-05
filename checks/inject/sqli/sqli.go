@@ -3,6 +3,7 @@ package sqli
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -247,8 +249,37 @@ var timeTemplates = []struct{ dbms, tmpl string }{
 	{"Microsoft SQL Server", "';WAITFOR DELAY '0:0:{d}'-- -"},
 }
 
+// profileDBMS maps time-template DBMS names to stack profile databases.
+var profileDBMS = map[string]string{"MySQL": "mysql", "PostgreSQL": "postgresql", "Microsoft SQL Server": "mssql"}
+
+// languageDBMS are weaker hints, used when no database has been seen: the
+// database a language is most often paired with.
+var languageDBMS = map[string]string{"php": "MySQL", "aspnet": "Microsoft SQL Server", "asp": "Microsoft SQL Server"}
+
+// orderedTimeTemplates puts the templates for the database the stack
+// profile identified (or, failing that, the one its language usually
+// pairs with) first. Nothing is dropped: an error message from one backend
+// does not rule out another, and finding the injection matters more than
+// the requests saved.
+func orderedTimeTemplates(p *stack.Profile) []struct{ dbms, tmpl string } {
+	rank := func(dbms string) int {
+		if p.Has(stack.Database, profileDBMS[dbms], stack.Tentative) {
+			return 0
+		}
+		for lang, d := range languageDBMS {
+			if d == dbms && p.Has(stack.Language, lang, stack.Firm) && len(p.Values(stack.Database)) == 0 {
+				return 1
+			}
+		}
+		return 2
+	}
+	out := slices.Clone(timeTemplates)
+	slices.SortStableFunc(out, func(a, b struct{ dbms, tmpl string }) int { return rank(a.dbms) - rank(b.dbms) })
+	return out
+}
+
 func (t *tester) timeBased(ctx context.Context) *finding.Finding {
-	for _, tt := range timeTemplates {
+	for _, tt := range orderedTimeTemplates(stack.Of(t.env)) {
 		var last *httpx.Exchange
 		var lastPayload string
 		send := func(ctx context.Context, secs int) (time.Duration, error) {

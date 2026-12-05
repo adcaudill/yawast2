@@ -73,6 +73,12 @@ type Settings struct {
 	// discovery: "auto" (when a page needs it and a browser is available;
 	// also ""), "always", or "never".
 	Render string
+	// Stack is whether checks skip probes the identified technology stack
+	// rules out: "auto" (also "") or "off".
+	Stack string
+	// Assume declares technologies the scan cannot see (--assume), such as
+	// "php", "linux", or "database:mysql".
+	Assume []string
 	// PHPPage is a PHP script to test for PHP-FPM CVE-2019-11043 (yawast-ng's
 	// --php_page), in addition to those the crawl finds.
 	PHPPage string
@@ -110,6 +116,9 @@ type Config struct {
 	Tool        finding.Tool
 	Observer    Observer
 	Log         *slog.Logger
+	// Explicit lists checks named exactly on the command line, which run
+	// even when the identified stack rules them out.
+	Explicit map[string]bool
 	// TargetRedirect, if set, records how Target was resolved from the URL
 	// given (ResolveTarget); the report includes it as an observation.
 	TargetRedirect *TargetRedirect
@@ -396,6 +405,16 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		},
 	}
 
+	if reason := r.notApplicable(env, m); reason != "" {
+		res := finding.CheckResult{ID: m.ID, Status: finding.CheckSkipped, Reason: "not applicable: " + reason}
+		r.mu.Lock()
+		r.results = append(r.results, res)
+		r.mu.Unlock()
+		log.Debug("check not applicable", "reason", reason)
+		r.notify(finding.Event{Type: finding.EventCheckDone, Time: time.Now().UTC(), Check: &res})
+		return
+	}
+
 	start := time.Now()
 	err := safeRun(ctx, c, env)
 	res := finding.CheckResult{ID: m.ID, Status: finding.CheckOK, DurationMS: time.Since(start).Milliseconds()}
@@ -538,4 +557,19 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	stats := rep.Stats
 	r.notify(finding.Event{Type: finding.EventScanDone, Time: rep.FinishedAt, Stats: &stats})
 	return rep
+}
+
+// notApplicable returns why the check's requirements are ruled out by the
+// identified stack, or "".
+func (r *runner) notApplicable(env *Env, m Meta) string {
+	if applicability == nil || len(m.Requires) == 0 || r.cfg.Explicit[m.ID] {
+		return ""
+	}
+	for _, req := range m.Requires {
+		if ex, why := applicability(env, req); ex {
+			return "needs " + req.Dimension + " " + strings.Join(req.Names, " or ") + ", and " + why +
+				" (--stack off runs it)"
+		}
+	}
+	return ""
 }

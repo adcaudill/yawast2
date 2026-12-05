@@ -19,6 +19,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/phpinfo"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -32,7 +33,10 @@ type probe struct {
 	Status  []int             `yaml:"status"`
 	Extract map[string]string `yaml:"extract"`
 	NotHTML bool              `yaml:"not_html"`
-	Each    bool              `yaml:"each"`
+	// Tech is what the path needs ("php", "java", "server:apache"; see
+	// stack.ParseRequirement): skipped when the identified stack rules it out.
+	Tech    string `yaml:"tech"`
+	Each    bool   `yaml:"each"`
 	re      *regexp.Regexp
 	extract map[string]*regexp.Regexp
 }
@@ -136,12 +140,24 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 
 	reported := map[string]bool{}
 	var found []*httpx.Exchange
+	profile := stack.Of(env)
+	skipped := stack.Filtered{Skipped: map[string]int{}}
 	for _, p := range probes {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if reported[p.Rule] && !p.Each {
 			continue
+		}
+		if p.Tech != "" {
+			if ex, why := profile.ExcludesReq(stack.ParseRequirement(p.Tech)); ex {
+				skipped.Skipped[p.Tech]++
+				skipped.Total++
+				if skipped.Reason == "" {
+					skipped.Reason = why
+				}
+				continue
+			}
 		}
 		// RawPath keeps sub-delimiters such as "!" literal, as written in
 		// files.yaml ("/secure/Signup!default.jspa"), where Go would escape them.
@@ -184,6 +200,9 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 			Location:   finding.Location{URL: ex.Request.URL.String(), Method: "GET"},
 			Evidence:   ev,
 		})
+	}
+	if n := skipped.Note("known paths"); n != "" {
+		env.Note(n)
 	}
 	// Make discovered files available to analysis checks (e.g. headers).
 	engine.Append(env.KB, facts.Pages, found...)

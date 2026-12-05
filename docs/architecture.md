@@ -29,6 +29,7 @@ internal/engine/enginetest/  helpers for running checks in unit tests
 internal/facts/          knowledge-base keys shared between checks
 internal/httpx/          instrumented HTTP client and evidence capture
 internal/inject/         injection point model and request mutation
+internal/stack/          technology stack profile, and what it rules out
 internal/htmlx/          link and form extraction
 internal/rules/          embedded rule catalog (catalog/*.yaml)
 internal/output/         text, json, jsonl, sarif writers
@@ -121,6 +122,34 @@ are. Checks whose request count scales with the site (for example,
 they run only when enabled with `--enable <pattern>` (or named by exact ID in
 `--checks`), still subject to `--level`. Opt-in checks that did not run are
 listed in the report as skipped, with the reason "off by default".
+
+### Stack-aware selection
+
+`internal/stack` builds a profile of the target's stack from what the scan
+has collected (pages, error pages, and server errors probes triggered):
+values in six dimensions (edge, server, os, language, framework, database),
+each with a confidence (tentative, firm, certain) and evidence. `stack.Of(env)`
+returns it, rebuilt when more has been collected; `--assume` adds values,
+and `--stack off` disables exclusion. `recon.stack` records it as the
+`stack` observation.
+
+`Profile.Excludes(dim, names...)` is the only way checks rule anything out,
+and it is conservative: any evidence of one of the names keeps them in; OS
+and server are exclusive per origin, so another value known with certainty
+excludes the rest; languages and frameworks are excluded only when another
+is certain and nothing shows the excluded one; databases are never excluded.
+An edge (CDN, proxy) lowers what its `Server` header says about the origin to
+firm, which excludes nothing.
+
+It is used in two ways. Item filtering: checks drop guesses that cannot
+apply (wordlist names by extension, `files.yaml` entries by their `tech:`
+field, shell payloads by OS) and note what they skipped. Check gating: a check
+lists `Meta.Requires` (for example `stack.Needs(stack.Language, "java")`); the
+engine skips it before it runs when a requirement is ruled out, with the
+result "not applicable: ..." in the report, unless it was named exactly in
+`--checks` or `--enable`. Only guesses are filtered: what the crawl
+discovered is always tested. Ordering without exclusion (SQL injection's time
+payloads, identified database first) uses the profile too.
 
 ## Active injection
 

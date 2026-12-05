@@ -12,6 +12,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -51,6 +52,7 @@ func (TomcatPUT) Meta() engine.Meta {
 		Description: "On Tomcat sites, uploads a harmless JSP with PUT (trailing slash, space, and ::$DATA " +
 			"variants) and requests it to see whether it runs. Leaves the file as evidence.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"apps", "tomcat", "rce"},
 		Rules:         []string{ruleTomcatPUT},
@@ -131,6 +133,7 @@ func (TomcatCGI) Meta() engine.Meta {
 		Description: "On Tomcat sites, requests batch CGI scripts (crawled, or common names under cgi-bin) with " +
 			"\"?&ver\" and looks for the output of the Windows ver command.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "tomcat", "rce", "injection"},
 		Rules:         []string{ruleTomcatCGI},

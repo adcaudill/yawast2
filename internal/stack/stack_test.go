@@ -1,0 +1,127 @@
+package stack
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/httpx"
+)
+
+// page builds an exchange for path with headers (name, value pairs) and body.
+func page(path string, status int, body string, hdr ...string) *httpx.Exchange {
+	u, _ := url.Parse("https://example.test" + path)
+	h := http.Header{}
+	for i := 0; i+1 < len(hdr); i += 2 {
+		h.Add(hdr[i], hdr[i+1])
+	}
+	if h.Get("Content-Type") == "" {
+		h.Set("Content-Type", "text/html; charset=utf-8")
+	}
+	return &httpx.Exchange{Request: &http.Request{Method: "GET", URL: u}, Response: &http.Response{StatusCode: status, Header: h}, Body: []byte(body)}
+}
+
+func TestASPNETOnIIS(t *testing.T) {
+	p := FromExchanges(engine.Settings{},
+		page("/", 200, `<form><input type="hidden" name="__VIEWSTATE" value="x"></form>`,
+			"Server", "Microsoft-IIS/10.0", "X-Powered-By", "ASP.NET", "Set-Cookie", "ASP.NET_SessionId=abc; path=/"),
+		page("/Default.aspx", 200, "<p>home</p>"))
+	if !p.Has(OS, "windows", Certain) || !p.Has(Language, "aspnet", Certain) || !p.Has(Server, "iis", Certain) {
+		t.Fatalf("profile: %s", p.Summary())
+	}
+	for _, c := range []struct {
+		dim   string
+		names []string
+		want  bool
+	}{
+		{Language, []string{"php"}, true},
+		{Language, []string{"cfml"}, true},
+		{Language, []string{"asp", "aspnet"}, false}, // .asp pages may run here
+		{OS, []string{"unix"}, true},
+		{OS, []string{"windows"}, false},
+		{Server, []string{"nginx"}, true},
+		{Database, []string{"mysql"}, false}, // never excluded
+	} {
+		if got, why := p.Excludes(c.dim, c.names...); got != c.want {
+			t.Errorf("Excludes(%s, %v) = %v (%s)", c.dim, c.names, got, why)
+		}
+	}
+}
+
+func TestMixedLanguagesExcludeNothing(t *testing.T) {
+	// An ASP.NET site whose /blog/ runs WordPress: PHP must not be excluded.
+	p := FromExchanges(engine.Settings{},
+		page("/", 200, "", "X-Powered-By", "ASP.NET"),
+		page("/blog/", 200, `<link href="/blog/wp-content/themes/x.css">`))
+	if ex, _ := p.Excludes(Language, "php"); ex {
+		t.Errorf("PHP excluded despite WordPress on /blog/: %s", p.Summary())
+	}
+}
+
+func TestUnknownExcludesNothing(t *testing.T) {
+	p := FromExchanges(engine.Settings{}, page("/", 200, "<p>hello</p>"))
+	for _, dim := range []string{OS, Server, Language, Framework} {
+		if ex, _ := p.Excludes(dim, "anything"); ex {
+			t.Errorf("%s excluded with no evidence", dim)
+		}
+	}
+}
+
+func TestEdgeHidesOrigin(t *testing.T) {
+	// Behind Cloudflare, "Server: nginx" may be either: not certain.
+	p := FromExchanges(engine.Settings{}, page("/", 200, "", "Server", "nginx", "CF-RAY", "abc"))
+	if p.Has(Server, "nginx", Certain) || !p.Has(Edge, "cloudflare", Certain) {
+		t.Errorf("profile: %s", p.Summary())
+	}
+	if ex, _ := p.Excludes(Server, "apache"); ex {
+		t.Error("an edge's Server header excludes nothing")
+	}
+	if !strings.Contains(p.Summary(), "behind cloudflare") {
+		t.Errorf("summary: %s", p.Summary())
+	}
+}
+
+func TestUnixPHP(t *testing.T) {
+	p := FromExchanges(engine.Settings{},
+		page("/", 200, `<meta name="generator" content="WordPress 6.4.2">`, "Server", "Apache/2.4.57 (Debian)",
+			"X-Powered-By", "PHP/8.2.7", "Set-Cookie", "PHPSESSID=1"),
+		page("/missing", 500, "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '' at line 1"))
+	if !p.Has(OS, "unix", Certain) || !p.Has(Framework, "wordpress", Certain) || !p.Has(Database, "mysql", Firm) {
+		t.Fatalf("profile: %s", p.Summary())
+	}
+	if ex, _ := p.Excludes(OS, "windows"); !ex {
+		t.Error("windows not excluded on Debian")
+	}
+	if ex, _ := p.Excludes(Language, "asp", "aspnet"); !ex {
+		t.Error("ASP not excluded on a PHP site")
+	}
+	if got := p.Summary(); got != "apache, unix, php, wordpress, mysql" {
+		t.Errorf("summary: %q", got)
+	}
+}
+
+func TestSettings(t *testing.T) {
+	p := FromExchanges(engine.Settings{Assume: []string{"linux", "language:php"}}, page("/", 200, ""))
+	if ex, _ := p.Excludes(OS, "windows"); !ex {
+		t.Error("--assume linux excludes windows")
+	}
+	p = FromExchanges(engine.Settings{Stack: "off"}, page("/", 200, "", "X-Powered-By", "ASP.NET"))
+	if ex, _ := p.Excludes(Language, "php"); ex {
+		t.Error("--stack off excludes nothing")
+	}
+	if _, _, err := ParseAssumption("klingon"); err == nil {
+		t.Error("unknown names are rejected")
+	}
+}
+
+func TestRequirement(t *testing.T) {
+	r := ParseRequirement("server:nginx")
+	if r.Dimension != Server || len(r.Names) != 1 || r.Names[0] != "nginx" {
+		t.Errorf("%+v", r)
+	}
+	if r := ParseRequirement("asp|aspnet"); r.Dimension != Language || len(r.Names) != 2 {
+		t.Errorf("%+v", r)
+	}
+}

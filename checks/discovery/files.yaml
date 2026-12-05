@@ -8,10 +8,10 @@
 # login-protected console), and `extract` maps evidence data names to regular
 # expressions with one capture group (for example a version number).
 probes:
-  - {path: /phpinfo.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
-  - {path: /info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
-  - {path: /php_info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
-  - {path: /test.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /phpinfo.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
+  - {path: /info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
+  - {path: /php_info.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
+  - {path: /test.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
 
   - {path: /.git/config, rule: http.files.git, match: '(?m)^\[core\]', not_html: true}
   - {path: /.git/HEAD, rule: http.files.git, match: '^ref: refs/', not_html: true}
@@ -20,22 +20,22 @@ probes:
   - {path: /.env.production, rule: http.files.env, match: '(?m)^[A-Z][A-Z0-9_]*=', not_html: true}
   - {path: /.env.local, rule: http.files.env, match: '(?m)^[A-Z][A-Z0-9_]*=', not_html: true}
 
-  - {path: /server-status, rule: http.files.server-status, match: 'Apache Server Status for'}
-  - {path: /server-info, rule: http.files.server-status, match: 'Apache Server Information'}
+  - {path: /server-status, rule: http.files.server-status, match: 'Apache Server Status for', tech: server:apache}
+  - {path: /server-info, rule: http.files.server-status, match: 'Apache Server Information', tech: server:apache}
 
 
   - {path: /.svn/entries, rule: http.files.svn, match: '^(?:\d+\s*$|<\?xml)', not_html: true}
   - {path: /.svn/wc.db, rule: http.files.svn, match: '^SQLite format 3', not_html: true}
-  - {path: /version.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
-  - {path: /x.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d'}
+  - {path: /version.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
+  - {path: /x.php, rule: http.files.phpinfo, match: '<title>phpinfo\(\)</title>|PHP Version \d', tech: php}
 
   - {path: /.hg/requires, rule: http.files.hg, match: '(?m)^(?:revlogv1|store|fncache)$', not_html: true}
   - {path: /.bzr/branch-format, rule: http.files.bzr, match: '^Bazaar-NG meta directory', not_html: true}
   - {path: /CVS/Root, rule: http.files.cvs, match: '^:(?:pserver|ext|local|gserver|sspi):', not_html: true}
   - {path: /CVS/Entries, rule: http.files.cvs, match: '^D?/[^/\n]+/[\d.]*/', not_html: true}
 
-  - {path: /nginx_status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+'}
-  - {path: /status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+'}
+  - {path: /nginx_status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+', tech: server:nginx}
+  - {path: /status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+', tech: server:nginx}
 
   - {path: /crossdomain.xml, rule: http.files.crossdomain-permissive, match: '<allow-access-from[^>]+domain\s*=\s*["'']\*["'']'}
   - {path: /clientaccesspolicy.xml, rule: http.files.crossdomain-permissive, match: '<domain\s+uri\s*=\s*["'']\*["'']'}
@@ -51,26 +51,28 @@ probes:
   - {path: /CHANGELOG.txt, rule: http.files.version-file, match: '(?m)^Drupal \d+\.\d+', each: true}
   - {path: /core/CHANGELOG.txt, rule: http.files.version-file, match: '(?m)^Drupal \d+\.\d+', each: true}
 
-  - {path: /trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
-  - {path: /Trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace'}
-  - {path: /elmah.axd, rule: http.files.elmah, match: 'Error Log for'}
+  - {path: /trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace', tech: aspnet}
+  - {path: /Trace.axd, rule: http.files.aspnet-trace, match: 'Application Trace', tech: aspnet}
+  - {path: /elmah.axd, rule: http.files.elmah, match: 'Error Log for', tech: aspnet}
 
   # Application consoles and sample applications.
-  - {path: /manager/html, rule: app.tomcat.manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Web Application Manager'}
-  - {path: /host-manager/html, rule: app.tomcat.host-manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Virtual Host Manager'}
-  - {path: /struts2-showcase/showcase.action, rule: app.struts.sample, match: '(?i)struts', each: true}
-  - {path: /struts2-showcase/index.action, rule: app.struts.sample, match: '(?i)struts', each: true}
-  - {path: /struts2-showcase/titles/index.action, rule: app.struts.sample, match: '(?i)struts', each: true}
-  - {path: /struts2-bootstrap-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true}
-  - {path: /struts2-rest-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true}
-  - {path: /Struts2XMLHelloWorld/User/home.action, rule: app.struts.sample, match: '(?i)struts', each: true}
+  - {path: /manager/html, rule: app.tomcat.manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Web Application Manager', tech: java}
+  - {path: /host-manager/html, rule: app.tomcat.host-manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Virtual Host Manager', tech: java}
+  - {path: /struts2-showcase/showcase.action, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
+  - {path: /struts2-showcase/index.action, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
+  - {path: /struts2-showcase/titles/index.action, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
+  - {path: /struts2-bootstrap-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
+  - {path: /struts2-rest-showcase/, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
+  - {path: /Struts2XMLHelloWorld/User/home.action, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}
   - path: /secure/Dashboard.jspa
     rule: app.jira.detected
+    tech: java
     match: 'name="application-name" content="JIRA"'
     extract: {version: 'name="ajs-version-number" content="([\d.]+)"', build: 'name="ajs-build-number" content="(\d+)"'}
   - path: /jira/secure/Dashboard.jspa
     rule: app.jira.detected
+    tech: java
     match: 'name="application-name" content="JIRA"'
     extract: {version: 'name="ajs-version-number" content="([\d.]+)"', build: 'name="ajs-build-number" content="(\d+)"'}
-  - {path: '/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira'}
-  - {path: '/jira/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira'}
+  - {path: '/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira', tech: java}
+  - {path: '/jira/secure/Signup!default.jspa', rule: app.jira.signup, match: '<title>Sign up for Jira', tech: java}

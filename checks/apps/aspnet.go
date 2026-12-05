@@ -9,6 +9,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -39,6 +40,7 @@ func (ASPNet) Meta() engine.Meta {
 		Name:          "ASP.NET configuration",
 		Description:   "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
 		Phase:         engine.PhaseActive,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "aspnet")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "aspnet"},
 		Rules:         []string{ruleASPNetDebug, ruleASPNetHandlers},
