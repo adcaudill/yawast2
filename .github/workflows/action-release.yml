@@ -1,0 +1,86 @@
+name: action-release
+
+# Tests the GitHub Action's real install path: download a published yawast
+# release, verify it against the release's checksums, scan, and report. CI
+# (ci.yml) tests the action with yawast built from source; this tests what
+# users run, with the latest release unless one is named. It runs when a
+# release is published, on changes to the action, weekly (to catch changes
+# on GitHub's side), and by hand for any release.
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths: [action/**, .github/workflows/action-release.yml]
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to test (0.15.0, or latest)
+        default: latest
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Which release
+        id: release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          v="${TAG#v}"
+          [ -n "$v" ] || v="${INPUT:-latest}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Serve a page to scan
+        run: |
+          printf '<html><body>hello</body></html>' > "$RUNNER_TEMP/index.html"
+          python3 -m http.server 8765 --directory "$RUNNER_TEMP" >/dev/null 2>&1 &
+          sleep 2
+
+      - name: Scan (passes)
+        id: clean
+        uses: ./action
+        with:
+          version: ${{ steps.release.outputs.version }}
+          target: http://127.0.0.1:8765/
+          args: --checks recon.root,http.headers --level passive
+          fail-on: none
+          sarif: ${{ runner.temp }}/out.sarif
+      - name: Scan (fails on findings)
+        id: strict
+        continue-on-error: true
+        uses: ./action
+        with:
+          version: none   # installed by the step above
+          target: http://127.0.0.1:8765/
+          args: --checks recon.root,http.headers
+          fail-on: low
+          report: ${{ runner.temp }}/strict.json
+          sarif: ""
+          summary: "false"
+
+      - name: Check the results
+        env:
+          WANT: ${{ steps.release.outputs.version }}
+          CLEAN_CODE: ${{ steps.clean.outputs.exit-code }}
+          CLEAN_SARIF: ${{ steps.clean.outputs.sarif }}
+          STRICT_OUTCOME: ${{ steps.strict.outcome }}
+        run: |
+          set -eux
+          got=$(yawast --version | awk '{print $3}')
+          if [ "$WANT" != latest ]; then [ "$got" = "$WANT" ]; fi
+          [ "$CLEAN_CODE" = 0 ]
+          jq -e '.runs[0].results | length > 0' "$CLEAN_SARIF"
+          jq -e '.findings | length > 0' yawast.json
+          [ "$STRICT_OUTCOME" = failure ]
+          jq -e '.findings | length > 0' "$RUNNER_TEMP/strict.json"
