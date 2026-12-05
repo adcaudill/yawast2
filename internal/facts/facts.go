@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"sort"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -68,6 +69,11 @@ var (
 	// redirects the crawler saw, whether or not it fetched them. Appended
 	// in PhaseDiscovery.
 	LinkedPaths = engine.NewKey[[]string]("crawl.linked-paths")
+
+	// APIRequests are the requests (XHR and fetch) that client-rendered
+	// pages made while rendered in a browser. Appended in PhaseAnalysis by
+	// discovery.render.
+	APIRequests = engine.NewKey[[]browser.Request]("render.api-requests")
 )
 
 // TLSInfo describes a TLS handshake with the target and its certificate.
@@ -92,6 +98,9 @@ type WordlistHit struct {
 type Form struct {
 	Page *url.URL
 	Form htmlx.Form
+	// Rendered marks forms found by rendering the page in a browser (they
+	// are not in the HTML the server sends).
+	Rendered bool
 }
 
 // SortedPages returns Root followed by the other collected pages ordered by

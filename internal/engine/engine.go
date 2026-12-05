@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -65,6 +66,13 @@ type Settings struct {
 	// Browser is the Chrome or Chromium executable for checks that drive a
 	// headless browser. Empty means find one in the usual places.
 	Browser string
+	// Browsers is the scan's shared headless browser, started on first use.
+	// Nil means each check that needs one starts its own (see Env.Browser).
+	Browsers *browser.Pool
+	// Render is when client-rendered pages are loaded in the browser for
+	// discovery: "auto" (when a page needs it and a browser is available;
+	// also ""), "always", or "never".
+	Render string
 	// MailDomain is the email domain the mail transport checks examine
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.
@@ -106,6 +114,27 @@ type Env struct {
 	note     func(string)
 	reported func(*url.URL) bool
 	observe  func(Meta, finding.Observation)
+}
+
+// Browser returns the scan's shared headless browser and a function to call
+// when done with it: when the scan has none (as in tests), a browser started
+// for the caller and closed by that function.
+func (e *Env) Browser() (*browser.Pool, func()) {
+	if e.Settings.Browsers != nil {
+		return e.Settings.Browsers, func() {}
+	}
+	pool := browser.NewPool(BrowserConfig(e.HTTP, e.Settings.Browser))
+	return pool, pool.Close
+}
+
+// BrowserConfig is a browser configuration matching the HTTP client's: its
+// proxy, User-Agent, headers, cookie, and rate limit.
+func BrowserConfig(c *httpx.Client, exec string) browser.Config {
+	cfg := browser.Config{Exec: exec}
+	if c != nil {
+		cfg.Proxy, cfg.UserAgent, cfg.Headers, cfg.Cookie, cfg.Account = c.Proxy(), c.UserAgent(), c.Headers(), c.Cookie(), c.Account
+	}
+	return cfg
 }
 
 // Allows reports whether the scan permits actions at the given level. Checks

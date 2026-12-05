@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
-	"os"
-	"os/exec"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -99,32 +96,6 @@ func (Browser) Meta() engine.Meta {
 	}
 }
 
-// findBrowser returns the Chrome or Chromium executable: the configured
-// one, or the first found in PATH or the usual install locations.
-func findBrowser(configured string) string {
-	if configured != "" {
-		return configured
-	}
-	for _, name := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"} {
-		if p, err := exec.LookPath(name); err == nil {
-			return p
-		}
-	}
-	var paths []string
-	switch runtime.GOOS {
-	case "darwin":
-		paths = []string{"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"}
-	case "windows":
-		paths = []string{`C:\Program Files\Google\Chrome\Application\chrome.exe`, `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`}
-	}
-	for _, p := range paths {
-		if _, err := os.Stat(p); err == nil {
-			return p
-		}
-	}
-	return ""
-}
-
 // test is one page load with a payload.
 type test struct {
 	page    *url.URL // the page as crawled
@@ -207,8 +178,9 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 	if env.Target.Scheme != "http" && env.Target.Scheme != "https" {
 		return nil
 	}
-	exe := findBrowser(env.Settings.Browser)
-	if exe == "" {
+	pool, done := env.Browser()
+	defer done()
+	if !pool.Available() {
 		env.Note("no Chrome or Chromium found (set --browser); the browser DOM check did not run")
 		return nil
 	}
@@ -218,24 +190,8 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 	}
 	host := markPrefix + strings.ToLower(inject.Letters(8)) + ".invalid"
 
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(exe),
-		chromedp.IgnoreCertErrors,
-		chromedp.NoSandbox, // CI containers run as root
-		chromedp.DisableGPU,
-		chromedp.Flag("user-agent", env.HTTP.UserAgent()),
-	)
-	if p := env.HTTP.Proxy(); p != nil {
-		opts = append(opts, chromedp.Flag("proxy-server", p.String()))
-	}
-	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
-	defer cancelAlloc()
-	bctx, cancelBrowser := chromedp.NewContext(allocCtx)
-	defer cancelBrowser()
-
 	obs := &observation{executed: map[string]bool{}, sinks: map[string][]sinkHit{}, navigated: map[string]string{}}
-	dialogs := make(chan struct{}, 8)
-	listenErr := chromedp.Listen(bctx, func(ev any) {
+	tab, err := pool.NewTab(ctx, func(ev any) {
 		switch e := ev.(type) {
 		case *cdpruntime.EventBindingCalled:
 			obs.mu.Lock()
@@ -258,58 +214,25 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 				obs.navigated[strings.TrimPrefix(u.Path, "/")] = e.Request.URL
 				obs.mu.Unlock()
 			}
-		case *page.EventJavascriptDialogOpening:
-			select { // handled outside the listener, which must not run commands
-			case dialogs <- struct{}{}:
-			default:
-			}
 		}
 	})
-	if listenErr != nil {
-		env.Note("the headless browser could not start (" + listenErr.Error() + "); the browser DOM check did not run")
-		return nil
-	}
-	go func() {
-		for {
-			select {
-			case <-bctx.Done():
-				return
-			case <-dialogs:
-				_, _ = chromedp.Call(bctx, page.HandleJavaScriptDialog, page.HandleJavaScriptDialogParams{Accept: false})
+	if err == nil {
+		defer tab.Close()
+		err = func() error {
+			for _, name := range []string{"__yawastExec", "__yawastSink"} {
+				if _, err := chromedp.Call(tab.Context(), cdpruntime.AddBinding, cdpruntime.AddBindingParams{Name: name}); err != nil {
+					return err
+				}
 			}
-		}
-	}()
-
-	headers := network.Headers{}
-	for k, vs := range env.HTTP.Headers() {
-		headers[k] = strings.Join(vs, ", ")
-	}
-	if c := env.HTTP.Cookie(); c != "" {
-		headers["Cookie"] = c
-	}
-	err := func() error {
-		if _, err := chromedp.Call(bctx, network.Enable, network.EnableParams{}); err != nil {
+			_, err := chromedp.Call(tab.Context(), page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: instrument})
 			return err
-		}
-		for _, name := range []string{"__yawastExec", "__yawastSink"} {
-			if _, err := chromedp.Call(bctx, cdpruntime.AddBinding, cdpruntime.AddBindingParams{Name: name}); err != nil {
-				return err
-			}
-		}
-		if _, err := chromedp.Call(bctx, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: instrument}); err != nil {
-			return err
-		}
-		if len(headers) > 0 {
-			if _, err := chromedp.Call(bctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: headers}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}()
+		}()
+	}
 	if err != nil {
 		env.Note("the headless browser could not start (" + err.Error() + "); the browser DOM check did not run")
 		return nil
 	}
+	bctx := tab.Context()
 
 	for _, pg := range pages {
 		// The best result per parameter (fragment or query name): an

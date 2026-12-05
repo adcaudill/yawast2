@@ -285,6 +285,25 @@ When adding a detection, add (or extend) the matching xenon scenario first,
 then move it from `pending` to `expected`. To scan an external instance, use
 `make xenon` and `make integration-external`.
 
+### Headless browser
+
+`internal/browser` runs one headless Chrome or Chromium per scan
+(`engine.Settings.Browsers`), started on first use and shared through tabs.
+It uses the scan's proxy, User-Agent, headers, and cookie, and each page
+load goes through the HTTP client's rate limiter and request count
+(`httpx.Client.Account`). Checks get it with `env.Browser()`, which starts a
+private one when the scan has none (tests). A tab tracks network activity to
+know when a page has settled, limited to the target's site, so third-party
+telemetry does not keep it waiting. It also records the page's XHR and fetch
+requests.
+
+Two checks use it. `discovery.render` (analysis phase) renders application
+shells the HTML crawl found (`htmlx.ClientRendered`) and adds their
+rendered links, forms, and parameters to the knowledge base before the
+active checks run (`--render auto|always|never`). `inject.dom.browser`
+(opt-in) observes DOM sinks. When no browser is installed, checks note what
+went untested instead of failing.
+
 ### TLS
 
 The TLS checks are specified in [parity.md](parity.md#tls) and implemented
