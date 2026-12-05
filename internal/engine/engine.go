@@ -55,6 +55,13 @@ type Settings struct {
 	Retire *retire.Repo
 	// MaxPages is the crawler's page budget. Default DefaultMaxPages.
 	MaxPages int
+	// APIDocs are OpenAPI documents given with --openapi (files or URLs),
+	// read for the target whatever servers they name.
+	APIDocs []APIDoc
+	// GraphQLSchema is a schema given with --graphql-schema (introspection
+	// JSON or SDL), for the endpoint at GraphQLURL.
+	GraphQLSchema []byte
+	GraphQLURL    string
 	// FileWordlist and DirWordlist replace the embedded wordlists of the
 	// discovery.wordlist checks. Nil means the embedded lists.
 	FileWordlist, DirWordlist []string
@@ -154,6 +161,12 @@ type Config struct {
 	// TargetRedirect, if set, records how Target was resolved from the URL
 	// given (ResolveTarget); the report includes it as an observation.
 	TargetRedirect *TargetRedirect
+}
+
+// APIDoc is an API description given to the scan.
+type APIDoc struct {
+	Source string // the file path or URL
+	Body   []byte
 }
 
 // Env is what a running check sees.

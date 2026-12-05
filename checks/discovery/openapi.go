@@ -25,7 +25,8 @@ var openAPIMarker = regexp.MustCompile(`(?m)^\s*\{?\s*"?(?:openapi|swagger)"?\s*
 // OpenAPI reads the OpenAPI (Swagger) documents among the collected
 // responses, such as one discovery.files found at /openapi.json, and makes
 // their operations injection points, so the injection checks test an API
-// no page links to. When the scan allows probes, it also follows Swagger UI
+// no page links to. Documents given with --openapi are read for the target
+// (whatever servers they name). When the scan allows probes, it also follows Swagger UI
 // pages to the documents they show (swaggerUISpecs).
 type OpenAPI struct{}
 
@@ -43,6 +44,16 @@ func (OpenAPI) Meta() engine.Meta {
 }
 
 func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
+	for _, d := range env.Settings.APIDocs {
+		doc, err := apidesc.ParseOpenAPIAt(env.Target, d.Body)
+		switch {
+		case err != nil:
+			return fmt.Errorf("--openapi %s: %w", d.Source, err)
+		case doc == nil:
+			return fmt.Errorf("--openapi %s: not an OpenAPI 3 or Swagger 2.0 document", d.Source)
+		}
+		record(env, d.Source, doc)
+	}
 	seen := map[string]bool{}
 	pages := facts.SortedPages(env.KB)
 	if env.Allows(engine.Safe) {
@@ -63,25 +74,29 @@ func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
 			env.Note(fmt.Sprintf("the API description at %s could not be read: %v", u, err))
 			continue
 		}
-		if doc == nil {
-			continue
+		if doc != nil {
+			record(env, u.String(), doc)
 		}
-		engine.Append(env.KB, facts.Points, doc.Points...)
-		data := map[string]string{
-			"version": doc.Version, "base": doc.Base.String(), "operations": strconv.Itoa(doc.Operations),
-			"tested": strconv.Itoa(doc.Tested), "points": strconv.Itoa(len(doc.Points)),
-		}
-		if len(doc.Skipped) > 0 {
-			var why []string
-			for reason, n := range doc.Skipped {
-				why = append(why, fmt.Sprintf("%s: %d", reason, n))
-			}
-			sort.Strings(why)
-			data["skipped"] = strings.Join(why, "; ")
-		}
-		env.Observe(finding.Observation{Kind: "openapi", Subject: u.String(), Value: doc.Title, Data: data})
 	}
 	return nil
+}
+
+// record adds a document's points and records it as an observation.
+func record(env *engine.Env, source string, doc *apidesc.OpenAPI) {
+	engine.Append(env.KB, facts.Points, doc.Points...)
+	data := map[string]string{
+		"version": doc.Version, "base": doc.Base.String(), "operations": strconv.Itoa(doc.Operations),
+		"tested": strconv.Itoa(doc.Tested), "points": strconv.Itoa(len(doc.Points)),
+	}
+	if len(doc.Skipped) > 0 {
+		var why []string
+		for reason, n := range doc.Skipped {
+			why = append(why, fmt.Sprintf("%s: %d", reason, n))
+		}
+		sort.Strings(why)
+		data["skipped"] = strings.Join(why, "; ")
+	}
+	env.Observe(finding.Observation{Kind: "openapi", Subject: source, Value: doc.Title, Data: data})
 }
 
 // maxSwaggerFetches bounds the requests made following Swagger UI pages.

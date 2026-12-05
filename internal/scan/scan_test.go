@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -210,5 +211,58 @@ func TestURLScope(t *testing.T) {
 	}
 	if _, err := scan.Prepare(context.Background(), scan.Request{Target: srv.URL + "/", Options: scan.Values{"exclude-url": []string{"admin"}}}, scan.Policy{}); err == nil {
 		t.Error("a pattern without / or re: was accepted")
+	}
+}
+
+// TestSpecFiles tests APIs from description files: an OpenAPI document
+// naming a production server (read for the target instead), and a GraphQL
+// schema in SDL.
+func TestSpecFiles(t *testing.T) {
+	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: time.Second}))
+	defer x.Close()
+	dir := t.TempDir()
+	spec := dir + "/partner.yaml"
+	if err := os.WriteFile(spec, []byte(`openapi: 3.0.0
+info: {title: Partner API}
+servers: [{url: https://api.production.example.com/partner/v1}]
+paths:
+  /lookup:
+    get:
+      parameters: [{name: ref, in: query, required: true, schema: {type: string, example: P-100}}]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sdl := dir + "/schema.graphql"
+	if err := os.WriteFile(sdl, []byte("type Query {\n  product(name: String!): Product\n}\ntype Product { id: ID }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts := scan.Values{"rate": 0.0, "time-delay": time.Second, "openapi": []string{spec}, "graphql-schema": sdl}
+	rep := run(t, scan.Request{Target: x.URL + "/", Checks: []string{"discovery.openapi", "http.graphql", "inject.sqli"}, Options: opts})
+	got := sqliAt(rep)
+	if !strings.HasSuffix(strings.Split(got["ref"], "?")[0], "/partner/v1/lookup") || !strings.HasSuffix(got["product.name"], "/graphql") {
+		t.Errorf("findings: %v", got)
+	}
+	var graphql, openapi bool
+	for _, o := range rep.Observations {
+		graphql = graphql || (o.Kind == "graphql" && o.Value == "schema from --graphql-schema" && o.Data["points"] == "1")
+		openapi = openapi || (o.Kind == "openapi" && o.Subject == spec && strings.HasPrefix(o.Data["base"], x.URL))
+	}
+	if !graphql || !openapi {
+		t.Errorf("observations: %+v", rep.Observations)
+	}
+
+	bad := dir + "/bad.json"
+	_ = os.WriteFile(bad, []byte(`{"not":"a spec"}`), 0o600)
+	plan, err := scan.Prepare(context.Background(), scan.Request{Target: x.URL + "/", Checks: []string{"discovery.openapi"},
+		Options: scan.Values{"openapi": []string{bad}}}, scan.Policy{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plan.Close()
+	rep, _ = plan.Run(context.Background(), nil)
+	for _, c := range rep.Checks {
+		if c.ID == "discovery.openapi" && (c.Status != finding.CheckError || !strings.Contains(c.Reason, "not an OpenAPI")) {
+			t.Errorf("bad document: %+v", c)
+		}
 	}
 }

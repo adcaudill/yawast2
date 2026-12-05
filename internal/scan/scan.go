@@ -16,6 +16,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/asn"
 	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/datafile"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -360,6 +361,19 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 			}
 		}
 	}
+	for _, spec := range v.Strings("openapi") {
+		b, err := datafile.Read(ctx, spec, maxAPIDoc)
+		if err != nil {
+			return s, hopts, fmt.Errorf("reading --openapi %s: %w", spec, err)
+		}
+		s.APIDocs = append(s.APIDocs, engine.APIDoc{Source: spec, Body: b})
+	}
+	if spec := v.String("graphql-schema"); spec != "" {
+		if s.GraphQLSchema, err = datafile.Read(ctx, spec, maxAPIDoc); err != nil {
+			return s, hopts, fmt.Errorf("reading --graphql-schema: %w", err)
+		}
+	}
+	s.GraphQLURL = v.String("graphql-url")
 	if spec := v.String("asn-data"); spec != "embedded" && spec != "" {
 		if s.ASN, err = asn.Load(ctx, spec); err != nil {
 			return s, hopts, fmt.Errorf("loading ASN data: %w", err)
@@ -430,6 +444,9 @@ func parseHeaders(raw []string) (http.Header, error) {
 	}
 	return h, nil
 }
+
+// maxAPIDoc bounds an API description read from a file or URL.
+const maxAPIDoc = 32 << 20
 
 // modeChecks returns the filter for mode's checks.
 func modeChecks(mode Mode) func(engine.Meta) bool {

@@ -71,6 +71,15 @@ yawast scan https://staging.example.com/api/ --include-url /api/
 
 The scope is enforced in yawast's HTTP client, so the crawler and every check honor it; requests it refused are counted as `stats.out_of_scope_requests` in the report. It applies to URLs on the target's domain (fetching a certificate authority's revocation data is not affected). The headless browser, used for client-rendered pages, loads only pages in scope, but requests their own scripts make are not filtered.
 
+### Testing an API from its description
+
+A deployed API often doesn't serve its OpenAPI document, but the repository has it. `--openapi` reads documents from files (or URLs) and tests their GET and POST operations on the target, whatever servers the document names, so a spec that lists production still tests staging. `--graphql-schema` does the same for a GraphQL schema (SDL, or an introspection result), at `--graphql-url` (default `/graphql`):
+
+```sh
+yawast scan https://staging.example.com --openapi api/openapi.yaml --graphql-schema api/schema.graphql \
+  --checks 'discovery.openapi,http.graphql,inject.*'
+```
+
 ### Choosing checks
 
 A pull request pipeline rarely needs everything. Scope the scan:
