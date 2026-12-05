@@ -207,3 +207,28 @@ func TestCredentialAndDebugProbes(t *testing.T) {
 		t.Errorf("werkzeug data = %v", d)
 	}
 }
+
+func TestAPIDescription(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
+	// An HTML page at /openapi.json (a client-side route) is not a specification.
+	mux.HandleFunc("/openapi.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, `<html><script>var spec = {"openapi": "3.0.1"}</script></html>`)
+	})
+	mux.HandleFunc("/v3/api-docs", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"openapi":"3.0.1","info":{"title":"Orders API","version":"v1"},"paths":{}}`)
+	})
+	mux.HandleFunc("/swagger-ui/", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Swagger UI</title></head></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
+	f := enginetest.Find(rep, "http.files.api-description")
+	if len(f) != 1 || !strings.HasSuffix(f[0].Location.URL, "/v3/api-docs") ||
+		f[0].Evidence.Data["title"] != "Orders API" || f[0].Evidence.Data["spec_version"] != "3.0.1" {
+		t.Errorf("findings: %+v", f)
+	}
+}

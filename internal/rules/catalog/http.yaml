@@ -46,6 +46,26 @@ rules:
     cwe: [319]
     tags: [transport, tls]
 
+  - id: http.graphql.introspection
+    name: GraphQL Introspection Enabled
+    severity: low
+    description: >-
+      A GraphQL endpoint answers introspection queries, so anyone can
+      download the API's complete schema: every query, mutation, type, and
+      field, including administrative or deprecated operations the site's
+      own clients never call. It is a map for finding authorization flaws
+      and injection points. The evidence records the root types and the
+      number of types in the schema.
+    remediation: >-
+      Disable introspection in production (for example, introspection: false
+      in Apollo Server), or allow it only for authenticated developers; also
+      consider query depth and cost limits.
+    cwe: [200]
+    tags: [api, graphql]
+    references:
+      - title: OWASP GraphQL Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html
+
   - id: http.headers.hsts.weak
     name: Strict-Transport-Security Header Weak
     severity: low
