@@ -60,6 +60,7 @@ type scanOpts struct {
 	render                string
 	loginUser, loginPass  string
 	loginURL              string
+	phpPage               string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -101,6 +102,9 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 	f.StringVar(&o.loginPass, "login-password", "",
 		"the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)")
 	f.StringVar(&o.loginURL, "login-url", "", "the sign-in page for --login-user (default: the target page or a usual sign-in path)")
+	f.StringVar(&o.phpPage, "php-page", "",
+		"a PHP script (path or URL) for the PHP-FPM CVE-2019-11043 check, in addition to those found by crawling "+
+			"(enable the check with --enable apps.php-fpm)")
 	f.StringVar(&o.render, "render", "auto",
 		"load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: "+
 			"auto (when a page needs it and a browser is found), always, or never")
@@ -133,8 +137,10 @@ func commonFlags(f *pflag.FlagSet, o *scanOpts) {
 
 func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} }
 
-// tlsMode configures runScan for yawast tls.
+// tlsMode configures runScan for the focused commands (yawast tls, yawast
+// dns): only checks that keep runs, and the target is used as given.
 type tlsMode struct {
+	keep                 func(engine.Meta) bool // nil: tlsCheck
 	startTLS, mailDomain string
 }
 
@@ -162,8 +168,12 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		return usageErr(err)
 	}
 	if mode != nil {
-		checks = tlsChecks(checks)
-		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !tlsCheck(s.Meta) })
+		keep := mode.keep
+		if keep == nil {
+			keep = tlsCheck
+		}
+		checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
+		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !keep(s.Meta) })
 	}
 	if o.loginPass == "" && o.loginUser != "" {
 		o.loginPass = os.Getenv("YAWAST_LOGIN_PASSWORD")
@@ -268,6 +278,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		TrustStore:   trust,
 		Browser:      o.browser,
 		Render:       o.render,
+		PHPPage:      o.phpPage,
 	}
 	if o.loginUser != "" {
 		settings.Login = &engine.Login{URL: o.loginURL, User: o.loginUser, Password: o.loginPass}
@@ -278,18 +289,25 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 	if mode != nil {
 		settings.StartTLS, settings.MailDomain = mode.startTLS, mode.mailDomain
 	}
+	// Scan the URL the site is served from (after its http-to-https and www
+	// redirects), as yawast-ng did; yawast tls targets are used as given.
+	var redirect *engine.TargetRedirect
+	if mode == nil {
+		target, redirect = engine.ResolveTarget(ctx, client, target)
+	}
 	rep, runErr := engine.Run(ctx, engine.Config{
-		Target:      target,
-		Checks:      checks,
-		Skipped:     skipped,
-		Level:       level,
-		Settings:    settings,
-		Concurrency: o.concurrency,
-		HTTP:        client,
-		Catalog:     catalog,
-		Tool:        finding.Tool{Name: "yawast", Version: version.String()},
-		Observer:    writer,
-		Log:         g.logger(cmd.ErrOrStderr()),
+		TargetRedirect: redirect,
+		Target:         target,
+		Checks:         checks,
+		Skipped:        skipped,
+		Level:          level,
+		Settings:       settings,
+		Concurrency:    o.concurrency,
+		HTTP:           client,
+		Catalog:        catalog,
+		Tool:           finding.Tool{Name: "yawast", Version: version.String()},
+		Observer:       writer,
+		Log:            g.logger(cmd.ErrOrStderr()),
 	})
 	// Always write what we have, even for an interrupted scan.
 	if err := writer.Finish(rep); err != nil {

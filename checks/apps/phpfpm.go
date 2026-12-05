@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -54,30 +55,51 @@ func (PHPFPM) Meta() engine.Meta {
 	}
 }
 
-// fpmTargetPages returns PHP pages to test, or nil unless the site shows
-// nginx and PHP.
+// fpmTargetPages returns PHP pages to test: the configured page
+// (--php-page), crawled .php pages, then index.php in crawled directories
+// (front controllers behind clean URLs). Without a configured page, nil
+// unless the site shows nginx and PHP.
 func fpmTargetPages(env *engine.Env) []*url.URL {
 	nginx, php := false, false
 	var out []*url.URL
 	seen := map[string]bool{}
+	add := func(p string) {
+		if !seen[p] && len(out) < fpmTargets {
+			seen[p] = true
+			out = append(out, &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: p})
+		}
+	}
+	configured := false
+	if cp := env.Settings.PHPPage; cp != "" {
+		if u, err := env.Target.Parse(cp); err == nil && strings.EqualFold(u.Host, env.Target.Host) {
+			add(u.Path)
+			configured = true
+		}
+	}
+	var dirs []string
 	for _, ex := range pages(env) {
 		h := ex.Response.Header
 		nginx = nginx || strings.HasPrefix(strings.ToLower(h.Get("Server")), "nginx")
 		php = php || strings.Contains(h.Get("X-Powered-By"), "PHP")
 		p := ex.Request.URL.Path
-		if strings.HasSuffix(strings.ToLower(p), ".php") {
+		switch {
+		case strings.HasSuffix(strings.ToLower(p), ".php"):
 			php = true
-			if ex.Response.StatusCode == http.StatusOK && !seen[p] && len(out) < fpmTargets {
-				seen[p] = true
-				out = append(out, &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: p})
+			if ex.Response.StatusCode == http.StatusOK {
+				add(p)
 			}
+		case strings.HasSuffix(p, "/") && ex.Response.StatusCode == http.StatusOK:
+			dirs = append(dirs, p+"index.php")
 		}
 	}
-	if !nginx || !php {
+	if !configured && (!nginx || !php) {
 		return nil
 	}
-	if len(out) == 0 {
-		out = append(out, &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "/index.php"})
+	if !seen["/index.php"] && !slices.Contains(dirs, "/index.php") {
+		dirs = append([]string{"/index.php"}, dirs...)
+	}
+	for _, d := range dirs {
+		add(d)
 	}
 	return out
 }

@@ -73,6 +73,9 @@ type Settings struct {
 	// discovery: "auto" (when a page needs it and a browser is available;
 	// also ""), "always", or "never".
 	Render string
+	// PHPPage is a PHP script to test for PHP-FPM CVE-2019-11043 (yawast-ng's
+	// --php_page), in addition to those the crawl finds.
+	PHPPage string
 	// Login, if set, signs in before the crawl (auth.login), so the scan
 	// covers what the account can reach.
 	Login *Login
@@ -107,6 +110,9 @@ type Config struct {
 	Tool        finding.Tool
 	Observer    Observer
 	Log         *slog.Logger
+	// TargetRedirect, if set, records how Target was resolved from the URL
+	// given (ResolveTarget); the report includes it as an observation.
+	TargetRedirect *TargetRedirect
 }
 
 // Env is what a running check sees.
@@ -276,6 +282,18 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 
 	for _, s := range r.cfg.Skipped {
 		r.results = append(r.results, finding.CheckResult{ID: s.Meta.ID, Status: finding.CheckSkipped, Reason: s.Reason})
+	}
+	if tr := r.cfg.TargetRedirect; tr != nil {
+		o := finding.Observation{Kind: "target.redirect", CheckID: "engine", Subject: tr.From, Value: r.cfg.Target.String(),
+			Items: tr.Hops, Data: map[string]string{}}
+		if tr.Fallback {
+			o.Data["https_fallback"] = "true"
+		}
+		if tr.Offsite != "" {
+			o.Data["offsite_not_followed"] = tr.Offsite
+		}
+		r.observed[o.ObservationKey()] = true
+		r.observations = append(r.observations, o)
 	}
 
 	checks := slices.Clone(r.cfg.Checks)
