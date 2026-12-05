@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
@@ -124,6 +125,11 @@ type Login struct {
 	URL      string // the sign-in page; "" to look for one
 	User     string
 	Password string
+	// CheckURL, LoggedIn, and LoggedOut help tell a lost session (see
+	// httpx.SessionGuard): a page that needs the session, and patterns
+	// that match signed-in and signed-out pages.
+	CheckURL            string
+	LoggedIn, LoggedOut *regexp.Regexp
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every
@@ -584,6 +590,9 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 
 	rep.Findings = append([]finding.Finding{}, r.findings...)
 	rep.Checks = append([]finding.CheckResult{}, r.results...)
+	if r.cfg.HTTP != nil {
+		sessionNotes(rep, r.cfg.HTTP)
+	}
 	// Deterministic ordering: kind, subject, value.
 	rep.Observations = append([]finding.Observation{}, r.observations...)
 	sort.Slice(rep.Observations, func(i, j int) bool {
@@ -639,4 +648,27 @@ func (r *runner) notApplicable(env *Env, m Meta) string {
 		}
 	}
 	return ""
+}
+
+// sessionNotes reports what happened to a signed-in session: on the
+// auth.login result, how often it was lost and restored; and, when it could
+// not be restored, the report is incomplete, since later requests were not
+// signed in.
+func sessionNotes(rep *finding.Report, c *httpx.Client) {
+	st, ok := c.SessionStats()
+	if !ok || st.Lost == 0 {
+		return
+	}
+	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "auth.login" })
+	note := fmt.Sprintf("the session was lost %d times during the scan and signed in again %d times", st.Lost, st.Restored)
+	if st.Failed {
+		note += fmt.Sprintf("; then it could not be restored (%s) at %s, and later requests were not signed in", st.Err, st.FailedAt)
+		if rep.Incomplete == "" {
+			rep.Incomplete = "the signed-in session was lost and could not be restored (" + st.Err + "); results after " +
+				st.FailedAt + " are from a signed-out scan"
+		}
+	}
+	if i >= 0 {
+		rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
+	}
 }

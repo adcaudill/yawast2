@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -364,7 +365,21 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 		return s, hopts, errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both")
 	}
 	if user != "" {
-		s.Login = &engine.Login{URL: loginURL, User: user, Password: pass}
+		s.Login = &engine.Login{URL: loginURL, User: user, Password: pass, CheckURL: v.String("login-check-url")}
+		for _, m := range []struct {
+			name string
+			dst  **regexp.Regexp
+		}{{"logged-in-match", &s.Login.LoggedIn}, {"logged-out-match", &s.Login.LoggedOut}} {
+			if p := v.String(m.name); p != "" {
+				re, err := regexp.Compile(p)
+				if err != nil {
+					return s, hopts, fmt.Errorf("--%s: %w", m.name, err)
+				}
+				*m.dst = re
+			}
+		}
+	} else if v.String("login-check-url") != "" || v.String("logged-in-match") != "" || v.String("logged-out-match") != "" {
+		return s, hopts, errors.New("--login-check-url, --logged-in-match, and --logged-out-match need --login-user")
 	}
 	for _, a := range v.Strings("assume") {
 		if _, _, err := stack.ParseAssumption(a); err != nil {

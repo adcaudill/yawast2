@@ -260,29 +260,49 @@ func TestXenonAuthenticated(t *testing.T) {
 		t.Skip("signing in needs Chrome or Chromium")
 	}
 	exp := load(t)
-	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second}))
-	defer srv.Close()
-	settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
-	rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
-		recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{})
-	if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
-		t.Fatalf("not signed in: %+v", rep.Checks)
-	}
-	for _, m := range exp.Expected {
-		if !m.Login {
-			continue
-		}
-		found := false
-		for _, f := range rep.Findings {
-			found = found || m.matches(f)
-		}
-		if !found {
-			t.Errorf("missing expected result: %s", m)
-		}
-	}
-	for _, f := range rep.Findings {
-		if u, err := url.Parse(f.Location.URL); err == nil && strings.HasPrefix(u.Path, "/safe/members/") {
-			t.Errorf("false positive on a safe twin: %s %s", f.RuleID, f.Location.URL)
-		}
+	// Once with sessions that last, and once with sessions that end every 20
+	// members-area requests (scenario session-expiry): yawast must sign in
+	// again and still find what only a signed-in scan reaches.
+	for _, life := range []int{0, 20} {
+		t.Run(fmt.Sprintf("session-requests=%d", life), func(t *testing.T) {
+			srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second, SessionRequests: life}))
+			defer srv.Close()
+			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
+			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
+				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{})
+			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
+				t.Fatalf("not signed in: %+v", rep.Checks)
+			}
+			for _, m := range exp.Expected {
+				if !m.Login {
+					continue
+				}
+				found := false
+				for _, f := range rep.Findings {
+					found = found || m.matches(f)
+				}
+				if !found {
+					t.Errorf("missing expected result: %s", m)
+				}
+			}
+			for _, f := range rep.Findings {
+				if u, err := url.Parse(f.Location.URL); err == nil && strings.HasPrefix(u.Path, "/safe/members/") {
+					t.Errorf("false positive on a safe twin: %s %s", f.RuleID, f.Location.URL)
+				}
+			}
+			var notes []string
+			for _, c := range rep.Checks {
+				if c.ID == "auth.login" {
+					notes = c.Notes
+				}
+			}
+			restored := len(notes) > 0 && strings.Contains(notes[0], "signed in again")
+			if life > 0 && (!restored || rep.Incomplete != "") {
+				t.Errorf("session not restored: notes %v, incomplete %q", notes, rep.Incomplete)
+			}
+			if life == 0 && len(notes) > 0 {
+				t.Errorf("a session that lasts was reported lost: %v", notes)
+			}
+		})
 	}
 }

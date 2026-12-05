@@ -1,0 +1,247 @@
+package httpx
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+// SessionGuard watches a signed-in scan for a lost session (expired, or
+// ended by a request), signs in again, and retries the request that showed
+// it. A response suggests the session is lost when:
+//   - it matches LoggedOut (a pattern the user gives) in its body or
+//     redirect;
+//   - it clears a session cookie (an expired or empty Set-Cookie for one of
+//     CookieNames); or
+//   - it redirects to the sign-in page (LoginPath), or is a 401, for a
+//     method and path that answered 2xx earlier in the session (not the
+//     sign-in page itself, where a failed sign-in is a 401).
+//
+// With CheckURL, a suspicion is confirmed by requesting it: the session is
+// lost when it redirects to the sign-in page, is a 401 or 403, matches
+// LoggedOut, or (with LoggedIn) does not match LoggedIn. Results are cached
+// briefly, so a burst of suspicious responses costs one check.
+type SessionGuard struct {
+	LoginPath   string
+	CookieNames []string
+	LoggedOut   *regexp.Regexp
+	CheckURL    string
+	LoggedIn    *regexp.Regexp
+	// Restore signs in again, returning the new session.
+	Restore func(context.Context) (*Session, error)
+	// MaxRestores bounds the sign-ins (default 10).
+	MaxRestores int
+}
+
+// SessionStats says what happened to the session.
+type SessionStats struct {
+	Lost, Restored int
+	// Failed is set when the session was lost and could not be restored;
+	// FailedAt is the URL that showed it.
+	Failed   bool
+	FailedAt string
+	Err      string
+}
+
+type guardState struct {
+	g        *SessionGuard
+	mu       sync.Mutex
+	okPaths  map[string]bool
+	gen      int // incremented by each sign-in
+	stats    SessionStats
+	checked  time.Time // the last CheckURL confirmation that the session was fine
+	disabled bool
+}
+
+// maxOKPaths bounds the paths remembered as answering in the session.
+const maxOKPaths = 20000
+
+// checkCacheFor is how long a CheckURL result saying the session is fine
+// stands.
+const checkCacheFor = 5 * time.Second
+
+type guardCtxKey struct{}
+
+// SetSessionGuard installs g for the current session.
+func (c *Client) SetSessionGuard(g *SessionGuard) {
+	if g.MaxRestores == 0 {
+		g.MaxRestores = 10
+	}
+	c.guardMu.Lock()
+	c.guard = &guardState{g: g, okPaths: map[string]bool{}}
+	c.guardMu.Unlock()
+}
+
+// SessionStats returns what happened to the session, and whether a guard
+// was installed.
+func (c *Client) SessionStats() (SessionStats, bool) {
+	c.guardMu.Lock()
+	gs := c.guard
+	c.guardMu.Unlock()
+	if gs == nil {
+		return SessionStats{}, false
+	}
+	gs.mu.Lock()
+	defer gs.mu.Unlock()
+	return gs.stats, true
+}
+
+func (c *Client) guardState() *guardState {
+	c.guardMu.Lock()
+	defer c.guardMu.Unlock()
+	return c.guard
+}
+
+// observe records a response sent with session generation gen, and reports
+// whether the request should be sent again: the session was lost and has
+// been restored.
+func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
+	gs := c.guardState()
+	if gs == nil || ctx.Value(guardCtxKey{}) != nil {
+		return false
+	}
+	key := ex.Request.Method + " " + ex.Request.URL.Path // a POST failing where a GET worked says nothing
+	status := ex.Response.StatusCode
+	gs.mu.Lock()
+	if gs.disabled {
+		gs.mu.Unlock()
+		return false
+	}
+	suspect, ended := gs.suspect(ex)
+	if !suspect && status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) && gen == gs.gen && len(gs.okPaths) < maxOKPaths {
+		gs.okPaths[key] = true
+	}
+	gs.mu.Unlock()
+	if !suspect {
+		return false
+	}
+	// A request that ended the session (a sign-out link) is not sent again:
+	// it would end the new one too.
+	return c.recover(ctx, gs, ex.Request.URL.String(), gen) && !ended
+}
+
+func (gs *guardState) loginPage(u *url.URL) bool {
+	return gs.g.LoginPath != "" && strings.TrimSuffix(u.Path, "/") == strings.TrimSuffix(gs.g.LoginPath, "/")
+}
+
+// toLogin reports whether ex redirects to the sign-in page.
+func (gs *guardState) toLogin(ex *Exchange) bool {
+	loc := ex.Response.Header.Get("Location")
+	if loc == "" || ex.Response.StatusCode < 300 || ex.Response.StatusCode >= 400 {
+		return false
+	}
+	u, err := ex.Request.URL.Parse(loc)
+	return err == nil && gs.loginPage(u)
+}
+
+// suspect reports whether ex suggests the session is lost, and whether ex
+// itself ended it (it cleared a session cookie). Called with gs.mu held.
+func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
+	g := gs.g
+	for _, c := range ex.Response.Cookies() {
+		for _, name := range g.CookieNames {
+			if c.Name == name && (c.MaxAge < 0 || c.Value == "" || (!c.Expires.IsZero() && c.Expires.Before(time.Now()))) {
+				return true, true
+			}
+		}
+	}
+	if g.LoggedOut != nil && (g.LoggedOut.Match(ex.Body) || g.LoggedOut.MatchString(ex.Response.Header.Get("Location"))) {
+		return true, false
+	}
+	if !gs.loginPage(ex.Request.URL) && gs.okPaths[ex.Request.Method+" "+ex.Request.URL.Path] &&
+		(gs.toLogin(ex) || ex.Response.StatusCode == http.StatusUnauthorized) {
+		return true, false
+	}
+	return false, false
+}
+
+// recover confirms a suspected loss (with CheckURL), signs in again, and
+// reports whether the request should be retried.
+func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int) bool {
+	gs.mu.Lock()
+	defer gs.mu.Unlock()
+	if gs.disabled {
+		return false
+	}
+	if gs.gen != gen {
+		return true // another request already signed in again
+	}
+	if gs.g.CheckURL != "" {
+		if time.Since(gs.checked) < checkCacheFor {
+			return false
+		}
+		if !c.lostAt(ctx, gs) {
+			gs.checked = time.Now()
+			return false
+		}
+	}
+	gs.stats.Lost++
+	if gs.stats.Restored >= gs.g.MaxRestores {
+		gs.fail(at, "signed in again too many times")
+		return false
+	}
+	s, err := gs.g.Restore(context.WithValue(ctx, guardCtxKey{}, true))
+	if err != nil || s == nil {
+		msg := "the sign-in failed"
+		if err != nil {
+			msg += ": " + err.Error()
+		}
+		gs.fail(at, msg)
+		return false
+	}
+	c.SetSession(s)
+	gs.gen++
+	gs.stats.Restored++
+	return true
+}
+
+func (gs *guardState) fail(at, msg string) {
+	gs.stats.Failed, gs.stats.FailedAt, gs.stats.Err = true, at, msg
+	gs.disabled = true
+}
+
+// lostAt requests the check URL and reports whether it shows the session
+// lost. Called with gs.mu held.
+func (c *Client) lostAt(ctx context.Context, gs *guardState) bool {
+	req, err := http.NewRequestWithContext(context.WithValue(ctx, guardCtxKey{}, true), http.MethodGet, gs.g.CheckURL, nil)
+	if err != nil {
+		return false
+	}
+	ex, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	s := ex.Response.StatusCode
+	switch {
+	case gs.toLogin(ex), s == http.StatusUnauthorized, s == http.StatusForbidden:
+		return true
+	case gs.g.LoggedOut != nil && gs.g.LoggedOut.Match(ex.Body):
+		return true
+	case gs.g.LoggedIn != nil && !gs.g.LoggedIn.Match(ex.Body):
+		return true
+	}
+	return false
+}
+
+// retryRequest rebuilds req as it was before the session was added to it.
+func retryRequest(req *http.Request, header http.Header, body []byte) *http.Request {
+	r := req.Clone(context.WithValue(req.Context(), guardCtxKey{}, true))
+	r.Header = header.Clone()
+	if body != nil {
+		r.Body = http.NoBody
+		if len(body) > 0 {
+			r.Body = nopCloser{bytes.NewReader(body)}
+		}
+		r.ContentLength = int64(len(body))
+	}
+	return r
+}
+
+type nopCloser struct{ *bytes.Reader }
+
+func (nopCloser) Close() error { return nil }
