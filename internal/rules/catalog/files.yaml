@@ -4,8 +4,15 @@ rules:
     severity: medium
     description: >-
       A phpinfo() page is publicly accessible, disclosing PHP and server
-      configuration, loaded modules, file paths, and environment variables.
-    remediation: Remove phpinfo() pages from production servers.
+      configuration, loaded modules, file paths, and environment variables
+      (which often include credentials and API keys). The evidence lists
+      what this page discloses: the PHP version, system, document root,
+      server address, security settings such as disable_functions and
+      allow_url_include, and the names (not values) of environment
+      variables that look like secrets.
+    remediation: >-
+      Remove phpinfo() pages from production servers, and rotate any secret
+      the page showed.
     cwe: [200]
     tags: [files, disclosure]
 

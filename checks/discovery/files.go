@@ -18,6 +18,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/phpinfo"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -167,6 +168,14 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 					ev.Data = map[string]string{}
 				}
 				ev.Data[name] = string(xm[1])
+			}
+		}
+		if p.Rule == rulePHPInfo && phpinfo.Is(ex.Body) {
+			if ev.Data == nil {
+				ev.Data = map[string]string{}
+			}
+			for k, v := range phpinfo.Details(ex.Body) {
+				ev.Data[k] = v
 			}
 		}
 		env.Emit(finding.Finding{

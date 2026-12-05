@@ -106,6 +106,7 @@ expected:
 
   # Exposed files.
   - {scenario: phpinfo, rule: http.files.phpinfo, path: /phpinfo.php}
+  - {scenario: phpinfo-linked, rule: http.files.phpinfo, path: /tools/server-diag.php, data: {found: crawled page, php_version: 5.0.4}}
   - {scenario: phpinfo, rule: http.headers.x-powered-by.disclosure, path: /phpinfo.php, key: PHP/5.0.4}
   - {scenario: git-config-exposed, rule: http.files.git, path: /.git/config}
   - {scenario: env-exposed, rule: http.files.env, path: /.env}

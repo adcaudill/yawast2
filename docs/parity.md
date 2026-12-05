@@ -29,7 +29,7 @@ Last reviewed: 2026-12-04.
 | Response headers | 20 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 7 | 0 | 0 | 0 |
-| Files and paths | 16 | 2 | 0 | 0 |
+| Files and paths | 17 | 1 | 0 | 0 |
 | Server and application specific | 25 | 0 | 0 | 0 |
 | TLS | 71 | 1 | 0 | 1 |
 | DNS and network | 4 | 0 | 1 | 0 |
@@ -111,7 +111,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
-| phpinfo() pages | `discovery.files` | 🟡 | Now probes `version.php` and `x.php` too. Still missing: checking crawled links named like phpinfo. **S** |
+| phpinfo() pages | `discovery.files`, `discovery.phpinfo` | ✅ | Better: `discovery.files` probes the well-known paths (also `version.php` and `x.php`). `discovery.phpinfo` (analysis phase, after the crawl) recognizes phpinfo() output on every crawled page, whatever its name, and requests linked paths named like phpinfo pages that the crawl's budget left unfetched. Recognition needs the phpinfo() title, or the version banner with phpinfo()'s table structure, so a page that only mentions "PHP Version 8" does not match. The evidence lists what the page discloses: PHP version, system, server API, loaded php.ini, document root, server address, `disable_functions`, `open_basedir`, `allow_url_include`/`allow_url_fopen`, `display_errors`, `expose_php`, and the names (never the values) of environment variables that look like secrets. xenon scenario `phpinfo-linked`. |
 | Git metadata | `discovery.files` | ✅ | Content-confirmed `/.git/config` and `/.git/HEAD`. |
 | Subversion metadata | `discovery.files` | ✅ | `/.svn/entries`, `/.svn/wc.db`. |
 | Mercurial, Bazaar, CVS metadata | `discovery.files` | ✅ | |
@@ -375,8 +375,7 @@ Not checks, but features yawast-ng has that affect what can be detected.
 
 1. ~~**Quick wins (mostly S):** disclosure headers, security headers, cookie
    variants, HTTP methods, content checks (insecure links, internal IPs, SRI),
-   and known-path YAML entries.~~ Done, apart from crawled phpinfo links,
-   which need discovery that runs after crawling.
+   and known-path YAML entries.~~ Done.
 2. ~~**Observations in the report schema**, before checks that are mainly
    informational (DNS, technologies, WAF, sitemap).~~ Done (schema 1.3.0).
 3. ~~**Product identification and the version data pipeline**~~ Done,
