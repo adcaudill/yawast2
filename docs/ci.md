@@ -8,7 +8,44 @@ lede: yawast was built to run unattended. Its output is versioned and machine-re
 
 ## GitHub Actions
 
-Scan a deployed environment, upload the results to GitHub code scanning, and fail the job on high-severity findings:
+The yawast action installs yawast (the release matching the action's tag, with its checksum verified), scans, writes SARIF and a summary on the job page, and fails the step on findings at or above `fail-on`:
+
+{% raw %}
+```yaml
+name: security-scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+  security-events: write   # to upload SARIF
+
+jobs:
+  yawast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7      # for the config file
+      - uses: adcaudill/yawast2/action@v{% endraw %}{{ site.data.release.version }}{% raw %}
+        with:
+          config: yawast.yaml          # or target: https://staging.example.com
+          fail-on: high
+        env:
+          STAGING_API_TOKEN: ${{ secrets.STAGING_API_TOKEN }}   # used as ${STAGING_API_TOKEN} in yawast.yaml
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: yawast.sarif
+          category: yawast
+```
+{% endraw %}
+
+Inputs: `target`, `config`, `args` (more arguments, shell-quoted), `fail-on` (default `high`), `sarif` (default `yawast.sarif`; empty for none), `summary` (default `true`), and `version` (a release, `latest`, or `none` for yawast already on the path). Outputs: `report` (the JSON report), `sarif`, and `exit-code`. The action runs on Linux and macOS runners; for others, use the [container image](/installation/#container-image).
+
+### Without the action
+
+The same, by hand:
 
 {% raw %}
 ```yaml

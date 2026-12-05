@@ -5,6 +5,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.15.0 - In Development
 
+* A GitHub Action (`uses: adcaudill/yawast2/action@v0.15.0`): installs the matching release (checksum verified), scans, writes SARIF and a job summary from one scan, and fails on findings at or above `fail-on`.
 * Container images for linux/amd64 and linux/arm64: `ghcr.io/adcaudill/yawast` (distroless, non-root) and its `-chrome` tags with Chromium for the browser checks.
 * `yawast report <report.json> --format <format>` renders a saved JSON report in any format, so one scan can produce SARIF, a summary, and JUnit XML.
 * New output formats: `markdown` (a summary for `$GITHUB_STEP_SUMMARY` and pull request comments) and `junit` (for GitLab, Jenkins, and Azure DevOps test reports).

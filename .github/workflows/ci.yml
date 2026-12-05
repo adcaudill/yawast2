@@ -39,3 +39,55 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with:
           version: latest
+
+  # The GitHub Action in action/, with yawast built from this commit.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build yawast
+        run: |
+          go build -o "$RUNNER_TEMP/bin/yawast" ./cmd/yawast
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Serve a page to scan
+        run: |
+          printf '<html><body>hello</body></html>' > "$RUNNER_TEMP/index.html"
+          python3 -m http.server 8765 --directory "$RUNNER_TEMP" >/dev/null 2>&1 &
+          sleep 1
+
+      - name: Scan (passes)
+        id: clean
+        uses: ./action
+        with:
+          version: none
+          target: http://127.0.0.1:8765/
+          args: --checks recon.root,http.headers --level passive
+          fail-on: none
+          sarif: ${{ runner.temp }}/out.sarif
+      - name: Scan (fails on findings)
+        id: strict
+        continue-on-error: true
+        uses: ./action
+        with:
+          version: none
+          target: http://127.0.0.1:8765/
+          args: "--checks 'recon.root,http.headers'"
+          fail-on: low
+          sarif: ""
+          summary: "false"
+
+      - name: Check the results
+        env:
+          CLEAN_CODE: ${{ steps.clean.outputs.exit-code }}
+          CLEAN_SARIF: ${{ steps.clean.outputs.sarif }}
+          STRICT_OUTCOME: ${{ steps.strict.outcome }}
+          STRICT_CODE: ${{ steps.strict.outputs.exit-code }}
+        run: |
+          set -eux
+          [ "$CLEAN_CODE" = 0 ]
+          jq -e '.runs[0].results | length > 0' "$CLEAN_SARIF"
+          grep -q "## yawast:" "$GITHUB_STEP_SUMMARY"
+          [ "$STRICT_OUTCOME" = failure ] && [ "$STRICT_CODE" = 1 ]
