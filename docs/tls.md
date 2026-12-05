@@ -20,7 +20,7 @@ STARTTLS works for `smtp`, `imap`, `pop3`, `ftp`, `ldap`, `xmpp`, `xmpp-server`,
 
 ## What it checks
 
-- **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's). Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.
+- **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's). Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included, and CA keys using P-256, which Chrome distrusts from March 15, 2027), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.
 - **Protocols and cipher suites.** SSL 2.0 through TLS 1.3 are enumerated with hand-built ClientHellos. yawast flags legacy and weak suites, missing forward secrecy, server preference, key exchange groups (including post-quantum), and weak Diffie-Hellman parameters.
 - **Features.** Secure renegotiation, compression, session resumption, OCSP stapling, ALPN, version intolerance, and more.
 - **Vulnerabilities.** Heartbleed, CCS injection, ROBOT, padding oracles, Ticketbleed, and Opossum, each tested directly.

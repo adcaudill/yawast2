@@ -103,6 +103,27 @@ rules:
     cwe: [326]
     tags: [tls, certificate]
 
+  - id: tls.cert.p256-ca
+    name: Certificate Chains to a P-256 CA Key Chrome Will Distrust
+    severity: medium
+    description: >-
+      Every path from the certificate to a trusted root passes through a CA
+      (an intermediate or the root) whose key is ECDSA P-256. As of March
+      15, 2027, Chrome intends to stop trusting CA keys using P-256, as part
+      of its move to quantum-safe HTTPS, and to show a full-page warning on
+      sites whose certificates chain to one.
+    remediation: >-
+      Get a certificate from a CA whose intermediate and root keys are not
+      P-256, ideally one that is CNSA 1.0 compliant (ECDSA P-384, or RSA of
+      at least 3072 bits), and serve that CA's chain. Chrome also encourages
+      moving the server's own key off P-256 and offering hybrid ML-KEM key
+      agreement (X25519MLKEM768).
+    cwe: [327]
+    tags: [tls, certificate]
+    references:
+      - title: Keeping HTTPS connections safe in Chrome (Chrome Security Team)
+        url: https://blog.google/security/keeping-https-connections-safe-in-chrome/
+
   - id: tls.cert.roca
     name: Certificate Key Vulnerable to ROCA
     severity: high

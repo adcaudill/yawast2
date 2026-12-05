@@ -329,7 +329,7 @@
   {
     "id": "tls.certificate",
     "name": "TLS certificate",
-    "description": "Checks the server's certificate and chain: dates, host name, trust and distrusted CAs, keys (including ROCA), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
+    "description": "Checks the server's certificate and chain: dates, host name, trust and distrusted CAs, keys (including ROCA and P-256 CA keys Chrome will distrust), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
     "phase": "recon",
     "intrusiveness": "passive",
     "tags": [
@@ -356,7 +356,8 @@
       "tls.cert.must-staple",
       "tls.ocsp.no-stapling",
       "tls.cert.usage",
-      "tls.cert.precertificate"
+      "tls.cert.precertificate",
+      "tls.cert.p256-ca"
     ],
     "observes": [
       "tls.connection",

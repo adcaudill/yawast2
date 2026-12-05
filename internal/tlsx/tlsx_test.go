@@ -2,6 +2,7 @@ package tlsx_test
 
 import (
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
@@ -225,5 +226,13 @@ func TestRevocation(t *testing.T) {
 	}
 	if r, err := tlsx.FromOCSP(resp, leaf, root.Cert, "stapled OCSP"); err != nil || r.Status != tlsx.Revoked || r.Method != "stapled OCSP" {
 		t.Errorf("OCSP: %+v %v", r, err)
+	}
+}
+
+func TestP256(t *testing.T) {
+	p256, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	p384, _ := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if !tlsx.P256(&p256.PublicKey) || tlsx.P256(&p384.PublicKey) || tlsx.P256(ed25519.PublicKey(make([]byte, 32))) {
+		t.Error("P256 misclassified a key")
 	}
 }

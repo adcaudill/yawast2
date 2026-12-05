@@ -5,6 +5,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.15.0 - In Development
 
+* New finding `tls.cert.p256-ca`: the certificate chains through a CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 ([announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/)).
 * Text output is colored in a terminal: severities, titles, and section headings. It stays plain when piped or written to a file, or when `NO_COLOR` is set.
 * `yawast checks list --json` includes each check's technology requirements (`requires`).
 * The text summary says "1 finding", not "1 findings".

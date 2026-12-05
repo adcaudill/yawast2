@@ -37,6 +37,17 @@ func KeyInfo(pub any) (alg string, bits int, weak bool) {
 	return fmt.Sprintf("%T", pub), 0, false
 }
 
+// ChromeP256Distrust is when Chrome intends to stop trusting CA keys using
+// ECDSA P-256, showing a full-page warning for certificates that chain to
+// one.
+var ChromeP256Distrust = time.Date(2027, 3, 15, 0, 0, 0, 0, time.UTC)
+
+// P256 reports whether pub is an ECDSA P-256 key.
+func P256(pub any) bool {
+	k, ok := pub.(*ecdsa.PublicKey)
+	return ok && k.Curve.Params().Name == "P-256"
+}
+
 // rocaPrimes are the primes of the ROCA fingerprint (CVE-2017-15361):
 // Infineon's RSALib generated primes of the form k*M + (65537^a mod M), so
 // a vulnerable modulus is, modulo each of these primes, in the subgroup
