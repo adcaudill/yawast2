@@ -2,6 +2,7 @@ package htmlx_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -65,5 +66,26 @@ func TestMetaCSP(t *testing.T) {
 		`<body><meta http-equiv="content-security-policy" content="script-src *"></body></html>`)
 	if got := htmlx.MetaCSP(body); len(got) != 1 || got[0] != "default-src 'self'" {
 		t.Errorf("%q", got)
+	}
+}
+
+func TestClientRendered(t *testing.T) {
+	cases := []struct {
+		name, body string
+		needed     bool
+	}{
+		{"React shell", `<html><head><title>App</title><script type="module" src="/assets/index-abc.js"></script></head><body><div id="root"></div></body></html>`, true},
+		{"Angular shell", `<html><body><app-root ng-version="17.0.0"></app-root><script src="main.js"></script></body></html>`, true},
+		{"noscript", `<html><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="mount"></div><script src="/static/js/main.js"></script></body></html>`, true},
+		{"server-rendered Next.js", `<html><body><div id="__next"><h1>Welcome</h1><p>` + strings.Repeat("Real content here. ", 40) +
+			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a></div><script src="/_next/main.js"></script></body></html>`, false},
+		{"plain page", `<html><body><h1>Hello</h1><p>Text</p><a href="/x">x</a></body></html>`, false},
+		{"shell without scripts", `<html><body><div id="root"></div></body></html>`, false},
+		{"login page with form", `<html><body><div id="app"></div><form action="/login"><input name="u"></form><script src="/app.js"></script></body></html>`, false},
+	}
+	for _, c := range cases {
+		if got := htmlx.ClientRendered([]byte(c.body)); got.Needed != c.needed {
+			t.Errorf("%s: %+v, want needed=%v", c.name, got, c.needed)
+		}
 	}
 }

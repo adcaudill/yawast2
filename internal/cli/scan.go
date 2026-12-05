@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -56,6 +57,7 @@ type scanOpts struct {
 	asnData               string
 	trustStore            string
 	browser               string
+	render                string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -91,7 +93,10 @@ func newScanCmd(g *globalOpts) *cobra.Command {
 		"IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)")
 	f.StringVar(&o.retireData, "retire", "embedded", "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL")
 	f.StringVar(&o.browser, "browser", "",
-		"Chrome or Chromium executable for browser-based checks (enable with --enable inject.dom.browser; default: found automatically)")
+		"Chrome or Chromium executable for browser-based checks (default: found automatically)")
+	f.StringVar(&o.render, "render", "auto",
+		"load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: "+
+			"auto (when a page needs it and a browser is found), always, or never")
 	return cmd
 }
 
@@ -152,6 +157,11 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 	if mode != nil {
 		checks = tlsChecks(checks)
 		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !tlsCheck(s.Meta) })
+	}
+	switch o.render {
+	case "", "auto", "always", "never":
+	default:
+		return usageErr(fmt.Errorf("--render must be auto, always, or never, not %q", o.render))
 	}
 	if o.maxPages < 1 {
 		return usageErr(errors.New("--max-pages must be at least 1"))
@@ -244,7 +254,11 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *scanOpts, target *url.URL, mo
 		ASN:          asnDB,
 		TrustStore:   trust,
 		Browser:      o.browser,
+		Render:       o.render,
 	}
+	pool := browser.NewPool(engine.BrowserConfig(client, o.browser))
+	defer pool.Close()
+	settings.Browsers = pool
 	if mode != nil {
 		settings.StartTLS, settings.MailDomain = mode.startTLS, mode.mailDomain
 	}

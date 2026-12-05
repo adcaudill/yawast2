@@ -19,6 +19,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -38,6 +39,9 @@ type matcher struct {
 	Key         string            `yaml:"key"`
 	Scheme      string            `yaml:"scheme"`
 	Data        map[string]string `yaml:"data"`
+	// Browser marks results that need a headless browser (rendering): when
+	// none is installed they are allowed rather than expected.
+	Browser bool `yaml:"browser"`
 }
 
 func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
@@ -180,10 +184,18 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 	rep := enginetest.RunWith(t, target, engine.Intrusive, engine.Settings{TimeDelay: time.Second}, checks...)
 
 	var expected, allowed []matcher
+	haveBrowser := browser.Find("") != ""
 	for _, m := range exp.Expected {
-		if m.appliesTo(scheme) {
+		switch {
+		case !m.appliesTo(scheme):
+		case m.Browser && !haveBrowser:
+			allowed = append(allowed, m)
+		default:
 			expected = append(expected, m)
 		}
+	}
+	if !haveBrowser {
+		t.Log("no Chrome or Chromium: results that need rendering are not required")
 	}
 	for _, m := range exp.Allowed {
 		if m.appliesTo(scheme) {

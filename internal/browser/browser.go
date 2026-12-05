@@ -1,0 +1,322 @@
+// Package browser runs a headless Chrome or Chromium shared by the checks
+// that need one: rendering client-side applications for discovery, and
+// observing what page scripts do. The browser starts on first use and is
+// shared through a Pool; each check works in its own tab. Page loads go
+// through the scan's rate limiter and request count, and the browser uses
+// the scan's proxy, User-Agent, extra headers, and cookie.
+package browser
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/page"
+	"github.com/chromedp/chromedp"
+)
+
+// ErrNotFound reports that no Chrome or Chromium executable was found.
+var ErrNotFound = errors.New("no Chrome or Chromium found (set --browser)")
+
+// Find returns the Chrome or Chromium executable: configured, or the first
+// found in PATH or the usual install locations; "" if none.
+func Find(configured string) string {
+	if configured != "" {
+		if p, err := exec.LookPath(configured); err == nil {
+			return p
+		}
+		return ""
+	}
+	for _, name := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"} {
+		if p, err := exec.LookPath(name); err == nil {
+			return p
+		}
+	}
+	var paths []string
+	switch runtime.GOOS {
+	case "darwin":
+		paths = []string{"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"}
+	case "windows":
+		paths = []string{`C:\Program Files\Google\Chrome\Application\chrome.exe`, `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`}
+	}
+	for _, p := range paths {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+// Config is how the browser presents itself.
+type Config struct {
+	Exec      string // executable; "" to find one
+	Proxy     *url.URL
+	UserAgent string
+	Headers   http.Header
+	Cookie    string
+	// Account rate-limits and counts each page load (httpx.Client.Account).
+	Account func(context.Context) error
+}
+
+// Pool is a lazily started browser.
+type Pool struct {
+	cfg  Config
+	once sync.Once
+	err  error
+
+	allocCancel, browserCancel context.CancelFunc
+	browserCtx                 context.Context
+}
+
+// NewPool returns a pool; the browser starts on the first NewTab.
+func NewPool(cfg Config) *Pool { return &Pool{cfg: cfg} }
+
+// Available reports whether a browser executable exists.
+func (p *Pool) Available() bool { return Find(p.cfg.Exec) != "" }
+
+func (p *Pool) start() error {
+	p.once.Do(func() {
+		exe := Find(p.cfg.Exec)
+		if exe == "" {
+			p.err = ErrNotFound
+			return
+		}
+		opts := append(chromedp.DefaultExecAllocatorOptions[:],
+			chromedp.ExecPath(exe),
+			chromedp.IgnoreCertErrors,
+			chromedp.NoSandbox, // CI containers run as root
+			chromedp.DisableGPU,
+		)
+		if p.cfg.UserAgent != "" {
+			opts = append(opts, chromedp.Flag("user-agent", p.cfg.UserAgent))
+		}
+		if p.cfg.Proxy != nil {
+			opts = append(opts, chromedp.Flag("proxy-server", p.cfg.Proxy.String()))
+		}
+		// The browser outlives any one check: it is closed by Close.
+		allocCtx, allocCancel := chromedp.NewExecAllocator(context.Background(), opts...)
+		browserCtx, browserCancel := chromedp.NewContext(allocCtx)
+		if err := chromedp.Do(browserCtx); err != nil { // start it
+			browserCancel()
+			allocCancel()
+			p.err = err
+			return
+		}
+		p.allocCancel, p.browserCancel, p.browserCtx = allocCancel, browserCancel, browserCtx
+	})
+	return p.err
+}
+
+// Close stops the browser, if it started.
+func (p *Pool) Close() {
+	if p.browserCancel != nil {
+		p.browserCancel()
+		p.allocCancel()
+	}
+}
+
+// Request is a request a page's scripts made (XHR or fetch).
+type Request struct {
+	Method      string
+	URL         string
+	ContentType string
+	Body        string
+	Page        string // the page that made it
+}
+
+// Tab is one browser tab.
+type Tab struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+	pool   *Pool
+
+	mu       sync.Mutex
+	scope    func(host string) bool // nil: every host
+	inflight map[network.RequestID]bool
+	last     time.Time // last network activity
+	requests []Request
+	page     string
+}
+
+// NewTab opens a tab, applying the configured headers and cookie. onEvent,
+// if not nil, receives every event of the tab (see chromedp.Listen: it must
+// return quickly and must not run commands). Canceling ctx closes the tab.
+func (p *Pool) NewTab(ctx context.Context, onEvent func(any)) (*Tab, error) {
+	if err := p.start(); err != nil {
+		return nil, err
+	}
+	tctx, cancel := chromedp.NewContext(p.browserCtx)
+	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}}
+	stop := context.AfterFunc(ctx, cancel)
+	t.cancel = func() { stop(); cancel() }
+	err := chromedp.Listen(tctx, func(ev any) {
+		t.observe(ev)
+		if onEvent != nil {
+			onEvent(ev)
+		}
+	})
+	if err == nil {
+		_, err = chromedp.Call(tctx, network.Enable, network.EnableParams{})
+	}
+	if err == nil {
+		headers := network.Headers{}
+		for k, vs := range p.cfg.Headers {
+			headers[k] = strings.Join(vs, ", ")
+		}
+		if p.cfg.Cookie != "" {
+			headers["Cookie"] = p.cfg.Cookie
+		}
+		if len(headers) > 0 {
+			_, err = chromedp.Call(tctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: headers})
+		}
+	}
+	if err != nil {
+		t.Close()
+		return nil, err
+	}
+	go t.dismissDialogs()
+	return t, nil
+}
+
+// SetScope limits request capture and the settling wait to hosts for which
+// in returns true: third-party analytics and telemetry, which can keep a
+// page's network busy indefinitely, are then ignored.
+func (t *Tab) SetScope(in func(host string) bool) {
+	t.mu.Lock()
+	t.scope = in
+	t.mu.Unlock()
+}
+
+func (t *Tab) inScope(rawURL string) bool {
+	if t.scope == nil {
+		return true
+	}
+	u, err := url.Parse(rawURL)
+	return err == nil && t.scope(u.Hostname())
+}
+
+// Context is the tab's chromedp context, for commands of the caller's own.
+func (t *Tab) Context() context.Context { return t.ctx }
+
+// Close closes the tab.
+func (t *Tab) Close() { t.cancel() }
+
+func (t *Tab) dismissDialogs() {
+	// Dialogs (alert, confirm) block the page until handled.
+	for _, err := range chromedp.Events(t.ctx, page.JavascriptDialogOpening) {
+		if err != nil {
+			return
+		}
+		_, _ = chromedp.Call(t.ctx, page.HandleJavaScriptDialog, page.HandleJavaScriptDialogParams{Accept: false})
+	}
+}
+
+func (t *Tab) observe(ev any) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	switch e := ev.(type) {
+	case *network.EventRequestWillBeSent:
+		if e.Request == nil || !t.inScope(e.Request.URL) {
+			return
+		}
+		t.inflight[e.RequestID] = true
+		t.last = time.Now()
+		if e.Type == "XHR" || e.Type == "Fetch" {
+			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page}
+			for k, v := range e.Request.Headers {
+				if strings.EqualFold(k, "Content-Type") {
+					r.ContentType, _ = v.(string)
+				}
+			}
+			for _, entry := range e.Request.PostDataEntries {
+				r.Body += string(entry.Bytes)
+			}
+			t.requests = append(t.requests, r)
+		}
+	case *network.EventLoadingFinished:
+		if t.inflight[e.RequestID] {
+			delete(t.inflight, e.RequestID)
+			t.last = time.Now()
+		}
+	case *network.EventLoadingFailed:
+		if t.inflight[e.RequestID] {
+			delete(t.inflight, e.RequestID)
+			t.last = time.Now()
+		}
+	}
+}
+
+// Timing for page loads.
+var (
+	LoadTimeout = 20 * time.Second
+	QuietTime   = 500 * time.Millisecond  // no network activity for this long counts as settled
+	LongRequest = 1500 * time.Millisecond // requests still open this long after the last activity (long polls, streams) are ignored
+	MaxSettle   = 4 * time.Second
+)
+
+// Navigate loads u (counted against the rate limit), then waits for the
+// page's scripts to settle: no network activity for QuietTime, or MaxSettle.
+func (t *Tab) Navigate(ctx context.Context, u string) error {
+	if t.pool.cfg.Account != nil {
+		if err := t.pool.cfg.Account(ctx); err != nil {
+			return err
+		}
+	}
+	t.mu.Lock()
+	t.page = u
+	t.mu.Unlock()
+	lctx, cancel := context.WithTimeout(t.ctx, LoadTimeout)
+	defer cancel()
+	err := chromedp.Do(lctx, chromedp.Navigate(u))
+	t.Settle(ctx)
+	return err
+}
+
+// Settle waits for network activity to stop (see Navigate).
+func (t *Tab) Settle(ctx context.Context) {
+	deadline := time.Now().Add(MaxSettle)
+	for time.Now().Before(deadline) && ctx.Err() == nil {
+		t.mu.Lock()
+		idle := time.Since(t.last)
+		quiet := (len(t.inflight) == 0 && idle >= QuietTime) || idle >= LongRequest
+		t.mu.Unlock()
+		if quiet {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// Snapshot returns the rendered document and the page's current URL (which
+// differs from the one loaded after client-side redirects).
+func (t *Tab) Snapshot() (html, location string, err error) {
+	html, err = chromedp.Run(t.ctx, chromedp.Evaluate[string]("document.documentElement.outerHTML"))
+	if err != nil {
+		return "", "", err
+	}
+	location, err = chromedp.Run(t.ctx, chromedp.Evaluate[string]("location.href"))
+	return html, location, err
+}
+
+// Evaluate runs a script in the page and returns its result.
+func Evaluate[T any](t *Tab, script string) (T, error) {
+	return chromedp.Run(t.ctx, chromedp.Evaluate[T](script))
+}
+
+// Requests returns the XHR and fetch requests captured so far, and clears
+// them.
+func (t *Tab) Requests() []Request {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := t.requests
+	t.requests = nil
+	return out
+}

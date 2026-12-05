@@ -66,6 +66,11 @@ var ObservationKinds = map[string]string{
 	"http.csp": "A distinct Content-Security-Policy, on the first page that sends it (nonces aside). Subject: the " +
 		"page; Value: its protection against script injection (strict, allowlist, weak, no script restriction, " +
 		"or report-only); Items: the policies (header, meta, or report-only). Data: pages.",
+	"crawl.render": "Client-rendered pages. Value \"client-rendered\": a page is an application shell (Subject: the " +
+		"page; Items: why). Value \"rendered N pages\": what rendering found (Subject: the target; Data: rendered, " +
+		"forms, points, api_requests, scripted_logins).",
+	"api.requests": "Requests the site's scripts made while rendered in a browser (XHR, fetch). Subject: the target; " +
+		"Items: method, URL, and content type.",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",

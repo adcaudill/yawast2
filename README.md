@@ -47,6 +47,11 @@ yawast scan https://example.com --max-pages 5000
 # example, backup files (page.php.bak, /backup.zip, ...) of every crawled page:
 yawast scan https://example.com --enable discovery.backups
 
+# JavaScript applications (pages rendered in the browser) are loaded in
+# headless Chrome or Chromium when one is installed, so their links and
+# forms are tested too; --render always|never overrides the detection:
+yawast scan https://app.example.com --render always
+
 # DOM-based XSS is found by static analysis of page scripts by default;
 # confirming it in headless Chrome (or Chromium) is opt-in:
 yawast scan https://example.com --enable inject.dom.browser
