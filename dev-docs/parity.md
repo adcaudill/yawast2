@@ -25,7 +25,7 @@ Last reviewed: 2026-12-05.
 
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
-| Injection and active testing | 13 | 0 | 0 | 0 |
+| Injection and active testing | 14 | 0 | 0 | 0 |
 | Response headers | 23 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
@@ -55,6 +55,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | *(not in yawast-ng)* Path traversal and local file inclusion | `inject.path-traversal` | ✅ | New in yawast2. Relative and absolute paths to `/etc/passwd` and `win.ini`, filter bypasses (nested dots, encoded slashes, a null byte, `file://`), and `php://filter`; confirmed by the file's content, which the original response must not have. OS and PHP payloads follow the identified stack. xenon scenario `traversal-download`. |
 | *(not in yawast-ng)* Server-side template injection | `inject.ssti` | ✅ | New in yawast2. Expressions multiplying two random numbers in eight syntaxes (Jinja2/Twig, FreeMarker/EL, ERB, Ruby/Pug, Spring EL, Thymeleaf, Razor, Smarty); the product must appear twice, with fresh numbers. xenon scenarios `ssti-preview`, `ssti-letter`. |
 | *(not in yawast-ng)* CRLF injection (HTTP response splitting) | `inject.crlf` | ✅ | New in yawast2. Only parameters whose value shows up in a response header (a marker is appended first) get the payloads: CR LF, bare LF or CR, double-encoded, and U+560A U+560D (servers that truncate characters to bytes), each followed by a header of the scanner's. xenon scenario `crlf-lang`. |
+| *(not in yawast-ng)* Injection points in URL path segments | `discovery.path-params`, `discovery.openapi` | ✅ | New in yawast2. Identifiers in crawled paths (numbers, UUIDs, 24- and 32-digit hex) and OpenAPI path parameters (whole segments) are `path` points, tested by every injection check; `/item/1` and `/item/2` are one point. xenon scenarios `path-sqli-item`, `api-sqli-openapi-path`. |
 | User enumeration via password-reset responses | `auth.user-enum` (response) | ✅ | Better: yawast-ng needs `--pass_reset_page` and Selenium, and prompts interactively for a valid username. yawast2 finds reset *and login* forms by crawling (including forms rendered by JavaScript, through `discovery.render`) and tries configured and common usernames. Sign-in and reset screens with no HTML form, whose scripts send the credentials, are submitted once in the browser with a username that cannot exist. The request carrying it is captured (JSON or form body), and the candidates are replayed through it over HTTP, so timing still works. When a replay gets a different status than the browser did (a per-request token added by script), the screen is skipped with a note. |
 | User enumeration via password-reset timing | `auth.user-enum` (timing) | ✅ | Better: interleaved samples with strict separation, on login and reset forms. |
 | *(not in yawast-ng)* | `auth.user-enum` on login forms | ✅ | New in yawast2. |

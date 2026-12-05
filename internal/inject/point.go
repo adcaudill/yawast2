@@ -25,7 +25,8 @@ const (
 	LocHeader Location = "header"
 	LocCookie Location = "cookie"
 	LocJSON   Location = "body-json" // a field of a JSON body, named by its path
-	// Planned: LocPath, LocMultipart, LocXML.
+	LocPath   Location = "path"      // a segment of the URL path (Point.Segment)
+	// Planned: LocMultipart, LocXML.
 )
 
 // Mode controls how a payload is combined with the original value.
@@ -58,14 +59,24 @@ type Point struct {
 	// ReadOnly marks a request known to be free of side effects whatever its
 	// method: a GraphQL query, which is sent by POST.
 	ReadOnly bool
+	// Segment is the index of a LocPath point's segment in the URL's path,
+	// split on "/" (so 1 is the first segment).
+	Segment int
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
 // so the same parameter discovered on multiple pages collapses to one point.
 func (p Point) Key() string {
+	path := p.URL.Path
+	if p.Location == LocPath { // /item/1 and /item/2 are one point: /item/{}
+		if segs := strings.Split(p.URL.EscapedPath(), "/"); p.Segment > 0 && p.Segment < len(segs) {
+			segs[p.Segment] = "{}"
+			path = strings.Join(segs, "/")
+		}
+	}
 	return strings.Join([]string{
 		strings.ToUpper(p.Method),
-		p.URL.Scheme + "://" + p.URL.Host + p.URL.Path,
+		p.URL.Scheme + "://" + p.URL.Host + path,
 		string(p.Location),
 		p.Name,
 	}, "|")
@@ -118,6 +129,23 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 			return nil, err
 		}
 		body = string(b)
+	case LocPath:
+		segs := strings.Split(u.EscapedPath(), "/")
+		if p.Segment <= 0 || p.Segment >= len(segs) {
+			return nil, fmt.Errorf("inject: no path segment %d in %s", p.Segment, u.Path)
+		}
+		segs[p.Segment] = url.PathEscape(val)
+		raw := strings.Join(segs, "/")
+		dec, err := url.PathUnescape(raw)
+		if err != nil {
+			return nil, err
+		}
+		u.Path, u.RawPath = dec, raw
+		if len(p.JSON) > 0 {
+			body = string(p.JSON)
+		} else if len(p.Body) > 0 {
+			body = p.Body.Encode()
+		}
 	default:
 		return nil, fmt.Errorf("inject: unsupported location %q", p.Location)
 	}
@@ -126,7 +154,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	var err error
 	switch {
 	case p.Location == LocJSON || len(p.JSON) > 0:
-		if p.Location != LocJSON {
+		if p.Location != LocJSON && p.Location != LocPath {
 			body = string(p.JSON) // another point of a request with a JSON body
 		}
 		req, err = http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))

@@ -168,8 +168,11 @@ discovery checks ──► inject.Point (KB) ──► active checks ──► f
 
 **Injection points** (`internal/inject`) describe one parameter in one request
 shape: `query`, `body-form`, `body-json` (a field of a JSON body, named by its
-path, such as `filter.limit`), `header`, and `cookie`, with `path`,
-`multipart`, and `xml` planned. A point can carry request headers to send
+path, such as `filter.limit`), `path` (a segment of the URL path, by index;
+points that differ only in that segment are one), `header`, and `cookie`,
+with `multipart` and `xml` planned. `discovery.path-params` makes the
+identifiers in crawled paths (numbers, UUIDs, long hex strings) `path`
+points, and `discovery.openapi` does the same for path parameters. A point can carry request headers to send
 with every payload (an API's `Authorization` or `X-` headers, captured from
 the browser), and the original JSON body. `Point.Build(ctx, payload, mode)`
 produces the mutated request (replace or append), and `Point.Baseline`

@@ -13,7 +13,7 @@ yawast scan https://staging.example.com
 ## What it does
 
 1. **Resolves the target.** It follows redirects from HTTP to HTTPS and between `www` and the bare domain, as long as they stay on the same domain.
-2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters.
+2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters, including identifiers in paths (`/item/42`).
    - Client-rendered applications are loaded in headless Chrome, so their routes, forms, and API calls are found too.
    - APIs described by an OpenAPI (Swagger) document, or by a GraphQL schema that answers introspection, are added from their descriptions, so the injection checks test them even when no page calls them. Operations that change data (PUT, PATCH, DELETE, and GraphQL mutations) are left out.
    - Opt-in checks add yawast's wordlists (about 35,000 names) and backup-file guesses.

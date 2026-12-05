@@ -675,6 +675,16 @@
     ]
   },
   {
+    "id": "discovery.path-params",
+    "name": "Path parameters",
+    "description": "Makes identifiers in the paths of crawled pages (numbers, UUIDs, long hex strings) injection points.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery"
+    ]
+  },
+  {
     "id": "discovery.phpinfo",
     "name": "phpinfo() pages (crawled)",
     "description": "Recognizes phpinfo() output on crawled pages, and requests linked paths named like phpinfo pages, whatever their name or location.",
