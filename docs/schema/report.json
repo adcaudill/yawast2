@@ -1,0 +1,460 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "target": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "findings": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "firm",
+              "certain"
+            ]
+          },
+          "check_id": {
+            "type": "string"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "parameter": {
+                "type": "string"
+              },
+              "parameter_in": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "request": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "integer"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "null",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "response": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "integer"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "null",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "payload": {
+                "type": "string"
+              },
+              "highlight": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "baseline_state": {
+            "type": "string"
+          },
+          "suppression": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "match": {
+                "type": "string"
+              },
+              "expires": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "match"
+            ]
+          }
+        },
+        "required": [
+          "rule_id",
+          "title",
+          "severity",
+          "confidence",
+          "check_id",
+          "location",
+          "evidence",
+          "fingerprint",
+          "timestamp"
+        ]
+      }
+    },
+    "observations": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "check_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "check_id",
+          "subject"
+        ]
+      }
+    },
+    "checks": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "findings": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "findings"
+        ]
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "integer"
+        },
+        "findings_by_severity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "out_of_scope_requests": {
+          "type": "integer"
+        },
+        "suppressed": {
+          "type": "integer"
+        },
+        "unchanged": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requests",
+        "findings_by_severity"
+      ]
+    },
+    "rules": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "remediation": {
+            "type": "string"
+          },
+          "cwe": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer"
+            }
+          },
+          "tags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "references": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "severity",
+          "description"
+        ]
+      }
+    },
+    "data_sources": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "version"
+        ]
+      }
+    },
+    "incomplete": {
+      "type": "string"
+    }
+  },
+  "$id": "https://yawast.com/schema/report.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "yawast report",
+  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.5.0. Versions only add fields; see https://yawast.com/output/.",
+  "required": [
+    "schema_version",
+    "tool",
+    "target",
+    "started_at",
+    "finished_at",
+    "findings",
+    "checks",
+    "stats",
+    "rules"
+  ]
+}
