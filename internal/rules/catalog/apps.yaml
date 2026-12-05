@@ -282,3 +282,80 @@ rules:
     references:
       - title: CVE-2021-3129
         url: https://nvd.nist.gov/vuln/detail/CVE-2021-3129
+
+  - id: app.admin-panel
+    name: Administration Console Exposed
+    severity: low
+    description: >-
+      The login page of an administration console is reachable: a database
+      manager (phpMyAdmin, Adminer), a CI server (Jenkins), or a monitoring
+      or search console (Grafana, Kibana, Solr). Its credentials are exposed
+      to guessing and stuffing from anywhere, and it is exposed to every new
+      vulnerability in the product. The evidence names the product (and its
+      version, where shown).
+    remediation: >-
+      Keep administration consoles off the public internet: reach them over
+      a VPN or an allowlist of addresses, and require strong, unique
+      credentials and multi-factor authentication.
+    cwe: [749]
+    tags: [apps, admin]
+
+  - id: app.jenkins.script-console
+    name: Jenkins Script Console Open
+    severity: critical
+    description: >-
+      The Jenkins script console is reachable without signing in. It runs
+      Groovy on the Jenkins controller, so anyone can run commands on the
+      server, read every stored credential, and change every build.
+    remediation: >-
+      Enable security in Jenkins (Manage Jenkins, Security) with an
+      authentication realm and an authorization strategy that denies
+      anonymous users, and keep Jenkins off the public internet.
+    cwe: [306, 94]
+    tags: [apps, jenkins, java]
+    references:
+      - title: Jenkins - Script Console
+        url: https://www.jenkins.io/doc/book/managing/script-console/
+
+  - id: app.solr.admin-unauthenticated
+    name: Solr Admin API Open
+    severity: high
+    description: >-
+      Solr's admin API answers without authentication. Anyone can read and
+      change the index, and Solr's admin and config APIs have been used for
+      remote code execution (for example CVE-2019-17558 and CVE-2019-0193).
+      The evidence records the version.
+    remediation: >-
+      Enable Solr's authentication and authorization plugins, and keep Solr
+      reachable only from the application servers that use it.
+    cwe: [306]
+    tags: [apps, solr, java]
+    references:
+      - title: Solr - Securing Solr
+        url: https://solr.apache.org/guide/solr/latest/deployment-guide/securing-solr.html
+
+  - id: app.rails.info
+    name: Rails Development Info Pages
+    severity: medium
+    description: >-
+      Rails' development information pages (/rails/info) are reachable: the
+      application is running in development mode. They list every route and
+      the versions of Rails, Ruby, and the middleware, and development mode
+      shows full error pages with source code.
+    remediation: Run the application with RAILS_ENV=production.
+    cwe: [489, 200]
+    tags: [apps, rails, ruby, debug]
+
+  - id: app.debug-mode
+    name: Framework Debug Mode Enabled
+    severity: medium
+    description: >-
+      A response is a framework's debug page, so the application runs with
+      debugging on: Django (DEBUG = True), Rails (development error pages),
+      Symfony (the debug exception page), Laravel (Whoops or Ignition), or
+      Werkzeug (the interactive traceback). Debug pages show source code,
+      settings, environment variables, URL patterns, and SQL, and some run
+      code. The evidence names the framework and the response.
+    remediation: Turn debugging off in production (DEBUG = False, RAILS_ENV=production, APP_ENV=prod, APP_DEBUG=false, FLASK_DEBUG=0).
+    cwe: [489, 215]
+    tags: [apps, debug]
