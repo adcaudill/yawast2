@@ -314,7 +314,7 @@ then each MX host). Each check result then names its target
 (`checks[].target`, such as `mx1.example.com:25`; empty for the main target),
 and the text output shows it (`note (tls.config @ mx1.example.com:25)`).
 Findings already name their host in `location.url` (`smtp://host:25`). Added in
-schema 1.4.0.
+schema 1.4.0 (1.5.0 adds `stats.out_of_scope_requests`).
 
 Exit codes are part of the CI contract: `0` success, `1` findings at or above
 `--fail-on`, `2` usage or runtime error (including an unreachable target).

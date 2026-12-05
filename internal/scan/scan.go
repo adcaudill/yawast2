@@ -193,6 +193,16 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if len(pol.Allow) > 0 {
 		settings.AllowHost = pol.Allows
 	}
+	if mode == Web {
+		scope, err := httpx.NewScope(target.Hostname(), v.Strings("include-url"), v.Strings("exclude-url"))
+		if err != nil {
+			return nil, err
+		}
+		if !scope.Allows(target) {
+			return nil, fmt.Errorf("the target %s is outside --include-url/--exclude-url", target)
+		}
+		hopts.Scope = scope
+	}
 	client, err := httpx.New(hopts)
 	if err != nil {
 		return nil, err

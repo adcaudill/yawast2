@@ -47,6 +47,10 @@ func (c *Client) Raw(ctx context.Context, target *url.URL, method, path string) 
 // are not added to raw. Rate limiting and request counting apply, and the
 // response is recorded like any other.
 func (c *Client) SendRaw(ctx context.Context, target *url.URL, raw []byte, req *http.Request) (*Exchange, error) {
+	if !c.opts.Scope.Allows(req.URL) {
+		c.outOfScope.Add(1)
+		return nil, ErrOutOfScope
+	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return nil, err

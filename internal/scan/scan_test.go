@@ -2,8 +2,10 @@ package scan_test
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -164,5 +166,49 @@ func TestTargetedInjection(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(notes, " "), "has no parameter missing") {
 		t.Errorf("notes: %v", notes)
+	}
+}
+
+// TestURLScope runs a full scan against xenon with parts of the site
+// excluded: no request may reach them, from the crawl or any check.
+func TestURLScope(t *testing.T) {
+	var mu sync.Mutex
+	hits := map[string]int{}
+	x := xenon.New(xenon.Options{MaxSleep: time.Second})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		for _, p := range []string{"/legacy/", "/members/", "/greet"} {
+			if strings.HasPrefix(r.URL.Path, p) {
+				hits[p]++
+			}
+		}
+		mu.Unlock()
+		x.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+
+	opts := scan.Values{"rate": 0.0, "time-delay": time.Second, "exclude-url": []string{"/legacy/", "/members/", `re:/greet\b`}}
+	rep := run(t, scan.Request{Target: srv.URL + "/", Checks: []string{"recon.*", "discovery.crawl", "discovery.files", "http.*", "inject.xss"}, Options: opts})
+	if len(hits) != 0 {
+		t.Errorf("excluded paths were requested: %v", hits)
+	}
+	if rep.Stats.OutOfScope == 0 {
+		t.Error("no request was counted as out of scope")
+	}
+
+	// A target outside the scope is refused.
+	_, err := scan.Prepare(context.Background(), scan.Request{Target: srv.URL + "/legacy/default.aspx",
+		Options: scan.Values{"exclude-url": []string{"/legacy/"}}}, scan.Policy{})
+	if err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Errorf("excluded target: %v", err)
+	}
+	// Include patterns: only /api/ (and so not the home page) may be requested.
+	_, err = scan.Prepare(context.Background(), scan.Request{Target: srv.URL + "/",
+		Options: scan.Values{"include-url": []string{"/api/"}}}, scan.Policy{})
+	if err == nil {
+		t.Error("a target outside --include-url was accepted")
+	}
+	if _, err := scan.Prepare(context.Background(), scan.Request{Target: srv.URL + "/", Options: scan.Values{"exclude-url": []string{"admin"}}}, scan.Policy{}); err == nil {
+		t.Error("a pattern without / or re: was accepted")
 	}
 }

@@ -42,6 +42,9 @@ type CheckResult struct {
 type Stats struct {
 	Requests int64          `json:"requests"`
 	BySev    map[string]int `json:"findings_by_severity"`
+	// OutOfScope counts requests not sent because the scan's URL scope
+	// excluded them (--include-url, --exclude-url). Added in schema 1.5.0.
+	OutOfScope int64 `json:"out_of_scope_requests,omitempty"`
 }
 
 // Report is the complete result of a scan.
