@@ -474,7 +474,8 @@
       "app.werkzeug.console",
       "app.spring.actuator",
       "app.symfony.profiler",
-      "app.laravel.ignition"
+      "app.laravel.ignition",
+      "http.files.api-description"
     ]
   },
   {
@@ -1148,6 +1149,23 @@
     ],
     "rules": [
       "http.files.directory-listing"
+    ]
+  },
+  {
+    "id": "http.graphql",
+    "name": "GraphQL introspection",
+    "description": "Looks for GraphQL endpoints at common paths and crawled URLs, and checks whether they answer introspection queries.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "graphql"
+    ],
+    "rules": [
+      "http.graphql.introspection"
+    ],
+    "observes": [
+      "graphql"
     ]
   },
   {

@@ -29,6 +29,7 @@ var ObservationKinds = map[string]string{
 	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",
 	"crawl":               "What the crawl covered. Subject: the site. Data: pages, linked_paths, forms, injection_points, max_pages, stopped_at_limit.",
 	"injection.points":    "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
+	"graphql":             "A GraphQL endpoint. Subject: its URL; Value: introspection enabled or introspection disabled.",
 	"robots.txt":          "robots.txt rules. Subject: its URL; Items: Allow and Disallow paths. Data: sitemaps.",
 	"dns.address": "An address the target's host name resolves to. Subject: the host; Value: the address. " +
 		"Data: ptr (reverse DNS), asn, as_name, country (from iptoasn.com data), private.",

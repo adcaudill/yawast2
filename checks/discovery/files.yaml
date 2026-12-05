@@ -94,3 +94,18 @@ probes:
   - {path: /_profiler/, rule: app.symfony.profiler, match: '<title>Symfony Profiler</title>|class="sf-toolbar', tech: php}
   - {path: /app_dev.php/_profiler/, rule: app.symfony.profiler, match: '<title>Symfony Profiler</title>|class="sf-toolbar', tech: php}
   - {path: /_ignition/health-check, rule: app.laravel.ignition, match: '"can_execute_commands"\s*:\s*true', not_html: true, tech: php}
+  # API descriptions (OpenAPI / Swagger): specifications first, so the
+  # evidence is the document itself, then the Swagger UI page.
+  - {path: /openapi.json, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /swagger.json, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /v3/api-docs, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /v2/api-docs, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /swagger/v1/swagger.json, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /api/openapi.json, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /api/swagger.json, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /api-docs, rule: http.files.api-description, match: '"(?:swagger|openapi)"\s*:\s*"[23]\.', not_html: true, extract: {spec_version: '"(?:swagger|openapi)"\s*:\s*"([^"]{1,20})"', title: '"title"\s*:\s*"([^"]{1,120})"'}}
+  - {path: /openapi.yaml, rule: http.files.api-description, match: '(?m)^(?:swagger|openapi):\s*["'']?[23]\.', not_html: true, extract: {spec_version: '(?m)^(?:swagger|openapi):\s*["'']?([0-9.]{1,20})', title: '(?m)^\s+title:\s*["'']?([^"''\n]{1,120})'}}
+  - {path: /swagger.yaml, rule: http.files.api-description, match: '(?m)^(?:swagger|openapi):\s*["'']?[23]\.', not_html: true, extract: {spec_version: '(?m)^(?:swagger|openapi):\s*["'']?([0-9.]{1,20})', title: '(?m)^\s+title:\s*["'']?([^"''\n]{1,120})'}}
+  - {path: /swagger-ui.html, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
+  - {path: /swagger-ui/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
+  - {path: /swagger/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}

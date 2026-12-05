@@ -12,6 +12,8 @@ description: What changed in each version of yawast.
 * New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
 * New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
 * New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
+* New check `http.graphql`: GraphQL endpoints that answer introspection queries (`http.graphql.introspection`), with each endpoint found recorded as a `graphql` observation.
+* New file probes for published API descriptions: OpenAPI and Swagger specifications, and Swagger UI (`http.files.api-description`).
 * New finding `tls.cert.p256-ca`: the certificate chains through a CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 ([announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/)).
 * Text output is colored in a terminal: severities, titles, and section headings. It stays plain when piped or written to a file, or when `NO_COLOR` is set.
 * `yawast checks list --json` includes each check's technology requirements (`requires`).
