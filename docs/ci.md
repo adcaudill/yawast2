@@ -121,7 +121,7 @@ jobs:
 ```
 {% endraw %}
 
-`yawast report` renders a saved JSON report in any format, so one scan gives the SARIF and the job summary. Findings then appear in the repository's **Security → Code scanning** tab. Each rule's description and remediation come with it.
+`yawast report` renders a saved JSON report in any format, so one scan gives the SARIF and the job summary (and, with `--format html`, a report to keep as an artifact). Findings then appear in the repository's **Security → Code scanning** tab. Each rule's description and remediation come with it.
 
 ## Failing the build
 

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="yawast {{.Tool.Version}}">
+<title>yawast report: {{.Target}}</title>
+<style>
+:root { --text: #1b1f24; --muted: #59636e; --line: #d8dee4; --soft: #f6f8fa; --accent: #c0362c;
+  --critical: #b3123b; --high: #c4441a; --medium: #9a6700; --low: #1f6feb; --info: #59636e; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); background: #fff; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 21px; margin: 40px 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+h3 { font-size: 18px; margin: 0 0 12px; } h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; }
+a { color: var(--accent); } p { margin: 0 0 10px; }
+.tool { color: var(--muted); font-size: 13px; margin: 0; } .target { font: 600 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; margin: 4px 0 16px; }
+dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 14px; } dl.meta dt { color: var(--muted); } dl.meta dd { margin: 0; }
+.warn { border-left: 4px solid var(--high); background: #fff4ec; padding: 10px 14px; margin: 16px 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.count { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-width: 96px; } .count b { display: block; font-size: 22px; } .count span { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; } td.url, .facts td { word-break: break-all; }
+.facts { margin: 0 0 6px; } .facts th { width: 150px; white-space: nowrap; }
+.sev { display: inline-block; font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; padding: 4px 7px; border-radius: 4px; color: #fff; vertical-align: 2px; }
+.sev-critical { background: var(--critical); } .sev-high { background: var(--high); } .sev-medium { background: var(--medium); } .sev-low { background: var(--low); } .sev-info { background: var(--info); }
+.state { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+.finding { border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin: 0 0 22px; break-inside: auto; }
+.finding.quiet { opacity: .8; }
+code, pre { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0; white-space: pre-wrap; word-break: break-all; }
+mark { background: #ffe066; color: #000; padding: 0 1px; border-radius: 2px; }
+.omitted { color: var(--muted); font-style: italic; }
+.msg { margin: 10px 0 0; } .msg-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+.copy { font: 12px sans-serif; border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+details { margin: 6px 0 0; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
+@media print {
+  body { font-size: 11pt; } main { max-width: none; padding: 0; } .copy, details summary { display: none; } details { display: block; }
+  details > pre { display: none; } .finding { border: none; border-top: 2px solid var(--line); border-radius: 0; padding: 12pt 0; }
+  h2 { break-after: avoid; } .finding h3, .facts { break-after: avoid; } a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="tool">yawast {{.Tool.Version}}</p>
+  <h1>Security scan report</h1>
+  <p class="target">{{.Target}}</p>
+  <dl class="meta">
+    <dt>Started</dt><dd>{{.StartedAt.Format "2006-01-02 15:04:05 MST"}}</dd>
+    <dt>Finished</dt><dd>{{.FinishedAt.Format "2006-01-02 15:04:05 MST"}} ({{.Duration}})</dd>
+    <dt>Requests</dt><dd>{{.Stats.Requests}}{{if .Stats.OutOfScope}} ({{.Stats.OutOfScope}} out of scope, not sent){{end}}</dd>
+  </dl>
+  {{- if .Incomplete}}
+  <p class="warn"><strong>Incomplete scan:</strong> {{.Incomplete}}</p>
+  {{- end}}
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <div class="counts">
+    <div class="count"><b>{{.Active}}</b><span>findings</span></div>
+    {{- range .Counts}}
+    <div class="count"><b>{{index . 1}}</b><span class="sev sev-{{index . 0}}">{{upper (index . 0)}}</span></div>
+    {{- end}}
+  </div>
+  {{- if or .Stats.Suppressed .Stats.Unchanged}}
+  <p>Not counted above: {{if .Stats.Unchanged}}{{.Stats.Unchanged}} unchanged from the baseline{{end}}{{if and .Stats.Unchanged .Stats.Suppressed}}, {{end}}{{if .Stats.Suppressed}}{{.Stats.Suppressed}} suppressed by ignore rules{{end}}; they are listed after the others in each severity.</p>
+  {{- end}}
+  {{- if .Findings}}
+  <table>
+    <thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Location</th></tr></thead>
+    <tbody>
+    {{- range $i, $f := .Findings}}
+      <tr><td>{{add1 $i}}</td><td><span class="sev sev-{{lower $f.Severity}}">{{upper (lower $f.Severity)}}</span></td>
+        <td><a href="#{{$f.Anchor}}">{{$f.Title}}</a>{{if ne $f.Status "new"}} <span class="state">{{$f.Status}}</span>{{end}}</td>
+        <td class="url">{{$f.Location.URL}}{{with $f.Location.Parameter}} ({{.}}){{end}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>
+  {{- else}}
+  <p>No findings.</p>
+  {{- end}}
+</section>
+
+{{- if .Findings}}
+<section id="findings">
+  <h2>Findings</h2>
+  {{- range $i, $f := .Findings}}
+  <article class="finding{{if ne $f.Status "new"}} quiet{{end}}" id="{{$f.Anchor}}">
+    <h3><span class="sev sev-{{lower $f.Severity}}">{{upper (lower $f.Severity)}}</span> {{add1 $i}}. {{$f.Title}}</h3>
+    <table class="facts">
+      <tr><th>Rule</th><td><a href="{{$f.RuleURL}}"><code>{{$f.RuleID}}</code></a>{{range $f.Rule.CWE}} · <a href="https://cwe.mitre.org/data/definitions/{{.}}.html">CWE-{{.}}</a>{{end}}</td></tr>
+      <tr><th>Severity</th><td>{{lower $f.Severity}} (confidence: {{lower $f.Confidence}})</td></tr>
+      <tr><th>Location</th><td>{{with $f.Location.Method}}{{.}} {{end}}{{$f.Location.URL}}</td></tr>
+      {{- with $f.Location.Parameter}}<tr><th>Parameter</th><td><code>{{.}}</code>{{with $f.Location.ParameterIn}} ({{.}}){{end}}</td></tr>{{end}}
+      {{- with $f.Key}}<tr><th>Item</th><td>{{.}}</td></tr>{{end}}
+      {{- with $f.Suppression}}<tr><th>Suppressed</th><td>{{.Reason}} ({{.Match}}{{with .Expires}}, until {{.}}{{end}})</td></tr>{{end}}
+      {{- if eq $f.Status "unchanged"}}<tr><th>Baseline</th><td>Unchanged from the baseline report</td></tr>{{end}}
+      <tr><th>Found</th><td>{{$f.Timestamp.Format "2006-01-02 15:04:05 MST"}} by <code>{{$f.CheckID}}</code></td></tr>
+      <tr><th>Fingerprint</th><td><code>{{$f.Fingerprint}}</code></td></tr>
+    </table>
+    {{- with $f.Rule.Description}}<h4>Description</h4><p>{{.}}</p>{{end}}
+    {{- with $f.Rule.Impact}}<h4>Impact</h4><p>{{.}}</p>{{end}}
+    {{- with $f.Rule.Remediation}}<h4>Remediation</h4><p>{{.}}</p>{{end}}
+    <p>More on this finding, with fixes: <a href="{{$f.RuleURL}}">{{$f.RuleURL}}</a></p>
+    {{- with $f.Rule.References}}
+    <h4>References</h4>
+    <ul>{{range .}}<li><a href="{{.URL}}">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a></li>{{end}}</ul>
+    {{- end}}
+    <h4>Evidence</h4>
+    {{- if or $f.Evidence.Payload $f.Evidence.Highlight $f.Data}}
+    <table class="facts">
+      {{- with $f.Evidence.Payload}}<tr><th>Payload</th><td><code>{{.}}</code></td></tr>{{end}}
+      {{- with $f.Evidence.Highlight}}<tr><th>Matched</th><td><code>{{.}}</code></td></tr>{{end}}
+      {{- range $f.Data}}<tr><th>{{index . 0}}</th><td>{{index . 1}}</td></tr>{{end}}
+    </table>
+    {{- end}}
+    {{- range $m := $f.Messages}}
+    <div class="msg">
+      <div class="msg-head"><span>{{$m.Label}}{{if $m.Truncated}} (body truncated){{end}}</span><button class="copy" type="button">Copy</button></div>
+      <pre class="excerpt">{{if $m.OmittedBefore}}<span class="omitted">[{{$m.OmittedBefore}} bytes before]</span>
+{{end}}{{$m.Before}}{{if $m.Match}}<mark>{{$m.Match}}</mark>{{end}}{{$m.After}}{{if $m.OmittedAfter}}
+<span class="omitted">[{{$m.OmittedAfter}} more bytes]</span>{{end}}</pre>
+      {{- if $m.Full}}<details><summary>Full {{$m.Label}}</summary><pre class="full">{{$m.Full}}</pre></details>{{end}}
+    </div>
+    {{- end}}
+    {{- if not $f.Messages}}<p>No HTTP exchange: see the details above.</p>{{end}}
+  </article>
+  {{- end}}
+</section>
+{{- end}}
+
+<section id="appendix">
+  <h2>Appendix: scan details</h2>
+  <h4>Checks</h4>
+  <table>
+    <thead><tr><th>Check</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+    {{- range .Checks}}
+      <tr><td><code>{{.ID}}</code>{{with .Target}} ({{.}}){{end}}</td><td>{{.Status}}</td><td>{{with .Reason}}{{.}}{{end}}{{range .Notes}}<div>{{.}}</div>{{end}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>
+  {{- if .Observations}}
+  <h4>Observations</h4>
+  <table>
+    <thead><tr><th>Kind</th><th>Subject</th><th>Value</th></tr></thead>
+    <tbody>
+    {{- range .Observations}}
+      <tr><td>{{.Kind}}</td><td class="url">{{.Subject}}</td><td class="url">{{.Value}}{{range .Items}}<div>{{.}}</div>{{end}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>
+  {{- end}}
+  {{- if .DataSources}}
+  <h4>Data sources</h4>
+  <ul>{{range .DataSources}}<li>{{.Name}}: {{.Origin}} ({{.Version}})</li>{{end}}</ul>
+  {{- end}}
+</section>
+
+<footer>Generated by yawast {{.Tool.Version}} (https://yawast.com). Credentials yawast was given are redacted from the evidence.</footer>
+</main>
+<script>
+document.querySelectorAll(".msg").forEach(function (msg) {
+  var button = msg.querySelector(".copy");
+  button.addEventListener("click", function () {
+    var src = msg.querySelector(".full") || msg.querySelector(".excerpt");
+    navigator.clipboard.writeText(src.textContent).then(function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>
