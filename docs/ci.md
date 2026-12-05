@@ -41,7 +41,7 @@ jobs:
 ```
 {% endraw %}
 
-Inputs: `target`, `config`, `args` (more arguments, shell-quoted), `fail-on` (default `high`), `sarif` (default `yawast.sarif`; empty for none), `summary` (default `true`), and `version` (a release, `latest`, or `none` for yawast already on the path). Outputs: `report` (the JSON report), `sarif`, and `exit-code`. The action runs on Linux and macOS runners; for others, use the [container image](/installation/#container-image).
+Inputs: `target`, `config`, `args` (more arguments, shell-quoted), `fail-on` (default `high`), `report` (the JSON report, default `yawast.json`), `sarif` (default `yawast.sarif`; empty for none), `summary` (default `true`), and `version` (a release, `latest`, or `none` for yawast already on the path). Outputs: `report`, `sarif`, and `exit-code`, set when the step succeeds; when it fails on findings, the files are still where the inputs say, for `actions/upload-artifact` with `if: always()`. The action runs on Linux and macOS runners; for others, use the [container image](/installation/#container-image).
 
 ### Without the action
 

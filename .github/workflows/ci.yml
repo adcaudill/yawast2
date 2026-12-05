@@ -76,6 +76,7 @@ jobs:
           target: http://127.0.0.1:8765/
           args: "--checks 'recon.root,http.headers'"
           fail-on: low
+          report: ${{ runner.temp }}/strict.json
           sarif: ""
           summary: "false"
 
@@ -84,10 +85,11 @@ jobs:
           CLEAN_CODE: ${{ steps.clean.outputs.exit-code }}
           CLEAN_SARIF: ${{ steps.clean.outputs.sarif }}
           STRICT_OUTCOME: ${{ steps.strict.outcome }}
-          STRICT_CODE: ${{ steps.strict.outputs.exit-code }}
         run: |
           set -eux
           [ "$CLEAN_CODE" = 0 ]
           jq -e '.runs[0].results | length > 0' "$CLEAN_SARIF"
-          grep -q "## yawast:" "$GITHUB_STEP_SUMMARY"
-          [ "$STRICT_OUTCOME" = failure ] && [ "$STRICT_CODE" = 1 ]
+          jq -e '.findings | length > 0' yawast.json
+          # A failed step has no outputs, but its report is where it was asked.
+          [ "$STRICT_OUTCOME" = failure ]
+          jq -e '.findings | length > 0' "$RUNNER_TEMP/strict.json"
