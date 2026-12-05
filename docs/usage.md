@@ -102,7 +102,7 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 
 ## Output
 
-The default is readable text, colored in a terminal. For machines, use `--format json`, `jsonl` (streaming events), or `sarif`, and `-o` to write a file. [Output formats](/output/) describes each one, and [CI pipelines](/ci/) shows how to use them.
+The default is readable text, colored in a terminal. For machines, use `--format json`, `jsonl` (streaming events), or `sarif`; for a report to read or share, `--format html`; and `-o` to write a file. [Output formats](/output/) describes each one, and [CI pipelines](/ci/) shows how to use them.
 
 ## Exit codes
 
