@@ -162,15 +162,17 @@ every improvement to discovery:
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
  (crawl, forms,        (method, URL,        (sqli, xss, cmdi,
   rendered pages,       location, name,      redirect, ssti,
-  their API requests,   original value)      path traversal, crlf)
-  API descriptions)
+  their API requests,   original value)      path traversal, crlf,
+  API descriptions)                          xxe)
 ```
 
 **Injection points** (`internal/inject`) describe one parameter in one request
 shape: `query`, `body-form`, `body-json` (a field of a JSON body, named by its
 path, such as `filter.limit`), `path` (a segment of the URL path, by index;
-points that differ only in that segment are one), `header`, and `cookie`,
-with `multipart` and `xml` planned. `discovery.path-params` makes the
+points that differ only in that segment are one), `body-multipart` (a field
+of a multipart/form-data body, sent with a small file for each file input),
+`body-xml` (an element's text, by byte span, so the rest of the document is
+sent byte for byte), `header`, and `cookie`. `discovery.path-params` makes the
 identifiers in crawled paths (numbers, UUIDs, long hex strings) `path`
 points, and `discovery.openapi` does the same for path parameters. A point can carry request headers to send
 with every payload (an API's `Authorization` or `X-` headers, captured from

@@ -15,6 +15,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/ssti"
 	_ "github.com/adcaudill/yawast2/checks/inject/traversal"
 	_ "github.com/adcaudill/yawast2/checks/inject/xss"
+	_ "github.com/adcaudill/yawast2/checks/inject/xxe"
 	_ "github.com/adcaudill/yawast2/checks/mail"
 	_ "github.com/adcaudill/yawast2/checks/recon"
 	_ "github.com/adcaudill/yawast2/checks/software"

@@ -3,6 +3,7 @@ package inject
 import (
 	"net/url"
 	"sort"
+	"strings"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
 )
@@ -20,10 +21,16 @@ var injectableTypes = map[string]bool{
 var excludedTypes = map[string]bool{"file": true, "image": true, "reset": true, "button": true}
 
 // FromForm returns one point per injectable field of form. GET forms produce
-// query points; other methods produce form-body points.
+// query points; other methods produce form-body points, multipart ones
+// (with a small file for each file input) for multipart/form-data forms.
 func FromForm(f htmlx.Form, source string) []Point {
 	values := url.Values{}
+	var files []string
+	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
 	for _, fld := range f.Fields {
+		if multipart && fld.Type == "file" && fld.Name != "" {
+			files = append(files, fld.Name)
+		}
 		if excludedTypes[fld.Type] {
 			continue
 		}
@@ -45,6 +52,9 @@ func FromForm(f htmlx.Form, source string) []Point {
 			p.URL = f.Action
 			p.Location = LocForm
 			p.Body = values
+			if multipart {
+				p.Location, p.Multipart, p.Files = LocMultipart, true, files
+			}
 		}
 		pts = append(pts, p)
 	}

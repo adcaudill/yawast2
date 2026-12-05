@@ -54,7 +54,7 @@ var redirectNames = map[string]bool{
 // candidate reports whether p looks like a redirect target: by name, or by
 // its value being a URL or an absolute path.
 func candidate(p inject.Point) bool {
-	if p.Location != inject.LocQuery && p.Location != inject.LocForm {
+	if p.Location != inject.LocQuery && p.Location != inject.LocForm && p.Location != inject.LocMultipart {
 		return false
 	}
 	name := strings.ToLower(p.Name)
