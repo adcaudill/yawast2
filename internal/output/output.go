@@ -23,7 +23,7 @@ var Formats = []string{"text", "json", "jsonl", "sarif"}
 func New(format string, w io.Writer) (Writer, error) {
 	switch strings.ToLower(format) {
 	case "text":
-		return &textWriter{w: w}, nil
+		return &textWriter{w: w, color: useColor(w)}, nil
 	case "json":
 		return &jsonWriter{w: w}, nil
 	case "jsonl":

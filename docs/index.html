@@ -1,0 +1,261 @@
+---
+layout: home
+title: yawast — security scanning built for automation
+description: >-
+  Open-source security scanner for web applications, TLS, DNS, and mail. One
+  signed binary with structured output for CI pipelines and an MCP server for
+  AI agents.
+---
+{%- assign optin = site.data.checks | where: "opt_in", true | size -%}
+{%- assign critical = site.data.rules | where: "severity", "critical" | size -%}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <a class="eyebrow" href="{{ '/blog/2026/12/05/yawast-0-14-released/' | relative_url }}">
+        <span class="pill">v{{ site.data.release.version }}</span> Rewritten in Go, now with mail and MCP <span aria-hidden="true">→</span>
+      </a>
+      <h1>Find what's wrong<br>before <span class="accent">someone else does.</span></h1>
+      <p class="lede">
+        yawast scans web applications, TLS services, DNS, and mail for security
+        issues. It's one fast, signed binary that reports in JSON and SARIF, so it
+        drops into CI pipelines, and AI agents can drive it over MCP.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ '/installation/' | relative_url }}">Get started {% include icon.html name="arrow" %}</a>
+        <div class="cmd">
+          <code><span class="prompt">$ </span>brew install adcaudill/tap/yawast</code>
+          <button class="copy" type="button" aria-label="Copy" data-copy="brew install adcaudill/tap/yawast">{% include icon.html name="copy" class="icon-copy" %}{% include icon.html name="check" class="icon-check" %}</button>
+        </div>
+      </div>
+      <p class="hero-note">Free and open source (MIT) · macOS, Linux, and Windows · <a href="{{ site.github }}">Source on GitHub</a></p>
+    </div>
+
+    <div class="terminal" data-terminal data-start="scan">
+      <div class="terminal-chrome">
+        <div class="lights" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="term-tabs" role="tablist" aria-label="Demos">
+          <button class="term-tab" role="tab" type="button" data-scene="scan" aria-selected="true">yawast scan</button>
+          <button class="term-tab" role="tab" type="button" data-scene="tls" aria-selected="false">yawast tls</button>
+          <button class="term-tab" role="tab" type="button" data-scene="mail" aria-selected="false">yawast mail</button>
+          <button class="term-tab" role="tab" type="button" data-scene="mcp" aria-selected="false">AI agent (MCP)</button>
+        </div>
+        <button class="term-replay" type="button" aria-label="Replay the demo">{% include icon.html name="replay" %}<span>replay</span></button>
+      </div>
+      <div class="term-body" role="log" aria-live="off"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat"><strong>{{ site.data.checks | size }}</strong><span>checks, {{ optin }} of them opt-in</span></div>
+      <div class="stat"><strong>{{ site.data.rules | size }}</strong><span>kinds of finding, each with remediation</span></div>
+      <div class="stat"><strong>4</strong><span>targets: websites, TLS, DNS, and mail</span></div>
+      <div class="stat"><strong>1</strong><span>static binary, with no runtime or dependencies</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="kicker">What it tests</span>
+      <h2>A first day of testing, in minutes.</h2>
+      <p>yawast crawls the site and works out its technology stack. It then tests only what can apply, starting with the passive checks and moving to active ones at the level you allow.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="{{ '/web/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="syringe" %}</div>
+        <h3>Injection</h3>
+        <p>SQL injection (error, boolean, and time-based), cross-site scripting, command injection, open redirects, and DOM-based XSS, confirmed before they're reported.</p>
+        <ul><li>inject.sqli</li><li>inject.xss</li><li>inject.cmdi</li><li>inject.dom.static</li></ul>
+      </a>
+      <a class="card" href="{{ '/tls/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="lock" %}</div>
+        <h3>TLS, in depth</h3>
+        <p>Certificates and chains, revocation, protocol and cipher suite enumeration with its own ClientHellos, key exchange, and implementation flaws like Heartbleed and ROBOT. Works on any TLS service, STARTTLS included.</p>
+        <ul><li>tls.certificate</li><li>tls.config</li><li>tls.heartbleed</li><li>tls.robot</li></ul>
+      </a>
+      <a class="card" href="{{ '/mail/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="mail" %}</div>
+        <h3>Mail security</h3>
+        <p>SPF evaluated the way receivers do it, DMARC, DKIM keys, MTA-STS, DANE, and TLS-RPT. It also checks each MX host's SMTP service and TLS, plus the IMAP and submission endpoints.</p>
+        <ul><li>mail.spf</li><li>mail.dmarc</li><li>mail.smtp</li></ul>
+      </a>
+      <a class="card" href="{{ '/web/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="shield" %}</div>
+        <h3>Configuration &amp; exposure</h3>
+        <p>Security headers, cookies, CORS, Content-Security-Policy evaluation, exposed files and repositories, backups, error messages, and outdated or vulnerable software.</p>
+        <ul><li>http.headers</li><li>http.csp</li><li>discovery.files</li></ul>
+      </a>
+      <a class="card" href="{{ '/web/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="radar" %}</div>
+        <h3>Discovery that keeps up</h3>
+        <p>A parallel crawler seeded from robots.txt and sitemaps. JavaScript apps are rendered in headless Chrome and their API calls tested, and scans can sign in to cover authenticated pages.</p>
+        <ul><li>discovery.crawl</li><li>discovery.render</li><li>auth.login</li></ul>
+      </a>
+      <a class="card" href="{{ '/dns/' | relative_url }}">
+        <div class="card-icon">{% include icon.html name="globe" %}</div>
+        <h3>DNS &amp; applications</h3>
+        <p>CAA, DNSSEC, records with network owners, and subdomains. There are application-specific checks for Tomcat, WordPress, Rails, ASP.NET, Struts, Jira, Telerik, and PHP-FPM.</p>
+        <ul><li>dns.caa</li><li>dns.dnssec</li><li>apps.*</li></ul>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container split">
+    <div>
+      <span class="kicker">For CI pipelines</span>
+      <h2 class="section-title" style="font-size: clamp(1.8rem, 3.4vw, 2.4rem); letter-spacing: -0.03em;">Results your pipeline can act on.</h2>
+      <p style="color: var(--text-soft); font-size: 1.08rem;">yawast was designed for automation from the first line of code. The output is stable and machine-readable, and the exit codes are part of its contract.</p>
+      <ul class="checklist">
+        <li>{% include icon.html name="check" %}<span><strong>JSON, JSONL, and SARIF</strong>, with a versioned schema. SARIF uploads straight to GitHub code scanning.</span></li>
+        <li>{% include icon.html name="check" %}<span><strong>Stable rule IDs and fingerprints</strong>, so a finding keeps its identity from one run to the next and baselines work.</span></li>
+        <li>{% include icon.html name="check" %}<span><strong><code>--fail-on high</code></strong> fails the build only when it matters.</span></li>
+        <li>{% include icon.html name="check" %}<span><strong>Findings and observations kept apart</strong>, so an inventory of technologies never breaks a build.</span></li>
+      </ul>
+      <a class="btn btn-secondary" href="{{ '/ci/' | relative_url }}">Set up CI {% include icon.html name="arrow" %}</a>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><span class="dot"></span>.github/workflows/security.yml</div>
+<pre><span class="t-key">- name:</span> Scan staging
+  <span class="t-key">run:</span> |
+    yawast scan https://staging.example.com \
+      --format sarif <span class="t-accent">-o</span> yawast.sarif \
+      --fail-on high
+<span class="t-key">- uses:</span> github/codeql-action/upload-sarif@v4
+  <span class="t-key">if:</span> always()
+  <span class="t-key">with:</span>
+    <span class="t-key">sarif_file:</span> yawast.sarif</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="dot"></span>yawast scan … --format json</div>
+<pre>{
+  <span class="t-key">"rule_id"</span>: <span class="t-str">"inject.sqli"</span>,
+  <span class="t-key">"severity"</span>: <span class="t-str">"high"</span>,
+  <span class="t-key">"confidence"</span>: <span class="t-str">"certain"</span>,
+  <span class="t-key">"location"</span>: { <span class="t-key">"url"</span>: <span class="t-str">"https://staging.example.com/product?id=1"</span>,
+                <span class="t-key">"parameter"</span>: <span class="t-str">"id"</span>, <span class="t-key">"parameter_in"</span>: <span class="t-str">"query"</span> },
+  <span class="t-key">"fingerprint"</span>: <span class="t-str">"9f2c…e41a"</span>
+}</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split reverse">
+    <div>
+      <span class="kicker">For AI agents</span>
+      <h2 style="font-size: clamp(1.8rem, 3.4vw, 2.4rem); letter-spacing: -0.03em;">Ask a security question, get an answer.</h2>
+      <p style="color: var(--text-soft); font-size: 1.08rem;"><code>yawast mcp</code> gives agents like Claude every check through the Model Context Protocol. An agent can run one check against one parameter or a full scan, then read the evidence for itself.</p>
+      <ul class="checklist">
+        <li>{% include icon.html name="check" %}<span><strong>Targeted checks</strong>: is this parameter injectable? Which algorithms does this certificate chain use?</span></li>
+        <li>{% include icon.html name="check" %}<span><strong>Your limits, not the agent's</strong>: <code>--allow-target</code>, <code>--max-level</code>, and settings agents can't change.</span></li>
+        <li>{% include icon.html name="check" %}<span><strong>Always current</strong>: tools are generated from the checks and options themselves.</span></li>
+      </ul>
+      <div class="cmd" style="margin-bottom: 18px;">
+        <code><span class="prompt">$ </span>claude mcp add yawast -- yawast mcp</code>
+        <button class="copy" type="button" aria-label="Copy" data-copy="claude mcp add yawast -- yawast mcp">{% include icon.html name="copy" class="icon-copy" %}{% include icon.html name="check" class="icon-check" %}</button>
+      </div>
+      <p><a href="{{ '/mcp/' | relative_url }}">Connect an agent →</a></p>
+    </div>
+    <div class="terminal" data-terminal data-start="mcp">
+      <div class="terminal-chrome">
+        <div class="lights" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="term-tabs" role="tablist" aria-label="Agent demo">
+          <button class="term-tab" role="tab" type="button" data-scene="mcp" aria-selected="true">agent session</button>
+        </div>
+        <button class="term-replay" type="button" aria-label="Replay the demo">{% include icon.html name="replay" %}<span>replay</span></button>
+      </div>
+      <div class="term-body" role="log" aria-live="off" style="height: 420px;"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head center">
+      <span class="kicker">Careful by design</span>
+      <h2>Thorough where it matters. Gentle where it counts.</h2>
+      <p>You decide how far yawast goes. It skips what can't apply, and its active tests are designed to leave the target as it found it.</p>
+    </div>
+    <div class="levels">
+      <div class="level">
+        <header><code>--level passive</code><span class="meter" aria-hidden="true"><i class="on"></i><i></i><i></i></span></header>
+        <p>Only the requests a browser would make: headers, cookies, content, TLS, and DNS.</p>
+      </div>
+      <div class="level">
+        <header><code>--level safe</code> <span class="badge">default</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span></header>
+        <p>Harmless probes, such as injection into GET parameters and requests for known paths.</p>
+      </div>
+      <div class="level">
+        <header><code>--level intrusive</code><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span></header>
+        <p>Probes that may change state or add load: POST forms, time-based payloads, and login attempts.</p>
+      </div>
+    </div>
+    <div class="cards" style="margin-top: 18px;">
+      <div class="card">
+        <div class="card-icon">{% include icon.html name="layers" %}</div>
+        <h3>Stack-aware</h3>
+        <p>On an ASP.NET site it skips the thousands of <code>.php</code> guesses, and on Linux the Windows payloads. Each skip is listed in the report.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">{% include icon.html name="gauge" %}</div>
+        <h3>Rate-limited and scoped</h3>
+        <p><code>--rate</code>, <code>--max-time</code>, and <code>--max-pages</code> keep scans polite. The crawl stays on the target's origin.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">{% include icon.html name="key" %}</div>
+        <h3>Proof without damage</h3>
+        <p>Findings are confirmed, not guessed. The open-relay test never sends a message, and credentials are redacted from the evidence.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install">
+  <div class="container">
+    <div class="section-head center">
+      <span class="kicker">Install</span>
+      <h2>Running in a minute.</h2>
+      <p>Signed and notarized on macOS. Static binaries for Linux and Windows.</p>
+    </div>
+    <div class="install">
+      <div class="tabs" role="tablist" data-tabs aria-label="Install methods">
+        <button class="tab" role="tab" type="button" id="tab-brew" aria-controls="panel-brew" aria-selected="true">Homebrew</button>
+        <button class="tab" role="tab" type="button" id="tab-download" aria-controls="panel-download" aria-selected="false" tabindex="-1">Download</button>
+        <button class="tab" role="tab" type="button" id="tab-go" aria-controls="panel-go" aria-selected="false" tabindex="-1">Go</button>
+      </div>
+      <div class="tab-panel" role="tabpanel" id="panel-brew" aria-labelledby="tab-brew">
+        <p>macOS and Linux, Apple silicon and Intel:</p>
+        <div class="cmd"><code><span class="prompt">$ </span>brew install adcaudill/tap/yawast</code><button class="copy" type="button" aria-label="Copy" data-copy="brew install adcaudill/tap/yawast">{% include icon.html name="copy" class="icon-copy" %}{% include icon.html name="check" class="icon-check" %}</button></div>
+      </div>
+      <div class="tab-panel" role="tabpanel" id="panel-download" aria-labelledby="tab-download" hidden>
+        <p>Archives for macOS, Linux, and Windows (amd64 and arm64), with SHA-256 checksums, are on the <a href="{{ site.github }}/releases/latest">latest release</a>. Unpack the archive and put <code>yawast</code> on your <code>PATH</code>.</p>
+      </div>
+      <div class="tab-panel" role="tabpanel" id="panel-go" aria-labelledby="tab-go" hidden>
+        <p>With Go installed, build from source:</p>
+        <div class="cmd"><code><span class="prompt">$ </span>go install github.com/adcaudill/yawast2/cmd/yawast@latest</code><button class="copy" type="button" aria-label="Copy" data-copy="go install github.com/adcaudill/yawast2/cmd/yawast@latest">{% include icon.html name="copy" class="icon-copy" %}{% include icon.html name="check" class="icon-check" %}</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0;">
+  <div class="container">
+    <div class="cta">
+      <span class="kicker">Start where a pentest starts</span>
+      <h2>Point it at something you're allowed to test.</h2>
+      <p>One command gives you findings, the evidence behind them, and what to do about each one.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ '/usage/' | relative_url }}">Read the guide {% include icon.html name="arrow" %}</a>
+        <a class="btn btn-secondary" href="{{ site.github }}">{% include icon.html name="github" %} View on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="{{ '/assets/js/terminal.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

@@ -96,7 +96,7 @@ type Meta struct {
 	// its names). When the identified stack rules one out, the check does not
 	// run, and the report says why ("not applicable"). Unknown never rules
 	// anything out (see internal/stack).
-	Requires []Requirement
+	Requires []Requirement `json:"requires,omitempty"`
 	// OptIn marks a check that is off by default because of its cost (for
 	// example, it multiplies the number of requests). It runs only when named
 	// in Selection.Enable, or by its exact ID in Selection.Include.
@@ -116,8 +116,8 @@ type Check interface {
 // Requirement is a technology a check needs: any of Names in Dimension
 // (os, server, language, framework; see internal/stack).
 type Requirement struct {
-	Dimension string
-	Names     []string
+	Dimension string   `json:"dimension"`
+	Names     []string `json:"names"`
 }
 
 // applicability decides whether the stack rules a requirement out; set by

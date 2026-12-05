@@ -1,0 +1,57 @@
+---
+layout: doc
+title: Checks
+permalink: /checks/
+section: reference
+description: Every check yawast runs, with its level, tags, and the findings it reports.
+lede: Each check tests one thing and reports findings under the rules it lists. Select checks with `--checks`, `--tags`, and `--exclude`, and turn on opt-in ones with `--enable`.
+---
+{%- assign checks = site.data.checks | sort: "id" -%}
+{%- assign families = "" | split: "" -%}
+{%- for c in checks -%}{%- assign f = c.id | split: "." | first -%}{%- unless families contains f -%}{%- assign families = families | push: f -%}{%- endunless -%}{%- endfor -%}
+<p>This list is generated from <code>yawast checks list --json</code> for version {{ site.data.release.version }}.</p>
+
+<div class="filter-bar" data-filter="check-list">
+  <label class="visually-hidden" for="check-q">Search checks</label>
+  <input id="check-q" type="search" placeholder="Search checks, rules, tags…" autocomplete="off">
+  <label class="visually-hidden" for="check-family">Family</label>
+  <select id="check-family" name="family">
+    <option value="">All families</option>
+    {%- for f in families %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+  </select>
+  <label class="visually-hidden" for="check-level">Level</label>
+  <select id="check-level" name="level">
+    <option value="">Any level</option>
+    <option value="passive">passive</option>
+    <option value="safe">safe</option>
+    <option value="intrusive">intrusive</option>
+  </select>
+  <span class="filter-count" aria-live="polite"></span>
+</div>
+
+<ul class="ref-list" id="check-list">
+{%- for c in checks %}
+  {%- assign family = c.id | split: "." | first %}
+  {%- assign tags = c.tags | join: " " %}
+  {%- assign crules = c.rules | join: " " %}
+  {%- capture text %}{{ c.id }} {{ c.name }} {{ c.description }} {{ tags }} {{ crules }}{% endcapture %}
+  <li class="ref-item" id="{{ c.id }}" data-family="{{ family }}" data-level="{{ c.intrusiveness }}" data-text="{{ text | downcase | escape }}">
+    <header>
+      <span class="ref-id">{{ c.id }}</span>
+      <span class="ref-name">{{ c.name }}</span>
+      <span class="badges">
+        <span class="badge">{{ c.intrusiveness }}</span>
+        {%- if c.opt_in %}<span class="badge optin">opt-in</span>{% endif %}
+        {%- for t in c.tags %}<span class="badge">{{ t }}</span>{% endfor %}
+      </span>
+    </header>
+    <p>{{ c.description }}</p>
+    {%- if c.rules or c.requires %}
+    <details>
+      <summary>{% if c.rules %}{{ c.rules | size }} rule{% if c.rules.size != 1 %}s{% endif %}{% endif %}{% if c.requires %}{% if c.rules %} · {% endif %}needs {% for r in c.requires %}{{ r.dimension }} {{ r.names | join: " or " }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</summary>
+      {%- if c.rules %}<p>{% for r in c.rules %}<a href="{{ '/rules/' | relative_url }}#{{ r }}"><code>{{ r }}</code></a>{% unless forloop.last %} {% endunless %}{% endfor %}</p>{% endif %}
+    </details>
+    {%- endif %}
+  </li>
+{%- endfor %}
+</ul>

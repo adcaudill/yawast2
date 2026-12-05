@@ -1,0 +1,3161 @@
+[
+  {
+    "id": "app.aspnet.debug",
+    "name": "ASP.NET Debugging Enabled",
+    "severity": "high",
+    "description": "The application accepts the DEBUG verb, so compilation debugging is enabled (debug=\"true\" in web.config). Debug builds are slower, can disclose detailed errors, and remote debugging should never be possible in production.",
+    "remediation": "Set \u003ccompilation debug=\"false\"/\u003e in web.config for production.",
+    "cwe": [
+      11
+    ],
+    "tags": [
+      "apps",
+      "aspnet"
+    ],
+    "references": [
+      {
+        "title": "Microsoft - How to disable debugging for ASP.NET applications",
+        "url": "https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/aspnet/development/disable-debugging-application"
+      }
+    ]
+  },
+  {
+    "id": "app.aspnet.handlers",
+    "name": "ASP.NET Handlers Mapped",
+    "severity": "low",
+    "description": "Requests for random names with these ASP.NET extensions reach ASP.NET handlers (they return ASP.NET errors rather than a plain 404). .rem and .soap mean .NET Remoting is enabled, which has a history of deserialization flaws; unused handlers add attack surface.",
+    "remediation": "Remove handler mappings the application does not use, especially .NET Remoting (.rem, .soap).",
+    "cwe": [
+      16
+    ],
+    "tags": [
+      "apps",
+      "aspnet"
+    ]
+  },
+  {
+    "id": "app.jira.detected",
+    "name": "Jira Detected",
+    "severity": "info",
+    "description": "An Atlassian Jira instance was found. Its version (when shown) can be compared with Atlassian's security advisories.",
+    "remediation": "Keep Jira up to date; consider restricting it to authenticated or internal users.",
+    "tags": [
+      "apps",
+      "jira"
+    ],
+    "references": [
+      {
+        "title": "Atlassian security advisories",
+        "url": "https://www.atlassian.com/trust/security/advisories"
+      }
+    ]
+  },
+  {
+    "id": "app.jira.signup",
+    "name": "Jira Public Sign-up Enabled",
+    "severity": "low",
+    "description": "Anyone can create an account on this Jira instance, gaining access to projects visible to logged-in users and a larger attack surface.",
+    "remediation": "Disable public sign-up (Administration \u003e System \u003e General configuration \u003e User email visibility / Mode).",
+    "cwe": [
+      284
+    ],
+    "tags": [
+      "apps",
+      "jira"
+    ]
+  },
+  {
+    "id": "app.php-fpm.cve-2019-11043",
+    "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
+    "severity": "critical",
+    "description": "An encoded newline in the path, with certain query string lengths, crashed PHP-FPM workers behind nginx: the signature of CVE-2019-11043, a buffer underflow that public exploits turn into code execution. The scan only triggered the crash, which FPM recovers from.",
+    "remediation": "Update PHP (7.1.33, 7.2.24, 7.3.11 or later), and in nginx check that the script exists (try_files $fastcgi_script_name =404) before passing requests to PHP-FPM.",
+    "cwe": [
+      787
+    ],
+    "tags": [
+      "apps",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-11043",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-11043"
+      },
+      {
+        "title": "phuip-fpizdam (the public PoC)",
+        "url": "https://github.com/neex/phuip-fpizdam"
+      }
+    ]
+  },
+  {
+    "id": "app.rails.cve-2019-5418",
+    "name": "Rails File Content Disclosure (CVE-2019-5418)",
+    "severity": "critical",
+    "description": "A crafted Accept header makes Rails render an arbitrary file from the server: the response included the contents of /etc/passwd. Reading secrets (such as secrets.yml or credentials) can lead to code execution.",
+    "remediation": "Upgrade Rails to 6.0.0.beta3, 5.2.2.1, 5.1.6.2, 5.0.7.2, 4.2.11.1 or later.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "rails"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-5418",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-5418"
+      }
+    ]
+  },
+  {
+    "id": "app.struts.sample",
+    "name": "Apache Struts Sample Application",
+    "severity": "low",
+    "description": "A Struts sample application (such as the showcase) is deployed. Sample applications are not meant for production, are rarely updated, and several were used to exploit Struts remote code execution flaws.",
+    "remediation": "Remove sample applications from production servers.",
+    "cwe": [
+      1295
+    ],
+    "tags": [
+      "apps",
+      "struts"
+    ]
+  },
+  {
+    "id": "app.telerik.async-upload",
+    "name": "Telerik RadAsyncUpload Handler Enabled",
+    "severity": "low",
+    "description": "The Telerik UI for ASP.NET AJAX RadAsyncUpload handler responds. Versions before 2020.1.114 (and older ones with default encryption keys) allow remote code execution through it (CVE-2019-18935, CVE-2017-11317, CVE-2017-11357).",
+    "remediation": "Update Telerik UI for ASP.NET AJAX, set unique encryption keys, and disable the handler if the application does not use RadAsyncUpload.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "aspnet",
+      "telerik"
+    ],
+    "references": [
+      {
+        "title": "Telerik - RadAsyncUpload security",
+        "url": "https://docs.telerik.com/devtools/aspnet-ajax/controls/asyncupload/security"
+      }
+    ]
+  },
+  {
+    "id": "app.tomcat.cgi-rce",
+    "name": "Tomcat CGI Command Injection (CVE-2019-0232)",
+    "severity": "critical",
+    "description": "Tomcat's CGI servlet on Windows passes query string arguments to a batch script, and an argument starting with \"\u0026\" ran a separate command (the harmless ver). Anyone can run commands on the server.",
+    "remediation": "Update Tomcat (9.0.19, 8.5.40, 7.0.94 or later) and set enableCmdLineArguments=false for the CGI servlet, or disable CGI.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "apps",
+      "tomcat",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-0232",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-0232"
+      }
+    ]
+  },
+  {
+    "id": "app.tomcat.host-manager",
+    "name": "Tomcat Host Manager Exposed",
+    "severity": "high",
+    "description": "The Tomcat Host Manager application is reachable. With its credentials, virtual hosts can be created and their applications deployed, which leads to code execution.",
+    "remediation": "Remove the Host Manager application, or restrict it to trusted addresses and use strong, unique credentials.",
+    "cwe": [
+      749
+    ],
+    "tags": [
+      "apps",
+      "tomcat"
+    ]
+  },
+  {
+    "id": "app.tomcat.manager",
+    "name": "Tomcat Manager Exposed",
+    "severity": "high",
+    "description": "The Tomcat Manager application is reachable. Anyone who obtains its credentials (default or weak passwords are common) can deploy a WAR file and run code on the server.",
+    "remediation": "Remove the Manager application, or restrict it to trusted addresses (RemoteAddrValve) and use strong, unique credentials.",
+    "cwe": [
+      749
+    ],
+    "tags": [
+      "apps",
+      "tomcat"
+    ],
+    "references": [
+      {
+        "title": "Apache Tomcat - Manager App How-To (security)",
+        "url": "https://tomcat.apache.org/tomcat-10.1-doc/manager-howto.html"
+      }
+    ]
+  },
+  {
+    "id": "app.tomcat.manager-password",
+    "name": "Tomcat Manager Default Credentials",
+    "severity": "critical",
+    "description": "The Tomcat Manager or Host Manager accepts a default or documented example username and password. Anyone can log in and deploy a WAR file, running code on the server.",
+    "remediation": "Change the password (or remove the account) in conf/tomcat-users.xml, and restrict the console to trusted addresses.",
+    "cwe": [
+      1392
+    ],
+    "tags": [
+      "apps",
+      "tomcat",
+      "auth"
+    ]
+  },
+  {
+    "id": "app.tomcat.put-rce",
+    "name": "Tomcat JSP Upload via PUT (CVE-2017-12615, CVE-2017-12617)",
+    "severity": "critical",
+    "description": "Tomcat's default servlet accepts PUT (readonly=false), and a JSP uploaded with a crafted name was run by the server: anyone can upload and execute code. The scan's JSP only prints a fixed string and was left on the server as evidence.",
+    "remediation": "Set readonly=true for the DefaultServlet in conf/web.xml (the default), update Tomcat, and remove the uploaded file.",
+    "cwe": [
+      434
+    ],
+    "tags": [
+      "apps",
+      "tomcat",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2017-12617",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-12617"
+      },
+      {
+        "title": "CVE-2017-12615",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-12615"
+      }
+    ]
+  },
+  {
+    "id": "app.wordpress.path-disclosure",
+    "name": "WordPress Plugin Path Disclosure",
+    "severity": "low",
+    "description": "Requesting a plugin file directly produces a PHP fatal error that shows the server's file system path.",
+    "remediation": "Set display_errors=Off in production and block direct access to plugin files.",
+    "cwe": [
+      209
+    ],
+    "tags": [
+      "apps",
+      "wordpress"
+    ]
+  },
+  {
+    "id": "app.wordpress.user-enum",
+    "name": "WordPress Users Listed by the REST API",
+    "severity": "medium",
+    "description": "The WordPress REST API (/wp-json/wp/v2/users) lists user accounts and their login slugs to unauthenticated visitors, giving attackers valid usernames for password guessing.",
+    "remediation": "Restrict the users endpoint to authenticated requests (for example with a security plugin or a rest_endpoints filter).",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "apps",
+      "wordpress"
+    ]
+  },
+  {
+    "id": "auth.user-enum.response",
+    "name": "User Enumeration via Response Differences",
+    "severity": "medium",
+    "description": "A login or password-reset form responds differently for existing and non-existing accounts (message, status, or page content), letting attackers build lists of valid usernames for password guessing and phishing.",
+    "remediation": "Return identical responses for existing and non-existing accounts, for example \"If an account exists, a reset link has been sent.\"",
+    "cwe": [
+      204
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Authentication Cheat Sheet (Authentication and Error Messages)",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages"
+      }
+    ]
+  },
+  {
+    "id": "auth.user-enum.timing",
+    "name": "User Enumeration via Response Timing",
+    "severity": "low",
+    "description": "A login or password-reset form takes measurably longer for existing accounts (typically because a password hash is only computed for them), letting attackers determine which usernames are valid.",
+    "remediation": "Perform the same work for every request, for example by verifying against a dummy password hash when the account does not exist.",
+    "cwe": [
+      208
+    ],
+    "tags": [
+      "auth"
+    ]
+  },
+  {
+    "id": "dns.caa.missing",
+    "name": "No CAA Records",
+    "severity": "low",
+    "description": "Neither the host name nor any parent domain publishes a CAA record, so every certificate authority may issue certificates for it. CAA limits issuance to the authorities the owner uses, which reduces the damage of a mis-issuance or a compromised validation at another CA.",
+    "remediation": "Publish CAA records naming the certificate authorities you use (for example: example.com. CAA 0 issue \"letsencrypt.org\").",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "dns",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "RFC 8659 - DNS Certification Authority Authorization",
+        "url": "https://www.rfc-editor.org/rfc/rfc8659"
+      }
+    ]
+  },
+  {
+    "id": "dns.dnssec.missing",
+    "name": "DNSSEC Not Enabled",
+    "severity": "info",
+    "description": "The domain publishes no DNSKEY records, so its DNS answers are not signed and resolvers cannot detect forged or altered responses.",
+    "remediation": "Enable DNSSEC at your DNS provider and publish the DS record with your registrar.",
+    "cwe": [
+      345
+    ],
+    "tags": [
+      "dns"
+    ]
+  },
+  {
+    "id": "http.content.insecure-form",
+    "name": "Form Submits Over HTTP",
+    "severity": "medium",
+    "description": "A form on an HTTPS page submits to a plain-HTTP URL, sending its contents (possibly credentials) unencrypted.",
+    "remediation": "Submit forms to HTTPS URLs.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "content",
+      "tls"
+    ]
+  },
+  {
+    "id": "http.content.internal-ip",
+    "name": "Internal IP Address Disclosed",
+    "severity": "low",
+    "description": "A response contains a private (RFC 1918) IP address, revealing internal network addressing.",
+    "remediation": "Remove internal addresses from pages, comments, and headers.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "content",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.content.mixed-content",
+    "name": "Mixed Content",
+    "severity": "low",
+    "description": "An HTTPS page loads a resource over plain HTTP. Browsers block active mixed content (scripts, stylesheets, frames) and warn about passive content (images, media); either way an attacker on the network can see or alter the resource.",
+    "remediation": "Load all resources over HTTPS (or use relative URLs).",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "content",
+      "tls"
+    ]
+  },
+  {
+    "id": "http.content.sri-missing",
+    "name": "Cross-Origin Script Without Subresource Integrity",
+    "severity": "low",
+    "description": "A script is loaded from another origin without an integrity hash, so a compromise of that origin (such as a CDN) runs attacker code in this site.",
+    "remediation": "Add integrity and crossorigin attributes, or self-host the script.",
+    "cwe": [
+      353
+    ],
+    "tags": [
+      "content"
+    ],
+    "references": [
+      {
+        "title": "MDN - Subresource Integrity",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
+      }
+    ]
+  },
+  {
+    "id": "http.cookies.bigip.ip-disclosure",
+    "name": "Internal Address in F5 BIG-IP Cookie",
+    "severity": "low",
+    "description": "An unencrypted F5 BIG-IP persistence cookie encodes the address and port of the backend server, disclosing internal network details.",
+    "remediation": "Enable cookie encryption in the BIG-IP persistence profile.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "cookies",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.cookies.httponly.missing",
+    "name": "Cookie Missing HttpOnly Flag",
+    "severity": "low",
+    "description": "A cookie lacks the HttpOnly flag, so it can be read by JavaScript. If the cookie carries session state, an XSS flaw could be used to steal it.",
+    "remediation": "Set the HttpOnly attribute on cookies that do not need to be read by scripts.",
+    "cwe": [
+      1004
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cookies.samesite.missing",
+    "name": "Cookie Missing SameSite Attribute",
+    "severity": "info",
+    "description": "A cookie does not specify a SameSite attribute, leaving cross-site request behavior to browser defaults.",
+    "remediation": "Set SameSite=Lax or SameSite=Strict explicitly.",
+    "cwe": [
+      1275
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cookies.samesite.none",
+    "name": "Cookie with SameSite=None",
+    "severity": "info",
+    "description": "A cookie is explicitly sent on cross-site requests (SameSite=None), which removes the browser's default CSRF mitigation for it.",
+    "remediation": "Use SameSite=Lax or Strict unless the cookie must be sent cross-site.",
+    "cwe": [
+      1275
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cookies.samesite.none-insecure",
+    "name": "SameSite=None Cookie Without Secure",
+    "severity": "low",
+    "description": "A cookie sets SameSite=None without the Secure attribute. Browsers reject such cookies, so the feature relying on it may silently fail.",
+    "remediation": "Add the Secure attribute to SameSite=None cookies (and serve the site over HTTPS).",
+    "cwe": [
+      614
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cookies.secure.missing",
+    "name": "Cookie Missing Secure Flag",
+    "severity": "low",
+    "description": "A cookie set over HTTPS lacks the Secure flag, so it may be sent over an unencrypted connection.",
+    "remediation": "Set the Secure attribute on all cookies served over HTTPS.",
+    "cwe": [
+      614
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cookies.secure.over-http",
+    "name": "Secure Cookie Set Over HTTP",
+    "severity": "info",
+    "description": "A cookie with the Secure attribute was set by a plain-HTTP response. Browsers ignore it, which indicates the site is (also) served without TLS.",
+    "remediation": "Serve the site over HTTPS only and redirect HTTP.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "cookies"
+    ]
+  },
+  {
+    "id": "http.cors.origin-reflected",
+    "name": "CORS Reflects Arbitrary Origins with Credentials",
+    "severity": "high",
+    "description": "The response reflects an arbitrary Origin (or \"null\") in Access-Control-Allow-Origin and allows credentials, so any website can make authenticated requests and read the responses, including user data and CSRF tokens.",
+    "remediation": "Validate Origin against an explicit allow-list before reflecting it.",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "cors"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - CORS vulnerabilities",
+        "url": "https://portswigger.net/web-security/cors"
+      }
+    ]
+  },
+  {
+    "id": "http.cors.wildcard",
+    "name": "CORS Allows Any Origin",
+    "severity": "info",
+    "description": "The response sends Access-Control-Allow-Origin: *, letting any site read it. This is appropriate for public data; browsers refuse to combine it with credentials, so authenticated data is not exposed this way.",
+    "remediation": "Confirm the resource is public; otherwise restrict allowed origins.",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "cors"
+    ]
+  },
+  {
+    "id": "http.csp.allowlist-bypass",
+    "name": "Content-Security-Policy Allowlists Hosts With Known Bypasses",
+    "severity": "low",
+    "description": "The policy allows scripts from hosts that let an attacker run code of their choosing: hosts serving AngularJS (whose templates in injected markup execute), JSONP endpoints (whose callback parameter names the function to call), public package CDNs, or domains where anyone can host files. Injected markup can use them to get around the policy.",
+    "remediation": "Replace the host allowlist with nonces or hashes and 'strict-dynamic', or allow only the exact paths needed on those hosts.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ],
+    "references": [
+      {
+        "title": "CSP Is Dead, Long Live CSP! (Weichselbaum et al., CCS 2016)",
+        "url": "https://research.google/pubs/csp-is-dead-long-live-csp-on-the-insecurity-of-whitelists-and-the-future-of-content-security-policy/"
+      }
+    ]
+  },
+  {
+    "id": "http.csp.base-uri",
+    "name": "Nonce-Based Content-Security-Policy Without base-uri",
+    "severity": "low",
+    "description": "The policy allows scripts by nonce or hash but does not set base-uri (which default-src does not cover). Injected \u003cbase href\u003e changes where the page's relative script URLs load from, so an attacker's scripts load with the page's own nonce.",
+    "remediation": "Add \"base-uri 'none'\" (or 'self').",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.deprecated",
+    "name": "Deprecated Content-Security-Policy Directives",
+    "severity": "info",
+    "description": "The policy uses directives that browsers no longer support (or never did), which have no effect.",
+    "remediation": "Remove them, using their replacements where listed.",
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.no-script-restriction",
+    "name": "Content-Security-Policy Does Not Restrict Scripts",
+    "severity": "low",
+    "description": "The policy has neither script-src nor default-src, so it places no limit on scripts and gives no protection against cross-site scripting (it may still set other directives, such as frame-ancestors).",
+    "remediation": "Add script-src (ideally with nonces or hashes and 'strict-dynamic') or a restrictive default-src.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.nonce",
+    "name": "Weak Content-Security-Policy Nonce",
+    "severity": "low",
+    "description": "The policy's nonce can be predicted: it was the same in two responses (a page cached with its nonce, or a fixed value), or it is too short to be unguessable. Injected script can carry the nonce and run.",
+    "remediation": "Generate a new random nonce of at least 128 bits for every response, and do not cache pages that carry one.",
+    "cwe": [
+      330
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.object-src",
+    "name": "Content-Security-Policy Does Not Restrict Plugins",
+    "severity": "info",
+    "description": "Neither object-src nor default-src restricts \u003cobject\u003e and \u003cembed\u003e. Browsers have dropped plugins, but object-src 'none' remains standard hardening, and older browsers could run plugin content around the script policy.",
+    "remediation": "Add \"object-src 'none'\".",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.report-only",
+    "name": "Content-Security-Policy Only in Report-Only Mode",
+    "severity": "low",
+    "description": "The site sends only Content-Security-Policy-Report-Only: violations are reported, but nothing is blocked, so the policy gives no protection.",
+    "remediation": "Once reports show the policy does not break the site, send it as Content-Security-Policy.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.syntax",
+    "name": "Content-Security-Policy Syntax Problems",
+    "severity": "low",
+    "description": "The policy contains mistakes browsers accept silently, so it does not do what it appears to: unquoted keywords (self is a host name; 'self' is the keyword), a missing semicolon (the next directive's name becomes a source), misspelled or unknown directives (ignored), 'none' mixed with other sources, malformed nonces or hashes, repeated directives (only the first counts), or directives a \u003cmeta\u003e policy cannot set.",
+    "remediation": "Fix the listed problems; validate the policy with a CSP evaluator before deploying it.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.unsafe-eval",
+    "name": "Content-Security-Policy Allows eval",
+    "severity": "info",
+    "description": "The policy allows eval and similar ('unsafe-eval'), so injection into code that reaches eval, setTimeout with a string, or new Function is not blocked. Some frameworks require it.",
+    "remediation": "Remove 'unsafe-eval' where the application allows; use 'wasm-unsafe-eval' if only WebAssembly needs it.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.unsafe-inline",
+    "name": "Content-Security-Policy Allows Inline Script",
+    "severity": "low",
+    "description": "The policy allows inline script ('unsafe-inline' without a nonce or hash, for script elements or event handlers), so injected \u003cscript\u003e elements and onerror= handlers run: the policy does not stop cross-site scripting.",
+    "remediation": "Move inline script to files, or allow it by nonce or hash; browsers ignore 'unsafe-inline' when a nonce or hash is present, so it can stay for old browsers.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.csp.wildcard",
+    "name": "Content-Security-Policy Allows Scripts From Any Host",
+    "severity": "low",
+    "description": "The policy's script sources include *, or a whole scheme (https:, http:, data:), so injected markup can load script from anywhere, including a data: URL or an attacker's server.",
+    "remediation": "List specific hosts, or better, use nonces or hashes with 'strict-dynamic' (which makes browsers ignore such sources).",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ]
+  },
+  {
+    "id": "http.errors.detailed",
+    "name": "Detailed Error Message",
+    "severity": "low",
+    "description": "A response contains a detailed error message, such as a stack trace, a framework error page, or a database error. These reveal internal paths, code structure, library versions, and queries, and errors triggered by scanner input indicate unhandled edge cases worth investigating. The evidence records the platform, the matched text, and whether a normal page or a scanner probe triggered it.",
+    "remediation": "Handle errors centrally and return generic error pages in production; log details server-side (disable debug modes such as ASP.NET customErrors Off, PHP display_errors, and framework debug pages).",
+    "cwe": [
+      209
+    ],
+    "tags": [
+      "errors",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Error Handling Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "http.errors.version-disclosure",
+    "name": "Server Version on Error Pages",
+    "severity": "low",
+    "description": "Default error pages show the web server product and version even when headers do not.",
+    "remediation": "Use custom error pages, or disable server tokens (e.g. nginx server_tokens off, Apache ServerSignature Off).",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.aspnet-trace",
+    "name": "ASP.NET Trace Viewer Exposed",
+    "severity": "high",
+    "description": "Trace.axd is accessible, exposing recent requests including headers, cookies, form values, and server variables.",
+    "remediation": "Disable tracing (trace enabled=\"false\") or set localOnly=\"true\".",
+    "cwe": [
+      215
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.backup",
+    "name": "Backup Copy of a Page Exposed",
+    "severity": "low",
+    "description": "A backup copy of a page (page.bak, page.old, page~, ...) is served and differs from the current page. It may contain outdated or unpublished content and shows that backups are left in the web root.",
+    "remediation": "Remove the file and keep backups outside the web root.",
+    "cwe": [
+      530
+    ],
+    "tags": [
+      "files",
+      "backup"
+    ]
+  },
+  {
+    "id": "http.files.backup.archive",
+    "name": "Backup Archive or Database Dump Exposed",
+    "severity": "high",
+    "description": "An archive (zip, tar, gzip, rar, 7z) or database dump is served from the web root, usually a backup of the site or a directory. Archives of a site typically contain its source code, configuration, and credentials; dumps contain its data.",
+    "remediation": "Remove the file, keep backups outside the web root, and rotate any credentials it may contain.",
+    "cwe": [
+      530
+    ],
+    "tags": [
+      "files",
+      "backup"
+    ]
+  },
+  {
+    "id": "http.files.backup.source",
+    "name": "Backup File Discloses Source Code",
+    "severity": "medium",
+    "description": "A backup or editor copy of a server-side page (such as page.php.bak, page.aspx~, or a Vim swap file) is served as a file, not executed, revealing the page's source code, which can include credentials, internal paths, and logic useful to an attacker.",
+    "remediation": "Remove the file, and keep editors and deployment tools from leaving copies in the web root (or block such extensions in the server).",
+    "cwe": [
+      530,
+      540
+    ],
+    "tags": [
+      "files",
+      "backup"
+    ]
+  },
+  {
+    "id": "http.files.bzr",
+    "name": "Bazaar Repository Exposed",
+    "severity": "high",
+    "description": "Bazaar metadata is served from the web root, which can allow reconstruction of source code.",
+    "remediation": "Do not deploy .bzr directories, or block access to them.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.crossdomain-permissive",
+    "name": "Permissive Cross-Domain Policy",
+    "severity": "medium",
+    "description": "A crossdomain.xml or clientaccesspolicy.xml file allows any domain, letting Flash or Silverlight content from any site make requests with the user's cookies and read the responses.",
+    "remediation": "Remove the policy file, or restrict it to trusted domains.",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "files",
+      "cors"
+    ]
+  },
+  {
+    "id": "http.files.cvs",
+    "name": "CVS Metadata Exposed",
+    "severity": "medium",
+    "description": "CVS metadata is served, revealing file names and repository details.",
+    "remediation": "Do not deploy CVS directories, or block access to them.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.directory-listing",
+    "name": "Directory Listing Enabled",
+    "severity": "low",
+    "description": "The server generates a listing of a directory's contents. Listings reveal files that are not linked (backups, configuration, uploads, source) and the structure of the application.",
+    "remediation": "Disable automatic directory indexes (Apache: Options -Indexes; nginx: autoindex off; IIS: directoryBrowse enabled=\"false\") or add an index page.",
+    "cwe": [
+      548
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.ds-store",
+    "name": ".DS_Store File Exposed",
+    "severity": "low",
+    "description": "A macOS .DS_Store file is served, revealing the names of files in the directory, which may include ones not otherwise linked.",
+    "remediation": "Remove .DS_Store files from deployments and block access to dotfiles.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.elmah",
+    "name": "ELMAH Error Log Exposed",
+    "severity": "high",
+    "description": "The ELMAH error log is publicly accessible, exposing stack traces, request details, and often session cookies of users who hit errors.",
+    "remediation": "Restrict elmah.axd to authenticated administrators, or disable remote access.",
+    "cwe": [
+      215
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.env",
+    "name": "Environment File Exposed",
+    "severity": "high",
+    "description": "An environment (.env) file is publicly accessible. These files typically contain credentials, API keys, and application secrets.",
+    "remediation": "Keep environment files outside the web root and block access to dotfiles; rotate any secrets the file contained.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.git",
+    "name": "Git Repository Exposed",
+    "severity": "high",
+    "description": "Git metadata is served from the web root. Attackers can often reconstruct the full source code and history, including any committed secrets.",
+    "remediation": "Do not deploy the .git directory, or block access to it in the web server configuration.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.hg",
+    "name": "Mercurial Repository Exposed",
+    "severity": "high",
+    "description": "Mercurial metadata is served from the web root, which can allow reconstruction of source code.",
+    "remediation": "Do not deploy .hg directories, or block access to them.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.nginx-status",
+    "name": "nginx Status Page Exposed",
+    "severity": "low",
+    "description": "nginx stub_status output is publicly accessible, revealing traffic and connection details.",
+    "remediation": "Restrict the status location to trusted addresses.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.phpinfo",
+    "name": "phpinfo() Page Exposed",
+    "severity": "medium",
+    "description": "A phpinfo() page is publicly accessible, disclosing PHP and server configuration, loaded modules, file paths, and environment variables (which often include credentials and API keys). The evidence lists what this page discloses: the PHP version, system, document root, server address, security settings such as disable_functions and allow_url_include, and the names (not values) of environment variables that look like secrets.",
+    "remediation": "Remove phpinfo() pages from production servers, and rotate any secret the page showed.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.server-status",
+    "name": "Server Status Page Exposed",
+    "severity": "low",
+    "description": "Apache mod_status or mod_info output is publicly accessible, disclosing requests in progress, client addresses, and server configuration.",
+    "remediation": "Restrict server-status and server-info to trusted addresses.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.svn",
+    "name": "Subversion Metadata Exposed",
+    "severity": "high",
+    "description": "Subversion metadata is served from the web root, which can allow reconstruction of source code.",
+    "remediation": "Do not deploy .svn directories, or block access to them.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.version-file",
+    "name": "Version-Revealing File Exposed",
+    "severity": "info",
+    "description": "A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product and version.",
+    "remediation": "Remove or block these files in production.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.wordlist",
+    "name": "Unlinked Content Found",
+    "severity": "info",
+    "description": "Requesting a common file or directory name returned content that no crawled page links to. Unlinked content is often forgotten: old versions, test pages, administrative tools, or files that were never meant to be public.",
+    "remediation": "Review the content and remove or restrict anything that should not be public.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "discovery"
+    ]
+  },
+  {
+    "id": "http.files.ws-ftp-log",
+    "name": "WS_FTP Log Exposed",
+    "severity": "low",
+    "description": "A WS_FTP transfer log is served, revealing local paths, server names, and file names.",
+    "remediation": "Remove WS_FTP.LOG files from the web root.",
+    "cwe": [
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.cache-control.cookie-cacheable",
+    "name": "Cookie Set on a Cacheable Response",
+    "severity": "low",
+    "description": "A response that sets a cookie can be stored by shared caches (it has no Cache-Control: no-store or private, or is explicitly public), so a cache may serve one user's session cookie to others.",
+    "remediation": "Send \"Cache-Control: no-store\" (or private) on responses that set session cookies.",
+    "cwe": [
+      524
+    ],
+    "tags": [
+      "headers",
+      "cache"
+    ]
+  },
+  {
+    "id": "http.headers.content-type.charset-missing",
+    "name": "HTML Character Set Not Declared",
+    "severity": "info",
+    "description": "An HTML page declares no character set in its Content-Type header or a meta tag, so browsers may guess an encoding, which has enabled XSS via alternative encodings such as UTF-7.",
+    "remediation": "Send \"Content-Type: text/html; charset=utf-8\".",
+    "cwe": [
+      116
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.content-type.missing",
+    "name": "Content-Type Header Missing",
+    "severity": "low",
+    "description": "A response with a body has no Content-Type, leaving browsers to guess (sniff) how to interpret it.",
+    "remediation": "Send an accurate Content-Type on every response with a body.",
+    "cwe": [
+      16
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.csp.missing",
+    "name": "Content-Security-Policy Missing",
+    "severity": "low",
+    "description": "Pages do not send a Content-Security-Policy (as a header or a \u003cmeta\u003e element), which limits the impact of cross-site scripting and other injection by restricting where scripts and other resources may load from.",
+    "remediation": "Define a Content-Security-Policy. A strict policy uses nonces or hashes with 'strict-dynamic' (\"script-src 'nonce-{random}' 'strict-dynamic'; object-src 'none'; base-uri 'none'\"); an allowlist starts from a restrictive default-src.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Content Security Policy Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
+      },
+      {
+        "title": "Mitigate cross-site scripting with a strict CSP (web.dev)",
+        "url": "https://web.dev/articles/strict-csp"
+      }
+    ]
+  },
+  {
+    "id": "http.headers.duplicate",
+    "name": "Conflicting Duplicate Header",
+    "severity": "low",
+    "description": "A header that may only appear once was sent multiple times with different values. Browsers, proxies, and caches resolve the conflict differently, so security headers may not apply as intended.",
+    "remediation": "Ensure each such header is set exactly once (often it is added by both the application and a proxy).",
+    "cwe": [
+      436
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.hsts.missing",
+    "name": "Strict-Transport-Security Header Missing",
+    "severity": "low",
+    "description": "The HTTPS response does not include a Strict-Transport-Security header, so browsers may connect over plain HTTP, exposing users to downgrade and SSL-stripping attacks.",
+    "remediation": "Send \"Strict-Transport-Security: max-age=31536000; includeSubDomains\" on all HTTPS responses, and consider HSTS preloading.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "headers",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "MDN - Strict-Transport-Security",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security"
+      }
+    ]
+  },
+  {
+    "id": "http.headers.permissions-policy.missing",
+    "name": "Permissions-Policy Missing",
+    "severity": "info",
+    "description": "Pages do not send a Permissions-Policy restricting powerful browser features (camera, microphone, geolocation, ...) for the page and any embedded content.",
+    "remediation": "Send a Permissions-Policy disabling features the site does not use.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.referrer-policy.missing",
+    "name": "Referrer-Policy Missing",
+    "severity": "info",
+    "description": "Pages do not send a Referrer-Policy. Modern browsers default to strict-origin-when-cross-origin, but an explicit policy avoids leaking full URLs (which may contain tokens) to other sites in older clients.",
+    "remediation": "Send \"Referrer-Policy: strict-origin-when-cross-origin\" or stricter.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.server.version-disclosure",
+    "name": "Server Version Disclosure",
+    "severity": "low",
+    "description": "The Server header includes a software version, which helps attackers select known exploits.",
+    "remediation": "Configure the server to omit version information from the Server header.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.via.disclosure",
+    "name": "Proxy Disclosure via Via Header",
+    "severity": "info",
+    "description": "The Via header names intermediate proxies or caches, often with product and version, revealing infrastructure.",
+    "remediation": "Configure proxies not to add, or to anonymize, the Via header.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-aspnet-version.disclosure",
+    "name": "ASP.NET Version Disclosure",
+    "severity": "low",
+    "description": "The X-AspNet-Version header reveals the exact ASP.NET runtime version.",
+    "remediation": "Set enableVersionHeader=\"false\" on httpRuntime in web.config.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-aspnetmvc-version.disclosure",
+    "name": "ASP.NET MVC Version Disclosure",
+    "severity": "low",
+    "description": "The X-AspNetMvc-Version header reveals the ASP.NET MVC version.",
+    "remediation": "Set MvcHandler.DisableMvcResponseHeader = true at application start.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-backend-server.disclosure",
+    "name": "Backend Server Disclosure via X-Backend-Server",
+    "severity": "low",
+    "description": "The X-Backend-Server header reveals the name of the internal server that handled the request, exposing internal infrastructure.",
+    "remediation": "Strip the header at the load balancer or reverse proxy.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-content-type-options.missing",
+    "name": "X-Content-Type-Options Missing",
+    "severity": "low",
+    "description": "Pages do not send \"X-Content-Type-Options: nosniff\", allowing browsers to guess content types, which can turn uploaded or reflected content into executable script or styles.",
+    "remediation": "Send \"X-Content-Type-Options: nosniff\" on all responses.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.x-frame-options.allow-from",
+    "name": "Obsolete X-Frame-Options ALLOW-FROM",
+    "severity": "low",
+    "description": "X-Frame-Options ALLOW-FROM is not supported by current browsers, which ignore the header entirely, leaving the page frameable.",
+    "remediation": "Use the Content-Security-Policy frame-ancestors directive to allow specific origins.",
+    "cwe": [
+      1021
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.x-frame-options.missing",
+    "name": "Clickjacking Protection Missing",
+    "severity": "low",
+    "description": "Pages do not send X-Frame-Options or a Content-Security-Policy frame-ancestors directive, so other sites can embed them in frames for clickjacking attacks.",
+    "remediation": "Send \"Content-Security-Policy: frame-ancestors 'self'\" (or \"X-Frame-Options: DENY\" / \"SAMEORIGIN\" for older browsers).",
+    "cwe": [
+      1021
+    ],
+    "tags": [
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Clickjacking Defense Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "http.headers.x-pingback.disclosure",
+    "name": "X-Pingback Header Present",
+    "severity": "info",
+    "description": "The X-Pingback header advertises the WordPress XML-RPC endpoint, which identifies the platform and is a common target for brute-force and pingback abuse.",
+    "remediation": "Remove the header, and disable XML-RPC if it is not needed.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-powered-by.disclosure",
+    "name": "Technology Disclosure via X-Powered-By",
+    "severity": "low",
+    "description": "The X-Powered-By header discloses the framework or runtime in use, often including its version, which helps attackers select known exploits.",
+    "remediation": "Remove the X-Powered-By header from responses.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-runtime.disclosure",
+    "name": "X-Runtime Header Present",
+    "severity": "info",
+    "description": "The X-Runtime header (added by Rails and some frameworks) reports server-side processing time, identifying the framework and aiding timing attacks.",
+    "remediation": "Remove the header in production.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "headers",
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.headers.x-xss-protection.deprecated",
+    "name": "Deprecated X-XSS-Protection Header",
+    "severity": "info",
+    "description": "The X-XSS-Protection header enables the legacy XSS auditor, which modern browsers have removed and which could itself introduce information leaks in older ones.",
+    "remediation": "Remove the header or set it to \"0\", and rely on Content-Security-Policy.",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.internal-ip.no-host",
+    "name": "Internal IP Disclosed to Requests Without Host",
+    "severity": "low",
+    "description": "An HTTP/1.0 request without a Host header made the server disclose a private IP address, typically in a redirect (Location) or Content-Location header built from the server's own address. This reveals internal network addressing behind load balancers or proxies.",
+    "remediation": "Configure the server to use a fixed public host name for generated URLs (for example, IIS alternateHostName or UseHostName settings), or reject requests without a Host header.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "disclosure"
+    ]
+  },
+  {
+    "id": "http.methods.risky-allowed",
+    "name": "Risky HTTP Methods Advertised",
+    "severity": "info",
+    "description": "The OPTIONS response advertises methods such as PUT, DELETE, or WebDAV methods. Advertised is not necessarily permitted, but it indicates functionality worth reviewing.",
+    "remediation": "Disable methods the application does not use.",
+    "cwe": [
+      650
+    ],
+    "tags": [
+      "methods"
+    ]
+  },
+  {
+    "id": "http.methods.trace",
+    "name": "HTTP TRACE Enabled",
+    "severity": "low",
+    "description": "The server echoes TRACE requests, including headers. Combined with other flaws this has been used to read HttpOnly cookies (cross-site tracing) or headers added by proxies.",
+    "remediation": "Disable TRACE (e.g. Apache TraceEnable Off).",
+    "cwe": [
+      693
+    ],
+    "tags": [
+      "methods"
+    ]
+  },
+  {
+    "id": "http.methods.webdav",
+    "name": "WebDAV Enabled",
+    "severity": "low",
+    "description": "The server answers PROPFIND with a WebDAV multi-status response, exposing directory listings and, if writable, a file upload surface.",
+    "remediation": "Disable WebDAV unless required, and require authentication for it.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "methods"
+    ]
+  },
+  {
+    "id": "inject.cmdi",
+    "name": "OS Command Injection",
+    "severity": "critical",
+    "description": "User input is passed to an operating system shell, allowing an attacker to run arbitrary commands with the privileges of the application. Confirmed either by command output appearing in the response (output-based) or by response delays that follow an injected sleep (time-based).",
+    "remediation": "Avoid invoking a shell with user input; call programs directly with an argument list, use library APIs instead of external commands, and validate input against a strict allow-list.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "injection",
+      "cmdi"
+    ],
+    "references": [
+      {
+        "title": "OWASP - OS Command Injection Defense Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.redirect.dom",
+    "name": "DOM-Based Open Redirect",
+    "severity": "medium",
+    "description": "The page's JavaScript navigates to a URL taken from the page's own URL (fragment or query), so a crafted link sends the victim anywhere, including javascript: URLs that run script. Confirmed in a headless browser, which attempted to navigate to the marker host.",
+    "remediation": "Navigate only to relative paths or allowlisted hosts, after parsing the URL; never to javascript URLs.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "redirect"
+    ]
+  },
+  {
+    "id": "inject.redirect.dom.flow",
+    "name": "Possible DOM-Based Open Redirect (Source to Navigation in JavaScript)",
+    "severity": "low",
+    "description": "Static analysis of the page's JavaScript found data from the URL flowing to a navigation (location, location.assign, window.open) without validation. This is a lead, not a confirmation.",
+    "remediation": "Review the flow; navigate only to relative paths or allowlisted hosts.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "redirect"
+    ]
+  },
+  {
+    "id": "inject.redirect.open",
+    "name": "Open Redirect",
+    "severity": "medium",
+    "description": "A parameter sends the browser to any URL it is given, by a Location header, a meta refresh, or a script. Phishing links can then start on this trusted site and land on an attacker's; in OAuth and SSO flows, redirects to attacker hosts can leak tokens.",
+    "remediation": "Redirect only to relative paths or an allowlist of hosts, compared after parsing the URL (not by string prefix); reject protocol-relative (\"//host\") and backslash (\"/\\host\") forms.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "redirect"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Unvalidated Redirects and Forwards Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.sqli",
+    "name": "SQL Injection",
+    "severity": "high",
+    "description": "User input reaches a SQL query without proper parameterization. The evidence records the technique used to confirm it: a database error triggered by SQL metacharacters (error-based), consistently different responses for true and false injected conditions (boolean-based), or response delays that follow an injected SLEEP (time-based). Attackers can typically read, and often modify, any data the application's database account can access.",
+    "remediation": "Use parameterized queries or prepared statements for all database access, never string concatenation; apply least privilege to the database account; and suppress detailed database errors in responses.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "injection",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "OWASP - SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.xss.dom",
+    "name": "DOM-Based Cross-Site Scripting",
+    "severity": "medium",
+    "description": "The page's own JavaScript takes part of the URL (fragment, query) and writes it into a dangerous sink (innerHTML, document.write, eval, ...) without encoding, so a crafted link runs script in the victim's browser. Confirmed in a headless browser: the payload reached the sink as markup, or executed. Fragment payloads never reach the server, so server-side defenses and logs do not see them.",
+    "remediation": "Write untrusted data with safe APIs (textContent, setAttribute for non-URL attributes, createElement) instead of HTML sinks; if HTML is needed, sanitize it (DOMPurify); never pass URL data to eval, setTimeout, or Function; and deploy Trusted Types and a restrictive Content-Security-Policy.",
+    "cwe": [
+      79
+    ],
+    "tags": [
+      "injection",
+      "xss"
+    ],
+    "references": [
+      {
+        "title": "OWASP - DOM based XSS Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.xss.dom.flow",
+    "name": "Possible DOM-Based XSS (Source to Sink in JavaScript)",
+    "severity": "low",
+    "description": "Static analysis of the page's JavaScript found data from the URL (such as location.hash or location.search) flowing to a dangerous sink (innerHTML, document.write, eval, jQuery's html(), ...) with no encoding on the way. This is a lead, not a confirmation: the code may not run, or may validate the value in ways the analysis does not see. The headless browser check (--enable inject.dom.browser) confirms such flows.",
+    "remediation": "Review the flow; write untrusted data with safe APIs (textContent, createElement) or sanitize it (DOMPurify) before an HTML sink.",
+    "cwe": [
+      79
+    ],
+    "tags": [
+      "injection",
+      "xss"
+    ],
+    "references": [
+      {
+        "title": "OWASP - DOM based XSS Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.xss.reflected",
+    "name": "Reflected Cross-Site Scripting",
+    "severity": "medium",
+    "description": "A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response.",
+    "remediation": "Encode output for the context it is written to (HTML body, attribute, JavaScript, URL) using a templating system that does this automatically; validate input; and deploy a restrictive Content-Security-Policy as defense in depth.",
+    "cwe": [
+      79
+    ],
+    "tags": [
+      "injection",
+      "xss"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Cross Site Scripting Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "js.vulnerable.high",
+    "name": "JavaScript Library with High-Severity Vulnerabilities",
+    "severity": "high",
+    "description": "A JavaScript library version with known high-severity vulnerabilities is in use (identified with Retire.js data). The evidence lists the library, version, how it was identified, the vulnerability identifiers, and the first version that fixes all of them.",
+    "remediation": "Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.",
+    "cwe": [
+      1104
+    ],
+    "tags": [
+      "javascript",
+      "software"
+    ],
+    "references": [
+      {
+        "title": "Retire.js",
+        "url": "https://retirejs.github.io/retire.js/"
+      }
+    ]
+  },
+  {
+    "id": "js.vulnerable.low",
+    "name": "JavaScript Library with Low-Severity Vulnerabilities",
+    "severity": "low",
+    "description": "A JavaScript library version with known low-severity vulnerabilities is in use (identified with Retire.js data).",
+    "remediation": "Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.",
+    "cwe": [
+      1104
+    ],
+    "tags": [
+      "javascript",
+      "software"
+    ],
+    "references": [
+      {
+        "title": "Retire.js",
+        "url": "https://retirejs.github.io/retire.js/"
+      }
+    ]
+  },
+  {
+    "id": "js.vulnerable.medium",
+    "name": "JavaScript Library with Medium-Severity Vulnerabilities",
+    "severity": "medium",
+    "description": "A JavaScript library version with known vulnerabilities (at most medium severity) is in use (identified with Retire.js data).",
+    "remediation": "Upgrade the library to a version without known vulnerabilities (see fixed_in), or remove it.",
+    "cwe": [
+      1104
+    ],
+    "tags": [
+      "javascript",
+      "software"
+    ],
+    "references": [
+      {
+        "title": "Retire.js",
+        "url": "https://retirejs.github.io/retire.js/"
+      }
+    ]
+  },
+  {
+    "id": "mail.bimi.dmarc-not-enforcing",
+    "name": "BIMI Published Without an Enforcing DMARC Policy",
+    "severity": "info",
+    "description": "BIMI logos are shown only for domains whose DMARC policy is quarantine or reject for all mail (pct=100); with the current policy, clients ignore the BIMI record.",
+    "remediation": "Move DMARC to p=quarantine or p=reject with pct=100.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.bimi.invalid",
+    "name": "BIMI Record Is Invalid",
+    "severity": "low",
+    "description": "The domain's BIMI record (default._bimi) is malformed or uses URLs that are not HTTPS, so mail clients show no logo.",
+    "remediation": "Publish \"v=BIMI1; l=https://.../logo.svg; a=https://.../vmc.pem\".",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.client.autoconfig-plain",
+    "name": "Mail Autoconfiguration Tells Clients to Use No TLS",
+    "severity": "medium",
+    "description": "The domain's autoconfiguration file (autoconfig.\u003cdomain\u003e, used by Thunderbird and other clients) configures a server with socketType plain, so clients set up from it send passwords and mail in plaintext.",
+    "remediation": "Set socketType to SSL (implicit TLS) or STARTTLS for every server in the file.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "mail",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.client.cert-invalid",
+    "name": "Mail Client Endpoint's Certificate Is Invalid",
+    "severity": "medium",
+    "description": "The endpoint's certificate is not trusted, has expired, or does not name the host. Mail clients validate certificates, so users see warnings, which teaches them to accept an attacker's certificate, or cannot connect.",
+    "remediation": "Install a publicly trusted certificate for the host name clients use, with its full chain.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "mail",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.client.no-tls",
+    "name": "Mail Client Endpoint Without TLS",
+    "severity": "high",
+    "description": "A submission, IMAP, or POP3 endpoint published for the domain does not offer TLS (STARTTLS), so users' passwords and mail cross the network in plaintext.",
+    "remediation": "Offer implicit TLS (ports 465, 993, 995) or STARTTLS, and require it before login (RFC 8314).",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "mail",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "RFC 8314",
+        "url": "https://www.rfc-editor.org/rfc/rfc8314"
+      }
+    ]
+  },
+  {
+    "id": "mail.client.plaintext-auth",
+    "name": "Mail Client Endpoint Accepts Login Before TLS",
+    "severity": "medium",
+    "description": "The endpoint offers login before STARTTLS (IMAP without LOGINDISABLED, POP3 USER or SASL, SMTP AUTH), so a client that does not upgrade, or an attacker who strips the STARTTLS offer, gets the password in plaintext.",
+    "remediation": "Refuse login until TLS is in place (Dovecot disable_plaintext_auth = yes; Postfix smtpd_tls_auth_only = yes), or use implicit TLS ports.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "mail",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.client.tls-failed",
+    "name": "Mail Client Endpoint's TLS Fails",
+    "severity": "medium",
+    "description": "The endpoint offers TLS, but a handshake with a modern client fails.",
+    "remediation": "Fix the endpoint's TLS configuration (yawast tls host:port checks it in full).",
+    "tags": [
+      "mail",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.dane.unsigned",
+    "name": "DANE Records for an MX Host Without DNSSEC",
+    "severity": "medium",
+    "description": "An MX host has TLSA records, but they are not DNSSEC-signed (or the resolver did not validate them), so sending servers ignore them.",
+    "remediation": "Sign the MX host's zone with DNSSEC, or remove the TLSA records.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dkim.invalid",
+    "name": "DKIM Key Record Is Invalid",
+    "severity": "low",
+    "description": "A record at a DKIM selector cannot be used as a key (malformed, an unknown key type, or a key that does not decode), so signatures that use the selector fail.",
+    "remediation": "Republish the key record as generated by the signing system.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dkim.key-1024",
+    "name": "1024-bit DKIM Key",
+    "severity": "low",
+    "description": "A published DKIM key is a 1024-bit RSA key, the minimum RFC 8301 allows, and below current recommendations (2048 bits). Factoring such keys is within reach of well-resourced attackers.",
+    "remediation": "Rotate to a 2048-bit RSA key under a new selector.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dkim.key-broken",
+    "name": "DKIM Key Shorter Than 1024 Bits",
+    "severity": "high",
+    "description": "A published DKIM key is an RSA key of fewer than 1024 bits. Such keys can be factored, letting anyone sign mail as the domain; receivers following RFC 8301 also ignore its signatures.",
+    "remediation": "Generate a 2048-bit RSA (or Ed25519, alongside RSA) key, publish it under a new selector, and remove this one.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 8301",
+        "url": "https://www.rfc-editor.org/rfc/rfc8301"
+      }
+    ]
+  },
+  {
+    "id": "mail.dkim.sha1",
+    "name": "DKIM Key Allows Only SHA-1 Signatures",
+    "severity": "low",
+    "description": "The key's h= tag allows only SHA-1. RFC 8301 forbids SHA-1 DKIM signatures, so receivers treat this selector's signatures as invalid.",
+    "remediation": "Remove the h= tag, or set h=sha256.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dkim.testing",
+    "name": "DKIM Key in Testing Mode",
+    "severity": "info",
+    "description": "The key has t=y, which asks receivers to treat signature failures as if the mail were unsigned, so DKIM gives little protection.",
+    "remediation": "Remove t=y once signing works.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dmarc.invalid",
+    "name": "DMARC Record Is Invalid",
+    "severity": "medium",
+    "description": "The domain's DMARC record cannot be used (more than one record, not starting with v=DMARC1, no or an invalid policy, or a malformed tag), so receivers apply no DMARC policy.",
+    "remediation": "Publish a single valid record, such as \"v=DMARC1; p=quarantine; rua=mailto:\u003caddress\u003e\".",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.dmarc.missing",
+    "name": "No DMARC Policy",
+    "severity": "medium",
+    "description": "The domain publishes no DMARC record (at _dmarc.\u003cdomain\u003e, or at its organizational domain). Receivers apply no policy to mail that fails SPF and DKIM alignment, so mail spoofing the domain in the From header, which users see, is delivered.",
+    "remediation": "Publish \"v=DMARC1; p=none; rua=mailto:\u003creports address\u003e\", review the reports, then move to p=quarantine and p=reject.",
+    "cwe": [
+      290
+    ],
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "references": [
+      {
+        "title": "RFC 7489",
+        "url": "https://www.rfc-editor.org/rfc/rfc7489"
+      }
+    ]
+  },
+  {
+    "id": "mail.dmarc.no-reports",
+    "name": "DMARC Policy Requests No Reports",
+    "severity": "info",
+    "description": "The DMARC record has no rua tag, so the domain receives no aggregate reports and cannot see who sends mail in its name, or whether its own mail passes.",
+    "remediation": "Add rua=mailto:\u003caddress\u003e (or a reporting service's address).",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.dmarc.not-enforcing",
+    "name": "DMARC Policy Does Not Enforce",
+    "severity": "low",
+    "description": "The DMARC policy is p=none (monitoring only), or applies to only part of the mail (pct below 100): receivers deliver mail that spoofs the domain as if there were no policy.",
+    "remediation": "Once reports show the domain's legitimate mail passes, move to p=quarantine and then p=reject, with pct=100.",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.dmarc.reports-unauthorized",
+    "name": "DMARC Reports Go to an Unauthorized Domain",
+    "severity": "low",
+    "description": "The record sends reports to an address on another domain that has not published the authorization record (\u003cdomain\u003e._report._dmarc.\u003ctheir domain\u003e) required by RFC 7489 section 7.1, so receivers send those reports nowhere.",
+    "remediation": "Ask the report receiver to publish the authorization record, or use an address on the domain.",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 7489 section 7.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc7489#section-7.1"
+      }
+    ]
+  },
+  {
+    "id": "mail.dmarc.subdomain-weaker",
+    "name": "DMARC Policy Is Weaker for Subdomains",
+    "severity": "low",
+    "description": "The record's subdomain policy (sp) is weaker than its policy (p), so mail spoofing subdomains that publish no record of their own, including ones that do not exist, is treated more leniently than mail spoofing the domain.",
+    "remediation": "Set sp to the same policy as p, or remove sp.",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.mta-sts.invalid",
+    "name": "Invalid MTA-STS Policy",
+    "severity": "medium",
+    "description": "The domain announces MTA-STS (a _mta-sts TXT record), but the policy is unusable: missing or malformed, or served from a host whose certificate sending servers will not accept. Senders then deliver without it.",
+    "remediation": "Serve a valid policy at https://mta-sts.\u003cdomain\u003e/.well-known/mta-sts.txt (text/plain, no redirects) with a publicly trusted certificate for mta-sts.\u003cdomain\u003e.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mta-sts.mx-mismatch",
+    "name": "MTA-STS Policy Does Not Cover Every MX Host",
+    "severity": "medium",
+    "description": "Some of the domain's MX hosts match none of the MTA-STS policy's mx patterns. In enforce mode, sending servers will not deliver to them; in testing mode, they report failures.",
+    "remediation": "Add mx patterns covering every MX host (a wildcard matches one label), then change the policy id.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mta-sts.testing",
+    "name": "MTA-STS Policy in Testing Mode",
+    "severity": "info",
+    "description": "The MTA-STS policy's mode is testing: sending servers report failures (through TLS-RPT) but still deliver without TLS, so the policy does not yet protect mail.",
+    "remediation": "Once reports show no failures, change the mode to enforce (and the policy id).",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mx.cname",
+    "name": "MX Host Is a CNAME",
+    "severity": "low",
+    "description": "An MX record names a host that is an alias (CNAME). RFC 2181 and RFC 5321 require MX records to name a host with addresses; some sending servers refuse or mishandle aliases, so mail may be delayed or lost.",
+    "remediation": "Point the MX record at the canonical host name the alias resolves to.",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 2181 section 10.3",
+        "url": "https://www.rfc-editor.org/rfc/rfc2181#section-10.3"
+      }
+    ]
+  },
+  {
+    "id": "mail.mx.dangling",
+    "name": "MX Host's Domain Does Not Exist",
+    "severity": "high",
+    "description": "An MX record names a host in a domain that does not exist. If that domain is unregistered, anyone can register it, publish the host, and receive the domain's mail, including password-reset messages.",
+    "remediation": "Remove the MX record, or correct it to a host the domain's owner controls.",
+    "cwe": [
+      672
+    ],
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mx.ip-literal",
+    "name": "MX Record Names an IP Address",
+    "severity": "low",
+    "description": "An MX record names an IP address instead of a host name. MX records must name hosts; senders look the \"name\" up as a host and fail, so mail to this exchanger is not delivered.",
+    "remediation": "Give the server a host name with an A or AAAA record, and name that in the MX record.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mx.null-mixed",
+    "name": "Null MX Published With Other MX Records",
+    "severity": "low",
+    "description": "The domain publishes a null MX record (\". \" with preference 0, meaning it accepts no mail) together with other MX records. RFC 7505 requires the null MX to be the only one; senders may treat the domain either way.",
+    "remediation": "Keep the null MX alone if the domain accepts no mail; otherwise remove it.",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 7505",
+        "url": "https://www.rfc-editor.org/rfc/rfc7505"
+      }
+    ]
+  },
+  {
+    "id": "mail.mx.private-address",
+    "name": "MX Host Has a Private Address",
+    "severity": "medium",
+    "description": "An MX host resolves to a private, loopback, link-local, or other non-public address. Senders on the internet cannot reach it, and the record discloses internal addressing.",
+    "remediation": "Publish the server's public address, and use split DNS for internal names.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.mx.unresolvable",
+    "name": "MX Host Does Not Resolve",
+    "severity": "medium",
+    "description": "An MX host has no IPv4 or IPv6 address, so mail routed to it cannot be delivered: senders try the other exchangers, or queue and bounce the mail if there are none.",
+    "remediation": "Remove the MX record, or give the host addresses.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.no-mail.spoofable",
+    "name": "Domain That Sends No Mail Can Be Spoofed",
+    "severity": "medium",
+    "description": "The domain receives no mail (no MX records) and its SPF record authorizes no senders, or it has none, but it does not publish both \"v=spf1 -all\" and a DMARC policy of p=reject. Mail spoofing it, such as phishing that uses a brand's parked or web-only domain, is delivered.",
+    "remediation": "Publish \"v=spf1 -all\", \"v=DMARC1; p=reject\" at _dmarc, and a null MX (\"0 .\"), which together tell receivers that the domain sends and receives no mail.",
+    "cwe": [
+      290
+    ],
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "references": [
+      {
+        "title": "M3AAWG: Protecting Parked Domains",
+        "url": "https://www.m3aawg.org/sites/default/files/m3aawg_parked_domains_bp-2015-12.pdf"
+      }
+    ]
+  },
+  {
+    "id": "mail.no-transport-security",
+    "name": "No MTA-STS or DANE for Inbound Mail",
+    "severity": "low",
+    "description": "The domain receives mail but publishes neither an MTA-STS policy nor DNSSEC-signed DANE records for all of its MX hosts. Sending servers then use STARTTLS opportunistically: an attacker on the path can strip it or present any certificate, and read or alter mail in transit.",
+    "remediation": "Publish an MTA-STS policy (RFC 8461) in enforce mode, or DANE TLSA records for each MX host in a DNSSEC-signed zone.",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 8461, SMTP MTA Strict Transport Security",
+        "url": "https://www.rfc-editor.org/rfc/rfc8461"
+      }
+    ]
+  },
+  {
+    "id": "mail.smtp.auth-plaintext",
+    "name": "Mail Server Offers Login Without TLS",
+    "severity": "medium",
+    "description": "The server offers authentication (AUTH) before STARTTLS, so a client that logs in without upgrading sends its credentials in plaintext. On an MX host (port 25), authentication is rarely needed at all.",
+    "remediation": "Offer AUTH only after STARTTLS (Postfix smtpd_tls_auth_only = yes; Exim auth_advertise_hosts), or not on port 25.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "mail",
+      "smtp"
+    ]
+  },
+  {
+    "id": "mail.smtp.expn",
+    "name": "Mail Server Answers EXPN",
+    "severity": "low",
+    "description": "The server expands mailing lists and aliases in reply to EXPN, disclosing their members' addresses.",
+    "remediation": "Disable EXPN.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "mail",
+      "smtp"
+    ]
+  },
+  {
+    "id": "mail.smtp.no-starttls",
+    "name": "Mail Server Does Not Offer STARTTLS",
+    "severity": "high",
+    "description": "The mail server does not offer STARTTLS, so mail sent to it crosses the network unencrypted, readable and modifiable by anyone on the path. It also cannot meet an MTA-STS or DANE policy.",
+    "remediation": "Enable STARTTLS with a certificate for the server's host name.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "mail",
+      "smtp",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.smtp.open-relay",
+    "name": "Open Mail Relay",
+    "severity": "high",
+    "description": "The server accepted a recipient on another domain for mail from a sender it does not serve: it relays mail for anyone. Spammers use open relays to send in the domain's name, which gets the server and domain blocklisted. yawast stops at the recipient (it never sends a message), using reserved example domains; a server that accepts recipients and rejects messages later would also be reported.",
+    "remediation": "Relay only for authenticated users and the networks the server serves (Postfix smtpd_relay_restrictions; Exchange receive connectors).",
+    "cwe": [
+      284
+    ],
+    "tags": [
+      "mail",
+      "smtp"
+    ]
+  },
+  {
+    "id": "mail.smtp.starttls-failed",
+    "name": "Mail Server's STARTTLS Fails",
+    "severity": "medium",
+    "description": "The mail server offers STARTTLS but the TLS handshake fails (no protocol or cipher in common with a modern client, or a broken configuration). Senders then fall back to plaintext, or defer the mail if a policy requires TLS.",
+    "remediation": "Fix the server's TLS configuration (see the TLS findings for the host).",
+    "tags": [
+      "mail",
+      "smtp",
+      "tls"
+    ]
+  },
+  {
+    "id": "mail.smtp.vrfy",
+    "name": "Mail Server Answers VRFY",
+    "severity": "low",
+    "description": "The server confirms whether an address exists in reply to VRFY, which lets anyone list valid users (for phishing, spam, and password guessing).",
+    "remediation": "Disable VRFY (Postfix disable_vrfy_command = yes; Exim acl_smtp_vrfy = deny).",
+    "cwe": [
+      204
+    ],
+    "tags": [
+      "mail",
+      "smtp"
+    ]
+  },
+  {
+    "id": "mail.spf.missing",
+    "name": "No SPF Record",
+    "severity": "medium",
+    "description": "The domain publishes no SPF record, so receiving servers cannot tell which servers may send mail for it. Without SPF (and DKIM), DMARC cannot pass for the domain's mail, and spoofed mail is harder to reject.",
+    "remediation": "Publish a TXT record such as \"v=spf1 include:\u003cprovider\u003e -all\" listing the servers and services that send the domain's mail.",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "references": [
+      {
+        "title": "RFC 7208",
+        "url": "https://www.rfc-editor.org/rfc/rfc7208"
+      }
+    ]
+  },
+  {
+    "id": "mail.spf.neutral-all",
+    "name": "SPF Policy Does Not Reject Other Senders",
+    "severity": "low",
+    "description": "The SPF policy ends in \"?all\", or has no \"all\" mechanism and no redirect: mail from servers it does not list gets a neutral result, which receivers treat as if there were no SPF.",
+    "remediation": "End the policy with \"-all\" (or \"~all\" while DMARC enforces).",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.spf.pass-all",
+    "name": "SPF Policy Allows Any Sender",
+    "severity": "high",
+    "description": "The SPF policy passes mail from any server: it ends in \"+all\" (or \"all\"), or includes a policy that does. Anyone can send mail that passes SPF for the domain, which also lets spoofed mail pass DMARC.",
+    "remediation": "End the policy with \"-all\" (or \"~all\"), and remove includes that pass everyone.",
+    "cwe": [
+      290
+    ],
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.spf.permerror",
+    "name": "SPF Policy Fails to Evaluate",
+    "severity": "medium",
+    "description": "The SPF policy has a permanent error, so receivers treat it as invalid: more than one record, an invalid term, more than 10 DNS-querying terms (include, a, mx, ptr, exists, redirect, counted across includes), more than two lookups that return nothing, an include or redirect to a domain without SPF, or a loop. The domain's mail then fails SPF, and spoofed mail is not rejected on SPF grounds.",
+    "remediation": "Fix the reported problem. To stay under 10 lookups, remove includes for services no longer used, or replace includes with ip4 and ip6 ranges.",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "references": [
+      {
+        "title": "RFC 7208 section 4.6.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc7208#section-4.6.4"
+      }
+    ]
+  },
+  {
+    "id": "mail.spf.ptr",
+    "name": "SPF Policy Uses the Deprecated ptr Mechanism",
+    "severity": "info",
+    "description": "The ptr mechanism is slow, unreliable, and deprecated (RFC 7208 section 5.5); many receivers skip it, so the servers it matches may fail SPF.",
+    "remediation": "Replace ptr with ip4, ip6, a, or include mechanisms.",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.spf.softfail",
+    "name": "SPF Policy Soft-Fails Other Senders",
+    "severity": "info",
+    "description": "The SPF policy ends in \"~all\": mail from servers it does not list is accepted but marked. This is common and sound while a DMARC policy of quarantine or reject acts on the failures; on its own it protects little.",
+    "remediation": "Rely on an enforcing DMARC policy, or end the policy with \"-all\".",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ]
+  },
+  {
+    "id": "mail.tls-rpt.invalid",
+    "name": "Invalid TLS-RPT Record",
+    "severity": "low",
+    "description": "The domain's TLS-RPT record is malformed (duplicated, or without a mailto or https report address), so no reports are sent.",
+    "remediation": "Publish one TXT record at _smtp._tls.\u003cdomain\u003e: \"v=TLSRPTv1; rua=mailto:tls-reports@\u003cdomain\u003e\".",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "mail.tls-rpt.missing",
+    "name": "No TLS-RPT Reporting",
+    "severity": "info",
+    "description": "The domain uses MTA-STS or DANE but publishes no TLS-RPT record (RFC 8460), so it does not learn when sending servers fail to deliver securely, whether from misconfiguration or interference.",
+    "remediation": "Publish a TXT record at _smtp._tls.\u003cdomain\u003e: \"v=TLSRPTv1; rua=mailto:tls-reports@\u003cdomain\u003e\".",
+    "tags": [
+      "mail",
+      "dns"
+    ]
+  },
+  {
+    "id": "software.outdated",
+    "name": "Outdated Software",
+    "severity": "medium",
+    "description": "A server or application component is older than the latest release of its maintained release line, and may be missing security fixes. The evidence records the product, the detected and latest versions, and where the version was observed. Versions read from OS distribution banners (for example \"(Ubuntu)\") are reported as tentative, because distributions backport fixes without changing the version number.",
+    "remediation": "Update to the latest release of the line, and remove version details from banners (Server, X-Powered-By, error pages, generator tags).",
+    "cwe": [
+      1104
+    ],
+    "tags": [
+      "software",
+      "versions"
+    ]
+  },
+  {
+    "id": "software.unsupported",
+    "name": "Unsupported Software Version",
+    "severity": "high",
+    "description": "A server or application component is on a release line that its vendor no longer maintains, so it no longer receives security fixes.",
+    "remediation": "Upgrade to a supported release line.",
+    "cwe": [
+      1104
+    ],
+    "tags": [
+      "software",
+      "versions"
+    ],
+    "references": [
+      {
+        "title": "OWASP Top 10 - Vulnerable and Outdated Components",
+        "url": "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/"
+      }
+    ]
+  },
+  {
+    "id": "tls.alpaca",
+    "name": "No Strict ALPN or SNI (ALPACA)",
+    "severity": "info",
+    "description": "The server accepted a ClientHello for an unknown application protocol (ALPN) and an unknown server name (SNI). Strict checking of either prevents ALPACA, where a man-in-the-middle redirects a browser's TLS connection to another service (FTP, mail) that shares this certificate. Most web servers accept both, so this is informational: the risk depends on other services sharing the certificate.",
+    "remediation": "Reject unknown ALPN protocols (no_application_protocol) or unknown server names, and avoid sharing certificates between web and other services.",
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "ALPACA",
+        "url": "https://alpaca-attack.com/"
+      }
+    ]
+  },
+  {
+    "id": "tls.cbc.padding-oracle",
+    "name": "CBC Padding Oracle",
+    "severity": "high",
+    "description": "The server reacted differently to malformed CBC records that should all fail the same way (bad_record_mac): with a bad MAC, bad padding, or padding that leaves no room for a MAC. The difference tells an attacker whether padding was valid, which is enough to decrypt secrets such as cookies (GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, OpenSSL CVE-2016-2107 and CVE-2019-1559, and similar).",
+    "remediation": "Update the TLS stack or device; disabling CBC suites also removes the exposure.",
+    "cwe": [
+      203
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "Padding oracle attacks on TLS (Tripwire padcheck)",
+        "url": "https://github.com/Tripwire/padcheck"
+      }
+    ]
+  },
+  {
+    "id": "tls.cbc.poodle-tls",
+    "name": "POODLE-TLS (CBC Padding Not Checked)",
+    "severity": "high",
+    "description": "The server accepted a TLS record whose CBC padding bytes were wrong (with a valid MAC): it checks only the padding length, as SSL 3.0 did, so the POODLE attack works over TLS (CVE-2014-8730 and similar, mostly in load balancers and TLS offload devices).",
+    "remediation": "Update the device or TLS stack; disabling CBC suites also removes the exposure.",
+    "cwe": [
+      354
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CVE-2014-8730",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-8730"
+      }
+    ]
+  },
+  {
+    "id": "tls.ccs-injection",
+    "name": "OpenSSL CCS Injection",
+    "severity": "high",
+    "description": "The server accepts a ChangeCipherSpec message before the key exchange (CVE-2014-0224, OpenSSL before 1.0.1h), after which a man-in-the-middle can force keys derived from an empty secret, then read and modify the connection (when the client is vulnerable too).",
+    "remediation": "Update OpenSSL.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CVE-2014-0224",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-0224"
+      }
+    ]
+  },
+  {
+    "id": "tls.cert.chain-issues",
+    "name": "Certificate Chain Problems",
+    "severity": "info",
+    "description": "The served chain is out of order, includes certificates unrelated to it, or includes the root. Clients usually cope, but it wastes bytes and can break stricter clients.",
+    "remediation": "Serve the leaf followed by its intermediates, in order, without the root.",
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.ct-missing",
+    "name": "Certificate Not Logged in Certificate Transparency",
+    "severity": "medium",
+    "description": "A publicly trusted certificate carries fewer Signed Certificate Timestamps than Chrome's and Apple's CT policies require, embedded or sent in the TLS handshake. Those clients reject it.",
+    "remediation": "Obtain the certificate from a CA that embeds SCTs (all major public CAs do), or serve SCTs in the handshake.",
+    "tags": [
+      "tls",
+      "certificate"
+    ],
+    "references": [
+      {
+        "title": "Chrome Certificate Transparency policy",
+        "url": "https://googlechrome.github.io/CertificateTransparency/ct_policy.html"
+      }
+    ]
+  },
+  {
+    "id": "tls.cert.distrusted-ca",
+    "name": "Certificate From a Distrusted CA",
+    "severity": "high",
+    "description": "The certificate chains to a root that Mozilla distrusts for certificates issued after a date, and it was issued after that date. Browsers reject it.",
+    "remediation": "Replace the certificate with one from a CA that is still trusted.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.expired",
+    "name": "Certificate Expired",
+    "severity": "high",
+    "description": "A certificate the server presents is past its expiry date. Clients reject the connection or, worse, users learn to click through the warning.",
+    "remediation": "Renew the certificate (and automate renewal).",
+    "cwe": [
+      298
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.expiring",
+    "name": "Certificate Expiring Soon",
+    "severity": "low",
+    "description": "The server's certificate expires within 30 days.",
+    "remediation": "Renew the certificate before it expires, and automate renewal.",
+    "cwe": [
+      298
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.hostname-mismatch",
+    "name": "Certificate Does Not Match the Host Name",
+    "severity": "high",
+    "description": "The certificate's subject alternative names do not include the host name. Clients reject the connection, or users are taught to ignore the warning that would reveal an attack.",
+    "remediation": "Issue a certificate that names this host.",
+    "cwe": [
+      297
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.incomplete-chain",
+    "name": "Incomplete Certificate Chain",
+    "severity": "medium",
+    "description": "The server does not send all the intermediate certificates needed to reach a trusted root. Browsers often recover by fetching them, but many other clients (mobile apps, command-line tools, servers) fail.",
+    "remediation": "Configure the server to send the full chain (leaf and every intermediate).",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.must-staple",
+    "name": "Must-Staple Certificate Without a Stapled OCSP Response",
+    "severity": "high",
+    "description": "The certificate requires OCSP stapling (the TLS feature extension), but the server did not staple a response. Clients that honor Must-Staple refuse the connection.",
+    "remediation": "Enable OCSP stapling on the server, or use a certificate without Must-Staple.",
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.no-revocation-info",
+    "name": "Certificate Has No Revocation Information",
+    "severity": "low",
+    "description": "A publicly trusted certificate has neither a CRL distribution point nor an OCSP URL, so clients cannot learn that it was revoked.",
+    "remediation": "Use a CA that includes revocation information (CRL distribution points are required for public CAs).",
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.no-san",
+    "name": "Certificate Has No Subject Alternative Names",
+    "severity": "high",
+    "description": "The certificate names its host only in the subject common name. Browsers and most TLS libraries stopped using the common name for host name checks around 2017, so they reject it.",
+    "remediation": "Issue a certificate with the host name in the subject alternative name extension.",
+    "cwe": [
+      297
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.not-yet-valid",
+    "name": "Certificate Not Yet Valid",
+    "severity": "high",
+    "description": "A certificate the server presents is not valid until a future date, often because of a clock problem when it was issued or installed.",
+    "remediation": "Install a currently valid certificate, and check the system clocks involved.",
+    "cwe": [
+      298
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.precertificate",
+    "name": "Precertificate Served",
+    "severity": "high",
+    "description": "The server presents a Certificate Transparency precertificate (it carries the poison extension), which is not a usable certificate. Clients reject it.",
+    "remediation": "Install the final certificate the CA issued.",
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.revoked",
+    "name": "Certificate Revoked",
+    "severity": "critical",
+    "description": "The CA has revoked the server's certificate (according to a stapled OCSP response, its CRL, or its OCSP responder), often because its key was compromised.",
+    "remediation": "Replace the certificate with a new key, and find out why it was revoked.",
+    "cwe": [
+      299
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.roca",
+    "name": "Certificate Key Vulnerable to ROCA",
+    "severity": "high",
+    "description": "The RSA key has the fingerprint of keys generated by Infineon's RSALib (CVE-2017-15361): its private key can be computed from the public key.",
+    "remediation": "Generate a new key on unaffected hardware or software, reissue the certificate, and revoke the old one.",
+    "cwe": [
+      310
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ],
+    "references": [
+      {
+        "title": "CVE-2017-15361 (ROCA)",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-15361"
+      }
+    ]
+  },
+  {
+    "id": "tls.cert.signature-broken",
+    "name": "Certificate Signed With MD5 or MD2",
+    "severity": "critical",
+    "description": "A certificate in the chain is signed with MD5 or MD2, whose collisions have been used to forge CA certificates.",
+    "remediation": "Replace the certificate with one signed with SHA-256 or stronger.",
+    "cwe": [
+      328
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.signature-weak",
+    "name": "Certificate Signed With SHA-1",
+    "severity": "high",
+    "description": "A certificate in the chain (other than the root) is signed with SHA-1, for which practical chosen-prefix collisions exist. Clients reject SHA-1 signatures on TLS certificates.",
+    "remediation": "Replace the certificate with one signed with SHA-256 or stronger.",
+    "cwe": [
+      328
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.untrusted",
+    "name": "Certificate Not Trusted",
+    "severity": "high",
+    "description": "The certificate does not chain to a trusted root (Mozilla's root store by default): it is self-signed, or issued by an unknown CA. Clients cannot tell this server from an impostor.",
+    "remediation": "Use a certificate from a publicly trusted CA, or distribute your private root to every client.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.usage",
+    "name": "Certificate Not Valid for TLS Server Use",
+    "severity": "medium",
+    "description": "The certificate's key usage or extended key usage does not allow TLS server authentication, or the leaf is a CA certificate. Strict clients reject it.",
+    "remediation": "Issue a certificate with serverAuth in its extended key usage and CA:FALSE.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.validity-too-long",
+    "name": "Certificate Validity Exceeds the CA/Browser Forum Limit",
+    "severity": "low",
+    "description": "A publicly trusted certificate is valid for longer than the Baseline Requirements allowed when it was issued (398 days from September 2020, 200 days from March 2026, 100 from March 2027, 47 from March 2029). Clients may reject it, and it shows the CA did not follow the rules.",
+    "remediation": "Replace it with a certificate within the limit, and automate renewal.",
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cert.weak-key",
+    "name": "Weak Certificate Key",
+    "severity": "high",
+    "description": "A certificate uses a key that can be broken or is deprecated: RSA below 2048 bits, ECDSA below 256 bits, or DSA.",
+    "remediation": "Reissue the certificate with an RSA key of at least 2048 bits or an ECDSA P-256 or P-384 key.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ]
+  },
+  {
+    "id": "tls.cipher.3des",
+    "name": "3DES Cipher Suites (64-bit Block)",
+    "severity": "medium",
+    "description": "The server accepts 3DES, whose 64-bit block allows SWEET32: recovering data from long-lived connections by birthday collisions. NIST disallowed 3DES after 2023.",
+    "remediation": "Disable 3DES suites.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.cbc",
+    "name": "CBC Cipher Suites in TLS 1.2",
+    "severity": "low",
+    "description": "The server accepts CBC-mode suites with TLS 1.2. Their MAC-then-encrypt construction has produced a long series of padding-oracle and timing attacks (Lucky 13 and its successors); AEAD suites avoid them.",
+    "remediation": "Prefer AEAD suites (AES-GCM, ChaCha20-Poly1305) and remove CBC suites where clients allow.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.ccm8",
+    "name": "Cipher Suites With Truncated Authentication Tags",
+    "severity": "low",
+    "description": "The server accepts AES-CCM_8 suites, whose 64-bit authentication tag gives weaker integrity than the usual 128 bits.",
+    "remediation": "Prefer suites with full-length tags (AES-GCM, ChaCha20-Poly1305, AES-CCM).",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.client-order",
+    "name": "Server Does Not Enforce Its Cipher Suite Order",
+    "severity": "info",
+    "description": "With TLS 1.2, a client that lists a weaker suite (CBC, RC4, 3DES, or no forward secrecy) before a strong one gets the weaker suite: the server follows the client's order across strength levels. Following the client among equally strong suites is fine.",
+    "remediation": "Configure the server to prefer its own cipher order, or enable only strong suites.",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.des-rc2-idea",
+    "name": "DES, RC2, or IDEA Cipher Suites",
+    "severity": "high",
+    "description": "The server accepts suites using single DES, RC2, or IDEA, which are broken or obsolete.",
+    "remediation": "Disable these suites.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.export",
+    "name": "Export Cipher Suites",
+    "severity": "high",
+    "description": "The server accepts export-grade suites (40- and 56-bit keys, 512-bit RSA and DH), which can be broken in hours and enable FREAK and Logjam downgrades.",
+    "remediation": "Disable export suites.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.integrity-only",
+    "name": "Integrity-Only TLS 1.3 Cipher Suites",
+    "severity": "high",
+    "description": "The server accepts TLS 1.3 suites that authenticate but do not encrypt (TLS_SHA256_SHA256, TLS_SHA384_SHA384; RFC 9150), meant only for specialized IoT use.",
+    "remediation": "Disable the integrity-only suites.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.no-aead",
+    "name": "No AEAD Cipher Suite in TLS 1.2",
+    "severity": "medium",
+    "description": "The server supports TLS 1.2 but offers no AEAD suite (AES-GCM, ChaCha20-Poly1305), only weaker constructions.",
+    "remediation": "Enable ECDHE suites with AES-GCM or ChaCha20-Poly1305.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.no-forward-secrecy",
+    "name": "Cipher Suites Without Forward Secrecy",
+    "severity": "medium",
+    "description": "The server accepts suites with static RSA, DH, or ECDH key exchange: anyone who later obtains the server's private key can decrypt recorded traffic. Static RSA key exchange is also the precondition for ROBOT.",
+    "remediation": "Use only ECDHE (and TLS 1.3) key exchange.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.null-anon",
+    "name": "NULL or Anonymous Cipher Suites",
+    "severity": "critical",
+    "description": "The server accepts cipher suites without encryption (NULL) or without authentication (anonymous Diffie-Hellman), so traffic can be read or the server impersonated.",
+    "remediation": "Disable NULL and anonymous (aNULL, eNULL) suites.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.cipher.rc4",
+    "name": "RC4 Cipher Suites",
+    "severity": "high",
+    "description": "The server accepts RC4, whose keystream biases allow recovering plaintext such as cookies. RFC 7465 prohibits it.",
+    "remediation": "Disable RC4 suites.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.compression",
+    "name": "TLS Compression Enabled",
+    "severity": "high",
+    "description": "The server accepts DEFLATE compression at the TLS layer. Compressing secrets together with attacker-influenced data leaks them through the compressed length: the CRIME attack recovers cookies this way.",
+    "remediation": "Disable TLS compression (every current TLS library has it off or removed).",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CRIME (CVE-2012-4929)",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2012-4929"
+      }
+    ]
+  },
+  {
+    "id": "tls.dane.mismatch",
+    "name": "DANE TLSA Records Do Not Match the Certificate",
+    "severity": "high",
+    "description": "The service publishes TLSA records (DANE), but none matches the certificate chain it serves. Clients that enforce DANE (most mail servers that support it) refuse to connect, so mail to the domain bounces or queues; often a certificate or key was replaced without updating the records.",
+    "remediation": "Publish TLSA records for the current certificate or key before deploying it (a \"3 1 1\" record for the key survives renewals that keep the key), and remove stale ones.",
+    "tags": [
+      "tls",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 7671, DANE operational guidance",
+        "url": "https://www.rfc-editor.org/rfc/rfc7671"
+      }
+    ]
+  },
+  {
+    "id": "tls.dane.unsigned",
+    "name": "DANE TLSA Records Without DNSSEC",
+    "severity": "medium",
+    "description": "The service publishes TLSA records, but they are not DNSSEC-signed (or the resolver did not validate them), so clients ignore them and DANE gives no protection.",
+    "remediation": "Sign the zone with DNSSEC, or remove the TLSA records.",
+    "tags": [
+      "tls",
+      "dns"
+    ]
+  },
+  {
+    "id": "tls.dh.broken",
+    "name": "Diffie-Hellman Group Below 1024 Bits",
+    "severity": "high",
+    "description": "The server's DHE group is below 1024 bits, which can be broken (Logjam).",
+    "remediation": "Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "Logjam",
+        "url": "https://weakdh.org/"
+      }
+    ]
+  },
+  {
+    "id": "tls.dh.key-reuse",
+    "name": "Diffie-Hellman Key Reuse",
+    "severity": "medium",
+    "description": "The server reuses its DHE public value across connections. With TLS 1.2 and earlier this enables the Raccoon attack (CVE-2020-1968), and it weakens forward secrecy.",
+    "remediation": "Generate a fresh DHE key for every handshake, or use ECDHE only.",
+    "cwe": [
+      323
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "Raccoon attack",
+        "url": "https://raccoon-attack.com/"
+      }
+    ]
+  },
+  {
+    "id": "tls.dh.known-prime",
+    "name": "Well-Known Diffie-Hellman Prime Below 2048 Bits",
+    "severity": "low",
+    "description": "The server uses a published Diffie-Hellman prime below 2048 bits (such as RFC 2409's 1024-bit Oakley group 2), the most valuable target for the one-time precomputation behind Logjam-style attacks.",
+    "remediation": "Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.dh.weak",
+    "name": "Diffie-Hellman Group Below 2048 Bits",
+    "severity": "medium",
+    "description": "The server's DHE group is below 2048 bits. 1024-bit groups are within reach of well-funded attackers, especially when the prime is shared.",
+    "remediation": "Use a 2048-bit or larger group (RFC 7919 ffdhe2048), or ECDHE only.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.drown",
+    "name": "DROWN (SSL 2.0 Enabled)",
+    "severity": "critical",
+    "description": "The server accepts SSL 2.0, so its RSA key can be used to decrypt TLS connections recorded from any server sharing that key or certificate (DROWN, CVE-2016-0800): roughly a thousand SSL 2.0 handshakes per decrypted TLS session, far fewer against older OpenSSL.",
+    "remediation": "Disable SSL 2.0 here and on every other service (mail servers included) that uses the same key or certificate.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "DROWN",
+        "url": "https://drownattack.com/"
+      },
+      {
+        "title": "CVE-2016-0800",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-0800"
+      }
+    ]
+  },
+  {
+    "id": "tls.early-data",
+    "name": "TLS 1.3 Early Data (0-RTT) Accepted",
+    "severity": "low",
+    "description": "The server accepts early data when resuming a TLS 1.3 session. Early data can be replayed by an attacker, so it is safe only for requests the application treats as idempotent, or when the application rejects replays (for example with HTTP's Early-Data header and 425 Too Early).",
+    "remediation": "Disable 0-RTT, or make sure the application handles replayed early data.",
+    "cwe": [
+      294
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.ecdh.key-reuse",
+    "name": "ECDHE Key Reuse",
+    "severity": "low",
+    "description": "The server reuses its ECDHE public key across connections, weakening forward secrecy.",
+    "remediation": "Generate a fresh ECDHE key for every handshake.",
+    "cwe": [
+      323
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.ecdh.weak-group",
+    "name": "Weak or Deprecated Elliptic Curves",
+    "severity": "medium",
+    "description": "The server accepts elliptic curves below 256 bits, binary (characteristic-2) curves, or explicitly specified curves, all deprecated for TLS.",
+    "remediation": "Use x25519, secp256r1, or secp384r1 (and post-quantum hybrids).",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.ems.missing",
+    "name": "Extended Master Secret Not Supported",
+    "severity": "low",
+    "description": "The server does not support the extended master secret extension (RFC 7627) with TLS 1.2, which binds the master secret to the handshake and prevents the Triple Handshake attack. FIPS 140-3 TLS 1.2 profiles require it.",
+    "remediation": "Update the TLS library; every current one supports it.",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.heartbeat",
+    "name": "TLS Heartbeat Extension Enabled",
+    "severity": "info",
+    "description": "The server supports the heartbeat extension (RFC 6520), which almost nothing uses with TLS over TCP: unneeded attack surface, as Heartbleed showed.",
+    "remediation": "Disable the heartbeat extension (OpenSSL removed it in 1.1.0).",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.heartbleed",
+    "name": "Heartbleed",
+    "severity": "critical",
+    "description": "The server answers heartbeat requests without checking the claimed payload length (CVE-2014-0160, OpenSSL 1.0.1 to 1.0.1f), so a request can make it return up to 64 KB of its memory at a time: private keys, session keys, and other users' data. The probe claimed only its own bytes, so no server memory was read.",
+    "remediation": "Update OpenSSL, then treat the private key and any credentials or sessions as exposed: replace the key and certificate, and reset secrets.",
+    "cwe": [
+      125
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CVE-2014-0160",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-0160"
+      },
+      {
+        "title": "Heartbleed",
+        "url": "https://heartbleed.com/"
+      }
+    ]
+  },
+  {
+    "id": "tls.kx.no-post-quantum",
+    "name": "No Post-Quantum Key Exchange",
+    "severity": "info",
+    "description": "The server does not offer a post-quantum hybrid key exchange (such as X25519MLKEM768), so recorded traffic could be decrypted once large-scale quantum computers exist (\"harvest now, decrypt later\"). Major browsers have used it by default since 2024-25.",
+    "remediation": "Enable X25519MLKEM768 (supported by current OpenSSL, BoringSSL, Go, and others).",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.npn",
+    "name": "Next Protocol Negotiation (NPN) Supported",
+    "severity": "info",
+    "description": "The server supports NPN, the draft predecessor of ALPN, which clients dropped around 2016. Some current stacks (BoringSSL among them) still answer it, so this is rarely a problem in itself: an unneeded extension, and on servers otherwise out of date, a sign of their age.",
+    "remediation": "Disable NPN where the server allows it; ALPN replaces it.",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.ocsp.no-stapling",
+    "name": "OCSP Stapling Not Supported",
+    "severity": "info",
+    "description": "The certificate names an OCSP responder, but the server does not staple a response (checked twice, for servers that fetch one after the first request). Without stapling, clients that check revocation must ask the CA, which leaks which sites they visit and adds latency; most browsers do not check at all.",
+    "remediation": "Enable OCSP stapling (nginx ssl_stapling, Apache SSLUseStapling).",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.opossum",
+    "name": "HTTP Upgrade to TLS Accepted (Opossum)",
+    "severity": "medium",
+    "description": "The HTTP port accepted an RFC 2817 Upgrade: TLS request (101 Switching Protocols). A man-in-the-middle can use such an in-band upgrade to desynchronize a client's TLS connection to the HTTPS port and serve it responses meant for other requests (Opossum, 2025).",
+    "remediation": "Disable RFC 2817 upgrades (for Apache, do not use SSLEngine optional).",
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "Opossum",
+        "url": "https://opossum-attack.com/"
+      }
+    ]
+  },
+  {
+    "id": "tls.poodle",
+    "name": "POODLE (SSL 3.0 with CBC Suites)",
+    "severity": "high",
+    "description": "The server accepts SSL 3.0 with CBC cipher suites. SSL 3.0 does not define its padding bytes, so an attacker who can make the client send requests can recover secrets such as cookies one byte at a time (POODLE, CVE-2014-3566).",
+    "remediation": "Disable SSL 3.0.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CVE-2014-3566",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-3566"
+      }
+    ]
+  },
+  {
+    "id": "tls.protocol.deprecated",
+    "name": "TLS 1.0 or 1.1 Enabled",
+    "severity": "medium",
+    "description": "The server accepts TLS 1.0 or TLS 1.1, which RFC 8996 deprecated in 2021: they rely on SHA-1 and MD5 in the handshake and lack AEAD ciphers. Browsers no longer use them; other clients still might.",
+    "remediation": "Disable TLS 1.0 and 1.1, leaving TLS 1.2 and 1.3.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.intolerance",
+    "name": "TLS ClientHello Intolerance",
+    "severity": "low",
+    "description": "The server fails when the ClientHello includes features it should ignore: GREASE values (RFC 8701), a size over 512 bytes (post-quantum key shares make ClientHellos larger), or an unknown future version. Clients that send them cannot connect, which leads to insecure fallbacks.",
+    "remediation": "Update the TLS library or the load balancer or middlebox in front of the server.",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.no-downgrade-sentinel",
+    "name": "TLS 1.3 Downgrade Protection Missing",
+    "severity": "medium",
+    "description": "The server supports TLS 1.3 but, when it negotiates TLS 1.2, does not set the downgrade sentinel in its random value (RFC 8446 §4.1.3), so clients cannot detect an attacker forcing the older version.",
+    "remediation": "Update the TLS library; every current one sets the sentinel.",
+    "cwe": [
+      757
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.no-fallback-scsv",
+    "name": "TLS_FALLBACK_SCSV Not Honored",
+    "severity": "low",
+    "description": "The server accepted a ClientHello signaling a fallback (RFC 7507) to a version below its newest, instead of refusing it. Clients that retry with older versions after a failure can then be pushed down to them.",
+    "remediation": "Update the TLS library, or disable the older versions.",
+    "cwe": [
+      757
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.no-modern",
+    "name": "Neither TLS 1.2 nor TLS 1.3 Supported",
+    "severity": "high",
+    "description": "The server supports only outdated protocol versions, so no client can connect securely.",
+    "remediation": "Enable TLS 1.2 and TLS 1.3.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.no-tls13",
+    "name": "TLS 1.3 Not Supported",
+    "severity": "low",
+    "description": "The server does not support TLS 1.3, which removes legacy algorithms, encrypts more of the handshake, and is required for post-quantum key exchange. NIST SP 800-52r2 has required it for US government servers since 2024.",
+    "remediation": "Enable TLS 1.3.",
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.protocol.sslv2",
+    "name": "SSL 2.0 Enabled",
+    "severity": "critical",
+    "description": "The server accepts SSL 2.0, which is broken: its handshake can be tampered with, it has export-grade ciphers, and accepting it at all exposes the server's RSA key to DROWN, even for TLS connections.",
+    "remediation": "Disable SSL 2.0.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "DROWN",
+        "url": "https://drownattack.com/"
+      }
+    ]
+  },
+  {
+    "id": "tls.protocol.sslv3",
+    "name": "SSL 3.0 Enabled",
+    "severity": "high",
+    "description": "The server accepts SSL 3.0, which RFC 7568 prohibits: its CBC padding allows POODLE, and it lacks modern protections.",
+    "remediation": "Disable SSL 3.0.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.renegotiation.client",
+    "name": "Client-Initiated Renegotiation Allowed",
+    "severity": "low",
+    "description": "The server accepts renegotiation started by the client. Each renegotiation costs the server far more than the client, which makes it a cheap denial of service, and it is rarely needed.",
+    "remediation": "Disable client-initiated renegotiation (the default since OpenSSL 3.0; SSL_OP_NO_RENEGOTIATION, or the server's equivalent setting).",
+    "cwe": [
+      400
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.renegotiation.insecure",
+    "name": "Secure Renegotiation Not Supported",
+    "severity": "medium",
+    "description": "The server does not support the renegotiation_info extension (RFC 5746), so a renegotiation can splice an attacker's traffic in front of the client's (CVE-2009-3555). It also marks a TLS stack that predates 2010.",
+    "remediation": "Update the TLS library.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.robot",
+    "name": "ROBOT (Bleichenbacher Oracle in RSA Key Exchange)",
+    "severity": "high",
+    "description": "The server reacts differently to RSA-encrypted premaster secrets depending on whether they are correctly formatted, which is a Bleichenbacher padding oracle (ROBOT). An attacker can use it to decrypt recorded RSA key exchange sessions, and to sign messages with the server's key. A strong oracle (one that checks only the PKCS#1 header) makes the attack fast.",
+    "remediation": "Disable RSA key exchange suites (TLS_RSA_*), and update the TLS stack or device.",
+    "cwe": [
+      203
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "ROBOT",
+        "url": "https://robotattack.org/"
+      }
+    ]
+  },
+  {
+    "id": "tls.sigalg.md5",
+    "name": "MD5 Handshake Signature Accepted",
+    "severity": "medium",
+    "description": "Offered only MD5 signature algorithms, the server signed its TLS 1.2 key exchange with MD5. MD5 collisions make transcript collision attacks practical (SLOTH, CVE-2015-7575).",
+    "remediation": "Disable MD5 signature algorithms in the server's TLS configuration.",
+    "cwe": [
+      328
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "SLOTH",
+        "url": "https://www.mitls.org/pages/attacks/SLOTH"
+      }
+    ]
+  },
+  {
+    "id": "tls.sigalg.sha1",
+    "name": "SHA-1 Handshake Signature Accepted",
+    "severity": "low",
+    "description": "Offered only SHA-1 signature algorithms, the server signed its TLS 1.2 key exchange with SHA-1. Many servers still do this for old clients (TLS 1.2's default when a client sends no signature algorithms), but SHA-1 chosen-prefix collisions are practical, weakening the handshake's integrity.",
+    "remediation": "Disable SHA-1 signature algorithms where clients allow.",
+    "cwe": [
+      328
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.sigalg.tls13-pkcs1",
+    "name": "RSA PKCS#1 v1.5 Signature in TLS 1.3 Handshake",
+    "severity": "medium",
+    "description": "Offered only RSA PKCS#1 v1.5 signature schemes, the server signed its TLS 1.3 handshake with one, which RFC 8446 forbids (§4.2.3): TLS 1.3 handshakes must use RSA-PSS, so a TLS 1.3 handshake signature cannot serve as a Bleichenbacher-style oracle.",
+    "remediation": "Update the TLS library.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ]
+  },
+  {
+    "id": "tls.ticketbleed",
+    "name": "Ticketbleed",
+    "severity": "high",
+    "description": "Resuming a session from a ticket with a 1-byte session ID, the server returned a 32-byte one: the other 31 bytes are its memory (CVE-2016-9244, F5 BIG-IP), which can include other users' session data. Repeated requests leak more.",
+    "remediation": "Update the BIG-IP software, or disable session tickets on the client SSL profile.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "CVE-2016-9244",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-9244"
+      },
+      {
+        "title": "Ticketbleed",
+        "url": "https://filippo.io/Ticketbleed/"
+      }
+    ]
+  }
+]

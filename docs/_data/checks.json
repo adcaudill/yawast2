@@ -1,0 +1,1275 @@
+[
+  {
+    "id": "auth.login",
+    "name": "Sign in (authenticated scan)",
+    "description": "Signs in with the configured account through the headless browser, and sends the session with every request (--login-user, --login-password, --login-url).",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "auth",
+      "browser"
+    ],
+    "observes": [
+      "auth.session"
+    ]
+  },
+  {
+    "id": "discovery.ds-store",
+    "name": ".DS_Store files",
+    "description": "Requests /.DS_Store, reads the file and folder names it lists, follows folders to their own .DS_Store files, and seeds the crawler with the names found.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "disclosure"
+    ],
+    "rules": [
+      "http.files.ds-store"
+    ]
+  },
+  {
+    "id": "discovery.sitemap",
+    "name": "robots.txt and sitemaps",
+    "description": "Reads robots.txt rules and sitemaps declared in robots.txt or at well-known paths (XML, sitemap indexes, gzip, and text), and seeds the crawler with the paths and pages they list.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery"
+    ],
+    "observes": [
+      "robots.txt",
+      "sitemap"
+    ]
+  },
+  {
+    "id": "discovery.wordlist.dirs",
+    "name": "Common directories wordlist",
+    "description": "Requests common directory names from the web root (21,332 entries; replace with --dirs-wordlist).",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "wordlist"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "discovery.wordlist.files",
+    "name": "Common files wordlist",
+    "description": "Requests common file names from the web root (14,405 entries; replace with --files-wordlist).",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "wordlist"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "dns.caa",
+    "name": "CAA records",
+    "description": "Finds the CAA records that apply to the host name (RFC 8659) and reports when there are none.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns",
+      "tls"
+    ],
+    "rules": [
+      "dns.caa.missing"
+    ],
+    "observes": [
+      "dns.record"
+    ]
+  },
+  {
+    "id": "dns.dnssec",
+    "name": "DNSSEC",
+    "description": "Checks whether the domain publishes DNSKEY records (DNSSEC).",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns"
+    ],
+    "rules": [
+      "dns.dnssec.missing"
+    ],
+    "observes": [
+      "dns.record"
+    ]
+  },
+  {
+    "id": "dns.records",
+    "name": "DNS records",
+    "description": "Records the host's addresses (reverse DNS, network owner) and the TXT, MX, and NS records of the host and its domain.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns"
+    ],
+    "observes": [
+      "dns.address",
+      "dns.record"
+    ]
+  },
+  {
+    "id": "dns.srv",
+    "name": "SRV records",
+    "description": "Looks up about 820 common SRV service names at the domain. Off by default: one query each.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "dns"
+    ],
+    "observes": [
+      "dns.record"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "dns.subdomains",
+    "name": "Subdomain enumeration",
+    "description": "Looks up 2,354 common subdomain names under the domain, ignoring wildcard answers. Off by default.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "dns"
+    ],
+    "observes": [
+      "dns.subdomain"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "mail.bimi",
+    "name": "BIMI record",
+    "description": "Records the mail domain's BIMI record, and reports one that is invalid or ignored for want of an enforcing DMARC policy.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "rules": [
+      "mail.bimi.invalid",
+      "mail.bimi.dmarc-not-enforcing"
+    ],
+    "observes": [
+      "mail.bimi"
+    ]
+  },
+  {
+    "id": "mail.clients",
+    "name": "Mail client endpoints",
+    "description": "Finds the domain's submission, IMAP, and POP3 endpoints (SRV records, autoconfiguration, usual names) and checks their TLS, login before TLS, and certificates.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "mail",
+      "mail-client"
+    ],
+    "rules": [
+      "mail.client.no-tls",
+      "mail.client.plaintext-auth",
+      "mail.client.tls-failed",
+      "mail.client.cert-invalid",
+      "mail.client.autoconfig-plain"
+    ],
+    "observes": [
+      "mail.client"
+    ]
+  },
+  {
+    "id": "mail.dkim",
+    "name": "DKIM keys",
+    "description": "Finds DKIM keys at common selectors (and --dkim-selector) and checks their size, hash algorithms, and testing mode.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "rules": [
+      "mail.dkim.key-broken",
+      "mail.dkim.key-1024",
+      "mail.dkim.sha1",
+      "mail.dkim.testing",
+      "mail.dkim.invalid"
+    ],
+    "observes": [
+      "mail.dkim"
+    ]
+  },
+  {
+    "id": "mail.dmarc",
+    "name": "DMARC policy",
+    "description": "Checks the mail domain's DMARC policy (missing, invalid, not enforcing, weaker for subdomains, reporting), and that domains which send no mail say so.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "rules": [
+      "mail.dmarc.missing",
+      "mail.dmarc.invalid",
+      "mail.dmarc.not-enforcing",
+      "mail.dmarc.subdomain-weaker",
+      "mail.dmarc.no-reports",
+      "mail.dmarc.reports-unauthorized",
+      "mail.no-mail.spoofable"
+    ],
+    "observes": [
+      "mail.dmarc"
+    ]
+  },
+  {
+    "id": "mail.mx",
+    "name": "MX records",
+    "description": "Checks the mail domain's MX hosts: aliases, IP addresses, unresolvable or dangling hosts, private addresses, and null MX use.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "rules": [
+      "mail.mx.cname",
+      "mail.mx.ip-literal",
+      "mail.mx.unresolvable",
+      "mail.mx.dangling",
+      "mail.mx.private-address",
+      "mail.mx.null-mixed"
+    ],
+    "observes": [
+      "mail.mx"
+    ]
+  },
+  {
+    "id": "mail.smtp",
+    "name": "SMTP service",
+    "description": "Inspects a mail server's SMTP service: STARTTLS (missing or failing), authentication offered without TLS, VRFY and EXPN, and its greeting and extensions.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "mail",
+      "smtp"
+    ],
+    "rules": [
+      "mail.smtp.no-starttls",
+      "mail.smtp.starttls-failed",
+      "mail.smtp.auth-plaintext",
+      "mail.smtp.vrfy",
+      "mail.smtp.expn"
+    ],
+    "observes": [
+      "mail.smtp"
+    ]
+  },
+  {
+    "id": "mail.spf",
+    "name": "SPF policy",
+    "description": "Evaluates the mail domain's SPF policy across includes: missing, permanent errors (including more than 10 DNS lookups), and policies that let any sender pass.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns",
+      "spoofing"
+    ],
+    "rules": [
+      "mail.spf.missing",
+      "mail.spf.permerror",
+      "mail.spf.pass-all",
+      "mail.spf.neutral-all",
+      "mail.spf.softfail",
+      "mail.spf.ptr"
+    ],
+    "observes": [
+      "mail.spf"
+    ]
+  },
+  {
+    "id": "mail.transport",
+    "name": "Mail transport security (MTA-STS, DANE, TLS-RPT)",
+    "description": "Checks the mail domain's MTA-STS policy, DANE records on its MX hosts, and TLS-RPT reporting, which protect inbound SMTP from TLS stripping and interception.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "mail",
+      "dns"
+    ],
+    "rules": [
+      "mail.no-transport-security",
+      "mail.mta-sts.invalid",
+      "mail.mta-sts.mx-mismatch",
+      "mail.mta-sts.testing",
+      "mail.tls-rpt.missing",
+      "mail.tls-rpt.invalid",
+      "mail.dane.unsigned"
+    ],
+    "observes": [
+      "mail.mta-sts",
+      "mail.tls-rpt",
+      "mail.dane"
+    ]
+  },
+  {
+    "id": "recon.root",
+    "name": "Fetch target",
+    "description": "Requests the target URL and records the response for analysis by other checks.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "recon"
+    ],
+    "required": true
+  },
+  {
+    "id": "tls.certificate",
+    "name": "TLS certificate",
+    "description": "Checks the server's certificate and chain: dates, host name, trust and distrusted CAs, keys (including ROCA), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls",
+      "certificate"
+    ],
+    "rules": [
+      "tls.cert.expired",
+      "tls.cert.not-yet-valid",
+      "tls.cert.expiring",
+      "tls.cert.hostname-mismatch",
+      "tls.cert.no-san",
+      "tls.cert.untrusted",
+      "tls.cert.distrusted-ca",
+      "tls.cert.incomplete-chain",
+      "tls.cert.chain-issues",
+      "tls.cert.weak-key",
+      "tls.cert.roca",
+      "tls.cert.signature-broken",
+      "tls.cert.signature-weak",
+      "tls.cert.validity-too-long",
+      "tls.cert.ct-missing",
+      "tls.cert.no-revocation-info",
+      "tls.cert.must-staple",
+      "tls.ocsp.no-stapling",
+      "tls.cert.usage",
+      "tls.cert.precertificate"
+    ],
+    "observes": [
+      "tls.connection",
+      "tls.certificate"
+    ]
+  },
+  {
+    "id": "tls.config",
+    "name": "TLS protocols, cipher suites, and key exchange",
+    "description": "Enumerates protocol versions, cipher suites, groups, and key exchange parameters with raw ClientHellos, and compares the configuration with Mozilla's profiles.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.protocol.sslv2",
+      "tls.drown",
+      "tls.protocol.sslv3",
+      "tls.poodle",
+      "tls.protocol.deprecated",
+      "tls.protocol.no-modern",
+      "tls.protocol.no-tls13",
+      "tls.protocol.no-downgrade-sentinel",
+      "tls.protocol.intolerance",
+      "tls.cipher.null-anon",
+      "tls.cipher.integrity-only",
+      "tls.cipher.export",
+      "tls.cipher.des-rc2-idea",
+      "tls.cipher.rc4",
+      "tls.cipher.3des",
+      "tls.cipher.no-forward-secrecy",
+      "tls.cipher.cbc",
+      "tls.cipher.no-aead",
+      "tls.cipher.ccm8",
+      "tls.cipher.client-order",
+      "tls.dh.broken",
+      "tls.dh.weak",
+      "tls.dh.known-prime",
+      "tls.dh.key-reuse",
+      "tls.ecdh.key-reuse",
+      "tls.ecdh.weak-group",
+      "tls.kx.no-post-quantum",
+      "tls.sigalg.md5",
+      "tls.sigalg.sha1"
+    ],
+    "observes": [
+      "tls.protocol",
+      "tls.groups",
+      "tls.dh",
+      "tls.profile"
+    ]
+  },
+  {
+    "id": "discovery.crawl",
+    "name": "Crawl",
+    "description": "Follows same-origin links from the target to collect pages, forms, and query parameters (--max-pages).",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery"
+    ],
+    "observes": [
+      "crawl",
+      "injection.points"
+    ]
+  },
+  {
+    "id": "discovery.files",
+    "name": "Sensitive files",
+    "description": "Requests well-known sensitive paths (phpinfo, .git, .env, server-status, ...) and confirms each by its content, accounting for soft-404 responses.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "files"
+    ],
+    "rules": [
+      "http.errors.version-disclosure",
+      "http.files.phpinfo",
+      "http.files.git",
+      "http.files.env",
+      "http.files.server-status",
+      "http.files.svn",
+      "http.files.hg",
+      "http.files.bzr",
+      "http.files.cvs",
+      "http.files.nginx-status",
+      "http.files.crossdomain-permissive",
+      "http.files.ws-ftp-log",
+      "http.files.version-file",
+      "http.files.aspnet-trace",
+      "http.files.elmah",
+      "app.tomcat.manager",
+      "app.tomcat.host-manager",
+      "app.struts.sample",
+      "app.jira.detected",
+      "app.jira.signup"
+    ]
+  },
+  {
+    "id": "discovery.target",
+    "name": "Target request parameters",
+    "description": "Adds the target request's parameters (its query string, and the body given with --data) as injection points, so one request can be tested without a crawl.",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery",
+      "injection"
+    ]
+  },
+  {
+    "id": "discovery.tomcat-version",
+    "name": "Tomcat version from error pages",
+    "description": "Requests that make Apache Tomcat answer with its default error page (unknown verb, unacceptable Accept, missing JSP; a POST at --level intrusive) to read its version.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "tomcat"
+    ],
+    "rules": [
+      "http.errors.version-disclosure"
+    ]
+  },
+  {
+    "id": "http.methods",
+    "name": "HTTP methods",
+    "description": "Detects TRACE echoing (confirmed with a marker header), WebDAV PROPFIND, and risky methods advertised by OPTIONS.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "methods"
+    ],
+    "rules": [
+      "http.methods.trace",
+      "http.methods.webdav",
+      "http.methods.risky-allowed"
+    ],
+    "observes": [
+      "http.methods"
+    ]
+  },
+  {
+    "id": "tls.alpaca",
+    "name": "ALPACA (cross-protocol) protection",
+    "description": "Offers an unknown ALPN protocol and an unknown server name, which a strict server rejects.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.alpaca"
+    ]
+  },
+  {
+    "id": "tls.ccs-injection",
+    "name": "OpenSSL CCS injection",
+    "description": "Sends ChangeCipherSpec before the key exchange and checks whether the server accepts it.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ccs-injection"
+    ]
+  },
+  {
+    "id": "tls.dane",
+    "name": "DANE TLSA records",
+    "description": "Validates the service's TLSA records against its certificate chain and checks their DNSSEC signatures.",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls",
+      "dns"
+    ],
+    "rules": [
+      "tls.dane.mismatch",
+      "tls.dane.unsigned"
+    ],
+    "observes": [
+      "tls.dane"
+    ]
+  },
+  {
+    "id": "tls.features",
+    "name": "TLS protocol features",
+    "description": "Checks compression, renegotiation, extended master secret, fallback protection, heartbeat, NPN and ALPN, session resumption, and TLS 1.3 early data.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.compression",
+      "tls.renegotiation.insecure",
+      "tls.renegotiation.client",
+      "tls.ems.missing",
+      "tls.early-data",
+      "tls.heartbeat",
+      "tls.npn",
+      "tls.protocol.no-fallback-scsv",
+      "tls.sigalg.tls13-pkcs1"
+    ],
+    "observes": [
+      "tls.features",
+      "tls.alpn"
+    ]
+  },
+  {
+    "id": "tls.heartbleed",
+    "name": "Heartbleed",
+    "description": "Sends a heartbeat request whose claimed length covers only the probe's own bytes: a vulnerable server echoes them, a patched one discards the request.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.heartbleed"
+    ]
+  },
+  {
+    "id": "tls.padding-oracle",
+    "name": "CBC padding oracles",
+    "description": "Sends malformed CBC records (bad MAC, bad padding, padding without room for a MAC) and compares the server's reactions.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.cbc.poodle-tls",
+      "tls.cbc.padding-oracle"
+    ]
+  },
+  {
+    "id": "tls.revocation",
+    "name": "TLS certificate revocation",
+    "description": "Checks whether the certificate is revoked: stapled OCSP, then the CA's CRL, then its OCSP responder. Contacts the CA (exclude it to avoid that).",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls",
+      "certificate"
+    ],
+    "rules": [
+      "tls.cert.revoked"
+    ],
+    "observes": [
+      "tls.revocation"
+    ]
+  },
+  {
+    "id": "tls.robot",
+    "name": "ROBOT (Bleichenbacher oracle)",
+    "description": "Compares the server's reactions to correctly and incorrectly formatted RSA premaster secrets, when RSA key exchange is enabled.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.robot"
+    ]
+  },
+  {
+    "id": "tls.ticketbleed",
+    "name": "Ticketbleed",
+    "description": "Resumes a session from its ticket with a 1-byte session ID and checks whether the server echoes 32 bytes.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ticketbleed"
+    ]
+  },
+  {
+    "id": "discovery.phpinfo",
+    "name": "phpinfo() pages (crawled)",
+    "description": "Recognizes phpinfo() output on crawled pages, and requests linked paths named like phpinfo pages, whatever their name or location.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "discovery",
+      "php"
+    ],
+    "rules": [
+      "http.files.phpinfo"
+    ]
+  },
+  {
+    "id": "discovery.render",
+    "name": "Client-rendered pages",
+    "description": "Detects JavaScript application shells and renders them in headless Chrome to find their links, forms, parameters, and API requests (--render).",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "browser"
+    ],
+    "observes": [
+      "crawl.render",
+      "api.requests"
+    ]
+  },
+  {
+    "id": "http.content",
+    "name": "Page content",
+    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "content"
+    ],
+    "rules": [
+      "http.content.mixed-content",
+      "http.content.insecure-form",
+      "http.content.sri-missing",
+      "http.content.internal-ip"
+    ]
+  },
+  {
+    "id": "http.cookies",
+    "name": "Cookie attributes",
+    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "cookies"
+    ],
+    "rules": [
+      "http.cookies.secure.missing",
+      "http.cookies.httponly.missing",
+      "http.cookies.samesite.missing",
+      "http.cookies.samesite.none",
+      "http.cookies.samesite.none-insecure",
+      "http.cookies.secure.over-http",
+      "http.cookies.bigip.ip-disclosure"
+    ]
+  },
+  {
+    "id": "http.csp",
+    "name": "Content-Security-Policy",
+    "description": "Parses each page's Content-Security-Policy and evaluates it: inline script, eval, wildcards, bypassable allowlisted hosts, plugins, base-uri, nonce reuse, and syntax mistakes.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "headers",
+      "csp"
+    ],
+    "rules": [
+      "http.headers.csp.missing",
+      "http.csp.report-only",
+      "http.csp.no-script-restriction",
+      "http.csp.unsafe-inline",
+      "http.csp.wildcard",
+      "http.csp.allowlist-bypass",
+      "http.csp.unsafe-eval",
+      "http.csp.object-src",
+      "http.csp.base-uri",
+      "http.csp.nonce",
+      "http.csp.syntax",
+      "http.csp.deprecated"
+    ],
+    "observes": [
+      "http.csp"
+    ]
+  },
+  {
+    "id": "http.headers",
+    "name": "Response headers",
+    "description": "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "headers"
+    ],
+    "rules": [
+      "http.headers.hsts.missing",
+      "http.headers.x-frame-options.missing",
+      "http.headers.x-frame-options.allow-from",
+      "http.headers.x-content-type-options.missing",
+      "http.headers.referrer-policy.missing",
+      "http.headers.permissions-policy.missing",
+      "http.headers.x-xss-protection.deprecated",
+      "http.headers.x-powered-by.disclosure",
+      "http.headers.server.version-disclosure",
+      "http.headers.x-pingback.disclosure",
+      "http.headers.x-backend-server.disclosure",
+      "http.headers.x-runtime.disclosure",
+      "http.headers.via.disclosure",
+      "http.headers.x-aspnet-version.disclosure",
+      "http.headers.x-aspnetmvc-version.disclosure"
+    ],
+    "observes": [
+      "hsts"
+    ]
+  },
+  {
+    "id": "http.response",
+    "name": "Response framing",
+    "description": "Checks for conflicting duplicate headers, missing Content-Type or charset, and cookies set on responses that shared caches may store.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "headers"
+    ],
+    "rules": [
+      "http.headers.duplicate",
+      "http.headers.content-type.missing",
+      "http.headers.content-type.charset-missing",
+      "http.headers.cache-control.cookie-cacheable"
+    ]
+  },
+  {
+    "id": "http.waf",
+    "name": "WAF and CDN detection",
+    "description": "Recognizes web application firewalls and CDNs (Cloudflare, Imperva, Akamai, F5, ...) by their headers and cookies.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "waf"
+    ],
+    "observes": [
+      "technology"
+    ]
+  },
+  {
+    "id": "inject.dom.static",
+    "name": "DOM-based XSS and open redirect (static analysis)",
+    "description": "Tracks URL-derived values (location.hash, location.search, document.referrer, ...) through the site's JavaScript to sinks such as innerHTML, document.write, eval, and location.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "injection",
+      "xss",
+      "javascript"
+    ],
+    "rules": [
+      "inject.xss.dom.flow",
+      "inject.redirect.dom.flow"
+    ]
+  },
+  {
+    "id": "js.libraries",
+    "name": "Vulnerable JavaScript libraries",
+    "description": "Identifies JavaScript libraries by URL, filename, content, and hash (Retire.js data) and reports versions with known vulnerabilities.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "javascript",
+      "software"
+    ],
+    "rules": [
+      "js.vulnerable.high",
+      "js.vulnerable.medium",
+      "js.vulnerable.low"
+    ],
+    "observes": [
+      "technology",
+      "third-party.scripts"
+    ]
+  },
+  {
+    "id": "software.versions",
+    "name": "Outdated software",
+    "description": "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress) and reports those behind the current release or on an unsupported release line.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "software",
+      "versions"
+    ],
+    "rules": [
+      "software.outdated",
+      "software.unsupported"
+    ],
+    "observes": [
+      "technology"
+    ]
+  },
+  {
+    "id": "tls.opossum",
+    "name": "Opossum (HTTP upgrade to TLS)",
+    "description": "Sends an RFC 2817 Upgrade: TLS/1.0 request to the HTTP port (port 80 for HTTPS targets) and checks for 101 Switching Protocols.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "rules": [
+      "tls.opossum"
+    ]
+  },
+  {
+    "id": "apps.aspnet",
+    "name": "ASP.NET configuration",
+    "description": "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "aspnet"
+    ],
+    "rules": [
+      "app.aspnet.debug",
+      "app.aspnet.handlers"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "aspnet"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.php-fpm",
+    "name": "PHP-FPM remote code execution (CVE-2019-11043)",
+    "description": "On nginx + PHP sites, sends the public PoC's detection requests (newline in PATH_INFO, query strings of 1500-1950 bytes), which crash vulnerable PHP-FPM workers. Off by default.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.php-fpm.cve-2019-11043"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      },
+      {
+        "dimension": "server",
+        "names": [
+          "nginx"
+        ]
+      }
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "apps.rails",
+    "name": "Ruby on Rails",
+    "description": "On Rails sites, checks for file disclosure through the Accept header (CVE-2019-5418).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "rails"
+    ],
+    "rules": [
+      "app.rails.cve-2019-5418"
+    ],
+    "observes": [
+      "technology"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "ruby"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.telerik",
+    "name": "Telerik UI for ASP.NET AJAX",
+    "description": "On sites loading Telerik.Web.UI.WebResource.axd, checks whether the RadAsyncUpload handler is enabled.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "aspnet",
+      "telerik"
+    ],
+    "rules": [
+      "app.telerik.async-upload"
+    ],
+    "observes": [
+      "technology"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "aspnet"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.tomcat.cgi",
+    "name": "Tomcat CGI command injection (CVE-2019-0232)",
+    "description": "On Tomcat sites, requests batch CGI scripts (crawled, or common names under cgi-bin) with \"?\u0026ver\" and looks for the output of the Windows ver command.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "tomcat",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.tomcat.cgi-rce"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.tomcat.manager-password",
+    "name": "Tomcat Manager default credentials",
+    "description": "Tries default and example credentials (at most four per username) on Tomcat Manager and Host Manager logins.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "tomcat",
+      "auth"
+    ],
+    "rules": [
+      "app.tomcat.manager-password"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.tomcat.put",
+    "name": "Tomcat JSP upload (CVE-2017-12615, CVE-2017-12617)",
+    "description": "On Tomcat sites, uploads a harmless JSP with PUT (trailing slash, space, and ::$DATA variants) and requests it to see whether it runs. Leaves the file as evidence.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "tomcat",
+      "rce"
+    ],
+    "rules": [
+      "app.tomcat.put-rce"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.wordpress",
+    "name": "WordPress",
+    "description": "On WordPress sites, checks whether the REST API lists users and whether plugin files disclose the install path.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress"
+    ],
+    "rules": [
+      "app.wordpress.user-enum",
+      "app.wordpress.path-disclosure"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "auth.user-enum",
+    "name": "User enumeration",
+    "description": "Submits login and password-reset forms with likely and impossible usernames and compares responses and response times.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.user-enum.response",
+      "auth.user-enum.timing"
+    ]
+  },
+  {
+    "id": "discovery.backups",
+    "name": "Backup files",
+    "description": "Requests backup and editor copies of crawled pages, archives of crawled directories, and site archives and database dumps in the web root. Off by default: it sends many requests.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "backup"
+    ],
+    "rules": [
+      "http.files.backup.archive",
+      "http.files.backup.source",
+      "http.files.backup"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "discovery.ds-store.crawled",
+    "name": ".DS_Store files in crawled directories",
+    "description": "Requests .DS_Store in the directories of crawled pages (those not already checked) and reads the names it lists.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "disclosure"
+    ],
+    "rules": [
+      "http.files.ds-store"
+    ]
+  },
+  {
+    "id": "http.cors",
+    "name": "CORS policy",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with a foreign Origin to find origins reflected together with Access-Control-Allow-Credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "cors",
+      "headers"
+    ],
+    "rules": [
+      "http.cors.wildcard",
+      "http.cors.origin-reflected"
+    ]
+  },
+  {
+    "id": "http.directory-listing",
+    "name": "Directory listing",
+    "description": "Looks for server-generated directory listings on collected pages and on the directories of crawled pages.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "files",
+      "disclosure"
+    ],
+    "rules": [
+      "http.files.directory-listing"
+    ]
+  },
+  {
+    "id": "http.no-host",
+    "name": "Internal IP via requests without Host",
+    "description": "Sends HTTP/1.0 requests without a Host header and looks for private IP addresses in redirects, Content-Location, other headers, and the body.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "disclosure"
+    ],
+    "rules": [
+      "http.internal-ip.no-host"
+    ]
+  },
+  {
+    "id": "inject.cmdi",
+    "name": "OS command injection",
+    "description": "Injects shell command separators and substitutions with an echo marker that only appears if executed, and, at the intrusive level, time delays for blind injection.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "cmdi"
+    ],
+    "rules": [
+      "inject.cmdi"
+    ]
+  },
+  {
+    "id": "inject.dom.browser",
+    "name": "DOM-based XSS and open redirect (headless browser)",
+    "description": "Loads pages in headless Chrome with payloads in the fragment and query, and confirms execution, markup reaching a sink, or navigation to a marker host.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "xss",
+      "javascript",
+      "browser"
+    ],
+    "rules": [
+      "inject.xss.dom",
+      "inject.redirect.dom"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "inject.redirect",
+    "name": "Open redirect",
+    "description": "Sends a URL on a marker host through redirect-like parameters and confirms a redirect to it (Location header, meta refresh, or script).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "redirect"
+    ],
+    "rules": [
+      "inject.redirect.open"
+    ]
+  },
+  {
+    "id": "inject.sqli",
+    "name": "SQL injection",
+    "description": "Tests parameters for SQL injection using database error messages, boolean (true/false) response differences, and, at the intrusive level, time delays.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "sqli"
+    ],
+    "rules": [
+      "inject.sqli"
+    ]
+  },
+  {
+    "id": "inject.xss",
+    "name": "Reflected cross-site scripting",
+    "description": "Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "xss"
+    ],
+    "rules": [
+      "inject.xss.reflected"
+    ]
+  },
+  {
+    "id": "mail.open-relay",
+    "name": "Open mail relay",
+    "description": "Tests whether a mail server accepts mail for other domains from anyone, stopping before any message is sent (reserved example domains; no DATA).",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "mail",
+      "smtp"
+    ],
+    "rules": [
+      "mail.smtp.open-relay"
+    ],
+    "opt_in": true
+  },
+  {
+    "id": "discovery.wordlist.results",
+    "name": "Unlinked content found by wordlists",
+    "description": "Reports content found by the discovery.wordlist checks that the crawl did not find linked (no requests; nothing to report unless a wordlist check ran).",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "files",
+      "wordlist"
+    ],
+    "rules": [
+      "http.files.wordlist"
+    ]
+  },
+  {
+    "id": "http.errors",
+    "name": "Detailed error messages",
+    "description": "Detects stack traces and framework or database error messages in collected pages and in server errors triggered during the scan.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "errors",
+      "disclosure"
+    ],
+    "rules": [
+      "http.errors.detailed"
+    ]
+  },
+  {
+    "id": "recon.stack",
+    "name": "Technology stack",
+    "description": "Records the identified stack (server, OS, language, framework, database, CDN) and its evidence.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "recon"
+    ],
+    "observes": [
+      "stack"
+    ]
+  }
+]

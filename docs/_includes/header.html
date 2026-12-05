@@ -1,0 +1,18 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container">
+    {% include brand.html %}
+    <button class="icon-button menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">{% include icon.html name="menu" %}</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      {%- for item in site.data.nav.header %}
+      <a href="{{ item.url | relative_url }}"{% if page.url == item.url or page.section == item.section %} aria-current="page"{% endif %}>{{ item.title }}</a>
+      {%- endfor %}
+    </nav>
+    <div class="header-actions">
+      <a class="icon-button" href="{{ site.github }}" aria-label="yawast on GitHub">{% include icon.html name="github" %}</a>
+      <button class="icon-button theme-toggle" type="button" aria-label="Switch between light and dark themes">
+        {% include icon.html name="moon" class="icon-moon" %}{% include icon.html name="sun" class="icon-sun" %}
+      </button>
+    </div>
+  </div>
+</header>

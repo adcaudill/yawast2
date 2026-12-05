@@ -1,0 +1,24 @@
+---
+layout: default
+section: docs
+---
+<div class="container doc-layout">
+  <aside class="doc-nav" aria-label="Documentation">
+    <details open>
+      <summary>Documentation</summary>
+      {%- for group in site.data.nav.docs %}
+      <h4>{{ group.title }}</h4>
+      <ul>
+        {%- for item in group.pages %}
+        <li><a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+        {%- endfor %}
+      </ul>
+      {%- endfor %}
+    </details>
+  </aside>
+  <article class="prose">
+    <h1>{{ page.title }}</h1>
+    {% if page.lede %}<div class="doc-lede">{{ page.lede | markdownify }}</div>{% endif %}
+    {{ content }}
+  </article>
+</div>
