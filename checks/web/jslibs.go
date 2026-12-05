@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/retire"
@@ -33,6 +34,7 @@ const maxScriptFetches = 100
 // Same-origin scripts are also checked by content (and hash); they are
 // fetched if the crawl did not already, as a browser would. Third-party
 // scripts (e.g. on CDNs) are never fetched: the scan stays within the target.
+// The same-origin scripts are shared (facts.Scripts) with later phases.
 type JSLibraries struct{}
 
 func (JSLibraries) Meta() engine.Meta {
@@ -136,6 +138,8 @@ func (JSLibraries) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	fetches := 0
+	var sameOriginScripts []*httpx.Exchange
+	defer func() { engine.Append(env.KB, facts.Scripts, sameOriginScripts...) }()
 	for _, s := range scripts {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -147,6 +151,9 @@ func (JSLibraries) Run(ctx context.Context, env *engine.Env) error {
 			if ex, err := env.HTTP.Get(ctx, s.url.String()); err == nil && ex.Response.StatusCode == 200 {
 				s.ex = ex
 			}
+		}
+		if s.ex != nil && sameOrigin {
+			sameOriginScripts = append(sameOriginScripts, s.ex)
 		}
 		if s.ex != nil && !s.ex.Truncated {
 			record(s, repo.ScanContent(s.ex.Body))

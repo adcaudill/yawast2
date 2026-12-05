@@ -1,0 +1,203 @@
+package web
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/sha512"
+	_ "embed"
+	"encoding/base64"
+	"encoding/json"
+	"hash"
+	"net/http"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(JWT{}) }
+
+const (
+	ruleJWTNone       = "http.jwt.alg-none"
+	ruleJWTWeakSecret = "http.jwt.weak-secret" //nolint:gosec // a rule ID, not a credential
+	ruleJWTNoExpiry   = "http.jwt.no-expiry"
+)
+
+//go:embed jwt-secrets.txt
+var jwtSecretList []byte
+
+// jwtSecrets are the common HMAC secrets tried, with the empty secret.
+var jwtSecrets = func() []string {
+	out := []string{""}
+	sc := bufio.NewScanner(bytes.NewReader(jwtSecretList))
+	for sc.Scan() {
+		if l := sc.Text(); l != "" && !strings.HasPrefix(l, "#") {
+			out = append(out, l)
+		}
+	}
+	return out
+}()
+
+var jwtPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*`)
+
+// JWT examines the JSON Web Tokens the site issues or uses: in its cookies,
+// its JSON responses, and the headers of the API requests its pages make
+// (captured when rendering). Tokens in pages and scripts generally are not
+// examined: libraries and documentation carry sample tokens. It reports
+// unsigned tokens (alg "none"), HMAC tokens signed with a common secret (the
+// secrets are tried offline), and tokens without an expiry.
+type JWT struct{}
+
+func (JWT) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "http.jwt",
+		Name: "JSON Web Tokens",
+		Description: "Examines the JWTs the site issues (cookies, JSON responses, API request headers) for alg " +
+			"\"none\", HMAC secrets from a list of common ones (tried offline), and a missing expiry.",
+		Phase:         engine.PhaseFinal,
+		Intrusiveness: engine.Passive,
+		Tags:          []string{"auth", "jwt"},
+		Rules:         []string{ruleJWTNone, ruleJWTWeakSecret, ruleJWTNoExpiry},
+	}
+}
+
+type jwtToken struct {
+	raw    string
+	source string // where it was found, e.g. "cookie session"
+	ex     *httpx.Exchange
+	url    string
+}
+
+func (JWT) Run(ctx context.Context, env *engine.Env) error {
+	var tokens []jwtToken
+	seen := map[string]bool{}
+	add := func(raw, source string, ex *httpx.Exchange, u string) {
+		if !seen[raw] {
+			seen[raw] = true
+			tokens = append(tokens, jwtToken{raw: raw, source: source, ex: ex, url: u})
+		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		for _, c := range ex.Response.Cookies() {
+			for _, t := range jwtPattern.FindAllString(c.Value, -1) {
+				add(t, "cookie "+c.Name, ex, ex.Request.URL.String())
+			}
+		}
+		if strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json") {
+			for _, t := range jwtPattern.FindAllString(string(ex.Body), 10) {
+				add(t, "JSON response", ex, ex.Request.URL.String())
+			}
+		}
+	}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		names := make([]string, 0, len(r.Headers))
+		for k := range r.Headers {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		for _, k := range names {
+			for _, t := range jwtPattern.FindAllString(r.Headers[k], -1) {
+				add(t, "request header "+http.CanonicalHeaderKey(k), nil, r.URL)
+			}
+		}
+	}
+
+	reported := map[string]bool{}
+	for _, t := range tokens {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		header, claims, sig, ok := parseJWT(t.raw)
+		if !ok {
+			continue
+		}
+		alg, _ := header["alg"].(string)
+		emit := func(rule string, data map[string]string) {
+			if reported[rule+"|"+t.source] {
+				return
+			}
+			reported[rule+"|"+t.source] = true
+			data["source"], data["alg"], data["claims"] = t.source, alg, claimNames(claims)
+			ev := finding.Evidence{Highlight: t.raw[:min(24, len(t.raw))] + "...", Data: data}
+			if t.ex != nil {
+				ev.Request = t.ex.Evidence().Request
+			}
+			env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain,
+				Location: finding.Location{URL: t.url}, Key: t.source, Evidence: ev})
+		}
+		switch {
+		case strings.EqualFold(alg, "none"):
+			emit(ruleJWTNone, map[string]string{})
+		case strings.HasPrefix(alg, "HS"):
+			if secret, found := crackHMAC(t.raw, alg, sig); found {
+				shown := secret
+				if shown == "" {
+					shown = "(empty)"
+				}
+				emit(ruleJWTWeakSecret, map[string]string{"secret": shown})
+			}
+		}
+		if _, ok := claims["exp"]; !ok {
+			emit(ruleJWTNoExpiry, map[string]string{})
+		}
+	}
+	return nil
+}
+
+// parseJWT decodes a token's header and claims, and its signature.
+func parseJWT(raw string) (header, claims map[string]any, sig []byte, ok bool) {
+	parts := strings.Split(raw, ".")
+	if len(parts) != 3 {
+		return nil, nil, nil, false
+	}
+	dec := base64.RawURLEncoding
+	h, err1 := dec.DecodeString(parts[0])
+	c, err2 := dec.DecodeString(parts[1])
+	s, err3 := dec.DecodeString(parts[2])
+	if err1 != nil || err2 != nil || err3 != nil || json.Unmarshal(h, &header) != nil || json.Unmarshal(c, &claims) != nil {
+		return nil, nil, nil, false
+	}
+	return header, claims, s, true
+}
+
+// crackHMAC tries the common secrets against an HS256/384/512 token.
+func crackHMAC(raw, alg string, sig []byte) (string, bool) {
+	var newHash func() hash.Hash
+	switch alg {
+	case "HS256":
+		newHash = sha256.New
+	case "HS384":
+		newHash = sha512.New384
+	case "HS512":
+		newHash = sha512.New
+	default:
+		return "", false
+	}
+	signed := []byte(raw[:strings.LastIndexByte(raw, '.')])
+	for _, secret := range jwtSecrets {
+		m := hmac.New(newHash, []byte(secret))
+		m.Write(signed)
+		if hmac.Equal(m.Sum(nil), sig) {
+			return secret, true
+		}
+	}
+	return "", false
+}
+
+// claimNames lists a token's claim names (not their values, which may be
+// personal data).
+func claimNames(claims map[string]any) string {
+	names := make([]string, 0, len(claims))
+	for k := range claims {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}

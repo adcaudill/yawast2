@@ -28,7 +28,7 @@ Last reviewed: 2026-12-05.
 | Injection and active testing | 10 | 0 | 0 | 0 |
 | Response headers | 22 | 0 | 1 | 2 |
 | Cookies | 7 | 0 | 0 | 0 |
-| Response content | 7 | 0 | 0 | 0 |
+| Response content | 10 | 0 | 0 | 0 |
 | Files and paths | 19 | 1 | 0 | 0 |
 | Server and application specific | 30 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
@@ -109,6 +109,9 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | External JavaScript without SRI | `http.content` | ✅ | |
 | Third-party scripts used (informational) | `js.libraries` | ✅ | A `third-party.scripts` observation lists every script loaded from another origin, and the origins. |
 | Vulnerable JavaScript libraries (RetireJS) | `js.libraries` | ✅ | Better: a faithful port of Retire.js matching (uri, filename, filecontent, filecontentreplace, hash, version comparison, `excludes`, hash-lookalike filter) on the current `jsrepository-v5.json`. Same-origin scripts are checked by content; third-party scripts by URL only, so the scan never requests other hosts. Severity follows the worst vulnerability; evidence lists identifiers and the first fixed version. |
+| Secrets in responses: private keys, cloud and SaaS tokens, webhooks, connection strings with passwords | `content.secrets` | ✅ | Not in yawast-ng. Final phase, over every collected page, the site's scripts (`facts.Scripts`, shared by `js.libraries`), and source maps. Patterns with fixed prefixes and lengths; documentation placeholders and low-entropy values are dropped. High (`http.content.secret`) for credentials usable on their own; low (`http.content.api-key`) for Google API keys and AWS access key IDs. Values are masked in the finding and in its evidence. Pages another check reported (an exposed .env) are skipped. xenon scenario `secret-in-script`. |
+| Published JavaScript source maps | `js.source-maps` | ✅ | Not in yawast-ng. From the script's `sourceMappingURL` comment or `SourceMap` header, or guessed at the script URL plus `.map`; up to 50 requests; one finding per site, counting maps and sources with content. xenon scenario `source-map`. |
+| JSON Web Tokens: alg `none`, common HMAC secrets, no expiry | `http.jwt` | ✅ | Not in yawast-ng. Only tokens the site issues or uses (cookies, JSON responses, captured API request headers), not sample tokens in pages; about 70 common secrets tried offline. xenon scenarios `jwt-weak-secret`, `jwt-alg-none`. |
 
 ## Files and paths
 
