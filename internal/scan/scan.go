@@ -237,6 +237,11 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	// path and query; only the scheme and host follow the redirects.
 	var redirect *engine.TargetRedirect
 	if mode == Web {
+		if d := v.Duration("wait"); d > 0 {
+			if err := waitFor(ctx, client, target, d); err != nil {
+				return nil, err
+			}
+		}
 		resolved, rec := engine.ResolveTarget(ctx, client, target)
 		if !pol.Allows(resolved.Hostname()) {
 			resolved, rec = target, nil // not followed off the allowed targets
@@ -443,6 +448,31 @@ func parseHeaders(raw []string) (http.Header, error) {
 		h.Add(strings.TrimSpace(name), strings.TrimSpace(value))
 	}
 	return h, nil
+}
+
+// waitInterval is how often --wait retries the target.
+var waitInterval = 2 * time.Second
+
+// waitFor requests the target until it answers (any HTTP response) or d
+// passes: CI often starts the application just before the scan.
+func waitFor(ctx context.Context, c *httpx.Client, target *url.URL, d time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, d)
+	defer cancel()
+	last := context.DeadlineExceeded
+	for {
+		_, err := c.Get(ctx, target.String())
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, context.DeadlineExceeded) {
+			last = err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("the target did not answer within --wait %s: %w", d, last)
+		case <-time.After(waitInterval):
+		}
+	}
 }
 
 // maxAPIDoc bounds an API description read from a file or URL.

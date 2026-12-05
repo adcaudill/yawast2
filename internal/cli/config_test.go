@@ -109,3 +109,20 @@ func TestIgnoreAndBaseline(t *testing.T) {
 		t.Errorf("text: %s", text)
 	}
 }
+
+func TestReportCommand(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	report := writeFile(t, "r.json", func() string {
+		_, out, _ := execute("scan", srv.URL, "--checks", "recon.root,http.headers", "--format", "json")
+		return out
+	}())
+	for format, want := range map[string]string{"markdown": "## yawast:", "junit": "<testsuites", "sarif": `"version": "2.1.0"`, "text": "findings"} {
+		if code, out, stderr := execute("report", report, "--format", format); code != ExitOK || !strings.Contains(out, want) {
+			t.Errorf("%s: code %d, %s %s", format, code, stderr, out)
+		}
+	}
+	if code, _, _ := execute("report", writeFile(t, "x.json", `{"a":1}`)); code != ExitFailure {
+		t.Errorf("not a report: code %d", code)
+	}
+}

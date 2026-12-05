@@ -33,7 +33,13 @@ jobs:
           sudo install yawast /usr/local/bin/
 
       - name: Scan staging
-        run: yawast scan https://staging.example.com --format sarif -o yawast.sarif --fail-on high
+        run: yawast scan https://staging.example.com --format json -o yawast.json --fail-on high
+
+      - name: Report
+        if: always()
+        run: |
+          yawast report yawast.json --format sarif -o yawast.sarif
+          yawast report yawast.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: always()
@@ -43,7 +49,7 @@ jobs:
 ```
 {% endraw %}
 
-Findings then appear in the repository's **Security → Code scanning** tab. Each rule's description and remediation come with it.
+`yawast report` renders a saved JSON report in any format, so one scan gives the SARIF and the job summary. Findings then appear in the repository's **Security → Code scanning** tab. Each rule's description and remediation come with it.
 
 ## Failing the build
 
@@ -141,6 +147,28 @@ yawast scan "$PREVIEW_URL" --baseline main-report.json --fail-on low --format js
 
 Findings are matched by `fingerprint`: a hash of the rule, normalized URL, method, parameter, and key, which stays the same from run to run as long as the issue is the same. SARIF records the state as `baselineState`; text output lists only new findings, with the others counted in the summary.
 
+## Scanning an application the job starts
+
+When the job starts the application itself (a service container, or a process in the background), the scan can begin before it is ready. `--wait` keeps trying the target for up to that long before scanning:
+
+```sh
+docker compose up -d app
+yawast scan http://localhost:8080 --wait 90s --fail-on high
+```
+
 ## Other CI systems
 
 yawast is a single binary with no dependencies, so any runner that can download a file can run it. Use `--format json` (or `jsonl`, for long scans that stream results) and the exit codes. See [Output formats](/output/) for the report schema.
+
+GitLab, Jenkins, and Azure DevOps show JUnit XML as test results. In GitLab:
+
+```yaml
+dast:
+  stage: test
+  script:
+    - yawast scan "$STAGING_URL" --format junit -o yawast.xml --fail-on high
+  artifacts:
+    when: always
+    reports:
+      junit: yawast.xml
+```
