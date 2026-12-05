@@ -19,11 +19,14 @@ agents first, humans too. It is a redesign and rewrite in Go of
   test one request's parameters directly (`--data`, `--param`), without a crawl.
 - **For agents.** `yawast mcp` serves the same scans to AI agents over the Model
   Context Protocol, within limits set by whoever runs it.
-- **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, and text.
+- **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, Markdown,
+  JUnit XML, and text.
   Findings (problems) are kept apart from observations (the technologies and
   versions in use, allowed methods, third-party scripts, crawl coverage), so
   an inventory never fails a build.
-- **CI-friendly.** Stable rule IDs and finding fingerprints; `--fail-on` exit codes.
+- **CI-friendly.** Stable rule IDs and finding fingerprints; `--fail-on` exit codes;
+  a config file, ignore rules with expiry dates, and baselines, so builds fail
+  only on new findings; URL scoping; a GitHub Action and container images.
 - **Active testing.** Injection checks run against discovered parameters, gated
   by an explicit intrusiveness level.
 - **Single static binary.** No runtime dependencies.
@@ -32,10 +35,12 @@ agents first, humans too. It is a redesign and rewrite in Go of
 
 Install with Homebrew (macOS and Linux), download a release from the
 [releases page](https://github.com/adcaudill/yawast2/releases) (the macOS
-binaries are signed and notarized), or build from source:
+binaries are signed and notarized), use the container image, or build from
+source:
 
 ```sh
 brew install adcaudill/tap/yawast
+docker run --rm ghcr.io/adcaudill/yawast scan https://example.com
 go install github.com/adcaudill/yawast2/cmd/yawast@latest
 
 yawast scan https://example.com

@@ -7,41 +7,60 @@ description: What changed in each version of yawast.
 
 <!-- Generated from CHANGELOG.md by scripts/update-site-data.sh; edit that instead. -->
 
-## 0.15.0 - In Development
+## 0.15.0 - 2026-12-05
+
+A release about running yawast unattended: in CI it now keeps settings in the
+repository, fails only on new findings, stays out of the URLs you name, and
+ships as a container image and a GitHub Action. It also tests far more: APIs
+known only from their descriptions, path, multipart, and XML parameters, and
+new classes of injection and misconfiguration.
+
+**CI and automation**
 
 * A GitHub Action (`uses: adcaudill/yawast2/action@v0.15.0`): installs the matching release (checksum verified), scans, writes SARIF and a job summary from one scan, and fails on findings at or above `fail-on`.
 * Container images for linux/amd64 and linux/arm64: `ghcr.io/adcaudill/yawast` (distroless, non-root) and its `-chrome` tags with Chromium for the browser checks.
-* `yawast report <report.json> --format <format>` renders a saved JSON report in any format, so one scan can produce SARIF, a summary, and JUnit XML.
-* New output formats: `markdown` (a summary for `$GITHUB_STEP_SUMMARY` and pull request comments) and `junit` (for GitLab, Jenkins, and Azure DevOps test reports).
-* `--wait <duration>` keeps trying the target before scanning, for CI jobs that just started the application.
-* `--openapi` (files or URLs) and `--graphql-schema` (SDL or an introspection result, at `--graphql-url`) test APIs from description files; an OpenAPI document is read for the target whatever servers it names.
 * `--config` reads settings from a YAML file (flag names as keys, plus `target` and `ignore`; `${NAME}` expands environment variables; command-line flags win).
 * Ignore rules (`ignore:` in the config file, or `--ignore-file`): by fingerprint, rule pattern, and URL, each with a reason and an optional expiry date. Ignored findings stay in the report, marked with a `suppression` (and suppressed in SARIF), and don't count toward `--fail-on`.
 * `--baseline <report.json>`: findings in a previous report are marked `unchanged`, others `new` (`baseline_state`, and SARIF's `baselineState`); only new findings count toward `--fail-on`, and text output lists only new ones.
-* Fixed: selecting checks with `--checks` (such as `'http.*'`) left out fetching the target, so they found nothing; required checks now always run.
-* `--include-url` and `--exclude-url` limit the URLs on the target's site that the scan requests (path prefixes, or `re:` regular expressions), enforced for the crawler and every check; refused requests are counted in the report (`stats.out_of_scope_requests`, report schema 1.5.0).
-* Fixed: credentials given with `--header` (Authorization, and headers named like keys, tokens, or sessions) and `--cookie` were written unredacted into reports' request evidence; they are now redacted, in responses too (pages that echo them).
-* New check `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`).
-* New finding `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
-* New file probes: credential files and private keys (`http.files.credentials`), the Werkzeug debugger console (`app.werkzeug.console`), Spring Boot Actuator endpoints (`app.spring.actuator`), the Symfony profiler (`app.symfony.profiler`), and Laravel Ignition (`app.laravel.ignition`).
-* New probes for administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr; an open Jenkins script console or Solr admin API is critical or high) and Rails' `/rails/info` pages, and a new check for framework debug pages (`apps.debug-mode`: Django, Rails, Symfony, Laravel, Werkzeug).
-* New web checks: cookie prefixes that browsers reject and session cookies shared with subdomains (`http.cookies`), forms without CSRF tokens when session cookies lack SameSite (`http.csrf`), and web cache poisoning through unkeyed headers (`http.cache-poisoning`, using cache-busting URLs so no real page is affected).
-* New DNS checks: zone transfers (`dns.zone-transfer`), and subdomain takeover (`dns.takeover`: CNAMEs to deleted cloud resources or unregistered domains, for the host and enumerated subdomains, which now include names whose CNAME does not resolve).
-* New check `http.security-txt`: a missing, expired, or incomplete security.txt.
-* Swagger UI pages are followed to the OpenAPI documents they show, whose operations are tested.
-* Identifiers in URL paths (`/item/42`) and OpenAPI path parameters are tested by every injection check (new check `discovery.path-params`).
-* Multipart forms are sent as multipart/form-data (they were sent URL-encoded), and multipart and XML request bodies (captured from rendered pages, or described by OpenAPI) are tested by every injection check.
-* New injection check `inject.xxe`: XML external entities, including JSON endpoints that also parse XML.
-* New injection checks: path traversal and local file inclusion (`inject.path-traversal`), server-side template injection (`inject.ssti`), and CRLF injection into response headers (`inject.crlf`).
-* New check `http.host-header`: a forged `Host` or `X-Forwarded-Host` written into links or redirects (`http.host-header.reflected`).
-* New checks for secrets the site gives away: credentials in pages, scripts, and source maps (`content.secrets`: `http.content.secret`, `http.content.api-key`, values masked), published source maps (`js.source-maps`), and weak JSON Web Tokens the site issues (`http.jwt`: alg `none`, a common HMAC secret, no expiry).
-* APIs known only from their descriptions are tested for injection: the GET and POST operations of OpenAPI and Swagger documents found during the scan (new check `discovery.openapi`), and the query fields of GraphQL schemas that answer introspection (arguments sent as variables, tested at the safe level; mutations are never sent).
+* `--include-url` and `--exclude-url` limit the URLs on the target's site that the scan requests (path prefixes, or `re:` regular expressions), enforced for the crawler and every check; refused requests are counted in the report (`stats.out_of_scope_requests`).
+* `--wait <duration>` keeps trying the target before scanning, for CI jobs that just started the application.
+* New output formats: `markdown` (a summary for `$GITHUB_STEP_SUMMARY` and pull request comments) and `junit` (for GitLab, Jenkins, and Azure DevOps test reports). `yawast report <report.json> --format <format>` renders a saved JSON report in any format, so one scan can produce SARIF, a summary, and JUnit XML.
+* Report schema 1.5.0 adds `findings[].suppression`, `findings[].baseline_state`, and `stats.suppressed`, `stats.unchanged`, and `stats.out_of_scope_requests`.
+
+**APIs**
+
+* APIs known only from their descriptions are tested for injection: the GET and POST operations of OpenAPI and Swagger documents found during the scan, including those Swagger UI pages show (new check `discovery.openapi`), and the query fields of GraphQL schemas that answer introspection (arguments sent as variables, tested at the safe level; mutations are never sent).
+* `--openapi` (files or URLs) and `--graphql-schema` (SDL or an introspection result, at `--graphql-url`) test APIs from description files; an OpenAPI document is read for the target whatever servers it names.
 * New check `http.graphql`: GraphQL endpoints that answer introspection queries (`http.graphql.introspection`), with each endpoint found recorded as a `graphql` observation.
 * New file probes for published API descriptions: OpenAPI and Swagger specifications, and Swagger UI (`http.files.api-description`).
-* New finding `tls.cert.p256-ca`: the certificate chains through a CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 ([announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/)).
-* Text output is colored in a terminal: severities, titles, and section headings. It stays plain when piped or written to a file, or when `NO_COLOR` is set.
+
+**Injection testing**
+
+* New injection checks: path traversal and local file inclusion (`inject.path-traversal`), server-side template injection (`inject.ssti`), CRLF injection into response headers (`inject.crlf`), and XML external entities (`inject.xxe`, including JSON endpoints that also parse XML).
+* Identifiers in URL paths (`/item/42`) and OpenAPI path parameters are tested by every injection check (new check `discovery.path-params`).
+* Multipart forms are sent as multipart/form-data (they were sent URL-encoded), and multipart and XML request bodies (captured from rendered pages, or described by OpenAPI) are tested by every injection check.
+
+**New checks**
+
+* `http.https`: plain HTTP served without a redirect to HTTPS (`http.https.no-redirect`), or no HTTPS at all (`http.https.missing`); and `http.headers.hsts.weak`: an HSTS max-age below 180 days, 0, or missing.
+* Secrets the site gives away: credentials in pages, scripts, and source maps (`content.secrets`: `http.content.secret`, `http.content.api-key`, values masked), published source maps (`js.source-maps`), and weak JSON Web Tokens the site issues (`http.jwt`: alg `none`, a common HMAC secret, no expiry).
+* File probes for credential files and private keys (`http.files.credentials`), debug tooling (the Werkzeug console, Spring Boot Actuator, the Symfony profiler, Laravel Ignition), administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr; an open Jenkins script console or Solr admin API is critical or high), and Rails' `/rails/info` pages.
+* `apps.debug-mode`: framework debug pages (Django, Rails, Symfony, Laravel, Werkzeug), including the not-found pages the scan triggers.
+* `http.host-header`: a forged `Host` or `X-Forwarded-Host` written into links or redirects; `http.cache-poisoning`: web cache poisoning through unkeyed headers (using cache-busting URLs, so no real page is affected).
+* Cookies: prefixes that browsers reject, and session cookies shared with subdomains; `http.csrf`: forms without CSRF tokens when session cookies lack SameSite.
+* `http.security-txt`: a missing, expired, or incomplete security.txt.
+* DNS: zone transfers (`dns.zone-transfer`), and subdomain takeover (`dns.takeover`: CNAMEs to deleted cloud resources or unregistered domains, for the host and enumerated subdomains, which now include names whose CNAME does not resolve).
+* TLS: `tls.cert.p256-ca`, a certificate chain through a CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 ([announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/)).
+
+**Fixes**
+
+* Credentials given with `--header` (Authorization, and headers named like keys, tokens, or sessions) and `--cookie` were written unredacted into reports' request evidence; they are now redacted, in responses too (pages that echo them).
+* Selecting checks with `--checks` (such as `'http.*'`) left out fetching the target, so they found nothing; required checks now always run.
+
+**Other**
+
+* Text output is colored in a terminal: severities, titles, and section headings. It stays plain when piped or written to a file, or when `NO_COLOR` is set. The summary says "1 finding", not "1 findings".
 * `yawast checks list --json` includes each check's technology requirements (`requires`).
-* The text summary says "1 finding", not "1 findings".
 * A new website, [yawast.com](https://yawast.com), with documentation for every command, CI, and MCP, and generated check and rule references.
 
 ## 0.14.0 - 2026-12-05
