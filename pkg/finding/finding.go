@@ -135,11 +135,27 @@ type HTTPMessage struct {
 // Evidence supports a finding. Highlight is the specific fragment (header
 // value, error string, reflected payload) that triggered the finding.
 type Evidence struct {
-	Request   *HTTPMessage      `json:"request,omitempty"`
-	Response  *HTTPMessage      `json:"response,omitempty"`
+	Request  *HTTPMessage `json:"request,omitempty"`
+	Response *HTTPMessage `json:"response,omitempty"`
+	// Label names the exchange in Request and Response when it is one of
+	// several, such as "False condition". Added in schema 1.6.0.
+	Label     string            `json:"label,omitempty"`
 	Payload   string            `json:"payload,omitempty"`
 	Highlight string            `json:"highlight,omitempty"`
 	Data      map[string]string `json:"data,omitempty"`
+	// Related are more exchanges that support the finding, such as the
+	// original request and the opposite condition of a boolean-based test.
+	// Added in schema 1.6.0.
+	Related []Exchange `json:"related,omitempty"`
+}
+
+// Exchange is a labeled request and response, with the fragment of the
+// response that matters, if any.
+type Exchange struct {
+	Label     string       `json:"label"`
+	Request   *HTTPMessage `json:"request,omitempty"`
+	Response  *HTTPMessage `json:"response,omitempty"`
+	Highlight string       `json:"highlight,omitempty"`
 }
 
 // Finding is a single result emitted by a check.

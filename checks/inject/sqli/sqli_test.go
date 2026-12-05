@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -112,6 +113,19 @@ func TestSafeLevel(t *testing.T) {
 	}
 	if f, ok := got["GET /blind?id=1"]; !ok || technique(f) != "boolean-based" {
 		t.Errorf("boolean-based /blind: %+v", f)
+	} else {
+		// The evidence has all three exchanges: the false condition, the true
+		// condition, and the original value, each with its request.
+		ev := f.Evidence
+		if !strings.HasPrefix(ev.Label, "False condition (") || len(ev.Related) != 2 ||
+			!strings.HasPrefix(ev.Related[0].Label, "True condition (") || ev.Related[1].Label != "Original value" ||
+			ev.Related[0].Request == nil || ev.Related[1].Response == nil || ev.Data["original_length"] == "" {
+			t.Errorf("boolean-based evidence: %+v", ev)
+		}
+		if !strings.Contains(ev.Related[0].Request.URL, url.QueryEscape(ev.Data["true_payload"])) &&
+			!strings.Contains(ev.Related[0].Request.URL, strings.ReplaceAll(url.QueryEscape(ev.Data["true_payload"]), "+", "%20")) {
+			t.Errorf("true condition request: %s (payload %q)", ev.Related[0].Request.URL, ev.Data["true_payload"])
+		}
 	}
 	for k := range got {
 		if k != "GET /item?id=1" && k != "GET /blind?id=1" {
