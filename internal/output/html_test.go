@@ -17,6 +17,9 @@ func TestHTMLReport(t *testing.T) {
 		Request:  &finding.HTTPMessage{Method: "GET", URL: "https://staging.example.com/p?id=1%27", Headers: map[string][]string{"Cookie": {"session=[redacted]"}}},
 		Response: &finding.HTTPMessage{Status: 500, Headers: map[string][]string{"Content-Type": {"text/html"}}, Body: long},
 	}
+	rep.Findings[1].Evidence.Label = "False condition (' AND 1=2)"
+	rep.Findings[1].Evidence.Related = []finding.Exchange{{Label: "True condition (' AND 1=1)",
+		Request: &finding.HTTPMessage{Method: "GET", URL: "https://staging.example.com/p?id=1"}, Response: &finding.HTTPMessage{Status: 200, Body: "ok"}}}
 	rep.Rules = []finding.Rule{{ID: "inject.sqli", Name: "SQL Injection", Severity: finding.SeverityHigh, Description: "desc <b>",
 		Impact: "An attacker can read data.", Remediation: "Use parameters.", CWE: []int{89}}}
 	var b bytes.Buffer
@@ -35,6 +38,7 @@ func TestHTMLReport(t *testing.T) {
 		"https://cwe.mitre.org/data/definitions/89.html",
 		"GET /p?id=1%27 HTTP/1.1\nHost: staging.example.com\nCookie: session=[redacted]",
 		"HTTP/1.1 500 Internal Server Error",
+		"False condition (&#39; AND 1=2): request", "True condition (&#39; AND 1=1): response",
 		"<mark>You have an error in your SQL syntax</mark>",
 		"bytes before]", "more bytes]", `<pre class="full">`,
 		`<span class="state">suppressed</span>`, "analytics cookie",

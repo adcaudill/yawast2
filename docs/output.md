@@ -42,7 +42,7 @@ lede: "`--format` picks the output: text for people, JSON, JSONL, or SARIF for m
 - **`stats`**: requests sent, findings by severity, `suppressed` and `unchanged` counts, and `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them.
 - **`incomplete`**: set, with the reason, when the scan stopped early.
 
-The report's [JSON Schema](/schema/report.json) describes every field, for validating reports or generating types. `schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests`, `findings[].suppression`, `findings[].baseline_state`, and their counts in 1.5.0, `rules[].impact` and `rules[].details` in 1.6.0).
+The report's [JSON Schema](/schema/report.json) describes every field, for validating reports or generating types. `schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests`, `findings[].suppression`, `findings[].baseline_state`, and their counts in 1.5.0, `rules[].impact`, `rules[].details`, `evidence.label`, and `evidence.related` in 1.6.0).
 
 ## JSONL events
 

@@ -97,3 +97,9 @@ func clip(b []byte) (string, bool) {
 func toValidUTF8(b []byte) string {
 	return strings.ToValidUTF8(string(b), "\uFFFD")
 }
+
+// Exchange returns the exchange, labeled, as related evidence.
+func (e *Exchange) Exchange(label string) finding.Exchange {
+	ev := e.Evidence()
+	return finding.Exchange{Label: label, Request: ev.Request, Response: ev.Response}
+}

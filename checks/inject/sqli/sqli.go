@@ -228,9 +228,22 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 		if !cmp.Same(falseEx[0], falseEx[1], payloads...) {
 			continue
 		}
-		return t.finding("boolean-based", payloads[0]+"  /  "+payloads[1], finding.ConfidenceFirm, falseEx[0],
+		// The evidence shows all three: the false condition's response (which
+		// differs), the true condition's, and the original value's (which
+		// match).
+		f := t.finding("boolean-based", payloads[0]+"  /  "+payloads[1], finding.ConfidenceFirm, falseEx[0],
 			map[string]string{"context": bt.context, "true_payload": payloads[0], "false_payload": payloads[1],
-				"true_status": strconv.Itoa(trueEx[0].Response.StatusCode), "false_status": strconv.Itoa(falseEx[0].Response.StatusCode)})
+				"true_status": strconv.Itoa(trueEx[0].Response.StatusCode), "false_status": strconv.Itoa(falseEx[0].Response.StatusCode),
+				"original_length": strconv.Itoa(len(b1.Body)), "true_length": strconv.Itoa(len(trueEx[0].Body)),
+				"false_length": strconv.Itoa(len(falseEx[0].Body))})
+		f.Evidence.Label = "False condition (" + payloads[1] + ")"
+		trueX := trueEx[0].Exchange("True condition (" + payloads[0] + ")")
+		if t, fa := difference(string(trueEx[0].Body), string(falseEx[0].Body), payloads...); t != "" || fa != "" {
+			trueX.Highlight, f.Evidence.Highlight = t, fa
+			f.Evidence.Data["true_differs"], f.Evidence.Data["false_differs"] = t, fa
+		}
+		f.Evidence.Related = []finding.Exchange{trueX, b1.Exchange("Original value")}
+		return f
 	}
 	return nil
 }
@@ -313,4 +326,46 @@ func formatTimings(ds []time.Duration) string {
 		parts[i] = d.Round(time.Millisecond).String()
 	}
 	return strings.Join(parts, ", ")
+}
+
+// maxDifference bounds the differing fragment recorded.
+const maxDifference = 300
+
+// difference returns where two responses differ: after removing the
+// payloads (which pages may echo), the middle that is left once their
+// common start and end are taken off, from each, trimmed to whole lines
+// where that is short enough. Either may be empty (text only one has).
+func difference(a, b string, payloads ...string) (string, string) {
+	for _, p := range payloads {
+		if p != "" {
+			a, b = strings.ReplaceAll(a, p, ""), strings.ReplaceAll(b, p, "")
+		}
+	}
+	if a == b {
+		return "", ""
+	}
+	start := 0
+	for start < len(a) && start < len(b) && a[start] == b[start] {
+		start++
+	}
+	ea, eb := len(a), len(b)
+	for ea > start && eb > start && a[ea-1] == b[eb-1] {
+		ea--
+		eb--
+	}
+	// Widen to whole lines, so the fragment reads as page content.
+	ls := strings.LastIndexByte(a[:start], '\n') + 1
+	trim := func(s string, end int) string {
+		if e := strings.IndexByte(s[end:], '\n'); e >= 0 {
+			end += e
+		} else {
+			end = len(s)
+		}
+		frag := strings.TrimSpace(s[ls:end])
+		if len(frag) > maxDifference {
+			frag = strings.TrimSpace(s[start:min(len(s), start+maxDifference)])
+		}
+		return frag
+	}
+	return trim(a, ea), trim(b, eb)
 }

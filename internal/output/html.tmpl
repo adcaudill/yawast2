@@ -124,7 +124,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
       <pre class="excerpt">{{if $m.OmittedBefore}}<span class="omitted">[{{$m.OmittedBefore}} bytes before]</span>
 {{end}}{{$m.Before}}{{if $m.Match}}<mark>{{$m.Match}}</mark>{{end}}{{$m.After}}{{if $m.OmittedAfter}}
 <span class="omitted">[{{$m.OmittedAfter}} more bytes]</span>{{end}}</pre>
-      {{- if $m.Full}}<details><summary>Full {{$m.Label}}</summary><pre class="full">{{$m.Full}}</pre></details>{{end}}
+      {{- if $m.Full}}<details><summary>Full message</summary><pre class="full">{{$m.Full}}</pre></details>{{end}}
     </div>
     {{- end}}
     {{- if not $f.Messages}}<p>No HTTP exchange: see the details above.</p>{{end}}

@@ -111,11 +111,10 @@ func (h *htmlWriter) Finish(r *finding.Report) error {
 		for _, k := range keys {
 			hf.Data = append(hf.Data, [2]string{k, f.Evidence.Data[k]})
 		}
-		if m := f.Evidence.Request; m != nil {
-			hf.Messages = append(hf.Messages, message("Request", rawRequest(m), f.Evidence.Highlight, f.Evidence.Payload, m.Truncated))
-		}
-		if m := f.Evidence.Response; m != nil && (m.Status != 0 || m.Body != "" || len(m.Headers) > 0) {
-			hf.Messages = append(hf.Messages, message("Response", rawResponse(m), f.Evidence.Highlight, "", m.Truncated))
+		hf.Messages = append(hf.Messages, exchangeMessages(f.Evidence.Label, f.Evidence.Request, f.Evidence.Response,
+			f.Evidence.Highlight, f.Evidence.Payload)...)
+		for _, x := range f.Evidence.Related {
+			hf.Messages = append(hf.Messages, exchangeMessages(x.Label, x.Request, x.Response, x.Highlight, "")...)
 		}
 		view.Findings = append(view.Findings, hf)
 	}
@@ -125,6 +124,25 @@ func (h *htmlWriter) Finish(r *finding.Report) error {
 		}
 	}
 	return htmlTmpl.Execute(h.w, view)
+}
+
+// exchangeMessages renders a request and response, labeled ("Request", or
+// "False condition: request").
+func exchangeMessages(label string, req, resp *finding.HTTPMessage, highlight, payload string) []htmlMessage {
+	name := func(what string) string {
+		if label == "" {
+			return strings.ToUpper(what[:1]) + what[1:]
+		}
+		return label + ": " + what
+	}
+	var out []htmlMessage
+	if req != nil {
+		out = append(out, message(name("request"), rawRequest(req), highlight, payload, req.Truncated))
+	}
+	if resp != nil && (resp.Status != 0 || resp.Body != "" || len(resp.Headers) > 0) {
+		out = append(out, message(name("response"), rawResponse(resp), highlight, "", resp.Truncated))
+	}
+	return out
 }
 
 // message splits a raw HTTP message at the first occurrence of the
