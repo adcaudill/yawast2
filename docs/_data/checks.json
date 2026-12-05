@@ -1228,6 +1228,20 @@
     "opt_in": true
   },
   {
+    "id": "inject.path-traversal",
+    "name": "Path traversal",
+    "description": "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and php://filter, and reports parameters whose responses contain the file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "traversal"
+    ],
+    "rules": [
+      "inject.path-traversal"
+    ]
+  },
+  {
     "id": "inject.redirect",
     "name": "Open redirect",
     "description": "Sends a URL on a marker host through redirect-like parameters and confirms a redirect to it (Location header, meta refresh, or script).",
@@ -1253,6 +1267,20 @@
     ],
     "rules": [
       "inject.sqli"
+    ]
+  },
+  {
+    "id": "inject.ssti",
+    "name": "Server-side template injection",
+    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and reports parameters whose responses contain the product.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "ssti"
+    ],
+    "rules": [
+      "inject.ssti"
     ]
   },
   {

@@ -160,9 +160,9 @@ every improvement to discovery:
 
 ```
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
- (crawl, forms,        (method, URL,        (sqli, xss, cmdi;
-  rendered pages,       location, name,      later: ssti, path
-  their API requests,   original value)      traversal, ...)
+ (crawl, forms,        (method, URL,        (sqli, xss, cmdi,
+  rendered pages,       location, name,      redirect, ssti,
+  their API requests,   original value)      path traversal)
   API descriptions)
 ```
 

@@ -1,0 +1,108 @@
+// Package ssti detects server-side template injection.
+package ssti
+
+import (
+	"context"
+	"math/rand/v2"
+	"strconv"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Check{}) }
+
+const rule = "inject.ssti"
+
+// syntax is a template expression form; {e} is the expression.
+type syntax struct{ name, tmpl, engines string }
+
+var syntaxes = []syntax{
+	{"double-curly", "{{{e}}}", "Jinja2, Twig, Nunjucks, Liquid, Django (filters)"},
+	{"dollar-curly", "${{e}}", "FreeMarker, Velocity, Thymeleaf, JSP EL, Mako, Groovy"},
+	{"erb", "<%= {e} %>", "ERB, EJS"},
+	{"hash-curly", "#{{e}}", "Ruby interpolation, Pug, Slim, Thymeleaf"},
+	{"dollar-double-curly", "${{{e}}}", "Spring EL, Pebble"},
+	{"thymeleaf-inline", "[[${{e}}]]", "Thymeleaf"},
+	{"razor", "@({e})", "Razor"},
+	{"smarty", "{{e}}", "Smarty, Dust"},
+}
+
+// Check tests each injection point for server-side template injection: it
+// appends template expressions multiplying two random numbers, in the
+// syntaxes of the common engines, and looks for the product in the
+// response. Reflection can never produce the product (the payload has only
+// its factors), and a second pair of numbers must be multiplied too.
+type Check struct{}
+
+func (Check) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "inject.ssti",
+		Name: "Server-side template injection",
+		Description: "Injects template expressions multiplying random numbers, in the syntaxes of the common " +
+			"template engines, and reports parameters whose responses contain the product.",
+		Phase:         engine.PhaseActive,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"injection", "ssti"},
+		Rules:         []string{rule},
+	}
+}
+
+func (Check) Run(ctx context.Context, env *engine.Env) error {
+	for _, p := range facts.InjectionPoints(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !env.AllowsPoint(p) {
+			continue
+		}
+		if f := test(ctx, env, p); f != nil {
+			env.Emit(*f)
+		}
+	}
+	return nil
+}
+
+// factors returns two random numbers whose product has seven digits.
+func factors() (int, int) { return 1000 + rand.IntN(9000), 1000 + rand.IntN(9000) } //nolint:gosec // not security-sensitive
+
+func try(ctx context.Context, env *engine.Env, p inject.Point, s syntax) (*httpx.Exchange, string, string, bool) {
+	a, b := factors()
+	payload := strings.ReplaceAll(s.tmpl, "{e}", strconv.Itoa(a)+"*"+strconv.Itoa(b))
+	req, err := p.Build(ctx, payload, inject.Append)
+	if err != nil {
+		return nil, "", "", false
+	}
+	ex, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil, "", "", false
+	}
+	product := strconv.Itoa(a * b)
+	return ex, payload, product, strings.Contains(string(ex.Body), product)
+}
+
+func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	for _, s := range syntaxes {
+		ex, payload, product, ok := try(ctx, env, p, s)
+		if !ok {
+			continue
+		}
+		if _, _, _, again := try(ctx, env, p, s); !again {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = payload
+		ev.Highlight = product
+		ev.Data = map[string]string{"syntax": s.name, "engines": s.engines}
+		return &finding.Finding{
+			RuleID: rule, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+			Evidence: ev,
+		}
+	}
+	return nil
+}

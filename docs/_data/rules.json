@@ -1624,6 +1624,27 @@
     ]
   },
   {
+    "id": "inject.path-traversal",
+    "name": "Path Traversal",
+    "severity": "high",
+    "description": "A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, or the site's own PHP source through php://filter) contains that file. An attacker can read any file the application can, such as source code, configuration with credentials, and keys; where the file is included as code (PHP include), it can lead to remote code execution. The evidence names the technique (for example, a filter bypass).",
+    "remediation": "Do not build file paths from request parameters. Map allowed names to files (an allowlist or IDs), or, if paths are unavoidable, resolve them and check that the result stays inside the intended directory; never pass user input to include or require.",
+    "cwe": [
+      22,
+      98
+    ],
+    "tags": [
+      "injection",
+      "traversal"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Path Traversal",
+        "url": "https://owasp.org/www-community/attacks/Path_Traversal"
+      }
+    ]
+  },
+  {
     "id": "inject.redirect.dom",
     "name": "DOM-Based Open Redirect",
     "severity": "medium",
@@ -1688,6 +1709,27 @@
       {
         "title": "OWASP - SQL Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.ssti",
+    "name": "Server-Side Template Injection",
+    "severity": "high",
+    "description": "A parameter is evaluated as part of a server-side template: a template expression multiplying two random numbers came back as their product. Template engines give access to the application's objects and often to the runtime itself, so template injection usually leads to remote code execution. The evidence names the expression syntax that worked and the engines that use it.",
+    "remediation": "Never build templates from user input: pass it to a fixed template as data (context variables), and, where users must author templates, use a sandboxed engine or a logic-less format.",
+    "cwe": [
+      1336,
+      94
+    ],
+    "tags": [
+      "injection",
+      "ssti"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Server-side template injection",
+        "url": "https://portswigger.net/web-security/server-side-template-injection"
       }
     ]
   },
