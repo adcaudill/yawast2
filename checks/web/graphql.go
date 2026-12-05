@@ -9,7 +9,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/apidesc"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -41,9 +43,9 @@ func (GraphQL) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.graphql",
 		Name: "GraphQL introspection",
-		Description: "Looks for GraphQL endpoints at common paths and crawled URLs, and checks whether they answer " +
-			"introspection queries.",
-		Phase:         engine.PhaseActive,
+		Description: "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer " +
+			"introspection queries, and makes the arguments of the schema's queries injection points.",
+		Phase:         engine.PhaseAnalysis, // before the injection checks, which test its points
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"api", "graphql"},
 		Rules:         []string{ruleGraphQLIntrospection},
@@ -55,6 +57,11 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 	var first *httpx.Exchange
 	var firstR *introspection
 	var enabled []string
+	type result struct {
+		endpoint string
+		r        *introspection
+	}
+	var found []result
 	for _, endpoint := range graphQLEndpoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -63,11 +70,7 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 		if r == nil {
 			continue
 		}
-		state := "disabled"
-		if r.enabled {
-			state = "enabled"
-		}
-		env.Observe(finding.Observation{Kind: "graphql", Subject: endpoint, Value: "introspection " + state})
+		found = append(found, result{endpoint, r})
 		if r.enabled {
 			enabled = append(enabled, endpoint)
 			if first == nil {
@@ -75,10 +78,58 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 	}
+	points := -1
 	if first != nil {
 		emitIntrospection(env, first, firstR, enabled)
+		points = schemaPoints(ctx, env, first)
+	}
+	for _, f := range found {
+		o := finding.Observation{Kind: "graphql", Subject: f.endpoint, Value: "introspection disabled"}
+		if f.r.enabled {
+			o.Value = "introspection enabled"
+		}
+		if points >= 0 && f.endpoint == enabled[0] {
+			o.Data = map[string]string{"points": strconv.Itoa(points)}
+		}
+		env.Observe(o)
 	}
 	return nil
+}
+
+// maxSchemaBytes bounds the schema read to build injection points.
+const maxSchemaBytes = 8 << 20
+
+// schemaPoints asks the endpoint that answered introspection (ex) for the
+// schema's fields and arguments, and makes its query fields injection points
+// (apidesc.GraphQLPoints). It needs an endpoint that answers POST, as the
+// points are POST requests. It returns the number of points, or -1 when the
+// schema could not be read.
+func schemaPoints(ctx context.Context, env *engine.Env, ex *httpx.Exchange) int {
+	if ex.Request.Method != http.MethodPost {
+		env.Note("the GraphQL endpoint " + ex.Request.URL.String() + " answers only GET; its fields were not tested")
+		return -1
+	}
+	endpoint := *ex.Request.URL
+	endpoint.RawQuery = ""
+	body, _ := json.Marshal(map[string]string{"query": apidesc.SchemaQuery})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), bytes.NewReader(body))
+	if err != nil {
+		return -1
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	resp, err := env.HTTP.DoWithLimit(req, maxSchemaBytes)
+	if err != nil {
+		return -1
+	}
+	schema, err := apidesc.ParseSchema(resp.Body)
+	if err != nil {
+		env.Note("the GraphQL schema at " + endpoint.String() + " could not be read: " + err.Error())
+		return -1
+	}
+	pts := apidesc.GraphQLPoints(&endpoint, schema)
+	engine.Append(env.KB, facts.Points, pts...)
+	return len(pts)
 }
 
 // emitIntrospection reports introspection once per site, at the first

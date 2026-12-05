@@ -1,0 +1,485 @@
+// Package apidesc turns API descriptions into injection points: OpenAPI
+// (and Swagger 2.0) documents, and GraphQL schemas from introspection. A
+// scanner that knows an API only from its description can then test it like
+// any crawled page.
+package apidesc
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/adcaudill/yawast2/internal/inject"
+)
+
+// Limits on what one document yields.
+const (
+	maxOperations   = 200
+	maxSchemaDepth  = 6
+	maxProperties   = 25
+	maxRefsFollowed = 200
+)
+
+// OpenAPI is what was learned from an OpenAPI or Swagger document.
+type OpenAPI struct {
+	Version string // the openapi or swagger field
+	Title   string
+	Base    *url.URL // the server URL operations are relative to
+	// Operations counts the operations described; Tested those turned into
+	// requests (GET and POST, on the target's site).
+	Operations, Tested int
+	// Skipped explains operations left out, by reason.
+	Skipped map[string]int
+	Points  []inject.Point
+}
+
+// ParseOpenAPI reads an OpenAPI 3.x or Swagger 2.0 document (JSON or YAML)
+// served at docURL, and returns injection points for its GET and POST
+// operations on the same host as docURL. Other methods (PUT, PATCH,
+// DELETE) are left out: they change data, and their parameters are mostly
+// identifiers. Values come from the document's examples, defaults, and
+// enums, or are made up by type. It returns nil, nil when body is not such a
+// document.
+func ParseOpenAPI(docURL *url.URL, body []byte) (*OpenAPI, error) {
+	var doc map[string]any
+	if err := yaml.Unmarshal(body, &doc); err != nil || doc == nil {
+		return nil, nil //nolint:nilerr // not a document: not an error
+	}
+	version, v2 := str(doc["openapi"]), false
+	if version == "" {
+		version, v2 = str(doc["swagger"]), true
+		if version == "2" { // swagger: 2.0, unquoted in YAML
+			version = "2.0"
+		}
+	}
+	paths, _ := doc["paths"].(map[string]any)
+	if (!strings.HasPrefix(version, "3.") && version != "2.0") || paths == nil {
+		return nil, nil
+	}
+	r := &resolver{doc: doc}
+	out := &OpenAPI{Version: version, Skipped: map[string]int{}}
+	if info, ok := doc["info"].(map[string]any); ok {
+		out.Title = str(info["title"])
+	}
+	base, err := baseURL(docURL, doc, v2)
+	if err != nil {
+		return nil, err
+	}
+	out.Base = base
+	if !strings.EqualFold(base.Host, docURL.Host) {
+		out.Skipped["server on another host ("+base.Host+")"] = len(paths)
+		return out, nil
+	}
+
+	names := make([]string, 0, len(paths))
+	for p := range paths {
+		names = append(names, p)
+	}
+	sort.Strings(names)
+	for _, path := range names {
+		item, _ := r.deref(paths[path]).(map[string]any)
+		shared := params(r, item["parameters"])
+		for _, method := range []string{"get", "post", "put", "patch", "delete", "head", "options"} {
+			op, ok := item[method].(map[string]any)
+			if !ok {
+				continue
+			}
+			out.Operations++
+			switch {
+			case method != "get" && method != "post":
+				out.Skipped[strings.ToUpper(method)+" operations"]++
+				continue
+			case out.Tested >= maxOperations:
+				out.Skipped["over the limit of operations"]++
+				continue
+			}
+			ps := mergeParams(shared, params(r, op["parameters"]))
+			pts, why := operationPoints(r, base, path, strings.ToUpper(method), ps, op, v2, docURL.String())
+			if why != "" {
+				out.Skipped[why]++
+				continue
+			}
+			out.Tested++
+			out.Points = append(out.Points, pts...)
+		}
+	}
+	return out, nil
+}
+
+// baseURL is the URL operation paths are appended to: the first server
+// (OpenAPI 3, its variables at their defaults) or host and basePath
+// (Swagger 2), resolved against the document's URL.
+func baseURL(docURL *url.URL, doc map[string]any, v2 bool) (*url.URL, error) {
+	raw := "/"
+	if v2 {
+		if bp := str(doc["basePath"]); bp != "" {
+			raw = bp
+		}
+		if host := str(doc["host"]); host != "" {
+			scheme := docURL.Scheme
+			if schemes, ok := doc["schemes"].([]any); ok && len(schemes) > 0 && !containsStr(schemes, scheme) {
+				scheme = str(schemes[0])
+			}
+			raw = scheme + "://" + host + raw
+		}
+	} else if servers, ok := doc["servers"].([]any); ok && len(servers) > 0 {
+		if s, ok := servers[0].(map[string]any); ok {
+			raw = str(s["url"])
+			vars, _ := s["variables"].(map[string]any)
+			for name, v := range vars {
+				if m, ok := v.(map[string]any); ok {
+					raw = strings.ReplaceAll(raw, "{"+name+"}", str(m["default"]))
+				}
+			}
+		}
+	}
+	u, err := docURL.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("server URL %q: %w", raw, err)
+	}
+	u.RawQuery, u.Fragment = "", ""
+	return u, nil
+}
+
+type param struct {
+	name, in string
+	required bool
+	value    any
+}
+
+// params reads a parameter list, resolving references.
+func params(r *resolver, v any) []param {
+	list, _ := v.([]any)
+	var out []param
+	for _, el := range list {
+		m, ok := r.deref(el).(map[string]any)
+		if !ok || str(m["name"]) == "" {
+			continue
+		}
+		p := param{name: str(m["name"]), in: str(m["in"]), required: m["required"] == true}
+		switch {
+		case m["example"] != nil:
+			p.value = m["example"]
+		case m["schema"] != nil:
+			p.value = r.example(m["schema"], 0)
+		default: // Swagger 2: the schema fields are on the parameter
+			p.value = r.example(m, 0)
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// mergeParams combines path-level and operation parameters; the operation's
+// override those with the same name and location.
+func mergeParams(shared, own []param) []param {
+	out := append([]param{}, own...)
+	for _, s := range shared {
+		dup := false
+		for _, o := range own {
+			if o.name == s.name && o.in == s.in {
+				dup = true
+			}
+		}
+		if !dup {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+var pathParam = regexp.MustCompile(`\{([^}/]+)\}`)
+
+// operationPoints builds the operation's request and returns its points, or
+// why it was left out.
+func operationPoints(r *resolver, base *url.URL, path, method string, ps []param, op map[string]any, v2 bool, source string) ([]inject.Point, string) {
+	values := map[string]string{}
+	q := url.Values{}
+	form := url.Values{}
+	var jsonBody any
+	for _, p := range ps {
+		switch p.in {
+		case "path":
+			values[p.name] = scalarString(p.value)
+		case "query":
+			q.Set(p.name, scalarString(p.value))
+		case "formData":
+			form.Set(p.name, scalarString(p.value))
+		case "body":
+			jsonBody = p.value
+		}
+	}
+	missing := false
+	full := pathParam.ReplaceAllStringFunc(path, func(m string) string {
+		v, ok := values[m[1:len(m)-1]]
+		if !ok || v == "" {
+			missing = true
+			v = "1"
+		}
+		return url.PathEscape(v)
+	})
+	if missing {
+		return nil, "path parameters without a value"
+	}
+
+	contentType, body := "", ""
+	if !v2 {
+		if rb, ok := r.deref(op["requestBody"]).(map[string]any); ok {
+			content, _ := rb["content"].(map[string]any)
+			ct, media := pickMedia(content)
+			if ct == "" && rb["required"] == true {
+				return nil, "request bodies of unsupported types"
+			}
+			if ct != "" {
+				m, _ := media.(map[string]any)
+				var v any
+				if m["example"] != nil {
+					v = m["example"]
+				} else {
+					v = r.example(m["schema"], 0)
+				}
+				if ct == "application/x-www-form-urlencoded" {
+					if obj, ok := v.(map[string]any); ok {
+						for k, x := range obj {
+							form.Set(k, scalarString(x))
+						}
+					}
+				} else {
+					jsonBody = v
+				}
+			}
+		}
+	}
+	switch {
+	case jsonBody != nil:
+		b, err := json.Marshal(jsonable(jsonBody))
+		if err != nil {
+			return nil, "request bodies that could not be built"
+		}
+		contentType, body = "application/json", string(b)
+	case len(form) > 0:
+		contentType, body = "application/x-www-form-urlencoded", form.Encode()
+	}
+
+	u := *base
+	u.Path = strings.TrimSuffix(base.Path, "/") + "/" + strings.TrimPrefix(full, "/")
+	u.RawPath = ""
+	u.RawQuery = q.Encode()
+	pts := inject.FromRequest(method, &u, contentType, body, nil, "openapi@"+source)
+	if len(pts) == 0 {
+		return nil, "operations with no query or body parameters"
+	}
+	return pts, ""
+}
+
+// pickMedia chooses the request body type to send: JSON, then a form.
+func pickMedia(content map[string]any) (string, any) {
+	keys := make([]string, 0, len(content))
+	for k := range content {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if mt := strings.ToLower(strings.TrimSpace(strings.Split(k, ";")[0])); mt == "application/json" || strings.HasSuffix(mt, "+json") {
+			return "application/json", content[k]
+		}
+	}
+	if m, ok := content["application/x-www-form-urlencoded"]; ok {
+		return "application/x-www-form-urlencoded", m
+	}
+	return "", nil
+}
+
+// resolver follows local references (#/components/..., #/definitions/...).
+type resolver struct {
+	doc  map[string]any
+	refs int
+}
+
+func (r *resolver) deref(v any) any {
+	for range 10 {
+		m, ok := v.(map[string]any)
+		if !ok {
+			return v
+		}
+		ref, ok := m["$ref"].(string)
+		if !ok {
+			return v
+		}
+		r.refs++
+		if r.refs > maxRefsFollowed || !strings.HasPrefix(ref, "#/") {
+			return nil
+		}
+		var cur any = r.doc
+		for _, part := range strings.Split(ref[2:], "/") {
+			part = strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")
+			cm, ok := cur.(map[string]any)
+			if !ok {
+				return nil
+			}
+			cur = cm[part]
+		}
+		v = cur
+	}
+	return nil
+}
+
+// example makes a value for a schema: its example, default, or first enum
+// value, or one made up from its type.
+func (r *resolver) example(v any, depth int) any {
+	s, ok := r.deref(v).(map[string]any)
+	if !ok || depth > maxSchemaDepth {
+		return nil
+	}
+	for _, k := range []string{"example", "default"} {
+		if x, ok := s[k]; ok && x != nil {
+			return x
+		}
+	}
+	if enum, ok := s["enum"].([]any); ok && len(enum) > 0 {
+		return enum[0]
+	}
+	if all, ok := s["allOf"].([]any); ok {
+		merged := map[string]any{}
+		for _, part := range all {
+			if m, ok := r.example(part, depth+1).(map[string]any); ok {
+				for k, x := range m {
+					merged[k] = x
+				}
+			}
+		}
+		return merged
+	}
+	for _, k := range []string{"oneOf", "anyOf"} {
+		if alts, ok := s[k].([]any); ok && len(alts) > 0 {
+			return r.example(alts[0], depth+1)
+		}
+	}
+	typ := str(s["type"])
+	if list, ok := s["type"].([]any); ok && len(list) > 0 { // OpenAPI 3.1: type: [string, "null"]
+		typ = str(list[0])
+	}
+	if typ == "" {
+		switch {
+		case s["properties"] != nil:
+			typ = "object"
+		case s["items"] != nil:
+			typ = "array"
+		}
+	}
+	switch typ {
+	case "object":
+		props, _ := s["properties"].(map[string]any)
+		keys := make([]string, 0, len(props))
+		for k := range props {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		out := map[string]any{}
+		for i, k := range keys {
+			if i >= maxProperties {
+				break
+			}
+			if x := r.example(props[k], depth+1); x != nil {
+				out[k] = x
+			}
+		}
+		return out
+	case "array":
+		if x := r.example(s["items"], depth+1); x != nil {
+			return []any{x}
+		}
+		return []any{}
+	case "integer":
+		return 1
+	case "number":
+		return 1.5
+	case "boolean":
+		return true
+	case "string":
+		switch str(s["format"]) {
+		case "email":
+			return "user@example.com"
+		case "uuid":
+			return "00000000-0000-4000-8000-000000000001"
+		case "date":
+			return "2024-01-01"
+		case "date-time":
+			return "2024-01-01T00:00:00Z"
+		case "uri", "url":
+			return "https://example.com/"
+		case "binary", "byte":
+			return "dGVzdA=="
+		}
+		return "test"
+	}
+	return nil
+}
+
+// jsonable converts YAML-decoded values (which may use map[any]any) to
+// values encoding/json accepts.
+func jsonable(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, e := range x {
+			out[k] = jsonable(e)
+		}
+		return out
+	case map[any]any:
+		out := make(map[string]any, len(x))
+		for k, e := range x {
+			out[fmt.Sprint(k)] = jsonable(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = jsonable(e)
+		}
+		return out
+	}
+	return v
+}
+
+func scalarString(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return "test"
+	case string:
+		return x
+	case []any:
+		if len(x) > 0 {
+			return scalarString(x[0])
+		}
+		return "test"
+	case map[string]any, map[any]any:
+		b, _ := json.Marshal(jsonable(x))
+		return string(b)
+	}
+	return fmt.Sprint(v)
+}
+
+func str(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprint(v)
+}
+
+func containsStr(list []any, s string) bool {
+	for _, x := range list {
+		if str(x) == s {
+			return true
+		}
+	}
+	return false
+}

@@ -162,7 +162,8 @@ every improvement to discovery:
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
  (crawl, forms,        (method, URL,        (sqli, xss, cmdi;
   rendered pages,       location, name,      later: ssti, path
-  their API requests)   original value)      traversal, ...)
+  their API requests,   original value)      traversal, ...)
+  API descriptions)
 ```
 
 **Injection points** (`internal/inject`) describe one parameter in one request
@@ -177,6 +178,21 @@ hand, so a new point location extends every injection check: JSON body
 points came from `discovery.render`'s captured API requests
 (`inject.FromRequest`) with no change to the SQLi, XSS, or command
 injection checks.
+
+API descriptions feed the same pipeline (`internal/apidesc`, analysis
+phase). `discovery.openapi` parses OpenAPI 3 and Swagger 2.0 documents
+(JSON or YAML) among the collected responses, such as the one
+`discovery.files` finds at `/openapi.json`: it resolves local `$ref`s, the
+first server URL (or Swagger's host and basePath), and builds each GET and
+POST operation's request from the document's examples, defaults, and enums
+(or values made up by type), on the target's host only. PUT, PATCH, and
+DELETE are left out, as they change data. `http.graphql` asks an endpoint
+that answers introspection for its schema and builds one query per query
+field with a String or ID argument, the argument sent as a variable, so
+each is a `body-json` point named `field.argument`. Mutations are left out.
+GraphQL queries are POST requests without side effects, so their points are
+marked `ReadOnly` and tested at the safe level, like GET parameters. Both
+build requests and hand them to `inject.FromRequest`.
 
 ### Detection techniques
 
