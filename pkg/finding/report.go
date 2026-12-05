@@ -23,7 +23,11 @@ const ReasonOptIn = "off by default; enable with --enable"
 
 // CheckResult records what happened to a check during a scan.
 type CheckResult struct {
-	ID         string      `json:"id"`
+	ID string `json:"id"`
+	// Target is set when a report combines scans of several targets (yawast
+	// mail: the domain, then each MX host as host:port), naming the one the
+	// result is for. Added in schema 1.4.0.
+	Target     string      `json:"target,omitempty"`
 	Status     CheckStatus `json:"status"`
 	Reason     string      `json:"reason,omitempty"` // error message or skip reason
 	DurationMS int64       `json:"duration_ms,omitempty"`

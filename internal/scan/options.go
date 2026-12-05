@@ -153,6 +153,12 @@ var Options = []Option{
 		Usage: "load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: " +
 			"auto (when a page needs it and a browser is found), always, or never"},
 
+	// Mail domains.
+	{Name: "max-mx", Kind: Int, Default: 10, Modes: []Mode{Mail}, Usage: "scan at most this many MX hosts (each set of addresses once)"},
+	{Name: "mx-tls", Kind: String, Default: "auto", Enum: []string{"auto", "all", "none"}, Modes: []Mode{Mail},
+		Usage: "check the TLS configuration of MX hosts: auto (those not run by a hosted provider such as Google " +
+			"Workspace or Microsoft 365, whose TLS the provider manages), all, or none (their SMTP service is checked either way)"},
+
 	// TLS services.
 	{Name: "starttls", Kind: String, Modes: []Mode{TLS},
 		Usage: "upgrade to TLS in-band with this protocol: " + strings.Join(starttls.Names(), ", ")},

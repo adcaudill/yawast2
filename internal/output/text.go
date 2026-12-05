@@ -72,23 +72,23 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	}
 	for _, c := range r.Checks {
 		for _, n := range c.Notes {
-			fmt.Fprintf(&b, "note (%s): %s\n", c.ID, n)
+			fmt.Fprintf(&b, "note (%s): %s\n", checkName(c), n)
 		}
 	}
 	for _, c := range errored {
-		fmt.Fprintf(&b, "check %s failed: %s\n", c.ID, firstLine(c.Reason))
+		fmt.Fprintf(&b, "check %s failed: %s\n", checkName(c), firstLine(c.Reason))
 	}
 	if len(skipped) > 0 {
 		ids := make([]string, len(skipped))
 		for i, c := range skipped {
-			ids[i] = c.ID
+			ids[i] = checkName(c)
 		}
 		fmt.Fprintf(&b, "skipped (raise --level to run): %s\n", strings.Join(ids, ", "))
 	}
 	if len(optIn) > 0 {
 		ids := make([]string, len(optIn))
 		for i, c := range optIn {
-			ids[i] = c.ID
+			ids[i] = checkName(c)
 		}
 		fmt.Fprintf(&b, "off by default (run with --enable): %s\n", strings.Join(ids, ", "))
 	}
@@ -168,4 +168,13 @@ func writeObservations(b *strings.Builder, obs []finding.Observation) {
 		fmt.Fprintf(b, "  %-20s %s\n", o.Kind, line)
 	}
 	b.WriteByte('\n')
+}
+
+// checkName is a check's ID, with the target it ran against in combined
+// scans.
+func checkName(c finding.CheckResult) string {
+	if c.Target != "" {
+		return c.ID + " @ " + c.Target
+	}
+	return c.ID
 }

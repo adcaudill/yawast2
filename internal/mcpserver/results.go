@@ -49,6 +49,7 @@ type ObservationOut struct {
 // skipped (with the reason), or noted limits on what it covered.
 type CheckOut struct {
 	ID       string   `json:"id"`
+	Target   string   `json:"target,omitempty" jsonschema:"the host a combined scan's result is for (yawast mail: each MX host)"`
 	Status   string   `json:"status"`
 	Reason   string   `json:"reason,omitempty"`
 	Notes    []string `json:"notes,omitempty"`
@@ -149,7 +150,7 @@ func describe(r *run) ScanOut {
 		case c.Status == finding.CheckSkipped && c.Reason == finding.ReasonOptIn:
 			out.OptInSkipped++
 		case c.Status != finding.CheckOK || len(c.Notes) > 0:
-			out.Checks = append(out.Checks, CheckOut{ID: c.ID, Status: string(c.Status), Reason: c.Reason, Notes: c.Notes, Findings: c.Findings})
+			out.Checks = append(out.Checks, CheckOut{ID: c.ID, Target: c.Target, Status: string(c.Status), Reason: c.Reason, Notes: c.Notes, Findings: c.Findings})
 		}
 	}
 	var next []string

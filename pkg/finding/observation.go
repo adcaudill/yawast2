@@ -86,6 +86,9 @@ var ObservationKinds = map[string]string{
 	"mail.dkim": "A DKIM key found at a common selector (or one given). Subject: selector._domainkey.domain; Value: the key " +
 		"type and size, \"revoked\", or \"invalid\". Data: selector, testing, hashes. When none is found, Subject is the " +
 		"domain, Value \"none found\", and Items the selectors tried.",
+	"mail.smtp": "A mail server's SMTP service. Subject: host:port; Value: its greeting; Items: the EHLO extensions " +
+		"offered before STARTTLS. Data: software (recognized from the greeting), starttls (ok, failed, or not offered), " +
+		"tls (the version and cipher suite negotiated), auth_after_tls.",
 	"stack": "The technology stack the scan identified. Subject: the target; Value: a summary, such as \"nginx, " +
 		"unix, php, wordpress (behind cloudflare)\"; Items: each value's evidence. Data: per dimension (edge, " +
 		"server, os, language, framework, database), the values with their confidence.",
