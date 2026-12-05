@@ -22,6 +22,10 @@ inputs:
     description: Fail the step when a finding is at or above this severity (info, low, medium, high, critical, none). Suppressed findings, and those unchanged from a baseline, do not count.
     required: false
     default: high
+  report:
+    description: Where to write the JSON report (known even when the step fails, for actions/upload-artifact).
+    required: false
+    default: yawast.json
   sarif:
     description: Where to write SARIF (for github/codeql-action/upload-sarif); empty for none.
     required: false
@@ -43,7 +47,7 @@ outputs:
     description: The SARIF file's path, if written.
     value: ${{ steps.report.outputs.sarif }}
   exit-code:
-    description: yawast's exit code (0 clean, 1 findings at or above fail-on, 2 error).
+    description: yawast's exit code (0 clean, 1 findings at or above fail-on, 2 error). Like all outputs, set only when the step succeeds.
     value: ${{ steps.scan.outputs.exit-code }}
 
 runs:
@@ -94,9 +98,10 @@ runs:
         CONFIG: ${{ inputs.config }}
         ARGS: ${{ inputs.args }}
         FAIL_ON: ${{ inputs.fail-on }}
+        REPORT: ${{ inputs.report }}
       run: |
         set -uo pipefail
-        report="$RUNNER_TEMP/yawast.json"
+        report="$REPORT"
         set --
         [ -n "$TARGET" ] && set -- "$TARGET"
         [ -n "$CONFIG" ] && set -- "$@" --config "$CONFIG"
