@@ -77,6 +77,15 @@ var ObservationKinds = map[string]string{
 	"target.redirect": "How the scan target was resolved from the URL given. Subject: the URL given; Value: the URL " +
 		"scanned; Items: the redirects followed (from http to https, between www and the bare domain). Data: " +
 		"https_fallback (the http:// URL did not answer), offsite_not_followed (a redirect to another site).",
+	"mail.mx": "An MX host of the mail domain. Subject: the host; Value: its preference; Items: its addresses; Data: " +
+		"provider (a hosted mail service), cname. With no MX hosts, Subject is the domain and Value \"none\" or \"null MX\".",
+	"mail.spf": "The mail domain's SPF policy. Subject: the domain; Value: the record, or \"none\". Data: lookups and " +
+		"void_lookups (counted across includes, as receivers do), all (the final qualifier), includes.",
+	"mail.dmarc": "The DMARC policy that applies to the mail domain. Subject: the domain; Value: none, quarantine, reject, " +
+		"or invalid (\"none\" also when there is no record). Data: record, record_at, pct, rua, ruf, sp, adkim, aspf.",
+	"mail.dkim": "A DKIM key found at a common selector (or one given). Subject: selector._domainkey.domain; Value: the key " +
+		"type and size, \"revoked\", or \"invalid\". Data: selector, testing, hashes. When none is found, Subject is the " +
+		"domain, Value \"none found\", and Items the selectors tried.",
 	"stack": "The technology stack the scan identified. Subject: the target; Value: a summary, such as \"nginx, " +
 		"unix, php, wordpress (behind cloudflare)\"; Items: each value's evidence. Data: per dimension (edge, " +
 		"server, os, language, framework, database), the values with their confidence.",

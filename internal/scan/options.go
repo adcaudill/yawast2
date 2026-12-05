@@ -20,13 +20,14 @@ import (
 type Mode string
 
 const (
-	Web Mode = "web" // a website: yawast scan <url>
-	TLS Mode = "tls" // any TLS service: yawast tls <host:port>
-	DNS Mode = "dns" // a domain's DNS: yawast dns <domain>
+	Web  Mode = "web"  // a website: yawast scan <url>
+	TLS  Mode = "tls"  // any TLS service: yawast tls <host:port>
+	DNS  Mode = "dns"  // a domain's DNS: yawast dns <domain>
+	Mail Mode = "mail" // a domain's mail configuration: yawast mail <domain>
 )
 
 // Modes lists the modes.
-var Modes = []Mode{Web, TLS, DNS}
+var Modes = []Mode{Web, TLS, DNS, Mail}
 
 // Kind is an option's value type.
 type Kind int
@@ -101,6 +102,8 @@ var Options = []Option{
 	{Name: "trust-store", Kind: String, Default: "mozilla", Access: Operator,
 		Usage: "roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format"},
 	{Name: "dns-server", Kind: Strings, Usage: "DNS resolver(s) for the DNS checks, host[:port] (default: the system's)"},
+	{Name: "dkim-selector", Kind: Strings, Modes: []Mode{Web, DNS, Mail},
+		Usage: "DKIM selectors to check besides common ones (selectors cannot be listed; see the DKIM-Signature s= tag of the domain's mail)"},
 
 	// Websites.
 	{Name: "header", Short: "H", Kind: Strings, Repeat: true, Modes: webOnly,

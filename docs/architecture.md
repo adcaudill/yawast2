@@ -388,6 +388,15 @@ From this table, `AddFlags` registers the command-line flags, `FromFlags` and
 `FromJSON` read values (validating types and allowed values), and the MCP scan
 tool's JSON Schema is generated.
 
+Modes are defined in `internal/scan` too: `scan.Modes` lists them, and
+`modeChecks` gives each one's check filter. `yawast scan` runs all checks except
+those that test mail servers (tag `smtp`) and mail client endpoints
+(`mail-client`). `yawast tls` runs TLS and mail checks without HTTP ones.
+`yawast dns` runs the `dns`-tagged checks. `yawast mail` runs the mail checks for
+the domain, plus DNSSEC. In `dns` and `mail` modes, the domain given is the mail
+domain (`Settings.MailDomain`), not its registrable domain. The MCP server reads
+the mode list and filters (`scan.Runs`), so a new mode needs no change there.
+
 **Adding a scan setting** takes one entry in `scan.Options` and one line in
 `settingsFrom` that copies the value into `engine.Settings` (or the HTTP
 options). The flag, its validation, the MCP schema, and `list_options` follow

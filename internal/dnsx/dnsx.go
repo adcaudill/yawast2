@@ -69,10 +69,13 @@ func (c *Client) query(ctx context.Context, name string, qtype uint16, dnssec bo
 	last := ErrNoAnswer
 	for _, server := range c.Servers {
 		for _, network := range []string{"udp", "tcp"} {
-			cl := &dns.Client{Net: network, Timeout: c.Timeout}
+			cl := &dns.Client{Net: network, Timeout: c.Timeout, UDPSize: 4096}
 			resp, _, err := cl.ExchangeContext(ctx, m, server)
 			if err != nil {
 				last = err
+				if network == "udp" && ctx.Err() == nil {
+					continue // an oversized or mangled UDP answer: retry over TCP
+				}
 				break // next server
 			}
 			if resp.Truncated && network == "udp" {

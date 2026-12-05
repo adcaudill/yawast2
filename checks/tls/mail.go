@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
-	"golang.org/x/net/publicsuffix"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/mailx"
 	"github.com/adcaudill/yawast2/internal/tlsx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -55,35 +55,8 @@ func (MailTransport) Meta() engine.Meta {
 	}
 }
 
-// mailDomain returns the domain to check, or "" when the check does not
-// apply to this target.
-func mailDomain(env *engine.Env) string {
-	switch env.Target.Scheme {
-	case "http", "https":
-	case "smtp":
-	case "tls":
-		if p := env.Target.Port(); p != "465" && p != "587" && p != "25" {
-			return ""
-		}
-	default:
-		return ""
-	}
-	if env.Settings.MailDomain != "" {
-		return strings.TrimSuffix(strings.ToLower(env.Settings.MailDomain), ".")
-	}
-	host := strings.TrimSuffix(strings.ToLower(env.Target.Hostname()), ".")
-	if net.ParseIP(host) != nil {
-		return ""
-	}
-	root, err := publicsuffix.EffectiveTLDPlusOne(host)
-	if err != nil {
-		return ""
-	}
-	return root
-}
-
 func (MailTransport) Run(ctx context.Context, env *engine.Env) error {
-	domain := mailDomain(env)
+	domain := mailx.Domain(env)
 	if domain == "" {
 		return nil
 	}

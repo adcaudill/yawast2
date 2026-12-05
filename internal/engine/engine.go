@@ -87,6 +87,9 @@ type Settings struct {
 	// (--param): query, form, and JSON fields (by path, such as
 	// "filter.limit"), cookies, and headers.
 	Params []string
+	// DKIMSelectors are DKIM selectors to check, besides common ones
+	// (--dkim-selector).
+	DKIMSelectors []string
 	// Stack is whether checks skip probes the identified technology stack
 	// rules out: "auto" (also "") or "off".
 	Stack string
