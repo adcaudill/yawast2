@@ -46,6 +46,15 @@ func TestHeadersHSTS(t *testing.T) {
 	if len(rep.Findings) != 0 {
 		t.Errorf("expected no findings, got %v", enginetest.RuleIDs(rep))
 	}
+
+	short := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=0; includeSubDomains")
+	}))
+	defer short.Close()
+	rep = enginetest.Run(t, short.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
+	if f := enginetest.Find(rep, "http.headers.hsts.weak"); len(f) != 1 || f[0].Evidence.Data["max_age"] != "0" {
+		t.Errorf("expected a weak HSTS finding, got %v", enginetest.RuleIDs(rep))
+	}
 }
 
 func TestCookies(t *testing.T) {

@@ -65,6 +65,29 @@
     ]
   },
   {
+    "id": "app.laravel.ignition",
+    "name": "Laravel Ignition Can Execute Commands",
+    "severity": "high",
+    "description": "Laravel's Ignition error page is reachable and reports that it can execute commands: the application runs with APP_DEBUG enabled. Ignition before 2.5.2 has a remote code execution flaw (CVE-2021-3129), and debug mode exposes stack traces and environment details on every error.",
+    "remediation": "Set APP_DEBUG=false in production, and update facade/ignition (or spatie/laravel-ignition) to a current version.",
+    "cwe": [
+      489,
+      94
+    ],
+    "tags": [
+      "apps",
+      "php",
+      "laravel",
+      "debug"
+    ],
+    "references": [
+      {
+        "title": "CVE-2021-3129",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-3129"
+      }
+    ]
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",
@@ -110,6 +133,29 @@
     ]
   },
   {
+    "id": "app.spring.actuator",
+    "name": "Spring Boot Actuator Endpoints Exposed",
+    "severity": "high",
+    "description": "Spring Boot Actuator management endpoints are reachable without authentication, and include sensitive ones: env (configuration and often secrets), heapdump (a memory dump with credentials and session tokens), threaddump, configprops, beans, mappings, or loggers.",
+    "remediation": "Expose only the health endpoint over the web (management.endpoints.web.exposure.include), serve the others on a separate management port, and require authentication for them with Spring Security.",
+    "cwe": [
+      215,
+      200
+    ],
+    "tags": [
+      "apps",
+      "java",
+      "spring",
+      "debug"
+    ],
+    "references": [
+      {
+        "title": "Spring Boot - Production-ready Features (Endpoints)",
+        "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
+      }
+    ]
+  },
+  {
     "id": "app.struts.sample",
     "name": "Apache Struts Sample Application",
     "severity": "low",
@@ -121,6 +167,29 @@
     "tags": [
       "apps",
       "struts"
+    ]
+  },
+  {
+    "id": "app.symfony.profiler",
+    "name": "Symfony Profiler Exposed",
+    "severity": "high",
+    "description": "The Symfony web profiler is reachable: the application runs in the dev environment. The profiler records every request, with its headers, cookies, session, and parameters, and shows the application's configuration, which includes secrets.",
+    "remediation": "Run the application with APP_ENV=prod and APP_DEBUG=0, and do not install symfony/web-profiler-bundle in production.",
+    "cwe": [
+      489,
+      200
+    ],
+    "tags": [
+      "apps",
+      "php",
+      "symfony",
+      "debug"
+    ],
+    "references": [
+      {
+        "title": "Symfony - Profiler",
+        "url": "https://symfony.com/doc/current/profiler.html"
+      }
     ]
   },
   {
@@ -236,6 +305,28 @@
       {
         "title": "CVE-2017-12615",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-12615"
+      }
+    ]
+  },
+  {
+    "id": "app.werkzeug.console",
+    "name": "Werkzeug Debugger Console Exposed",
+    "severity": "high",
+    "description": "The Werkzeug interactive debugger console is reachable: the Flask or Werkzeug application runs with debugging enabled. The console runs Python on the server. A PIN protects it by default, but the PIN can be derived from values a file disclosure reveals, and some deployments disable it: evalex_trusted \"true\" in the evidence means the console runs code without asking for one.",
+    "remediation": "Never run the debugger in production: disable debug mode (FLASK_DEBUG, use_debugger) and serve the application with a production WSGI server.",
+    "cwe": [
+      489,
+      94
+    ],
+    "tags": [
+      "apps",
+      "python",
+      "debug"
+    ],
+    "references": [
+      {
+        "title": "Werkzeug - Debugging Applications",
+        "url": "https://werkzeug.palletsprojects.com/en/stable/debug/"
       }
     ]
   },
@@ -779,6 +870,22 @@
     ]
   },
   {
+    "id": "http.files.credentials",
+    "name": "Credentials or Private Key Exposed",
+    "severity": "high",
+    "description": "A file holding credentials or a private key is publicly accessible: an Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials, an SFTP configuration from an editor (.vscode/sftp.json), or an SSH private key. These are usually copied into the web root by mistake, with a home directory or a project folder.",
+    "remediation": "Remove the file from the web root and block access to dotfiles; treat every credential and key it held as compromised, and rotate them.",
+    "cwe": [
+      538,
+      522
+    ],
+    "tags": [
+      "files",
+      "disclosure",
+      "credentials"
+    ]
+  },
+  {
     "id": "http.files.crossdomain-permissive",
     "name": "Permissive Cross-Domain Policy",
     "severity": "medium",
@@ -1086,6 +1193,26 @@
     ]
   },
   {
+    "id": "http.headers.hsts.weak",
+    "name": "Strict-Transport-Security Header Weak",
+    "severity": "low",
+    "description": "The Strict-Transport-Security header does not give lasting protection: its max-age is below 180 days, so the policy expires between visits and users are again exposed to SSL stripping; it is 0, which tells browsers to forget the policy; or it has no valid max-age, so browsers ignore it.",
+    "remediation": "Send \"Strict-Transport-Security: max-age=31536000; includeSubDomains\" (a year, the minimum for preloading) on all HTTPS responses.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "headers",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "RFC 6797 - HTTP Strict Transport Security",
+        "url": "https://www.rfc-editor.org/rfc/rfc6797"
+      }
+    ]
+  },
+  {
     "id": "http.headers.permissions-policy.missing",
     "name": "Permissions-Policy Missing",
     "severity": "info",
@@ -1279,6 +1406,34 @@
     ],
     "tags": [
       "headers"
+    ]
+  },
+  {
+    "id": "http.https.missing",
+    "name": "Site Not Served Over HTTPS",
+    "severity": "high",
+    "description": "The site is served only over plain HTTP: requests to https:// on the same host fail. Everything exchanged with the site, including passwords and session cookies, can be read and changed by anyone on the network path.",
+    "remediation": "Serve the site over HTTPS (certificates from Let's Encrypt and other ACME CAs are free and renew automatically), redirect plain HTTP to it, and send Strict-Transport-Security.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "transport",
+      "tls"
+    ]
+  },
+  {
+    "id": "http.https.no-redirect",
+    "name": "Plain HTTP Not Redirected to HTTPS",
+    "severity": "medium",
+    "description": "The site is served over HTTPS, but a plain HTTP request gets the content instead of a redirect to HTTPS. Users who type the address or follow an http:// link use the unencrypted site, where anyone on the network path can read and change it, and HSTS cannot protect a first visit. The evidence records any redirects followed on plain HTTP.",
+    "remediation": "Answer every plain HTTP request with a permanent redirect (301 or 308) to the same URL over HTTPS, and send Strict-Transport-Security on the HTTPS responses.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "transport",
+      "tls"
     ]
   },
   {

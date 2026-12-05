@@ -4,7 +4,9 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -18,6 +20,7 @@ func init() { engine.Register(Headers{}) }
 
 const (
 	ruleHSTSMissing       = "http.headers.hsts.missing"
+	ruleHSTSWeak          = "http.headers.hsts.weak"
 	ruleXFOMissing        = "http.headers.x-frame-options.missing"
 	ruleXFOAllowFrom      = "http.headers.x-frame-options.allow-from"
 	ruleXCTOMissing       = "http.headers.x-content-type-options.missing"
@@ -64,7 +67,7 @@ func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
-	rules := []string{ruleHSTSMissing, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing,
+	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing,
 		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
@@ -72,7 +75,7 @@ func (Headers) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.headers",
 		Name: "Response headers",
-		Description: "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, " +
+		Description: "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, " +
 			"Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. " +
 			"Content-Security-Policy has its own check (http.csp).",
 		Phase:         engine.PhaseAnalysis,
@@ -123,7 +126,12 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		if v := root.Response.Header.Get("Strict-Transport-Security"); v == "" {
 			emitHeader(env, root, ruleHSTSMissing, "", "", nil)
 		} else {
-			env.Observe(finding.Observation{Kind: "hsts", Subject: root.Request.URL.String(), Value: v, Data: parseHSTS(v)})
+			d := parseHSTS(v)
+			env.Observe(finding.Observation{Kind: "hsts", Subject: root.Request.URL.String(), Value: v, Data: d})
+			if problem := hstsProblem(d["max_age"]); problem != "" {
+				emitHeader(env, root, ruleHSTSWeak, "", "Strict-Transport-Security: "+v,
+					map[string]string{"max_age": d["max_age"], "problem": problem})
+			}
 		}
 	}
 
@@ -191,6 +199,38 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// hstsMinAge is the shortest HSTS max-age not reported as weak: 180 days,
+// so a policy outlives the gaps between a typical user's visits.
+const hstsMinAge = 180 * 24 * 60 * 60
+
+// hstsProblem judges an HSTS max-age (as sent): "" when it is adequate.
+func hstsProblem(maxAge string) string {
+	if maxAge == "" {
+		return "no max-age directive: browsers ignore the header"
+	}
+	n, err := strconv.ParseUint(maxAge, 10, 64)
+	switch {
+	case err != nil:
+		return "max-age is not a number: browsers ignore the header"
+	case n == 0:
+		return "max-age=0 tells browsers to forget the policy"
+	case n < hstsMinAge:
+		return fmt.Sprintf("max-age is %d seconds (%s), below 180 days", n, ageText(n))
+	}
+	return ""
+}
+
+// ageText renders a duration in seconds as days, hours, or seconds.
+func ageText(n uint64) string {
+	switch {
+	case n >= 86400:
+		return fmt.Sprintf("%d days", n/86400)
+	case n >= 3600:
+		return fmt.Sprintf("%d hours", n/3600)
+	}
+	return fmt.Sprintf("%d seconds", n)
 }
 
 // parseHSTS returns the directives of a Strict-Transport-Security header:

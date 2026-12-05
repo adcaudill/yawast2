@@ -15,6 +15,54 @@ rules:
       - title: MDN - Strict-Transport-Security
         url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
 
+  - id: http.https.missing
+    name: Site Not Served Over HTTPS
+    severity: high
+    description: >-
+      The site is served only over plain HTTP: requests to https:// on the
+      same host fail. Everything exchanged with the site, including
+      passwords and session cookies, can be read and changed by anyone on
+      the network path.
+    remediation: >-
+      Serve the site over HTTPS (certificates from Let's Encrypt and other
+      ACME CAs are free and renew automatically), redirect plain HTTP to it,
+      and send Strict-Transport-Security.
+    cwe: [319]
+    tags: [transport, tls]
+
+  - id: http.https.no-redirect
+    name: Plain HTTP Not Redirected to HTTPS
+    severity: medium
+    description: >-
+      The site is served over HTTPS, but a plain HTTP request gets the
+      content instead of a redirect to HTTPS. Users who type the address or
+      follow an http:// link use the unencrypted site, where anyone on the
+      network path can read and change it, and HSTS cannot protect a first
+      visit. The evidence records any redirects followed on plain HTTP.
+    remediation: >-
+      Answer every plain HTTP request with a permanent redirect (301 or 308)
+      to the same URL over HTTPS, and send Strict-Transport-Security on the
+      HTTPS responses.
+    cwe: [319]
+    tags: [transport, tls]
+
+  - id: http.headers.hsts.weak
+    name: Strict-Transport-Security Header Weak
+    severity: low
+    description: >-
+      The Strict-Transport-Security header does not give lasting protection:
+      its max-age is below 180 days, so the policy expires between visits and
+      users are again exposed to SSL stripping; it is 0, which tells browsers
+      to forget the policy; or it has no valid max-age, so browsers ignore it.
+    remediation: >-
+      Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" (a
+      year, the minimum for preloading) on all HTTPS responses.
+    cwe: [319]
+    tags: [headers, tls]
+    references:
+      - title: RFC 6797 - HTTP Strict Transport Security
+        url: https://www.rfc-editor.org/rfc/rfc6797
+
   - id: http.headers.x-powered-by.disclosure
     name: Technology Disclosure via X-Powered-By
     severity: low

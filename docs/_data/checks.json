@@ -141,6 +141,20 @@
     "opt_in": true
   },
   {
+    "id": "http.https",
+    "name": "HTTPS use",
+    "description": "Checks that the site is served over HTTPS, and that plain HTTP requests are redirected to it.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "transport"
+    ],
+    "rules": [
+      "http.https.no-redirect",
+      "http.https.missing"
+    ]
+  },
+  {
     "id": "mail.bimi",
     "name": "BIMI record",
     "description": "Records the mail domain's BIMI record, and reports one that is invalid or ignored for want of an enforcing DMARC policy.",
@@ -455,7 +469,12 @@
       "app.tomcat.host-manager",
       "app.struts.sample",
       "app.jira.detected",
-      "app.jira.signup"
+      "app.jira.signup",
+      "http.files.credentials",
+      "app.werkzeug.console",
+      "app.spring.actuator",
+      "app.symfony.profiler",
+      "app.laravel.ignition"
     ]
   },
   {
@@ -735,7 +754,7 @@
   {
     "id": "http.headers",
     "name": "Response headers",
-    "description": "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",
+    "description": "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -743,6 +762,7 @@
     ],
     "rules": [
       "http.headers.hsts.missing",
+      "http.headers.hsts.weak",
       "http.headers.x-frame-options.missing",
       "http.headers.x-frame-options.allow-from",
       "http.headers.x-content-type-options.missing",

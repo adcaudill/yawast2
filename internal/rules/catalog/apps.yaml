@@ -214,3 +214,71 @@ rules:
     remediation: Set display_errors=Off in production and block direct access to plugin files.
     cwe: [209]
     tags: [apps, wordpress]
+
+  - id: app.werkzeug.console
+    name: Werkzeug Debugger Console Exposed
+    severity: high
+    description: >-
+      The Werkzeug interactive debugger console is reachable: the Flask or
+      Werkzeug application runs with debugging enabled. The console runs
+      Python on the server. A PIN protects it by default, but the PIN can be
+      derived from values a file disclosure reveals, and some deployments
+      disable it: evalex_trusted "true" in the evidence means the console
+      runs code without asking for one.
+    remediation: >-
+      Never run the debugger in production: disable debug mode (FLASK_DEBUG,
+      use_debugger) and serve the application with a production WSGI server.
+    cwe: [489, 94]
+    tags: [apps, python, debug]
+    references:
+      - title: Werkzeug - Debugging Applications
+        url: https://werkzeug.palletsprojects.com/en/stable/debug/
+
+  - id: app.spring.actuator
+    name: Spring Boot Actuator Endpoints Exposed
+    severity: high
+    description: >-
+      Spring Boot Actuator management endpoints are reachable without
+      authentication, and include sensitive ones: env (configuration and
+      often secrets), heapdump (a memory dump with credentials and session
+      tokens), threaddump, configprops, beans, mappings, or loggers.
+    remediation: >-
+      Expose only the health endpoint over the web (management.endpoints.web.exposure.include),
+      serve the others on a separate management port, and require
+      authentication for them with Spring Security.
+    cwe: [215, 200]
+    tags: [apps, java, spring, debug]
+    references:
+      - title: Spring Boot - Production-ready Features (Endpoints)
+        url: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html
+
+  - id: app.symfony.profiler
+    name: Symfony Profiler Exposed
+    severity: high
+    description: >-
+      The Symfony web profiler is reachable: the application runs in the dev
+      environment. The profiler records every request, with its headers,
+      cookies, session, and parameters, and shows the application's
+      configuration, which includes secrets.
+    remediation: Run the application with APP_ENV=prod and APP_DEBUG=0, and do not install symfony/web-profiler-bundle in production.
+    cwe: [489, 200]
+    tags: [apps, php, symfony, debug]
+    references:
+      - title: Symfony - Profiler
+        url: https://symfony.com/doc/current/profiler.html
+
+  - id: app.laravel.ignition
+    name: Laravel Ignition Can Execute Commands
+    severity: high
+    description: >-
+      Laravel's Ignition error page is reachable and reports that it can
+      execute commands: the application runs with APP_DEBUG enabled. Ignition
+      before 2.5.2 has a remote code execution flaw (CVE-2021-3129), and
+      debug mode exposes stack traces and environment details on every
+      error.
+    remediation: Set APP_DEBUG=false in production, and update facade/ignition (or spatie/laravel-ignition) to a current version.
+    cwe: [489, 94]
+    tags: [apps, php, laravel, debug]
+    references:
+      - title: CVE-2021-3129
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-3129

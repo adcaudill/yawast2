@@ -50,6 +50,21 @@ rules:
     cwe: [538]
     tags: [files, disclosure]
 
+  - id: http.files.credentials
+    name: Credentials or Private Key Exposed
+    severity: high
+    description: >-
+      A file holding credentials or a private key is publicly accessible: an
+      Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials,
+      an SFTP configuration from an editor (.vscode/sftp.json), or an SSH
+      private key. These are usually copied into the web root by mistake,
+      with a home directory or a project folder.
+    remediation: >-
+      Remove the file from the web root and block access to dotfiles; treat
+      every credential and key it held as compromised, and rotate them.
+    cwe: [538, 522]
+    tags: [files, disclosure, credentials]
+
   - id: http.files.server-status
     name: Server Status Page Exposed
     severity: low

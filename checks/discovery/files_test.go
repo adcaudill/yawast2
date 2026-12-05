@@ -148,3 +148,62 @@ func TestAppProbes(t *testing.T) {
 		t.Errorf("jira data = %v", d)
 	}
 }
+
+func TestCredentialAndDebugProbes(t *testing.T) {
+	text := func(body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			fmt.Fprint(w, body)
+		}
+	}
+	page := func(body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprint(w, body)
+		}
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
+	mux.HandleFunc("/.htpasswd", text("admin:$apr1$Jx8lTGqA$1o6mUJ4QxkxX7mXgVKxAx/\n"))
+	mux.HandleFunc("/.git-credentials", text("https://deploy:ghp_abcdef0123456789@github.com\n"))
+	mux.HandleFunc("/.aws/credentials", text("[default]\naws_access_key_id = AKIAEXAMPLE\naws_secret_access_key = x\n"))
+	mux.HandleFunc("/.vscode/sftp.json", text(`{"host": "example.com", "username": "deploy", "password": "hunter2"}`))
+	mux.HandleFunc("/.ssh/id_rsa", text("-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n"))
+	// An HTML page that mentions a token is not an .npmrc.
+	mux.HandleFunc("/.npmrc", page("<html><p>Set _authToken=... in your .npmrc</p></html>"))
+	mux.HandleFunc("/console", page(`<title>Console // Werkzeug Debugger</title>
+<script>var CONSOLE_MODE = true, EVALEX = true, EVALEX_TRUSTED = false, SECRET = "x";</script>`))
+	mux.HandleFunc("/actuator", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/vnd.spring-boot.actuator.v3+json")
+		fmt.Fprint(w, `{"_links":{"self":{"href":"http://x/actuator"},"health":{"href":"http://x/actuator/health"},"heapdump":{"href":"http://x/actuator/heapdump"}}}`)
+	})
+	mux.HandleFunc("/_profiler/", page(`<html><head><title>Symfony Profiler</title></head></html>`))
+	mux.HandleFunc("/_ignition/health-check", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"can_execute_commands":true}`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
+	got := map[string]map[string]string{}
+	for _, f := range rep.Findings {
+		got[f.RuleID+" "+strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data
+	}
+	want := []string{
+		"http.files.credentials /.htpasswd", "http.files.credentials /.git-credentials",
+		"http.files.credentials /.aws/credentials", "http.files.credentials /.vscode/sftp.json",
+		"http.files.credentials /.ssh/id_rsa", "app.werkzeug.console /console", "app.spring.actuator /actuator",
+		"app.symfony.profiler /_profiler/", "app.laravel.ignition /_ignition/health-check",
+	}
+	for _, k := range want {
+		if _, ok := got[k]; !ok {
+			t.Errorf("missing %s", k)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("findings: %v", got)
+	}
+	if d := got["app.werkzeug.console /console"]; d["evalex_trusted"] != "false" {
+		t.Errorf("werkzeug data = %v", d)
+	}
+}
