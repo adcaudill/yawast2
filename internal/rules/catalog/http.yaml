@@ -166,15 +166,156 @@ rules:
     name: Content-Security-Policy Missing
     severity: low
     description: >-
-      Pages do not send a Content-Security-Policy, which limits the impact of
-      cross-site scripting and other injection by restricting where scripts and
-      other resources may load from.
-    remediation: Define a Content-Security-Policy, starting from a restrictive default-src.
+      Pages do not send a Content-Security-Policy (as a header or a <meta>
+      element), which limits the impact of cross-site scripting and other
+      injection by restricting where scripts and other resources may load
+      from.
+    remediation: >-
+      Define a Content-Security-Policy. A strict policy uses nonces or hashes
+      with 'strict-dynamic' ("script-src 'nonce-{random}' 'strict-dynamic';
+      object-src 'none'; base-uri 'none'"); an allowlist starts from a
+      restrictive default-src.
     cwe: [693]
-    tags: [headers]
+    tags: [headers, csp]
     references:
       - title: OWASP - Content Security Policy Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
+      - title: Mitigate cross-site scripting with a strict CSP (web.dev)
+        url: https://web.dev/articles/strict-csp
+
+  - id: http.csp.report-only
+    name: Content-Security-Policy Only in Report-Only Mode
+    severity: low
+    description: >-
+      The site sends only Content-Security-Policy-Report-Only: violations
+      are reported, but nothing is blocked, so the policy gives no
+      protection.
+    remediation: Once reports show the policy does not break the site, send it as Content-Security-Policy.
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.no-script-restriction
+    name: Content-Security-Policy Does Not Restrict Scripts
+    severity: low
+    description: >-
+      The policy has neither script-src nor default-src, so it places no
+      limit on scripts and gives no protection against cross-site scripting
+      (it may still set other directives, such as frame-ancestors).
+    remediation: Add script-src (ideally with nonces or hashes and 'strict-dynamic') or a restrictive default-src.
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.unsafe-inline
+    name: Content-Security-Policy Allows Inline Script
+    severity: low
+    description: >-
+      The policy allows inline script ('unsafe-inline' without a nonce or
+      hash, for script elements or event handlers), so injected <script>
+      elements and onerror= handlers run: the policy does not stop
+      cross-site scripting.
+    remediation: >-
+      Move inline script to files, or allow it by nonce or hash; browsers
+      ignore 'unsafe-inline' when a nonce or hash is present, so it can stay
+      for old browsers.
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.wildcard
+    name: Content-Security-Policy Allows Scripts From Any Host
+    severity: low
+    description: >-
+      The policy's script sources include *, or a whole scheme (https:,
+      http:, data:), so injected markup can load script from anywhere,
+      including a data: URL or an attacker's server.
+    remediation: List specific hosts, or better, use nonces or hashes with 'strict-dynamic' (which makes browsers ignore such sources).
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.allowlist-bypass
+    name: Content-Security-Policy Allowlists Hosts With Known Bypasses
+    severity: low
+    description: >-
+      The policy allows scripts from hosts that let an attacker run code of
+      their choosing: hosts serving AngularJS (whose templates in injected
+      markup execute), JSONP endpoints (whose callback parameter names the
+      function to call), public package CDNs, or domains where anyone can
+      host files. Injected markup can use them to get around the policy.
+    remediation: >-
+      Replace the host allowlist with nonces or hashes and 'strict-dynamic',
+      or allow only the exact paths needed on those hosts.
+    cwe: [693]
+    tags: [headers, csp]
+    references:
+      - title: "CSP Is Dead, Long Live CSP! (Weichselbaum et al., CCS 2016)"
+        url: https://research.google/pubs/csp-is-dead-long-live-csp-on-the-insecurity-of-whitelists-and-the-future-of-content-security-policy/
+
+  - id: http.csp.unsafe-eval
+    name: Content-Security-Policy Allows eval
+    severity: info
+    description: >-
+      The policy allows eval and similar ('unsafe-eval'), so injection into
+      code that reaches eval, setTimeout with a string, or new Function is
+      not blocked. Some frameworks require it.
+    remediation: Remove 'unsafe-eval' where the application allows; use 'wasm-unsafe-eval' if only WebAssembly needs it.
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.object-src
+    name: Content-Security-Policy Does Not Restrict Plugins
+    severity: info
+    description: >-
+      Neither object-src nor default-src restricts <object> and <embed>.
+      Browsers have dropped plugins, but object-src 'none' remains standard
+      hardening, and older browsers could run plugin content around the
+      script policy.
+    remediation: Add "object-src 'none'".
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.base-uri
+    name: Nonce-Based Content-Security-Policy Without base-uri
+    severity: low
+    description: >-
+      The policy allows scripts by nonce or hash but does not set base-uri
+      (which default-src does not cover). Injected <base href> changes where
+      the page's relative script URLs load from, so an attacker's scripts
+      load with the page's own nonce.
+    remediation: Add "base-uri 'none'" (or 'self').
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.nonce
+    name: Weak Content-Security-Policy Nonce
+    severity: low
+    description: >-
+      The policy's nonce can be predicted: it was the same in two responses
+      (a page cached with its nonce, or a fixed value), or it is too short
+      to be unguessable. Injected script can carry the nonce and run.
+    remediation: Generate a new random nonce of at least 128 bits for every response, and do not cache pages that carry one.
+    cwe: [330]
+    tags: [headers, csp]
+
+  - id: http.csp.syntax
+    name: Content-Security-Policy Syntax Problems
+    severity: low
+    description: >-
+      The policy contains mistakes browsers accept silently, so it does not
+      do what it appears to: unquoted keywords (self is a host name; 'self'
+      is the keyword), a missing semicolon (the next directive's name
+      becomes a source), misspelled or unknown directives (ignored),
+      'none' mixed with other sources, malformed nonces or hashes, repeated
+      directives (only the first counts), or directives a <meta> policy
+      cannot set.
+    remediation: Fix the listed problems; validate the policy with a CSP evaluator before deploying it.
+    cwe: [693]
+    tags: [headers, csp]
+
+  - id: http.csp.deprecated
+    name: Deprecated Content-Security-Policy Directives
+    severity: info
+    description: The policy uses directives that browsers no longer support (or never did), which have no effect.
+    remediation: Remove them, using their replacements where listed.
+    tags: [headers, csp]
 
   - id: http.headers.referrer-policy.missing
     name: Referrer-Policy Missing

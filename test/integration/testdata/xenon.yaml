@@ -170,6 +170,9 @@ expected:
 
   # HTTP methods and server behavior.
   - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
+  - {scenario: csp-weak, rule: http.csp.unsafe-inline, path: /promo}
+  - {scenario: csp-weak, rule: http.csp.allowlist-bypass, path: /promo}
+  - {scenario: csp-weak, rule: http.csp.syntax, path: /promo}
   # Static analysis; the browser check (opt-in) is tested on its own.
   - {scenario: dom-xss, rule: inject.xss.dom.flow, path: /dom/welcome}
   - {scenario: trace-enabled, rule: http.methods.trace, path: /}
@@ -225,6 +228,8 @@ allowed:
   - {rule: tls.cert.usage, scheme: https}
   # Go's default server configuration still enables two ECDHE CBC suites and
   # follows the client's suite order: both findings are correct.
+  # The DOM page's hash-based policy has no base-uri: accurate.
+  - {rule: http.csp.base-uri, path: /dom/welcome}
   - {rule: tls.cipher.cbc, scheme: https}
   - {rule: tls.cipher.client-order, scheme: https}
   # The ASP.NET handler probe's .soap request reaches .NET Remoting, whose

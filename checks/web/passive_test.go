@@ -66,7 +66,7 @@ func TestSecurityHeadersMissingOncePerSite(t *testing.T) {
 	mux.Handle("/{$}", page(`<a href="/a">a</a><a href="/b">b</a>`))
 	mux.Handle("/a", page("a", "X-Powered-By", "PHP/8.1"))
 	mux.Handle("/b", page("b", "X-Powered-By", "PHP/8.1", "X-Powered-By", "Express"))
-	rep := scan(t, mux, false, Headers{})
+	rep := scan(t, mux, false, Headers{}, CSP{})
 	got := rules(rep)
 	for _, r := range []string{ruleXFOMissing, ruleXCTOMissing, ruleCSPMissing, ruleReferrerMissing, rulePermissionsMiss} {
 		if len(got[r]) != 1 {

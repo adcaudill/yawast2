@@ -122,3 +122,39 @@ func InlineScripts(body []byte) []string {
 		}
 	}
 }
+
+// MetaCSP returns the Content-Security-Policy values of the document's
+// <meta http-equiv> elements. Report-only policies cannot be set this way,
+// and browsers ignore them.
+func MetaCSP(body []byte) []string {
+	var out []string
+	z := html.NewTokenizer(bytes.NewReader(body))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return out
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, more := z.TagName()
+			if string(name) == "body" {
+				return out // meta policies only apply from the head
+			}
+			if string(name) != "meta" {
+				continue
+			}
+			var equiv, content string
+			for more {
+				var k, v []byte
+				k, v, more = z.TagAttr()
+				switch strings.ToLower(string(k)) {
+				case "http-equiv":
+					equiv = strings.ToLower(strings.TrimSpace(string(v)))
+				case "content":
+					content = string(v)
+				}
+			}
+			if equiv == "content-security-policy" && strings.TrimSpace(content) != "" {
+				out = append(out, content)
+			}
+		}
+	}
+}

@@ -63,6 +63,9 @@ var ObservationKinds = map[string]string{
 	"mail.tls-rpt": "The mail domain's TLS-RPT report addresses. Subject: the domain; Value and Items: the addresses.",
 	"mail.dane": "DANE TLSA records for an MX host (port 25). Subject: the MX host; Value: signed, unsigned, or " +
 		"none; Items: the records.",
+	"http.csp": "A distinct Content-Security-Policy, on the first page that sends it (nonces aside). Subject: the " +
+		"page; Value: its protection against script injection (strict, allowlist, weak, no script restriction, " +
+		"or report-only); Items: the policies (header, meta, or report-only). Data: pages.",
 	"tls.profile": "The strictest of Mozilla's server-side TLS profiles the configuration meets: modern, " +
 		"intermediate, or none. Subject: host:port. Data: guidelines (version), and for each stricter profile " +
 		"(not_modern, not_intermediate) what keeps the configuration from meeting it.",
