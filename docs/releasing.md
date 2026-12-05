@@ -1,0 +1,60 @@
+# Releasing
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) with
+GoReleaser (`.goreleaser.yaml`): binaries for Linux, macOS, and Windows on
+amd64 and arm64. The macOS binaries are signed with the Developer ID
+certificate and notarized by Apple. The result is a draft GitHub release, with
+the version's `CHANGELOG.md` section as its notes.
+
+## Making a release
+
+1. Change the version's heading in `CHANGELOG.md` from `In Development` to the
+   release date (`## 0.14.0 - 2026-12-10`), and merge that to `main`.
+2. Tag the commit and push the tag:
+
+   ```sh
+   git tag -s v0.14.0 -m "yawast 0.14.0"
+   git push origin v0.14.0
+   ```
+
+3. The workflow runs the tests, then waits for approval in the `release`
+   environment (Actions → the run → Review deployments). Once approved, it
+   builds, signs and notarizes the macOS binaries, and creates a draft release.
+4. Review the draft release, then publish it.
+
+A tag without a `CHANGELOG.md` section fails before anything is built, and a
+release job with any signing secret missing fails rather than shipping
+unsigned macOS binaries.
+
+## Dry run
+
+Run the workflow by hand (Actions → release → Run workflow, on `main`). It goes
+through the same approval, build, signing, and notarization, publishes
+nothing, and keeps the archives as a workflow artifact for 7 days. This is the
+way to check the signing setup before tagging.
+
+## The release environment
+
+The `release` environment requires approval from @adcaudill. It may only be
+used by `v*` tags, and by `main` for dry runs. It holds:
+
+| Name | Kind | Contents |
+|---|---|---|
+| `MACOS_SIGN_P12` | secret | The Developer ID Application certificate and key (`.p12`), base64-encoded |
+| `MACOS_SIGN_PASSWORD` | secret | The `.p12` file's password |
+| `MACOS_NOTARY_KEY` | secret | The App Store Connect API key (`AuthKey_<id>.p8`), base64-encoded |
+| `MACOS_NOTARY_KEY_ID` | variable | The API key's ID |
+| `MACOS_NOTARY_ISSUER_ID` | variable | The API key's issuer ID |
+
+To replace one (for example, a renewed certificate):
+
+```sh
+base64 -i Certificates.p12 | gh secret set MACOS_SIGN_P12 --env release --repo adcaudill/yawast2
+gh secret set MACOS_SIGN_PASSWORD --env release --repo adcaudill/yawast2   # prompts for the value
+```
+
+## Versions
+
+Versions continue yawast-ng's numbering: 0.13.0 was not released, and yawast
+(this rewrite) starts at 0.14.0. The binary reports the tag's version
+(`yawast version`), set at build time in `internal/version`.

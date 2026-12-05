@@ -1,0 +1,73 @@
+# Release builds: see docs/releasing.md. The release workflow runs this on a
+# version tag, in the release environment (which holds the signing secrets),
+# and publishes a draft release.
+version: 2
+
+project_name: yawast
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: yawast
+    main: ./cmd/yawast
+    binary: yawast
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/adcaudill/yawast2/internal/version.Version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+# Sign the macOS binaries with the Developer ID certificate and notarize them
+# with Apple (quill, which runs on Linux). A bare binary cannot be stapled, so
+# Gatekeeper checks the notarization online on first run.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids: [yawast]
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+
+archives:
+  - id: yawast
+    ids: [yawast]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+      - THIRD_PARTY.md
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
+
+changelog:
+  disable: true # the notes come from CHANGELOG.md (--release-notes)
+
+release:
+  github:
+    owner: adcaudill
+    name: yawast2
+  draft: true
+  replace_existing_draft: true
+  name_template: "{{ .Version }}"
