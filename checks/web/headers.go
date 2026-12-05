@@ -21,7 +21,6 @@ const (
 	ruleXFOMissing        = "http.headers.x-frame-options.missing"
 	ruleXFOAllowFrom      = "http.headers.x-frame-options.allow-from"
 	ruleXCTOMissing       = "http.headers.x-content-type-options.missing"
-	ruleCSPMissing        = "http.headers.csp.missing"
 	ruleReferrerMissing   = "http.headers.referrer-policy.missing"
 	rulePermissionsMiss   = "http.headers.permissions-policy.missing"
 	ruleXSSProtection     = "http.headers.x-xss-protection.deprecated"
@@ -65,7 +64,7 @@ func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
-	rules := []string{ruleHSTSMissing, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing, ruleCSPMissing,
+	rules := []string{ruleHSTSMissing, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing,
 		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
@@ -73,8 +72,9 @@ func (Headers) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.headers",
 		Name: "Response headers",
-		Description: "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, CSP, " +
-			"Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology.",
+		Description: "Checks for missing security headers (HSTS, X-Frame-Options, X-Content-Type-Options, " +
+			"Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. " +
+			"Content-Security-Policy has its own check (http.csp).",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
@@ -147,9 +147,6 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		}
 		if v := h.Get("X-Content-Type-Options"); !strings.EqualFold(strings.TrimSpace(v), "nosniff") {
 			emitHeader(env, page, ruleXCTOMissing, "", "", map[string]string{"value": v})
-		}
-		if csp == "" {
-			emitHeader(env, page, ruleCSPMissing, "", "", nil)
 		}
 		if h.Get("Referrer-Policy") == "" {
 			emitHeader(env, page, ruleReferrerMissing, "", "", nil)

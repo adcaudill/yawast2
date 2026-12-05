@@ -58,3 +58,12 @@ func TestInlineScripts(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestMetaCSP(t *testing.T) {
+	body := []byte(`<html><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'">` +
+		`<meta http-equiv="Content-Security-Policy-Report-Only" content="script-src 'none'"></head>` +
+		`<body><meta http-equiv="content-security-policy" content="script-src *"></body></html>`)
+	if got := htmlx.MetaCSP(body); len(got) != 1 || got[0] != "default-src 'self'" {
+		t.Errorf("%q", got)
+	}
+}
