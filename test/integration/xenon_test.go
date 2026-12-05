@@ -19,6 +19,10 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
+	"github.com/adcaudill/yawast2/checks/auth"
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -42,6 +46,9 @@ type matcher struct {
 	// Browser marks results that need a headless browser (rendering): when
 	// none is installed they are allowed rather than expected.
 	Browser bool `yaml:"browser"`
+	// Login marks results only a signed-in scan reaches: they are checked
+	// by TestXenonAuthenticated, not the anonymous scans.
+	Login bool `yaml:"login"`
 }
 
 func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
@@ -187,7 +194,7 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 	haveBrowser := browser.Find("") != ""
 	for _, m := range exp.Expected {
 		switch {
-		case !m.appliesTo(scheme):
+		case !m.appliesTo(scheme) || m.Login:
 		case m.Browser && !haveBrowser:
 			allowed = append(allowed, m)
 		default:
@@ -238,4 +245,44 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 	// Observations are informational: unexpected ones are not failures.
 	t.Logf("%d findings, %d observations, %d requests; %d xenon scenarios pending detection",
 		len(rep.Findings), len(rep.Observations), rep.Stats.Requests, len(exp.Pending))
+}
+
+// TestXenonAuthenticated signs in to xenon (as admin) and checks that the
+// results only a signed-in scan reaches are found, and nothing on their
+// safe twins.
+func TestXenonAuthenticated(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	pool := browser.NewPool(browser.Config{})
+	t.Cleanup(pool.Close)
+	if !pool.Available() {
+		t.Skip("signing in needs Chrome or Chromium")
+	}
+	exp := load(t)
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second}))
+	defer srv.Close()
+	settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
+	rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
+		recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{})
+	if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
+		t.Fatalf("not signed in: %+v", rep.Checks)
+	}
+	for _, m := range exp.Expected {
+		if !m.Login {
+			continue
+		}
+		found := false
+		for _, f := range rep.Findings {
+			found = found || m.matches(f)
+		}
+		if !found {
+			t.Errorf("missing expected result: %s", m)
+		}
+	}
+	for _, f := range rep.Findings {
+		if u, err := url.Parse(f.Location.URL); err == nil && strings.HasPrefix(u.Path, "/safe/members/") {
+			t.Errorf("false positive on a safe twin: %s %s", f.RuleID, f.Location.URL)
+		}
+	}
 }

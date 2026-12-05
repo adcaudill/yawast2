@@ -10,7 +10,9 @@
 #
 # Matcher fields: rule, scenario (xenon scenario ID), path, method,
 # parameter, key, scheme (http or https; omitted means both), browser (true:
-# needs Chrome or Chromium, and is only allowed when none is installed), and data
+# needs Chrome or Chromium, and is only allowed when none is installed),
+# login (true: only a signed-in scan reaches it; see TestXenonAuthenticated),
+# and data
 # (evidence data entries that must match, e.g. the technique). An entry with
 # `observation` (a kind) instead of `rule` matches an observation by subject
 # (a "/" prefix matches the URL path), value, and data. Unexpected
@@ -171,6 +173,7 @@ expected:
 
   # HTTP methods and server behavior.
   - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
+  - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
   # The form exists only once the app is rendered (discovery.render).
   - {scenario: spa-user-enum, rule: auth.user-enum.response, path: /spa/session, parameter: username, browser: true}
   # API requests the app's script makes (captured while rendering).

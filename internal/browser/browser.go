@@ -131,6 +131,8 @@ type Request struct {
 	Body        string
 	Headers     map[string]string
 	Page        string // the page that made it
+	Status      int    // the response's status, once received (0 before)
+	id          network.RequestID
 }
 
 // Tab is one browser tab.
@@ -144,7 +146,11 @@ type Tab struct {
 	inflight map[network.RequestID]bool
 	last     time.Time // last network activity
 	requests []Request
+	byID     map[network.RequestID]int // index in requests
 	page     string
+	// captureDocuments also captures document requests (a form's
+	// submission), while a login is submitted.
+	captureDocuments bool
 }
 
 // NewTab opens a tab, applying the configured headers and cookie. onEvent,
@@ -230,8 +236,8 @@ func (t *Tab) observe(ev any) {
 		}
 		t.inflight[e.RequestID] = true
 		t.last = time.Now()
-		if e.Type == "XHR" || e.Type == "Fetch" {
-			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page, Headers: map[string]string{}}
+		if e.Type == "XHR" || e.Type == "Fetch" || (t.captureDocuments && e.Type == "Document" && e.Request.Method != "GET") {
+			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page, Headers: map[string]string{}, id: e.RequestID}
 			for k, v := range e.Request.Headers {
 				s, _ := v.(string)
 				r.Headers[k] = s
@@ -242,7 +248,15 @@ func (t *Tab) observe(ev any) {
 			for _, entry := range e.Request.PostDataEntries {
 				r.Body += string(entry.Bytes)
 			}
+			if t.byID == nil {
+				t.byID = map[network.RequestID]int{}
+			}
+			t.byID[e.RequestID] = len(t.requests)
 			t.requests = append(t.requests, r)
+		}
+	case *network.EventResponseReceived:
+		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) {
+			t.requests[i].Status = int(e.Response.Status)
 		}
 	case *network.EventLoadingFinished:
 		if t.inflight[e.RequestID] {
@@ -275,6 +289,7 @@ func (t *Tab) Navigate(ctx context.Context, u string) error {
 	}
 	t.mu.Lock()
 	t.page = u
+	t.last = time.Now() // the page's scripts start after this: wait at least QuietTime
 	t.mu.Unlock()
 	lctx, cancel := context.WithTimeout(t.ctx, LoadTimeout)
 	defer cancel()
@@ -320,6 +335,6 @@ func (t *Tab) Requests() []Request {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	out := t.requests
-	t.requests = nil
+	t.requests, t.byID = nil, nil
 	return out
 }

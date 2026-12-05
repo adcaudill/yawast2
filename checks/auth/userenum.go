@@ -3,6 +3,7 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/url"
 	"regexp"
@@ -78,7 +79,45 @@ func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*fd)
 		}
 	}
+	// Sign-in and reset screens submitted by script, captured in a browser
+	// (discovery.render): their requests are replayed here.
+	for _, c := range engine.Slice(env.KB, facts.CapturedLogins) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		kind := "login"
+		if !c.Password {
+			if !resetPattern.MatchString(c.Page.Path) && !resetPattern.MatchString(c.Point.URL.Path) {
+				continue
+			}
+			kind = "reset"
+		}
+		t := target{point: c.Point, kind: kind}
+		if !replays(ctx, env, c) {
+			continue
+		}
+		if fd := testForm(ctx, env, t); fd != nil {
+			env.Emit(*fd)
+		}
+	}
 	return nil
+}
+
+// replays reports whether the captured request, sent again by the HTTP
+// client, gets the response status the browser got: a per-request token or
+// signature added by the page's script makes replays fail, and their
+// responses would mean nothing.
+func replays(ctx context.Context, env *engine.Env, c facts.CapturedLogin) bool {
+	ex, err := send(ctx, env, c.Point, c.Point.Value)
+	if err != nil {
+		return false
+	}
+	if c.Status != 0 && ex.Response.StatusCode != c.Status {
+		env.Note(fmt.Sprintf("the sign-in captured on %s could not be replayed (status %d, the browser got %d; the page's "+
+			"script probably adds a per-request token): user enumeration skipped it", c.Page, ex.Response.StatusCode, c.Status))
+		return false
+	}
+	return true
 }
 
 // classify identifies login forms (a username and a password field) and

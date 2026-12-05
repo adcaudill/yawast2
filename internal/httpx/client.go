@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -62,6 +63,48 @@ type Client struct {
 
 	errMu        sync.Mutex
 	serverErrors []*Exchange
+
+	session atomic.Pointer[Session]
+}
+
+// Session is an authenticated session, sent with every request: cookies
+// (merged with any the request has) and headers (such as a bearer token).
+// Secrets are redacted from evidence.
+type Session struct {
+	Cookie  string
+	Headers http.Header
+	Secrets []string
+}
+
+// SetSession sets the session sent with every later request.
+func (c *Client) SetSession(s *Session) { c.session.Store(s) }
+
+// HasSession reports whether a session is set.
+func (c *Client) HasSession() bool { return c.session.Load() != nil }
+
+// mergeCookies appends to header the cookies of extra whose names it does
+// not already have (a probe's own cookie wins).
+func mergeCookies(header, extra string) string {
+	have := map[string]bool{}
+	for _, part := range strings.Split(header, ";") {
+		if name, _, ok := strings.Cut(strings.TrimSpace(part), "="); ok {
+			have[name] = true
+		}
+	}
+	out := strings.TrimSpace(header)
+	for _, part := range strings.Split(extra, ";") {
+		part = strings.TrimSpace(part)
+		name, _, ok := strings.Cut(part, "=")
+		if !ok || have[name] {
+			continue
+		}
+		have[name] = true
+		if out != "" {
+			out += "; "
+		}
+		out += part
+	}
+	return out
 }
 
 // ServerErrors returns the first 5xx responses received during the scan
@@ -132,6 +175,7 @@ func (c *Client) RequestCount() int64 { return c.count.Load() }
 
 // Exchange is a completed request/response pair with the body already read.
 type Exchange struct {
+	secrets     []string // redacted from evidence
 	Request     *http.Request
 	RequestBody []byte
 	Response    *http.Response
@@ -194,8 +238,20 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 			}
 		}
 	}
-	if c.opts.Cookie != "" && req.Header.Get("Cookie") == "" {
-		req.Header.Set("Cookie", c.opts.Cookie)
+	if c.opts.Cookie != "" {
+		req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), c.opts.Cookie))
+	}
+	var secrets []string
+	if s := c.session.Load(); s != nil {
+		if s.Cookie != "" {
+			req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), s.Cookie))
+		}
+		for k, vs := range s.Headers {
+			if req.Header.Get(k) == "" {
+				req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
+			}
+		}
+		secrets = s.Secrets
 	}
 
 	c.count.Add(1)
@@ -215,6 +271,7 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		body = body[:limit]
 	}
 	ex := &Exchange{
+		secrets:     secrets,
 		Request:     req,
 		RequestBody: reqBody,
 		Response:    resp,
