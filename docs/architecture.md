@@ -33,6 +33,8 @@ internal/stack/          technology stack profile, and what it rules out
 internal/htmlx/          link and form extraction
 internal/rules/          embedded rule catalog (catalog/*.yaml)
 internal/output/         text, json, jsonl, sarif writers
+internal/scan/           scan requests and options, shared by the CLI and the MCP server
+internal/mcpserver/      MCP server (yawast mcp)
 internal/cli/            command-line interface
 checks/                  built-in checks, one package per family
 checks/all/              imports every check package (registration)
@@ -363,6 +365,85 @@ HTTPS targets, and in `yawast tls host:port` on any TLS service, where
 LDAP, XMPP, PostgreSQL) before every connection. `mail.transport` checks the
 mail domain's MTA-STS, DANE, and TLS-RPT.
 
+## Scan requests and options
+
+`internal/scan` turns a request into an engine run, for every front end: the
+`scan`, `tls`, and `dns` commands and the MCP server. A request is a mode
+(`web`, `tls`, or `dns`, which decides how the target is read and which checks
+can run), a target, a check selection (`checks`, `tags`, `exclude`, `enable`,
+`level`), and option values. `Prepare` validates it, selects checks, loads data,
+builds the HTTP client, and (for websites) follows the target's redirects.
+`Plan.Run` runs it.
+
+Every scan setting is one entry in `scan.Options`, with its name, type,
+default, help, allowed values, the modes it applies to, and who may set it:
+
+- `Agent`: per scan, from the command line or an MCP client;
+- `Operator`: only on the command line, including `yawast mcp`'s, where it applies
+  to every scan the server runs. This covers options that read local files or
+  URLs, choose executables, set the proxy, or set the request rate;
+- `CLIOnly`: not offered over MCP at all (signing in).
+
+From this table, `AddFlags` registers the command-line flags, `FromFlags` and
+`FromJSON` read values (validating types and allowed values), and the MCP scan
+tool's JSON Schema is generated.
+
+**Adding a scan setting** takes one entry in `scan.Options` and one line in
+`settingsFrom` that copies the value into `engine.Settings` (or the HTTP
+options). The flag, its validation, the MCP schema, and `list_options` follow
+from the entry. Adding a check, rule, or observation kind needs no change in
+either front end: they reach users through the registry, the catalog, and the
+report schema.
+
+### Targeted requests
+
+A scan can test one request without a crawl. The target URL's query
+parameters, and a body given with `--data` (`--method`, `--content-type`),
+become injection points through `discovery.target`. `Prepare` adds that check
+whenever an injection check is selected. Its points are tested first, with
+the values given. `--param` restricts every injection check to the named
+parameters (`facts.InjectionPoints` applies the filter, and dedupes points by
+`Point.Key`). Body fields are non-idempotent, so they are tested at
+`--level intrusive` unless `--method` says otherwise.
+`yawast scan 'https://x/item.php?id=1' --checks inject.sqli --param id` sends
+only what the SQL injection check needs, about 4 requests against xenon.
+
+## Agents (MCP)
+
+`yawast mcp` serves the scan layer over the Model Context Protocol (stdio,
+using the official Go SDK). Its tools are generic: they read the check
+registry, the rule catalog, and the option table, and run `scan.Request`s, so
+they do not change when features are added:
+
+| Tool | Does |
+|---|---|
+| `list_checks` | checks, with phase, level, modes, tags, opt-in, requirements, rules, and observation kinds; filter by mode, tag, or text |
+| `list_rules`, `explain_rule` | the catalog: severity, description, remediation, CWE, references, and the checks that report each rule |
+| `list_options` | the scan options for a mode, whether a scan can set each one, and the server's values |
+| `scan` | starts a scan and waits up to `wait_seconds` (default 60, at most 300) for its results, sending progress notifications if the client asked for them |
+| `get_scan` | a scan's status, or its results once finished |
+| `get_results` | pages through findings and observations, filtered by severity, rule, check, or observation kind |
+| `get_finding` | one finding with its HTTP evidence (bodies cut at 8 KiB) and its rule |
+| `list_scans`, `cancel_scan` | the server's scans |
+
+Scans run in the background under the server's context, not the tool call's,
+so a long scan outlives the call that started it. At most `--max-scans` run at
+once, and the 50 most recent finished scans are kept. A finished scan's result
+is compact: findings (most severe first, without HTTP evidence, at most 50),
+observations (when there are at most 40; otherwise counts by kind), and the
+checks that failed, were skipped for a reason other than being opt-in, or
+noted limits.
+
+Agents choose what to scan. The person running the server sets the limits:
+`--allow-target` (host name patterns and CIDR networks; optional), checked
+against the target and again after its redirects, which are not followed
+outside the allowlist; `--max-level`; and the `Operator` options. An agent
+therefore cannot make yawast read local files, run an executable, use another
+proxy, or raise the request rate. Signing in is not offered: credentials
+would pass through the agent, and could be sent to any target it chose. Note
+that checks following a target's own records (MX hosts for DANE, the MTA-STS
+policy host) connect to the hosts those records name.
+
 ## Roadmap
 
 See [parity.md](parity.md) for a check-by-check comparison with yawast-ng.
@@ -375,8 +456,6 @@ Not yet built, roughly in order:
   detection; path and multipart injection points.
 - **CI features:** config file (`yawast.yml`), baselines and suppressions by
   fingerprint, GitHub Action, release builds and container image.
-- **Agents:** `yawast mcp`, an MCP server exposing check listing, targeted
-  scans, and rule explanations.
 - **More data-driven checks:** further fingerprint datasets, following the
   pattern used for software versions, error messages, and Retire.js: embedded
   snapshot, scheduled refresh PR, a `--versions`-style override, and checks

@@ -12,7 +12,10 @@ agents first, humans too. It is a redesign and rewrite in Go of
 
 ## Highlights
 
-- **Targeted scans.** Select checks by ID pattern, tag, or intrusiveness level.
+- **Targeted scans.** Select checks by ID pattern, tag, or intrusiveness level, and
+  test one request's parameters directly (`--data`, `--param`), without a crawl.
+- **For agents.** `yawast mcp` serves the same scans to AI agents over the Model
+  Context Protocol, within limits set by whoever runs it.
 - **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, and text.
   Findings (problems) are kept apart from observations (the technologies and
   versions in use, allowed methods, third-party scripts, crawl coverage), so
@@ -30,6 +33,11 @@ go install github.com/adcaudill/yawast2/cmd/yawast@latest
 yawast scan https://example.com
 yawast scan https://example.com --checks 'http.*' --format sarif -o results.sarif
 yawast scan https://staging.example.com --level intrusive --fail-on medium
+
+# Test one request's parameters, without crawling the site: a query
+# parameter, or a POST or JSON body (non-idempotent: --level intrusive):
+yawast scan 'https://shop.example.com/item.php?id=7' --checks inject.sqli --param id
+yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --checks 'inject.*' --level intrusive
 
 # Full active testing (POST forms, time-based payloads, login enumeration)
 # with a known account to improve user-enumeration coverage:
@@ -110,6 +118,33 @@ yawast rules list           # kinds of findings yawast can report
 | `intrusive` | Probes that may change state or add load: POST form injection, time-based payloads (`--time-delay`), login attempts. |
 
 Only scan systems you are authorized to test.
+
+### AI agents (MCP)
+
+`yawast mcp` is an MCP server on stdio. Agents can list checks, rules, and
+options, run scans (from one check against one parameter to a full scan), and
+read the results. For example, they can ask whether a parameter is injectable,
+or which algorithms a server's certificate chain uses:
+
+```sh
+# Claude Code; the flags limit every scan the agent runs:
+claude mcp add yawast -- yawast mcp --allow-target '*.staging.example.com' --max-level safe
+```
+
+- `--allow-target` (repeatable: host name patterns or CIDR networks) limits
+  which targets agents may scan. Without it, any target is allowed.
+- `--max-level` caps the intrusiveness level, and `--max-scans` limits how
+  many scans run at once.
+- Options that read local files or URLs, choose executables, set the proxy, or
+  set the request rate (`--proxy`, `--rate`, `--versions`, wordlists, and the
+  like) can only be set on `yawast mcp`'s command line. Agent-settable options
+  given there are defaults for every scan.
+- Signing in (`--login-*`) is not available to agents.
+
+Tools: `list_checks`, `list_rules`, `explain_rule`, `list_options`, `scan`,
+`get_scan`, `get_results`, `get_finding`, `list_scans`, `cancel_scan`. Scans
+run in the background. `scan` waits up to `wait_seconds` for the results,
+then returns a `scan_id` to poll with `get_scan`.
 
 ### Exit codes
 

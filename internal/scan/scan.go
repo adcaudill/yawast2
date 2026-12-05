@@ -1,0 +1,466 @@
+package scan
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/dnsx"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/retire"
+	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/stack"
+	"github.com/adcaudill/yawast2/internal/starttls"
+	"github.com/adcaudill/yawast2/internal/truststore"
+	"github.com/adcaudill/yawast2/internal/version"
+	"github.com/adcaudill/yawast2/internal/versions"
+	"github.com/adcaudill/yawast2/internal/wordlist"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// Request is a scan to run.
+type Request struct {
+	Mode   Mode
+	Target string // a URL (web), host:port (tls), or domain (dns)
+	// Selection, as for --checks, --tags, --exclude, --enable, and --level.
+	Checks, Tags, Exclude, Enable []string
+	Level                         string
+	Options                       Values
+	Log                           *slog.Logger
+}
+
+// Policy limits what a request may do; the MCP server's command line sets
+// it. The zero Policy allows everything.
+type Policy struct {
+	// MaxLevel caps --level; nil means no cap.
+	MaxLevel *engine.Intrusiveness
+	// Allow lists the targets that may be scanned: host name patterns
+	// (path.Match syntax, such as "*.staging.example.com"), and IP networks
+	// in CIDR notation. Empty allows any target.
+	Allow []string
+}
+
+// Allows reports whether host (a name or IP address) may be scanned.
+func (p Policy) Allows(host string) bool {
+	if len(p.Allow) == 0 {
+		return true
+	}
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
+	ip := net.ParseIP(host)
+	for _, pat := range p.Allow {
+		pat = strings.ToLower(strings.TrimSpace(pat))
+		if _, network, err := net.ParseCIDR(pat); err == nil {
+			if ip != nil && network.Contains(ip) {
+				return true
+			}
+			continue
+		}
+		if ok, _ := path.Match(pat, host); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// Plan is a prepared scan.
+type Plan struct {
+	Config   engine.Config
+	deadline time.Time
+	pool     *browser.Pool
+}
+
+// Close releases the plan's resources (the headless browser).
+func (p *Plan) Close() {
+	if p.pool != nil {
+		p.pool.Close()
+	}
+}
+
+// Run runs the scan, sending events to obs (which may be nil).
+func (p *Plan) Run(ctx context.Context, obs engine.Observer) (*finding.Report, error) {
+	if !p.deadline.IsZero() {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, p.deadline)
+		defer cancel()
+	}
+	cfg := p.Config
+	cfg.Observer = obs
+	return engine.Run(ctx, cfg)
+}
+
+// Prepare validates a request and builds its plan: it parses the target,
+// selects checks, loads data, and (for websites) follows the target's
+// redirects. The caller must Close the plan.
+func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
+	v := Values{}.Merge(req.Options)
+	if err := v.validate(); err != nil {
+		return nil, err
+	}
+	mode := req.Mode
+	if mode == "" {
+		mode = Web
+	}
+	target, err := ParseTarget(mode, req.Target, v.String("starttls"))
+	if err != nil {
+		return nil, err
+	}
+	if !pol.Allows(target.Hostname()) {
+		return nil, fmt.Errorf("target %s is not allowed (allowed: %s)", target.Hostname(), strings.Join(pol.Allow, ", "))
+	}
+
+	levelName := req.Level
+	if levelName == "" {
+		levelName = "safe"
+	}
+	level, err := engine.ParseIntrusiveness(levelName)
+	if err != nil {
+		return nil, err
+	}
+	if pol.MaxLevel != nil && level > *pol.MaxLevel {
+		return nil, fmt.Errorf("level %s is above this server's maximum, %s", level, *pol.MaxLevel)
+	}
+
+	sel := engine.Selection{Include: req.Checks, Tags: req.Tags, Exclude: req.Exclude, Enable: req.Enable, MaxIntrusiveness: level}
+	checks, skipped, err := sel.Select(engine.Registered())
+	if err != nil {
+		return nil, err
+	}
+	if keep := modeChecks(mode); keep != nil {
+		checks = slices.DeleteFunc(checks, func(c engine.Check) bool { return !keep(c.Meta()) })
+		skipped = slices.DeleteFunc(skipped, func(s engine.Skip) bool { return !keep(s.Meta) })
+	}
+	if len(checks) == 0 {
+		return nil, errors.New("no checks selected")
+	}
+	// The target request's parameters are injection points whenever an
+	// injection check runs, even when it was selected alone.
+	if mode == Web && slices.ContainsFunc(checks, func(c engine.Check) bool { return slices.Contains(c.Meta().Tags, "injection") }) &&
+		!slices.ContainsFunc(checks, func(c engine.Check) bool { return c.Meta().ID == "discovery.target" }) &&
+		!matchAny(req.Exclude, "discovery.target") {
+		for _, c := range engine.Registered() {
+			if c.Meta().ID == "discovery.target" {
+				checks = append(checks, c)
+			}
+		}
+	}
+
+	settings, hopts, err := settingsFrom(ctx, v, mode)
+	if err != nil {
+		return nil, err
+	}
+	client, err := httpx.New(hopts)
+	if err != nil {
+		return nil, err
+	}
+	catalog, err := rules.Default()
+	if err != nil {
+		return nil, fmt.Errorf("loading rule catalog: %w", err)
+	}
+
+	plan := &Plan{}
+	if d := v.Duration("max-time"); d > 0 {
+		plan.deadline = time.Now().Add(d)
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, plan.deadline)
+		defer cancel()
+	}
+	// Scan the URL the site is served from (after its http-to-https and www
+	// redirects), as yawast-ng did. A request with a method or body keeps its
+	// path and query; only the scheme and host follow the redirects.
+	var redirect *engine.TargetRedirect
+	if mode == Web {
+		resolved, rec := engine.ResolveTarget(ctx, client, target)
+		if !pol.Allows(resolved.Hostname()) {
+			resolved, rec = target, nil // not followed off the allowed targets
+		}
+		if settings.Request != nil || len(settings.Params) > 0 {
+			kept := *target
+			kept.Scheme, kept.Host = resolved.Scheme, resolved.Host
+			resolved = &kept
+		}
+		target, redirect = resolved, rec
+	}
+
+	plan.pool = browser.NewPool(engine.BrowserConfig(client, v.String("browser")))
+	settings.Browsers = plan.pool
+	explicit := map[string]bool{}
+	for _, c := range checks {
+		if id := c.Meta().ID; sel.Explicit(id) {
+			explicit[id] = true
+		}
+	}
+	log := req.Log
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	plan.Config = engine.Config{
+		Explicit:       explicit,
+		TargetRedirect: redirect,
+		Target:         target,
+		Checks:         checks,
+		Skipped:        skipped,
+		Level:          level,
+		Settings:       settings,
+		Concurrency:    v.Int("concurrency"),
+		HTTP:           client,
+		Catalog:        catalog,
+		Tool:           finding.Tool{Name: "yawast", Version: version.String()},
+		Log:            log,
+	}
+	return plan, nil
+}
+
+func matchAny(patterns []string, id string) bool {
+	for _, p := range patterns {
+		if ok, _ := path.Match(p, id); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// settingsFrom builds the engine settings and HTTP options from the
+// option values. Each option is read here.
+func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, httpx.Options, error) {
+	var s engine.Settings
+	hopts := httpx.DefaultOptions()
+	hdrs, err := parseHeaders(v.Strings("header"))
+	if err != nil {
+		return s, hopts, err
+	}
+	hopts.UserAgent = "yawast/" + version.String()
+	if ua := v.String("user-agent"); ua != "" {
+		hopts.UserAgent = ua
+	}
+	hopts.Proxy = v.String("proxy")
+	hopts.Timeout = v.Duration("timeout")
+	hopts.RequestsPerSecond = v.Float("rate")
+	hopts.Headers = hdrs
+	hopts.Cookie = v.String("cookie")
+
+	user, pass, loginURL := v.String("login-user"), v.String("login-password"), v.String("login-url")
+	if pass == "" && user != "" {
+		pass = os.Getenv("YAWAST_LOGIN_PASSWORD")
+	}
+	if (user == "") != (pass == "") || (loginURL != "" && user == "") {
+		return s, hopts, errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both")
+	}
+	if user != "" {
+		s.Login = &engine.Login{URL: loginURL, User: user, Password: pass}
+	}
+	for _, a := range v.Strings("assume") {
+		if _, _, err := stack.ParseAssumption(a); err != nil {
+			return s, hopts, fmt.Errorf("--assume: %w", err)
+		}
+	}
+	if v.Int("max-pages") < 1 {
+		return s, hopts, errors.New("--max-pages must be at least 1")
+	}
+	if v.Duration("time-delay") < time.Second {
+		return s, hopts, errors.New("--time-delay must be at least 1s")
+	}
+	if v.Int("concurrency") < 1 {
+		return s, hopts, errors.New("--concurrency must be at least 1")
+	}
+	if r, err := targetRequest(v); err != nil {
+		return s, hopts, err
+	} else {
+		s.Request = r
+	}
+
+	vdb, err := versions.Load(ctx, v.String("versions"))
+	if err != nil {
+		return s, hopts, fmt.Errorf("loading version data: %w", err)
+	}
+	for _, wl := range []struct {
+		name string
+		dst  *[]string
+	}{{"files-wordlist", &s.FileWordlist}, {"dirs-wordlist", &s.DirWordlist}} {
+		if spec := v.String(wl.name); spec != "" {
+			if *wl.dst, err = wordlist.Load(ctx, spec); err != nil {
+				return s, hopts, fmt.Errorf("loading wordlist: %w", err)
+			}
+		}
+	}
+	if spec := v.String("asn-data"); spec != "embedded" && spec != "" {
+		if s.ASN, err = asn.Load(ctx, spec); err != nil {
+			return s, hopts, fmt.Errorf("loading ASN data: %w", err)
+		}
+	}
+	if s.TrustStore, err = truststore.Load(ctx, v.String("trust-store")); err != nil {
+		return s, hopts, fmt.Errorf("loading trust store: %w", err)
+	}
+	if s.Retire, err = retire.Load(ctx, v.String("retire")); err != nil {
+		return s, hopts, fmt.Errorf("loading retire.js data: %w", err)
+	}
+
+	s.TimeDelay = v.Duration("time-delay")
+	s.Usernames = v.Strings("username")
+	s.Versions = vdb
+	s.MaxPages = v.Int("max-pages")
+	s.DNS = dnsx.New(v.Strings("dns-server"))
+	s.Browser = v.String("browser")
+	s.Render = v.String("render")
+	s.PHPPage = v.String("php-page")
+	s.Stack = v.String("stack")
+	s.Assume = v.Strings("assume")
+	s.Params = v.Strings("param")
+	if mode == TLS {
+		s.StartTLS, s.MailDomain = v.String("starttls"), v.String("mail-domain")
+	}
+	return s, hopts, nil
+}
+
+// targetRequest reads --method, --data, and --content-type.
+func targetRequest(v Values) (*engine.TargetRequest, error) {
+	method, data, ct := strings.ToUpper(v.String("method")), v.String("data"), v.String("content-type")
+	if method == "" && data == "" && ct == "" {
+		return nil, nil
+	}
+	if ct != "" && data == "" {
+		return nil, errors.New("--content-type needs --data")
+	}
+	if method == "" {
+		method = "GET"
+		if data != "" {
+			method = "POST"
+		}
+	}
+	for _, c := range method {
+		if c < 'A' || c > 'Z' {
+			return nil, fmt.Errorf("invalid --method %q", method)
+		}
+	}
+	if data != "" && ct == "" {
+		ct = "application/x-www-form-urlencoded"
+		if t := strings.TrimSpace(data); strings.HasPrefix(t, "{") || strings.HasPrefix(t, "[") {
+			ct = "application/json"
+		}
+	}
+	return &engine.TargetRequest{Method: method, ContentType: ct, Body: data}, nil
+}
+
+func parseHeaders(raw []string) (http.Header, error) {
+	h := http.Header{}
+	for _, r := range raw {
+		name, value, ok := strings.Cut(r, ":")
+		if !ok || strings.TrimSpace(name) == "" {
+			return nil, fmt.Errorf("invalid header %q: want 'Name: value'", r)
+		}
+		h.Add(strings.TrimSpace(name), strings.TrimSpace(value))
+	}
+	return h, nil
+}
+
+// modeChecks returns the filter for mode's checks (nil: all).
+func modeChecks(mode Mode) func(engine.Meta) bool {
+	switch mode {
+	case TLS:
+		return TLSCheck
+	case DNS:
+		return DNSCheck
+	}
+	return nil
+}
+
+// TLSCheck keeps the checks yawast tls runs: TLS and mail transport checks,
+// without those that test the HTTP side.
+func TLSCheck(m engine.Meta) bool {
+	return (slices.Contains(m.Tags, "tls") || slices.Contains(m.Tags, "mail")) && !slices.Contains(m.Tags, "http")
+}
+
+// DNSCheck keeps the DNS checks, without the TLS checks that also read DNS
+// (tls.dane needs a TLS connection to compare with).
+func DNSCheck(m engine.Meta) bool {
+	return slices.Contains(m.Tags, "dns") && !strings.HasPrefix(m.ID, "tls.")
+}
+
+// ParseTarget reads a target for mode.
+func ParseTarget(mode Mode, raw, startTLS string) (*url.URL, error) {
+	switch mode {
+	case TLS:
+		return parseTLSTarget(raw, startTLS)
+	case DNS:
+		return parseDomain(raw)
+	case Web, "":
+		return parseURL(raw)
+	}
+	return nil, fmt.Errorf("unknown scan mode %q (web, tls, or dns)", mode)
+}
+
+func parseURL(raw string) (*url.URL, error) {
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid target: %w", err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, fmt.Errorf("invalid target %q: scheme must be http or https", raw)
+	}
+	if u.Host == "" {
+		return nil, fmt.Errorf("invalid target %q: missing host", raw)
+	}
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return u, nil
+}
+
+// parseTLSTarget parses host:port into a target URL: tls://host:port for
+// direct TLS, or proto://host:port with STARTTLS (the port defaulting to the
+// protocol's).
+func parseTLSTarget(raw, proto string) (*url.URL, error) {
+	if strings.Contains(raw, "://") {
+		return nil, fmt.Errorf("invalid target %q: give host:port, not a URL", raw)
+	}
+	host, port, err := net.SplitHostPort(raw)
+	if err != nil {
+		if proto == "" {
+			return nil, fmt.Errorf("invalid target %q: give host:port (the port is required without --starttls)", raw)
+		}
+		host, port = strings.Trim(raw, "[]"), starttls.Protocols[proto]
+	}
+	scheme := "tls"
+	if proto != "" {
+		if _, ok := starttls.Protocols[proto]; !ok {
+			return nil, fmt.Errorf("unknown --starttls protocol %q: use one of %s", proto, strings.Join(starttls.Names(), ", "))
+		}
+		scheme = proto
+	}
+	if host == "" || port == "" {
+		return nil, fmt.Errorf("invalid target %q", raw)
+	}
+	return &url.URL{Scheme: scheme, Host: net.JoinHostPort(host, port)}, nil
+}
+
+// parseDomain accepts a domain name (or a URL, whose host is used).
+func parseDomain(raw string) (*url.URL, error) {
+	host := strings.TrimSpace(raw)
+	if strings.Contains(host, "://") {
+		u, err := url.Parse(host)
+		if err != nil {
+			return nil, fmt.Errorf("invalid domain %q", raw)
+		}
+		host = u.Hostname()
+	}
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	if host == "" || strings.ContainsAny(host, "/:@ ") || net.ParseIP(host) != nil || !strings.Contains(host, ".") {
+		return nil, fmt.Errorf("invalid domain %q: give a domain name, such as example.com", raw)
+	}
+	// The DNS checks read the host name from the target URL.
+	return &url.URL{Scheme: "https", Host: host, Path: "/"}, nil
+}

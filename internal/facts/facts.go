@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"net/url"
+	"slices"
 	"sort"
 
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -28,6 +29,9 @@ var (
 	// Points are injection points, de-duplicated by each producer. Appended
 	// in PhaseDiscovery.
 	Points = engine.NewKey[[]inject.Point]("inject.points")
+	// TargetPoints are the parameters of the target request itself
+	// (discovery.target), tested first with the values given.
+	TargetPoints = engine.NewKey[[]inject.Point]("inject.target-points")
 
 	// ErrorPages are error responses to requests for nonexistent paths, used
 	// to fingerprint servers from their default error pages. Appended in
@@ -150,6 +154,24 @@ func SortedPages(kb *engine.KB) []*httpx.Exchange {
 		if !seen[ex] {
 			seen[ex] = true
 			out = append(out, ex)
+		}
+	}
+	return out
+}
+
+// InjectionPoints returns the points the injection checks test: the target
+// request's first, then those discovered, once each (by Point.Key), and
+// only the parameters named by --param, if any.
+func InjectionPoints(env *engine.Env) []inject.Point {
+	seen := map[string]bool{}
+	var out []inject.Point
+	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
+		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
+			continue
+		}
+		if k := p.Key(); !seen[k] {
+			seen[k] = true
+			out = append(out, p)
 		}
 	}
 	return out
