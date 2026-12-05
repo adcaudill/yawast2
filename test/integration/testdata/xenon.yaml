@@ -173,6 +173,9 @@ expected:
   - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
   # The form exists only once the app is rendered (discovery.render).
   - {scenario: spa-user-enum, rule: auth.user-enum.response, path: /spa/session, parameter: username, browser: true}
+  # API requests the app's script makes (captured while rendering).
+  - {scenario: spa-sqli-api-query, rule: inject.sqli, path: /spa/api/products, parameter: category, browser: true}
+  - {scenario: spa-sqli-api-json, rule: inject.sqli, path: /spa/api/featured, parameter: filter.limit, browser: true}
   - {scenario: csp-weak, rule: http.csp.unsafe-inline, path: /promo}
   - {scenario: csp-weak, rule: http.csp.allowlist-bypass, path: /promo}
   - {scenario: csp-weak, rule: http.csp.syntax, path: /promo}

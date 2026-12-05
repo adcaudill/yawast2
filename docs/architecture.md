@@ -130,16 +130,22 @@ every improvement to discovery:
 ```
 discovery checks ──► inject.Point (KB) ──► active checks ──► findings
  (crawl, forms,        (method, URL,        (sqli, xss, cmdi;
-  later: JS, API        location, name,      later: ssti, path
-  specs, HAR import)    original value)      traversal, ...)
+  rendered pages,       location, name,      later: ssti, path
+  their API requests)   original value)      traversal, ...)
 ```
 
 **Injection points** (`internal/inject`) describe one parameter in one request
-shape: `query`, `body-form`, `header`, `cookie` today, with `path`, `json`,
-`multipart`, and `xml` planned. `Point.Build(ctx, payload, mode)` produces the
-mutated request (replace or append), and `Point.Baseline` produces the
-unmodified one. Active checks never construct requests by hand, so a new
-point location (e.g. JSON bodies) automatically extends every injection check.
+shape: `query`, `body-form`, `body-json` (a field of a JSON body, named by its
+path, such as `filter.limit`), `header`, and `cookie`, with `path`,
+`multipart`, and `xml` planned. A point can carry request headers to send
+with every payload (an API's `Authorization` or `X-` headers, captured from
+the browser), and the original JSON body. `Point.Build(ctx, payload, mode)`
+produces the mutated request (replace or append), and `Point.Baseline`
+produces the unmodified one. Active checks never construct requests by
+hand, so a new point location extends every injection check: JSON body
+points came from `discovery.render`'s captured API requests
+(`inject.FromRequest`) with no change to the SQLi, XSS, or command
+injection checks.
 
 ### Detection techniques
 
@@ -179,7 +185,7 @@ Each finding records its technique and supporting data (DBMS, context,
 timings, username) in `evidence.data`, the exact payload, and a highlight.
 
 Planned: out-of-band (DNS/HTTP callback) detection, path traversal, SSTI,
-stored XSS, and JSON/path injection points.
+stored XSS, and path injection points.
 
 ## HTTP client
 
@@ -329,7 +335,7 @@ Not yet built, roughly in order:
   definitions for simple checks (version disclosure, misconfigurations), so
   contributors can add them without Go.
 - **More injection:** path traversal, SSTI, out-of-band
-  detection; JSON, path, and multipart injection points.
+  detection; path and multipart injection points.
 - **CI features:** config file (`yawast.yml`), baselines and suppressions by
   fingerprint, GitHub Action, release builds and container image.
 - **Agents:** `yawast mcp`, an MCP server exposing check listing, targeted
