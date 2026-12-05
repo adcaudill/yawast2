@@ -38,6 +38,10 @@ var (
 	// PhaseAnalysis (for the active and final phases).
 	Scripts = engine.NewKey[[]*httpx.Exchange]("http.scripts")
 
+	// Subdomains are names under the target's domain that dns.subdomains
+	// found (resolving, or with a CNAME). Appended in PhaseRecon.
+	Subdomains = engine.NewKey[[]string]("dns.subdomains")
+
 	// ErrorPages are error responses to requests for nonexistent paths, used
 	// to fingerprint servers from their default error pages. Appended in
 	// PhaseDiscovery.

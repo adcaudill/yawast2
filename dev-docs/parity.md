@@ -32,7 +32,7 @@ Last reviewed: 2026-12-05.
 | Files and paths | 20 | 1 | 0 | 0 |
 | Server and application specific | 33 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
-| DNS and network | 5 | 0 | 1 | 0 |
+| DNS and network | 7 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
 | Scanner capabilities | 11 | 0 | 1 | 0 |
 
@@ -380,6 +380,8 @@ tested against xenon.
 | DNSSEC not enabled | `dns.dnssec` | ✅ | DNSKEY at the registrable domain (public suffix list), with the keys (KSK/ZSK, algorithm) as an observation. |
 | Informational: A/AAAA + PTR, TXT, MX, NS, SRV, IP owner (ASN) | `dns.records`, `dns.srv` (opt-in) | ✅ | Recorded as observations. Addresses get reverse DNS and their network owner. MX, NS and SRV targets get their address and owner, and null MX is recognized. Owners come from iptoasn.com data (public domain), embedded and refreshed weekly like the other datasets, so scans never download it. The weekly job rewrites the 11 MB upstream file into a 3 MB lookup format (no unrouted ranges, merged ranges, names stored once) that is exact for every IPv4 and IPv6 range. `--asn-data` takes another copy. The SRV list is yawast-ng's 775 names plus about 45 common services it lacked (SIP, XMPP, LDAP, Kerberos, autodiscover). |
 | Subdomain enumeration (2,354 names, `--subdomains`) | `dns.subdomains` (opt-in) | ✅ | Same list. Better: wildcard domains are detected with random labels, and names that resolve only to the wildcard's addresses are ignored. |
+| DNS zone transfer (AXFR) | `dns.zone-transfer` | ✅ | Not in yawast-ng. Asks each name server (one address each) for the registrable domain's zone; reports servers that send records beyond the SOA, with a count and example names. |
+| Subdomain takeover: CNAMEs to deleted cloud resources or unregistered domains | `dns.takeover` | ✅ | Not in yawast-ng. The host name and the subdomains `dns.subdomains` found (which now keeps names whose CNAME does not resolve); 18 services from can-i-take-over-xyz (`checks/dns/takeover.yaml`), claimable when the service's name does not resolve or its "no such site" page is served (edge-case services at tentative confidence), plus CNAMEs into unregistered domains. Pages are requested only within the target's domain and host policy. |
 | Open ports (`--ports`) | none | ❌ | Deferred. **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
 
 ## Mail
