@@ -3,7 +3,7 @@
 yawast continues from [yawast-ng](https://github.com/adcaudill/yawast-ng) (and
 YAWAST before it): its history follows the 0.14.0 entry.
 
-## 0.14.0 - In Development
+## 0.14.0 - 2026-12-05
 
 yawast has been rewritten in Go, as a single static binary built for automation:
 CI pipelines and AI agents first, humans too. See `docs/parity.md` for a

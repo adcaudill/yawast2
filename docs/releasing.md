@@ -21,6 +21,12 @@ the version's `CHANGELOG.md` section as its notes.
    environment (Actions → the run → Review deployments). Once approved, it
    builds, signs and notarizes the macOS binaries, and creates a draft release.
 4. Review the draft release, then publish it.
+5. Homebrew: the tap's update workflow (`adcaudill/homebrew-tap`,
+   `.github/workflows/update.yml`) checks for new releases daily. It verifies
+   the archives against the release's checksums, installs and tests the
+   formula, checks that the installed binary is still signed and notarized,
+   and opens a pull request to merge. Run it by hand to pick up a release
+   at once.
 
 A tag without a `CHANGELOG.md` section fails before anything is built, and a
 release job with any signing secret missing fails rather than shipping
