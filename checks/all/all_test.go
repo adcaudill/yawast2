@@ -43,9 +43,10 @@ func TestRegistryConsistency(t *testing.T) {
 }
 
 // TestObservationKinds guards the same contract for observations: every
-// declared kind exists, and every kind is recorded by some check.
+// declared kind exists, and every kind is recorded by some check (or by the
+// engine itself).
 func TestObservationKinds(t *testing.T) {
-	used := map[string]bool{}
+	used := map[string]bool{"target.redirect": true} // recorded by the engine (Config.TargetRedirect)
 	for _, c := range engine.Registered() {
 		m := c.Meta()
 		for _, k := range m.Observes {

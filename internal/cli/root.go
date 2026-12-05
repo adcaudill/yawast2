@@ -79,6 +79,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	root.AddCommand(
 		newScanCmd(g),
 		newTLSCmd(g),
+		newDNSCmd(g),
 		newChecksCmd(),
 		newRulesCmd(),
 		&cobra.Command{

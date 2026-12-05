@@ -198,3 +198,51 @@ func TestPHPFPM(t *testing.T) {
 }
 
 func crawl() engine.Check { return discovery.Crawl{MaxPages: 20} }
+
+// fpmScript serves a PHP-FPM script at script that crashes on a newline in
+// PATH_INFO at QSL 1765-1775; other paths link to linked.
+func fpmScript(nginx bool, script, linked string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if nginx {
+			w.Header().Set("Server", "nginx/1.16.1")
+		}
+		w.Header().Set("X-Powered-By", "PHP/7.3.10")
+		switch {
+		case strings.HasPrefix(r.URL.Path, script):
+			qsl := len(r.URL.RawQuery)
+			if strings.Contains(r.URL.Path, "\n") && qsl >= 1765 && qsl <= 1775 {
+				http.Error(w, "502 Bad Gateway", http.StatusBadGateway)
+				return
+			}
+			fmt.Fprint(w, "<html>app</html>")
+		case r.URL.Path == "/" || r.URL.Path == linked:
+			fmt.Fprintf(w, `<html><a href="%s">app</a></html>`, linked)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// TestPHPFPMDirectoryIndex: a front controller behind clean URLs, where only
+// the directory is linked.
+func TestPHPFPMDirectoryIndex(t *testing.T) {
+	rep := runAt(t, fpmScript(true, "/forum/index.php", "/forum/"), engine.Intrusive, PHPFPM{})
+	if f := enginetest.Find(rep, rulePHPFPM); len(f) != 1 || !strings.Contains(f[0].Location.URL, "/forum/index.php") {
+		t.Errorf("findings: %+v", f)
+	}
+}
+
+// TestPHPFPMConfiguredPage: --php-page names a script the crawl cannot see,
+// on a site that does not show nginx.
+func TestPHPFPMConfiguredPage(t *testing.T) {
+	srv := httptest.NewServer(fpmScript(false, "/app/run.php", "/about"))
+	t.Cleanup(srv.Close)
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{PHPPage: "/app/run.php"}, recon.Root{}, crawl(), PHPFPM{})
+	if f := enginetest.Find(rep, rulePHPFPM); len(f) != 1 || !strings.Contains(f[0].Location.URL, "/app/run.php") {
+		t.Errorf("findings: %+v", f)
+	}
+	// Without it, the site shows no nginx: nothing is probed.
+	if rep := runAt(t, fpmScript(false, "/app/run.php", "/about"), engine.Intrusive, PHPFPM{}); len(rep.Findings) != 0 {
+		t.Errorf("unconfigured: %v", enginetest.RuleIDs(rep))
+	}
+}

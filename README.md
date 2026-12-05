@@ -79,6 +79,10 @@ yawast scan https://intranet.example --trust-store system --exclude tls.revocati
 yawast tls imap.example.com:993
 yawast tls mx1.example.com --starttls smtp --rate 0.5
 
+# A domain's DNS alone (records, CAA, DNSSEC, MTA-STS, DANE), without a web
+# scan:
+yawast dns example.com
+
 # DNS checks use the system's resolvers by default; SRV and subdomain
 # enumeration are opt-in:
 yawast scan https://example.com --dns-server 9.9.9.9 --enable dns.subdomains,dns.srv
