@@ -25,6 +25,13 @@ import (
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
+// TargetRequest is the request to the target that the scan tests.
+type TargetRequest struct {
+	Method      string
+	ContentType string
+	Body        string
+}
+
 // Observer receives events as the scan progresses (for streaming output).
 // OnEvent may be called concurrently.
 type Observer interface {
@@ -73,6 +80,13 @@ type Settings struct {
 	// discovery: "auto" (when a page needs it and a browser is available;
 	// also ""), "always", or "never".
 	Render string
+	// Request is the request to the target to test (its method and body),
+	// when it is not a plain GET: --method, --data, --content-type.
+	Request *TargetRequest
+	// Params restricts injection testing to parameters with these names
+	// (--param): query, form, and JSON fields (by path, such as
+	// "filter.limit"), cookies, and headers.
+	Params []string
 	// Stack is whether checks skip probes the identified technology stack
 	// rules out: "auto" (also "") or "off".
 	Stack string

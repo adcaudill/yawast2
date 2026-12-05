@@ -10,6 +10,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/adcaudill/yawast2/internal/scan"
 )
 
 func newTarget() *httptest.Server {
@@ -110,12 +112,12 @@ func TestFormats(t *testing.T) {
 }
 
 func TestParseTarget(t *testing.T) {
-	u, err := parseTarget("example.com")
+	u, err := scan.ParseTarget(scan.Web, "example.com", "")
 	if err != nil || u.String() != "https://example.com/" {
 		t.Errorf("got %v, %v", u, err)
 	}
 	for _, bad := range []string{"ftp://x", "http://"} {
-		if _, err := parseTarget(bad); err == nil {
+		if _, err := scan.ParseTarget(scan.Web, bad, ""); err == nil {
 			t.Errorf("%q: expected error", bad)
 		}
 	}

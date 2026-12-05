@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/scan"
 	"github.com/adcaudill/yawast2/pkg/finding"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
@@ -29,7 +30,7 @@ func TestParseTLSTarget(t *testing.T) {
 		{"https://example.com", "", "", "not a URL"},
 		{"x.example.com", "gopher", "", "unknown --starttls"},
 	} {
-		u, err := parseTLSTarget(c.raw, c.proto)
+		u, err := scan.ParseTarget(scan.TLS, c.raw, c.proto)
 		switch {
 		case c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)):
 			t.Errorf("%s: error %v, want %q", c.raw, err, c.err)
@@ -41,7 +42,7 @@ func TestParseTLSTarget(t *testing.T) {
 
 func TestTLSChecks(t *testing.T) {
 	var ids []string
-	for _, c := range tlsChecks(engine.Registered()) {
+	for _, c := range slices.DeleteFunc(engine.Registered(), func(c engine.Check) bool { return !scan.TLSCheck(c.Meta()) }) {
 		ids = append(ids, c.Meta().ID)
 	}
 	for _, want := range []string{"tls.certificate", "tls.config", "tls.robot", "tls.dane", "mail.transport"} {

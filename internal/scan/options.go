@@ -1,0 +1,171 @@
+// Package scan turns a scan request (a target, a check selection, and
+// options) into an engine run. It is shared by the command line (yawast
+// scan, tls, dns) and the MCP server (yawast mcp), so both offer the same
+// options from one table: a new scan setting is one entry in Options and
+// one line in Prepare, and appears as a flag and in the MCP scan tool's
+// schema without further changes.
+package scan
+
+import (
+	"strings"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/output"
+	"github.com/adcaudill/yawast2/internal/starttls"
+)
+
+// Mode is the kind of scan, which decides how the target is read and which
+// checks can run.
+type Mode string
+
+const (
+	Web Mode = "web" // a website: yawast scan <url>
+	TLS Mode = "tls" // any TLS service: yawast tls <host:port>
+	DNS Mode = "dns" // a domain's DNS: yawast dns <domain>
+)
+
+// Modes lists the modes.
+var Modes = []Mode{Web, TLS, DNS}
+
+// Kind is an option's value type.
+type Kind int
+
+const (
+	String   Kind = iota
+	Strings       // a list; on the command line, comma-separated or repeated
+	Int           //
+	Float         //
+	Duration      // on the command line and over MCP, Go syntax: "30s", "5m"
+	Bool          //
+)
+
+// Access says who may set an option.
+type Access int
+
+const (
+	// Agent options can be set per scan by an MCP client, as well as on
+	// the command line.
+	Agent Access = iota
+	// Operator options are set only by the person running yawast: on the
+	// command line, or on yawast mcp's command line for every scan it runs.
+	// They read local files or URLs, choose executables, set the proxy, or
+	// control the request rate, none of which an agent should change.
+	Operator
+	// CLIOnly options are not offered by yawast mcp at all.
+	CLIOnly
+)
+
+// Option is one scan setting.
+type Option struct {
+	Name    string // the flag, and the property of the MCP scan tool's options
+	Short   string // one-letter flag, if any
+	Kind    Kind
+	Default any // string, []string, int, float64, time.Duration, or bool
+	Usage   string
+	Enum    []string // the allowed values of a String option ("" is always allowed)
+	Modes   []Mode   // the modes it applies to; nil means all
+	Access  Access
+	// Repeat makes a Strings flag take one value per use, without splitting
+	// at commas (headers contain commas).
+	Repeat bool
+}
+
+// In reports whether the option applies to mode.
+func (o Option) In(mode Mode) bool {
+	if len(o.Modes) == 0 {
+		return true
+	}
+	for _, m := range o.Modes {
+		if m == mode {
+			return true
+		}
+	}
+	return false
+}
+
+var webOnly = []Mode{Web}
+
+// Options are the scan settings. Selection (checks, tags, exclude, enable,
+// level) and output (format, file, fail-on) are not options: they are
+// fields of Request, or belong to the command line.
+var Options = []Option{
+	// Every mode.
+	{Name: "proxy", Kind: String, Access: Operator,
+		Usage: "proxy for HTTP requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp); TLS checks always connect directly"},
+	{Name: "user-agent", Kind: String, Usage: "User-Agent header (default \"yawast/<version>\")"},
+	{Name: "rate", Kind: Float, Default: 20.0, Access: Operator, Usage: "maximum requests per second (0 for unlimited)"},
+	{Name: "timeout", Kind: Duration, Default: 15 * time.Second, Usage: "per-request timeout"},
+	{Name: "max-time", Kind: Duration, Default: time.Duration(0), Usage: "abort the scan after this duration (0 for no limit)"},
+	{Name: "concurrency", Kind: Int, Default: 4, Usage: "number of checks run in parallel"},
+	{Name: "trust-store", Kind: String, Default: "mozilla", Access: Operator,
+		Usage: "roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format"},
+	{Name: "dns-server", Kind: Strings, Usage: "DNS resolver(s) for the DNS checks, host[:port] (default: the system's)"},
+
+	// Websites.
+	{Name: "header", Short: "H", Kind: Strings, Repeat: true, Modes: webOnly,
+		Usage: "extra request header 'Name: value' (repeatable)"},
+	{Name: "cookie", Kind: String, Modes: webOnly, Usage: "Cookie header value sent with every request"},
+	{Name: "method", Kind: String, Modes: webOnly,
+		Usage: "the target request's method, when it is not GET (default POST with --data); its parameters are tested first"},
+	{Name: "data", Kind: String, Modes: webOnly,
+		Usage: "the target request's body (form-urlencoded or JSON); its fields are tested first, as non-idempotent " +
+			"parameters at --level intrusive unless --method says otherwise"},
+	{Name: "content-type", Kind: String, Modes: webOnly,
+		Usage: "the Content-Type of --data (default: application/json for a JSON body, else application/x-www-form-urlencoded)"},
+	{Name: "param", Kind: Strings, Modes: webOnly,
+		Usage: "test only parameters with these names (query, form, and JSON fields by path, such as filter.limit)"},
+	{Name: "max-pages", Kind: Int, Default: engine.DefaultMaxPages, Modes: webOnly, Usage: "maximum pages to crawl"},
+	{Name: "time-delay", Kind: Duration, Default: 3 * time.Second, Modes: webOnly,
+		Usage: "delay requested by time-based injection payloads (whole seconds)"},
+	{Name: "username", Kind: Strings, Modes: webOnly, Usage: "known-valid username(s), tried first by user-enumeration checks"},
+	{Name: "versions", Kind: String, Default: "embedded", Modes: webOnly, Access: Operator,
+		Usage: "current-version data: embedded, latest (download), a file path, or a URL"},
+	{Name: "files-wordlist", Kind: String, Modes: webOnly, Access: Operator,
+		Usage: "file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)"},
+	{Name: "dirs-wordlist", Kind: String, Modes: webOnly, Access: Operator,
+		Usage: "directory names for discovery.wordlist.dirs instead of the embedded list: a file path or URL (enable the check with --enable)"},
+	{Name: "asn-data", Kind: String, Default: "embedded", Modes: []Mode{Web, DNS}, Access: Operator,
+		Usage: "IP-to-ASN data for network owners: embedded, a file path, or a URL (iptoasn.com's ip2asn-combined.tsv.gz or yawast's compact format)"},
+	{Name: "retire", Kind: String, Default: "embedded", Modes: webOnly, Access: Operator,
+		Usage: "Retire.js vulnerable-library data: embedded, latest (download), a file path, or a URL"},
+	{Name: "browser", Kind: String, Modes: webOnly, Access: Operator,
+		Usage: "Chrome or Chromium executable for browser-based checks (default: found automatically)"},
+	{Name: "login-user", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "sign in as this user before crawling, through the headless browser (an authenticated scan)"},
+	{Name: "login-password", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)"},
+	{Name: "login-url", Kind: String, Modes: webOnly, Access: CLIOnly,
+		Usage: "the sign-in page for --login-user (default: the target page or a usual sign-in path)"},
+	{Name: "stack", Kind: String, Default: "auto", Enum: []string{"auto", "off"}, Modes: webOnly,
+		Usage: "skip probes the identified technology stack rules out (thousands of .php guesses on an ASP.NET site, " +
+			"Windows payloads on Linux): auto, or off to send them all"},
+	{Name: "assume", Kind: Strings, Modes: webOnly,
+		Usage: "technologies the scan cannot see, such as behind a CDN: php, aspnet, java, linux, windows, mysql, ... " +
+			"(or dimension:name, e.g. server:nginx)"},
+	{Name: "php-page", Kind: String, Modes: webOnly,
+		Usage: "a PHP script (path or URL) for the PHP-FPM CVE-2019-11043 check, in addition to those found by crawling " +
+			"(enable the check with --enable apps.php-fpm)"},
+	{Name: "render", Kind: String, Default: "auto", Enum: []string{"auto", "always", "never"}, Modes: webOnly,
+		Usage: "load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: " +
+			"auto (when a page needs it and a browser is found), always, or never"},
+
+	// TLS services.
+	{Name: "starttls", Kind: String, Modes: []Mode{TLS},
+		Usage: "upgrade to TLS in-band with this protocol: " + strings.Join(starttls.Names(), ", ")},
+	{Name: "mail-domain", Kind: String, Modes: []Mode{TLS},
+		Usage: "email domain for the mail transport checks (default: the host's registrable domain)"},
+}
+
+// Lookup returns the named option.
+func Lookup(name string) (Option, bool) {
+	for _, o := range Options {
+		if o.Name == name {
+			return o, true
+		}
+	}
+	return Option{}, false
+}
+
+// Formats are the output formats, for the command line.
+var Formats = output.Formats

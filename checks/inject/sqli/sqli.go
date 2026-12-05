@@ -42,7 +42,7 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
-	for _, p := range engine.Slice(env.KB, facts.Points) {
+	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
