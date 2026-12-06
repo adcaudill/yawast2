@@ -206,6 +206,8 @@ expected:
   - {scenario: referer-leak, rule: http.content.referer-leak, path: /reset/done, key: /reset/done}
   - {scenario: react2shell, rule: app.react.cve-2025-55182, path: /rsc/, method: POST}
   - {scenario: spring4shell, rule: app.spring.cve-2022-22965, path: /spring/greeting, parameter: class.module.classLoader}
+  - {scenario: csrf-token-ignored, rule: http.csrf.token-not-validated, path: /prefs/email, data: {accepted: "altered, removed"}}
+  - {scenario: csrf-token-optional, rule: http.csrf.token-not-validated, path: /prefs/alerts, data: {accepted: removed}}
   # Confirmed in the headless browser.
   - {scenario: csti-angular, rule: inject.csti, path: /cards, parameter: name, browser: true}
   # DOM sinks beyond HTML, found by static analysis (the browser check is opt-in).
