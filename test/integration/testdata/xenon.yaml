@@ -206,6 +206,9 @@ expected:
   - {scenario: referer-leak, rule: http.content.referer-leak, path: /reset/done, key: /reset/done}
   - {scenario: react2shell, rule: app.react.cve-2025-55182, path: /rsc/, method: POST}
   - {scenario: spring4shell, rule: app.spring.cve-2022-22965, path: /spring/greeting, parameter: class.module.classLoader}
+  # A SOAP service found through its WSDL (?wsdl), whose address names another host.
+  - {scenario: soap-sqli, rule: inject.sqli, path: /soap/inventory.asmx, method: POST, parameter: GetItem/id, data: {technique: error-based}}
+  - {scenario: soap-sqli, rule: http.files.api-description, path: /soap/inventory.asmx, data: {spec_version: WSDL 1.1}}
   - {scenario: csrf-token-ignored, rule: http.csrf.token-not-validated, path: /prefs/email, data: {accepted: "altered, removed"}}
   - {scenario: csrf-token-optional, rule: http.csrf.token-not-validated, path: /prefs/alerts, data: {accepted: removed}}
   # Requests the notifications app sends while rendered.
@@ -339,6 +342,8 @@ expected:
 
 # Findings that are correct but not part of xenon's scenarios.
 allowed:
+  # The safe SOAP service publishes its WSDL too.
+  - {rule: http.files.api-description, path: /safe/soap/inventory.asmx}
   # Over HTTPS, xenon uses Go's built-in test certificate: a self-signed CA
   # certificate used as the leaf. Both findings are correct.
   - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}

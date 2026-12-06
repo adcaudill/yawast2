@@ -25,7 +25,7 @@ const (
 func keptHeader(name string) bool {
 	n := strings.ToLower(name)
 	switch {
-	case n == "accept", n == "authorization", n == "content-type":
+	case n == "accept", n == "authorization", n == "content-type", n == "soapaction":
 		return true
 	case strings.HasPrefix(n, "x-") && n != "x-forwarded-for":
 		return true

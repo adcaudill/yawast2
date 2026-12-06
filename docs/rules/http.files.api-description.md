@@ -4,7 +4,7 @@ title: "API Description Published"
 permalink: /rules/http.files.api-description/
 section: reference
 rule: http.files.api-description
-description: "An OpenAPI (Swagger) description of the site's API, or a Swagger UI page, is publicly accessible."
+description: "An OpenAPI (Swagger) description of the site's API, a Swagger UI page, or a SOAP service's WSDL is publicly accessible."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "An OpenAPI (Swagger) description of the site's API, or a Swagger U
 
 ## What it means
 
-An OpenAPI (Swagger) description of the site's API, or a Swagger UI page, is publicly accessible. It maps every endpoint, parameter, and model, including internal or undocumented ones, which speeds up an attacker's work. That is fine for a public API; for an internal one it is an exposure. The evidence records the specification version and the API's title.
+An OpenAPI (Swagger) description of the site's API, a Swagger UI page, or a SOAP service's WSDL is publicly accessible. It maps every endpoint, operation, parameter, and model, including internal or undocumented ones, which speeds up an attacker's work. That is fine for a public API; for an internal one it is an exposure. The evidence records the specification version and the API's title.
 
 ## How to fix it
 
@@ -21,6 +21,8 @@ If the API is not meant to be public, serve its description and the Swagger UI o
 ## How yawast finds it
 
 The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Requests well-known sensitive paths (phpinfo, .git, .env, server-status, ...) and confirms each by its content, accounting for soft-404 responses. It runs at the safe level.
+
+The [`discovery.wsdl`](/checks/#discovery.wsdl) check (SOAP operations (WSDL)): Reads WSDL documents (found during the scan, given with --wsdl, or requested with ?wsdl from likely SOAP endpoints) and turns their SOAP operations into injection points. It runs at the safe level.
 
 ## References
 

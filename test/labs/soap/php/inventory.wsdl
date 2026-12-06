@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:lab:inventory" targetNamespace="urn:lab:inventory">
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="urn:lab:inventory">
+      <s:element name="GetItem"><s:complexType><s:sequence><s:element name="id" type="s:string"/></s:sequence></s:complexType></s:element>
+      <s:element name="GetItemSafe"><s:complexType><s:sequence><s:element name="id" type="s:string"/></s:sequence></s:complexType></s:element>
+      <s:element name="GetItemResponse"><s:complexType><s:sequence><s:element name="name" type="s:string"/></s:sequence></s:complexType></s:element>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="GetItemIn"><wsdl:part name="parameters" element="tns:GetItem"/></wsdl:message>
+  <wsdl:message name="GetItemSafeIn"><wsdl:part name="parameters" element="tns:GetItemSafe"/></wsdl:message>
+  <wsdl:message name="GetItemOut"><wsdl:part name="parameters" element="tns:GetItemResponse"/></wsdl:message>
+  <wsdl:portType name="InventoryPort">
+    <wsdl:operation name="GetItem"><wsdl:input message="tns:GetItemIn"/><wsdl:output message="tns:GetItemOut"/></wsdl:operation>
+    <wsdl:operation name="GetItemSafe"><wsdl:input message="tns:GetItemSafeIn"/><wsdl:output message="tns:GetItemOut"/></wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="InventoryBinding" type="tns:InventoryPort">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+    <wsdl:operation name="GetItem"><soap:operation soapAction="urn:lab:inventory#GetItem"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="GetItemSafe"><soap:operation soapAction="urn:lab:inventory#GetItemSafe"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="Inventory"><wsdl:port name="InventoryPort" binding="tns:InventoryBinding">
+    <soap:address location="http://localhost/services/inventory.php"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

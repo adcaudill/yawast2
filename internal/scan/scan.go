@@ -422,6 +422,13 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 		}
 		s.APIDocs = append(s.APIDocs, engine.APIDoc{Source: spec, Body: b})
 	}
+	for _, spec := range v.Strings("wsdl") {
+		b, err := datafile.Read(ctx, spec, maxAPIDoc)
+		if err != nil {
+			return s, hopts, fmt.Errorf("reading --wsdl %s: %w", spec, err)
+		}
+		s.WSDLDocs = append(s.WSDLDocs, engine.APIDoc{Source: spec, Body: b})
+	}
 	if spec := v.String("graphql-schema"); spec != "" {
 		if s.GraphQLSchema, err = datafile.Read(ctx, spec, maxAPIDoc); err != nil {
 			return s, hopts, fmt.Errorf("reading --graphql-schema: %w", err)

@@ -762,6 +762,24 @@
     ]
   },
   {
+    "id": "discovery.wsdl",
+    "name": "SOAP operations (WSDL)",
+    "description": "Reads WSDL documents (found during the scan, given with --wsdl, or requested with ?wsdl from likely SOAP endpoints) and turns their SOAP operations into injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "api",
+      "soap"
+    ],
+    "rules": [
+      "http.files.api-description"
+    ],
+    "observes": [
+      "wsdl"
+    ]
+  },
+  {
     "id": "http.content",
     "name": "Page content",
     "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy sends their full URL, query string included, to other sites.",

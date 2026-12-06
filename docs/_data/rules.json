@@ -1235,7 +1235,7 @@
     "id": "http.files.api-description",
     "name": "API Description Published",
     "severity": "info",
-    "description": "An OpenAPI (Swagger) description of the site's API, or a Swagger UI page, is publicly accessible. It maps every endpoint, parameter, and model, including internal or undocumented ones, which speeds up an attacker's work. That is fine for a public API; for an internal one it is an exposure. The evidence records the specification version and the API's title.",
+    "description": "An OpenAPI (Swagger) description of the site's API, a Swagger UI page, or a SOAP service's WSDL is publicly accessible. It maps every endpoint, operation, parameter, and model, including internal or undocumented ones, which speeds up an attacker's work. That is fine for a public API; for an internal one it is an exposure. The evidence records the specification version and the API's title.",
     "remediation": "If the API is not meant to be public, serve its description and the Swagger UI only to authenticated users or internal networks (for example, disable springdoc or Swashbuckle in production).",
     "cwe": [
       200

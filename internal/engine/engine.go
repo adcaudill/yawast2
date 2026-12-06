@@ -59,6 +59,9 @@ type Settings struct {
 	// APIDocs are OpenAPI documents given with --openapi (files or URLs),
 	// read for the target whatever servers they name.
 	APIDocs []APIDoc
+	// WSDLDocs are WSDL documents given with --wsdl (files or URLs), read
+	// for the target whatever addresses they name.
+	WSDLDocs []APIDoc
 	// GraphQLSchema is a schema given with --graphql-schema (introspection
 	// JSON or SDL), for the endpoint at GraphQLURL.
 	GraphQLSchema []byte

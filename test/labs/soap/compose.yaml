@@ -1,0 +1,10 @@
+# SOAP lab: real SOAP stacks with an injectable operation and a safe twin.
+# Bound to 127.0.0.1.
+#   docker compose -f test/labs/soap/compose.yaml up -d --build
+services:
+  php:      # PHP SoapServer, document/literal: GetItem (SQL injection), GetItemSafe
+    build: php
+    ports: ["127.0.0.1:8801:80"]
+  spyne:    # Python spyne, document/literal wrapped: lookup (SQL injection), lookup_safe
+    build: spyne
+    ports: ["127.0.0.1:8802:8000"]
