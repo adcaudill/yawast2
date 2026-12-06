@@ -53,12 +53,15 @@ type Stats struct {
 
 // Report is the complete result of a scan.
 type Report struct {
-	SchemaVersion string    `json:"schema_version"`
-	Tool          Tool      `json:"tool"`
-	Target        string    `json:"target"`
-	StartedAt     time.Time `json:"started_at"`
-	FinishedAt    time.Time `json:"finished_at"`
-	Findings      []Finding `json:"findings"`
+	SchemaVersion string `json:"schema_version"`
+	Tool          Tool   `json:"tool"`
+	Target        string `json:"target"`
+	// Level is the scan's maximum intrusiveness (passive, safe, intrusive,
+	// or dangerous). Added in schema 1.6.0.
+	Level      string    `json:"level,omitempty"`
+	StartedAt  time.Time `json:"started_at"`
+	FinishedAt time.Time `json:"finished_at"`
+	Findings   []Finding `json:"findings"`
 	// Observations describe the target (technologies, methods, coverage)
 	// without being problems; see ObservationKinds. Added in schema 1.3.0.
 	Observations []Observation `json:"observations,omitempty"`

@@ -53,6 +53,9 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
     <dt>Finished</dt><dd>{{.FinishedAt.Format "2006-01-02 15:04:05 MST"}} ({{.Duration}})</dd>
     <dt>Requests</dt><dd>{{.Stats.Requests}}{{if .Stats.OutOfScope}} ({{.Stats.OutOfScope}} out of scope, not sent){{end}}</dd>
   </dl>
+  {{- if eq .Level "dangerous"}}
+  <p class="warn"><strong>Dangerous checks allowed:</strong> {{dangerousNote}}</p>
+  {{- end}}
   {{- if .Incomplete}}
   <p class="warn"><strong>Incomplete scan:</strong> {{.Incomplete}}</p>
   {{- end}}

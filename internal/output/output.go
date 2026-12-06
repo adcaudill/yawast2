@@ -39,3 +39,11 @@ func New(format string, w io.Writer) (Writer, error) {
 	}
 	return nil, fmt.Errorf("unknown format %q (want one of %s)", format, strings.Join(Formats, ", "))
 }
+
+// dangerousLevel is the report level whose scans allowed checks that can
+// disrupt the target; dangerousNote says so in human-readable output.
+const (
+	dangerousLevel = "dangerous"
+	dangerousNote  = "this scan ran at --level dangerous, which allows checks that confirm a vulnerability by " +
+		"triggering it and can disrupt the target; it is meant only for test and lab systems"
+)

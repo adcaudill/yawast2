@@ -22,6 +22,9 @@
     "target": {
       "type": "string"
     },
+    "level": {
+      "type": "string"
+    },
     "started_at": {
       "type": "string"
     },

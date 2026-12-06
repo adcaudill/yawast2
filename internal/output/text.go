@@ -128,6 +128,9 @@ func (t *textWriter) Finish(r *finding.Report) error {
 			skipped = append(skipped, c)
 		}
 	}
+	if r.Level == dangerousLevel {
+		fmt.Fprintf(&b, "DANGEROUS: %s\n", dangerousNote)
+	}
 	if r.Incomplete != "" {
 		fmt.Fprintf(&b, "INCOMPLETE: %s\n", r.Incomplete)
 	}

@@ -138,6 +138,7 @@ yawast rules list           # kinds of findings yawast can report
 | `passive`   | Only requests a browser would make.                                |
 | `safe`      | Harmless probes, e.g. injection into GET parameters. **Default.**  |
 | `intrusive` | Probes that may change state or add load: POST form injection, time-based payloads (`--time-delay`), login attempts. |
+| `dangerous` | Checks that confirm a vulnerability by triggering it, which can crash a service even with a harmless payload. **Test and lab systems only**; yawast warns, and the report says so. |
 
 Only scan systems you are authorized to test.
 

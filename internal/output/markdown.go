@@ -62,6 +62,9 @@ func (m *markdownWriter) Finish(r *finding.Report) error {
 		line += fmt.Sprintf(", %d suppressed", r.Stats.Suppressed)
 	}
 	fmt.Fprintf(&b, "%s · %d requests · %s\n\n", line, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e9))
+	if r.Level == dangerousLevel {
+		b.WriteString("> [!CAUTION]\n> " + dangerousNote + "\n\n")
+	}
 	if r.Incomplete != "" {
 		fmt.Fprintf(&b, "> [!WARNING]\n> The scan is incomplete: %s\n\n", mdCell(r.Incomplete))
 	}

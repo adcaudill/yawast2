@@ -305,3 +305,29 @@ func TestRequiresNotApplicable(t *testing.T) {
 		}
 	}
 }
+
+func TestDangerousLevel(t *testing.T) {
+	if lv, err := engine.ParseIntrusiveness("Dangerous"); err != nil || lv != engine.Dangerous || lv.String() != "dangerous" {
+		t.Fatalf("parse: %v %v", lv, err)
+	}
+	danger := fakeCheck{meta: engine.Meta{ID: "apps.crash", Intrusiveness: engine.Dangerous}}
+	for _, c := range []struct {
+		sel  engine.Selection
+		runs bool
+	}{
+		{engine.Selection{MaxIntrusiveness: engine.Intrusive}, false},
+		// Naming it exactly does not lift the level cap.
+		{engine.Selection{Include: []string{"apps.crash"}, MaxIntrusiveness: engine.Intrusive}, false},
+		{engine.Selection{Enable: []string{"apps.crash"}, MaxIntrusiveness: engine.Intrusive}, false},
+		{engine.Selection{MaxIntrusiveness: engine.Dangerous}, true},
+	} {
+		got, _, err := c.sel.Select([]engine.Check{danger})
+		if err != nil || (len(got) == 1) != c.runs {
+			t.Errorf("%+v: %d selected, %v", c.sel, len(got), err)
+		}
+	}
+	rep, err := run(t)
+	if err != nil || rep.Level != "safe" {
+		t.Errorf("report level: %q %v", rep.Level, err)
+	}
+}

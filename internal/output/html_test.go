@@ -56,3 +56,25 @@ func TestHTMLReport(t *testing.T) {
 		t.Error("order")
 	}
 }
+
+func TestDangerousLevelInReports(t *testing.T) {
+	rep := sampleReport()
+	rep.Level = "dangerous"
+	for format, want := range map[string]string{"text": "DANGEROUS:", "markdown": "[!CAUTION]", "html": "Dangerous checks allowed"} {
+		var b bytes.Buffer
+		w, _ := New(format, &b)
+		if err := w.Finish(rep); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("%s: no warning", format)
+		}
+	}
+	rep.Level = "safe"
+	var b bytes.Buffer
+	w, _ := New("html", &b)
+	_ = w.Finish(rep)
+	if strings.Contains(b.String(), "Dangerous checks allowed") {
+		t.Error("warned at the safe level")
+	}
+}

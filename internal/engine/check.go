@@ -22,9 +22,15 @@ const (
 	// Intrusive: may change state or create load (submitting POST forms,
 	// time-based payloads, brute force).
 	Intrusive
+	// Dangerous: may have side effects beyond the request itself, even with
+	// a harmless payload: confirming the flaw means triggering it, which can
+	// crash a worker process or leave the service unstable. Only for test
+	// and lab systems; never part of a default scan, and not available to
+	// agents (yawast mcp).
+	Dangerous
 )
 
-var intrusivenessNames = [...]string{"passive", "safe", "intrusive"}
+var intrusivenessNames = [...]string{"passive", "safe", "intrusive", "dangerous"}
 
 func (i Intrusiveness) String() string {
 	if i < 0 || int(i) >= len(intrusivenessNames) {
@@ -42,7 +48,7 @@ func ParseIntrusiveness(s string) (Intrusiveness, error) {
 			return Intrusiveness(i), nil
 		}
 	}
-	return 0, fmt.Errorf("unknown intrusiveness %q (want passive, safe, or intrusive)", s)
+	return 0, fmt.Errorf("unknown intrusiveness %q (want passive, safe, intrusive, or dangerous)", s)
 }
 
 // Phase orders check execution. All checks in a phase finish before the next

@@ -9,7 +9,7 @@ redirect_from:
 
 ### Is it safe to run against production?
 
-At the default level (`safe`), yawast sends only harmless probes: injection into GET parameters, requests for known paths, and the like. `--level intrusive` adds probes that can change state or add load, such as POST form injection, time-based payloads, and login attempts. Those belong on staging. `--rate` (20 requests a second by default), `--max-time`, and `--max-pages` keep any scan polite. Whatever the level, only scan systems you're authorized to test.
+At the default level (`safe`), yawast sends only harmless probes: injection into GET parameters, requests for known paths, and the like. `--level intrusive` adds probes that can change state or add load, such as POST form injection, time-based payloads, and login attempts. Those belong on staging. `--level dangerous` goes further, to checks that trigger a vulnerability to confirm it, and belongs only on test and lab systems you can afford to disrupt. `--rate` (20 requests a second by default), `--max-time`, and `--max-pages` keep any scan polite. Whatever the level, only scan systems you're authorized to test.
 
 ### Does yawast send data anywhere?
 
