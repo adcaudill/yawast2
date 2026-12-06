@@ -128,6 +128,8 @@ var Options = []Option{
 		Usage: "never request URLs on the target's site matching these (path prefixes or re:regular expressions), such as /logout or /admin/delete"},
 	{Name: "openapi", Kind: Strings, Modes: webOnly, Access: Operator,
 		Usage: "OpenAPI or Swagger documents (file paths or URLs) whose operations to test, on the target whatever servers they name"},
+	{Name: "wsdl", Kind: Strings, Modes: webOnly, Access: Operator,
+		Usage: "WSDL documents (file paths or URLs) whose SOAP operations to test, on the target whatever addresses they name"},
 	{Name: "graphql-schema", Kind: String, Modes: webOnly, Access: Operator,
 		Usage: "a GraphQL schema (introspection JSON or SDL; a file path or URL) whose queries to test at --graphql-url"},
 	{Name: "graphql-url", Kind: String, Modes: webOnly,

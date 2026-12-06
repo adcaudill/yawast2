@@ -151,11 +151,12 @@ The scope is enforced in yawast's HTTP client, so the crawler and every check ho
 
 ### Testing an API from its description
 
-A deployed API often doesn't serve its OpenAPI document, but the repository has it. `--openapi` reads documents from files (or URLs) and tests their GET and POST operations on the target, whatever servers the document names, so a spec that lists production still tests staging. `--graphql-schema` does the same for a GraphQL schema (SDL, or an introspection result), at `--graphql-url` (default `/graphql`):
+A deployed API often doesn't serve its OpenAPI document, but the repository has it. `--openapi` reads documents from files (or URLs) and tests their GET and POST operations on the target, whatever servers the document names, so a spec that lists production still tests staging. `--graphql-schema` does the same for a GraphQL schema (SDL, or an introspection result), at `--graphql-url` (default `/graphql`), and `--wsdl` for a SOAP service's WSDL:
 
 ```sh
 yawast scan https://staging.example.com --openapi api/openapi.yaml --graphql-schema api/schema.graphql \
   --checks 'discovery.openapi,http.graphql,inject.*'
+yawast scan https://staging.example.com --wsdl services/Inventory.wsdl --level intrusive --checks 'discovery.wsdl,inject.*'
 ```
 
 ### Choosing checks

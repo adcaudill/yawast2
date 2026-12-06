@@ -75,7 +75,7 @@ check.
 | Wordlist discovery of paths | ✅ | 🟡 add-on | ❌ | 🟡 templates | ✅ buster | ✅ | – |
 | OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | GraphQL schemas | ✅ introspection or SDL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| SOAP and WSDL | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P3 M |
+| SOAP and WSDL | ✅ found, asked for (`?wsdl`), or given (`--wsdl`); WSDL 1.1, SOAP 1.1 and 1.2, imports | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Postman collections | ❌ | ✅ | ✅ | ❌ (convert to OpenAPI) | ❌ | ❌ | **P1 S** |
 | HAR files (from Playwright, Cypress, or a browser) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P1 S**: lets CI reuse end-to-end tests to reach every screen |
 | Proxy traffic (Burp XML, ZAP, proxify) | ❌ | ✅ | ✅ (its own) | ✅ Burp XML, proxify | 🟡 MITM proxy mode | ❌ | **P1 S**: Burp's "Save items" XML, so a pentester can hand yawast what they've already explored |
