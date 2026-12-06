@@ -276,6 +276,34 @@
     ]
   },
   {
+    "id": "app.spring.cve-2022-22965",
+    "name": "Spring Framework Remote Code Execution (Spring4Shell, CVE-2022-22965)",
+    "severity": "critical",
+    "description": "Request parameters bind through class.module.classLoader to Tomcat's access log valve: the path public exploits use to reconfigure the valve so that it writes a JSP web shell into the application, then run commands through it, without signing in. yawast confirmed the path with values that can't be set, so nothing was changed. It takes a Spring Framework release without the fix (5.3.0-5.3.17, 5.2.0-5.2.19, or older), JDK 9 or later, and a WAR deployed on Apache Tomcat before 9.0.62 (or 8.5.78, 10.0.20).",
+    "remediation": "Update Spring Framework to 5.3.18 or 5.2.20 or later (Spring Boot 2.6.6 or 2.5.12). Updating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also closes this path. Check the application for unfamiliar JSP files, and the access log valve's configuration, in case it was exploited.",
+    "cwe": [
+      94
+    ],
+    "tags": [
+      "apps",
+      "java",
+      "spring",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Spring Framework RCE, Early Announcement (CVE-2022-22965)",
+        "url": "https://spring.io/blog/2022/03/31/spring-framework-rce-early-announcement"
+      },
+      {
+        "title": "CVE-2022-22965",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-22965"
+      }
+    ],
+    "impact": "Anyone who can reach the endpoint can run commands on the server, as the user Tomcat runs as, without signing in: read the application's configuration and secrets, its data, reach internal systems, and leave a web shell behind. Public exploits are widely used.",
+    "details": "Spring MVC fills a handler's object from the request's parameters, following\ndotted names through its properties: `name=x` sets `getName`, `address.city=x`\nsets `getAddress().setCity(x)`. Every Java object has a `getClass()`, and from\nJDK 9 a class has a `getModule()`, which has a `getClassLoader()`. Spring\nblocked `class.classLoader`, but not `class.module.classLoader`, so a\nparameter can walk from the handler's object into the class loader. On Tomcat,\na WAR's class loader leads to the web application's context, and from there\nto the access log valve, whose pattern, directory, and file suffix the public\nexploit sets so that the next request writes a JSP file into the web\napplication.\n\nyawast confirms the whole path without setting anything. On an endpoint that\nbinds parameters to an object, it adds one parameter at a time:\n\n1. `class.module.classLoader.DefaultAssertionStatus=yawast`: a class loader\n   property, with a value that isn't a boolean. Binding reaches it, the\n   conversion fails, and the server answers 400.\n2. `class.module.classLoader.\u003crandom\u003e=1`: an unknown property, which Spring\n   ignores: the normal response.\n3. `class.module.classLoader.resources.context.parent.pipeline.first.rotatable=yawast`:\n   the access log valve's `rotatable` property, again a value that isn't a\n   boolean: 400.\n4. An unknown property of the valve: the normal response.\n\nA fixed Spring, JDK 8, Tomcat 9.0.62 and later, and Spring Boot's executable\nJAR each fail step 1 or 3. The evidence holds each request and response.\n\n## How to fix it\n\nUpdate Spring Framework to **5.3.18** or **5.2.20** or later; for Spring Boot,\n**2.6.6** or **2.5.12** or later:\n\n```xml\n\u003c!-- Maven, with the Spring Boot parent --\u003e\n\u003cparent\u003e\n  \u003cgroupId\u003eorg.springframework.boot\u003c/groupId\u003e\n  \u003cartifactId\u003espring-boot-starter-parent\u003c/artifactId\u003e\n  \u003cversion\u003e2.7.18\u003c/version\u003e\n\u003c/parent\u003e\n```\n\n```groovy\n// Gradle\nimplementation platform('org.springframework:spring-framework-bom:5.3.39')\n```\n\nUpdating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also closes the path the\nexploit uses, but not the binding itself; update Spring too.\n\nWhere updating takes time, stop binding these fields with an `@InitBinder` in\na `@ControllerAdvice`:\n\n```java\n@InitBinder\npublic void initBinder(WebDataBinder binder) {\n    binder.setDisallowedFields(\"class.*\", \"Class.*\", \"*.class.*\", \"*.Class.*\");\n}\n```\n\nIf the endpoint was reachable while vulnerable, look for JSP files in the\napplication that you didn't deploy, and check the access log valve's settings\nin `server.xml` and its log directory."
+  },
+  {
     "id": "app.struts.sample",
     "name": "Apache Struts Sample Application",
     "severity": "low",

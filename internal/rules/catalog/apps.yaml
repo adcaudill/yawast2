@@ -204,6 +204,32 @@ rules:
       - title: CVE-2025-55182
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-55182
 
+  # Spring Framework.
+  - id: app.spring.cve-2022-22965
+    name: Spring Framework Remote Code Execution (Spring4Shell, CVE-2022-22965)
+    severity: critical
+    description: >-
+      Request parameters bind through class.module.classLoader to Tomcat's
+      access log valve: the path public exploits use to reconfigure the
+      valve so that it writes a JSP web shell into the application, then
+      run commands through it, without signing in. yawast confirmed the path
+      with values that can't be set, so nothing was changed. It takes a
+      Spring Framework release without the fix (5.3.0-5.3.17,
+      5.2.0-5.2.19, or older), JDK 9 or later, and a WAR deployed on Apache
+      Tomcat before 9.0.62 (or 8.5.78, 10.0.20).
+    remediation: >-
+      Update Spring Framework to 5.3.18 or 5.2.20 or later (Spring Boot 2.6.6
+      or 2.5.12). Updating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also
+      closes this path. Check the application for unfamiliar JSP files, and
+      the access log valve's configuration, in case it was exploited.
+    cwe: [94]
+    tags: [apps, java, spring, rce]
+    references:
+      - title: Spring Framework RCE, Early Announcement (CVE-2022-22965)
+        url: https://spring.io/blog/2022/03/31/spring-framework-rce-early-announcement
+      - title: CVE-2022-22965
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-22965
+
   # Ruby on Rails.
   - id: app.rails.cve-2019-5418
     name: Rails File Content Disclosure (CVE-2019-5418)

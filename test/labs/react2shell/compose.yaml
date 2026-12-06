@@ -1,0 +1,22 @@
+# React2Shell (CVE-2025-55182 / CVE-2025-66478) lab. Every port is bound to
+# 127.0.0.1 only.
+#   docker compose -f test/labs/react2shell/compose.yaml up -d --build
+services:
+  next-16-0-6:        # vulnerable
+    build: {context: ., args: {NEXT: 16.0.6}}
+    ports: ["127.0.0.1:8301:3000"]
+  next-16-0-7:        # first fixed 16.0 release
+    build: {context: ., args: {NEXT: 16.0.7}}
+    ports: ["127.0.0.1:8302:3000"]
+  next-15-5-6:        # vulnerable
+    build: {context: ., args: {NEXT: 15.5.6}}
+    ports: ["127.0.0.1:8303:3000"]
+  next-15-5-7:        # first fixed 15.5 release
+    build: {context: ., args: {NEXT: 15.5.7}}
+    ports: ["127.0.0.1:8304:3000"]
+  next-16-5-0:        # current at the time of writing
+    build: {context: ., args: {NEXT: 16.5.0}}
+    ports: ["127.0.0.1:8305:3000"]
+  pages-16-0-6:       # vulnerable Next.js, but a Pages Router app: not affected
+    build: {context: ., args: {NEXT: 16.0.6, ROUTER: pages}}
+    ports: ["127.0.0.1:8306:3000"]

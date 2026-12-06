@@ -308,7 +308,7 @@ thousands of specific vulnerabilities in products.
 | Specific CVE probes | 🟡 ~10 (Tomcat, Rails, PHP-FPM, Telerik, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
 | React2Shell (CVE-2025-55182) | ✅ four probes, confirmed without running code | ✅ one probe, no control | ✅ | ✅ runs a shell command | ❌ | ❌ | – |
-| Spring4Shell | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 S, as a declarative check |
+| Spring4Shell (CVE-2022-22965) | ✅ to Tomcat's access log valve, setting nothing | ✅ | ❌ | ✅ | ✅ | ❌ | – |
 | WordPress | 🟡 users, path disclosure, version | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
 | Drupal, Joomla, Magento, others | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3 M |
 | Network appliances (Citrix, Fortinet, Ivanti, Palo Alto) | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3, through declarative checks |
@@ -428,7 +428,7 @@ What would make it a better partner:
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
    injected keys.~~ Done; `jku` and `x5u` wait for OAST.
 4. **The declarative check format** (M), then a curated set: high-impact CVEs
-   (Spring4Shell, and the Nuclei KEV set as a guide; React2Shell is done), admin
+   (the Nuclei KEV set as a guide; React2Shell and Spring4Shell are done, each validated against a lab in `test/labs/`), admin
    consoles, install wizards, default logins. Users can write their own.
 5. **Out-of-band testing** (L), once the callback-server question is settled:
    SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
