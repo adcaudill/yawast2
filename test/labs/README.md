@@ -12,6 +12,7 @@ expose them.
 
 | Lab | Check | Services |
 |---|---|---|
+| [prototype-pollution](prototype-pollution/) | `inject.prototype-pollution` | jquery-deparam 0.5.1 (CVE-2021-20087, vulnerable) and 0.5.3, URLSearchParams, and a page with no parser |
 | [react2shell](react2shell/) | `apps.react2shell` (CVE-2025-55182) | Next.js 16.0.6, 15.5.6 (vulnerable); 16.0.7, 15.5.7 (first fixes); 16.5.0; a Pages Router app on 16.0.6 (not affected) |
 | [csti](csti/) | `inject.csti` | AngularJS 1.8.3 and 1.5.8, Vue 2.7 and 3.5 compiling the page's HTML (vulnerable); `ng-non-bindable`, outside `ng-app`, `v-pre`, and no framework (not) |
 | [spring4shell](spring4shell/) | `apps.spring4shell` (CVE-2022-22965) | Spring 5.3.17 WAR on Tomcat 9.0.60, JDK 11 (vulnerable); with Spring 5.3.18; with Tomcat 9.0.62; on JDK 8; as a Spring Boot 2.6.5 JAR |
@@ -25,7 +26,8 @@ yawast scan http://127.0.0.1:8201/ --checks recon.root,discovery.crawl,apps.spri
 docker compose -f test/labs/spring4shell/compose.yaml down
 ```
 
-`probe.py` sends the same requests as the check and exits non-zero if any
-service's verdict differs from what the lab expects, so it doubles as a
+`probe.py` sends the same requests as the check (or, where the result can
+only be read inside the browser, runs yawast's check) and exits non-zero if
+any service's verdict differs from what the lab expects, so it doubles as a
 regression test when a check's probes change, or when new versions are added
 to a lab.

@@ -1,0 +1,6 @@
+# Client-side prototype pollution lab. Bound to 127.0.0.1.
+#   docker compose -f test/labs/prototype-pollution/compose.yaml up -d --build
+services:
+  pp:
+    build: .
+    ports: ["127.0.0.1:8601:80"]

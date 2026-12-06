@@ -161,7 +161,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
 | Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ✅ static leads, confirmed in the browser (opt-in); unchecked web messages as a source | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | – |
 | Client-side template injection (AngularJS) | ✅ AngularJS and Vue, confirmed in the browser | 🟡 PTK add-on | ✅ | ✅ | ❌ | ❌ | – |
-| Client-side prototype pollution | ❌ | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | P2 M: browser check |
+| Client-side prototype pollution | ✅ in the browser: four key forms, query and fragment | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | – |
 | Vulnerable JavaScript libraries | ✅ Retire.js | ✅ Retire.js | ✅ | 🟡 | ✅ through Wappalyzer | ❌ | – |
 | Scripts from known-malicious domains (polyfill.io) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
 | Missing subresource integrity | ✅ | ✅ | 🟡 cross-domain include | ✅ | ❌ | ❌ | – |
@@ -438,7 +438,7 @@ What would make it a better partner:
    suggestions and CSRF, CORS trusted subdomains and `http://` origins, 403
    bypasses, sensitive data in URLs, generic PUT, CSWSH, cloud metadata.
 8. **Larger, lower priority** (M): NoSQL and code injection, request
-   smuggling, prototype pollution and more DOM sinks, file upload, click-through
+   smuggling, file upload, click-through
    crawling, WordPress plugins, SOAP.
 
 Keep this file current as these land, as with `parity.md`.

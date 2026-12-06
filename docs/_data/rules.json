@@ -2388,6 +2388,26 @@
     "details": "The application builds a file path from the parameter, and `../` sequences\n(or an absolute path) in it reach files outside the intended directory.\nyawast confirms it by reading a file every system has (`/etc/passwd`,\n`win.ini`) and finding its content in the response; the finding's `technique`\nnames how, including filter bypasses such as `....//` or encoded slashes.\n\n## How to fix it\n\nDo not build paths from input. Map what the user may choose to files you\ncontrol: an ID or a name looked up in a table or an allowlist. When a path is\nunavoidable, resolve it and check that the result is inside the base\ndirectory:\n\n```python\nbase = Path(\"/srv/downloads\").resolve()\ntarget = (base / name).resolve()\nif not target.is_relative_to(base):\n    abort(404)\n```\n\n```go\n// Go 1.24+: os.Root confines every open to the directory.\nroot, _ := os.OpenRoot(\"/srv/downloads\")\nf, err := root.Open(name)\n```\n\nNever pass input to `include`, `require`, or template loaders."
   },
   {
+    "id": "inject.prototype-pollution.client",
+    "name": "Client-Side Prototype Pollution",
+    "severity": "low",
+    "description": "The page's own scripts take a key from the URL (such as __proto__[x] or constructor[prototype][x] in the query string or fragment) and write it into an object, which sets x on Object.prototype: every object in the page then inherits it. Confirmed in a headless browser: after the page loaded, Object.prototype had the property the URL named. Alone it does little; combined with a gadget (code that reads an unset property, such as an option or an attribute, and uses it in a sink), it becomes DOM XSS through a crafted link, and many common libraries have such gadgets.",
+    "remediation": "Fix the parser or merge function: skip the keys __proto__, constructor, and prototype, build objects with Object.create(null) or use a Map, and check own properties (Object.hasOwn) when walking a path. Update libraries with known prototype pollution bugs (query-string parsers, deep merges, jQuery before 3.4). Freezing Object.prototype (Object.freeze) blocks it outright where the site's code allows.",
+    "cwe": [
+      1321
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger Web Security Academy - Client-side prototype pollution",
+        "url": "https://portswigger.net/web-security/prototype-pollution/client-side"
+      }
+    ]
+  },
+  {
     "id": "inject.redirect.dom",
     "name": "DOM-Based Open Redirect",
     "severity": "medium",

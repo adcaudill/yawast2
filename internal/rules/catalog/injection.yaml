@@ -243,6 +243,32 @@ rules:
     cwe: [20]
     tags: [injection, javascript]
 
+  - id: inject.prototype-pollution.client
+    name: Client-Side Prototype Pollution
+    severity: low
+    description: >-
+      The page's own scripts take a key from the URL (such as
+      __proto__[x] or constructor[prototype][x] in the query string or
+      fragment) and write it into an object, which sets x on
+      Object.prototype: every object in the page then inherits it. Confirmed
+      in a headless browser: after the page loaded, Object.prototype had the
+      property the URL named. Alone it does little; combined with a gadget
+      (code that reads an unset property, such as an option or an attribute,
+      and uses it in a sink), it becomes DOM XSS through a crafted link, and
+      many common libraries have such gadgets.
+    remediation: >-
+      Fix the parser or merge function: skip the keys __proto__,
+      constructor, and prototype, build objects with Object.create(null) or
+      use a Map, and check own properties (Object.hasOwn) when walking a
+      path. Update libraries with known prototype pollution bugs (query-string
+      parsers, deep merges, jQuery before 3.4). Freezing Object.prototype
+      (Object.freeze) blocks it outright where the site's code allows.
+    cwe: [1321]
+    tags: [injection, javascript]
+    references:
+      - title: PortSwigger Web Security Academy - Client-side prototype pollution
+        url: https://portswigger.net/web-security/prototype-pollution/client-side
+
   - id: inject.cmdi
     name: OS Command Injection
     severity: critical
