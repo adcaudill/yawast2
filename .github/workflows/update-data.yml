@@ -1,7 +1,8 @@
 name: update-data
 
-# Refreshes the embedded third-party data (see THIRD_PARTY.md) and opens a
-# pull request when it changes. Requires the repository setting "Allow GitHub
+# Refreshes the embedded third-party data (see THIRD_PARTY.md) and the
+# Chrome version in the default User-Agent, and opens a pull request when
+# either changes. Requires the repository setting "Allow GitHub
 # Actions to create and approve pull requests". Pull requests created with
 # GITHUB_TOKEN do not trigger other workflows; close and reopen the pull
 # request (or push to it) to run CI.
@@ -31,12 +32,13 @@ jobs:
       - run: ./scripts/update-asn.sh
       - run: ./scripts/update-roots.sh
       - run: ./scripts/update-tls-data.sh
+      - run: ./scripts/update-chrome-ua.sh
       - uses: peter-evans/create-pull-request@v8
         with:
           branch: auto/update-data
           commit-message: Update embedded third-party data
           title: Update embedded third-party data
-          body: Automated refresh of the embedded data listed in THIRD_PARTY.md.
+          body: Automated refresh of the embedded data listed in THIRD_PARTY.md, and of the Chrome version in the default User-Agent.
           add-paths: |
             internal/versions/current_versions.json
             internal/errmsg/match-rules.tab
@@ -44,3 +46,4 @@ jobs:
             internal/truststore/roots.json
             internal/tlsprobe/data/
             internal/retire/jsrepository.json
+            internal/version/version.go
