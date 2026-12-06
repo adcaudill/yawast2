@@ -177,6 +177,33 @@ rules:
       - title: phuip-fpizdam (the public PoC)
         url: https://github.com/neex/phuip-fpizdam
 
+  # React Server Components (Next.js App Router).
+  - id: app.react.cve-2025-55182
+    name: React Server Components Remote Code Execution (React2Shell, CVE-2025-55182)
+    severity: critical
+    description: >-
+      The server decodes Server Action requests with a React Server Components
+      version that resolves references through the prototype: a reference in
+      the request reached Function (through constructor.constructor), the
+      step public exploits use to run code on the server, without signing in
+      and without any Server Action of the app's own. yawast confirmed it
+      without running anything. Next.js tracks this as CVE-2025-66478.
+    remediation: >-
+      Update Next.js to a fixed release (15.0.5, 15.1.9, 15.2.6, 15.3.6,
+      15.4.8, 15.5.7, 16.0.7, or later in the same line), or, for other
+      frameworks, the react-server-dom-webpack, -parcel, or -turbopack package
+      to 19.0.1, 19.1.2, 19.2.1, or later. Rotate secrets the server could
+      read if it was reachable while vulnerable.
+    cwe: [502]
+    tags: [apps, node, rce]
+    references:
+      - title: React - Critical Security Vulnerability in React Server Components
+        url: https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components
+      - title: Next.js - Security Advisory CVE-2025-66478
+        url: https://nextjs.org/blog/CVE-2025-66478
+      - title: CVE-2025-55182
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-55182
+
   # Ruby on Rails.
   - id: app.rails.cve-2019-5418
     name: Rails File Content Disclosure (CVE-2019-5418)

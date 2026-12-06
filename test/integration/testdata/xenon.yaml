@@ -204,6 +204,7 @@ expected:
   - {scenario: cookie-duplicate, rule: http.cookies.duplicate, path: /preferences, key: theme}
   - {scenario: cookie-password, rule: http.cookies.password, path: /remember, key: remember_password}
   - {scenario: referer-leak, rule: http.content.referer-leak, path: /reset/done, key: /reset/done}
+  - {scenario: react2shell, rule: app.react.cve-2025-55182, path: /rsc/, method: POST}
 
   # Cookie prefixes and domains (HTTPS only), cache poisoning, and CSRF.
   - {scenario: cookie-prefix, rule: http.cookies.prefix-invalid, path: /prefs, key: __Host-prefs, scheme: https, data: {problems: Path is not /}}

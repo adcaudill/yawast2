@@ -3,7 +3,7 @@ module github.com/adcaudill/yawast2
 go 1.27.4
 
 require (
-	github.com/adcaudill/xenon v0.32.0
+	github.com/adcaudill/xenon v0.33.0
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.3
 	github.com/google/jsonschema-go v0.4.3
