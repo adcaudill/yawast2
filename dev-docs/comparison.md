@@ -212,7 +212,7 @@ response *should* have been allowed needs to know who's asking.
 | Clickjacking (X-Frame-Options or frame-ancestors) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | X-Content-Type-Options | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | Referrer-Policy, Permissions-Policy | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
-| Cross-origin isolation (COOP, COEP, CORP) | ❌ | ✅ beta | ❌ | ✅ | ❌ | ❌ | P3 S: informational |
+| Cross-origin isolation (COOP, COEP, CORP) | ✅ missing COOP or CORP (informational), and unrecognized values | ✅ beta | ❌ | ✅ | ❌ | ❌ | – |
 | Content-Type and charset | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Conflicting duplicate headers | ✅ | 🟡 XFO, HSTS | ✅ content type | ❌ | ❌ | ❌ | – |
 | Cacheable sensitive responses | 🟡 cookies on cacheable responses | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: signed-in pages without `no-store` |
@@ -227,8 +227,8 @@ response *should* have been allowed needs to know who's asking.
 | `__Host-` and `__Secure-` prefixes | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scoped to the parent domain | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Internal address in load balancer cookies | ✅ F5 BIG-IP | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | P3 S: NetScaler |
-| Duplicate cookies | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S |
-| Password stored in a cookie | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S |
+| Duplicate cookies | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
+| Password stored in a cookie | ✅ by name, or the sign-in password (plain, URL or Base64 encoded) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Cookie values reflected or injectable | ❌ | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | P3 S |
 
 ## CORS and cross-domain
@@ -239,7 +239,7 @@ response *should* have been allowed needs to know who's asking.
 | Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | All subdomains, or `http://` origins, trusted | ❌ | 🟡 | ✅ | 🟡 | ❌ | ❌ | **P2 S**: two more origins to try |
 | Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
-| Cross-domain Referer leakage | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P3 S |
+| Cross-domain Referer leakage | ✅ only where the referrer policy sends the full URL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 
 ## HTTP and infrastructure
 

@@ -2,16 +2,19 @@ package web
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -28,6 +31,8 @@ const (
 	ruleCookieBigIP        = "http.cookies.bigip.ip-disclosure"
 	ruleCookiePrefix       = "http.cookies.prefix-invalid"
 	ruleCookieDomain       = "http.cookies.domain-broad"
+	ruleCookieDuplicate    = "http.cookies.duplicate"
+	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
 )
 
 // Cookies inspects cookie attributes on every collected response.
@@ -38,12 +43,14 @@ func (Cookies) Meta() engine.Meta {
 		ID:   "http.cookies",
 		Name: "Cookie attributes",
 		Description: "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, " +
-			"attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses.",
+			"attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set " +
+			"twice in one response, and passwords kept in cookies.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
-			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookiePrefix, ruleCookieDomain},
+			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookiePrefix, ruleCookieDomain,
+			ruleCookieDuplicate, ruleCookiePassword},
 	}
 }
 
@@ -54,9 +61,28 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 	// without TLS), reported once listing the cookies.
 	var overHTTP []string
 	var overHTTPAt *httpx.Exchange
+	password := ""
+	if env.Settings.Login != nil && len(env.Settings.Login.Password) >= minPasswordLen {
+		password = env.Settings.Login.Password
+	}
 	for _, ex := range pages(env) {
 		https := strings.EqualFold(ex.Request.URL.Scheme, "https")
-		for _, raw := range ex.Response.Header.Values("Set-Cookie") {
+		set := ex.Response.Header.Values("Set-Cookie")
+		// The same name, domain, and path set more than once in one
+		// response: which value the browser keeps depends on the order.
+		count := map[string]int{}
+		// Password cookies are masked in the evidence of every finding
+		// about this response, not only their own.
+		var secret []*http.Cookie
+		for _, raw := range set {
+			if c, err := http.ParseSetCookie(raw); err == nil {
+				count[c.Name+"|"+strings.ToLower(c.Domain)+"|"+c.Path]++
+				if passwordInCookie(c, password) != "" {
+					secret = append(secret, c)
+				}
+			}
+		}
+		for _, raw := range set {
 			c, err := http.ParseSetCookie(raw)
 			if err != nil {
 				continue
@@ -69,6 +95,10 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 				seen[k] = true
 				ev := ex.Evidence()
 				ev.Highlight = "Set-Cookie: " + raw
+				for _, sc := range secret {
+					maskCookie(&ev, sc.Name, sc.Value)
+					ev.Highlight = strings.ReplaceAll(ev.Highlight, sc.Name+"="+sc.Value, sc.Name+"="+maskedValue)
+				}
 				ev.Data = data
 				env.Emit(finding.Finding{
 					RuleID:     rule,
@@ -108,12 +138,36 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			if c.Domain != "" && sessionCookie.MatchString(c.Name) {
 				emit(ruleCookieDomain, map[string]string{"domain": c.Domain})
 			}
+			if n := count[c.Name+"|"+strings.ToLower(c.Domain)+"|"+c.Path]; n > 1 {
+				emit(ruleCookieDuplicate, map[string]string{"times": strconv.Itoa(n)})
+			}
+			if how := passwordInCookie(c, password); how != "" {
+				emit(ruleCookiePassword, map[string]string{"found_by": how})
+			}
 			if strings.HasPrefix(strings.ToLower(c.Name), "bigipserver") {
 				if ip, port, ok := decodeBigIP(c.Value); ok {
 					emit(ruleCookieBigIP, map[string]string{
 						"ip": ip.String(), "port": strconv.Itoa(port), "private": strconv.FormatBool(ip.IsPrivate() || ip.IsLoopback()),
 					})
 				}
+			}
+		}
+	}
+	// The cookies signing in set (in the browser, so not among the pages).
+	if info, ok := engine.Get(env.KB, facts.Session); ok && password != "" {
+		for _, part := range strings.Split(info.Cookie, ";") {
+			name, value, ok := strings.Cut(strings.TrimSpace(part), "=")
+			if !ok || seen[ruleCookiePassword+"|"+name] {
+				continue
+			}
+			if how := passwordInCookie(&http.Cookie{Name: name, Value: value}, password); how != "" { //nolint:gosec // parsed to inspect, not set
+				seen[ruleCookiePassword+"|"+name] = true
+				env.Emit(finding.Finding{
+					RuleID: ruleCookiePassword, Confidence: finding.ConfidenceCertain,
+					Location: finding.Location{URL: info.LoginURL.String()}, Key: name,
+					Evidence: finding.Evidence{Highlight: name + "=" + maskedValue,
+						Data: map[string]string{"found_by": how, "set_by": "signing in"}},
+				})
 			}
 		}
 	}
@@ -127,6 +181,77 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 	return nil
+}
+
+// minPasswordLen is the shortest sign-in password looked for in cookie
+// values; shorter ones match by chance.
+const minPasswordLen = 6
+
+// passwordCookie recognizes cookie names that say they hold a password.
+var passwordCookie = regexp.MustCompile(`(?i)(?:^|[_.-])(?:pass|passwd|password|pwd)(?:$|[_.-])`)
+
+// maskedValue replaces a password cookie's value in evidence.
+const maskedValue = "[masked]"
+
+// passwordInCookie reports how a cookie was found to hold a password: its
+// name says so, or its value holds the sign-in password, as is, URL
+// encoded, or Base64 encoded. "" means it was not.
+func passwordInCookie(c *http.Cookie, password string) string {
+	v := strings.Trim(c.Value, `"`)
+	if v == "" || strings.EqualFold(v, "deleted") || c.MaxAge < 0 {
+		return ""
+	}
+	if password != "" {
+		for _, d := range decodings(v) {
+			if strings.Contains(d, password) {
+				return "sign-in password"
+			}
+		}
+	}
+	if passwordCookie.MatchString(c.Name) {
+		return "name"
+	}
+	return ""
+}
+
+// decodings returns a cookie value as is, URL decoded, and Base64 decoded
+// (standard and URL alphabets, padded or not).
+func decodings(v string) []string {
+	out := []string{v}
+	if u, err := url.QueryUnescape(v); err == nil && u != v {
+		out = append(out, u)
+	}
+	for _, s := range slices.Clone(out) {
+		for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.URLEncoding, base64.RawStdEncoding, base64.RawURLEncoding} {
+			if b, err := enc.DecodeString(s); err == nil {
+				out = append(out, string(b))
+				break
+			}
+		}
+	}
+	return out
+}
+
+// maskCookie replaces a cookie's value in a finding's evidence (the
+// response's Set-Cookie headers and the request's Cookie header).
+func maskCookie(ev *finding.Evidence, name, value string) {
+	if value == "" {
+		return
+	}
+	mask := func(h map[string][]string) {
+		for k, vs := range h {
+			for i, v := range vs {
+				h[k][i] = strings.ReplaceAll(v, name+"="+value, name+"="+maskedValue)
+			}
+		}
+	}
+	if ev.Response != nil {
+		mask(ev.Response.Headers)
+		ev.Response.Body = strings.ReplaceAll(ev.Response.Body, value, maskedValue)
+	}
+	if ev.Request != nil {
+		mask(ev.Request.Headers)
+	}
 }
 
 // sessionCookie recognizes cookies that likely carry a session or

@@ -129,6 +129,9 @@ type Form struct {
 type SessionInfo struct {
 	LoginURL *url.URL
 	User     string
+	// Cookie is the session's cookies after signing in, as a Cookie header
+	// value (secrets: for checks that inspect them, never for reports).
+	Cookie string
 }
 
 // CapturedLogin is a credential request captured from a scripted screen:

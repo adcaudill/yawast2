@@ -53,6 +53,8 @@ func TestSecurityHeadersPresent(t *testing.T) {
 		"X-Content-Type-Options", "nosniff",
 		"Referrer-Policy", "no-referrer",
 		"Permissions-Policy", "camera=()",
+		"Cross-Origin-Opener-Policy", `same-origin; report-to="coop"`,
+		"Cross-Origin-Resource-Policy", "same-site",
 		"X-XSS-Protection", "0", // recommended value
 		"Strict-Transport-Security", "max-age=31536000")
 	rep := scan(t, h, true, Headers{})
@@ -68,7 +70,8 @@ func TestSecurityHeadersMissingOncePerSite(t *testing.T) {
 	mux.Handle("/b", page("b", "X-Powered-By", "PHP/8.1", "X-Powered-By", "Express"))
 	rep := scan(t, mux, false, Headers{}, CSP{})
 	got := rules(rep)
-	for _, r := range []string{ruleXFOMissing, ruleXCTOMissing, ruleCSPMissing, ruleReferrerMissing, rulePermissionsMiss} {
+	for _, r := range []string{ruleXFOMissing, ruleXCTOMissing, ruleCSPMissing, ruleReferrerMissing, rulePermissionsMiss,
+		ruleIsolationMissing} {
 		if len(got[r]) != 1 {
 			t.Errorf("%s: %d findings, want 1", r, len(got[r]))
 		}
@@ -242,5 +245,87 @@ func TestWAF(t *testing.T) {
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestCrossOriginIsolation(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/embed">e</a><a href="/ok">o</a>`, "Cross-Origin-Opener-Policy", "same-origin",
+		"Cross-Origin-Embedder-Policy", "require-corp"))
+	mux.Handle("/embed", page("e", "Cross-Origin-Opener-Policy", "same-site", "Cross-Origin-Resource-Policy", "same-host"))
+	mux.Handle("/ok", page("o", "Cross-Origin-Opener-Policy", "same-origin-allow-popups", "Cross-Origin-Embedder-Policy", "credentialless",
+		"Cross-Origin-Resource-Policy", "cross-origin"))
+	got := rules(scan(t, mux, false, Headers{}))
+	if m := got[ruleIsolationMissing]; len(m) != 1 || m[0].Evidence.Data["missing"] != "Cross-Origin-Resource-Policy" ||
+		m[0].Evidence.Data["cross-origin-embedder-policy"] != "require-corp" {
+		t.Errorf("missing: %+v", m)
+	}
+	inv := got[ruleIsolationInvalid]
+	if len(inv) != 2 {
+		t.Fatalf("invalid: %+v", inv)
+	}
+	keys := []string{inv[0].Key, inv[1].Key}
+	if !strings.Contains(strings.Join(keys, ","), "Cross-Origin-Opener-Policy") || !strings.Contains(strings.Join(keys, ","), "Cross-Origin-Resource-Policy") {
+		t.Errorf("invalid keys: %v", keys)
+	}
+}
+
+func TestDuplicateAndPasswordCookies(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		attrs := "; Path=/; Secure; HttpOnly; SameSite=Lax"
+		w.Header().Add("Set-Cookie", "theme=light"+attrs)
+		w.Header().Add("Set-Cookie", "theme=dark"+attrs)
+		w.Header().Add("Set-Cookie", "lang=en; Path=/en; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "lang=fr; Path=/fr; Secure; HttpOnly; SameSite=Lax") // different paths: not duplicates
+		w.Header().Add("Set-Cookie", "user_pwd=hunter22x"+attrs)
+		w.Header().Add("Set-Cookie", "remember=Z3Vlc3Q6Q29ycmVjdEhvcnNl"+attrs) // guest:CorrectHorse
+		w.Header().Add("Set-Cookie", "passport=abc"+attrs)                      // not a password name
+		w.Header().Add("Set-Cookie", "password=deleted; Path=/; Max-Age=0")
+		fmt.Fprint(w, "ok")
+	})
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	settings := engine.Settings{Login: &engine.Login{User: "guest", Password: "CorrectHorse"}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, recon.Root{}, discovery.Crawl{MaxPages: 1}, Cookies{})
+	got := rules(rep)
+	if d := got[ruleCookieDuplicate]; len(d) != 1 || d[0].Key != "theme" || d[0].Evidence.Data["times"] != "2" {
+		t.Errorf("duplicate: %+v", d)
+	}
+	pw := map[string]string{}
+	for _, f := range got[ruleCookiePassword] {
+		pw[f.Key] = f.Evidence.Data["found_by"]
+		for _, vs := range f.Evidence.Response.Headers {
+			for _, v := range vs {
+				if strings.Contains(v, "hunter22x") || strings.Contains(v, "Z3Vlc3Q6") {
+					t.Errorf("%s: value not masked in evidence: %s", f.Key, v)
+				}
+			}
+		}
+	}
+	if len(pw) != 2 || pw["user_pwd"] != "name" || pw["remember"] != "sign-in password" {
+		t.Errorf("password cookies: %v", pw)
+	}
+}
+
+func TestRefererLeak(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/done?token=abc">a</a><a href="/meta?token=abc">b</a><a href="/default?token=abc">c</a>`+
+			`<a href="/noref?token=abc">d</a><a href="/plain">e</a>`)
+	})
+	ext := `<img src="https://cdn.example.net/x.png"><a href="https://help.example.net/">help</a><a href="/local">local</a>`
+	mux.Handle("/done", page(ext, "Referrer-Policy", "no-referrer, unsafe-url"))
+	mux.Handle("/meta", page(`<meta name="referrer" content="unsafe-url">`+ext, "Referrer-Policy", "no-referrer"))
+	mux.Handle("/default", page(ext))
+	mux.Handle("/noref", page(`<a href="https://help.example.net/" rel="noreferrer">help</a>`, "Referrer-Policy", "unsafe-url"))
+	mux.Handle("/plain", page(ext, "Referrer-Policy", "unsafe-url"))
+	got := rules(scan(t, mux, false, Content{}))
+	leaks := map[string]map[string]string{}
+	for _, f := range got[ruleRefererLeak] {
+		leaks[f.Key] = f.Evidence.Data
+	}
+	if len(leaks) != 2 || leaks["/done"]["hosts"] != "cdn.example.net, help.example.net" || leaks["/done"]["parameters"] != "token" ||
+		leaks["/meta"]["policy_from"] != "<meta name=referrer>" {
+		t.Errorf("referer leaks: %v", leaks)
 	}
 }

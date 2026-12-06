@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -35,7 +36,27 @@ const (
 	ruleVia               = "http.headers.via.disclosure"
 	ruleXAspNetVersion    = "http.headers.x-aspnet-version.disclosure"
 	ruleXAspNetMvcVersion = "http.headers.x-aspnetmvc-version.disclosure"
+	ruleIsolationMissing  = "http.headers.cross-origin-isolation.missing"
+	ruleIsolationInvalid  = "http.headers.cross-origin-isolation.invalid"
 )
+
+// isolationValues are the values browsers recognize for the cross-origin
+// isolation headers (parameters such as report-to aside).
+var isolationValues = map[string][]string{
+	"Cross-Origin-Opener-Policy":   {"unsafe-none", "same-origin-allow-popups", "same-origin", "noopener-allow-popups"},
+	"Cross-Origin-Embedder-Policy": {"unsafe-none", "require-corp", "credentialless"},
+	"Cross-Origin-Resource-Policy": {"same-site", "same-origin", "cross-origin"},
+}
+
+// isolationHeaders is isolationValues' keys, in a fixed order.
+var isolationHeaders = []string{"Cross-Origin-Opener-Policy", "Cross-Origin-Embedder-Policy", "Cross-Origin-Resource-Policy"}
+
+// isolationValue returns a header's value without its parameters, lower
+// case.
+func isolationValue(v string) string {
+	v, _, _ = strings.Cut(v, ";")
+	return strings.ToLower(strings.TrimSpace(v))
+}
 
 var versionPattern = regexp.MustCompile(`\d+\.\d+`)
 
@@ -68,7 +89,7 @@ type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
 	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing,
-		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection}
+		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection, ruleIsolationMissing, ruleIsolationInvalid}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
 	}
@@ -76,7 +97,8 @@ func (Headers) Meta() engine.Meta {
 		ID:   "http.headers",
 		Name: "Response headers",
 		Description: "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, " +
-			"Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. " +
+			"Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and -Resource-Policy), values browsers don't " +
+			"recognize, obsolete headers, and headers that disclose technology. " +
 			"Content-Security-Policy has its own check (http.csp).",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
@@ -162,6 +184,21 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		if h.Get("Permissions-Policy") == "" && h.Get("Feature-Policy") == "" {
 			emitHeader(env, page, rulePermissionsMiss, "", "", nil)
 		}
+		// COOP and CORP protect any page; COEP only matters for pages that
+		// need cross-origin isolation, so its absence alone is not reported.
+		if h.Get("Cross-Origin-Opener-Policy") == "" || h.Get("Cross-Origin-Resource-Policy") == "" {
+			data := map[string]string{}
+			var missing []string
+			for _, name := range isolationHeaders {
+				if v := h.Get(name); v != "" {
+					data[strings.ToLower(name)] = v
+				} else if name != "Cross-Origin-Embedder-Policy" {
+					missing = append(missing, name)
+				}
+			}
+			data["missing"] = strings.Join(missing, ", ")
+			emitHeader(env, page, ruleIsolationMissing, "", "", data)
+		}
 	}
 
 	// Per-page: disclosure and obsolete headers, each distinct value once.
@@ -194,6 +231,14 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 		// "0" is the recommended value: it disables the legacy auditor.
+		for _, name := range isolationHeaders {
+			for _, v := range h.Values(name) {
+				if !slices.Contains(isolationValues[name], isolationValue(v)) && once(ruleIsolationInvalid, name+": "+v) {
+					emitHeader(env, ex, ruleIsolationInvalid, name, name+": "+v,
+						map[string]string{"header": name, "value": v, "valid": strings.Join(isolationValues[name], ", ")})
+				}
+			}
+		}
 		if v := strings.TrimSpace(h.Get("X-XSS-Protection")); v != "" && v != "0" && once(ruleXSSProtection, v) {
 			emitHeader(env, ex, ruleXSSProtection, v, "X-XSS-Protection: "+v, nil)
 		}

@@ -198,6 +198,12 @@ expected:
   - {scenario: security-headers-missing, rule: http.headers.csp.missing, path: /}
   - {scenario: security-headers-missing, rule: http.headers.referrer-policy.missing, path: /}
   - {scenario: security-headers-missing, rule: http.headers.permissions-policy.missing, path: /}
+  - {scenario: security-headers-missing, rule: http.headers.cross-origin-isolation.missing, path: /}
+  - {scenario: cross-origin-invalid, rule: http.headers.cross-origin-isolation.invalid, path: /reports/embedded, key: Cross-Origin-Opener-Policy}
+  - {scenario: cross-origin-invalid, rule: http.headers.cross-origin-isolation.invalid, path: /reports/embedded, key: Cross-Origin-Resource-Policy}
+  - {scenario: cookie-duplicate, rule: http.cookies.duplicate, path: /preferences, key: theme}
+  - {scenario: cookie-password, rule: http.cookies.password, path: /remember, key: remember_password}
+  - {scenario: referer-leak, rule: http.content.referer-leak, path: /reset/done, key: /reset/done}
 
   # Cookie prefixes and domains (HTTPS only), cache poisoning, and CSRF.
   - {scenario: cookie-prefix, rule: http.cookies.prefix-invalid, path: /prefs, key: __Host-prefs, scheme: https, data: {problems: Path is not /}}
@@ -323,4 +329,10 @@ allowed:
   - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
-pending: []
+pending:
+  - {scenario: session-fixation, note: session checks (next PR)}
+  - {scenario: session-logout, note: session checks (next PR)}
+  - {scenario: jwt-signature-unverified, note: active JWT checks (next PR)}
+  - {scenario: jwt-none-accepted, note: active JWT checks (next PR)}
+  - {scenario: jwt-jwk-trusted, note: active JWT checks (next PR)}
+  - {scenario: jwt-kid-traversal, note: active JWT checks (next PR)}
