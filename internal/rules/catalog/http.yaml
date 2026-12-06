@@ -133,6 +133,42 @@ rules:
     cwe: [1275]
     tags: [cookies]
 
+  - id: http.cookies.duplicate
+    name: Cookie Set Twice in One Response
+    severity: info
+    description: >-
+      A response sets the same cookie (the same name, domain, and path) more
+      than once. Browsers keep the last one, so which value the site ends up
+      with depends on header order, which proxies and frameworks don't always
+      preserve. It usually points to two layers of the application both
+      managing the cookie, and can leave a session or security setting other
+      than intended.
+    remediation: >-
+      Set each cookie once per response, from one place in the application.
+    cwe: [436]
+    tags: [cookies]
+
+  - id: http.cookies.password
+    name: Password Stored in a Cookie
+    severity: medium
+    description: >-
+      A cookie holds a password: its name says so, or its value contains the
+      password yawast signed in with (as is, URL encoded, or Base64 encoded).
+      Cookies are stored on disk by the browser, sent with every request,
+      written to logs by proxies and servers, and readable by any script on
+      the site unless HttpOnly is set, so the password is exposed far beyond
+      the moment of signing in. "Remember me" features that store the
+      credentials themselves are the usual cause.
+    remediation: >-
+      Never store passwords in cookies. For "remember me", issue a long,
+      random token, store only its hash on the server, tie it to the user,
+      and let the user revoke it.
+    cwe: [315, 312]
+    tags: [cookies, auth]
+    references:
+      - title: OWASP Session Management Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+
   # Disclosure headers.
   - id: http.headers.x-pingback.disclosure
     name: X-Pingback Header Present
@@ -404,6 +440,49 @@ rules:
       features (camera, microphone, geolocation, ...) for the page and any
       embedded content.
     remediation: Send a Permissions-Policy disabling features the site does not use.
+    cwe: [693]
+    tags: [headers]
+
+  - id: http.headers.cross-origin-isolation.missing
+    name: Cross-Origin Isolation Headers Missing
+    severity: info
+    description: >-
+      Pages do not send Cross-Origin-Opener-Policy, Cross-Origin-Resource-Policy,
+      or both. Without COOP, a page another site opens (or that opens it)
+      shares a browsing context group with it, which enables cross-window
+      attacks and cross-site leaks of state, and Spectre-style reads of its
+      memory. Without CORP, other sites can embed the page's responses
+      (images, scripts, data) and read them through side channels.
+      Cross-Origin-Embedder-Policy is listed when present, but its absence is
+      not reported: it is needed only by pages that use cross-origin
+      isolation features such as SharedArrayBuffer.
+    remediation: >-
+      Send Cross-Origin-Opener-Policy: same-origin (or same-origin-allow-popups
+      for pages that open other sites' windows, such as payment or sign-in
+      pop-ups) and Cross-Origin-Resource-Policy: same-origin (or same-site)
+      on everything that isn't meant to be embedded by other sites.
+    cwe: [693]
+    tags: [headers]
+    references:
+      - title: MDN - Cross-Origin-Opener-Policy
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy
+      - title: web.dev - Making your website cross-origin isolated
+        url: https://web.dev/articles/coop-coep
+
+  - id: http.headers.cross-origin-isolation.invalid
+    name: Cross-Origin Isolation Header Not Recognized
+    severity: low
+    description: >-
+      A Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy, or
+      Cross-Origin-Resource-Policy header has a value browsers don't
+      recognize, so they ignore it and the page has none of the protection
+      the header was meant to give. A common mistake is using one header's
+      values in another (same-site is a CORP value, not a COOP one).
+    remediation: >-
+      Use a value the header defines: COOP unsafe-none,
+      same-origin-allow-popups, same-origin, or noopener-allow-popups; COEP
+      unsafe-none, require-corp, or credentialless; CORP same-site,
+      same-origin, or cross-origin.
     cwe: [693]
     tags: [headers]
 

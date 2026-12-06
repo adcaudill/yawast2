@@ -150,3 +150,25 @@ rules:
       them from the web server).
     cwe: [540]
     tags: [javascript, disclosure]
+
+  - id: http.content.referer-leak
+    name: Full URL Sent to Other Sites
+    severity: low
+    description: >-
+      A page whose URL has a query string loads resources from, or links to,
+      other sites under a referrer policy (unsafe-url, or
+      no-referrer-when-downgrade) that sends them its full URL in the Referer
+      header. Anything in the query string, such as a password-reset or
+      session token, a search, or personal data, goes to those sites and
+      into their logs and analytics. Browsers' default policy sends other
+      sites only the origin; this page opts out of it.
+    remediation: >-
+      Use Referrer-Policy: strict-origin-when-cross-origin (or no-referrer for
+      pages with tokens in the URL), and keep secrets out of URLs: send them
+      in the request body, or exchange them for a session at once and
+      redirect to a clean URL.
+    cwe: [200, 598]
+    tags: [content, disclosure]
+    references:
+      - title: MDN - Referrer-Policy
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy

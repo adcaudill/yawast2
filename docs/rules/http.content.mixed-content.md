@@ -20,7 +20,7 @@ Load all resources over HTTPS (or use relative URLs).
 
 ## How yawast finds it
 
-The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses. It runs at the passive level.
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy sends their full URL, query string included, to other sites. It runs at the passive level.
 
 ## References
 
@@ -30,6 +30,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 
 - [Form Submits Over HTTP](/rules/http.content.insecure-form/) (`http.content.insecure-form`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
+- [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)
 - [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

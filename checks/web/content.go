@@ -3,7 +3,9 @@ package web
 import (
 	"context"
 	"net"
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -19,6 +21,7 @@ const (
 	ruleInsecureForm = "http.content.insecure-form"
 	ruleSRIMissing   = "http.content.sri-missing"
 	ruleInternalIP   = "http.content.internal-ip"
+	ruleRefererLeak  = "http.content.referer-leak"
 )
 
 // ipv4Pattern finds dotted quads not embedded in longer dotted numbers
@@ -26,8 +29,9 @@ const (
 var ipv4Pattern = regexp.MustCompile(`(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?:$|[^\d.]|\.[^\d])`)
 
 // Content analyzes collected pages for mixed content, forms that submit over
-// plain HTTP, cross-origin scripts without Subresource Integrity, and
-// internal IP addresses.
+// plain HTTP, cross-origin scripts without Subresource Integrity, internal
+// IP addresses, and pages whose full URL (query string included) goes to
+// other sites in the Referer header.
 type Content struct{}
 
 func (Content) Meta() engine.Meta {
@@ -35,11 +39,12 @@ func (Content) Meta() engine.Meta {
 		ID:   "http.content",
 		Name: "Page content",
 		Description: "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts " +
-			"without Subresource Integrity, and private IP addresses in responses.",
+			"without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy " +
+			"sends their full URL, query string included, to other sites.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
-		Rules:         []string{ruleMixedContent, ruleInsecureForm, ruleSRIMissing, ruleInternalIP},
+		Rules:         []string{ruleMixedContent, ruleInsecureForm, ruleSRIMissing, ruleInternalIP, ruleRefererLeak},
 	}
 }
 
@@ -85,6 +90,12 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 					once(ruleSRIMissing+"|"+r.URL.String()) {
 					emit(ex, ruleSRIMissing, r.URL.String(), `<script src="`+r.URL.String()+`">`, nil)
 				}
+			}
+		}
+
+		if isHTML(ex) && page.RawQuery != "" && once(ruleRefererLeak+"|"+page.Path) {
+			if data := refererLeak(ex); data != nil {
+				emit(ex, ruleRefererLeak, page.Path, data["policy"], data)
 			}
 		}
 
@@ -140,6 +151,85 @@ func sameNet(a, b net.IP) bool {
 		if n.Contains(a) && n.Contains(b) {
 			return true
 		}
+	}
+	return false
+}
+
+// maxLeakHosts bounds the hosts listed in a Referer leak finding.
+const maxLeakHosts = 5
+
+// refererLeak reports whether a page with a query string sends its full URL
+// to other origins: the elements that load from or link to them, under the
+// effective referrer policy (the element's own, then the page's <meta>,
+// then the Referrer-Policy header, then the browsers' default,
+// strict-origin-when-cross-origin, which sends only the origin). It returns
+// the evidence data, or nil.
+func refererLeak(ex *httpx.Exchange) map[string]string {
+	page := ex.Request.URL
+	meta, refs := htmlx.References(page, ex.Body)
+	pagePolicy, source := lastPolicy(ex.Response.Header.Values("Referrer-Policy")), "Referrer-Policy header"
+	if meta != "" && validPolicy(meta) {
+		pagePolicy, source = meta, "<meta name=referrer>"
+	}
+	var hosts []string
+	policy := ""
+	for _, r := range refs {
+		if strings.EqualFold(r.URL.Scheme, page.Scheme) && strings.EqualFold(r.URL.Host, page.Host) {
+			continue // same origin
+		}
+		p := pagePolicy
+		if r.Policy != "" && validPolicy(r.Policy) {
+			p = r.Policy
+		}
+		if !sendsFullURL(p, page, r.URL) {
+			continue
+		}
+		policy = p
+		if !slices.Contains(hosts, r.URL.Host) {
+			hosts = append(hosts, r.URL.Host)
+		}
+	}
+	if len(hosts) == 0 {
+		return nil
+	}
+	q, _ := url.ParseQuery(page.RawQuery)
+	names := make([]string, 0, len(q))
+	for k := range q {
+		names = append(names, k)
+	}
+	slices.Sort(names)
+	return map[string]string{"policy": policy, "policy_from": source, "parameters": strings.Join(names, ", "),
+		"hosts": strings.Join(hosts[:min(len(hosts), maxLeakHosts)], ", ")}
+}
+
+// referrerPolicies are the policies browsers recognize.
+var referrerPolicies = []string{"no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin",
+	"origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url"}
+
+func validPolicy(p string) bool { return slices.Contains(referrerPolicies, p) }
+
+// lastPolicy returns the policy a Referrer-Policy header sets: the last
+// value browsers recognize in its comma-separated list, or "".
+func lastPolicy(values []string) string {
+	p := ""
+	for _, v := range values {
+		for _, t := range strings.Split(v, ",") {
+			if t = strings.ToLower(strings.TrimSpace(t)); validPolicy(t) {
+				p = t
+			}
+		}
+	}
+	return p
+}
+
+// sendsFullURL reports whether policy p sends a page's full URL to a
+// cross-origin destination.
+func sendsFullURL(p string, page, dest *url.URL) bool {
+	switch p {
+	case "unsafe-url":
+		return true
+	case "no-referrer-when-downgrade":
+		return !strings.EqualFold(page.Scheme, "https") || !strings.EqualFold(dest.Scheme, "http")
 	}
 	return false
 }

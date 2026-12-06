@@ -764,7 +764,7 @@
   {
     "id": "http.content",
     "name": "Page content",
-    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, and private IP addresses in responses.",
+    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy sends their full URL, query string included, to other sites.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -774,13 +774,14 @@
       "http.content.mixed-content",
       "http.content.insecure-form",
       "http.content.sri-missing",
-      "http.content.internal-ip"
+      "http.content.internal-ip",
+      "http.content.referer-leak"
     ]
   },
   {
     "id": "http.cookies",
     "name": "Cookie attributes",
-    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, and F5 BIG-IP cookies that encode internal addresses.",
+    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -795,7 +796,9 @@
       "http.cookies.secure.over-http",
       "http.cookies.bigip.ip-disclosure",
       "http.cookies.prefix-invalid",
-      "http.cookies.domain-broad"
+      "http.cookies.domain-broad",
+      "http.cookies.duplicate",
+      "http.cookies.password"
     ]
   },
   {
@@ -860,7 +863,7 @@
   {
     "id": "http.headers",
     "name": "Response headers",
-    "description": "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), obsolete ones, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",
+    "description": "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and -Resource-Policy), values browsers don't recognize, obsolete headers, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -875,6 +878,8 @@
       "http.headers.referrer-policy.missing",
       "http.headers.permissions-policy.missing",
       "http.headers.x-xss-protection.deprecated",
+      "http.headers.cross-origin-isolation.missing",
+      "http.headers.cross-origin-isolation.invalid",
       "http.headers.x-powered-by.disclosure",
       "http.headers.server.version-disclosure",
       "http.headers.x-pingback.disclosure",

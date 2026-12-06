@@ -61,7 +61,7 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	env.HTTP.SetSession(in.session)
-	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User})
+	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie})
 
 	// Watch the session, and sign in again when it is lost.
 	guard := &httpx.SessionGuard{LoginPath: in.page.Path, CookieNames: in.cookies, LoggedIn: cfg.LoggedIn, LoggedOut: cfg.LoggedOut,
