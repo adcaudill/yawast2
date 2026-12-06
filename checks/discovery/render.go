@@ -210,7 +210,7 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 	var next []renderItem
 	for _, l := range links {
 		u := l.URL
-		if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !r.points.follow(l) {
+		if !facts.UnderTarget(env, u) || staticExt.MatchString(u.Path) || !r.points.follow(l) {
 			continue
 		}
 		r.linked[u.Path] = true

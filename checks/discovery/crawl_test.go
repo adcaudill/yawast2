@@ -48,8 +48,13 @@ func treeSite(calHits *atomic.Int32) *httptest.Server {
 func crawlPages(t *testing.T, target string, settings engine.Settings, c Crawl) []string {
 	t.Helper()
 	var pages, points []string
-	enginetest.RunWith(t, target, engine.Passive, settings, recon.Root{}, c, capture{pages: &pages, points: &points})
+	crawlPagesInto(t, target, settings, c, &pages, &points)
 	return pages
+}
+
+func crawlPagesInto(t *testing.T, target string, settings engine.Settings, c Crawl, pages, points *[]string) {
+	t.Helper()
+	enginetest.RunWith(t, target, engine.Passive, settings, recon.Root{}, c, capture{pages: pages, points: points})
 }
 
 func TestCrawlBudgetFromSettings(t *testing.T) {

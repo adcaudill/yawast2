@@ -16,6 +16,10 @@ func init() { engine.Register(TomcatManagerPassword{}) }
 
 const ruleTomcatWeakPassword = "app.tomcat.manager-password" //nolint:gosec // a rule ID, not a credential
 
+// maxTomcatFailures bounds the failed attempts per username, below the
+// LockOutRealm's default of five.
+const maxTomcatFailures = 4
+
 // tomcatCredentials are default and documented example accounts, at most
 // four per username: Tomcat's default LockOutRealm locks a user after five
 // failures in five minutes, and the scan must not lock out real accounts.
@@ -73,6 +77,11 @@ func isTomcatLogin(ex *httpx.Exchange) bool {
 
 func (TomcatManagerPassword) Run(ctx context.Context, env *engine.Env) error {
 	origin := &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host}
+	// The consoles share Tomcat's realm and its LockOutRealm: failures are
+	// counted per username across both, and a credential that failed on one
+	// isn't tried on the other.
+	failures := map[string]int{}
+	failed := map[string]bool{}
 	for _, console := range tomcatConsoles {
 		target := origin.ResolveReference(&url.URL{Path: console.path}).String()
 		ex, err := env.HTTP.Get(ctx, target)
@@ -83,6 +92,9 @@ func (TomcatManagerPassword) Run(ctx context.Context, env *engine.Env) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
+			if failed[c.user+":"+c.pass] || failures[c.user] >= maxTomcatFailures {
+				continue
+			}
 			req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 			if err != nil {
 				return err
@@ -91,6 +103,10 @@ func (TomcatManagerPassword) Run(ctx context.Context, env *engine.Env) error {
 			res, err := env.HTTP.Do(req)
 			if err != nil {
 				continue
+			}
+			if res.Response.StatusCode == http.StatusUnauthorized {
+				failures[c.user]++
+				failed[c.user+":"+c.pass] = true
 			}
 			if res.Response.StatusCode == http.StatusOK && strings.Contains(string(res.Body), console.loggedIn) {
 				emit(env, ruleTomcatWeakPassword, res, finding.ConfidenceCertain, console.loggedIn,

@@ -139,7 +139,7 @@ var Options = []Option{
 	{Name: "max-pages", Kind: Int, Default: engine.DefaultMaxPages, Modes: webOnly, Usage: "maximum pages to crawl"},
 	{Name: "time-delay", Kind: Duration, Default: 3 * time.Second, Modes: webOnly,
 		Usage: "delay requested by time-based injection payloads (whole seconds)"},
-	{Name: "username", Kind: Strings, Modes: webOnly, Usage: "known-valid username(s), tried first by user-enumeration checks"},
+	{Name: "username", Kind: Strings, Modes: webOnly, Usage: "known-valid username(s), tried first by user-enumeration checks; password reset forms are tried only with these"},
 	{Name: "versions", Kind: String, Default: "embedded", Modes: webOnly, Access: Operator,
 		Usage: "current-version data: embedded, latest (download), a file path, or a URL"},
 	{Name: "files-wordlist", Kind: String, Modes: webOnly, Access: Operator,

@@ -66,3 +66,35 @@ func TestResolveTargetHTTPSFallback(t *testing.T) {
 		t.Errorf("%v %+v", got, rec)
 	}
 }
+
+func TestResolveTargetKeepsHost(t *testing.T) {
+	final := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	defer final.Close()
+	// A path redirect first, then another origin of the same host: the
+	// origin is followed, the path is not.
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/home" {
+			http.Redirect(w, r, "/home", http.StatusFound)
+			return
+		}
+		http.Redirect(w, r, final.URL+"/home", http.StatusMovedPermanently)
+	}))
+	defer first.Close()
+	u, _ := url.Parse(first.URL + "/app?x=1")
+	got, rec := engine.ResolveTarget(context.Background(), client(t), u)
+	if got.String() != final.URL+"/app?x=1" || rec == nil || len(rec.Hops) != 1 {
+		t.Errorf("followed: %v %+v", got, rec)
+	}
+
+	// Another host name (an identity provider on the same domain) is not
+	// followed: localhost is not 127.0.0.1.
+	login := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://localhost:1/oauth/authorize?client_id=x", http.StatusFound)
+	}))
+	defer login.Close()
+	u, _ = url.Parse(login.URL + "/")
+	got, rec = engine.ResolveTarget(context.Background(), client(t), u)
+	if got != u || rec == nil || rec.Offsite == "" {
+		t.Errorf("another host: %v %+v", got, rec)
+	}
+}

@@ -116,15 +116,39 @@ func (Files) Meta() engine.Meta {
 }
 
 func (Files) Run(ctx context.Context, env *engine.Env) error {
+	// The root, and the target's directory when it names an application
+	// (https://host/app/): /app/.git/config is the application's own.
+	dirs := []string{"/"}
+	if d := facts.TargetDir(env); d != "/" {
+		dirs = append(dirs, d)
+	}
+	versionReported := false
+	profile := stack.Of(env)
+	skipped := stack.Filtered{Skipped: map[string]int{}}
+	for _, dir := range dirs {
+		if err := probeFiles(ctx, env, dir, profile, &skipped, &versionReported); err != nil {
+			return err
+		}
+	}
+	if n := skipped.Note("known paths"); n != "" {
+		env.Note(n)
+	}
+	return nil
+}
+
+// probeFiles requests the known paths under dir.
+func probeFiles(ctx context.Context, env *engine.Env, dir string, profile *stack.Profile, skipped *stack.Filtered, versionReported *bool) error {
 	root := *env.Target
-	root.Path, root.RawQuery, root.Fragment = "/", "", ""
+	root.Path, root.RawQuery, root.Fragment = dir, "", ""
+	at := func(p string) string { // a probe path under dir
+		return strings.TrimSuffix(dir, "/") + p
+	}
 
 	// Soft-404 samples: a random file, a random dotfile, a random directory.
 	// Error pages are also checked for server version banners.
 	var soft [][]byte
-	versionReported := false
 	for _, p := range []string{"/" + inject.Token(12) + ".php", "/." + inject.Token(12), "/" + inject.Token(12) + "/config"} {
-		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p}).String())
+		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: at(p)}).String())
 		if err != nil {
 			continue
 		}
@@ -132,16 +156,14 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 			soft = append(soft, ex.Body)
 		} else {
 			engine.Append(env.KB, facts.ErrorPages, ex)
-			if !versionReported {
-				versionReported = errorPageVersion(env, &root, ex)
+			if !*versionReported {
+				*versionReported = errorPageVersion(env, &root, ex)
 			}
 		}
 	}
 
 	reported := map[string]bool{}
 	var found []*httpx.Exchange
-	profile := stack.Of(env)
-	skipped := stack.Filtered{Skipped: map[string]int{}}
 	for _, p := range probes {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -151,6 +173,9 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		}
 		if p.Tech != "" {
 			if ex, why := profile.ExcludesReq(stack.ParseRequirement(p.Tech)); ex {
+				if dir != "/" {
+					continue // counted at the root
+				}
 				skipped.Skipped[p.Tech]++
 				skipped.Total++
 				if skipped.Reason == "" {
@@ -161,7 +186,7 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		}
 		// RawPath keeps sub-delimiters such as "!" literal, as written in
 		// files.yaml ("/secure/Signup!default.jspa"), where Go would escape them.
-		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: p.Path, RawPath: p.Path}).String())
+		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: at(p.Path), RawPath: at(p.Path)}).String())
 		if err != nil || !slices.Contains(p.Status, ex.Response.StatusCode) {
 			continue
 		}
@@ -170,7 +195,7 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 		}
 		// Match only content the server produced, not the requested path
 		// echoed back (a not-found page saying "/struts2-showcase/ not found").
-		m := p.re.Find(withoutPath(ex.Body, p.Path))
+		m := p.re.Find(withoutPath(ex.Body, at(p.Path)))
 		if m == nil || matchesSoft404(p, soft) {
 			continue
 		}
@@ -200,9 +225,6 @@ func (Files) Run(ctx context.Context, env *engine.Env) error {
 			Location:   finding.Location{URL: ex.Request.URL.String(), Method: "GET"},
 			Evidence:   ev,
 		})
-	}
-	if n := skipped.Note("known paths"); n != "" {
-		env.Note(n)
 	}
 	// Make discovered files available to analysis checks (e.g. headers).
 	engine.Append(env.KB, facts.Pages, found...)
