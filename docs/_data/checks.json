@@ -926,7 +926,7 @@
   {
     "id": "inject.dom.static",
     "name": "DOM-based XSS and open redirect (static analysis)",
-    "description": "Tracks URL-derived values (location.hash, location.search, document.referrer, ...) through the site's JavaScript to sinks such as innerHTML, document.write, eval, and location.",
+    "description": "Tracks URL-derived values (location.hash, location.search, document.referrer, ...), and web messages whose handler doesn't check the sender, through the site's JavaScript to sinks such as innerHTML, document.write, eval, location, document.cookie, Web Storage, a WebSocket's URL, and document.domain.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -936,7 +936,11 @@
     ],
     "rules": [
       "inject.xss.dom.flow",
-      "inject.redirect.dom.flow"
+      "inject.redirect.dom.flow",
+      "inject.dom.cookie.flow",
+      "inject.dom.storage.flow",
+      "inject.dom.websocket-url.flow",
+      "inject.dom.document-domain.flow"
     ]
   },
   {
@@ -1417,7 +1421,7 @@
   {
     "id": "inject.dom.browser",
     "name": "DOM-based XSS and open redirect (headless browser)",
-    "description": "Loads pages in headless Chrome with payloads in the fragment and query, and confirms execution, markup reaching a sink, or navigation to a marker host.",
+    "description": "Loads pages in headless Chrome with payloads in the fragment, the query, and web messages, and confirms execution, markup reaching a sink, navigation to a marker host, or payloads stored in cookies, Web Storage, document.domain, or a WebSocket's host.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1428,7 +1432,11 @@
     ],
     "rules": [
       "inject.xss.dom",
-      "inject.redirect.dom"
+      "inject.redirect.dom",
+      "inject.dom.cookie",
+      "inject.dom.storage",
+      "inject.dom.websocket-url",
+      "inject.dom.document-domain"
     ],
     "opt_in": true
   },

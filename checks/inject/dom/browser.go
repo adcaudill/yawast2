@@ -17,6 +17,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -24,8 +25,12 @@ import (
 func init() { engine.Register(Browser{}) }
 
 const (
-	ruleXSS      = "inject.xss.dom"
-	ruleRedirect = "inject.redirect.dom"
+	ruleXSS       = "inject.xss.dom"
+	ruleRedirect  = "inject.redirect.dom"
+	ruleCookie    = "inject.dom.cookie"
+	ruleStorage   = "inject.dom.storage"
+	ruleWebSocket = "inject.dom.websocket-url"
+	ruleDomain    = "inject.dom.document-domain"
 )
 
 // Budgets for the browser check.
@@ -65,6 +70,22 @@ const instrument = `(() => {
   wrap(Element.prototype, "insertAdjacentHTML", "insertAdjacentHTML", 1);
   wrap(Range.prototype, "createContextualFragment", "createContextualFragment");
   wrap(Element.prototype, "setAttribute", (a) => "setAttribute(" + String(a[0]).toLowerCase() + ")", 1);
+  hookSetter(Document.prototype, "cookie", "document.cookie");
+  hookSetter(Document.prototype, "domain", "document.domain");
+  if (window.Storage) {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      report(this === window.sessionStorage ? "sessionStorage.setItem" : "localStorage.setItem", String(k) + "=" + String(v));
+      return setItem.call(this, k, v);
+    };
+  }
+  if (window.WebSocket) {
+    const WS = window.WebSocket;
+    const H = function (u, p) { report("WebSocket", u); return p === undefined ? new WS(u) : new WS(u, p); };
+    H.prototype = WS.prototype;
+    for (const k of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) H[k] = WS[k];
+    window.WebSocket = H;
+  }
   wrap(window, "eval", "eval");
   wrap(window, "setTimeout", "setTimeout");
   wrap(window, "setInterval", "setInterval");
@@ -75,24 +96,27 @@ const instrument = `(() => {
 })();`
 
 // Browser loads crawled pages in headless Chrome with payloads in the URL
-// fragment and query parameters, and observes what the page's own scripts
-// do with them: a payload that executes (calls back into the check), a
-// payload that reaches an HTML or script sink as markup, or a navigation to
-// the marker host. It needs Chrome or Chromium, and is opt-in because it
-// loads every page several times in a real browser.
+// fragment and query parameters, and in web messages that claim to come
+// from another origin, and observes what the page's own scripts do with
+// them: a payload that executes (calls back into the check), a payload
+// that reaches an HTML or script sink as markup, a navigation to the marker
+// host, or a payload stored in a cookie, Web Storage, document.domain, or
+// the host of a WebSocket's URL. It needs Chrome or Chromium, and is opt-in
+// because it loads every page several times in a real browser.
 type Browser struct{}
 
 func (Browser) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.dom.browser",
 		Name: "DOM-based XSS and open redirect (headless browser)",
-		Description: "Loads pages in headless Chrome with payloads in the fragment and query, and confirms execution, " +
-			"markup reaching a sink, or navigation to a marker host.",
+		Description: "Loads pages in headless Chrome with payloads in the fragment, the query, and web messages, and " +
+			"confirms execution, markup reaching a sink, navigation to a marker host, or payloads stored in cookies, Web " +
+			"Storage, document.domain, or a WebSocket's host.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		OptIn:         true,
 		Tags:          []string{"injection", "xss", "javascript", "browser"},
-		Rules:         []string{ruleXSS, ruleRedirect},
+		Rules:         []string{ruleXSS, ruleRedirect, ruleCookie, ruleStorage, ruleWebSocket, ruleDomain},
 	}
 }
 
@@ -102,15 +126,20 @@ type test struct {
 	url     string   // what is loaded
 	mark    string
 	payload string
-	param   string // "#" for the fragment, or the query parameter
-	kind    string // "html", "script", or "url"
+	param   string // "#" for the fragment, "message" for web messages, or the query parameter
+	kind    string // "html", "script", "url", or "message" (all three, as messages)
+	// messages are the message test's payloads, sent from origin.
+	messages []string
+	origin   string
 }
 
 func payload(kind, mark, host string) string {
 	switch kind {
 	case "html":
 		// No spaces or quotes, which browsers percent-encode in the fragment.
-		return "<img/src/onerror=__yawastExec('" + mark + "')>"
+		// It starts with the marker, so a URL built from it shows whether the
+		// value chose the host.
+		return mark + "<img/src/onerror=__yawastExec('" + mark + "')>"
 	case "script":
 		return "__yawastExec('" + mark + "')//"
 	}
@@ -128,6 +157,10 @@ func tests(page *url.URL, host string) []test {
 		p := payload(kind, mark, host)
 		out = append(out, test{page: page, url: base.String() + "#" + p, mark: mark, payload: p, param: "#", kind: kind})
 	}
+	mark := markPrefix + strings.ToLower(inject.Letters(8))
+	out = append(out, test{page: page, url: base.String(), mark: mark, param: "message", kind: "message",
+		messages: []string{payload("html", mark, host), payload("script", mark, host), payload("url", mark, host)},
+		origin:   "https://" + host})
 	q := base.Query()
 	names := make([]string, 0, len(q))
 	for name := range q {
@@ -233,6 +266,11 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	bctx := tab.Context()
+	byURL := map[string]*httpx.Exchange{}
+	for _, ex := range facts.SortedPages(env.KB) {
+		byURL[ex.Request.URL.String()] = ex
+	}
+	emitted := map[string]bool{}
 
 	for _, pg := range pages {
 		// The best result per parameter (fragment or query name): an
@@ -250,7 +288,26 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 				return err
 			}
 			load(bctx, t)
-			f := judge(obs, t)
+			f, others := judge(obs, t)
+			delivery := ""
+			if t.kind == "message" {
+				// Another site needs a window to send messages to.
+				if delivery = messageDelivery(byURL[t.page.String()]); delivery == "" {
+					continue
+				}
+				if f != nil {
+					f.Evidence.Data["delivery"] = delivery
+				}
+			}
+			for _, o := range others {
+				if k := o.RuleID + "|" + t.page.Path + "|" + t.param; !emitted[k] {
+					emitted[k] = true
+					if delivery != "" {
+						o.Evidence.Data["delivery"] = delivery
+					}
+					env.Emit(o)
+				}
+			}
 			if f == nil {
 				continue
 			}
@@ -314,6 +371,18 @@ func load(bctx context.Context, t test) {
 		_, _ = chromedp.Run(ctx, chromedp.Evaluate[any](`location.hash = "x"; location.hash = `+jsString(t.payload)+`; 0`))
 		_ = chromedp.Do(ctx, chromedp.Sleep(settleTime/2))
 	}
+	if t.kind == "message" {
+		// Messages that claim another origin, so handlers that check the
+		// sender reject them.
+		var b strings.Builder
+		for _, m := range t.messages {
+			b.WriteString(`try { window.dispatchEvent(new MessageEvent("message", {data: ` + jsString(m) +
+				`, origin: ` + jsString(t.origin) + `})); } catch (e) {}` + "\n")
+		}
+		b.WriteString("0")
+		_, _ = chromedp.Run(ctx, chromedp.Evaluate[any](b.String()))
+		_ = chromedp.Do(ctx, chromedp.Sleep(settleTime/2))
+	}
 	// Leave the page, so its timers do not report during the next test.
 	_ = chromedp.Do(ctx, chromedp.Navigate("about:blank"))
 }
@@ -324,15 +393,54 @@ func jsString(s string) string {
 }
 
 // judge turns what the browser observed for t into a finding.
-func judge(obs *observation, t test) *finding.Finding {
+// judge returns what one test showed: an XSS or redirect finding (the
+// best one), and findings for payloads stored in other sinks.
+func judge(obs *observation, t test) (*finding.Finding, []finding.Finding) {
 	obs.mu.Lock()
 	defer obs.mu.Unlock()
 	loc := finding.Location{URL: t.page.String(), Method: "GET", Parameter: t.param, ParameterIn: "query"}
-	if t.param == "#" {
+	switch t.param {
+	case "#":
 		loc.Parameter, loc.ParameterIn = "fragment", "fragment"
+	case "message":
+		loc.ParameterIn = "message"
 	}
-	ev := finding.Evidence{Payload: t.payload, Data: map[string]string{"url": t.url}}
+	newEv := func() finding.Evidence {
+		ev := finding.Evidence{Payload: t.payload, Data: map[string]string{"url": t.url}}
+		if t.kind == "message" {
+			ev.Payload = strings.Join(t.messages, "  |  ")
+			ev.Data["message_origin"] = t.origin
+		}
+		return ev
+	}
 	hits := obs.sinks[t.mark]
+
+	var others []finding.Finding
+	reported := map[string]bool{}
+	for _, h := range hits {
+		rule := ""
+		switch h.Sink {
+		case "document.cookie":
+			rule = ruleCookie
+		case "localStorage.setItem", "sessionStorage.setItem":
+			rule = ruleStorage
+		case "document.domain":
+			rule = ruleDomain
+		case "WebSocket":
+			if hostHasMark(h.Value, t.mark) {
+				rule = ruleWebSocket
+			}
+		}
+		if rule == "" || reported[rule] {
+			continue
+		}
+		reported[rule] = true
+		ev := newEv()
+		ev.Data["sink"], ev.Highlight = h.Sink, h.Value
+		others = append(others, finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev})
+	}
+
+	ev := newEv()
 	if len(hits) > 0 {
 		ev.Data["sink"] = hits[0].Sink
 		ev.Highlight = hits[0].Value
@@ -340,22 +448,58 @@ func judge(obs *observation, t test) *finding.Finding {
 	switch {
 	case obs.executed[t.mark]:
 		ev.Data["confirmed"] = "the payload executed"
-		return &finding.Finding{RuleID: ruleXSS, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev}
+		return &finding.Finding{RuleID: ruleXSS, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev}, others
 	case obs.navigated[t.mark] != "":
 		ev.Data["navigated_to"] = obs.navigated[t.mark]
 		ev.Highlight = obs.navigated[t.mark]
-		return &finding.Finding{RuleID: ruleRedirect, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev}
+		return &finding.Finding{RuleID: ruleRedirect, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev}, others
 	}
 	for _, h := range hits {
 		// Markup or code that reached a sink intact, which did not run
 		// (blocked by CSP, for example).
-		intact := (t.kind == "html" && htmlSinks[h.Sink] && strings.Contains(h.Value, "<img/src/onerror=")) ||
-			(t.kind == "script" && codeSinks[h.Sink] && strings.Contains(h.Value, "__yawastExec('"+t.mark+"')"))
+		html := t.kind == "html" || t.kind == "message"
+		script := t.kind == "script" || t.kind == "message"
+		intact := (html && htmlSinks[h.Sink] && strings.Contains(h.Value, "<img/src/onerror=")) ||
+			(script && codeSinks[h.Sink] && strings.Contains(h.Value, "__yawastExec('"+t.mark+"')"))
 		if intact {
 			ev.Data["sink"], ev.Highlight = h.Sink, h.Value
 			ev.Data["confirmed"] = "the payload reached the sink as markup or code but did not run"
-			return &finding.Finding{RuleID: ruleXSS, Confidence: finding.ConfidenceFirm, Location: loc, Evidence: ev}
+			return &finding.Finding{RuleID: ruleXSS, Confidence: finding.ConfidenceFirm, Location: loc, Evidence: ev}, others
 		}
 	}
-	return nil
+	return nil, others
+}
+
+// hostHasMark reports whether a URL's host starts with the marker: the
+// value chose where it connects.
+func hostHasMark(u, mark string) bool {
+	_, rest, ok := strings.Cut(u, "://")
+	if !ok {
+		rest = strings.TrimPrefix(u, "//")
+	}
+	return strings.HasPrefix(rest, mark)
+}
+
+// messageDelivery returns how another site could send the page messages:
+// in an iframe (the page may be framed), or a window it opens (COOP doesn't
+// sever it); "" when neither.
+func messageDelivery(ex *httpx.Exchange) string {
+	if ex == nil {
+		return "iframe"
+	}
+	h := ex.Response.Header
+	framed := h.Get("X-Frame-Options") == ""
+	for _, csp := range h.Values("Content-Security-Policy") {
+		if strings.Contains(strings.ToLower(csp), "frame-ancestors") {
+			framed = false
+		}
+	}
+	if framed {
+		return "iframe"
+	}
+	coop := strings.ToLower(strings.TrimSpace(strings.Split(h.Get("Cross-Origin-Opener-Policy"), ";")[0]))
+	if coop == "same-origin" || coop == "noopener-allow-popups" {
+		return ""
+	}
+	return "window.open"
 }

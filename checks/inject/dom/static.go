@@ -22,9 +22,19 @@ import (
 func init() { engine.Register(Static{}) }
 
 const (
-	ruleXSSFlow      = "inject.xss.dom.flow"
-	ruleRedirectFlow = "inject.redirect.dom.flow"
+	ruleXSSFlow       = "inject.xss.dom.flow"
+	ruleRedirectFlow  = "inject.redirect.dom.flow"
+	ruleCookieFlow    = "inject.dom.cookie.flow"
+	ruleStorageFlow   = "inject.dom.storage.flow"
+	ruleWebSocketFlow = "inject.dom.websocket-url.flow"
+	ruleDomainFlow    = "inject.dom.document-domain.flow"
 )
+
+// flowRules maps flow kinds to their rules.
+var flowRules = map[string]string{
+	domtaint.KindXSS: ruleXSSFlow, domtaint.KindRedirect: ruleRedirectFlow, domtaint.KindCookie: ruleCookieFlow,
+	domtaint.KindStorage: ruleStorageFlow, domtaint.KindWebSocket: ruleWebSocketFlow, domtaint.KindDomain: ruleDomainFlow,
+}
 
 // Limits on what the static analysis reads.
 const (
@@ -43,12 +53,14 @@ func (Static) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.dom.static",
 		Name: "DOM-based XSS and open redirect (static analysis)",
-		Description: "Tracks URL-derived values (location.hash, location.search, document.referrer, ...) through the " +
-			"site's JavaScript to sinks such as innerHTML, document.write, eval, and location.",
+		Description: "Tracks URL-derived values (location.hash, location.search, document.referrer, ...), and web " +
+			"messages whose handler doesn't check the sender, through the site's JavaScript to sinks such as innerHTML, " +
+			"document.write, eval, location, document.cookie, Web Storage, a WebSocket's URL, and document.domain.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"injection", "xss", "javascript"},
-		Rules:         []string{ruleXSSFlow, ruleRedirectFlow},
+		Rules: []string{ruleXSSFlow, ruleRedirectFlow, ruleCookieFlow, ruleStorageFlow, ruleWebSocketFlow,
+			ruleDomainFlow},
 	}
 }
 
@@ -148,10 +160,7 @@ func (Static) Run(ctx context.Context, env *engine.Env) error {
 
 	for _, k := range order {
 		r := reports[k]
-		rule := ruleXSSFlow
-		if r.flow.Kind == domtaint.KindRedirect {
-			rule = ruleRedirectFlow
-		}
+		rule := flowRules[r.flow.Kind]
 		data := map[string]string{"source": r.flow.Source, "sink": r.flow.Sink}
 		if r.inline {
 			data["script"] = "inline"
