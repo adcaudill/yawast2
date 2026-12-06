@@ -30,9 +30,6 @@ const (
 const maxCSRFForms = 10
 
 var (
-	// destructive recognizes forms not to submit: deleting, signing out,
-	// paying, closing an account.
-	destructive = regexp.MustCompile(`(?i)delete|remove|destroy|log-?out|sign-?out|unsubscribe|deactivate|close.?account|cancel|purchase|pay(?:ment)?\b|checkout|transfer`)
 	// csrfRejection recognizes responses that reject a request for its token
 	// (or a missing session): the real token must not get one.
 	csrfRejection = regexp.MustCompile(`(?i)csrf|xsrf|authenticity token|request verification|invalid token|token (?:mismatch|expired|invalid|missing)|page (?:has )?expired|session (?:has )?expired`)
@@ -77,7 +74,7 @@ type csrfForm struct {
 func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 	var forms []csrfForm
 	seen := map[string]bool{}
-	skipped := 0
+	var held facts.Held
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		form := f.Form
 		if f.Rendered || form.Method != http.MethodPost || form.Action == nil ||
@@ -90,16 +87,12 @@ func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		seen[key] = true
-		if looksDestructive(form) {
-			skipped++
+		if held.Hold(env, form.Method, form.Action.Path, inject.FormHazard(form)) {
 			continue
 		}
 		if len(forms) < maxCSRFForms {
 			forms = append(forms, csrfForm{page: f.Page, action: form.Action, token: token})
 		}
-	}
-	if skipped > 0 {
-		env.Note("forms whose action or fields suggest deleting, signing out, or paying were not submitted")
 	}
 	for _, f := range forms {
 		if err := ctx.Err(); err != nil {
@@ -109,7 +102,7 @@ func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*fd)
 		}
 	}
-	for _, r := range headerRequests(env) {
+	for _, r := range headerRequests(env, &held) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -117,6 +110,7 @@ func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*fd)
 		}
 	}
+	held.Note(env, "were not submitted")
 	return nil
 }
 
@@ -129,21 +123,6 @@ func tokenField(fields []htmlx.Field) string {
 		}
 	}
 	return ""
-}
-
-func looksDestructive(form htmlx.Form) bool {
-	if destructive.MatchString(form.Action.Path) {
-		return true
-	}
-	for _, f := range form.Fields {
-		if (f.Type == "submit" || f.Type == "button") && destructive.MatchString(f.Value) {
-			return true
-		}
-		if destructive.MatchString(f.Name) && f.Type != "hidden" {
-			return true
-		}
-	}
-	return false
 }
 
 // fresh fetches the form's page, returning its fields as now served, and
@@ -333,7 +312,7 @@ type headerRequest struct {
 // made while rendered (same origin), that carry an anti-CSRF token header:
 // one per method and path, without GraphQL queries or requests that look
 // like deleting, signing out, or paying.
-func headerRequests(env *engine.Env) []headerRequest {
+func headerRequests(env *engine.Env, held *facts.Held) []headerRequest {
 	var out []headerRequest
 	seen := map[string]bool{}
 	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
@@ -343,7 +322,8 @@ func headerRequests(env *engine.Env) []headerRequest {
 			continue
 		}
 		u, err := url.Parse(r.URL)
-		if err != nil || !strings.EqualFold(u.Host, env.Target.Host) || destructive.MatchString(u.Path) || graphQLReadOnly(r.Body) {
+		if err != nil || !strings.EqualFold(u.Host, env.Target.Host) || graphQLReadOnly(r.Body) ||
+			held.Hold(env, r.Method, u.Path, inject.RequestHazard(r.Method, u, r.ContentType, r.Body, inject.HeaderOf(r.Headers))) {
 			continue
 		}
 		name := ""

@@ -458,6 +458,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	s.Stack = v.String("stack")
 	s.Assume = v.Strings("assume")
 	s.Params = v.Strings("param")
+	s.Destructive = v.Bool("destructive")
 	s.DKIMSelectors = v.Strings("dkim-selector")
 	if mode == TLS {
 		s.StartTLS, s.MailDomain = v.String("starttls"), v.String("mail-domain")

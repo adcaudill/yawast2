@@ -83,10 +83,13 @@ func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
 
 // record adds a document's points and records it as an observation.
 func record(env *engine.Env, source string, doc *apidesc.OpenAPI) {
-	engine.Append(env.KB, facts.Points, doc.Points...)
+	added := facts.AddPoints(env, doc.Points...)
 	data := map[string]string{
 		"version": doc.Version, "base": doc.Base.String(), "operations": strconv.Itoa(doc.Operations),
-		"tested": strconv.Itoa(doc.Tested), "points": strconv.Itoa(len(doc.Points)),
+		"tested": strconv.Itoa(doc.Tested), "points": strconv.Itoa(added),
+	}
+	if held := len(doc.Points) - added; held > 0 {
+		data["held_points"] = strconv.Itoa(held) // look destructive; see the check's note
 	}
 	if len(doc.Skipped) > 0 {
 		var why []string

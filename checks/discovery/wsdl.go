@@ -146,10 +146,13 @@ func (WSDL) Run(ctx context.Context, env *engine.Env) error {
 
 // recordWSDL adds a document's points and records it as an observation.
 func recordWSDL(env *engine.Env, source string, w *apidesc.WSDL) {
-	engine.Append(env.KB, facts.Points, w.Points...)
+	added := facts.AddPoints(env, w.Points...)
 	data := map[string]string{
-		"namespace": w.Namespace, "operations": strconv.Itoa(w.Operations), "points": strconv.Itoa(len(w.Points)),
+		"namespace": w.Namespace, "operations": strconv.Itoa(w.Operations), "points": strconv.Itoa(added),
 		"endpoints": strings.Join(w.Endpoints, ", "),
+	}
+	if held := len(w.Points) - added; held > 0 {
+		data["held_points"] = strconv.Itoa(held) // look destructive; see the check's note
 	}
 	if len(w.Moved) > 0 {
 		data["moved_from"] = strings.Join(w.Moved, ", ")

@@ -42,7 +42,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 		if !injectableTypes[fld.Type] {
 			continue
 		}
-		p := Point{Method: f.Method, Name: fld.Name, Value: fld.Value, Source: source}
+		p := Point{Method: f.Method, Name: fld.Name, Value: fld.Value, Source: source, Context: f.Labels, Confirms: f.Confirms}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()

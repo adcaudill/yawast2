@@ -124,6 +124,21 @@ call `env.AllowsPoint(p)`, which requires `intrusive` for non-idempotent
 points. So `inject.sqli` is a `safe` check that tests GET parameters by
 default, and adds POST forms and time-based payloads at `--level intrusive`.
 
+Independently of the level, the safety filter (`inject.Hazard`,
+`internal/inject/safety.go`) keeps the scan away from requests that look
+destructive: DELETE (and its overrides), and requests whose path, parameter
+names, action parameters, submit buttons, link text, or API operation name
+say they delete data, sign out, change credentials, spend money, send
+messages, or administer the server. Producers of points add them with
+`facts.AddPoints` (or the crawler's point set), which leaves such points out
+and notes them; the crawler doesn't follow such links. A check that sends
+requests of its own from collected forms or captured requests (as
+`http.csrf.validation` does) asks `inject.FormHazard` or
+`inject.RequestHazard`, and records what it skipped with `facts.Held`.
+`--destructive` (`Settings.Destructive`) lifts the filter except for
+sign-outs. New word lists belong in `safety.go`, with a case in
+`safety_test.go`.
+
 ### Opt-in checks
 
 Intrusiveness is about what requests do to the target, not how many there

@@ -117,6 +117,11 @@ type Settings struct {
 	// Login, if set, signs in before the crawl (auth.login), so the scan
 	// covers what the account can reach.
 	Login *Login
+	// Destructive lifts the safety filter (--destructive): requests that
+	// look like they delete data, change the account's credentials, spend
+	// money, send messages, or administer the server (inject.Hazard) are
+	// crawled and tested like any other. Sign-out links are still avoided.
+	Destructive bool
 	// MailDomain is the email domain the mail transport checks examine
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.

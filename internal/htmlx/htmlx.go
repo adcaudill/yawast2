@@ -22,26 +22,62 @@ type Form struct {
 	Method  string // upper-case; defaults to GET
 	Enctype string
 	Fields  []Field
+	// Labels describe what submitting the form does: the text and values
+	// of its submit buttons (named or not), and the form's id, name,
+	// class, title, and aria-label.
+	Labels []string
+	// Confirms says the form, or one of its submit buttons, asks for
+	// confirmation before it is submitted (onsubmit or onclick calling
+	// confirm(), or a data-confirm attribute).
+	Confirms bool
+}
+
+// Link is a link and what the page says about it.
+type Link struct {
+	URL *url.URL
+	// Text is the link's text, title, and aria-label (anchors only).
+	Text string
+	// Confirms says following the link asks for confirmation first.
+	Confirms bool
 }
 
 // Parse returns the absolute links and forms found in body. Only http(s)
 // links are returned; fragments are stripped.
 func Parse(base *url.URL, body []byte) (links []*url.URL, forms []Form) {
+	ls, forms := ParseLinks(base, body)
+	links = make([]*url.URL, len(ls))
+	for i, l := range ls {
+		links[i] = l.URL
+	}
+	return links, forms
+}
+
+// ParseLinks is Parse, with what the page says about each link: its text,
+// and whether it asks for confirmation. A URL linked more than once is
+// listed once, with the texts of all its links.
+func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	doc, err := html.Parse(bytes.NewReader(body))
 	if err != nil {
 		return nil, nil
 	}
-	seen := map[string]bool{}
-	addLink := func(ref string) {
+	index := map[string]int{}
+	addLink := func(ref, text string, confirms bool) {
 		u := resolve(base, ref)
 		if u == nil || (u.Scheme != "http" && u.Scheme != "https") {
 			return
 		}
 		u.Fragment, u.RawFragment = "", ""
-		if k := u.String(); !seen[k] {
-			seen[k] = true
-			links = append(links, u)
+		k := u.String()
+		i, ok := index[k]
+		if !ok {
+			index[k] = len(links)
+			links = append(links, Link{URL: u, Text: text, Confirms: confirms})
+			return
 		}
+		if text != "" {
+			links[i].Text = strings.TrimSpace(links[i].Text + " " + text)
+		}
+		links[i].Confirms = links[i].Confirms || confirms
 	}
 
 	var cur *Form
@@ -49,16 +85,26 @@ func Parse(base *url.URL, body []byte) (links []*url.URL, forms []Form) {
 	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode {
 			switch n.Data {
-			case "a", "link", "area":
+			case "a", "area":
 				if v, ok := attr(n, "href"); ok {
-					addLink(v)
+					text := []string{textOf(n)}
+					for _, k := range []string{"title", "aria-label", "alt"} {
+						if v, ok := attr(n, k); ok {
+							text = append(text, v)
+						}
+					}
+					addLink(v, strings.TrimSpace(strings.Join(text, " ")), asksConfirm(n))
+				}
+			case "link":
+				if v, ok := attr(n, "href"); ok {
+					addLink(v, "", false)
 				}
 			case "script", "iframe", "frame", "img":
 				if v, ok := attr(n, "src"); ok {
-					addLink(v)
+					addLink(v, "", false)
 				}
 			case "form":
-				f := Form{Method: "GET", Action: base}
+				f := Form{Method: "GET", Action: base, Confirms: asksConfirm(n)}
 				if v, ok := attr(n, "method"); ok && v != "" {
 					f.Method = strings.ToUpper(v)
 				}
@@ -68,6 +114,11 @@ func Parse(base *url.URL, body []byte) (links []*url.URL, forms []Form) {
 					}
 				}
 				f.Enctype, _ = attr(n, "enctype")
+				for _, k := range []string{"id", "name", "class", "title", "aria-label"} {
+					if v, ok := attr(n, k); ok && v != "" {
+						f.Labels = append(f.Labels, v)
+					}
+				}
 				prev := cur
 				cur = &f
 				for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -78,16 +129,32 @@ func Parse(base *url.URL, body []byte) (links []*url.URL, forms []Form) {
 				return
 			case "input", "textarea", "select", "button":
 				if cur != nil {
-					if name, ok := attr(n, "name"); ok && name != "" {
-						typ := n.Data
-						if n.Data == "input" || n.Data == "button" {
-							typ, _ = attr(n, "type")
-							if typ == "" {
-								typ = map[string]string{"input": "text", "button": "submit"}[n.Data]
+					typ := n.Data
+					if n.Data == "input" || n.Data == "button" {
+						typ, _ = attr(n, "type")
+						if typ == "" {
+							typ = map[string]string{"input": "text", "button": "submit"}[n.Data]
+						}
+					}
+					typ = strings.ToLower(typ)
+					val, _ := attr(n, "value")
+					if typ == "submit" || typ == "image" {
+						label := []string{val}
+						if n.Data == "button" {
+							label = append(label, textOf(n))
+						}
+						for _, k := range []string{"title", "aria-label", "alt"} {
+							if v, ok := attr(n, k); ok {
+								label = append(label, v)
 							}
 						}
-						val, _ := attr(n, "value")
-						cur.Fields = append(cur.Fields, Field{Name: name, Type: strings.ToLower(typ), Value: val})
+						if l := strings.TrimSpace(strings.Join(label, " ")); l != "" {
+							cur.Labels = append(cur.Labels, l)
+						}
+						cur.Confirms = cur.Confirms || asksConfirm(n)
+					}
+					if name, ok := attr(n, "name"); ok && name != "" {
+						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val})
 					}
 				}
 			}
@@ -98,6 +165,57 @@ func Parse(base *url.URL, body []byte) (links []*url.URL, forms []Form) {
 	}
 	walk(doc)
 	return links, forms
+}
+
+// textOf returns an element's text, whitespace collapsed, cut at 200
+// characters.
+func textOf(n *html.Node) string {
+	var b strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if b.Len() > 400 {
+			return
+		}
+		switch n.Type {
+		case html.TextNode:
+			b.WriteString(n.Data)
+			b.WriteByte(' ')
+		case html.ElementNode:
+			if n.Data == "script" || n.Data == "style" {
+				return
+			}
+			if n.Data == "img" {
+				if v, ok := attr(n, "alt"); ok {
+					b.WriteString(v + " ")
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	t := strings.Join(strings.Fields(b.String()), " ")
+	if r := []rune(t); len(r) > 200 {
+		t = string(r[:200])
+	}
+	return t
+}
+
+// asksConfirm reports an element that asks the user to confirm before
+// acting: a confirm() call in an event handler, or the data-confirm
+// attribute of Rails, Turbo, and similar libraries.
+func asksConfirm(n *html.Node) bool {
+	for _, a := range n.Attr {
+		k := strings.ToLower(a.Key)
+		switch {
+		case k == "data-confirm" || k == "data-turbo-confirm" || k == "data-confirm-message" || k == "hx-confirm":
+			return true
+		case strings.HasPrefix(k, "on") && strings.Contains(a.Val, "confirm("):
+			return true
+		}
+	}
+	return false
 }
 
 func attr(n *html.Node, key string) (string, bool) {

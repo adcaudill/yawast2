@@ -58,6 +58,12 @@ yawast scan https://staging.example.com --level intrusive
 
 Checks above the level are listed in the report as skipped, so a clean result is not mistaken for full coverage.
 
+### Requests yawast leaves alone
+
+At every level, yawast avoids requests that look like they do harm beyond the test: deleting data, signing out, changing a password or email address, paying, sending invitations, or restarting or reconfiguring the server. It judges each request by its method (DELETE, including `_method` and `X-HTTP-Method-Override`), the words of its path, parameter names and action parameters (`action=delete`), its form's submit buttons and labels, an API operation's name and summary, a GraphQL mutation's name, and whether the page asks for confirmation before sending it. A few words in other languages count too (`löschen`, `supprimer`, `eliminar`). Links that look like this aren't followed, and forms and API requests that look like this aren't tested. Each check that left something out says so in a note, naming the requests and why.
+
+The filter goes by names, so it can't promise that nothing harmful is sent. Use `--exclude-url` for anything else a scan must never touch. On a disposable test system, `--destructive` lifts the filter, so these requests are crawled and tested like any other. Sign-out links are still avoided, since following them only ends the scan's own session.
+
 ## Choosing checks
 
 Every check has an ID (`inject.sqli`, `tls.certificate`, `http.headers`); see the [check reference](/checks/). Select them by pattern or tag:

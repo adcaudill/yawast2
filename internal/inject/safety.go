@@ -1,0 +1,470 @@
+package inject
+
+import (
+	"encoding/json"
+	"mime"
+	"net/http"
+	"net/url"
+	"path"
+	"sort"
+	"strings"
+	"unicode"
+
+	"github.com/adcaudill/yawast2/internal/htmlx"
+)
+
+// Hazard says why sending a request looks like it could do harm beyond the
+// test: delete data, end the session, change the account's credentials,
+// spend money, send messages, or administer the server. Scanners skip such
+// requests (yawast scan --destructive tests them anyway, on a disposable
+// system), and never follow sign-out links: they only end the scan's
+// session.
+type Hazard struct {
+	What    string // what the request looks like it does ("deletes data")
+	Word    string // the evidence: a word, phrase, or method
+	SignOut bool   // it ends the session
+}
+
+// Found reports whether there is a hazard.
+func (h Hazard) Found() bool { return h.What != "" }
+
+func (h Hazard) String() string {
+	if !h.Found() {
+		return ""
+	}
+	if h.Word == "" {
+		return h.What
+	}
+	return h.What + ": " + h.Word
+}
+
+const (
+	whatDeletes  = "deletes data"
+	whatSignOut  = "ends the session"
+	whatAccount  = "changes the account"
+	whatMoney    = "spends money"
+	whatMessages = "sends messages"
+	whatAdmin    = "administers the server"
+	whatConfirm  = "asks for confirmation"
+	whatReset    = "resets data, settings, or a password"
+)
+
+// actionWords name actions that do harm whatever the method: a link to
+// /items/5/delete deletes item 5 when followed. Each is a word, or a
+// phrase of words separated by spaces, matched against the words of paths,
+// parameter names, and labels (camelCase, snake_case, and kebab-case are
+// split; words are lower-cased).
+var actionWords = map[string]string{
+	// Deleting or discarding data.
+	"delete": whatDeletes, "del": whatDeletes, "remove": whatDeletes, "rm": whatDeletes, "destroy": whatDeletes,
+	"drop": whatDeletes, "purge": whatDeletes, "erase": whatDeletes, "wipe": whatDeletes, "truncate": whatDeletes,
+	"clear": whatDeletes, "trash": whatDeletes, "discard": whatDeletes, "unlink": whatDeletes, "detach": whatDeletes,
+	"revert": whatDeletes, "rollback": whatDeletes, "flush": whatDeletes, "prune": whatDeletes,
+	"expunge": whatDeletes, "shred": whatDeletes, "nuke": whatDeletes, "obliterate": whatDeletes,
+	"empty trash": whatDeletes, "empty cart": whatDeletes, "empty bin": whatDeletes,
+	// Other languages' common words for deleting.
+	"eliminar": whatDeletes, "borrar": whatDeletes, "supprimer": whatDeletes, "effacer": whatDeletes,
+	"löschen": whatDeletes, "loeschen": whatDeletes, "entfernen": whatDeletes, "elimina": whatDeletes,
+	"cancella": whatDeletes, "excluir": whatDeletes, "apagar": whatDeletes, "verwijderen": whatDeletes,
+	"usun": whatDeletes, "usuń": whatDeletes,
+	// Ending the session.
+	"logout": whatSignOut, "logoff": whatSignOut, "signout": whatSignOut, "signoff": whatSignOut,
+	"log out": whatSignOut, "log off": whatSignOut, "sign out": whatSignOut, "sign off": whatSignOut,
+	"end session": whatSignOut, "abmelden": whatSignOut, "ausloggen": whatSignOut, "deconnexion": whatSignOut,
+	"déconnexion": whatSignOut, "desconectar": whatSignOut, "salir": whatSignOut, "esci": whatSignOut,
+	"uitloggen": whatSignOut,
+	// Changing the account or its access.
+	"deactivate": whatAccount, "disable": whatAccount, "suspend": whatAccount, "ban": whatAccount,
+	"lock": whatAccount, "terminate": whatAccount, "revoke": whatAccount, "unsubscribe": whatAccount,
+	"unregister": whatAccount, "deregister": whatAccount, "unenroll": whatAccount, "cancel": whatAccount,
+	"impersonate": whatAccount, "rotate": whatAccount, "regenerate": whatAccount, "demote": whatAccount,
+	"opt out": whatAccount, "optout": whatAccount, "close account": whatAccount, "leave team": whatAccount,
+	"leave organization": whatAccount, "leave group": whatAccount, "transfer ownership": whatAccount,
+	// Administering the server.
+	"shutdown": whatAdmin, "shut down": whatAdmin, "reboot": whatAdmin, "restart": whatAdmin, "halt": whatAdmin,
+	"poweroff": whatAdmin, "power off": whatAdmin, "uninstall": whatAdmin, "undeploy": whatAdmin, "kill": whatAdmin,
+	"factory reset": whatAdmin, "reinstall": whatAdmin, "downgrade": whatAdmin,
+}
+
+// submitWords name actions whose pages are harmless to view but whose
+// forms and API requests do harm when submitted: a GET for /checkout shows
+// the cart, a POST to it places the order. They are matched for requests
+// other than GET, and for submit buttons and operation names.
+var submitWords = map[string]string{
+	// Credentials and contact details. A login form is fine; changing a
+	// password (current_password, new_password) or resetting one is not.
+	"change password": whatAccount, "reset password": whatAccount, "password reset": whatAccount,
+	"update password": whatAccount, "set password": whatAccount, "new password": whatAccount,
+	"current password": whatAccount, "old password": whatAccount, "forgot password": whatAccount,
+	"forgotten password": whatAccount, "lost password": whatAccount, "recover password": whatAccount,
+	"change email": whatAccount, "update email": whatAccount, "new email": whatAccount,
+	"change username": whatAccount, "mfa": whatAccount, "2fa": whatAccount, "totp": whatAccount,
+	"api key": whatAccount, "apikey": whatAccount, "access token": whatAccount, "permissions": whatAccount,
+	"role": whatAccount, "roles": whatAccount, "promote": whatAccount, "grant": whatAccount,
+	// Money.
+	"purchase": whatMoney, "buy": whatMoney, "pay": whatMoney, "payment": whatMoney, "checkout": whatMoney,
+	"charge": whatMoney, "refund": whatMoney, "transfer": whatMoney, "withdraw": whatMoney,
+	"withdrawal": whatMoney, "donate": whatMoney, "donation": whatMoney, "payout": whatMoney, "billing": whatMoney,
+	"place order": whatMoney, "submit order": whatMoney, "confirm order": whatMoney, "complete order": whatMoney,
+	"order now": whatMoney, "subscribe": whatMoney, "upgrade": whatMoney,
+	// Messages to people.
+	"invite": whatMessages, "invitation": whatMessages, "broadcast": whatMessages, "send invite": whatMessages,
+	"send invitation": whatMessages, "mass mail": whatMessages, "newsletter": whatMessages, "notify all": whatMessages,
+	"send sms": whatMessages, "sms": whatMessages,
+	// Administering the server.
+	"deploy": whatAdmin, "migrate": whatAdmin, "install": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
+	// Resetting: a page about it is fine to view (/password/reset shows a
+	// form); submitting resets.
+	"reset": whatReset, "resetpassword": whatAccount, "changepassword": whatAccount,
+}
+
+// nameWords are the words matched in parameter names (form fields, JSON
+// keys): a field named delete or new_password says what the form does, but
+// most action words are too common in field names (lock_version, clear,
+// role) to count there, and words are matched whole (deleted_at is a
+// record's timestamp, not an action).
+var nameWords = map[string]string{
+	"delete": whatDeletes, "remove": whatDeletes, "destroy": whatDeletes, "purge": whatDeletes,
+	"erase": whatDeletes, "wipe": whatDeletes, "truncate": whatDeletes, "confirm delete": whatDeletes,
+	"logout": whatSignOut, "signout": whatSignOut, "unsubscribe": whatAccount, "deactivate": whatAccount,
+	"change password": whatAccount, "reset password": whatAccount, "password reset": whatAccount,
+	"update password": whatAccount, "new password": whatAccount, "current password": whatAccount,
+	"old password": whatAccount, "change email": whatAccount, "new email": whatAccount,
+	"card number": whatMoney, "cc number": whatMoney, "cvv": whatMoney, "cvc": whatMoney,
+}
+
+// prefixes are actions matched at the start of a word too, as in old
+// PHP pages that run words together (deleteuser.php, logoutnow).
+var prefixes = []string{
+	"delete", "remove", "destroy", "purge", "erase", "truncate", "logout", "logoff", "signout", "unsubscribe",
+	"deactivate", "uninstall", "unregister", "deregister", "shutdown", "reboot",
+}
+
+// commonButtons are labels too generic to say anything on their own: a
+// form's Cancel or Clear button usually only leaves or empties the form.
+var commonButtons = map[string]bool{"cancel": true, "clear": true, "reset": true, "back": true}
+
+// actionParams are parameter names whose values name the action a request
+// takes (action=delete, op=remove, _method=DELETE).
+var actionParams = map[string]bool{
+	"action": true, "act": true, "op": true, "operation": true, "cmd": true, "command": true, "do": true,
+	"task": true, "mode": true, "method": true, "_method": true, "func": true, "function": true, "event": true,
+	"intent": true, "_action": true, "verb": true,
+}
+
+// synonyms normalizes words before matching.
+var synonyms = map[string]string{"pwd": "password", "passwd": "password", "pw": "password", "pass": "password"}
+
+const (
+	// maxSegmentWords: a path segment of more words is a slug (a title),
+	// not an action: /blog/how-to-delete-your-account.
+	maxSegmentWords = 3
+	// maxLabelWords: a label of more words is prose, not a button.
+	maxLabelWords = 8
+)
+
+// words splits s into lower-case words: at camelCase humps, digits, and
+// anything that isn't a letter or digit.
+func words(s string) []string {
+	var out []string
+	var cur []rune
+	flush := func() {
+		if len(cur) > 0 {
+			w := strings.ToLower(string(cur))
+			if syn, ok := synonyms[w]; ok {
+				w = syn
+			}
+			out = append(out, w)
+			cur = cur[:0]
+		}
+	}
+	rs := []rune(s)
+	for i, r := range rs {
+		switch {
+		case unicode.IsLetter(r):
+			if unicode.IsUpper(r) && len(cur) > 0 {
+				prev := cur[len(cur)-1]
+				// fooBar, and the end of an acronym: APIKey -> api key.
+				if unicode.IsLower(prev) || unicode.IsDigit(prev) ||
+					(unicode.IsUpper(prev) && i+1 < len(rs) && unicode.IsLower(rs[i+1])) {
+					flush()
+				}
+			}
+			cur = append(cur, r)
+		case unicode.IsDigit(r):
+			// Keep digits with their word (2fa, sha256); split them off a
+			// following capital.
+			cur = append(cur, r)
+		default:
+			flush()
+		}
+	}
+	flush()
+	return out
+}
+
+// lookups for match.
+func forAll(w string) (string, bool) { what, ok := actionWords[w]; return what, ok }
+
+func forSubmit(w string) (string, bool) {
+	if what, ok := actionWords[w]; ok {
+		return what, true
+	}
+	what, ok := submitWords[w]
+	return what, ok
+}
+
+func forNames(w string) (string, bool) { what, ok := nameWords[w]; return what, ok }
+
+// match finds a word or phrase of a list in ws; prefixed also matches
+// words that begin with one of the prefixes.
+func match(ws []string, lookup func(string) (string, bool), prefixed bool) (string, string) {
+	for i := range ws {
+		// Phrases of up to three words first: "reset password" says more
+		// than "reset".
+		for n := 3; n >= 1; n-- {
+			if i+n > len(ws) {
+				continue
+			}
+			p := strings.Join(ws[i:i+n], " ")
+			if what, ok := lookup(p); ok {
+				return what, p
+			}
+			if n > 1 {
+				if what, ok := lookup(strings.Join(ws[i:i+n], "")); ok {
+					return what, p
+				}
+			}
+		}
+		if !prefixed {
+			continue
+		}
+		for _, pre := range prefixes {
+			if strings.HasPrefix(ws[i], pre) && len(ws[i]) > len(pre) {
+				return prefixWhat(pre), ws[i]
+			}
+		}
+	}
+	return "", ""
+}
+
+func prefixWhat(pre string) string {
+	switch {
+	case strings.HasPrefix(pre, "log") || strings.HasPrefix(pre, "sign"):
+		return whatSignOut
+	case pre == "shutdown" || pre == "reboot" || pre == "uninstall":
+		return whatAdmin
+	case pre == "unsubscribe" || pre == "deactivate" || pre == "unregister" || pre == "deregister":
+		return whatAccount
+	}
+	return whatDeletes
+}
+
+func hazard(what, word string) Hazard {
+	return Hazard{What: what, Word: word, SignOut: what == whatSignOut}
+}
+
+// Signals describe a request for HazardOf: what is known about it besides
+// its method and URL.
+type Signals struct {
+	// Labels describe the action: a form's submit buttons, a link's text,
+	// an API operation's name or summary.
+	Labels []string
+	// Names are the names of the request's parameters (form fields, JSON
+	// keys); Values maps the action parameters among them (action, op,
+	// _method) to their values.
+	Names  []string
+	Values map[string]string
+	// GraphQL is the text of a GraphQL operation the request sends.
+	GraphQL string
+	// Confirms says the page asks for confirmation before sending it.
+	Confirms bool
+	// Header holds the request's headers (X-HTTP-Method-Override).
+	Header http.Header
+}
+
+// HazardOf assesses a request: its method, URL, and what else is known
+// about it.
+func HazardOf(method string, u *url.URL, s Signals) Hazard {
+	method = strings.ToUpper(method)
+	if method == "" {
+		method = http.MethodGet
+	}
+	// Method overrides: Rails' and Laravel's _method field, and the
+	// X-HTTP-Method-Override family of headers.
+	for _, k := range []string{"X-HTTP-Method-Override", "X-HTTP-Method", "X-Method-Override"} {
+		if v := s.Header.Get(k); v != "" {
+			method = strings.ToUpper(v)
+		}
+	}
+	if v := s.Values["_method"]; v != "" {
+		method = strings.ToUpper(v)
+	}
+	if u != nil {
+		if v := u.Query().Get("_method"); v != "" {
+			method = strings.ToUpper(v)
+		}
+	}
+	if method == http.MethodDelete {
+		return hazard(whatDeletes, "the DELETE method")
+	}
+	lookup := forAll
+	if method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions {
+		lookup = forSubmit
+	}
+
+	if u != nil {
+		// The path's words, but not those of slugs (titles), which are
+		// content: /blog/how-to-delete-your-account.
+		var ws []string
+		for _, seg := range strings.Split(u.Path, "/") {
+			seg = strings.TrimSuffix(seg, path.Ext(seg))
+			if sw := words(seg); len(sw) <= maxSegmentWords {
+				ws = append(ws, sw...)
+			}
+		}
+		if what, w := match(ws, lookup, true); what != "" {
+			return hazard(what, w)
+		}
+		q := u.Query()
+		names := make([]string, 0, len(q))
+		for k := range q {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		for _, k := range names {
+			if what, w := match(words(k), forNames, false); what != "" {
+				return hazard(what, w)
+			}
+			if actionParams[strings.ToLower(k)] {
+				if what, w := match(words(q.Get(k)), lookup, true); what != "" {
+					return hazard(what, w)
+				}
+			}
+		}
+	}
+	for _, n := range s.Names {
+		if what, w := match(words(n), forNames, false); what != "" {
+			return hazard(what, w)
+		}
+	}
+	keys := make([]string, 0, len(s.Values))
+	for k := range s.Values {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if actionParams[strings.ToLower(k)] {
+			if what, w := match(words(s.Values[k]), lookup, true); what != "" {
+				return hazard(what, w)
+			}
+		}
+	}
+	for _, l := range s.Labels {
+		ws := words(l)
+		if len(ws) > maxLabelWords || (len(ws) == 1 && commonButtons[ws[0]]) {
+			continue
+		}
+		// A link's text is judged like its URL: "Forgot password" leads
+		// to a form, "Delete" deletes.
+		if what, w := match(ws, lookup, true); what != "" {
+			return hazard(what, w)
+		}
+	}
+	if op := strings.TrimSpace(s.GraphQL); strings.HasPrefix(op, "mutation") {
+		if what, w := match(words(op), forSubmit, true); what != "" {
+			return hazard(what, w)
+		}
+	}
+	if s.Confirms {
+		return hazard(whatConfirm, "")
+	}
+	return Hazard{}
+}
+
+// Hazard assesses the request a point sends.
+func (p Point) Hazard() Hazard {
+	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{}}
+	for k, vs := range p.Body {
+		s.Names = append(s.Names, k)
+		if len(vs) > 0 && actionParams[strings.ToLower(k)] {
+			s.Values[k] = vs[0]
+		}
+	}
+	sort.Strings(s.Names)
+	if len(p.JSON) > 0 {
+		jsonSignals(p.JSON, &s)
+	}
+	return HazardOf(p.Method, p.URL, s)
+}
+
+// RequestHazard assesses a request captured as sent: its method, URL,
+// content type, body, and headers.
+func RequestHazard(method string, u *url.URL, contentType, body string, header http.Header) Hazard {
+	s := Signals{Header: header, Values: map[string]string{}}
+	mt, _, _ := mime.ParseMediaType(contentType)
+	switch {
+	case mt == "application/x-www-form-urlencoded":
+		if form, err := url.ParseQuery(body); err == nil {
+			for k, vs := range form {
+				s.Names = append(s.Names, k)
+				if len(vs) > 0 && actionParams[strings.ToLower(k)] {
+					s.Values[k] = vs[0]
+				}
+			}
+			sort.Strings(s.Names)
+		}
+	case strings.HasSuffix(mt, "json"):
+		jsonSignals([]byte(body), &s)
+	}
+	return HazardOf(method, u, s)
+}
+
+// jsonSignals reads a JSON body's top-level keys, its action parameters'
+// values, and a GraphQL operation.
+func jsonSignals(body []byte, s *Signals) {
+	var obj map[string]any
+	if json.Unmarshal(body, &obj) != nil {
+		return
+	}
+	if q, ok := obj["query"].(string); ok {
+		if _, vars := obj["variables"]; vars || strings.Contains(q, "{") {
+			s.GraphQL = q
+			if name, ok := obj["operationName"].(string); ok && strings.HasPrefix(strings.TrimSpace(q), "mutation") {
+				s.Labels = append(s.Labels, name)
+			}
+			return
+		}
+	}
+	for k, v := range obj {
+		s.Names = append(s.Names, k)
+		if str, ok := v.(string); ok && actionParams[strings.ToLower(k)] {
+			s.Values[k] = str
+		}
+	}
+	sort.Strings(s.Names)
+}
+
+// FormHazard assesses submitting an HTML form with its default values.
+func FormHazard(f htmlx.Form) Hazard {
+	s := Signals{Labels: f.Labels, Confirms: f.Confirms, Values: map[string]string{}}
+	for _, fld := range f.Fields {
+		if fld.Type == "submit" || fld.Type == "image" || fld.Type == "button" || fld.Type == "reset" {
+			continue // their names and values are in the labels
+		}
+		s.Names = append(s.Names, fld.Name)
+		if actionParams[strings.ToLower(fld.Name)] {
+			s.Values[fld.Name] = fld.Value
+		}
+	}
+	return HazardOf(f.Method, f.Action, s)
+}
+
+// HeaderOf converts a captured request's headers.
+func HeaderOf(m map[string]string) http.Header {
+	h := http.Header{}
+	for k, v := range m {
+		h.Set(k, v)
+	}
+	return h
+}

@@ -134,7 +134,7 @@ func schemaPoints(ctx context.Context, env *engine.Env, ex *httpx.Exchange) int 
 		return -1
 	}
 	pts := apidesc.GraphQLPoints(&endpoint, schema)
-	engine.Append(env.KB, facts.Points, pts...)
+	facts.AddPoints(env, pts...)
 	return len(pts)
 }
 
@@ -287,7 +287,7 @@ func schemaFromFile(env *engine.Env) error {
 		return fmt.Errorf("--graphql-url: %w", err)
 	}
 	pts := apidesc.GraphQLPoints(endpoint, schema)
-	engine.Append(env.KB, facts.Points, pts...)
+	facts.AddPoints(env, pts...)
 	env.Observe(finding.Observation{Kind: "graphql", Subject: endpoint.String(), Value: "schema from --graphql-schema",
 		Data: map[string]string{"points": strconv.Itoa(len(pts))}})
 	return nil

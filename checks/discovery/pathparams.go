@@ -61,6 +61,6 @@ func (PathParams) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 	}
-	engine.Append(env.KB, facts.Points, pts...)
+	facts.AddPoints(env, pts...)
 	return nil
 }
