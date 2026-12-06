@@ -418,6 +418,7 @@ func (l *loader) operationPoint(w *WSDL, endpoint *url.URL, version int, style s
 	for i := range pts {
 		pts[i].Name = strings.TrimPrefix(pts[i].Name, "Envelope/Body/")
 		pts[i].ReadOnly = readOnlyOp.MatchString(name)
+		pts[i].Context = []string{name}
 	}
 	return pts, ""
 }

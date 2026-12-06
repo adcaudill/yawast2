@@ -120,7 +120,7 @@ func (Render) Run(ctx context.Context, env *engine.Env) error {
 	site := registrable(env.Target.Hostname())
 	tab.SetScope(func(host string) bool { return registrable(host) == site })
 
-	r := &renderRun{env: env, tab: tab, points: newPointSet(), linked: map[string]bool{}, visited: map[string]bool{},
+	r := &renderRun{env: env, tab: tab, points: newPointSet(env), linked: map[string]bool{}, visited: map[string]bool{},
 		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}, capturedPages: map[string]bool{}}
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		r.knownForms[formKey(f.Form)] = true
@@ -195,7 +195,7 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 	}
 	r.collectRequests()
 
-	links, forms := htmlx.Parse(base, []byte(html))
+	links, forms := htmlx.ParseLinks(base, []byte(html))
 	for _, f := range forms {
 		if !sameOrigin(env.Target, f.Action) {
 			continue
@@ -208,8 +208,9 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		}
 	}
 	var next []renderItem
-	for _, u := range links {
-		if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+	for _, l := range links {
+		u := l.URL
+		if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !r.points.follow(l) {
 			continue
 		}
 		r.linked[u.Path] = true
@@ -323,6 +324,7 @@ func (r *renderRun) save(rendered int) {
 	engine.Append(env.KB, facts.LinkedPaths, paths...)
 	engine.Append(env.KB, facts.Forms, r.forms...)
 	engine.Append(env.KB, facts.Points, r.points.list...)
+	r.points.held.Note(env, "were not followed or tested")
 	engine.Append(env.KB, facts.APIRequests, r.requests...)
 	engine.Append(env.KB, facts.CapturedLogins, r.captured...)
 

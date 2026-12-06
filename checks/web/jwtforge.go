@@ -12,6 +12,7 @@ import (
 	"maps"
 	"math/big"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -103,6 +104,9 @@ func collectTokenUses(env *engine.Env) []*tokenUse {
 	add := func(method, rawURL string, h http.Header) {
 		if method != http.MethodGet {
 			return
+		}
+		if u, err := url.Parse(rawURL); err != nil || inject.HazardOf(method, u, inject.Signals{Header: h}).Found() {
+			return // a script's GET that signs out or deletes is not replayed
 		}
 		for _, k := range slices.Sorted(maps.Keys(h)) {
 			for _, v := range h[k] {

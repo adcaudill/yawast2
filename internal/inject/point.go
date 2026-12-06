@@ -58,6 +58,12 @@ type Point struct {
 	// Header holds request headers the point's requests carry (captured from
 	// a browser: an API's Accept, Authorization, or X- headers).
 	Header http.Header
+	// Context describes what sending the request does, for Hazard: a
+	// form's submit buttons and labels, or an API operation's name and
+	// summary. Confirms says the page asks for confirmation before sending
+	// it.
+	Context  []string
+	Confirms bool
 	// ReadOnly marks a request known to be free of side effects whatever its
 	// method: a GraphQL query, which is sent by POST.
 	ReadOnly bool

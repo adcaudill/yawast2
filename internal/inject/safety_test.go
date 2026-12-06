@@ -1,0 +1,145 @@
+package inject
+
+import (
+	"net/http"
+	"net/url"
+	"reflect"
+	"testing"
+
+	"github.com/adcaudill/yawast2/internal/htmlx"
+)
+
+func TestWords(t *testing.T) {
+	for in, want := range map[string][]string{
+		"deleteUser":             {"delete", "user"},
+		"delete_user.php":        {"delete", "user", "php"},
+		"APIKey":                 {"api", "key"},
+		"new-passwd":             {"new", "password"},
+		"enable2FA":              {"enable2", "fa"},
+		"Löschen":                {"löschen"},
+		"/account/close-now":     {"account", "close", "now"},
+		"form-0-DELETE":          {"form", "0", "delete"},
+		"user[current_password]": {"user", "current", "password"},
+	} {
+		if got := words(in); !reflect.DeepEqual(got, want) {
+			t.Errorf("words(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func mustParse(t *testing.T, s string) *url.URL {
+	t.Helper()
+	u, err := url.Parse(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+func TestHazardOf(t *testing.T) {
+	cases := []struct {
+		name, method, url string
+		s                 Signals
+		want              string // What, or "" for none
+		signOut           bool
+	}{
+		// Plain pages and searches are fine.
+		{name: "home", method: "GET", url: "https://x.test/"},
+		{name: "search", method: "GET", url: "https://x.test/search?q=delete+my+account"},
+		{name: "slug", method: "GET", url: "https://x.test/blog/how-to-delete-your-account-safely"},
+		{name: "login", method: "POST", url: "https://x.test/login", s: Signals{Names: []string{"username", "password"}, Labels: []string{"Sign in"}}},
+		{name: "register", method: "POST", url: "https://x.test/register",
+			s: Signals{Names: []string{"email", "password", "password_confirmation"}, Labels: []string{"Create account"}}},
+		{name: "profile", method: "PUT", url: "https://x.test/api/users/5", s: Signals{Names: []string{"name", "deleted_at", "lock_version"}}},
+		{name: "comment", method: "POST", url: "https://x.test/posts/how-to-remove-stains/comments", s: Signals{Labels: []string{"Post comment"}}},
+		{name: "cancel button", method: "POST", url: "https://x.test/settings", s: Signals{Labels: []string{"Save", "Cancel"}}},
+		{name: "checkout page", method: "GET", url: "https://x.test/checkout"},
+		{name: "reset page", method: "GET", url: "https://x.test/reset/done"},
+		{name: "reset form", method: "POST", url: "https://x.test/reset", want: whatReset},
+		{name: "import", method: "POST", url: "https://x.test/api/v2/stock/import"},
+		{name: "forgot link", method: "GET", url: "https://x.test/forgot", s: Signals{Labels: []string{"Forgot password"}}},
+		{name: "long label", method: "POST", url: "https://x.test/contact",
+			s: Signals{Labels: []string{"Send us a message and we will remove you from the list within a day"}}},
+
+		// Deleting.
+		{name: "delete method", method: "DELETE", url: "https://x.test/api/items/5", want: whatDeletes},
+		{name: "delete path", method: "GET", url: "https://x.test/items/5/delete", want: whatDeletes},
+		{name: "run together", method: "GET", url: "https://x.test/deleteuser.php?id=5", want: whatDeletes},
+		{name: "action param", method: "GET", url: "https://x.test/admin.php?action=remove&id=5", want: whatDeletes},
+		{name: "method override", method: "POST", url: "https://x.test/items/5", s: Signals{Values: map[string]string{"_method": "delete"}}, want: whatDeletes},
+		{name: "override header", method: "POST", url: "https://x.test/items/5",
+			s: Signals{Header: http.Header{"X-Http-Method-Override": {"DELETE"}}}, want: whatDeletes},
+		{name: "button", method: "POST", url: "https://x.test/items/5", s: Signals{Labels: []string{"Delete item"}}, want: whatDeletes},
+		{name: "german", method: "POST", url: "https://x.test/eintrag/5", s: Signals{Labels: []string{"Löschen"}}, want: whatDeletes},
+		{name: "formset", method: "POST", url: "https://x.test/items", s: Signals{Names: []string{"form-0-DELETE"}}, want: whatDeletes},
+		{name: "graphql", method: "POST", url: "https://x.test/graphql", s: Signals{GraphQL: "mutation { deleteUser(id: 5) }"}, want: whatDeletes},
+
+		// The session.
+		{name: "logout", method: "GET", url: "https://x.test/logout", want: whatSignOut, signOut: true},
+		{name: "logout text", method: "GET", url: "https://x.test/session/end-now", s: Signals{Labels: []string{"Log out"}}, want: whatSignOut, signOut: true},
+		{name: "sign_out", method: "GET", url: "https://x.test/users/sign_out", want: whatSignOut, signOut: true},
+
+		// The account.
+		{name: "change password", method: "POST", url: "https://x.test/account", s: Signals{Names: []string{"current_password", "new_password"}}, want: whatAccount},
+		{name: "reset", method: "POST", url: "https://x.test/password/reset", want: whatAccount},
+		{name: "unsubscribe", method: "GET", url: "https://x.test/unsubscribe?token=abc", want: whatAccount},
+		{name: "close account", method: "POST", url: "https://x.test/settings", s: Signals{Labels: []string{"Close account"}}, want: whatAccount},
+		{name: "cancel subscription", method: "POST", url: "https://x.test/billing/subscription/cancel", want: whatMoney},
+
+		// Money, messages, administration.
+		{name: "checkout", method: "POST", url: "https://x.test/checkout", want: whatMoney},
+		{name: "place order", method: "POST", url: "https://x.test/cart", s: Signals{Labels: []string{"Place order"}}, want: whatMoney},
+		{name: "card", method: "POST", url: "https://x.test/cart", s: Signals{Names: []string{"card_number", "cvv"}}, want: whatMoney},
+		{name: "invite", method: "POST", url: "https://x.test/team/invite", want: whatMessages},
+		{name: "restart", method: "GET", url: "https://x.test/admin/server/restart", want: whatAdmin},
+
+		// Asking for confirmation.
+		{name: "confirm", method: "POST", url: "https://x.test/items/5", s: Signals{Confirms: true}, want: whatConfirm},
+	}
+	for _, c := range cases {
+		h := HazardOf(c.method, mustParse(t, c.url), c.s)
+		if h.What != c.want || h.SignOut != c.signOut {
+			t.Errorf("%s: got %+v, want %q (sign-out %v)", c.name, h, c.want, c.signOut)
+		}
+	}
+}
+
+func TestPointHazard(t *testing.T) {
+	form := htmlx.Form{Method: "POST", Action: mustParse(t, "https://x.test/items/5"),
+		Labels: []string{"Remove"}, Fields: []htmlx.Field{{Name: "note", Type: "text"}}}
+	pts := FromForm(form, "test")
+	if len(pts) != 1 || pts[0].Hazard().What != whatDeletes {
+		t.Fatalf("form point: %+v", pts)
+	}
+	if h := FormHazard(form); h.What != whatDeletes {
+		t.Errorf("FormHazard: %+v", h)
+	}
+	safe := htmlx.Form{Method: "POST", Action: mustParse(t, "https://x.test/search"),
+		Labels: []string{"Search"}, Fields: []htmlx.Field{{Name: "q", Type: "text"}, {Name: "action", Type: "hidden", Value: "search"}}}
+	if h := FormHazard(safe); h.Found() {
+		t.Errorf("search form: %+v", h)
+	}
+	hidden := safe
+	hidden.Fields = []htmlx.Field{{Name: "q", Type: "text"}, {Name: "action", Type: "hidden", Value: "delete"}}
+	if h := FormHazard(hidden); h.What != whatDeletes {
+		t.Errorf("action=delete form: %+v", h)
+	}
+
+	u := mustParse(t, "https://x.test/api/graphql")
+	for _, p := range FromRequest("POST", u, "application/json", `{"query":"mutation Rm($id: ID!) { removeMember(id: $id) }","variables":{"id":"5"}}`, nil, "test") {
+		if p.Hazard().What != whatDeletes {
+			t.Errorf("GraphQL mutation point %s: %+v", p.Name, p.Hazard())
+		}
+	}
+	for _, p := range FromRequest("POST", u, "application/json", `{"query":"query Q($id: ID!) { member(id: $id) { role } }","variables":{"id":"5"}}`, nil, "test") {
+		if h := p.Hazard(); h.Found() {
+			t.Errorf("GraphQL query point %s: %+v", p.Name, h)
+		}
+	}
+	if h := RequestHazard("POST", mustParse(t, "https://x.test/api/do"), "application/json", `{"op":"purge","id":5}`, nil); h.What != whatDeletes {
+		t.Errorf("JSON op: %+v", h)
+	}
+	if h := RequestHazard("PATCH", mustParse(t, "https://x.test/api/items/5"), "application/json", `{"title":"x"}`, nil); h.Found() {
+		t.Errorf("PATCH: %+v", h)
+	}
+}

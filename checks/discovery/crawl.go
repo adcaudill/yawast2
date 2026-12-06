@@ -36,10 +36,6 @@ const (
 	maxQueryVariants = 10
 )
 
-// avoidPattern matches links a crawler should not follow because visiting
-// them changes session state.
-var avoidPattern = regexp.MustCompile(`(?i)log-?out|sign-?out|log-?off`)
-
 // staticExt are resources that will not contain links or forms.
 var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?|ttf|eot|pdf|zip|gz|mp[34]|webm)$`)
 
@@ -101,7 +97,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	linked := map[string]bool{}
 	variants := map[string]int{}
 	pages := []*httpx.Exchange{root}
-	points := newPointSet()
+	points := newPointSet(env)
 	var forms []facts.Form
 	seenForms := map[string]bool{}
 
@@ -111,15 +107,15 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	// do not count as linked from the site.
 	enqueue := func(from *httpx.Exchange, depth int, seeded bool) {
 		base := from.Request.URL
-		links, pageForms := htmlx.Parse(base, from.Body)
+		links, pageForms := htmlx.ParseLinks(base, from.Body)
 		if loc := from.Response.Header.Get("Location"); loc != "" {
 			if u, err := base.Parse(loc); err == nil {
-				links = append(links, u)
+				links = append(links, htmlx.Link{URL: u})
 			}
 		}
-		for _, u := range links {
-			if sameOrigin(env.Target, u) && !seeded {
-				linked[u.Path] = true
+		for _, l := range links {
+			if sameOrigin(env.Target, l.URL) && !seeded {
+				linked[l.URL.Path] = true
 			}
 		}
 		for _, f := range pageForms {
@@ -135,8 +131,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				forms = append(forms, facts.Form{Page: base, Form: f})
 			}
 		}
-		for _, u := range links {
-			if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+		for _, l := range links {
+			u := l.URL
+			if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !points.follow(l) {
 				continue
 			}
 			points.add(inject.FromURL(u, "link@"+base.String())...)
@@ -186,6 +183,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	observeCrawl(env, pages, len(linked), forms, points.list, maxPages, len(queue) > 0)
+	points.held.Note(env, "were not followed or tested")
 
 	paths := make([]string, 0, len(linked))
 	for p := range linked {
@@ -287,7 +285,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 func usableURLs(env *engine.Env, urls []*url.URL, points *pointSet, source string) []*url.URL {
 	var out []*url.URL
 	for _, u := range urls {
-		if !sameOrigin(env.Target, u) || avoidPattern.MatchString(u.Path) || staticExt.MatchString(u.Path) {
+		if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !points.follow(htmlx.Link{URL: u}) {
 			continue
 		}
 		points.add(inject.FromURL(u, source)...)
@@ -305,20 +303,34 @@ type item struct {
 	dropOnError bool
 }
 
+// pointSet collects injection points once each, leaving out those that
+// look destructive (inject.Hazard), and holds back links of the same kind.
 type pointSet struct {
+	env  *engine.Env
 	seen map[string]bool
 	list []inject.Point
+	held facts.Held
 }
 
-func newPointSet() *pointSet { return &pointSet{seen: map[string]bool{}} }
+func newPointSet(env *engine.Env) *pointSet { return &pointSet{env: env, seen: map[string]bool{}} }
 
 func (s *pointSet) add(pts ...inject.Point) {
 	for _, p := range pts {
 		if k := p.Key(); !s.seen[k] {
 			s.seen[k] = true
-			s.list = append(s.list, p)
+			if !s.held.Hold(s.env, p.Method, p.URL.Path, p.Hazard()) {
+				s.list = append(s.list, p)
+			}
 		}
 	}
+}
+
+// follow reports whether a link may be followed: not one that looks
+// destructive (deleting, signing out), by its URL, its text, or the page
+// asking for confirmation.
+func (s *pointSet) follow(l htmlx.Link) bool {
+	h := inject.HazardOf("GET", l.URL, inject.Signals{Labels: []string{l.Text}, Confirms: l.Confirms})
+	return !s.held.Hold(s.env, "GET", l.URL.Path, h)
 }
 
 func sameOrigin(a, b *url.URL) bool {

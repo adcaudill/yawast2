@@ -54,6 +54,14 @@ paths:
     put:
       parameters:
         - {name: id, in: path, type: integer}
+    delete:
+      operationId: deleteNotes
+      summary: Delete the notes
+      parameters:
+        - {name: id, in: path, type: integer}
+    head:
+      parameters:
+        - {name: id, in: path, type: integer}
 definitions:
   Pet:
     allOf:
@@ -67,18 +75,33 @@ definitions:
 		t.Fatalf("%v %v", got, err)
 	}
 	if got.Version != "2.0" || got.Title != "Pets" || got.Base.String() != "https://api.example.com/v1" ||
-		got.Operations != 4 || got.Tested != 3 || got.Skipped["PUT operations"] != 1 {
+		got.Operations != 6 || got.Tested != 5 || got.Skipped["HEAD operations"] != 1 {
 		t.Errorf("summary: %+v", got)
 	}
 	want := []string{
+		"DELETE https://api.example.com/v1/pets/1/notes path id=1",
 		"GET https://api.example.com/v1/pets query tag=dog",
 		"POST https://api.example.com/v1/pets body-json age=1",
 		"POST https://api.example.com/v1/pets body-json name=Rex",
 		"POST https://api.example.com/v1/pets/1/notes body-form note=test",
 		"POST https://api.example.com/v1/pets/1/notes path id=1",
+		"PUT https://api.example.com/v1/pets/1/notes path id=1",
 	}
 	if d := describe(got.Points); strings.Join(d, "\n") != strings.Join(want, "\n") {
 		t.Errorf("points:\n%s", strings.Join(d, "\n"))
+	}
+	// The operation's ID and summary describe it, for the safety filter.
+	for _, p := range got.Points {
+		switch p.Method {
+		case "DELETE":
+			if strings.Join(p.Context, "|") != "deleteNotes|Delete the notes" || !p.Hazard().Found() {
+				t.Errorf("context: %q, hazard %v", p.Context, p.Hazard())
+			}
+		case "PUT":
+			if h := p.Hazard(); h.Found() {
+				t.Errorf("PUT held: %v", h)
+			}
+		}
 	}
 }
 

@@ -33,7 +33,7 @@ type OpenAPI struct {
 	Title   string
 	Base    *url.URL // the server URL operations are relative to
 	// Operations counts the operations described; Tested those turned into
-	// requests (GET and POST, on the target's site).
+	// requests (GET, POST, PUT, PATCH, and DELETE, on the target's site).
 	Operations, Tested int
 	// Skipped explains operations left out, by reason.
 	Skipped map[string]int
@@ -41,11 +41,13 @@ type OpenAPI struct {
 }
 
 // ParseOpenAPI reads an OpenAPI 3.x or Swagger 2.0 document (JSON or YAML)
-// served at docURL, and returns injection points for its GET and POST
-// operations on the same host as docURL. Other methods (PUT, PATCH,
-// DELETE) are left out: they change data, and their parameters are mostly
-// identifiers. Values come from the document's examples, defaults, and
-// enums, or are made up by type. It returns nil, nil when body is not such a
+// served at docURL, and returns injection points for its GET, POST, PUT,
+// PATCH, and DELETE operations on the same host as docURL (HEAD and
+// OPTIONS add nothing to GET). Each point's Context holds the operation's
+// ID and summary, so the scan can leave out operations that look
+// destructive (inject.Hazard: all DELETE operations, and others named like
+// deleting, paying, or changing passwords). Values come from the
+// document's examples, defaults, and enums, or are made up by type. It returns nil, nil when body is not such a
 // document.
 func ParseOpenAPI(docURL *url.URL, body []byte) (*OpenAPI, error) {
 	return parseOpenAPI(docURL, body, false)
@@ -108,7 +110,7 @@ func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
 			}
 			out.Operations++
 			switch {
-			case method != "get" && method != "post":
+			case method == "head" || method == "options":
 				out.Skipped[strings.ToUpper(method)+" operations"]++
 				continue
 			case out.Tested >= maxOperations:
@@ -122,6 +124,15 @@ func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
 				continue
 			}
 			out.Tested++
+			var context []string
+			for _, k := range []string{"operationId", "summary"} {
+				if v := str(op[k]); v != "" {
+					context = append(context, v)
+				}
+			}
+			for i := range pts {
+				pts[i].Context = context
+			}
 			out.Points = append(out.Points, pts...)
 		}
 	}

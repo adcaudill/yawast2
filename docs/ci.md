@@ -137,7 +137,7 @@ Observations (technologies, TLS details, DNS records) never affect the exit code
 
 ### Limiting the URLs it touches
 
-Shared staging environments have pages a scanner must never touch: sign-out, deletes, admin actions, third-party callbacks. `--exclude-url` takes path prefixes, or regular expressions (prefixed with `re:`) matched against the whole URL; `--include-url` limits the scan to what matches:
+Shared staging environments have pages a scanner must never touch: sign-out, deletes, admin actions, third-party callbacks. yawast already [leaves alone](/usage/#requests-yawast-leaves-alone) requests that look like these, but it goes by names, and an application's names can be anything. `--exclude-url` takes path prefixes, or regular expressions (prefixed with `re:`) matched against the whole URL; `--include-url` limits the scan to what matches:
 
 ```sh
 # Never touch these

@@ -151,6 +151,7 @@ func GraphQLPoints(endpoint *url.URL, s *Schema) []inject.Point {
 				}
 				p.Name = f.Name + "." + arg
 				p.ReadOnly = true
+				p.Context = []string{f.Name}
 				out = append(out, p)
 			}
 		}
