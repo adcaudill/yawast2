@@ -21,11 +21,8 @@ description: What changed in each version of yawast.
 
 ## 0.15.0 - 2026-12-05
 
-A release about running yawast unattended: in CI it now keeps settings in the
-repository, fails only on new findings, stays out of the URLs you name, and
-ships as a container image and a GitHub Action. It also tests far more: APIs
-known only from their descriptions, path, multipart, and XML parameters, and
-new classes of injection and misconfiguration.
+This release focuses on using yawast in CI pipelines, and adds a significant
+number of new checks, including API testing and several new injection types.
 
 **CI and automation**
 
