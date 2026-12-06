@@ -1,6 +1,13 @@
 package httpx
 
-import "testing"
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
 
 func TestMergeCookies(t *testing.T) {
 	for _, c := range []struct{ header, extra, want string }{
@@ -22,5 +29,37 @@ func TestRedactCookies(t *testing.T) {
 	}
 	if got := e.redact("token secure_httponly here"); got != "token [redacted] here" {
 		t.Errorf("longest first: %q", got)
+	}
+}
+
+func TestWithSession(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		fmt.Fprintf(w, "cookie=%q auth=%q", r.Header.Get("Cookie"), r.Header.Get("Authorization")) //nolint:gosec // a test echo server
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetSession(&Session{Cookie: "sid=first-secret", Headers: http.Header{"Authorization": {"Bearer first-token"}},
+		Secrets: []string{"first-secret", "first-token"}})
+	ctx := context.Background()
+
+	ex, err := c.Get(WithSession(ctx, &Session{Cookie: "sid=second-secret", Secrets: []string{"second-secret"}}), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(ex.Body); got != `cookie="sid=second-secret" auth=""` {
+		t.Errorf("override: %s", got)
+	}
+	if body := ex.Evidence().Response.Body; strings.Contains(body, "second-secret") {
+		t.Errorf("the override's secrets are not redacted: %s", body)
+	}
+	if ex, _ = c.Get(WithSession(ctx, nil), srv.URL); string(ex.Body) != `cookie="" auth=""` {
+		t.Errorf("no session: %s", ex.Body)
+	}
+	if ex, _ = c.Get(ctx, srv.URL); string(ex.Body) != `cookie="sid=first-secret" auth="Bearer first-token"` {
+		t.Errorf("client session: %s", ex.Body)
 	}
 }

@@ -254,6 +254,9 @@ expected:
   # HTTP methods and server behavior.
   - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
+  # Signing in to the portal (--login-url /xenon-portal/login).
+  - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
+  - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}
   # The form exists only once the app is rendered (discovery.render).
   - {scenario: spa-user-enum, rule: auth.user-enum.response, path: /spa/session, parameter: username, browser: true}
   # API requests the app's script makes (captured while rendering).
@@ -330,8 +333,6 @@ allowed:
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
 pending:
-  - {scenario: session-fixation, note: session checks (next PR)}
-  - {scenario: session-logout, note: session checks (next PR)}
   - {scenario: jwt-signature-unverified, note: active JWT checks (next PR)}
   - {scenario: jwt-none-accepted, note: active JWT checks (next PR)}
   - {scenario: jwt-jwk-trusted, note: active JWT checks (next PR)}

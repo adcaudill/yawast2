@@ -139,6 +139,18 @@ type Session struct {
 // SetSession sets the session sent with every later request.
 func (c *Client) SetSession(s *Session) { c.session.Store(s) }
 
+// sessionCtxKey carries a session that replaces the client's for one
+// request (WithSession).
+type sessionCtxKey struct{}
+
+// WithSession returns a context whose requests carry s instead of the
+// client's session (nil: no session), for checks that compare sessions,
+// such as one replayed after signing out. Such requests are not watched by
+// the session guard, and s's secrets are redacted from their evidence.
+func WithSession(ctx context.Context, s *Session) context.Context {
+	return context.WithValue(context.WithValue(ctx, sessionCtxKey{}, &s), guardCtxKey{}, true)
+}
+
 // HasSession reports whether a session is set.
 func (c *Client) HasSession() bool { return c.session.Load() != nil }
 
@@ -318,7 +330,14 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		gs.mu.Unlock()
 	}
 	secrets := slices.Clone(c.secrets)
-	if s := c.session.Load(); s != nil {
+	s := c.session.Load()
+	if override, ok := ctx.Value(sessionCtxKey{}).(**Session); ok {
+		if cur := s; cur != nil {
+			secrets = append(secrets, cur.Secrets...) // still redacted, though not sent
+		}
+		s = *override
+	}
+	if s != nil {
 		if s.Cookie != "" {
 			req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), s.Cookie))
 		}

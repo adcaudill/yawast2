@@ -149,8 +149,10 @@ type Tab struct {
 	byID     map[network.RequestID]int // index in requests
 	page     string
 	// captureDocuments also captures document requests (a form's
-	// submission), while a login is submitted.
-	captureDocuments bool
+	// submission), while a login is submitted; captureNavigation captures
+	// GET documents too (a sign-out link).
+	captureDocuments  bool
+	captureNavigation bool
 }
 
 // NewTab opens a tab, applying the configured headers and cookie. onEvent,
@@ -236,7 +238,15 @@ func (t *Tab) observe(ev any) {
 		}
 		t.inflight[e.RequestID] = true
 		t.last = time.Now()
-		if e.Type == "XHR" || e.Type == "Fetch" || (t.captureDocuments && e.Type == "Document" && e.Request.Method != "GET") {
+		// A redirect reuses the request ID: the earlier hop's response
+		// arrives with the next hop.
+		if e.RedirectResponse != nil {
+			if i, ok := t.byID[e.RequestID]; ok && i < len(t.requests) {
+				t.requests[i].Status = int(e.RedirectResponse.Status)
+			}
+		}
+		if e.Type == "XHR" || e.Type == "Fetch" ||
+			(e.Type == "Document" && (t.captureNavigation || (t.captureDocuments && e.Request.Method != "GET"))) {
 			r := Request{Method: e.Request.Method, URL: e.Request.URL, Page: t.page, Headers: map[string]string{}, id: e.RequestID}
 			for k, v := range e.Request.Headers {
 				s, _ := v.(string)

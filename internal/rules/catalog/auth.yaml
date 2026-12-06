@@ -72,3 +72,45 @@ rules:
     remediation: Give tokens a short lifetime with the exp claim, and refresh them as needed.
     cwe: [613]
     tags: [auth, jwt]
+
+  - id: auth.session.fixation
+    name: Session Fixation
+    severity: medium
+    description: >-
+      Signing in keeps the session ID the browser already had: the cookies set
+      before signing in keep their values, and sent alone they are signed in.
+      Anyone who can plant a session ID in a victim's browser before they sign
+      in (through a link, a cookie set by a less trusted subdomain, or a
+      shared computer) then shares the victim's signed-in session.
+    remediation: >-
+      Issue a new session ID when the user signs in (and when their privileges
+      change), and end the old one. Most frameworks do this with one call,
+      such as session.regenerate(), session_regenerate_id(true), or
+      HttpServletRequest.changeSessionId().
+    cwe: [384]
+    tags: [auth, session]
+    references:
+      - title: OWASP Session Management Cheat Sheet - Renew the session ID after any privilege level change
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change
+
+  - id: auth.session.logout
+    name: Session Still Valid After Signing Out
+    severity: medium
+    description: >-
+      After signing out, the session from before still works: signing out
+      cleared it from the browser, but the server didn't end it. Anyone who
+      has a copy of the session cookie or token (from a shared or stolen
+      device, a proxy log, malware, or an XSS bug) keeps access, and users
+      have no way to end a session they suspect has leaked. Stateless tokens,
+      such as JSON Web Tokens checked only by their signature, behave this
+      way unless the server keeps a list of revoked ones.
+    remediation: >-
+      End the session on the server when the user signs out: delete it from
+      the session store, or, for tokens, record it as revoked until it
+      expires, and keep token lifetimes short. Also offer a way to sign out
+      every session.
+    cwe: [613]
+    tags: [auth, session]
+    references:
+      - title: OWASP Session Management Cheat Sheet - Manual session expiration
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration

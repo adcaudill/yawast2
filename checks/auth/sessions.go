@@ -1,0 +1,256 @@
+package auth
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Sessions{}) }
+
+const (
+	ruleFixation = "auth.session.fixation"
+	ruleLogout   = "auth.session.logout"
+)
+
+// Sessions tests how the application handles the sessions it issues, in a
+// session of its own (it signs in again, so the scan's session is never
+// signed out):
+//
+//   - session fixation: cookies the browser had before signing in that
+//     keep their values afterwards, and that alone are still signed in;
+//   - sign-out: after clicking the application's sign-out control (and
+//     seeing the browser signed out), the session from before still works.
+//
+// Whether a request is signed in is decided on one page: --login-check-url
+// (with --logged-in-match or --logged-out-match, if given), or the first of
+// the page signing in led to and the target whose response with the session
+// is stable and differs from the response without it. It runs last, after
+// every other check, and needs --login-user and a browser.
+type Sessions struct{}
+
+func (Sessions) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "auth.sessions",
+		Name: "Session handling",
+		Description: "Signs in again, in a session of its own, and checks that signing in issues a new session ID " +
+			"(session fixation) and that signing out ends the session on the server. Needs --login-user.",
+		Phase:         engine.PhaseFinal,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"auth", "browser", "session"},
+		Rules:         []string{ruleFixation, ruleLogout},
+	}
+}
+
+func (Sessions) Run(ctx context.Context, env *engine.Env) error {
+	cfg := env.Settings.Login
+	if cfg == nil || cfg.User == "" {
+		return nil
+	}
+	if _, ok := engine.Get(env.KB, facts.Session); !ok {
+		return nil // signing in failed; auth.login says why
+	}
+	pool, done := env.Browser()
+	defer done()
+	if !pool.Available() {
+		return nil
+	}
+	tab, err := pool.NewTab(ctx, nil)
+	if err != nil {
+		env.Note("the headless browser could not start (" + err.Error() + ")")
+		return nil
+	}
+	defer tab.Close()
+	// Start from no cookies, so the sign-in page starts a fresh visit.
+	if err := tab.ClearCookies(); err != nil {
+		env.Log.Debug("clearing cookies", "err", err)
+	}
+	in, problem := signInTab(ctx, env, tab)
+	if problem != "" {
+		env.Note("signing in again failed (" + problem + "); session handling not tested")
+		return nil
+	}
+	o := findOracle(ctx, env, in)
+	if o == nil {
+		env.Note("no page whose response shows whether a request is signed in (set --login-check-url, and " +
+			"--logged-in-match); session handling not tested")
+		return nil
+	}
+	env.Note("signed in or not is judged on " + o.url)
+	testFixation(ctx, env, in, o)
+	testSignOut(ctx, env, tab, in, o)
+	return nil
+}
+
+// oracle tells signed-in responses from others, on one page.
+type oracle struct {
+	url      string
+	in, out  *regexp.Regexp // --logged-in-match, --logged-out-match
+	cmp      *inject.Comparer
+	signedIn *httpx.Exchange
+}
+
+func (o *oracle) get(ctx context.Context, env *engine.Env, s *httpx.Session) (*httpx.Exchange, error) {
+	return env.HTTP.Get(httpx.WithSession(ctx, s), o.url)
+}
+
+// isSignedIn reports whether a response to the oracle's page is signed in.
+func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
+	switch {
+	case o.in != nil:
+		return o.in.Match(ex.Body)
+	case o.out != nil && o.out.Match(ex.Body):
+		return false
+	}
+	return o.cmp.Same(ex, o.signedIn)
+}
+
+// findOracle finds a page whose response tells whether a request is signed
+// in.
+func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
+	cfg := env.Settings.Login
+	var candidates []string
+	if cfg.CheckURL != "" {
+		if u, err := env.Target.Parse(cfg.CheckURL); err == nil {
+			candidates = append(candidates, u.String())
+		}
+	} else {
+		if u, err := url.Parse(in.landing); err == nil && strings.EqualFold(u.Host, env.Target.Host) && u.Path != in.page.Path {
+			candidates = append(candidates, u.String())
+		}
+		candidates = append(candidates, env.Target.String())
+	}
+	seen := map[string]bool{}
+	for _, c := range candidates {
+		if seen[c] || ctx.Err() != nil {
+			continue
+		}
+		seen[c] = true
+		o := &oracle{url: c, in: cfg.LoggedIn, out: cfg.LoggedOut}
+		a, err1 := o.get(ctx, env, in.session)
+		b, err2 := o.get(ctx, env, in.session)
+		n, err3 := o.get(ctx, env, nil)
+		if err1 != nil || err2 != nil || err3 != nil {
+			continue
+		}
+		o.cmp, o.signedIn = inject.NewComparer(a, b), a
+		if o.isSignedIn(a) && o.isSignedIn(b) && !o.isSignedIn(n) {
+			return o
+		}
+	}
+	return nil
+}
+
+// testFixation sends only the cookies that kept their values through
+// signing in: if that is still signed in, the session ID the visitor had
+// before signing in is the signed-in session, and whoever planted it (a
+// link, a subdomain's cookie, a shared computer) shares the session.
+func testFixation(ctx context.Context, env *engine.Env, in *signedIn, o *oracle) {
+	after := cookieMap(in.session.Cookie)
+	var kept []string
+	for name, v := range in.before {
+		if v != "" && after[name] == v {
+			kept = append(kept, name)
+		}
+	}
+	if len(kept) == 0 {
+		return // signing in replaced or added every cookie
+	}
+	slices.Sort(kept)
+	parts := make([]string, 0, len(kept))
+	secrets := make([]string, 0, len(kept))
+	for _, name := range kept {
+		parts = append(parts, name+"="+after[name])
+		secrets = append(secrets, after[name])
+	}
+	ex, err := o.get(ctx, env, &httpx.Session{Cookie: strings.Join(parts, "; "), Secrets: secrets})
+	if err != nil || !o.isSignedIn(ex) {
+		return
+	}
+	ev := ex.Evidence()
+	ev.Data = map[string]string{"cookies": strings.Join(kept, ", "), "checked_at": o.url,
+		"how": "the cookies set before signing in kept their values, and sent alone they are signed in"}
+	env.Emit(finding.Finding{RuleID: ruleFixation, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: in.page.String(), Method: "POST"}, Key: strings.Join(kept, ", "), Evidence: ev})
+}
+
+// testSignOut clicks the application's sign-out control, checks that the
+// browser is signed out, then replays the session from before.
+func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle) {
+	var so *browser.SignOut
+	for _, page := range slices.Compact([]string{in.landing, o.url, env.Target.String()}) {
+		if page == "" || ctx.Err() != nil {
+			continue
+		}
+		if err := tab.Navigate(ctx, page); err != nil {
+			continue
+		}
+		if s, err := tab.ClickSignOut(ctx); err == nil && s != nil {
+			so = s
+			break
+		}
+	}
+	if so == nil {
+		env.Note("no sign-out control (a link or button labeled sign out, log out, or log off) found; signing out not tested")
+		return
+	}
+	// The click must have done something, and left the browser signed out.
+	var answered []string
+	for _, r := range so.Requests {
+		if r.Status >= 200 && r.Status < 400 {
+			answered = append(answered, fmt.Sprintf("%s %s (%d)", r.Method, r.URL, r.Status))
+		}
+	}
+	cookie, _, _ := tab.Cookies(env.Target)
+	browserNow, err := o.get(ctx, env, &httpx.Session{Cookie: cookie, Secrets: secretsOf(cookie)})
+	if len(answered) == 0 || err != nil || o.isSignedIn(browserNow) {
+		env.Note("clicking " + so.Control + " did not sign the browser out; signing out not tested")
+		return
+	}
+	ex, err := o.get(ctx, env, in.session)
+	if err != nil || !o.isSignedIn(ex) {
+		return // the session ended
+	}
+	kind := "cookie"
+	if in.session.Headers.Get("Authorization") != "" {
+		kind = "bearer token"
+		if in.session.Cookie != "" {
+			kind = "cookie and bearer token"
+		}
+	}
+	ev := ex.Evidence()
+	ev.Data = map[string]string{"signed_out_with": so.Control, "sign_out_requests": strings.Join(answered, ", "),
+		"checked_at": o.url, "session": kind}
+	// The finding is at the sign-out request: the first that looks like
+	// one, or else the first the click made.
+	at := so.Requests[0]
+	for _, r := range so.Requests {
+		if signOutURL.MatchString(r.URL) {
+			at = r
+			break
+		}
+	}
+	env.Emit(finding.Finding{RuleID: ruleLogout, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: at.URL, Method: at.Method}, Evidence: ev})
+}
+
+// signOutURL recognizes sign-out URLs.
+var signOutURL = regexp.MustCompile(`(?i)(?:log|sign)[_-]?(?:out|off)`)
+
+func secretsOf(cookie string) []string {
+	var out []string
+	for _, v := range cookieMap(cookie) {
+		out = append(out, v)
+	}
+	return out
+}
