@@ -340,6 +340,7 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		SchemaVersion: finding.SchemaVersion,
 		Tool:          r.cfg.Tool,
 		Target:        r.cfg.Target.String(),
+		Level:         r.cfg.Level.String(),
 		StartedAt:     time.Now().UTC(),
 	}
 	r.notify(finding.Event{Type: finding.EventScanStart, Time: rep.StartedAt, Target: rep.Target})

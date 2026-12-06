@@ -65,7 +65,7 @@ Whoever runs `yawast mcp` decides what agents may do:
 | Flag | Effect |
 |---|---|
 | `--allow-target` | Host name patterns (`*.staging.example.com`) or networks (`10.0.0.0/8`) agents may scan. It is checked again after redirects, and for mail servers and endpoints. Repeatable. Without it, any target is allowed. |
-| `--max-level` | The highest `--level` agents may use. The default is no cap; each scan still defaults to `safe`. |
+| `--max-level` | The highest `--level` agents may use: `passive`, `safe`, or `intrusive` (the default); each scan still defaults to `safe`. `dangerous` is never available to agents. |
 | `--max-scans` | How many scans may run at once (2). |
 | `--proxy`, `--rate`, data and wordlist files, `--browser`, `--trust-store` | Set on the server's command line and applied to every scan. Agents can't change them. |
 

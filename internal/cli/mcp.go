@@ -40,6 +40,9 @@ func newMCPCmd() *cobra.Command {
 			if err != nil {
 				return usageErr(fmt.Errorf("--max-level: %w", err))
 			}
+			if level >= engine.Dangerous {
+				return usageErr(errors.New("--max-level: dangerous checks are not available to agents"))
+			}
 			if maxScans < 1 {
 				return usageErr(errors.New("--max-scans must be at least 1"))
 			}
@@ -64,7 +67,7 @@ func newMCPCmd() *cobra.Command {
 	f.StringArrayVar(&allow, "allow-target", nil,
 		"targets agents may scan: host name patterns (such as '*.staging.example.com') or IP networks (10.0.0.0/8); "+
 			"repeatable (default: any target)")
-	f.StringVar(&maxLevel, "max-level", "intrusive", "the highest --level agents may use: passive, safe, or intrusive")
+	f.StringVar(&maxLevel, "max-level", "intrusive", "the highest --level agents may use: passive, safe, or intrusive (dangerous is never available to agents)")
 	f.IntVar(&maxScans, "max-scans", 2, "how many scans may run at once")
 	scan.AddFlags(f, "", func(o scan.Option) bool { return o.Access != scan.CLIOnly })
 	return cmd

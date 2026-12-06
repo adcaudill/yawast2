@@ -3,11 +3,14 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/adcaudill/yawast2/internal/engine"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -59,7 +62,7 @@ func addScanFlags(f *pflag.FlagSet, o *selectionOpts, mode scan.Mode) {
 	f.StringSliceVar(&o.exclude, "exclude", nil, "check ID patterns to skip")
 	f.StringSliceVar(&o.enable, "enable", nil,
 		"opt-in check ID patterns to run; these are off by default because they send many requests (see 'yawast checks list')")
-	f.StringVar(&o.level, "level", "safe", "maximum intrusiveness: passive, safe, or intrusive")
+	f.StringVar(&o.level, "level", "safe", "maximum intrusiveness: passive, safe, intrusive, or dangerous (test and lab systems only)")
 	f.StringVarP(&o.format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
 	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none); "+
@@ -134,6 +137,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 		return usageErr(err)
 	}
 	defer plan.Close()
+	if plan.Config.Level >= engine.Dangerous {
+		warnDangerous(cmd.ErrOrStderr(), plan.Config.Checks)
+	}
 
 	if o.outFile != "" {
 		fh, err := os.Create(o.outFile)
@@ -169,4 +175,23 @@ func parseFailOn(v string) (finding.Severity, bool, error) {
 	}
 	s, err := finding.ParseSeverity(v)
 	return s, err == nil, err
+}
+
+// warnDangerous warns that --level dangerous runs checks that can disrupt
+// the target, naming those this scan includes.
+func warnDangerous(w io.Writer, checks []engine.Check) {
+	var names []string
+	for _, c := range checks {
+		if m := c.Meta(); m.Intrusiveness >= engine.Dangerous {
+			names = append(names, m.ID)
+		}
+	}
+	fmt.Fprintln(w, "WARNING: --level dangerous runs checks that confirm a vulnerability by triggering it. Even with "+
+		"harmless payloads, they can crash a service or leave it unstable. Use it only on test and lab systems you "+
+		"are prepared to disrupt, never on production.")
+	if len(names) == 0 {
+		fmt.Fprintln(w, "         (No dangerous checks are selected in this scan.)")
+	} else {
+		fmt.Fprintln(w, "         Dangerous checks in this scan: "+strings.Join(names, ", "))
+	}
 }

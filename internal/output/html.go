@@ -27,9 +27,10 @@ type htmlWriter struct{ w io.Writer }
 func (*htmlWriter) OnEvent(finding.Event) {}
 
 var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
-	"upper": strings.ToUpper,
-	"lower": func(v any) string { return strings.ToLower(fmt.Sprint(v)) },
-	"add1":  func(i int) int { return i + 1 },
+	"upper":         strings.ToUpper,
+	"lower":         func(v any) string { return strings.ToLower(fmt.Sprint(v)) },
+	"add1":          func(i int) int { return i + 1 },
+	"dangerousNote": func() string { return dangerousNote },
 }).Parse(htmlTemplate))
 
 // excerptAround is how much of a long body is shown around the match.

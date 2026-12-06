@@ -330,3 +330,21 @@ func TestObservationOutput(t *testing.T) {
 		t.Errorf("text output:\n%s", out)
 	}
 }
+
+func TestDangerousLevelWarns(t *testing.T) {
+	srv := newTarget()
+	defer srv.Close()
+	code, stdout, stderr := execute("scan", srv.URL, "--level", "dangerous", "--checks", "recon.root")
+	if code != ExitOK || !strings.Contains(stderr, "WARNING: --level dangerous") || !strings.Contains(stderr, "No dangerous checks") {
+		t.Errorf("code %d, stderr %s", code, stderr)
+	}
+	if !strings.Contains(stdout, "DANGEROUS:") {
+		t.Errorf("the report does not say the scan allowed dangerous checks: %s", stdout)
+	}
+	if _, _, stderr := execute("scan", srv.URL, "--checks", "recon.root"); strings.Contains(stderr, "dangerous") {
+		t.Errorf("warned at the default level: %s", stderr)
+	}
+	if code, _, stderr := execute("mcp", "--max-level", "dangerous"); code != ExitFailure || !strings.Contains(stderr, "not available to agents") {
+		t.Errorf("mcp --max-level dangerous: code %d, %s", code, stderr)
+	}
+}

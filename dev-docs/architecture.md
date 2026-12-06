@@ -68,7 +68,15 @@ type Check interface {
 ```
 
 `Meta` declares the check's ID, phase, intrusiveness, tags, and the rules it
-may emit. Checks register themselves from `init()` and are linked in via
+may emit. Intrusiveness is the worst case a check may cause: `passive`, `safe`,
+`intrusive`, or `dangerous`. A check is `dangerous` only when confirming a
+vulnerability means triggering it, with side effects beyond the request (a
+crashed worker, an unstable service). Its payloads must still be harmless: no
+lasting change, nothing that weakens the target's security (a file with a
+random number, not a shell). Say what can happen in its description and its
+rule page, and measure it against real software in `test/labs/` first. CVE
+checks report only what they can show is exploitable, so a backported fix is
+never reported. Checks register themselves from `init()` and are linked in via
 `checks/all`. A check:
 
 - never prints; it reports only through `env.Emit`;

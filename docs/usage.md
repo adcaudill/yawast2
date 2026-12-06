@@ -50,6 +50,7 @@ Each finding names its rule (`inject.sqli`). [`yawast rules list`](/rules/) desc
 | `passive` | Only the requests a browser would make. |
 | `safe` (default) | Harmless probes: injection into GET parameters, requests for known paths. |
 | `intrusive` | Probes that may change state or add load: POST form injection, time-based payloads (`--time-delay`), login attempts. |
+| `dangerous` | Checks that confirm a vulnerability by triggering it, which can crash a service or leave it unstable even with a harmless payload. **Test and lab systems only.** yawast warns when it's used, and the report says so. No check needs it yet. |
 
 ```sh
 yawast scan https://staging.example.com --level intrusive
