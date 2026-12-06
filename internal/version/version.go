@@ -24,9 +24,10 @@ func String() string {
 // written for earlier versions still match.
 const (
 	uaLineage = "(like YAWAST/0.11.0/PY)"
-	// chromeVersion is the Chrome major version in the User-Agent; update
-	// it now and then to stay current.
-	chromeVersion = "158"
+	// chromeVersion is the Chrome major version in the User-Agent. The
+	// weekly update-data workflow keeps it current
+	// (scripts/update-chrome-ua.sh).
+	chromeVersion = "159"
 )
 
 // short is the version without a leading "v".
