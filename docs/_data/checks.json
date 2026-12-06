@@ -1455,6 +1455,21 @@
     ]
   },
   {
+    "id": "inject.prototype-pollution",
+    "name": "Client-side prototype pollution",
+    "description": "Loads pages in headless Chrome with __proto__[x], __proto__.x, constructor[prototype][x], and constructor.prototype.x in the query string and the fragment, and reads whether the page's scripts set x on Object.prototype.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "javascript",
+      "browser"
+    ],
+    "rules": [
+      "inject.prototype-pollution.client"
+    ]
+  },
+  {
     "id": "inject.redirect",
     "name": "Open redirect",
     "description": "Sends a URL on a marker host through redirect-like parameters and confirms a redirect to it (Location header, meta refresh, or script).",

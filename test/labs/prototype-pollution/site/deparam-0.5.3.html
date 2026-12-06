@@ -1,0 +1,6 @@
+<!doctype html><html><head><title>jquery-deparam 0.5.3</title>
+<script src="/js/jquery-3.7.1.min.js"></script><script src="/js/jquery-deparam-0.5.3.js"></script></head>
+<body><p id="o"></p><script>
+var params = (window.deparam || jQuery.deparam)(location.search.slice(1));
+document.getElementById("o").textContent = JSON.stringify(params);
+</script></body></html>

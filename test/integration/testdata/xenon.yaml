@@ -214,6 +214,11 @@ expected:
   - {scenario: dom-websocket, rule: inject.dom.websocket-url.flow, path: /dom/live}
   - {scenario: dom-document-domain, rule: inject.dom.document-domain.flow, path: /dom/region}
   - {scenario: dom-message, rule: inject.xss.dom.flow, path: /dom/widget, data: {source: message.data}}
+  # Confirmed in the headless browser: all four key forms, in the query string.
+  - {scenario: prototype-pollution, rule: inject.prototype-pollution.client, path: /dom/filters, parameter: "__proto__[x]", browser: true}
+  - {scenario: prototype-pollution, rule: inject.prototype-pollution.client, path: /dom/filters, parameter: "__proto__.x", browser: true}
+  - {scenario: prototype-pollution, rule: inject.prototype-pollution.client, path: /dom/filters, parameter: "constructor[prototype][x]", browser: true}
+  - {scenario: prototype-pollution, rule: inject.prototype-pollution.client, path: /dom/filters, parameter: "constructor.prototype.x", browser: true}
 
   # Cookie prefixes and domains (HTTPS only), cache poisoning, and CSRF.
   - {scenario: cookie-prefix, rule: http.cookies.prefix-invalid, path: /prefs, key: __Host-prefs, scheme: https, data: {problems: Path is not /}}
@@ -347,5 +352,4 @@ allowed:
   - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
-pending:
-  - {scenario: prototype-pollution, note: client-side prototype pollution check (next PR)}
+pending: []
