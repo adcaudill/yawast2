@@ -1,0 +1,18 @@
+# Spring4Shell (CVE-2022-22965) lab. Every port is bound to 127.0.0.1 only.
+#   docker compose -f test/labs/spring4shell/compose.yaml up -d --build
+services:
+  war-vuln:          # exploitable: Spring 5.3.17, Tomcat 9.0.60, JDK 11, WAR
+    build: {context: war, args: {SPRING: 5.3.17, TOMCAT: 9.0.60-jdk11-openjdk}}
+    ports: ["127.0.0.1:8201:8080"]
+  war-spring-fixed:  # Spring 5.3.18
+    build: {context: war, args: {SPRING: 5.3.18, TOMCAT: 9.0.60-jdk11-openjdk}}
+    ports: ["127.0.0.1:8202:8080"]
+  war-tomcat-fixed:  # Tomcat 9.0.62 (its own mitigation), Spring still 5.3.17
+    build: {context: war, args: {SPRING: 5.3.17, TOMCAT: 9.0.62-jdk11-openjdk}}
+    ports: ["127.0.0.1:8203:8080"]
+  war-jdk8:          # JDK 8: no Class.getModule, so no class.module
+    build: {context: war, args: {SPRING: 5.3.17, TOMCAT: 9.0.60-jdk8-openjdk}}
+    ports: ["127.0.0.1:8204:8080"]
+  boot-jar:          # Spring Boot executable JAR: not Tomcat's web-app class loader
+    build: {context: boot}
+    ports: ["127.0.0.1:8205:8080"]

@@ -1093,6 +1093,30 @@
     ]
   },
   {
+    "id": "apps.spring4shell",
+    "name": "Spring Framework RCE (Spring4Shell, CVE-2022-22965)",
+    "description": "Adds parameters that bind, through class.module.classLoader, to Tomcat's access log valve (with values that can't be set), showing whether the path the public exploit uses is open. Changes nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "java",
+      "spring",
+      "rce"
+    ],
+    "rules": [
+      "app.spring.cve-2022-22965"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.telerik",
     "name": "Telerik UI for ASP.NET AJAX",
     "description": "On sites loading Telerik.Web.UI.WebResource.axd, checks whether the RadAsyncUpload handler is enabled.",

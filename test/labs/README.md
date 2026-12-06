@@ -1,0 +1,30 @@
+# Vulnerability labs
+
+Real, vulnerable software in Docker, for researching and re-validating the
+checks that report a CVE. yawast reports a CVE only when it can show the flaw
+is exploitable, without exploiting it; each lab holds vulnerable and fixed
+versions (and look-alikes that aren't exploitable) so a check's probes can be
+measured against the real thing, not a description of it. xenon then
+simulates the behavior the check relies on, for the integration suite.
+
+Every service binds to 127.0.0.1 only. These images are vulnerable: don't
+expose them.
+
+| Lab | Check | Services |
+|---|---|---|
+| [react2shell](react2shell/) | `apps.react2shell` (CVE-2025-55182) | Next.js 16.0.6, 15.5.6 (vulnerable); 16.0.7, 15.5.7 (first fixes); 16.5.0; a Pages Router app on 16.0.6 (not affected) |
+| [spring4shell](spring4shell/) | `apps.spring4shell` (CVE-2022-22965) | Spring 5.3.17 WAR on Tomcat 9.0.60, JDK 11 (vulnerable); with Spring 5.3.18; with Tomcat 9.0.62; on JDK 8; as a Spring Boot 2.6.5 JAR |
+
+To run one:
+
+```sh
+docker compose -f test/labs/spring4shell/compose.yaml up -d --build
+python3 test/labs/spring4shell/probe.py        # the check's probes, and the verdict per service
+yawast scan http://127.0.0.1:8201/ --checks recon.root,discovery.crawl,apps.spring4shell
+docker compose -f test/labs/spring4shell/compose.yaml down
+```
+
+`probe.py` sends the same requests as the check and exits non-zero if any
+service's verdict differs from what the lab expects, so it doubles as a
+regression test when a check's probes change, or when new versions are added
+to a lab.
