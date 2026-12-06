@@ -1,0 +1,331 @@
+package web
+
+import (
+	"context"
+	"crypto"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"maps"
+	"math/big"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(JWTForgery{}) }
+
+const (
+	ruleJWTUnverified  = "http.jwt.signature-not-verified"
+	ruleJWTNoneOK      = "http.jwt.none-accepted"
+	ruleJWTEmbeddedKey = "http.jwt.embedded-key-accepted"
+	ruleJWTKidPath     = "http.jwt.kid-path-traversal"
+)
+
+// Bounds on the work per scan.
+const (
+	maxForgeTokens    = 3  // distinct tokens tested
+	maxForgeEndpoints = 10 // endpoints per token
+)
+
+// JWTForgery sends altered JSON Web Tokens where the site's own requests
+// carried one (in a header, such as Authorization, or a cookie), and
+// reports the alterations the server accepts: a token whose signature is
+// wrong, an unsigned token (alg "none"), one signed with a key embedded in
+// its own header (jwk), and one signed with an empty key that its kid
+// header points at /dev/null. Only endpoints where the token matters are
+// used: the response with the real token must be stable, and differ from
+// the response with a malformed one. A forged token is accepted when its
+// response matches the real token's. Claims are never changed: a forged
+// token is the same user, so nothing is done as anyone else.
+type JWTForgery struct{}
+
+func (JWTForgery) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "http.jwt.forgery",
+		Name: "JWT verification",
+		Description: "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key " +
+			"embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts.",
+		Phase:         engine.PhaseActive,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"auth", "jwt"},
+		Rules:         []string{ruleJWTUnverified, ruleJWTNoneOK, ruleJWTEmbeddedKey, ruleJWTKidPath},
+	}
+}
+
+// carried is a request that carried a token.
+type carried struct {
+	method, url string
+	header      http.Header
+}
+
+// tokenUse is a token and the requests that carried it.
+type tokenUse struct {
+	token string
+	where string // the header it was in ("Cookie session" for a cookie)
+	reqs  []carried
+}
+
+func (JWTForgery) Run(ctx context.Context, env *engine.Env) error {
+	uses := collectTokenUses(env)
+	reported := map[string]bool{}
+	for _, u := range uses[:min(len(uses), maxForgeTokens)] {
+		f := newForger(u.token)
+		if f == nil {
+			continue
+		}
+		for _, req := range u.reqs[:min(len(u.reqs), maxForgeEndpoints)] {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			testEndpoint(ctx, env, u, req, f, reported)
+		}
+	}
+	return nil
+}
+
+// collectTokenUses finds the JWTs the site's GET requests carried, in
+// headers and cookies, with one request per path.
+func collectTokenUses(env *engine.Env) []*tokenUse {
+	byToken := map[string]*tokenUse{}
+	var order []string
+	seenPath := map[string]bool{}
+	add := func(method, rawURL string, h http.Header) {
+		if method != http.MethodGet {
+			return
+		}
+		for _, k := range slices.Sorted(maps.Keys(h)) {
+			for _, v := range h[k] {
+				for _, t := range jwtPattern.FindAllString(v, -1) {
+					where := http.CanonicalHeaderKey(k)
+					if strings.EqualFold(k, "Cookie") {
+						for _, part := range strings.Split(v, ";") {
+							if name, val, ok := strings.Cut(strings.TrimSpace(part), "="); ok && strings.Contains(val, t) {
+								where = "Cookie " + name
+							}
+						}
+					}
+					u := byToken[t]
+					if u == nil {
+						u = &tokenUse{token: t, where: where}
+						byToken[t] = u
+						order = append(order, t)
+					}
+					path := t + "|" + pathOf(rawURL)
+					if !seenPath[path] {
+						seenPath[path] = true
+						u.reqs = append(u.reqs, carried{method: method, url: rawURL, header: h.Clone()})
+					}
+				}
+			}
+		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		add(ex.Request.Method, ex.Request.URL.String(), ex.Request.Header)
+	}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		h := http.Header{}
+		for k, v := range r.Headers {
+			h.Set(k, v)
+		}
+		add(r.Method, r.URL, h)
+	}
+	out := make([]*tokenUse, 0, len(order))
+	for _, t := range order {
+		out = append(out, byToken[t])
+	}
+	return out
+}
+
+func pathOf(rawURL string) string {
+	if i := strings.IndexAny(rawURL, "?#"); i >= 0 {
+		return rawURL[:i]
+	}
+	return rawURL
+}
+
+// send replays req with the token replaced by token. Such requests carry
+// altered credentials on purpose, so the session guard ignores them.
+func send(ctx context.Context, env *engine.Env, u *tokenUse, req carried, token string) (*httpx.Exchange, error) {
+	r, err := http.NewRequestWithContext(httpx.Unwatched(ctx), req.method, req.url, nil)
+	if err != nil {
+		return nil, err
+	}
+	for k, vs := range req.header {
+		if k == "Content-Length" || k == "Host" {
+			continue
+		}
+		for _, v := range vs {
+			r.Header.Add(k, strings.ReplaceAll(v, u.token, token))
+		}
+	}
+	return env.HTTP.Do(r)
+}
+
+// malformed replaces the token to see the endpoint's response without it.
+const malformed = "yawast-not-a-token"
+
+func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) {
+	v1, err1 := send(ctx, env, u, req, u.token)
+	v2, err2 := send(ctx, env, u, req, u.token)
+	bad, err3 := send(ctx, env, u, req, malformed)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return
+	}
+	cmp := inject.NewComparer(v1, v2, u.token)
+	if !cmp.Same(v1, v2) || cmp.Same(v1, bad) {
+		return // the token doesn't decide this response
+	}
+	accepted := func(token string) (*httpx.Exchange, bool) {
+		ex, err := send(ctx, env, u, req, token)
+		if err != nil {
+			return nil, false
+		}
+		return ex, cmp.Same(ex, v1, token) && !cmp.Same(ex, bad, token)
+	}
+	emit := func(rule string, ex *httpx.Exchange, header string) {
+		if reported[rule+"|"+u.where] {
+			return
+		}
+		reported[rule+"|"+u.where] = true
+		ev := ex.Evidence()
+		ev.Label = "Forged token"
+		ev.Payload = header
+		ev.Data = map[string]string{"token_in": u.where, "forged_header": header,
+			"how": "the forged token got the same response as the real one, and a different one from a malformed token"}
+		ev.Related = []finding.Exchange{v1.Exchange("Real token"), bad.Exchange("Malformed token")}
+		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceFirm,
+			Location: finding.Location{URL: req.url, Method: req.method}, Key: u.where, Evidence: ev})
+	}
+
+	// A wrong signature that is accepted makes every other test moot.
+	if t, h := f.wrongSignature(); t != "" {
+		if ex, ok := accepted(t); ok {
+			emit(ruleJWTUnverified, ex, h)
+			return
+		}
+	}
+	for _, alg := range []string{"none", "None", "NONE", "nOnE"} {
+		t, h := f.unsigned(alg)
+		if ex, ok := accepted(t); ok {
+			emit(ruleJWTNoneOK, ex, h)
+			break
+		}
+	}
+	if t, h := f.embeddedKey(); t != "" {
+		if ex, ok := accepted(t); ok {
+			emit(ruleJWTEmbeddedKey, ex, h)
+		}
+	}
+	t, h := f.kidDevNull()
+	if ex, ok := accepted(t); ok {
+		emit(ruleJWTKidPath, ex, h)
+	}
+}
+
+// forger builds altered versions of a token, with the same claims.
+type forger struct {
+	header map[string]any
+	claims string // the encoded claims, as in the token
+	sigLen int
+}
+
+func newForger(token string) *forger {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil
+	}
+	h, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return nil
+	}
+	f := &forger{claims: parts[1]}
+	if json.Unmarshal(h, &f.header) != nil {
+		return nil
+	}
+	if sig, err := base64.RawURLEncoding.DecodeString(parts[2]); err == nil {
+		f.sigLen = len(sig)
+	}
+	return f
+}
+
+func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
+
+// encodeHeader encodes a header with the original's fields, changed by set
+// (a nil value removes the field).
+func (f *forger) encodeHeader(set map[string]any) (string, string) {
+	h := map[string]any{}
+	for k, v := range f.header {
+		h[k] = v
+	}
+	for k, v := range set {
+		if v == nil {
+			delete(h, k)
+		} else {
+			h[k] = v
+		}
+	}
+	b, _ := json.Marshal(h)
+	return b64url(b), string(b)
+}
+
+// wrongSignature keeps the header and claims, with a random signature of
+// the same length.
+func (f *forger) wrongSignature() (string, string) {
+	if f.sigLen == 0 {
+		return "", ""
+	}
+	sig := make([]byte, f.sigLen)
+	_, _ = rand.Read(sig)
+	enc, h := f.encodeHeader(nil)
+	return enc + "." + f.claims + "." + b64url(sig), h
+}
+
+func (f *forger) unsigned(alg string) (string, string) {
+	enc, h := f.encodeHeader(map[string]any{"alg": alg})
+	return enc + "." + f.claims + ".", h
+}
+
+// forgeKey is the RSA key embedded-key tokens are signed with, made once.
+var forgeKey = sync.OnceValue(func() *rsa.PrivateKey {
+	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return nil
+	}
+	return k
+})
+
+// embeddedKey signs RS256 with a key of ours, put in the jwk header.
+func (f *forger) embeddedKey() (string, string) {
+	key := forgeKey()
+	if key == nil {
+		return "", ""
+	}
+	jwk := map[string]any{"kty": "RSA", "n": b64url(key.N.Bytes()), "e": b64url(big.NewInt(int64(key.E)).Bytes())}
+	enc, h := f.encodeHeader(map[string]any{"alg": "RS256", "jwk": jwk, "kid": nil, "jku": nil, "x5u": nil})
+	sum := sha256.Sum256([]byte(enc + "." + f.claims))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
+	if err != nil {
+		return "", ""
+	}
+	return enc + "." + f.claims + "." + b64url(sig), h
+}
+
+// kidDevNull signs HS256 with an empty key, with a kid that, used as a
+// file path, reaches /dev/null (which reads as empty).
+func (f *forger) kidDevNull() (string, string) {
+	enc, h := f.encodeHeader(map[string]any{"alg": "HS256", "kid": "../../../../../../../../dev/null", "jwk": nil})
+	m := hmac.New(sha256.New, nil)
+	m.Write([]byte(enc + "." + f.claims))
+	return enc + "." + f.claims + "." + b64url(m.Sum(nil)), h
+}

@@ -27,7 +27,7 @@ yawast scan https://staging.example.com
 - **Exposure:** Git and Mercurial repositories, `.env` files, credential files and private keys, secrets in pages and scripts, published source maps, published API descriptions (OpenAPI, Swagger), GraphQL introspection, backups, `.DS_Store` files, directory listings, `phpinfo()` pages, detailed error messages, internal IP addresses, and pages that send their full URL to other sites.
 - **Software:** outdated or unsupported servers and languages, and JavaScript libraries with known vulnerabilities.
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).
-- **Accounts:** user enumeration through login and password reset forms, session fixation, sessions still valid after signing out, and weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring).
+- **Accounts:** user enumeration through login and password reset forms, session fixation, sessions still valid after signing out, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
 
 The [check reference](/checks/) lists every check, and the [rule reference](/rules/) lists every kind of finding.

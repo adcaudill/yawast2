@@ -184,7 +184,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ❌ | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | P2 S |
 | JWT: unsigned, weak secret | ✅ passive | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
-| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ❌ | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | **P1 M**: tamper and replay |
+| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal (`jku`/`x5u` need OAST) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – (`jku`, `x5u` with OAST) |
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
 | Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
 | SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
@@ -424,8 +424,8 @@ What would make it a better partner:
    without the session, cacheable signed-in pages, cache deception.
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
-3. **Active JWT tests** (M): signature not verified, `alg: none` accepted,
-   injected keys.
+3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
+   injected keys.~~ Done; `jku` and `x5u` wait for OAST.
 4. **The declarative check format** (M), then a curated set: high-impact CVEs
    (Spring4Shell, React2Shell, and the Nuclei KEV set as a guide), admin
    consoles, install wizards, default logins. Users can write their own.

@@ -22,6 +22,14 @@ func Run(t testing.TB, target string, level engine.Intrusiveness, checks ...engi
 // RunWith is Run with scan settings.
 func RunWith(t testing.TB, target string, level engine.Intrusiveness, settings engine.Settings, checks ...engine.Check) *finding.Report {
 	t.Helper()
+	return RunWithOptions(t, target, level, settings, httpx.DefaultOptions(), checks...)
+}
+
+// RunWithOptions is RunWith with HTTP client options (such as the headers
+// --header gives).
+func RunWithOptions(t testing.TB, target string, level engine.Intrusiveness, settings engine.Settings, opts httpx.Options,
+	checks ...engine.Check) *finding.Report {
+	t.Helper()
 	u, err := url.Parse(target)
 	if err != nil {
 		t.Fatalf("parse target: %v", err)
@@ -30,7 +38,7 @@ func RunWith(t testing.TB, target string, level engine.Intrusiveness, settings e
 	if err != nil {
 		t.Fatalf("load catalog: %v", err)
 	}
-	client, err := httpx.New(httpx.DefaultOptions())
+	client, err := httpx.New(opts)
 	if err != nil {
 		t.Fatalf("http client: %v", err)
 	}
