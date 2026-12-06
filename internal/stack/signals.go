@@ -127,7 +127,24 @@ var (
 	railsCSRF   = regexp.MustCompile(`(?i)<meta[^>]+name=["']csrf-param["'][^>]+content=["']authenticity_token`)
 	wpContent   = regexp.MustCompile(`/wp-(?:content|includes)/`)
 	nextData    = []byte(`id="__NEXT_DATA__"`)
+	// nextFlight is the App Router's inline Flight data (React Server
+	// Components).
+	nextFlight = []byte(`self.__next_f.push`)
 )
+
+// NextAppRouter reports whether a response is a Next.js App Router page:
+// the router's Vary header, or its inline Flight data.
+func NextAppRouter(ex *httpx.Exchange) bool {
+	if ex == nil || ex.Response == nil {
+		return false
+	}
+	for _, v := range ex.Response.Header.Values("Vary") {
+		if strings.Contains(strings.ToLower(v), "next-router-state-tree") {
+			return true
+		}
+	}
+	return bytes.Contains(ex.Body, nextFlight)
+}
 
 // FromExchange adds what one response reveals.
 func (p *Profile) FromExchange(ex *httpx.Exchange) {
@@ -252,6 +269,10 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	}
 	if bytes.Contains(body, nextData) {
 		p.Add(Framework, "next.js", Firm, ev("__NEXT_DATA__"))
+	}
+	if NextAppRouter(ex) {
+		p.Add(Language, "node", Firm, ev("Next.js App Router (Vary: next-router-state-tree, or self.__next_f)"))
+		p.Add(Framework, "next.js", Certain, ev("Next.js App Router (Vary: next-router-state-tree, or self.__next_f)"))
 	}
 }
 

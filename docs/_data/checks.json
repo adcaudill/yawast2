@@ -1070,6 +1070,29 @@
     ]
   },
   {
+    "id": "apps.react2shell",
+    "name": "React Server Components RCE (React2Shell, CVE-2025-55182)",
+    "description": "On Next.js App Router pages, sends Server Action requests whose Flight references show whether the server resolves properties through the prototype (to Function, never called): the flaw behind CVE-2025-55182.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.react.cve-2025-55182"
+    ],
+    "requires": [
+      {
+        "dimension": "framework",
+        "names": [
+          "next.js"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.telerik",
     "name": "Telerik UI for ASP.NET AJAX",
     "description": "On sites loading Telerik.Web.UI.WebResource.axd, checks whether the RadAsyncUpload handler is enabled.",
