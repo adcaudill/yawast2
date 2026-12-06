@@ -789,6 +789,29 @@ rules:
       - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
 
+  - id: http.csrf.token-not-validated
+    name: CSRF Token Not Validated
+    severity: medium
+    description: >-
+      A POST form carries an anti-CSRF token, but the server accepts the
+      form with the token altered or removed: submissions answered the same
+      as with the real token. The token protects nothing, so another site
+      can submit the form in a signed-in user's browser, as the user, unless
+      the session cookie's SameSite attribute stops it. The finding says
+      which was accepted: an altered token (never checked), or a missing one
+      (checked only when present).
+    remediation: >-
+      Validate the token on every state-changing request, and reject the
+      request when it is missing or doesn't match the one bound to the
+      user's session; most frameworks' CSRF middleware does this when it is
+      enabled for the route. Also set session cookies with SameSite=Lax or
+      Strict.
+    cwe: [352]
+    tags: [csrf, forms]
+    references:
+      - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+
   - id: http.cache-poisoning
     name: Web Cache Poisoning
     severity: high

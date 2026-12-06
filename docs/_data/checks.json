@@ -1315,6 +1315,20 @@
     ]
   },
   {
+    "id": "http.csrf.validation",
+    "name": "CSRF token validation",
+    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and reports forms the server accepts either way.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "csrf",
+      "forms"
+    ],
+    "rules": [
+      "http.csrf.token-not-validated"
+    ]
+  },
+  {
     "id": "http.directory-listing",
     "name": "Directory listing",
     "description": "Looks for server-generated directory listings on collected pages and on the directories of crawled pages.",

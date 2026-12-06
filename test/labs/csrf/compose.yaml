@@ -1,0 +1,9 @@
+# CSRF token validation lab: real framework middleware. Bound to 127.0.0.1.
+#   docker compose -f test/labs/csrf/compose.yaml up -d --build
+services:
+  django:   # /protected (CsrfViewMiddleware), /exempt (@csrf_exempt)
+    build: django
+    ports: ["127.0.0.1:8701:8000"]
+  flask:    # /protected (Flask-WTF CSRFProtect), /unchecked (@csrf.exempt)
+    build: flask
+    ports: ["127.0.0.1:8702:8000"]

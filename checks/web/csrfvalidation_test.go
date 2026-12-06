@@ -1,0 +1,93 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+)
+
+// csrfSite serves forms with tokens, each checked differently:
+// /ignore never checks it, /present checks it only when sent, /bound checks
+// it against a cookie set with the page, /strict rejects every submission,
+// and /delete must never be submitted.
+func csrfSite(deletes *atomic.Int32) http.Handler {
+	var mu sync.Mutex
+	issued := map[string]string{} // cookie -> token
+	n := 0
+	mux := http.NewServeMux()
+	form := func(w http.ResponseWriter, action, token, extra string) {
+		fmt.Fprintf(w, `<html><body><form method="post" action="%s"><input type="hidden" name="csrf_token" value="%s">`+
+			`<input name="email"><input type="submit" value="%s"></form></body></html>`, action, token, extra)
+	}
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/ignore">a</a><a href="/present">b</a><a href="/bound">c</a><a href="/strict">d</a><a href="/delete">e</a>`+
+			`<a href="/get-only">f</a>`)
+	})
+	// /get-only's form posts somewhere that doesn't take POSTs (405).
+	for _, path := range []string{"/ignore", "/present", "/bound", "/strict", "/delete", "/get-only"} {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
+			mu.Lock()
+			n++
+			sid, tok := fmt.Sprintf("sid%d", n), fmt.Sprintf("tok%016dabcdef", n)
+			issued[sid] = tok
+			mu.Unlock()
+			http.SetCookie(w, &http.Cookie{Name: "form_sid", Value: sid, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+			label := "Save"
+			if path == "/delete" {
+				label = "Delete my account"
+			}
+			form(w, path, tok, label)
+		})
+	}
+	saved := func(w http.ResponseWriter) { fmt.Fprint(w, "<p>Saved.</p>") }
+	bad := func(w http.ResponseWriter) { http.Error(w, "Invalid CSRF token", http.StatusForbidden) }
+	mux.HandleFunc("POST /ignore", func(w http.ResponseWriter, _ *http.Request) { saved(w) })
+	mux.HandleFunc("POST /present", func(w http.ResponseWriter, r *http.Request) {
+		if t := r.PostFormValue("csrf_token"); t != "" && !strings.HasPrefix(t, "tok") {
+			bad(w)
+			return
+		}
+		saved(w)
+	})
+	mux.HandleFunc("POST /bound", func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("form_sid")
+		mu.Lock()
+		ok := err == nil && issued[c.Value] != "" && issued[c.Value] == r.PostFormValue("csrf_token")
+		mu.Unlock()
+		if !ok {
+			bad(w)
+			return
+		}
+		saved(w)
+	})
+	mux.HandleFunc("POST /strict", func(w http.ResponseWriter, _ *http.Request) { bad(w) })
+	mux.HandleFunc("POST /delete", func(w http.ResponseWriter, _ *http.Request) { deletes.Add(1); saved(w) })
+	return mux
+}
+
+func TestCSRFValidation(t *testing.T) {
+	var deletes atomic.Int32
+	srv := httptest.NewServer(csrfSite(&deletes))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10}, CSRFValidation{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		got[strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data["accepted"]
+	}
+	want := map[string]string{"/ignore": "altered, removed", "/present": "removed"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("findings: %v, want %v", got, want)
+	}
+	if deletes.Load() != 0 {
+		t.Errorf("the delete form was submitted %d times", deletes.Load())
+	}
+}
