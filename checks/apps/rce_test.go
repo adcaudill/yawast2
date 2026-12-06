@@ -246,3 +246,37 @@ func TestPHPFPMConfiguredPage(t *testing.T) {
 		t.Errorf("unconfigured: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+// TestTomcatPUTCleanup: a file stored but not run as a JSP is deleted.
+func TestTomcatPUTCleanup(t *testing.T) {
+	var mu sync.Mutex
+	files := map[string]bool{}
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodPut:
+			files[strings.TrimSuffix(r.URL.Path, "/")] = true
+			w.WriteHeader(http.StatusCreated)
+		case r.Method == http.MethodDelete:
+			delete(files, strings.TrimSuffix(r.URL.Path, "/"))
+			w.WriteHeader(http.StatusNoContent)
+		case files[r.URL.Path]:
+			fmt.Fprint(w, "<% source %>")
+		case r.URL.Path == "/":
+			fmt.Fprint(w, `<html><a href="/app/list.jsp">list</a></html>`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			fmt.Fprint(w, tomcat404)
+		}
+	})
+	rep := runAt(t, h, engine.Intrusive, TomcatPUT{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(files) != 0 {
+		t.Errorf("files left on the server: %v", files)
+	}
+}

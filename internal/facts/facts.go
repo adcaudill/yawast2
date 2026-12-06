@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -187,4 +188,33 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		}
 	}
 	return out
+}
+
+// TargetDir is the directory of the target's path, ending in "/": "/" for
+// https://example.com/, "/app/" for https://example.com/app/ and
+// https://example.com/app/index.php. A scan of a path is a scan of that
+// application: the crawl stays under it, and known-file probes include it.
+func TargetDir(env *engine.Env) string {
+	p := env.Target.Path
+	if p == "" {
+		return "/"
+	}
+	if i := strings.LastIndexByte(p, '/'); i >= 0 {
+		return p[:i+1]
+	}
+	return "/"
+}
+
+// UnderTarget reports whether u is on the target's origin and under its
+// directory (TargetDir).
+func UnderTarget(env *engine.Env, u *url.URL) bool {
+	if !strings.EqualFold(u.Scheme, env.Target.Scheme) || !strings.EqualFold(u.Host, env.Target.Host) {
+		return false
+	}
+	dir := TargetDir(env)
+	p := u.Path
+	if p == "" {
+		p = "/"
+	}
+	return dir == "/" || strings.HasPrefix(p, dir) || p+"/" == dir
 }

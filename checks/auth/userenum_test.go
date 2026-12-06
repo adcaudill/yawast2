@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,14 +28,29 @@ func token() string {
 
 var loginFields = []htmlx.Field{{Name: "username", Type: "text"}, {Name: "password", Type: "password"}, {Name: "go", Type: "submit", Value: "Login"}}
 
+// attempts counts the submissions of each username.
+var attempts struct {
+	mu sync.Mutex
+	n  map[string]int
+}
+
 func newApp() *httptest.Server {
 	mux := http.NewServeMux()
+	attempts.mu.Lock()
+	attempts.n = map[string]int{}
+	attempts.mu.Unlock()
+	count := func(u string) {
+		attempts.mu.Lock()
+		attempts.n[u]++
+		attempts.mu.Unlock()
+	}
 	page := func(w http.ResponseWriter, status int, msg string) {
 		w.WriteHeader(status)
 		fmt.Fprintf(w, "<html>\n<form><input name=csrf value=%s></form>\n<p>%s</p>\n</html>", token(), msg) //nolint:gosec // test fixture
 	}
 	// Different messages for known and unknown users.
 	mux.HandleFunc("POST /login-msg", func(w http.ResponseWriter, r *http.Request) {
+		count(r.PostFormValue("username"))
 		if r.PostFormValue("username") == "admin" {
 			page(w, 401, "Incorrect password.")
 			return
@@ -42,18 +59,21 @@ func newApp() *httptest.Server {
 	})
 	// Same message; known users are slower.
 	mux.HandleFunc("POST /login-timing", func(w http.ResponseWriter, r *http.Request) {
+		count(r.PostFormValue("username"))
 		if r.PostFormValue("username") == "admin" {
 			time.Sleep(80 * time.Millisecond)
 		}
 		page(w, 401, "Invalid username or password.")
 	})
 	// Uniform: same message, same work for everyone.
-	mux.HandleFunc("POST /login-safe", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("POST /login-safe", func(w http.ResponseWriter, r *http.Request) {
+		count(r.PostFormValue("username"))
 		time.Sleep(30 * time.Millisecond)
 		page(w, 401, "Invalid username or password.")
 	})
 	// Only a configured account exists.
 	mux.HandleFunc("POST /login-custom", func(w http.ResponseWriter, r *http.Request) {
+		count(r.PostFormValue("username"))
 		if r.PostFormValue("username") == "jsmith" {
 			page(w, 401, "Incorrect password.")
 			return
@@ -61,7 +81,8 @@ func newApp() *httptest.Server {
 		page(w, 401, "No such account.")
 	})
 	mux.HandleFunc("POST /forgot", func(w http.ResponseWriter, r *http.Request) {
-		if r.PostFormValue("email") == "admin" {
+		count(r.PostFormValue("email"))
+		if r.PostFormValue("email") == "jsmith" {
 			page(w, 200, "Reset link sent.")
 			return
 		}
@@ -80,29 +101,35 @@ func form(base, page, action string, fields []htmlx.Field) facts.Form {
 	return facts.Form{Page: pu, Form: htmlx.Form{Method: "POST", Action: au, Fields: fields}}
 }
 
+func appForms(base string) []facts.Form {
+	return []facts.Form{
+		form(base, "/", "/login-msg", loginFields),
+		form(base, "/", "/login-timing", loginFields),
+		form(base, "/", "/login-safe", loginFields),
+		form(base, "/", "/login-custom", loginFields),
+		form(base, "/account/forgot-password", "/forgot", []htmlx.Field{{Name: "email", Type: "email"}}),
+		form(base, "/contact", "/contact", []htmlx.Field{{Name: "name", Type: "text"}, {Name: "message", Type: "textarea"}}),
+	}
+}
+
 func TestUserEnum(t *testing.T) {
 	srv := newApp()
 	defer srv.Close()
-	seed := enginetest.Seed{Forms: []facts.Form{
-		form(srv.URL, "/", "/login-msg", loginFields),
-		form(srv.URL, "/", "/login-timing", loginFields),
-		form(srv.URL, "/", "/login-safe", loginFields),
-		form(srv.URL, "/", "/login-custom", loginFields),
-		form(srv.URL, "/account/forgot-password", "/forgot", []htmlx.Field{{Name: "email", Type: "email"}}),
-		form(srv.URL, "/contact", "/contact", []htmlx.Field{{Name: "name", Type: "text"}, {Name: "message", Type: "textarea"}}),
-	}}
-	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Usernames: []string{"jsmith"}}, seed, auth.UserEnum{})
-
+	// Each form is its own application's (its own accounts), scanned alone.
 	got := map[string]finding.Finding{}
-	for _, f := range rep.Findings {
-		u, _ := url.Parse(f.Location.URL)
-		got[u.Path] = f
+	for _, f := range appForms(srv.URL) {
+		seed := enginetest.Seed{Forms: []facts.Form{f}}
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Usernames: []string{"jsmith"}}, seed, auth.UserEnum{})
+		for _, f := range rep.Findings {
+			u, _ := url.Parse(f.Location.URL)
+			got[u.Path] = f
+		}
 	}
 	want := map[string]struct{ rule, user string }{
 		"/login-msg":    {"auth.user-enum.response", "admin"},
 		"/login-timing": {"auth.user-enum.timing", "admin"},
 		"/login-custom": {"auth.user-enum.response", "jsmith"},
-		"/forgot":       {"auth.user-enum.response", "admin"},
+		"/forgot":       {"auth.user-enum.response", "jsmith"},
 	}
 	for path, w := range want {
 		f, ok := got[path]
@@ -113,6 +140,40 @@ func TestUserEnum(t *testing.T) {
 	for path, f := range got {
 		if _, ok := want[path]; !ok {
 			t.Errorf("false positive: %s %s %v", path, f.RuleID, f.Evidence.Data)
+		}
+	}
+}
+
+// TestUserEnumBudget: forms of one application share its accounts; no
+// username is submitted more than four times in the scan, and reset forms
+// are left alone without --username.
+func TestUserEnumBudget(t *testing.T) {
+	srv := newApp()
+	defer srv.Close()
+	seed := enginetest.Seed{Forms: appForms(srv.URL)}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, seed, auth.UserEnum{})
+	attempts.mu.Lock()
+	defer attempts.mu.Unlock()
+	for _, u := range []string{"admin", "administrator", "root", "test", "user", "guest", "demo", "support", "info", "webmaster"} {
+		if n := attempts.n[u]; n > 4 {
+			t.Errorf("%s submitted %d times", u, n)
+		}
+	}
+	if attempts.n["admin"] == 0 {
+		t.Error("admin was never tried")
+	}
+	noted := false
+	for _, c := range rep.Checks {
+		for _, n := range c.Notes {
+			noted = noted || strings.Contains(n, "password reset forms were not tested")
+		}
+	}
+	if !noted {
+		t.Error("no note about reset forms")
+	}
+	for _, f := range rep.Findings {
+		if strings.HasSuffix(f.Location.URL, "/forgot") {
+			t.Errorf("reset form tested without --username: %v", f.Evidence.Data)
 		}
 	}
 }

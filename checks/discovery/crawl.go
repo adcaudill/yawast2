@@ -37,7 +37,8 @@ const (
 )
 
 // staticExt are resources that will not contain links or forms.
-var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|css|woff2?|ttf|eot|pdf|zip|gz|mp[34]|webm)$`)
+var staticExt = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|svg|ico|webp|bmp|tiff?|css|woff2?|ttf|otf|eot|pdf|` +
+	`zip|gz|gzip|tgz|tar|bz2|xz|7z|rar|exe|msi|dmg|pkg|deb|rpm|iso|img|apk|jar|war|bin|mp[34]|m4[av]|mov|avi|mkv|webm|wav|ogg|flac)$`)
 
 // Crawl performs a bounded, same-origin crawl from the target, publishing
 // pages and injection points (query parameters and forms).
@@ -133,7 +134,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		}
 		for _, l := range links {
 			u := l.URL
-			if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !points.follow(l) {
+			if !facts.UnderTarget(env, u) || staticExt.MatchString(u.Path) || !points.follow(l) {
 				continue
 			}
 			points.add(inject.FromURL(u, "link@"+base.String())...)
@@ -176,6 +177,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				enqueue(ex, it.depth, it.seeded)
 			}
 		}
+	}
+	if dir := facts.TargetDir(env); dir != "/" {
+		env.Note("the crawl stayed under " + dir + ", the target's directory; to crawl the whole site, scan its root")
 	}
 	if len(queue) > 0 {
 		env.Note(fmt.Sprintf("crawl stopped at the page limit (%d); %d more URLs were found but not visited; "+
@@ -285,7 +289,7 @@ func seed(env *engine.Env, queue []item, visited map[string]bool, points *pointS
 func usableURLs(env *engine.Env, urls []*url.URL, points *pointSet, source string) []*url.URL {
 	var out []*url.URL
 	for _, u := range urls {
-		if !sameOrigin(env.Target, u) || staticExt.MatchString(u.Path) || !points.follow(htmlx.Link{URL: u}) {
+		if !facts.UnderTarget(env, u) || staticExt.MatchString(u.Path) || !points.follow(htmlx.Link{URL: u}) {
 			continue
 		}
 		points.add(inject.FromURL(u, source)...)

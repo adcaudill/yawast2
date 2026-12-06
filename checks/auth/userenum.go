@@ -3,6 +3,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -44,9 +45,31 @@ var (
 // requests and requires every candidate sample to be slower than every
 // control sample, by a margin well above the observed jitter.
 //
-// Submitting login forms with wrong passwords can lock accounts, so this
-// check is intrusive.
+// Submitting login forms with wrong passwords can lock accounts, and
+// submitting reset forms sends email, so this check is intrusive, and each
+// real username is submitted at most maxAttempts times in the whole scan
+// (the random controls, which can't be accounts, as often as needed).
+// Reset forms are tried only with the usernames given with --username: a
+// guessed address (admin@ the domain) may be a real mailbox.
 type UserEnum struct{}
+
+// maxAttempts bounds the submissions of one username across the scan's
+// forms: below the common lockout limit of five failed sign-ins.
+const maxAttempts = 4
+
+// budget counts each username's submissions, by kind of form: failed
+// sign-ins count toward a lockout, reset requests toward the mail sent.
+type budget map[string]int
+
+func (b budget) left(kind, u string) int { return maxAttempts - b[kind+"|"+u] }
+
+func (b budget) take(kind, u string) bool {
+	if b[kind+"|"+u] >= maxAttempts {
+		return false
+	}
+	b[kind+"|"+u]++
+	return true
+}
 
 func (UserEnum) Meta() engine.Meta {
 	return engine.Meta{
@@ -67,6 +90,21 @@ type target struct {
 }
 
 func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
+	b := budget{}
+	resetSkipped := false
+	test := func(t target) *finding.Finding {
+		if t.kind == "reset" && len(env.Settings.Usernames) == 0 {
+			resetSkipped = true
+			return nil
+		}
+		return testForm(ctx, env, t, b)
+	}
+	defer func() {
+		if resetSkipped {
+			env.Note("password reset forms were not tested: they send email to the accounts named; " +
+				"give --username with a test account to test them")
+		}
+	}()
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -75,7 +113,7 @@ func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
 		if !ok {
 			continue
 		}
-		if fd := testForm(ctx, env, t); fd != nil {
+		if fd := test(t); fd != nil {
 			env.Emit(*fd)
 		}
 	}
@@ -93,10 +131,14 @@ func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
 			kind = "reset"
 		}
 		t := target{point: c.Point, kind: kind}
+		if kind == "reset" && len(env.Settings.Usernames) == 0 {
+			resetSkipped = true
+			continue
+		}
 		if !replays(ctx, env, c) {
 			continue
 		}
-		if fd := testForm(ctx, env, t); fd != nil {
+		if fd := test(t); fd != nil {
 			env.Emit(*fd)
 		}
 	}
@@ -169,8 +211,11 @@ func classify(f facts.Form) (target, bool) {
 	return target{}, false
 }
 
-func candidates(env *engine.Env) []string {
+func candidates(env *engine.Env, kind string) []string {
 	out := slices.Clone(env.Settings.Usernames)
+	if kind == "reset" {
+		return out // see UserEnum
+	}
 	out = append(out, defaultUsernames...)
 	if host := env.Target.Hostname(); net.ParseIP(host) == nil && strings.Contains(host, ".") {
 		domain := strings.TrimPrefix(host, "www.")
@@ -202,13 +247,23 @@ func send(ctx context.Context, env *engine.Env, p inject.Point, username string)
 	return env.HTTP.Do(req)
 }
 
-func testForm(ctx context.Context, env *engine.Env, t target) *finding.Finding {
-	cands := candidates(env)
-	if f := responseBased(ctx, env, t, cands); f != nil {
+func testForm(ctx context.Context, env *engine.Env, t target, b budget) *finding.Finding {
+	cands := candidates(env, t.kind)
+	if f := responseBased(ctx, env, t, cands, b); f != nil {
 		return f
 	}
-	return timingBased(ctx, env, t, cands)
+	return timingBased(ctx, env, t, cands, b)
 }
+
+// sendCand submits a real username, within its budget.
+func sendCand(ctx context.Context, env *engine.Env, t target, username string, b budget) (*httpx.Exchange, error) {
+	if !b.take(t.kind, username) {
+		return nil, errBudget
+	}
+	return send(ctx, env, t.point, username)
+}
+
+var errBudget = errors.New("the username's attempts are spent")
 
 func newFinding(t target, rule, username string, ex *httpx.Exchange, data map[string]string) *finding.Finding {
 	ev := ex.Evidence()
@@ -229,7 +284,7 @@ func newFinding(t target, rule, username string, ex *httpx.Exchange, data map[st
 	}
 }
 
-func responseBased(ctx context.Context, env *engine.Env, t target, cands []string) *finding.Finding {
+func responseBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget) *finding.Finding {
 	type baseline struct {
 		cmp  *inject.Comparer
 		ex   *httpx.Exchange
@@ -261,13 +316,16 @@ func responseBased(ctx context.Context, env *engine.Env, t target, cands []strin
 		if bl == nil {
 			continue
 		}
-		r1, err := send(ctx, env, t.point, cand)
+		if b.left(t.kind, cand) < 2 {
+			continue // no room to confirm
+		}
+		r1, err := sendCand(ctx, env, t, cand, b)
 		if err != nil || bl.cmp.Same(r1, bl.ex, cand, bl.name) {
 			continue
 		}
 		// Confirm: the candidate repeats, a fresh control matches the
 		// earlier controls, and the two still differ.
-		r2, err1 := send(ctx, env, t.point, cand)
+		r2, err1 := sendCand(ctx, env, t, cand, b)
 		fresh := control(cand)
 		c3, err2 := send(ctx, env, t.point, fresh)
 		if err1 != nil || err2 != nil {
@@ -287,42 +345,65 @@ func responseBased(ctx context.Context, env *engine.Env, t target, cands []strin
 
 const minTimingGap = 25 * time.Millisecond
 
-func timingBased(ctx context.Context, env *engine.Env, t target, cands []string) *finding.Finding {
-	sample := func(cand, ctl string, n int, cs, ks []time.Duration) ([]time.Duration, []time.Duration, *httpx.Exchange, bool) {
-		var last *httpx.Exchange
-		for i := 0; i < n; i++ {
-			a, err1 := send(ctx, env, t.point, cand)
-			b, err2 := send(ctx, env, t.point, ctl)
-			if err1 != nil || err2 != nil {
-				return cs, ks, nil, false
-			}
-			cs, ks, last = append(cs, a.Duration), append(ks, b.Duration), a
-		}
-		return cs, ks, last, true
-	}
+// minTimingSamples and controlSamples: a candidate needs at least
+// minTimingSamples (within its budget), and is compared with
+// controlSamples controls, which can be sent freely: every candidate
+// sample must be slower than every control sample, which happens by
+// chance with odds of 1 in C(n+k, k) (1 in 120 for 3 and 7).
+const (
+	minTimingSamples = 3
+	controlSamples   = 7
+)
 
+func timingBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget) *finding.Finding {
 	for _, cand := range cands {
 		if ctx.Err() != nil {
 			return nil
 		}
+		if b.left(t.kind, cand) < minTimingSamples {
+			continue
+		}
 		ctl := control(cand)
-		cs, ks, _, ok := sample(cand, ctl, 2, nil, nil)
+		var cs, ks []time.Duration
+		var last *httpx.Exchange
+		pair := func() bool {
+			a, err1 := sendCand(ctx, env, t, cand, b)
+			k, err2 := send(ctx, env, t.point, ctl)
+			if err1 != nil || err2 != nil {
+				return false
+			}
+			cs, ks, last = append(cs, a.Duration), append(ks, k.Duration), a
+			return true
+		}
+		ok := true
+		for i := 0; ok && i < 2; i++ { // a quick look first
+			ok = pair()
+		}
 		if !ok || slices.Min(cs) <= slices.Max(ks)+minTimingGap/2 {
 			continue // quick reject
 		}
-		cs, ks, ex, ok := sample(cand, ctl, 5, cs, ks)
-		if !ok {
+		for ok && b.left(t.kind, cand) > 0 {
+			ok = pair()
+		}
+		for ok && len(ks) < controlSamples {
+			k, err := send(ctx, env, t.point, ctl)
+			if ok = err == nil; ok {
+				ks = append(ks, k.Duration)
+			}
+		}
+		if !ok || len(cs) < minTimingSamples {
 			continue
 		}
 		spread := slices.Max(ks) - slices.Min(ks)
 		gap := median(cs) - median(ks)
 		if slices.Min(cs) > slices.Max(ks) && gap >= max(minTimingGap, 2*spread) {
-			return newFinding(t, ruleTiming, cand, ex, map[string]string{
-				"technique":      "timing",
-				"control":        ctl,
-				"median":         median(cs).Round(time.Millisecond).String(),
-				"control_median": median(ks).Round(time.Millisecond).String(),
-				"samples":        strconv.Itoa(len(cs)),
+			return newFinding(t, ruleTiming, cand, last, map[string]string{
+				"technique":       "timing",
+				"control":         ctl,
+				"median":          median(cs).Round(time.Millisecond).String(),
+				"control_median":  median(ks).Round(time.Millisecond).String(),
+				"samples":         strconv.Itoa(len(cs)),
+				"control_samples": strconv.Itoa(len(ks)),
 			})
 		}
 	}

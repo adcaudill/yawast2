@@ -12,10 +12,11 @@ yawast scan https://staging.example.com
 
 ## What it does
 
-1. **Resolves the target.** It follows redirects from HTTP to HTTPS and between `www` and the bare domain, as long as they stay on the same domain.
+1. **Resolves the target.** It follows redirects from HTTP to HTTPS and between `www` and the bare domain, keeping the target's path. A redirect to another host, even on the same domain (an identity provider at `login.example.com`), is noted in the report but not followed: scan that host as a target of its own.
 2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters, including identifiers in paths (`/item/42`).
    - Client-rendered applications are loaded in headless Chrome, so their routes, forms, and API calls are found too.
    - APIs described by an OpenAPI (Swagger) document, a GraphQL schema that answers introspection, or a SOAP service's WSDL (found on the site, or asked for with `?wsdl`), are added from their descriptions, so the injection checks test them even when no page calls them. Descriptions in files can be given with `--openapi`, `--graphql-schema`, and `--wsdl`. SOAP operations that don't look like reads (Get..., Find..., Search...), and POST, PUT, and PATCH operations, are tested at `--level intrusive`. Operations that look destructive (DELETE, and anything named like deleting, paying, or changing a password) are left out, as are GraphQL mutations; see [requests yawast leaves alone](/usage/#requests-yawast-leaves-alone).
+   - A target with a path (`https://example.com/app/`) is scanned as that application: the crawl stays under `/app/`, and known files are looked for in `/app/` as well as at the root. Scan the root to crawl the whole site.
    - Opt-in checks add yawast's wordlists (about 35,000 names) and backup-file guesses.
 3. **Identifies the stack.** Headers, cookies, page markers, and error messages say what the site runs. yawast skips probes that cannot apply to it, and notes each skip.
 4. **Tests.** It runs passive checks on everything collected, and active checks at the level you allow.
@@ -27,7 +28,7 @@ yawast scan https://staging.example.com
 - **Exposure:** Git and Mercurial repositories, `.env` files, credential files and private keys, secrets in pages and scripts, published source maps, published API descriptions (OpenAPI, Swagger), GraphQL introspection, backups, `.DS_Store` files, directory listings, `phpinfo()` pages, detailed error messages, internal IP addresses, and pages that send their full URL to other sites.
 - **Software:** outdated or unsupported servers and languages, and JavaScript libraries with known vulnerabilities.
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), Next.js and React Server Components (React2Shell, CVE-2025-55182), Spring Framework (Spring4Shell, CVE-2022-22965), debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).
-- **Accounts:** user enumeration through login and password reset forms, session fixation, sessions still valid after signing out, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
+- **Accounts:** user enumeration through login forms, and password reset forms for the accounts given with `--username` (reset forms send email, so guessed addresses are never tried), with no username submitted more than four times per kind of form, below common lockout limits; session fixation, sessions still valid after signing out, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
 
 The [check reference](/checks/) lists every check, and the [rule reference](/rules/) lists every kind of finding.

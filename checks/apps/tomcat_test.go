@@ -24,7 +24,8 @@ func TestTomcatCredentialsStayUnderLockout(t *testing.T) {
 	}
 }
 
-// lockingManager is a Tomcat Manager with LockOutRealm's default behavior.
+// lockingManager is a Tomcat Manager and Host Manager with LockOutRealm's
+// default behavior, shared by both consoles as in Tomcat.
 type lockingManager struct {
 	user, pass string
 	realm      string
@@ -36,7 +37,7 @@ type lockingManager struct {
 }
 
 func (m *lockingManager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/manager/html" {
+	if r.URL.Path != "/manager/html" && r.URL.Path != "/host-manager/html" {
 		fmt.Fprint(w, "<html>home</html>")
 		return
 	}

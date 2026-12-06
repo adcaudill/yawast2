@@ -195,13 +195,19 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 	// The browser check loads every page several times in headless Chrome;
 	// it has its own tests (checks/inject/dom), so it is left out here.
 	checks := slices.DeleteFunc(engine.Registered(), func(c engine.Check) bool { return c.Meta().ID == "inject.dom.browser" })
-	rep := enginetest.RunWith(t, target, engine.Intrusive, engine.Settings{TimeDelay: time.Second}, checks...)
+	// xenon's test account, as an operator would give it: reset forms are
+	// tried only with --username accounts.
+	rep := enginetest.RunWith(t, target, engine.Intrusive,
+		engine.Settings{TimeDelay: time.Second, Usernames: []string{"admin"}}, checks...)
 
 	var expected, allowed []matcher
 	haveBrowser := browser.Find("") != ""
 	for _, m := range exp.Expected {
 		switch {
-		case !m.appliesTo(scheme) || m.Login || m.Test != "":
+		case !m.appliesTo(scheme) || m.Login:
+		case m.Test != "":
+			// Checked by a test of its own; the full scan may find it too.
+			allowed = append(allowed, m)
 		case m.Browser && !haveBrowser:
 			allowed = append(allowed, m)
 		default:
@@ -311,6 +317,40 @@ func TestXenonAuthenticated(t *testing.T) {
 				t.Errorf("a session that lasts was reported lost: %v", notes)
 			}
 		})
+	}
+}
+
+// TestXenonSPAUserEnum scans xenon's single-page app on its own. Its
+// sign-in shares xenon's accounts with /login, and user enumeration submits
+// each username at most four times in a scan (below common lockout limits),
+// so the full scan spends them on /login first: an application of its own
+// gets a scan of its own.
+func TestXenonSPAUserEnum(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	pool := browser.NewPool(browser.Config{})
+	t.Cleanup(pool.Close)
+	if !pool.Available() {
+		t.Skip("rendering the app needs Chrome or Chromium")
+	}
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond}))
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/spa/", engine.Intrusive, engine.Settings{Browsers: pool, Render: "always"},
+		recon.Root{}, discovery.Crawl{}, discovery.Render{}, auth.UserEnum{})
+	for _, m := range expectedFor(load(t), "TestXenonSPAUserEnum") {
+		found := false
+		for _, f := range rep.Findings {
+			found = found || m.matches(f)
+		}
+		if !found {
+			t.Errorf("missing expected result: %s", m)
+		}
+	}
+	for _, f := range rep.Findings {
+		if strings.Contains(f.Location.URL, "/safe/") {
+			t.Errorf("false positive on a safe twin: %s %s", f.RuleID, f.Location.URL)
+		}
 	}
 }
 

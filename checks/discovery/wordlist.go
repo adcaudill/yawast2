@@ -86,7 +86,9 @@ func (w Wordlist) Run(ctx context.Context, env *engine.Env) error {
 			words = wordlist.Files()
 		}
 	}
-	origin := &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host}
+	// Names are tried in the target's directory: the root, or the
+	// application the target names (https://host/app/).
+	origin := &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: facts.TargetDir(env)}
 	nf := &notFound{env: env}
 	if !w.Dirs {
 		// Guessed file names for a language the site does not run are
@@ -149,11 +151,13 @@ feed:
 
 // probe requests one entry, returning the response if it is a hit.
 func (w Wordlist) probe(ctx context.Context, env *engine.Env, nf *notFound, origin *url.URL, word string) *httpx.Exchange {
-	p := "/" + word
+	p := origin.Path + word
 	if w.Dirs {
 		p += "/"
 	}
-	ex, err := env.HTTP.Get(ctx, origin.ResolveReference(&url.URL{Path: p}).String())
+	u := *origin
+	u.Path = p
+	ex, err := env.HTTP.Get(ctx, u.String())
 	if err != nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 {
 		return nil
 	}

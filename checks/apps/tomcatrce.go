@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -91,6 +92,10 @@ func (TomcatPUT) Run(ctx context.Context, env *engine.Env) error {
 			}
 			got, err := env.HTTP.Get(ctx, jspURL)
 			if err != nil || !strings.Contains(string(got.Body), reverse(marker)) {
+				// Accepted but not run: the server may have stored the file
+				// (as static content, or under the name as sent). It's
+				// ours, so it's removed.
+				cleanUpPUT(ctx, env, putURL, jspURL)
 				continue
 			}
 			ev := got.Evidence()
@@ -108,6 +113,25 @@ func (TomcatPUT) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// cleanUpPUT deletes the file a PUT the server accepted may have stored,
+// at the names it may have been stored under, and notes when it may remain.
+func cleanUpPUT(ctx context.Context, env *engine.Env, urls ...string) {
+	removed := false
+	for _, u := range slices.Compact(urls) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u, nil)
+		if err != nil {
+			continue
+		}
+		if ex, err := env.HTTP.Do(req); err == nil && ex.Response.StatusCode >= 200 && ex.Response.StatusCode < 300 {
+			removed = true
+		}
+	}
+	if !removed {
+		env.Note("the server accepted a PUT of a test file (" + urls[0] + ") that it didn't run as a JSP, and didn't " +
+			"accept its deletion; the file, which only prints a fixed string, may remain")
+	}
 }
 
 // cgiGuesses are script names commonly left in Tomcat CGI directories.
