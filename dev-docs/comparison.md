@@ -1,0 +1,466 @@
+# How yawast compares
+
+`parity.md` made sure the rewrite kept what yawast-ng did. This file looks
+outward: what the other tools people use for DAST in CI check, how yawast
+compares, and what to build next. It's grouped by topic, so it's clear where
+yawast leads, where it's level, and where it's behind.
+
+## The tools
+
+| Tool | Version read | Why it's here |
+|---|---|---|
+| **yawast** | main, 2026-12-05 | 88 checks, 251 rules |
+| **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
+| **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
+| **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
+| **Wapiti** | 3.3.5 (2026-11-23) | The other maintained OSS crawler-and-fuzzer scanner |
+| **Nikto** | 2.6.1 (2026-07-31) | The long-standing server scanner; 7,240 path tests, no crawler |
+
+Dastardly, PortSwigger's free CI scanner (reflected XSS, CORS, vulnerable
+JavaScript, and a few content-type and cookie checks), is left out: its pages
+now redirect to Burp Suite DAST, and it hasn't been updated since 2024.
+
+### Reading the tables
+
+- ✅ checks for it, in the tool's normal configuration.
+- 🟡 partly: a narrower version, informational only, off by default, or
+  (for ZAP) an alpha rule from the Marketplace. The note says which.
+- ❌ doesn't check for it, as far as the tool's own documentation and source
+  show.
+- **Next** is yawast's to-do: **P1** (users will look for it), **P2**
+  (expected of a thorough scanner), **P3** (nice to have), with effort **S**,
+  **M**, or **L** as in `parity.md`. A dash means nothing to do.
+
+For ZAP, ✅ means a release or beta rule that the packaged full scan runs
+(it installs the beta rules). For Burp, it means an issue type in the
+scanner's issue list; PortSwigger doesn't publish which checks find which
+issues, so "how" is left out unless documented. For Nuclei, ✅ means a
+template exists; most are detection templates for one product or CVE, so
+coverage is wide but shallow per class. Nuclei's injection testing needs
+`-dast`, which is off by default.
+
+## Summary
+
+| Topic | yawast | Strongest other | Where yawast stands |
+|---|---|---|---|
+| [Finding what to test](#finding-what-to-test) | Crawl, JS rendering, OpenAPI, GraphQL, path IDs | Burp, ZAP | Behind: no HAR, Postman, SOAP, or Burp-traffic import |
+| [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login, session recovery | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
+| [Server-side injection](#server-side-injection) | 9 classes, strict confirmation | ZAP, Burp | Level on the common classes; behind on the long tail and anything blind |
+| [Out-of-band and SSRF](#out-of-band-and-ssrf) | None | Burp, ZAP, Nuclei | **Behind: the largest gap** |
+| [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser) | Burp | Behind: no stored XSS, prototype pollution, or postMessage |
+| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF, JWT (passive) | Burp | Behind on active JWT and session tests |
+| [Access control](#access-control) | None | Burp, ZAP (alpha) | Behind, but no tool does this well |
+| [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
+| [Cookies](#cookies) | Thorough | ZAP | Ahead |
+| [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, wildcard | Burp | Slightly behind (trusted subdomains, http origins) |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning, Host header, methods | Burp | Behind: no smuggling or cache deception |
+| [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions | ZAP | Level; ahead on secrets |
+| [Exposed files and paths](#exposed-files-and-paths) | 92 probes, wordlists, backups | Nuclei, Nikto | Behind on breadth, ahead on precision |
+| [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~25 probes | Nuclei | **Far behind on breadth** |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, API docs as targets | Burp, Nuclei | Behind on GraphQL checks |
+| [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
+| [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
+| [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes | ZAP | Ahead |
+
+## Finding what to test
+
+A scanner can only test what it finds. In CI this matters more than any single
+check.
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Crawl links and forms | ✅ | ✅ | ✅ | 🟡 katana, a separate tool | ✅ | ❌ | – |
+| Browser crawl of JavaScript apps | 🟡 renders app shells and records their API calls | ✅ client spider | ✅ every crawl, clicks everything | 🟡 headless templates | ✅ Playwright | ❌ | P2 M: crawl by clicking, not only rendering shells |
+| robots.txt and sitemaps | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | – |
+| Wordlist discovery of paths | ✅ | 🟡 add-on | ❌ | 🟡 templates | ✅ buster | ✅ | – |
+| OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| GraphQL schemas | ✅ introspection or SDL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| SOAP and WSDL | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P3 M |
+| Postman collections | ❌ | ✅ | ✅ | ❌ (convert to OpenAPI) | ❌ | ❌ | **P1 S** |
+| HAR files (from Playwright, Cypress, or a browser) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P1 S**: lets CI reuse end-to-end tests to reach every screen |
+| Proxy traffic (Burp XML, ZAP, proxify) | ❌ | ✅ | ✅ (its own) | ✅ Burp XML, proxify | 🟡 MITM proxy mode | ❌ | **P1 S**: Burp's "Save items" XML, so a pentester can hand yawast what they've already explored |
+| IDs in URL paths as inputs | ✅ | 🟡 URL path | ✅ path folders and filename | ✅ path fuzzing | ❌ | ❌ | – |
+| Headers and cookies as inputs | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | – |
+| JSON, XML, multipart bodies | ✅ | ✅ | ✅ nested encodings too | ✅ | 🟡 JSON, multipart filenames | ❌ | P3 M: nested encodings (Base64 holding JSON) |
+
+## Signing in and staying signed in
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Cookie or header given | ✅ redacted from reports | ✅ | ✅ | ✅ secret file | ✅ | 🟡 | – |
+| Login form (found automatically) | ✅ browser, including script-driven forms | ✅ | ✅ | 🟡 login templates | ✅ | ❌ | – |
+| HTTP Basic, Digest, NTLM | 🟡 Basic as a header | ✅ | ✅ | ✅ Basic | ✅ | ✅ | P3 S: `--auth-basic` and NTLM |
+| Recorded or scripted multi-step logins (SSO, extra fields) | ❌ | ✅ | ✅ | 🟡 | ✅ Selenium IDE | ❌ | P2 M: replay a Playwright or recorded script |
+| TOTP second factor | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: `--login-totp-secret` |
+| OAuth2 client credentials (APIs) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P1 S**: the common case for API scans in CI |
+| Token from a command, refreshed on 401 | ❌ | ✅ script | ❌ | ❌ | ❌ | ❌ | P2 S: fits the session guard |
+| Detect a lost session and sign in again | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| Scan as several users | ❌ | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P2 M: needed for access control testing |
+
+## Server-side injection
+
+yawast's injection tests confirm before reporting (split markers, repeated
+boolean rounds, escalating delays with controls), which keeps false positives
+low; see `parity.md`. The gaps are classes it doesn't test.
+
+| Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| SQL injection, error-based | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| SQL injection, boolean-based | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
+| SQL injection, time-based | ✅ MySQL, PostgreSQL, SQL Server | ✅ adds Oracle, SQLite, HSQLDB | ✅ | ✅ | ✅ | ❌ | P3 S: Oracle and SQLite delays |
+| SQL injection, out-of-band and second-order | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | with OAST |
+| NoSQL injection (MongoDB) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P2 M**: operator payloads in JSON and forms |
+| OS command injection | ✅ output and time-based | ✅ | ✅ | ✅ | ✅ | 🟡 | blind via OAST |
+| Code injection (PHP, JavaScript, Python, Ruby, Perl) | ❌ | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P2 M: arithmetic markers, like SSTI |
+| Server-side template injection | ✅ 8 syntaxes | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | blind via OAST |
+| Expression Language (EL, OGNL, SpEL) | 🟡 Spring EL and Thymeleaf through SSTI | ✅ | ✅ | 🟡 | ❌ | ❌ | P3 S |
+| XXE, in-band | ✅ including JSON switched to XML | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| XXE, blind | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | with OAST |
+| XML injection, XSLT, XInclude | ❌ | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | P3 S |
+| LDAP injection | ❌ | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | P3 S: error-based, like SQL |
+| XPath injection | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P3 S: error-based |
+| Server-side includes | ❌ | ✅ | ✅ | ❌ | ❌ | 🟡 | P3 S |
+| CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | with OAST |
+| Path traversal and file inclusion | ✅ including `php://filter` | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
+| Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
+| Insecure deserialization (serialized objects in requests) | ❌ | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | **P2 S**: passive, cheap |
+| HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
+| Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
+| AI and LLM prompt injection | ❌ | ❌ | ❌ | ✅ 4 templates | ❌ | ❌ | P3: watch this space |
+
+## Out-of-band and SSRF
+
+Every other active scanner here can detect what doesn't come back in the
+response: a callback (DNS, HTTP, or SMTP) to a server the scanner watches.
+Without one, SSRF is nearly undetectable, and so are blind XXE, blind command
+injection, Log4Shell-style bugs, and stored XSS that fires in an admin's
+browser.
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Callback server | ❌ | ✅ Interactsh, BOAST, self-hosted | ✅ Collaborator, public or private | ✅ Interactsh, public or self-hosted | ✅ own endpoint, self-hostable | ❌ | **P1 L** |
+| SSRF | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | **P1** with OAST; P2 S in-band (fetching the target's own pages) |
+| Cloud metadata reachable | ❌ | ✅ | ❌ | ✅ through open proxies | ❌ | ❌ | P2 S |
+| Open proxy | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Blind injection through headers (User-Agent, Referer, X-Forwarded-For) | ❌ | 🟡 | ✅ | ✅ | ❌ | ❌ | with OAST |
+
+The design question is where callbacks go. Public services (Interactsh's
+oast.pro, Collaborator) see the target's name in every lookup; that's a
+privacy cost some users can't accept. Options: a server the user runs
+(`yawast oast-server`, or any Interactsh server), with public ones opt-in.
+
+## XSS and client-side
+
+| Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Reflected XSS | ✅ 8 contexts, confirmed by parsing | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| Stored XSS | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | **P1 M**: markers per input, found again after the crawl |
+| DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
+| DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
+| Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ❌ | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | P2 M: extend `domtaint` sinks |
+| Client-side template injection (AngularJS) | ❌ | 🟡 PTK add-on | ✅ | ✅ | ❌ | ❌ | P2 S |
+| Client-side prototype pollution | ❌ | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | P2 M: browser check |
+| Vulnerable JavaScript libraries | ✅ Retire.js | ✅ Retire.js | ✅ | 🟡 | ✅ through Wappalyzer | ❌ | – |
+| Scripts from known-malicious domains (polyfill.io) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
+| Missing subresource integrity | ✅ | ✅ | 🟡 cross-domain include | ✅ | ❌ | ❌ | – |
+| Source maps published | ✅ and their source searched for secrets | 🟡 PTK add-on | ❌ | ✅ | ❌ | ❌ | – |
+| Secrets in scripts and pages | ✅ masked | 🟡 scripts, alpha | 🟡 private keys | ✅ 218 token templates | ❌ | ❌ | – |
+| Reverse tabnabbing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
+| Cross-site WebSocket hijacking | ❌ | 🟡 script, alpha | ❌ | ❌ | ❌ | ❌ | P2 S |
+| CSS injection, link and form-action hijacking | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S: falls out of the XSS contexts |
+
+## Authentication and session findings
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| User enumeration (responses, timing) | ✅ login and reset forms | 🟡 beta, responses | ❌ | ❌ | ❌ | 🟡 Apache `~user` | – |
+| Password sent over HTTP | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
+| Password in a URL or sent with GET | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
+| Session ID in the URL | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
+| Session fixation | ❌ | ✅ beta | ❌ | ❌ | ❌ | ❌ | **P1 S**: we already sign in |
+| Session still valid after sign-out | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **P1 S**: no one checks this |
+| Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
+| CSRF tokens not validated | ❌ | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | P2 S |
+| JWT: unsigned, weak secret | ✅ passive | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
+| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ❌ | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | **P1 M**: tamper and replay |
+| Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
+| Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
+| SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
+
+## Access control
+
+The top OWASP category, and the weakest for every scanner: deciding whether a
+response *should* have been allowed needs to know who's asking.
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Signed-in pages that work without the session | ❌ | 🟡 alpha add-on, run by hand | 🟡 informational | ❌ | ❌ | ❌ | **P1 S**: replay what the signed-in crawl found, without credentials |
+| One user's pages reachable by another (IDOR) | ❌ | 🟡 alpha add-on | 🟡 | ❌ | ❌ | ❌ | P2 M: needs two accounts |
+| 403 bypass (path tricks, `X-Original-URL`, methods) | ❌ | ✅ beta | 🟡 URL override | ✅ | ✅ htaccess | ❌ | **P2 S** |
+| Spoofable client IP (`X-Forwarded-For`) | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | P3 S |
+
+## Security headers
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| CSP missing | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | – |
+| CSP weaknesses | ✅ 11 rules, with known bypass hosts and nonce checks | ✅ 14 | ✅ 7 | ✅ 2, plus 192 bypass gadgets | ✅ | ❌ | – |
+| HSTS missing or weak | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| HSTS preload status | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M (in `parity.md`) |
+| Clickjacking (X-Frame-Options or frame-ancestors) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| X-Content-Type-Options | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
+| Referrer-Policy, Permissions-Policy | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
+| Cross-origin isolation (COOP, COEP, CORP) | ❌ | ✅ beta | ❌ | ✅ | ❌ | ❌ | P3 S: informational |
+| Content-Type and charset | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
+| Conflicting duplicate headers | ✅ | 🟡 XFO, HSTS | ✅ content type | ❌ | ❌ | ❌ | – |
+| Cacheable sensitive responses | 🟡 cookies on cacheable responses | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: signed-in pages without `no-store` |
+| Deprecated X-XSS-Protection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+
+## Cookies
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Secure, HttpOnly | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| SameSite (missing, None, None without Secure) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | – |
+| `__Host-` and `__Secure-` prefixes | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Scoped to the parent domain | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| Internal address in load balancer cookies | ✅ F5 BIG-IP | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | P3 S: NetScaler |
+| Duplicate cookies | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S |
+| Password stored in a cookie | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S |
+| Cookie values reflected or injectable | ❌ | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | P3 S |
+
+## CORS and cross-domain
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Any origin reflected with credentials | ✅ including `null` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
+| Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
+| All subdomains, or `http://` origins, trusted | ❌ | 🟡 | ✅ | 🟡 | ❌ | ❌ | **P2 S**: two more origins to try |
+| Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
+| Cross-domain Referer leakage | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P3 S |
+
+## HTTP and infrastructure
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| HTTPS missing, or HTTP not redirected | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| Mixed content, forms posting to HTTP | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
+| TRACE, WebDAV, risky methods advertised | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| PUT and DELETE actually work | 🟡 Tomcat only | ✅ | ✅ | ✅ | ✅ | ✅ | P2 S: generic, intrusive |
+| Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
+| Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
+| Web cache deception | ❌ | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P2 S: with signed-in scans |
+| HTTP request smuggling (CL.TE, TE.CL) | ❌ | ❌ | ✅ | ✅ 2 templates | ❌ | ❌ | **P2 M**: timing-based, opt-in |
+| Client-side desync, hidden HTTP/2 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 M |
+| Httpoxy, Shellshock, Optionsbleed | ❌ | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | P3 S, as declarative checks |
+| Internal IP to requests without Host | ✅ | ❌ | ❌ | 🟡 | ❌ | ✅ | – |
+| WAF detection | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
+| security.txt | ✅ missing, expired, invalid | ❌ | ❌ | 🟡 detected | ❌ | ❌ | – |
+
+## Information disclosure
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Detailed errors and stack traces | ✅ Burp's error-message rules | ✅ | ❌ | ✅ | ✅ | ✅ | – |
+| Server, framework, and proxy versions in headers | ✅ 7 headers | ✅ | ❌ | ✅ | ❌ | ✅ | – |
+| Version on error pages | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | – |
+| Private IP addresses | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
+| Full filesystem paths | 🟡 in error messages | 🟡 alpha | ❌ | ❌ | ✅ | ❌ | P3 S |
+| Credentials, keys, connection strings | ✅ masked | 🟡 | ✅ | ✅ | ❌ | 🟡 | – |
+| Personal data (card numbers, SSNs, emails) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: informational |
+| Suspicious comments in HTML | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (noisy) |
+| Hashes, Base64, timestamps | ❌ | ✅ | ✅ Base64 | ❌ | ❌ | ❌ | – (noisy) |
+| Sensitive data in URLs or Referer | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
+| ViewState without MAC, JSF ViewState | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | **P2 S**, with deserialization |
+| Debug headers (X-Debug-Token, ChromeLogger) | 🟡 Symfony profiler | ✅ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
+
+## Exposed files and paths
+
+yawast probes fewer paths than Nuclei or Nikto, but confirms each by content
+and checks it against the site's soft-404 page, so findings are rarely wrong.
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Version control (Git, SVN, Mercurial, Bazaar, CVS) | ✅ all five | ✅ Git, SVN | 🟡 source disclosure | ✅ | ❌ | ✅ | – |
+| `.env` and config files | ✅ | ✅ | ❌ | ✅ 221 | ❌ | ✅ | P2 S: grow the list (`.idea`, Terraform state, `phpunit`, `WEB-INF`, `.htaccess`) |
+| Credential files and private keys | ✅ | ❌ | ✅ | ✅ | ❌ | 🟡 | – |
+| Backups and archives | ✅ named after pages, plus archives and dumps | ✅ beta | ✅ | ✅ | ✅ | ✅ | – |
+| Directory listing | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
+| `.DS_Store` (and its file list followed) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
+| Status and debug pages (server-status, phpinfo, ELMAH, trace.axd, actuator) | ✅ | ✅ | ✅ ASP.NET | ✅ | ❌ | ✅ | – |
+| Admin consoles | 🟡 12 probes | ❌ | ❌ | ✅ 1,597 | ❌ | ✅ | P2 M, through the declarative checks below |
+| Install wizards left open | ❌ | ❌ | ❌ | ✅ 227 | ❌ | 🟡 | P2 M, the same |
+| API documentation | ✅ and used as targets | 🟡 Swagger UI, alpha | ✅ | ✅ | ❌ | ❌ | – |
+| Path tests from a database | 🟡 92 probes and wordlists | ❌ | ❌ | ✅ | 🟡 Nikto's | ✅ 7,240 | P2: Nikto's database restricts reuse outside Nikto, so grow our own |
+
+## Known vulnerabilities and products
+
+The largest gap after OAST. Users coming from Nuclei expect a scanner to know
+thousands of specific vulnerabilities in products.
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Technology detection | ✅ stack profile, used to pick checks | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
+| Outdated or unsupported versions | ✅ 11 products, with end-of-life | 🟡 PHP, Apache, nginx | ❌ | ❌ | 🟡 16 products to CVEs | ✅ 1,302 entries | P2 M: grow the version data |
+| Specific CVE probes | 🟡 ~10 (Tomcat, Rails, PHP-FPM, Telerik, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
+| Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
+| Spring4Shell, React2Shell | ❌ | ✅ | ✅ React2Shell | ✅ | ✅ Spring4Shell | ❌ | P1 S each, as declarative checks |
+| WordPress | 🟡 users, path disclosure, version | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
+| Drupal, Joomla, Magento, others | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3 M |
+| Network appliances (Citrix, Fortinet, Ivanti, Palo Alto) | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3, through declarative checks |
+| User-written checks | ❌ | ✅ scripts | ✅ BChecks | ✅ templates | ❌ | ✅ user databases | **P1 M**: the same format |
+
+The declarative format (already proposed in `parity.md` as the plugin
+system's replacement) is the lever here: request, match, extract, and a rule,
+in YAML, like `files.yaml` generalized. It turns CVE probes, admin consoles,
+install wizards, default logins, and user-written checks into data, and could
+read a safe subset of Nuclei templates (MIT licensed).
+
+## APIs and GraphQL
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| GraphQL endpoint found | ✅ | 🟡 alpha | ✅ | ✅ | ❌ | ❌ | – |
+| Introspection enabled | ✅ | 🟡 alpha | ✅ | ✅ | ❌ | ❌ | – |
+| Field suggestions with introspection off | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | **P2 S** |
+| GraphQL IDEs exposed (GraphiQL, Playground) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Batching and aliases (rate-limit bypass) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Queries over GET, or any content type (CSRF) | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | P2 S |
+| Injection through GraphQL arguments | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| OpenAPI published | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | – |
+| SOAP action spoofing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3, with WSDL import |
+
+## TLS
+
+No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Protocol versions (SSLv2 to TLS 1.3) | ✅ | 🟡 alpha | ❌ | ✅ | ✅ via sslscan | ❌ | – |
+| Cipher suites, key exchange, signature algorithms | ✅ every suite, DH and ECDH groups, post-quantum | 🟡 alpha | ❌ | 🟡 weak ciphers | ✅ via sslscan | ❌ | – |
+| Certificate and chain (expiry, hostname, trust, revocation, CT, weak keys, distrusted CAs) | ✅ 21 rules | ❌ | 🟡 one issue | ✅ 6 templates | ✅ | 🟡 hostname | – |
+| Vulnerabilities (Heartbleed, ROBOT, padding oracles, CCS, Ticketbleed, DROWN, ALPACA, Opossum) | ✅ | 🟡 Heartbleed | ❌ | 🟡 | 🟡 Heartbleed | ❌ | – |
+| Renegotiation, compression, EMS, fallback SCSV, 0-RTT, stapling | ✅ | ❌ | ❌ | ❌ | 🟡 | ❌ | – |
+| STARTTLS and other ports, DANE | ✅ | ❌ | ❌ | 🟡 | ❌ | ❌ | – |
+
+## DNS and mail
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Subdomain takeover | ✅ 18 services | ❌ | ❌ | ✅ 73 services | ✅ | ❌ | P2 S: more services |
+| Zone transfer, CAA, DNSSEC | ✅ | ❌ | ❌ | ✅ CAA, DNSSEC | ❌ | ❌ | – |
+| SPF, DKIM, DMARC | ✅ 17 rules | ❌ | ❌ | 🟡 detected | ❌ | ❌ | – |
+| MTA-STS, TLS-RPT, BIMI, DANE for mail | ✅ | ❌ | ❌ | 🟡 TLSA | ❌ | ❌ | – |
+| SMTP (open relay, STARTTLS, VRFY, EXPN) | ✅ | ❌ | ❌ | 🟡 | ❌ | ❌ | – |
+| Mail client autoconfig and ports | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+
+## CI and reporting
+
+| Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Single binary or image, no setup | ✅ | 🟡 Docker | ❌ needs a DAST server | ✅ | 🟡 pip | 🟡 Perl or Docker | – |
+| Official GitHub Action | ✅ | ✅ 4 | 🟡 Dastardly, unmaintained | ✅ | ❌ | ❌ | – |
+| Exit code follows findings | ✅ `--fail-on` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
+| SARIF | ✅ with rule pages | 🟡 Automation Framework only | ❌ | ✅ | ❌ | ❌ | – |
+| JUnit | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
+| Markdown summary | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | – |
+| HTML report with full evidence | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | – |
+| Baselines (fail only on new) | ✅ fingerprints | 🟡 rules file | ❌ | 🟡 issue-tracker dedupe | ❌ | ❌ | – |
+| Ignore rules with reasons and expiry | ✅ | 🟡 IGNORE per rule | ❌ | ❌ | ❌ | ❌ | – |
+| App-only profile, URL scope | ✅ | ✅ policies, scope | ✅ | ✅ | ✅ | 🟡 | – |
+| Versioned report schema | ✅ published JSON Schema | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Issue tracker export (GitHub, Jira) | ❌ | 🟡 GitHub issues | ✅ | ✅ | ❌ | ❌ | P3 M |
+| AI agent interface (MCP) | ✅ | ✅ add-on | 🟡 Burp AI | ❌ | ❌ | ❌ | – |
+| Routes through a proxy (Burp) | ✅ every request, including raw ones | ✅ | n/a | ✅ | ✅ | ✅ | – |
+
+## Where yawast leads
+
+- **TLS, DNS, and mail**: nothing here comes close. A pentester gets an SSL Labs
+  grade's worth of detail, plus the domain's mail posture, in the same run.
+- **Precision**: injection findings are confirmed before they're reported
+  (split markers, repeated boolean rounds, escalating delays, parsed XSS
+  contexts), and exposed-file findings are checked against soft-404 pages.
+  Fewer findings to triage by hand is worth a lot in CI.
+- **CI fit**: baselines, ignore rules with expiry, SARIF with rule pages,
+  JUnit, Markdown, an app profile, a published schema, and one binary.
+- **Findings others don't make**: cookie prefixes, CSP bypass hosts and nonce
+  strength, user enumeration by timing, security.txt, `.DS_Store` contents
+  followed, secrets in source maps, internal IPs to Host-less requests, DOM
+  flows by static taint analysis.
+
+## Complementing Burp
+
+For a pentester, yawast is most useful run through Burp (`--proxy`): every
+request it sends lands in Burp's history and site map, so the crawl, the API
+operations it found, and the proof-of-concept requests are there to pick up in
+Repeater, and Burp's own passive checks see the traffic.
+
+What yawast adds to a Burp-led test:
+
+- **TLS, DNS, and mail**, which Burp barely covers (one certificate issue).
+- **Breadth Burp leaves to extensions**: exposed files, VCS directories,
+  backups, admin consoles, outdated software, vulnerable JavaScript, secrets,
+  source maps, user enumeration, missing headers Burp doesn't report
+  (X-Content-Type-Options, Referrer-Policy, Permissions-Policy), SameSite,
+  cookie prefixes, security.txt, and subdomain takeover.
+- **A report to start from**: each finding with its evidence, in the HTML
+  report (see the site's Reporting page).
+
+What would make it a better partner:
+
+- **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
+  already explored, signed in.
+- **OAST** (P1 L), where Burp sets the bar with Collaborator.
+- **Stored XSS, active JWT tests, request smuggling, cache deception, and
+  access control**, which Burp checks and yawast doesn't.
+
+## The backlog, in order
+
+1. **Signed-in testing**, building on the login support (all S): session
+   fixation, session valid after sign-out, signed-in pages that work without
+   the session, cacheable signed-in pages, cache deception.
+2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
+   imports; OAuth2 client credentials; TOTP.
+3. **Active JWT tests** (M): signature not verified, `alg: none` accepted,
+   injected keys.
+4. **The declarative check format** (M), then a curated set: high-impact CVEs
+   (Spring4Shell, React2Shell, and the Nuclei KEV set as a guide), admin
+   consoles, install wizards, default logins. Users can write their own.
+5. **Out-of-band testing** (L), once the callback-server question is settled:
+   SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
+   SSTI, and SQL injection out of band.
+6. **Stored XSS** (M).
+7. **Smaller checks** (S): serialized objects and ViewState, GraphQL
+   suggestions and CSRF, CORS trusted subdomains and `http://` origins, 403
+   bypasses, sensitive data in URLs, generic PUT, CSWSH, cloud metadata.
+8. **Larger, lower priority** (M): NoSQL and code injection, request
+   smuggling, prototype pollution and more DOM sinks, file upload, click-through
+   crawling, WordPress plugins, SOAP.
+
+Keep this file current as these land, as with `parity.md`.
+
+## Sources
+
+Read 2026-12-05, from each project's own documentation and source:
+
+- ZAP: <https://www.zaproxy.org/docs/alerts/> and each alert page; the packaged
+  scan scripts and `API-Minimal.policy` in `zaproxy/zaproxy/docker`; the
+  authentication, OAST, import, and report-generation pages under
+  <https://www.zaproxy.org/docs/desktop/addons/>.
+- Burp: <https://portswigger.net/burp/documentation/scanner/vulnerabilities-list>
+  and the issue pages; the scanner, crawling, authenticated scanning, API
+  scanning, Collaborator, BChecks, and DAST CI/CD documentation; Dastardly from
+  archived pages (2025).
+- Nuclei: the `nuclei-templates` tree at commit `2f63786` (counts are files in
+  the tree; the README's own counts are lower); <https://docs.projectdiscovery.io/>.
+- Wapiti: the source at commit `e4016c8` (`wapitiCore/attack`, presets in
+  `modules/core.py`); <https://wapiti-scanner.github.io/>.
+- Nikto: the source at commit `312645d` (plugins, `db_tests`,
+  `nikto.conf.default`); <https://github.com/sullo/nikto/wiki>.
+
+Where a tool's documentation doesn't say whether it checks something, the
+table says ❌ for absent and leaves out "how" for present; corrections are
+welcome.
