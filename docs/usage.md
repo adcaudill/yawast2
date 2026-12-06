@@ -98,7 +98,7 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 | `--timeout` | 15s | Per-request timeout. |
 | `--concurrency` | 4 | Checks run in parallel. |
 | `--proxy` | | Send HTTP traffic through a proxy such as Burp (`http://127.0.0.1:8080`) or SOCKS5. |
-| `-H`, `--cookie`, `--user-agent` | | Extra headers, a session cookie, and the User-Agent. |
+| `-H`, `--cookie`, `--user-agent` | | Extra headers, a session cookie, and the User-Agent. The default User-Agent is a current Chrome one with `yawast/<version> (like YAWAST/0.11.0/PY)` in it, the pattern every YAWAST release has used. |
 
 ## Output
 

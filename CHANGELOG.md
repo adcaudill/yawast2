@@ -5,6 +5,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* The default User-Agent follows the pattern of earlier YAWAST releases again: a current Chrome User-Agent with `yawast/<version> (like YAWAST/0.11.0/PY)` in it, so sites serve what browsers get and filters written for earlier versions still match. Downloads of data files (version data, retire.js, wordlists) send `yawast/<version> (like YAWAST/0.11.0/PY)` instead of Go's default.
 * Boolean-based SQL injection findings carry all the evidence: the false condition's request and response, plus the true condition's and the original value's (as `evidence.related`, each labeled), with where the responses differ marked, and the body lengths. Before, only the false condition was kept.
 * `--format html` (and `yawast report --format html`): a self-contained report for people, with each finding's description, impact, remediation, and evidence (the HTTP request and response as raw messages, the matched text marked, copy buttons), ready for a penetration test report; it prints cleanly.
 * Every rule has a page on yawast.com (`/rules/<rule-id>/`) with what it means, how yawast finds it, and how to fix it; the most common findings also explain their impact, with fixes for common platforms. SARIF results link to these pages, and rules gain optional `impact` and `details` (report schema 1.6.0).

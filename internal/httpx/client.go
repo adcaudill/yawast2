@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/adcaudill/yawast2/internal/version"
+
 	"golang.org/x/time/rate"
 )
 
@@ -48,7 +50,7 @@ type Options struct {
 // DefaultOptions returns sensible defaults.
 func DefaultOptions() Options {
 	return Options{
-		UserAgent:          "yawast",
+		UserAgent:          version.UserAgent(),
 		Timeout:            15 * time.Second,
 		MaxBodyBytes:       2 << 20,
 		InsecureSkipVerify: true,
