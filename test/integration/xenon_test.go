@@ -49,6 +49,9 @@ type matcher struct {
 	// Login marks results only a signed-in scan reaches: they are checked
 	// by TestXenonAuthenticated, not the anonymous scans.
 	Login bool `yaml:"login"`
+	// Test names the test that checks the result, for results that need a
+	// setup of their own (a sign-in page, a token): the full scans skip it.
+	Test string `yaml:"test"`
 }
 
 func (m matcher) appliesTo(scheme string) bool { return m.Scheme == "" || m.Scheme == scheme }
@@ -194,7 +197,7 @@ func scan(t *testing.T, exp expectations, target, scheme string) {
 	haveBrowser := browser.Find("") != ""
 	for _, m := range exp.Expected {
 		switch {
-		case !m.appliesTo(scheme) || m.Login:
+		case !m.appliesTo(scheme) || m.Login || m.Test != "":
 		case m.Browser && !haveBrowser:
 			allowed = append(allowed, m)
 		default:
@@ -274,7 +277,7 @@ func TestXenonAuthenticated(t *testing.T) {
 				t.Fatalf("not signed in: %+v", rep.Checks)
 			}
 			for _, m := range exp.Expected {
-				if !m.Login {
+				if !m.Login || m.Test != "" {
 					continue
 				}
 				found := false
@@ -302,6 +305,69 @@ func TestXenonAuthenticated(t *testing.T) {
 			}
 			if life == 0 && len(notes) > 0 {
 				t.Errorf("a session that lasts was reported lost: %v", notes)
+			}
+		})
+	}
+}
+
+// expectedFor returns the expected results the named test checks.
+func expectedFor(exp expectations, test string) []matcher {
+	var out []matcher
+	for _, m := range exp.Expected {
+		if m.Test == test {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// TestXenonSessions signs in to xenon's portal, whose sign-in keeps the
+// session ID and whose sign-out leaves the session valid, and to its safe
+// twin, which does neither.
+func TestXenonSessions(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	pool := browser.NewPool(browser.Config{})
+	t.Cleanup(pool.Close)
+	if !pool.Available() {
+		t.Skip("signing in needs Chrome or Chromium")
+	}
+	want := expectedFor(load(t), "TestXenonSessions")
+	if len(want) == 0 {
+		t.Fatal("no expectations")
+	}
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 10 * time.Millisecond}))
+	defer srv.Close()
+	for _, base := range []string{"/xenon-portal/", "/safe/xenon-portal/"} {
+		t.Run(base, func(t *testing.T) {
+			settings := engine.Settings{Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123", URL: base + "login"}}
+			rep := enginetest.RunWith(t, srv.URL+base, engine.Safe, settings, recon.Root{}, auth.Login{}, auth.Sessions{})
+			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
+				t.Fatalf("not signed in: %+v", rep.Checks)
+			}
+			for _, c := range rep.Checks {
+				if c.ID == "auth.sessions" {
+					t.Logf("auth.sessions: %s %v", c.Status, c.Notes)
+				}
+			}
+			if strings.HasPrefix(base, "/safe/") {
+				for _, f := range rep.Findings {
+					t.Errorf("false positive on the safe twin: %s %s", f.RuleID, f.Location.URL)
+				}
+				return
+			}
+			for _, m := range want {
+				found := false
+				for _, f := range rep.Findings {
+					found = found || m.matches(f)
+				}
+				if !found {
+					t.Errorf("missing expected result: %s", m)
+				}
+			}
+			if len(rep.Findings) != len(want) {
+				t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 			}
 		})
 	}

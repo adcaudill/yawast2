@@ -179,8 +179,8 @@ privacy cost some users can't accept. Options: a server the user runs
 | Password sent over HTTP | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | Password in a URL or sent with GET | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
 | Session ID in the URL | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
-| Session fixation | ❌ | ✅ beta | ❌ | ❌ | ❌ | ❌ | **P1 S**: we already sign in |
-| Session still valid after sign-out | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **P1 S**: no one checks this |
+| Session fixation | ✅ | ✅ beta | ❌ | ❌ | ❌ | ❌ | – |
+| Session still valid after sign-out | ✅ clicks the app's own sign-out control | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ❌ | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | P2 S |
 | JWT: unsigned, weak secret | ✅ passive | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
@@ -419,9 +419,9 @@ What would make it a better partner:
 
 ## The backlog, in order
 
-1. **Signed-in testing**, building on the login support (all S): session
-   fixation, session valid after sign-out, signed-in pages that work without
-   the session, cacheable signed-in pages, cache deception.
+1. **Signed-in testing**, building on the login support (all S): ~~session
+   fixation, session valid after sign-out~~ (done), signed-in pages that work
+   without the session, cacheable signed-in pages, cache deception.
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. **Active JWT tests** (M): signature not verified, `alg: none` accepted,

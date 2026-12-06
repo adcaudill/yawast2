@@ -1481,6 +1481,22 @@
     ]
   },
   {
+    "id": "auth.sessions",
+    "name": "Session handling",
+    "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation) and that signing out ends the session on the server. Needs --login-user.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "browser",
+      "session"
+    ],
+    "rules": [
+      "auth.session.fixation",
+      "auth.session.logout"
+    ]
+  },
+  {
     "id": "content.secrets",
     "name": "Secrets in responses",
     "description": "Finds credentials in collected pages and scripts: private keys, cloud and SaaS API tokens, webhooks, and connection strings with passwords.",

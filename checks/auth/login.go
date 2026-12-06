@@ -96,17 +96,37 @@ type signedIn struct {
 	page     *url.URL // the sign-in page
 	cookies  []string // the session's cookie names
 	scripted bool
+	// before is the browser's cookies on the sign-in page, before signing
+	// in (name to value), and landing the page signing in led to.
+	before  map[string]string
+	landing string
 }
 
 // signIn signs in through the browser, returning the session, or why it
 // failed.
 func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool) (*signedIn, string) {
-	cfg := env.Settings.Login
 	tab, err := pool.NewTab(ctx, nil)
 	if err != nil {
 		return nil, "the headless browser could not start (" + err.Error() + ")"
 	}
 	defer tab.Close()
+	return signInTab(ctx, env, tab)
+}
+
+// cookieMap parses a Cookie header value.
+func cookieMap(header string) map[string]string {
+	m := map[string]string{}
+	for _, part := range strings.Split(header, ";") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(part), "="); ok {
+			m[k] = v
+		}
+	}
+	return m
+}
+
+// signInTab signs in on tab, which stays signed in.
+func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedIn, string) {
+	cfg := env.Settings.Login
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 
@@ -118,6 +138,7 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool) (*signedIn
 		}
 		return nil, "no sign-in form (a username and a password input) found at " + where + " (set --login-url)"
 	}
+	beforeHeader, _, _ := tab.Cookies(env.Target)
 	attempt, err := tab.SubmitLogin(ctx, cfg.User, cfg.Password)
 	if err != nil {
 		return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
@@ -157,7 +178,7 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool) (*signedIn
 		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
 	return &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
-		scripted: fields.Scripted}, ""
+		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location}, ""
 }
 
 func boolString(b bool) string {
