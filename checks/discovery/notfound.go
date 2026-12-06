@@ -12,9 +12,39 @@ import (
 
 // lazy is a comparison baseline computed at most once.
 type lazy struct {
-	once sync.Once
-	ex   *httpx.Exchange
-	cmp  *inject.Comparer // nil if there is nothing to compare against
+	mu     sync.Mutex
+	done   bool
+	tries  int
+	failed bool // no baseline could be fetched
+	ex     *httpx.Exchange
+	cmp    *inject.Comparer // nil if there is nothing to compare against
+}
+
+// maxBaselineTries bounds the attempts at fetching a baseline.
+const maxBaselineTries = 3
+
+// load runs fetch until it succeeds (it reports whether it got its
+// responses), at most maxBaselineTries times across calls: a request that
+// failed once is tried again on the next call, rather than leaving the
+// baseline missing for the rest of the scan.
+func (l *lazy) load(fetch func() bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.done {
+		return
+	}
+	l.tries++
+	ok := fetch()
+	if ok || l.tries >= maxBaselineTries {
+		l.done, l.failed = true, !ok
+	}
+}
+
+// pending reports a baseline that hasn't been fetched (yet, or ever).
+func (l *lazy) pending() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return !l.done || l.failed
 }
 
 // lazyCache holds baselines by key; safe for concurrent use.
@@ -55,7 +85,7 @@ type notFound struct {
 // "/" makes it a directory). key identifies the form within the directory.
 func (n *notFound) matches(ctx context.Context, ex *httpx.Exchange, dir, name, key string, makeName func(token string) string) bool {
 	l := n.cache.get(dir + "|" + key)
-	l.once.Do(func() {
+	l.load(func() bool {
 		var exs []*httpx.Exchange
 		var names []string
 		for range 2 {
@@ -67,13 +97,19 @@ func (n *notFound) matches(ctx context.Context, ex *httpx.Exchange, dir, name, k
 			}
 			got, err := n.env.HTTP.Get(ctx, (&u).String())
 			if err != nil {
-				return
+				return false
 			}
 			exs, names = append(exs, got), append(names, rnd)
 		}
 		if st := exs[0].Response.StatusCode; st >= 200 && st < 300 {
 			l.ex, l.cmp = exs[0], inject.NewComparer(exs[0], exs[1], names...)
 		}
+		return true
 	})
+	// Without a baseline, nothing can be told from the site's not-found
+	// page: the response doesn't count as found.
+	if l.pending() {
+		return true
+	}
 	return l.cmp != nil && l.cmp.Same(ex, l.ex, name)
 }

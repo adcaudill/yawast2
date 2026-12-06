@@ -47,7 +47,7 @@ func (CAA) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	c := client(env)
-	var checked []string
+	var checked, failed []string
 	answered := false
 	for name := host; name != ""; {
 		resp, err := c.Query(ctx, name, dns.TypeCAA)
@@ -65,6 +65,8 @@ func (CAA) Run(ctx context.Context, env *engine.Env) error {
 					Data: map[string]string{"applies_to": host}})
 				return nil
 			}
+		} else if ctx.Err() == nil {
+			failed = append(failed, name)
 		}
 		_, parent, found := strings.Cut(name, ".")
 		if !found {
@@ -74,6 +76,13 @@ func (CAA) Run(ctx context.Context, env *engine.Env) error {
 	}
 	if !answered {
 		env.Note("no DNS server answered the CAA queries; CAA was not checked")
+		return nil
+	}
+	if len(failed) > 0 {
+		// RFC 8659: a CA must not issue when the lookup fails, so the domain
+		// isn't open to any CA, though not by design either.
+		env.Note("the CAA query for " + strings.Join(failed, ", ") + " failed; certificate authorities refuse to " +
+			"issue when it does, so missing CAA records were not reported (resolvers that mishandle CAA can cause this)")
 		return nil
 	}
 	env.Emit(finding.Finding{

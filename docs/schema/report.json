@@ -419,6 +419,9 @@
         "out_of_scope_requests": {
           "type": "integer"
         },
+        "failed_requests": {
+          "type": "integer"
+        },
         "suppressed": {
           "type": "integer"
         },

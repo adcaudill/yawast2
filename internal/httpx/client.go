@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -69,6 +70,8 @@ type Client struct {
 	count   atomic.Int64
 	// outOfScope counts requests the scope refused.
 	outOfScope atomic.Int64
+	// failed counts requests that got no response, after retries.
+	failed atomic.Int64
 
 	errMu        sync.Mutex
 	serverErrors []*Exchange
@@ -252,6 +255,35 @@ func (c *Client) Account(ctx context.Context) error {
 // OutOfScopeCount returns how many requests the URL scope refused.
 func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
 
+// FailedCount returns the number of requests that got no response (a
+// connection error or timeout), after retries.
+func (c *Client) FailedCount() int64 { return c.failed.Load() }
+
+// maxRetries bounds the retries of a request that failed in transport.
+const maxRetries = 2
+
+// retryable reports whether a request that failed with err may be sent
+// again: never after a timeout (a slow server, or a time-based probe,
+// would only be slowed further) or a cancellation; for requests that
+// change nothing (GET, HEAD, OPTIONS), after any other transport error (a
+// reset, a dropped connection); for others, only when the connection was
+// never made, so the request can't have reached the server.
+func retryable(req *http.Request, err error) bool {
+	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) {
+		return false
+	}
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return false
+	}
+	switch req.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	var op *net.OpError
+	return errors.As(err, &op) && op.Op == "dial"
+}
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 
@@ -359,7 +391,27 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	c.count.Add(1)
 	start := time.Now()
 	resp, err := c.hc.Do(req) //nolint:gosec // requesting scan URLs is this client's purpose
+	for attempt := 1; err != nil && attempt <= maxRetries && retryable(req, err); attempt++ {
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Duration(attempt*attempt) * 300 * time.Millisecond):
+		}
+		if c.limiter != nil {
+			if werr := c.limiter.Wait(ctx); werr != nil {
+				break
+			}
+		}
+		if reqBody != nil {
+			req.Body = io.NopCloser(bytes.NewReader(reqBody))
+		}
+		c.count.Add(1)
+		start = time.Now()
+		resp, err = c.hc.Do(req) //nolint:gosec // as above
+	}
 	if err != nil {
+		if ctx.Err() == nil {
+			c.failed.Add(1)
+		}
 		return nil, err
 	}
 	defer resp.Body.Close()

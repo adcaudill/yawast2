@@ -4,6 +4,7 @@ package cmdi
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -22,11 +23,15 @@ const rule = "inject.cmdi"
 
 // Check tests each injection point for OS command injection.
 //
-// Output-based detection runs an echo of a marker split by shell quoting
-// (POSIX: yw12”ab34, Windows cmd: yw12^ab34). The shell joins the pieces, so
-// the joined marker can only appear in the response if a shell executed it,
-// never through plain reflection of the input. Blind injection is detected at
-// the intrusive level with sleep-based timing.
+// Output-based detection echoes a marker only a shell produces. POSIX
+// shells and PowerShell: a prefix and an arithmetic expansion of two random
+// numbers (echo yw$((123+456)) prints yw579), so input reflected back, even
+// with shell characters stripped (yw123+456, yw123456), never matches.
+// Windows cmd: a marker split by its escape character (yw12^ab34), which
+// cmd joins; since stripping the caret joins it too, a marker that follows
+// the word echo in the response (the payload reflected) doesn't count. A
+// variant without spaces (${IFS}) reaches commands that filter them. Blind
+// injection is detected at the intrusive level with sleep-based timing.
 type Check struct{}
 
 func (Check) Meta() engine.Meta {
@@ -57,6 +62,19 @@ var posixWrappers = []wrapper{
 	// Closing a quoted argument first.
 	{"quote-semicolon", "';{c};'"},
 	{"dquote-semicolon", `";{c};"`},
+}
+
+// noSpaceWrappers run the command with ${IFS} for spaces, for inputs that
+// filter or split on them (POSIX shells).
+var noSpaceWrappers = []wrapper{
+	{"semicolon-ifs", ";{c}"},
+	{"pipe-ifs", "|{c}"},
+}
+
+// powershellWrappers are tried on Windows: PowerShell separates commands
+// with ";" and expands $((a+b)) like a POSIX shell.
+var powershellWrappers = []wrapper{
+	{"powershell-semicolon", ";{c}"},
 }
 
 var windowsWrappers = []wrapper{
@@ -136,47 +154,90 @@ func newFinding(p inject.Point, ex *httpx.Exchange, payload, highlight string, c
 	}
 }
 
-// echoCommand returns a command that prints the joined marker, and the marker.
-func echoCommand(windows bool) (cmd, marker string) {
-	a, b := inject.Token(6), inject.Letters(6)
-	if windows {
+// shellKind says which command an output-based payload runs.
+type shellKind int
+
+const (
+	posixShell shellKind = iota // and PowerShell
+	posixNoSpace
+	cmdShell
+)
+
+// echoCommand returns a command that prints a marker only a shell
+// produces, and the marker.
+func echoCommand(k shellKind) (cmd, marker string) {
+	if k == cmdShell {
+		a, b := inject.Token(6), inject.Letters(6)
 		return "echo " + a + "^" + b, a + b
 	}
-	return "echo " + a + "''" + b, a + b
+	prefix := "yw" + strings.ToLower(inject.Letters(4))
+	x, y := inject.Number(100000, 499999), inject.Number(100000, 499999)
+	cmd = "echo " + prefix + "$((" + strconv.Itoa(x) + "+" + strconv.Itoa(y) + "))"
+	if k == posixNoSpace {
+		cmd = strings.ReplaceAll(cmd, " ", "${IFS}")
+	}
+	return cmd, prefix + strconv.Itoa(x+y)
+}
+
+// echoed matches the word echo, then up to a few characters (spaces, or
+// what's left of stripped ones), before a position: the payload reflected
+// back, not run.
+var echoed = regexp.MustCompile(`(?i)echo[^a-z0-9]{0,8}$`)
+
+// shellOutput reports whether body holds the marker as a command's output:
+// some occurrence not preceded by the word echo.
+func shellOutput(body []byte, marker string) bool {
+	m := []byte(marker)
+	for off := 0; ; {
+		i := bytes.Index(body[off:], m)
+		if i < 0 {
+			return false
+		}
+		at := off + i
+		if !echoed.Match(body[max(0, at-16):at]) {
+			return true
+		}
+		off = at + len(m)
+	}
 }
 
 func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
-	try := func(w wrapper, windows bool) (*httpx.Exchange, string, string, bool) {
-		cmd, marker := echoCommand(windows)
+	try := func(w wrapper, k shellKind) (*httpx.Exchange, string, string, bool) {
+		cmd, marker := echoCommand(k)
 		payload := strings.ReplaceAll(w.tmpl, "{c}", cmd)
 		ex, err := send(ctx, env, p, payload)
 		if err != nil {
 			return nil, "", "", false
 		}
-		return ex, payload, marker, bytes.Contains(ex.Body, []byte(marker))
+		return ex, payload, marker, shellOutput(ex.Body, marker)
 	}
-	for _, set := range []struct {
-		windows  bool
+	type set struct {
+		shell    string
+		kind     shellKind
 		wrappers []wrapper
-	}{{false, posixWrappers}, {true, windowsWrappers}} {
-		if (set.windows && !sh.windows) || (!set.windows && !sh.posix) {
-			continue
+	}
+	var sets []set
+	if sh.posix {
+		sets = append(sets, set{"posix", posixShell, posixWrappers}, set{"posix", posixNoSpace, noSpaceWrappers})
+	}
+	if sh.windows {
+		sets = append(sets, set{"windows", cmdShell, windowsWrappers})
+		if !sh.posix {
+			sets = append(sets, set{"powershell", posixShell, powershellWrappers})
 		}
-		for _, w := range set.wrappers {
-			ex, payload, marker, ok := try(w, set.windows)
+	}
+	for _, st := range sets {
+		for _, w := range st.wrappers {
+			ex, payload, marker, ok := try(w, st.kind)
 			if !ok {
 				continue
 			}
 			// Confirm with a fresh marker.
-			if _, _, _, again := try(w, set.windows); !again {
+			if _, _, _, again := try(w, st.kind); !again {
 				continue
 			}
-			os := "posix"
-			if set.windows {
-				os = "windows"
-			}
 			return newFinding(p, ex, payload, marker, finding.ConfidenceCertain,
-				map[string]string{"technique": "output-based", "separator": w.name, "shell": os})
+				map[string]string{"technique": "output-based", "separator": w.name, "shell": st.shell})
 		}
 	}
 	return nil

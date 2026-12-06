@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/miekg/dns"
+
 	"github.com/adcaudill/yawast2/internal/asn"
 	"github.com/adcaudill/yawast2/internal/dnsx/dnsxtest"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -32,6 +34,9 @@ var zone = []string{
 	"www.wild.org. 300 IN A 198.51.100.1",
 	"mail.wild.org. 300 IN A 198.51.100.2",
 	"plain.org. 300 IN A 198.51.100.9",
+	"*.gone.org. 300 IN CNAME deleted-app.cloud.invalid.",
+	"gone.org. 300 IN A 198.51.100.10",
+	"shop.gone.org. 300 IN CNAME old-shop.cloud.invalid.",
 	"plain.org. 300 IN MX 0 .",
 }
 
@@ -150,6 +155,31 @@ func TestEnumeration(t *testing.T) {
 		t.Errorf("wildcard domain: %v", subs)
 	}
 	if n := rep.Checks[0].Notes; len(n) != 1 || !strings.Contains(n[0], "wildcard") {
+		t.Errorf("notes: %v", n)
+	}
+
+	// A wildcard CNAME to a deleted resource: every name gets the CNAME and
+	// resolves to nothing; only a name with a CNAME of its own counts.
+	rep = enginetest.RunWith(t, "https://gone.org/", engine.Safe, s, Subdomains{})
+	subs = nil
+	for _, o := range rep.Observations {
+		subs = append(subs, o.Subject+"="+o.Data["cname"])
+	}
+	if fmt.Sprint(subs) != "[shop.gone.org=old-shop.cloud.invalid]" {
+		t.Errorf("wildcard CNAME: %v", subs)
+	}
+}
+
+// TestCAALookupFailure: a level of the tree that fails (SERVFAIL) makes CAs
+// refuse to issue; missing CAA is noted, not reported.
+func TestCAALookupFailure(t *testing.T) {
+	s, srv := settings(t)
+	srv.Fail("plain.org.", dns.TypeCAA)
+	rep := enginetest.RunWith(t, "https://plain.org/", engine.Passive, s, CAA{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+	if n := rep.Checks[0].Notes; len(n) != 1 || !strings.Contains(n[0], "plain.org failed") {
 		t.Errorf("notes: %v", n)
 	}
 }

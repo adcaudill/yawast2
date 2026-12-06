@@ -238,8 +238,8 @@ func (b *backupRun) test(ctx context.Context, c candidate) {
 func (b *backupRun) testCopy(ctx context.Context, c candidate, ex *httpx.Exchange) {
 	name := path.Base(c.u.Path)
 	// The page itself: the server ignored the suffix or executed the copy.
-	if orig := b.original(ctx, c); orig.cmp != nil && orig.cmp.Same(ex, c.orig, name, path.Base(c.orig.Request.URL.Path)) {
-		return
+	if orig := b.original(ctx, c); orig.pending() || (orig.cmp != nil && orig.cmp.Same(ex, c.orig, name, path.Base(c.orig.Request.URL.Path))) {
+		return // the copy is the page, or there's nothing to tell them apart with
 	}
 	// The site's response for any name of this form (a soft 404).
 	ext := path.Ext(path.Base(c.orig.Request.URL.Path))
@@ -260,10 +260,12 @@ func (b *backupRun) testCopy(ctx context.Context, c candidate, ex *httpx.Exchang
 // (timestamps, tokens) is known when comparing a copy with it.
 func (b *backupRun) original(ctx context.Context, c candidate) *lazy {
 	l := b.pages.get(c.orig.Request.URL.String())
-	l.once.Do(func() {
-		if again, err := b.env.HTTP.Get(ctx, c.orig.Request.URL.String()); err == nil {
+	l.load(func() bool {
+		again, err := b.env.HTTP.Get(ctx, c.orig.Request.URL.String())
+		if err == nil {
 			l.cmp = inject.NewComparer(c.orig, again)
 		}
+		return err == nil
 	})
 	return l
 }

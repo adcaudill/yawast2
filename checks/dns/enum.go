@@ -117,39 +117,70 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 	}
 	c, db := client(env), owners(env)
 
-	// Wildcard answers: what random labels resolve to.
-	wildcard := map[netip.Addr]bool{}
-	for range 2 {
-		for _, a := range c.Addrs(ctx, strings.ToLower(inject.Letters(12))+"."+root) {
-			wildcard[a] = true
+	// Wildcard answers: what random labels resolve to, and the CNAME they
+	// get. A wildcard CNAME to a deleted resource resolves to nothing, so
+	// its target, not its addresses, is what gives it away (as it does for
+	// a CDN's wildcard, usually a CNAME); a wildcard that rotates through a
+	// pool of addresses is sampled again when a name's addresses are new.
+	w := &wildcardSet{addrs: map[netip.Addr]bool{}, cnames: map[string]bool{}}
+	var sample string // a name the wildcard answers for
+	probe := func() {
+		name := strings.ToLower(inject.Letters(12)) + "." + root
+		addrs := c.Addrs(ctx, name)
+		target, hasC := c.CNAME(ctx, name)
+		if len(addrs) > 0 || hasC {
+			w.add(addrs, target)
+			if sample == "" {
+				sample = name
+			}
 		}
 	}
-	if len(wildcard) > 0 {
-		env.Note(fmt.Sprintf("*.%s has a wildcard record; names that resolve only to its addresses were ignored", root))
+	for range 2 {
+		probe()
+	}
+	if w.any() {
+		env.Note(fmt.Sprintf("*.%s has a wildcard record; names that only get its answers were ignored", root))
 	}
 
 	var mu sync.Mutex
 	var found []string
+	if sample != "" {
+		// The wildcard itself, once: dns.takeover checks where it points.
+		found = append(found, sample)
+	}
 	defer func() { engine.Append(env.KB, facts.Subdomains, found...) }()
+	reprobes := 0
 	parallel(ctx, wordlist.Subdomains(), func(label string) {
 		name := strings.ToLower(label) + "." + root
 		addrs := c.Addrs(ctx, name)
-		if len(addrs) == 0 {
-			// A CNAME that leads nowhere is kept: it may be dangling
-			// (dns.takeover).
-			if target, ok := c.CNAME(ctx, name); ok {
-				mu.Lock()
-				found = append(found, name)
-				mu.Unlock()
-				env.Observe(finding.Observation{Kind: "dns.subdomain", Subject: name,
-					Data: map[string]string{"cname": target, "resolves": "false"}})
-			}
+		target, hasC := c.CNAME(ctx, name)
+		if len(addrs) == 0 && !hasC {
 			return
 		}
 		mu.Lock()
+		wild := w.matches(addrs, target, hasC)
+		for !wild && w.any() && len(addrs) > 0 && reprobes < maxWildcardProbes {
+			// Perhaps a part of the wildcard's pool not seen yet.
+			reprobes++
+			mu.Unlock()
+			probe()
+			mu.Lock()
+			wild = w.matches(addrs, target, hasC)
+			if !w.grew() {
+				break
+			}
+		}
+		if wild {
+			mu.Unlock()
+			return
+		}
 		found = append(found, name)
 		mu.Unlock()
-		if len(wildcard) > 0 && !slices.ContainsFunc(addrs, func(a netip.Addr) bool { return !wildcard[a] }) {
+		if len(addrs) == 0 {
+			// A CNAME that leads nowhere is kept: it may be dangling
+			// (dns.takeover).
+			env.Observe(finding.Observation{Kind: "dns.subdomain", Subject: name,
+				Data: map[string]string{"cname": target, "resolves": "false"}})
 			return
 		}
 		items := make([]string, len(addrs))
@@ -157,7 +188,7 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 			items[i] = a.String()
 		}
 		data := map[string]string{}
-		if target, ok := c.CNAME(ctx, name); ok {
+		if hasC {
 			data["cname"] = target
 		}
 		if db != nil && public(addrs[0]) {
@@ -168,4 +199,46 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 		env.Observe(finding.Observation{Kind: "dns.subdomain", Subject: name, Items: items, Data: data})
 	})
 	return ctx.Err()
+}
+
+// maxWildcardProbes bounds the extra lookups of random names made to learn
+// a wildcard's address pool.
+const maxWildcardProbes = 8
+
+// wildcardSet is what a wildcard record answers: addresses and CNAME
+// targets. Callers synchronize.
+type wildcardSet struct {
+	addrs  map[netip.Addr]bool
+	cnames map[string]bool
+	size   int // len(addrs) at the last grew call
+}
+
+func (w *wildcardSet) add(addrs []netip.Addr, cname string) {
+	for _, a := range addrs {
+		w.addrs[a] = true
+	}
+	if cname != "" {
+		w.cnames[strings.ToLower(strings.TrimSuffix(cname, "."))] = true
+	}
+}
+
+func (w *wildcardSet) any() bool { return len(w.addrs) > 0 || len(w.cnames) > 0 }
+
+// grew reports whether addresses were added since the last call.
+func (w *wildcardSet) grew() bool {
+	g := len(w.addrs) > w.size
+	w.size = len(w.addrs)
+	return g
+}
+
+// matches reports a name that gets only the wildcard's answers: its CNAME
+// target, or addresses all among the wildcard's.
+func (w *wildcardSet) matches(addrs []netip.Addr, cname string, hasC bool) bool {
+	if hasC && w.cnames[strings.ToLower(strings.TrimSuffix(cname, "."))] {
+		return true
+	}
+	if len(addrs) == 0 || len(w.addrs) == 0 {
+		return false
+	}
+	return !slices.ContainsFunc(addrs, func(a netip.Addr) bool { return !w.addrs[a] })
 }

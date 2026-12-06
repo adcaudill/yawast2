@@ -42,6 +42,17 @@ func newApp() *httptest.Server {
 	mux.HandleFunc("/reflect-escaped", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "<pre>ping %s</pre>", html.EscapeString(r.URL.Query().Get("q")))
 	})
+	// Strips shell characters and echoes the rest: a sanitizer, not a
+	// shell; must not be reported.
+	mux.HandleFunc("/strip", func(w http.ResponseWriter, r *http.Request) {
+		q := strings.Map(func(c rune) rune {
+			if strings.ContainsRune(";|&$()`'\"^\n", c) {
+				return -1
+			}
+			return c
+		}, r.URL.Query().Get("q"))
+		fmt.Fprintf(w, "<p>No results for %s</p>", html.EscapeString(q))
+	})
 	// Windows cmd.exe: "&echo a^b" prints ab.
 	mux.HandleFunc("/win", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query().Get("q")
@@ -67,6 +78,8 @@ func TestCommandInjection(t *testing.T) {
 		point(t, app.URL, "GET", "/reflect", "q", "127.0.0.1"),
 		point(t, app.URL, "GET", "/reflect-escaped", "q", "127.0.0.1"),
 		point(t, app.URL, "GET", "/win", "q", "127.0.0.1"),
+		point(t, app.URL, "GET", "/strip", "q", "127.0.0.1"),
+		point(t, x.URL, "POST", "/safe/ping", "target", "127.0.0.1"),
 	}}
 	rep := enginetest.RunWith(t, x.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, cmdi.Check{})
 

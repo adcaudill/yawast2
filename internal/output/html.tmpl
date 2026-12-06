@@ -51,7 +51,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
   <dl class="meta">
     <dt>Started</dt><dd>{{.StartedAt.Format "2006-01-02 15:04:05 MST"}}</dd>
     <dt>Finished</dt><dd>{{.FinishedAt.Format "2006-01-02 15:04:05 MST"}} ({{.Duration}})</dd>
-    <dt>Requests</dt><dd>{{.Stats.Requests}}{{if .Stats.OutOfScope}} ({{.Stats.OutOfScope}} out of scope, not sent){{end}}</dd>
+    <dt>Requests</dt><dd>{{.Stats.Requests}}{{if .Stats.OutOfScope}} ({{.Stats.OutOfScope}} out of scope, not sent){{end}}{{if .Stats.Failed}} ({{.Stats.Failed}} failed: no response, after retries){{end}}</dd>
   </dl>
   {{- if eq .Level "dangerous"}}
   <p class="warn"><strong>Dangerous checks allowed:</strong> {{dangerousNote}}</p>

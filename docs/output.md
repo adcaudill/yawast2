@@ -39,10 +39,10 @@ lede: "`--format` picks the output: text for people, JSON, JSONL, or SARIF for m
 - **`checks`**: every check's status (`ok`, `error`, or `skipped` with the reason), the notes it recorded about what limited its coverage, and, in [mail scans](/mail/), the `target` it ran against.
 - **`rules`**: the catalog entry for each rule in `findings`, so the report describes itself.
 - **`data_sources`**: the third-party data the scan used, with versions, so results can be reproduced.
-- **`stats`**: requests sent, findings by severity, `suppressed` and `unchanged` counts, and `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them.
+- **`stats`**: requests sent, findings by severity, `suppressed` and `unchanged` counts, `out_of_scope_requests`: requests not sent because `--include-url` or `--exclude-url` excluded them, and `failed_requests`: requests that got no response (a connection error or timeout) even after retries, so a check didn't get their results.
 - **`incomplete`**: set, with the reason, when the scan stopped early.
 
-The report's [JSON Schema](/schema/report.json) describes every field, for validating reports or generating types. `schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests`, `findings[].suppression`, `findings[].baseline_state`, and their counts in 1.5.0, `rules[].impact`, `rules[].details`, `evidence.label`, `evidence.related`, and `level`, the scan's maximum intrusiveness, in 1.6.0).
+The report's [JSON Schema](/schema/report.json) describes every field, for validating reports or generating types. `schema_version` changes whenever the report does. So far each change has only added fields (observations in 1.3.0, `checks[].target` in 1.4.0, `stats.out_of_scope_requests`, `findings[].suppression`, `findings[].baseline_state`, and their counts in 1.5.0, `rules[].impact`, `rules[].details`, `evidence.label`, `evidence.related`, `stats.failed_requests`, and `level`, the scan's maximum intrusiveness, in 1.6.0).
 
 ## JSONL events
 

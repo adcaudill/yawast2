@@ -145,10 +145,11 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 				emit(ruleCookiePassword, map[string]string{"found_by": how})
 			}
 			if strings.HasPrefix(strings.ToLower(c.Name), "bigipserver") {
-				if ip, port, ok := decodeBigIP(c.Value); ok {
-					emit(ruleCookieBigIP, map[string]string{
-						"ip": ip.String(), "port": strconv.Itoa(port), "private": strconv.FormatBool(ip.IsPrivate() || ip.IsLoopback()),
-					})
+				// Only an internal address is a disclosure (yawast-ng's rule):
+				// a public one is what the site already answers on, or a
+				// server anyone can find.
+				if ip, port, ok := decodeBigIP(c.Value); ok && internalAddr(ip) {
+					emit(ruleCookieBigIP, map[string]string{"ip": ip.String(), "port": strconv.Itoa(port)})
 				}
 			}
 		}
@@ -342,4 +343,14 @@ func decodeBigIP(v string) (net.IP, int, bool) {
 		return net.IP(b), p, true
 	}
 	return nil, 0, false
+}
+
+// cgnat is the shared address space of RFC 6598, used inside carriers and
+// clouds.
+var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+
+// internalAddr reports an address that isn't reachable from the internet:
+// private, loopback, link-local, or shared (CGNAT).
+func internalAddr(ip net.IP) bool {
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip)
 }
