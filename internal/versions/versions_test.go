@@ -43,6 +43,17 @@ func TestCheck(t *testing.T) {
 		{"iis", "7.5", Unsupported, "10.0"},
 		{"aspnet", "4.0.30319", Current, "4.0.30319"},
 		{"aspnet", "2.0.50727", Unsupported, "4.0.30319"},
+		// Banners that hide the patch (ServerTokens Minor, Major): only an
+		// end-of-life line can be judged.
+		{"apache_httpd", "2.4", Unknown, "2.4.71"},
+		{"apache_httpd", "2", Unknown, "2.4.71"},
+		{"apache_httpd", "2.2", Unsupported, "2.4.71"},
+		{"apache_httpd", "1", Unsupported, "2.4.71"},
+		{"apache_tomcat", "9.0", Unknown, "9.0.124"},
+		{"apache_tomcat", "10", Unknown, "11.0.29"},
+		{"apache_tomcat", "8", Unsupported, "11.0.29"},
+		{"php", "8", Unknown, "8.6.0"},
+		{"iis", "10.0", Current, "10.0"},
 		{"varnish", "6.0", Unknown, ""},
 		{"php", "garbage", Unknown, ""},
 	}

@@ -171,6 +171,9 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	if r.Stats.OutOfScope > 0 {
 		summary += fmt.Sprintf(", %d requests out of scope", r.Stats.OutOfScope)
 	}
+	if r.Stats.Failed > 0 {
+		summary += fmt.Sprintf(", %d requests failed (no response, after retries)", r.Stats.Failed)
+	}
 	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%s, %d requests, %s",
 		summary, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")
 	_, err := io.WriteString(t.w, b.String())

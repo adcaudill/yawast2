@@ -128,6 +128,21 @@ func TestBigIPDecode(t *testing.T) {
 	}
 }
 
+func TestBigIPOnlyInternal(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "BIGipServerint=1677787402.20480.0000; path=/; Secure; HttpOnly; SameSite=Lax") // 10.1.1.100
+		w.Header().Add("Set-Cookie", "BIGipServerpub=rd5o00000000000000000000ffffc0000201o80; path=/; Secure; HttpOnly; SameSite=Lax")
+		fmt.Fprint(w, "ok")
+	})
+	got := rules(scan(t, h, false, Cookies{}))
+	if f := got[ruleCookieBigIP]; len(f) != 1 || f[0].Evidence.Data["ip"] != "10.1.1.100" {
+		t.Errorf("BIG-IP: %+v", f)
+	}
+	if !internalAddr(net.ParseIP("100.64.1.2")) || internalAddr(net.ParseIP("192.0.2.1")) {
+		t.Error("internalAddr")
+	}
+}
+
 func TestCookieVariants(t *testing.T) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "a=1; Path=/; Secure; HttpOnly; SameSite=None")

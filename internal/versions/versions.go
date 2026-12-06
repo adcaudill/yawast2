@@ -197,6 +197,10 @@ var policies = map[string]struct {
 	"wordpress": {older: olderOutdated},
 }
 
+// sameLine reports whether a data key (a release line, "2.4") names the
+// line of release bv: a maintained line, not one mapped to another.
+func sameLine(key string, bv Version) bool { return key == bv.Branch() }
+
 // Check compares version against the data for product (a key such as
 // "apache_httpd").
 func (db *DB) Check(product, version string) Result {
@@ -212,6 +216,25 @@ func (db *DB) Check(product, version string) Result {
 	if Compare(v, latest) > 0 {
 		return Result{Status: Unknown, Latest: latest.String(), Reason: "newer than the version data"}
 	}
+	// A banner with only a major version (Apache/2, ServerTokens Major)
+	// says nothing about currency while that major has a maintained line.
+	if len(v) == 1 {
+		for key, rel := range branches {
+			if bv, ok := ParseVersion(rel); ok && bv[0] == v[0] && (key == "latest" || sameLine(key, bv)) {
+				return Result{Status: Unknown, Latest: latest.String(),
+					Reason: fmt.Sprintf("the version shows only its major version (%d), which has maintained releases", v[0])}
+			}
+		}
+	}
+	// A banner with fewer components than the release (Apache/2.4,
+	// ServerTokens Minor) can't be told apart from that release.
+	partial := func(target Version) *Result {
+		if len(v) < len(target) && Compare(v, target[:len(v)]) == 0 {
+			return &Result{Status: Unknown, Latest: target.String(),
+				Reason: fmt.Sprintf("the version shows only %s; the latest %s release is %s", v, v.Branch(), target)}
+		}
+		return nil
+	}
 
 	if target, ok := branches[v.Branch()]; ok {
 		tv, _ := ParseVersion(target)
@@ -220,6 +243,9 @@ func (db *DB) Check(product, version string) Result {
 			return Result{Status: Unsupported, Latest: target,
 				Reason: fmt.Sprintf("the %s line is no longer maintained; the upgrade path is %s", v.Branch(), target)}
 		}
+		if r := partial(tv); r != nil {
+			return *r
+		}
 		if Compare(v, tv) < 0 {
 			return Result{Status: Outdated, Latest: target, Reason: fmt.Sprintf("the latest %s release is %s", v.Branch(), target)}
 		}
@@ -227,6 +253,9 @@ func (db *DB) Check(product, version string) Result {
 	}
 
 	if v.Branch() == latest.Branch() {
+		if r := partial(latest); r != nil {
+			return *r
+		}
 		if Compare(v, latest) < 0 {
 			return Result{Status: Outdated, Latest: latest.String(), Reason: "the latest release is " + latest.String()}
 		}

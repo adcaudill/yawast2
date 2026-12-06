@@ -5,6 +5,7 @@ package dnsxtest
 import (
 	"net"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -21,6 +22,13 @@ type Server struct {
 	Queries atomic.Int32
 	records []dns.RR
 	srv     *dns.Server
+	fail    sync.Map // name+"/"+type: answer SERVFAIL
+}
+
+// Fail makes the server answer SERVFAIL for queries of qtype for name (a
+// fully qualified name), as resolvers that mishandle a type do.
+func (s *Server) Fail(name string, qtype uint16) {
+	s.fail.Store(strings.ToLower(name)+"/"+dns.TypeToString[qtype], true)
 }
 
 // Start parses records and serves them on a UDP port until the test ends.
@@ -89,6 +97,11 @@ func (s *Server) serve(w dns.ResponseWriter, req *dns.Msg) {
 	resp.RecursionAvailable = true
 	q := req.Question[0]
 	name := q.Name
+	if _, ok := s.fail.Load(strings.ToLower(name) + "/" + dns.TypeToString[q.Qtype]); ok {
+		resp.Rcode = dns.RcodeServerFailure
+		_ = w.WriteMsg(resp)
+		return
+	}
 	for range 8 { // follow up to 8 CNAMEs
 		rrs, exists := s.lookup(name)
 		if !exists {

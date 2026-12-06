@@ -619,6 +619,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	if r.cfg.HTTP != nil {
 		rep.Stats.Requests = r.cfg.HTTP.RequestCount()
 		rep.Stats.OutOfScope = r.cfg.HTTP.OutOfScopeCount()
+		rep.Stats.Failed = r.cfg.HTTP.FailedCount()
 	}
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++

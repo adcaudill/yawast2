@@ -45,6 +45,10 @@ type Stats struct {
 	// OutOfScope counts requests not sent because the scan's URL scope
 	// excluded them (--include-url, --exclude-url). Added in schema 1.5.0.
 	OutOfScope int64 `json:"out_of_scope_requests,omitempty"`
+	// Failed counts requests that got no response (a connection error or
+	// a timeout), after retries: results a check didn't get. Added in
+	// schema 1.6.0.
+	Failed int64 `json:"failed_requests,omitempty"`
 	// Suppressed counts findings an ignore rule matched; Unchanged, those
 	// in the baseline report. Added in schema 1.5.0.
 	Suppressed int `json:"suppressed,omitempty"`
