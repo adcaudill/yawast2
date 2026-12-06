@@ -27,6 +27,7 @@ docs:
       - {title: Checks, url: /checks/}
       - {title: Rules, url: /rules/}
       - {title: Output formats, url: /output/}
+      - {title: Reporting, url: /reporting/}
       - {title: Changelog, url: /changelog/}
   - title: Project
     pages:
