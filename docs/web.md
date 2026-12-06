@@ -48,6 +48,8 @@ yawast signs in through the browser, so HTML forms and script-driven sign-ins bo
 
 yawast watches the session for the rest of the scan. When it's lost (it expired, or a request ended it), yawast signs in again and retries the request, and the report says how often that happened. If it can't sign in again, the report is marked incomplete rather than passing for a full scan. It recognizes a lost session by redirects to the sign-in page or 401s from pages that worked before, and by a cleared session cookie. For apps that show it differently, tell it how: `--logged-out-match 'session has expired'`, or a page that needs the session with what it shows when signed in, `--login-check-url /account --logged-in-match 'Sign out'`.
 
+Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
+
 ## Behind a CDN
 
 A CDN hides the origin server. If you know what the site runs, say so, and yawast skips probes that cannot apply. `--stack off` sends everything.
