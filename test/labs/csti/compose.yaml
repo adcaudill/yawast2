@@ -1,0 +1,6 @@
+# Client-side template injection lab (AngularJS, Vue). Bound to 127.0.0.1.
+#   docker compose -f test/labs/csti/compose.yaml up -d --build
+services:
+  csti:
+    build: .
+    ports: ["127.0.0.1:8501:80"]
