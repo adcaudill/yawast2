@@ -257,6 +257,11 @@ expected:
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
   - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}
+  # Forged bearer tokens (a token from /xenon-jwt/token in --header).
+  - {scenario: jwt-signature-unverified, rule: http.jwt.signature-not-verified, path: /xenon-jwt/api/me, key: Authorization, test: TestXenonJWT}
+  - {scenario: jwt-none-accepted, rule: http.jwt.none-accepted, path: /xenon-jwt/api/legacy, key: Authorization, test: TestXenonJWT}
+  - {scenario: jwt-jwk-trusted, rule: http.jwt.embedded-key-accepted, path: /xenon-jwt/api/keys, key: Authorization, test: TestXenonJWT}
+  - {scenario: jwt-kid-traversal, rule: http.jwt.kid-path-traversal, path: /xenon-jwt/api/files, key: Authorization, test: TestXenonJWT}
   # The form exists only once the app is rendered (discovery.render).
   - {scenario: spa-user-enum, rule: auth.user-enum.response, path: /spa/session, parameter: username, browser: true}
   # API requests the app's script makes (captured while rendering).
@@ -332,8 +337,4 @@ allowed:
   - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
-pending:
-  - {scenario: jwt-signature-unverified, note: active JWT checks (next PR)}
-  - {scenario: jwt-none-accepted, note: active JWT checks (next PR)}
-  - {scenario: jwt-jwk-trusted, note: active JWT checks (next PR)}
-  - {scenario: jwt-kid-traversal, note: active JWT checks (next PR)}
+pending: []

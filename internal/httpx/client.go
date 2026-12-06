@@ -139,6 +139,13 @@ type Session struct {
 // SetSession sets the session sent with every later request.
 func (c *Client) SetSession(s *Session) { c.session.Store(s) }
 
+// Unwatched returns a context whose requests the session guard ignores:
+// for checks that send altered credentials on purpose, whose rejections are
+// not a lost session.
+func Unwatched(ctx context.Context) context.Context {
+	return context.WithValue(ctx, guardCtxKey{}, true)
+}
+
 // sessionCtxKey carries a session that replaces the client's for one
 // request (WithSession).
 type sessionCtxKey struct{}

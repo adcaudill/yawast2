@@ -6,7 +6,9 @@
 package integration
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -23,9 +25,11 @@ import (
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
 	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -370,5 +374,54 @@ func TestXenonSessions(t *testing.T) {
 				t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 			}
 		})
+	}
+}
+
+// TestXenonJWT scans xenon's token API with a bearer token from it, as
+// --header "Authorization: Bearer ..." would: each endpoint accepts one kind
+// of forged token, and the safe twin none.
+func TestXenonJWT(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	want := expectedFor(load(t), "TestXenonJWT")
+	if len(want) == 0 {
+		t.Fatal("no expectations")
+	}
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 10 * time.Millisecond}))
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/xenon-jwt/token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tok struct {
+		AccessToken string `json:"access_token"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&tok)
+	_ = resp.Body.Close()
+	if err != nil || tok.AccessToken == "" {
+		t.Fatalf("token: %v", err)
+	}
+	opts := httpx.DefaultOptions()
+	opts.Headers = http.Header{"Authorization": {"Bearer " + tok.AccessToken}}
+	rep := enginetest.RunWithOptions(t, srv.URL+"/xenon-jwt/", engine.Safe, engine.Settings{}, opts,
+		recon.Root{}, discovery.Crawl{}, web.JWTForgery{})
+	for _, m := range want {
+		found := false
+		for _, f := range rep.Findings {
+			found = found || m.matches(f)
+		}
+		if !found {
+			t.Errorf("missing expected result: %s", m)
+		}
+	}
+	for _, f := range rep.Findings {
+		ok := false
+		for _, m := range want {
+			ok = ok || m.matches(f)
+		}
+		if !ok {
+			t.Errorf("unexpected finding: %s %s key=%q", f.RuleID, f.Location.URL, f.Key)
+		}
 	}
 }

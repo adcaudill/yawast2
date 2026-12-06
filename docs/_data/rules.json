@@ -1914,6 +1914,47 @@
     ]
   },
   {
+    "id": "http.jwt.embedded-key-accepted",
+    "name": "JSON Web Token Verified With Its Own Key",
+    "severity": "high",
+    "description": "The server accepted a JSON Web Token signed with a key yawast made, sent in the token's own jwk header: it verifies tokens with whatever key they carry. Anyone can sign a token, naming any user or role, with a key of their own.",
+    "remediation": "Verify tokens only with keys the server trusts (its own, or its identity provider's published set), and ignore the jwk, jku, and x5u headers, or check them against that set.",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger Web Security Academy - JWT authentication bypass via jwk header injection",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jwk-header-injection"
+      }
+    ]
+  },
+  {
+    "id": "http.jwt.kid-path-traversal",
+    "name": "JSON Web Token Key Chosen by a Path in kid",
+    "severity": "high",
+    "description": "The server accepted a JSON Web Token signed with an empty key whose kid header was a path to /dev/null: it uses kid to find the key, as a file path (or a database lookup) it doesn't restrict, so a kid naming an empty or known file selects a key anyone has. Anyone can then sign a token, naming any user or role. The same flaw can allow reading files or SQL injection through kid.",
+    "remediation": "Treat kid as an identifier to look up in a fixed set of keys, never as a path or part of a query, and reject tokens whose kid isn't in the set.",
+    "cwe": [
+      347,
+      22
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger Web Security Academy - JWT authentication bypass via kid header path traversal",
+        "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-kid-header-path-traversal"
+      }
+    ]
+  },
+  {
     "id": "http.jwt.no-expiry",
     "name": "JSON Web Token Without Expiry",
     "severity": "low",
@@ -1925,6 +1966,51 @@
     "tags": [
       "auth",
       "jwt"
+    ]
+  },
+  {
+    "id": "http.jwt.none-accepted",
+    "name": "Unsigned JSON Web Token Accepted",
+    "severity": "high",
+    "description": "The server accepted a JSON Web Token with the algorithm \"none\" and no signature. Its JWT library takes the algorithm from the token itself, so anyone can write a token, naming any user or role, and mark it as needing no signature.",
+    "remediation": "Tell the JWT library which algorithm to expect (an allowlist of one), rather than taking it from the token, and reject \"none\" in any case.",
+    "cwe": [
+      347,
+      327
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger Web Security Academy - JWT attacks",
+        "url": "https://portswigger.net/web-security/jwt"
+      }
+    ]
+  },
+  {
+    "id": "http.jwt.signature-not-verified",
+    "name": "JSON Web Token Signature Not Verified",
+    "severity": "high",
+    "description": "The server accepted a JSON Web Token whose signature was replaced with random bytes: it reads the token's claims without checking that the site signed them. Anyone can then write their own token, naming any user or role, and the server will believe it.",
+    "remediation": "Verify every token's signature before using its claims, with the key and the one algorithm the server expects. Use the JWT library's verify function, never its decode function, for tokens that come from requests.",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger Web Security Academy - JWT attacks",
+        "url": "https://portswigger.net/web-security/jwt"
+      },
+      {
+        "title": "OWASP JSON Web Token Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+      }
     ]
   },
   {

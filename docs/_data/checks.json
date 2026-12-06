@@ -1292,6 +1292,23 @@
     ]
   },
   {
+    "id": "http.jwt.forgery",
+    "name": "JWT verification",
+    "description": "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "jwt"
+    ],
+    "rules": [
+      "http.jwt.signature-not-verified",
+      "http.jwt.none-accepted",
+      "http.jwt.embedded-key-accepted",
+      "http.jwt.kid-path-traversal"
+    ]
+  },
+  {
     "id": "http.no-host",
     "name": "Internal IP via requests without Host",
     "description": "Sends HTTP/1.0 requests without a Host header and looks for private IP addresses in redirects, Content-Location, other headers, and the body.",
