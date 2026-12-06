@@ -1,7 +1,7 @@
 # Vulnerability labs
 
 Real, vulnerable software in Docker, for researching and re-validating the
-checks that report a CVE. yawast reports a CVE only when it can show the flaw
+checks that report a CVE or confirm a flaw in a browser. yawast reports a CVE only when it can show the flaw
 is exploitable, without exploiting it; each lab holds vulnerable and fixed
 versions (and look-alikes that aren't exploitable) so a check's probes can be
 measured against the real thing, not a description of it. xenon then
@@ -13,6 +13,7 @@ expose them.
 | Lab | Check | Services |
 |---|---|---|
 | [react2shell](react2shell/) | `apps.react2shell` (CVE-2025-55182) | Next.js 16.0.6, 15.5.6 (vulnerable); 16.0.7, 15.5.7 (first fixes); 16.5.0; a Pages Router app on 16.0.6 (not affected) |
+| [csti](csti/) | `inject.csti` | AngularJS 1.8.3 and 1.5.8, Vue 2.7 and 3.5 compiling the page's HTML (vulnerable); `ng-non-bindable`, outside `ng-app`, `v-pre`, and no framework (not) |
 | [spring4shell](spring4shell/) | `apps.spring4shell` (CVE-2022-22965) | Spring 5.3.17 WAR on Tomcat 9.0.60, JDK 11 (vulnerable); with Spring 5.3.18; with Tomcat 9.0.62; on JDK 8; as a Spring Boot 2.6.5 JAR |
 
 To run one:

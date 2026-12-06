@@ -1399,6 +1399,22 @@
     ]
   },
   {
+    "id": "inject.csti",
+    "name": "Client-side template injection",
+    "description": "On pages that use AngularJS or Vue, sends GET parameters a template expression ({{a*b}}) and, when it's reflected raw, loads the page in a browser to see whether the framework evaluates it.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "xss",
+      "javascript",
+      "browser"
+    ],
+    "rules": [
+      "inject.csti"
+    ]
+  },
+  {
     "id": "inject.dom.browser",
     "name": "DOM-based XSS and open redirect (headless browser)",
     "description": "Loads pages in headless Chrome with payloads in the fragment and query, and confirms execution, markup reaching a sink, or navigation to a marker host.",

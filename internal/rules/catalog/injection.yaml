@@ -166,6 +166,32 @@ rules:
       - title: OWASP - Path Traversal
         url: https://owasp.org/www-community/attacks/Path_Traversal
 
+  - id: inject.csti
+    name: Client-Side Template Injection
+    severity: medium
+    description: >-
+      A parameter is reflected into a page whose AngularJS or Vue templates
+      the browser compiles, so a template expression in it runs: yawast sent
+      {{a*b}} and the rendered page showed the product. HTML encoding doesn't
+      help, because braces aren't encoded. Template expressions can run
+      arbitrary JavaScript (AngularJS's expression sandbox, removed in 1.6,
+      has known escapes for every version), so this is cross-site
+      scripting: an attacker's link runs their script in the victim's
+      session.
+    remediation: >-
+      Don't put user input inside the element the framework compiles: render
+      it as data (a JSON value the app binds with ng-bind or v-text), or mark
+      the region ng-non-bindable or v-pre. Server-side templates that output
+      into a client-side app are the usual cause. Moving off AngularJS, which
+      is no longer supported, removes the risk.
+    cwe: [79, 1336]
+    tags: [injection, xss, javascript]
+    references:
+      - title: PortSwigger - Client-side template injection
+        url: https://portswigger.net/kb/issues/00200308_client-side-template-injection
+      - title: AngularJS Developer Guide - Security
+        url: https://docs.angularjs.org/guide/security
+
   - id: inject.ssti
     name: Server-Side Template Injection
     severity: high
