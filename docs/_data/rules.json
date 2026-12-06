@@ -2249,6 +2249,122 @@
     ]
   },
   {
+    "id": "inject.dom.cookie",
+    "name": "DOM-Based Cookie Manipulation",
+    "severity": "low",
+    "description": "The page's JavaScript writes part of the URL, or a web message it doesn't check the sender of, into document.cookie, so a crafted link sets cookies in the victim's browser. Depending on how the site uses them, that can fix the victim's session, change settings, or reach a sink that trusts cookie values (an XSS that cookies feed, a CSRF token compared to a cookie). Confirmed in a headless browser: the marker reached document.cookie.",
+    "remediation": "Don't build cookies from the URL or messages; if a setting must come from the URL, validate it against the values it can take, and encode it (encodeURIComponent) so it can't add attributes or other cookies.",
+    "cwe": [
+      565,
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.cookie.flow",
+    "name": "Possible DOM-Based Cookie Manipulation (Source to document.cookie)",
+    "severity": "info",
+    "description": "Static analysis found data from the URL, or from a web message whose handler doesn't check the sender, written to document.cookie without validation. A lead, not a confirmation (--enable inject.dom.browser confirms it).",
+    "remediation": "Validate the value against what it can take, and encode it, before writing a cookie.",
+    "cwe": [
+      565,
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.document-domain",
+    "name": "DOM-Based document.domain Manipulation",
+    "severity": "low",
+    "description": "The page's JavaScript sets document.domain from the URL, or from a web message it doesn't check the sender of. Where browsers still honor it, relaxing document.domain lets pages on sibling subdomains (including a compromised or user-content one) script this page. Modern browsers ignore it unless the site opts out of origin-keyed agent clusters. Confirmed in a headless browser: the marker reached document.domain.",
+    "remediation": "Remove document.domain; use postMessage with origin checks to talk across subdomains.",
+    "cwe": [
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.document-domain.flow",
+    "name": "Possible DOM-Based document.domain Manipulation (Source to document.domain)",
+    "severity": "info",
+    "description": "Static analysis found data from the URL, or from an unchecked web message, assigned to document.domain. A lead, not a confirmation.",
+    "remediation": "Remove document.domain; use postMessage with origin checks.",
+    "cwe": [
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.storage",
+    "name": "DOM-Based Web Storage Manipulation",
+    "severity": "info",
+    "description": "The page's JavaScript stores part of the URL, or a web message it doesn't check the sender of, in localStorage or sessionStorage, so a crafted link plants data that later code reads back as trusted. Harmless alone; when stored values reach an HTML sink later, it becomes stored DOM XSS that survives reloads. Confirmed in a headless browser: the marker was stored.",
+    "remediation": "Treat values read from Web Storage as untrusted, and validate what is stored from the URL or messages.",
+    "cwe": [
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.storage.flow",
+    "name": "Possible DOM-Based Web Storage Manipulation (Source to Storage)",
+    "severity": "info",
+    "description": "Static analysis found data from the URL, or from an unchecked web message, stored in localStorage or sessionStorage. A lead, not a confirmation.",
+    "remediation": "Validate what is stored, and treat stored values as untrusted when reading them.",
+    "cwe": [
+      20
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.websocket-url",
+    "name": "DOM-Based WebSocket URL Poisoning",
+    "severity": "medium",
+    "description": "The page's JavaScript opens a WebSocket to a host taken from the URL, or from a web message it doesn't check the sender of, so a crafted link connects the victim's page to the attacker's server. The attacker then receives whatever the page sends over the socket (messages, sometimes tokens) and controls what it receives, which the page usually trusts. Confirmed in a headless browser: the WebSocket's URL had the marker as its host.",
+    "remediation": "Connect only to fixed hosts, or to hosts in an allowlist after parsing the URL; never take the host from the URL or a message.",
+    "cwe": [
+      20,
+      346
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
+    "id": "inject.dom.websocket-url.flow",
+    "name": "Possible DOM-Based WebSocket URL Poisoning (Source to WebSocket Host)",
+    "severity": "low",
+    "description": "Static analysis found data from the URL, or from an unchecked web message, used as the host of a new WebSocket. A lead, not a confirmation.",
+    "remediation": "Connect only to fixed or allowlisted hosts.",
+    "cwe": [
+      20,
+      346
+    ],
+    "tags": [
+      "injection",
+      "javascript"
+    ]
+  },
+  {
     "id": "inject.path-traversal",
     "name": "Path Traversal",
     "severity": "high",
@@ -2275,7 +2391,7 @@
     "id": "inject.redirect.dom",
     "name": "DOM-Based Open Redirect",
     "severity": "medium",
-    "description": "The page's JavaScript navigates to a URL taken from the page's own URL (fragment or query), so a crafted link sends the victim anywhere, including javascript: URLs that run script. Confirmed in a headless browser, which attempted to navigate to the marker host.",
+    "description": "The page's JavaScript navigates to a URL taken from the page's own URL (fragment or query), or from a web message it doesn't check the sender of, so a crafted link or another site sends the victim anywhere, including javascript: URLs that run script. Confirmed in a headless browser, which attempted to navigate to the marker host.",
     "remediation": "Navigate only to relative paths or allowlisted hosts, after parsing the URL; never to javascript URLs.",
     "cwe": [
       601
@@ -2289,7 +2405,7 @@
     "id": "inject.redirect.dom.flow",
     "name": "Possible DOM-Based Open Redirect (Source to Navigation in JavaScript)",
     "severity": "low",
-    "description": "Static analysis of the page's JavaScript found data from the URL flowing to a navigation (location, location.assign, window.open) without validation. This is a lead, not a confirmation.",
+    "description": "Static analysis of the page's JavaScript found data from the URL, or from a web message whose handler doesn't check the sender, flowing to a navigation (location, location.assign, window.open) without validation. This is a lead, not a confirmation.",
     "remediation": "Review the flow; navigate only to relative paths or allowlisted hosts.",
     "cwe": [
       601
@@ -2370,8 +2486,8 @@
     "id": "inject.xss.dom",
     "name": "DOM-Based Cross-Site Scripting",
     "severity": "medium",
-    "description": "The page's own JavaScript takes part of the URL (fragment, query) and writes it into a dangerous sink (innerHTML, document.write, eval, ...) without encoding, so a crafted link runs script in the victim's browser. Confirmed in a headless browser: the payload reached the sink as markup, or executed. Fragment payloads never reach the server, so server-side defenses and logs do not see them.",
-    "remediation": "Write untrusted data with safe APIs (textContent, setAttribute for non-URL attributes, createElement) instead of HTML sinks; if HTML is needed, sanitize it (DOMPurify); never pass URL data to eval, setTimeout, or Function; and deploy Trusted Types and a restrictive Content-Security-Policy.",
+    "description": "The page's own JavaScript takes part of the URL (fragment, query), or a web message it doesn't check the sender of, and writes it into a dangerous sink (innerHTML, document.write, eval, ...) without encoding, so a crafted link, or another site that frames or opens the page, runs script in the victim's browser. Confirmed in a headless browser: the payload reached the sink as markup, or executed. Fragment payloads and messages never reach the server, so server-side defenses and logs do not see them.",
+    "remediation": "Write untrusted data with safe APIs (textContent, setAttribute for non-URL attributes, createElement) instead of HTML sinks; if HTML is needed, sanitize it (DOMPurify); never pass URL or message data to eval, setTimeout, or Function; check event.origin against an allowlist in message handlers; and deploy Trusted Types and a restrictive Content-Security-Policy.",
     "cwe": [
       79
     ],
@@ -2392,7 +2508,7 @@
     "id": "inject.xss.dom.flow",
     "name": "Possible DOM-Based XSS (Source to Sink in JavaScript)",
     "severity": "low",
-    "description": "Static analysis of the page's JavaScript found data from the URL (such as location.hash or location.search) flowing to a dangerous sink (innerHTML, document.write, eval, jQuery's html(), ...) with no encoding on the way. This is a lead, not a confirmation: the code may not run, or may validate the value in ways the analysis does not see. The headless browser check (--enable inject.dom.browser) confirms such flows.",
+    "description": "Static analysis of the page's JavaScript found data from the URL (such as location.hash or location.search), or from a web message whose handler doesn't check the sender (source message.data), flowing to a dangerous sink (innerHTML, document.write, eval, jQuery's html(), ...) with no encoding on the way. This is a lead, not a confirmation: the code may not run, or may validate the value in ways the analysis does not see. The headless browser check (--enable inject.dom.browser) confirms such flows.",
     "remediation": "Review the flow; write untrusted data with safe APIs (textContent, createElement) or sanitize it (DOMPurify) before an HTML sink.",
     "cwe": [
       79

@@ -159,7 +159,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Stored XSS | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | **P1 M**: markers per input, found again after the crawl |
 | DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
-| Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ❌ | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | P2 M: extend `domtaint` sinks |
+| Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ✅ static leads, confirmed in the browser (opt-in); unchecked web messages as a source | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | – |
 | Client-side template injection (AngularJS) | ✅ AngularJS and Vue, confirmed in the browser | 🟡 PTK add-on | ✅ | ✅ | ❌ | ❌ | – |
 | Client-side prototype pollution | ❌ | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | P2 M: browser check |
 | Vulnerable JavaScript libraries | ✅ Retire.js | ✅ Retire.js | ✅ | 🟡 | ✅ through Wappalyzer | ❌ | – |

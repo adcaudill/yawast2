@@ -38,6 +38,27 @@ func TestAnalyze(t *testing.T) {
 		{"DOMPurify", `el.innerHTML = DOMPurify.sanitize(location.hash.slice(1));`, ""},
 		{"numeric", `el.innerHTML = parseInt(location.hash.slice(1), 10);`, ""},
 		{"length", `el.innerHTML = location.hash.length + " chars";`, ""},
+
+		// Other sinks.
+		{"cookie", `document.cookie = "lang=" + new URLSearchParams(location.search).get("lang") + "; path=/";`, "cookie document.cookie location.search"},
+		{"cookie read is not a sink", `var c = document.cookie; el.textContent = location.hash;`, ""},
+		{"document.domain", `document.domain = location.hash.slice(1);`, "document-domain document.domain location.hash"},
+		{"document.domain constant", `document.domain = "example.com";`, ""},
+		{"localStorage.setItem", `localStorage.setItem("theme", location.hash.slice(1));`, "storage localStorage.setItem location.hash"},
+		{"sessionStorage property", `sessionStorage.returnTo = document.referrer;`, "storage sessionStorage document.referrer"},
+		{"sessionStorage index", `sessionStorage["q"] = location.search;`, "storage sessionStorage location.search"},
+		{"WebSocket host", `var h = new URLSearchParams(location.search).get("server"); new WebSocket("wss://" + h + "/feed");`, "websocket-url WebSocket location.search"},
+		{"WebSocket template host", "new WebSocket(`wss://${location.hash.slice(1)}/live`);", "websocket-url WebSocket location.hash"},
+		{"WebSocket whole URL", `new WebSocket(decodeURIComponent(location.hash.slice(1)));`, "websocket-url WebSocket location.hash"},
+		{"WebSocket fixed host", `new WebSocket("wss://chat.example.com/room/" + location.hash.slice(1));`, ""},
+
+		// Web messages.
+		{"message to innerHTML", `window.addEventListener("message", function (e) { out.innerHTML = e.data; });`, "xss innerHTML message.data"},
+		{"message arrow, JSON", `addEventListener("message", (ev) => { const m = JSON.parse(ev.data); location.href = m.url; });`, "redirect location message.data"},
+		{"onmessage", `window.onmessage = function (e) { eval(e.data.code); };`, "xss eval message.data"},
+		{"message origin checked", `window.addEventListener("message", function (e) { if (e.origin !== "https://app.example.com") return; out.innerHTML = e.data; });`, ""},
+		{"message source checked", `window.addEventListener("message", (e) => { if (e.source !== frame.contentWindow) return; out.innerHTML = e.data; });`, ""},
+		{"other events are not messages", `window.addEventListener("click", function (e) { out.innerHTML = e.data; });`, ""},
 		{"host is not controlled", `el.innerHTML = location.hostname;`, ""},
 		{"shadowed local", `var location = {hash: "x"}; el.innerHTML = location.hash;`, ""},
 		{"other scope", `function a() { var q = location.hash; } function b() { var q = "x"; el.innerHTML = q; }`, ""},

@@ -1,10 +1,12 @@
 // Package domtaint finds DOM-based XSS and open redirect candidates in
 // JavaScript by static taint analysis: it tracks values read from the URL
 // (location.hash, location.search, document.URL, document.referrer,
-// window.name, ...) through variables, string operations, and
+// window.name, ...), and the data of web messages whose handler never
+// checks the sender, through variables, string operations, and
 // URL/URLSearchParams to sinks that interpret them as HTML or script
-// (innerHTML, document.write, eval, jQuery's html(), ...) or navigate to
-// them (location, location.assign, window.open).
+// (innerHTML, document.write, eval, jQuery's html(), ...), navigate to them
+// (location, location.assign, window.open), or store them where they
+// matter: cookies, Web Storage, a WebSocket's URL, and document.domain.
 //
 // The analysis is intraprocedural and flow-insensitive: a variable is
 // tainted if any assignment to it is, identifiers are resolved by scope, and
@@ -23,13 +25,21 @@ import (
 
 // Kinds of flow.
 const (
-	KindXSS      = "xss"
-	KindRedirect = "redirect"
+	KindXSS       = "xss"
+	KindRedirect  = "redirect"
+	KindCookie    = "cookie"          // document.cookie
+	KindStorage   = "storage"         // localStorage, sessionStorage
+	KindWebSocket = "websocket-url"   // new WebSocket(url), with the host attacker-chosen
+	KindDomain    = "document-domain" // document.domain
 )
+
+// SourceMessage is the source of a web message's data, in a handler that
+// never checks the message's origin or source.
+const SourceMessage = "message.data"
 
 // Flow is a path from a URL source to a sink.
 type Flow struct {
-	Kind   string // KindXSS or KindRedirect
+	Kind   string // KindXSS, KindRedirect, KindCookie, ...
 	Sink   string // e.g. "innerHTML", "document.write", "eval", "location"
 	Source string // e.g. "location.hash"
 	Code   string // the sink expression, as JavaScript
@@ -45,7 +55,7 @@ func Analyze(src string) []Flow {
 	if err != nil {
 		return nil
 	}
-	a := &analyzer{taint: map[*js.Var]string{}, seen: map[string]bool{}}
+	a := &analyzer{taint: map[*js.Var]string{}, seen: map[string]bool{}, messages: map[*js.Var]bool{}}
 	js.Walk(collector{a}, ast)
 	for range 10 { // propagate to a fixpoint
 		changed := false
@@ -85,6 +95,9 @@ type analyzer struct {
 	taint   map[*js.Var]string
 	flows   []Flow
 	seen    map[string]bool
+	// messages are the event parameters of message handlers that never
+	// read the event's origin or source.
+	messages map[*js.Var]bool
 }
 
 // collector records assignments to variables.
@@ -92,6 +105,17 @@ type collector struct{ a *analyzer }
 
 func (c collector) Enter(n js.INode) js.IVisitor {
 	switch x := n.(type) {
+	case *js.CallExpr:
+		// addEventListener("message", handler)
+		if dot, ok := x.X.(*js.DotExpr); ok && dot.Y.String() == "addEventListener" && len(x.Args.List) >= 2 {
+			if lit, ok := x.Args.List[0].Value.(*js.LiteralExpr); ok && strings.Trim(string(lit.Data), `"'`) == "message" {
+				c.a.messageHandler(x.Args.List[1].Value)
+			}
+		} else if v, ok := x.X.(*js.Var); ok && string(v.Data) == "addEventListener" && len(x.Args.List) >= 2 {
+			if lit, ok := x.Args.List[0].Value.(*js.LiteralExpr); ok && strings.Trim(string(lit.Data), `"'`) == "message" {
+				c.a.messageHandler(x.Args.List[1].Value)
+			}
+		}
 	case *js.BindingElement:
 		if v, ok := x.Binding.(*js.Var); ok && x.Default != nil {
 			c.a.assigns = append(c.a.assigns, assign{canonical(v), x.Default})
@@ -100,9 +124,60 @@ func (c collector) Enter(n js.INode) js.IVisitor {
 		if v, ok := x.X.(*js.Var); ok && (x.Op == js.EqToken || x.Op == js.AddEqToken || x.Op == js.OrEqToken || x.Op == js.NullishEqToken) {
 			c.a.assigns = append(c.a.assigns, assign{canonical(v), x.Y})
 		}
+		if x.Op == js.EqToken && path(x.X) == "onmessage" {
+			c.a.messageHandler(x.Y)
+		}
 	}
 	return c
 }
+
+// messageHandler records a message handler's event parameter, unless the
+// handler reads the event's origin or source (a sender check, which the
+// analysis doesn't judge).
+func (a *analyzer) messageHandler(fn js.IExpr) {
+	var params js.Params
+	var body js.INode
+	switch f := fn.(type) {
+	case *js.ArrowFunc:
+		params, body = f.Params, &f.Body
+	case *js.FuncDecl:
+		params, body = f.Params, &f.Body
+	default:
+		return
+	}
+	if len(params.List) == 0 {
+		return
+	}
+	ev, ok := params.List[0].Binding.(*js.Var)
+	if !ok {
+		return
+	}
+	ev = canonical(ev)
+	checker := &senderCheck{ev: ev}
+	js.Walk(checker, body)
+	if !checker.found {
+		a.messages[ev] = true
+	}
+}
+
+// senderCheck looks for reads of an event's origin or source.
+type senderCheck struct {
+	ev    *js.Var
+	found bool
+}
+
+func (s *senderCheck) Enter(n js.INode) js.IVisitor {
+	if d, ok := n.(*js.DotExpr); ok {
+		if v, ok := d.X.(*js.Var); ok && canonical(v) == s.ev {
+			if p := d.Y.String(); p == "origin" || p == "source" {
+				s.found = true
+			}
+		}
+	}
+	return s
+}
+
+func (*senderCheck) Exit(js.INode) {}
 
 func (collector) Exit(js.INode) {}
 
@@ -193,6 +268,9 @@ func (a *analyzer) source(e js.IExpr) string {
 		prop := x.Y.String()
 		if prop == "length" {
 			return ""
+		}
+		if v, ok := x.X.(*js.Var); ok && prop == "data" && a.messages[canonical(v)] {
+			return SourceMessage
 		}
 		base := a.source(x.X)
 		if base == "location" { // a variable holding the location object
@@ -345,10 +423,20 @@ func (f sinkFinder) Enter(n js.INode) js.IVisitor {
 		if src == "" {
 			break
 		}
-		if dot, ok := x.X.(*js.DotExpr); ok && htmlProps[dot.Y.String()] {
-			a.add(KindXSS, dot.Y.String(), src, x)
-		} else if isLocation(path(x.X)) && attackerURL(src) {
-			a.add(KindRedirect, "location", src, x)
+		target := path(x.X)
+		switch {
+		case target == "document.cookie" && x.Op == js.EqToken:
+			a.add(KindCookie, "document.cookie", src, x)
+		case target == "document.domain" && x.Op == js.EqToken:
+			a.add(KindDomain, "document.domain", src, x)
+		case isStorage(x.X):
+			a.add(KindStorage, storageName(x.X), src, x)
+		default:
+			if dot, ok := x.X.(*js.DotExpr); ok && htmlProps[dot.Y.String()] {
+				a.add(KindXSS, dot.Y.String(), src, x)
+			} else if isLocation(target) && attackerURL(src) {
+				a.add(KindRedirect, "location", src, x)
+			}
 		}
 	case *js.CallExpr:
 		callee := path(x.X)
@@ -385,6 +473,10 @@ func (f sinkFinder) Enter(n js.INode) js.IVisitor {
 				if s := a.arg(x, 1); s != "" {
 					a.add(KindXSS, "setAttribute("+name+")", s, x)
 				}
+			case method == "setItem" && (path(dot.X) == "localStorage" || path(dot.X) == "sessionStorage"):
+				if s := a.firstArg(x); s != "" {
+					a.add(KindStorage, path(dot.X)+".setItem", s, x)
+				}
 			case method == "insertAdjacentHTML":
 				if s := a.arg(x, 1); s != "" {
 					a.add(KindXSS, method, s, x)
@@ -400,6 +492,11 @@ func (f sinkFinder) Enter(n js.INode) js.IVisitor {
 			}
 		}
 	case *js.NewExpr:
+		if path(x.X) == "WebSocket" && x.Args != nil && len(x.Args.List) > 0 {
+			if s := a.source(x.Args.List[0].Value); s != "" && hostControlled(x.Args.List[0].Value) {
+				a.add(KindWebSocket, "WebSocket", s, x)
+			}
+		}
 		if path(x.X) == "Function" && x.Args != nil {
 			for _, arg := range x.Args.List {
 				if s := a.source(arg.Value); s != "" {
@@ -413,3 +510,60 @@ func (f sinkFinder) Enter(n js.INode) js.IVisitor {
 }
 
 func (sinkFinder) Exit(js.INode) {}
+
+// isStorage reports an assignment target in Web Storage: localStorage.key
+// or sessionStorage[key].
+func isStorage(e js.IExpr) bool { return storageName(e) != "" }
+
+func storageName(e js.IExpr) string {
+	var base js.IExpr
+	switch x := e.(type) {
+	case *js.DotExpr:
+		base = x.X
+	case *js.IndexExpr:
+		base = x.X
+	default:
+		return ""
+	}
+	if p := path(base); p == "localStorage" || p == "sessionStorage" {
+		return p
+	}
+	return ""
+}
+
+// hostControlled reports whether a URL expression starts with its tainted
+// part, or with only a scheme ("wss://" + host): the tainted value then
+// chooses the host, not just the path.
+func hostControlled(e js.IExpr) bool {
+	prefix, ok := leadingLiteral(e)
+	if !ok {
+		return true // starts with a non-literal: the tainted value, or something holding it
+	}
+	if i := strings.Index(prefix, "://"); i >= 0 {
+		return i+3 == len(prefix)
+	}
+	return prefix == "//"
+}
+
+// leadingLiteral returns the literal text an expression starts with (a
+// string, or a template's head), and whether it starts with one.
+func leadingLiteral(e js.IExpr) (string, bool) {
+	switch x := e.(type) {
+	case *js.LiteralExpr:
+		if x.TokenType == js.StringToken {
+			return strings.Trim(string(x.Data), "\"'"), true
+		}
+	case *js.BinaryExpr:
+		if x.Op == js.AddToken {
+			return leadingLiteral(x.X)
+		}
+	case *js.TemplateExpr:
+		if len(x.List) > 0 {
+			return strings.Trim(string(x.List[0].Value), "`${"), true
+		}
+		return strings.Trim(string(x.Tail), "`"), true
+	case *js.GroupExpr:
+		return leadingLiteral(x.X)
+	}
+	return "", false
+}

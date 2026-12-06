@@ -208,6 +208,12 @@ expected:
   - {scenario: spring4shell, rule: app.spring.cve-2022-22965, path: /spring/greeting, parameter: class.module.classLoader}
   # Confirmed in the headless browser.
   - {scenario: csti-angular, rule: inject.csti, path: /cards, parameter: name, browser: true}
+  # DOM sinks beyond HTML, found by static analysis (the browser check is opt-in).
+  - {scenario: dom-cookie, rule: inject.dom.cookie.flow, path: /dom/lang}
+  - {scenario: dom-storage, rule: inject.dom.storage.flow, path: /dom/theme}
+  - {scenario: dom-websocket, rule: inject.dom.websocket-url.flow, path: /dom/live}
+  - {scenario: dom-document-domain, rule: inject.dom.document-domain.flow, path: /dom/region}
+  - {scenario: dom-message, rule: inject.xss.dom.flow, path: /dom/widget, data: {source: message.data}}
 
   # Cookie prefixes and domains (HTTPS only), cache poisoning, and CSRF.
   - {scenario: cookie-prefix, rule: http.cookies.prefix-invalid, path: /prefs, key: __Host-prefs, scheme: https, data: {problems: Path is not /}}
@@ -341,4 +347,5 @@ allowed:
   - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
-pending: []
+pending:
+  - {scenario: prototype-pollution, note: client-side prototype pollution check (next PR)}

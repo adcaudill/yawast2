@@ -29,6 +29,16 @@ var pages = map[string]string{
 	"/hash-redirect":   `var t = location.hash.slice(1); if (t) { location.assign(t); }`,
 	"/safe":            `document.getElementById("o").textContent = decodeURIComponent(location.hash.slice(1));`,
 	"/csp":             `/* same sink as /hash-decode */ document.getElementById("o").innerHTML = decodeURIComponent(location.hash.slice(1));`,
+	// Other sinks.
+	"/lang?lang=en":                     `document.cookie = "lang=" + new URLSearchParams(location.search).get("lang") + "; path=/";`,
+	"/theme":                            `var t = decodeURIComponent(location.hash.slice(1)); if (t) { localStorage.setItem("theme", t); }`,
+	"/live?server=chat.example.invalid": `var h = new URLSearchParams(location.search).get("server"); try { new WebSocket("wss://" + h + "/feed"); } catch (e) {}`,
+	"/domain":                           `var d = decodeURIComponent(location.hash.slice(1)); if (d) { try { document.domain = d; } catch (e) {} }`,
+	// Web messages: no sender check; a sender check; and no way for another
+	// site to send one (no framing, COOP severs openers).
+	"/widget":         `window.addEventListener("message", function (e) { document.getElementById("o").innerHTML = e.data; });`,
+	"/widget-checked": `window.addEventListener("message", function (e) { if (e.origin !== location.origin) return; document.getElementById("o").innerHTML = e.data; });`,
+	"/widget-sealed":  `/* sealed */ window.addEventListener("message", function (e) { document.getElementById("o").innerHTML = e.data; });`,
 }
 
 func newApp() *httptest.Server {
@@ -40,6 +50,10 @@ func newApp() *httptest.Server {
 		mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
 			if path == "/csp" {
 				w.Header().Set("Content-Security-Policy", "script-src 'self' 'sha256-"+cspHash(script)+"'")
+			}
+			if path == "/widget-sealed" {
+				w.Header().Set("X-Frame-Options", "DENY")
+				w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 			}
 			fmt.Fprintf(w, `<html><body><div id="o"></div><script>%s</script></body></html>`, script)
 		})
@@ -88,6 +102,8 @@ func TestStatic(t *testing.T) {
 		"/hash-decode": "inject.xss.dom.flow", "/hash-raw": "inject.xss.dom.flow", "/search": "inject.xss.dom.flow",
 		"/eval": "inject.xss.dom.flow", "/hashchange": "inject.xss.dom.flow", "/redirect": "inject.redirect.dom.flow",
 		"/hash-redirect": "inject.redirect.dom.flow", "/csp": "inject.xss.dom.flow",
+		"/lang": "inject.dom.cookie.flow", "/theme": "inject.dom.storage.flow", "/live": "inject.dom.websocket-url.flow",
+		"/domain": "inject.dom.document-domain.flow", "/widget": "inject.xss.dom.flow", "/widget-sealed": "inject.xss.dom.flow",
 	}
 	got := found(rep, srv)
 	for p, rule := range want {
@@ -121,6 +137,8 @@ func TestBrowser(t *testing.T) {
 	want := map[string]string{
 		"/hash-decode": "inject.xss.dom", "/search": "inject.xss.dom", "/eval": "inject.xss.dom", "/hashchange": "inject.xss.dom",
 		"/redirect": "inject.redirect.dom", "/hash-redirect": "inject.redirect.dom", "/csp": "inject.xss.dom",
+		"/lang": "inject.dom.cookie", "/theme": "inject.dom.storage", "/live": "inject.dom.websocket-url",
+		"/domain": "inject.dom.document-domain", "/widget": "inject.xss.dom",
 	}
 	got := found(rep, srv)
 	for p, rule := range want {
