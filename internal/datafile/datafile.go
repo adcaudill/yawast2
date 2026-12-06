@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/adcaudill/yawast2/internal/version"
 )
 
 // Read returns the contents of path or http(s) URL spec, up to limit bytes.
@@ -22,6 +24,7 @@ func Read(ctx context.Context, spec string, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("User-Agent", version.ServiceUserAgent())
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err

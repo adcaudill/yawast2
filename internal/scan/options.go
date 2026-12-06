@@ -94,7 +94,7 @@ var Options = []Option{
 	// Every mode.
 	{Name: "proxy", Kind: String, Access: Operator,
 		Usage: "proxy for HTTP requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp); TLS checks always connect directly"},
-	{Name: "user-agent", Kind: String, Usage: "User-Agent header (default \"yawast/<version>\")"},
+	{Name: "user-agent", Kind: String, Usage: "User-Agent header (default: a current Chrome User-Agent naming yawast and its version)"},
 	{Name: "rate", Kind: Float, Default: 20.0, Access: Operator, Usage: "maximum requests per second (0 for unlimited)"},
 	{Name: "timeout", Kind: Duration, Default: 15 * time.Second, Usage: "per-request timeout"},
 	{Name: "max-time", Kind: Duration, Default: time.Duration(0), Usage: "abort the scan after this duration (0 for no limit)"},

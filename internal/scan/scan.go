@@ -347,7 +347,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	if err != nil {
 		return s, hopts, err
 	}
-	hopts.UserAgent = "yawast/" + version.String()
+	hopts.UserAgent = version.UserAgent()
 	if ua := v.String("user-agent"); ua != "" {
 		hopts.UserAgent = ua
 	}
