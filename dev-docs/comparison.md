@@ -182,7 +182,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Session fixation | ✅ | ✅ beta | ❌ | ❌ | ❌ | ❌ | – |
 | Session still valid after sign-out | ✅ clicks the app's own sign-out control | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
-| CSRF tokens not validated | ✅ altered and removed tokens, real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
+| CSRF tokens not validated | ✅ form fields and header tokens (altered, removed, and replayed as a cross-site form would), real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
 | JWT: unsigned, weak secret | ✅ passive | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
 | JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal (`jku`/`x5u` need OAST) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – (`jku`, `x5u` with OAST) |
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |

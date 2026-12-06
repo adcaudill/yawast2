@@ -1317,7 +1317,7 @@
   {
     "id": "http.csrf.validation",
     "name": "CSRF token validation",
-    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and reports forms the server accepts either way.",
+    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; and reports forms the server accepts either way.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -1325,7 +1325,8 @@
       "forms"
     ],
     "rules": [
-      "http.csrf.token-not-validated"
+      "http.csrf.token-not-validated",
+      "http.csrf.header-not-validated"
     ]
   },
   {

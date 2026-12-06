@@ -2,10 +2,14 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
+
+	"github.com/adcaudill/yawast2/internal/browser"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -17,7 +21,10 @@ import (
 
 func init() { engine.Register(CSRFValidation{}) }
 
-const ruleCSRFNotValidated = "http.csrf.token-not-validated"
+const (
+	ruleCSRFNotValidated       = "http.csrf.token-not-validated"
+	ruleCSRFHeaderNotValidated = "http.csrf.header-not-validated"
+)
 
 // maxCSRFForms bounds the forms submitted.
 const maxCSRFForms = 10
@@ -50,11 +57,13 @@ func (CSRFValidation) Meta() engine.Meta {
 		ID:   "http.csrf.validation",
 		Name: "CSRF token validation",
 		Description: "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, " +
+			"and replays the site's own state-changing requests that carry a token in a header with the header " +
+			"altered, and as a cross-site form would send them; " +
 			"and reports forms the server accepts either way.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"csrf", "forms"},
-		Rules:         []string{ruleCSRFNotValidated},
+		Rules:         []string{ruleCSRFNotValidated, ruleCSRFHeaderNotValidated},
 	}
 }
 
@@ -97,6 +106,14 @@ func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 			return err
 		}
 		if fd := testCSRFForm(ctx, env, f); fd != nil {
+			env.Emit(*fd)
+		}
+	}
+	for _, r := range headerRequests(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if fd := testCSRFHeader(ctx, env, r); fd != nil {
 			env.Emit(*fd)
 		}
 	}
@@ -214,7 +231,7 @@ func submit(ctx context.Context, env *engine.Env, f csrfForm, replace func(strin
 	if cookies != "" {
 		req.Header.Set("Cookie", cookies)
 	}
-	ex, err := env.HTTP.Do(req)
+	ex, err := doOnceMore(env, req)
 	if err != nil {
 		return nil, "", false
 	}
@@ -300,4 +317,185 @@ func testCSRFForm(ctx context.Context, env *engine.Env, f csrfForm) *finding.Fin
 		Location: finding.Location{URL: f.action.String(), Method: http.MethodPost, Parameter: f.token,
 			ParameterIn: "body-form"},
 		Evidence: ev}
+}
+
+// csrfHeader recognizes headers that carry an anti-CSRF token.
+var csrfHeader = regexp.MustCompile(`(?i)^x-(?:csrf|xsrf)(?:-?token)?$|^(?:csrf|xsrf)-token$`)
+
+// headerRequest is a captured request that carries a token in a header.
+type headerRequest struct {
+	req    browser.Request
+	url    *url.URL
+	header string // the token header's name
+}
+
+// headerRequests returns the state-changing requests the site's scripts
+// made while rendered (same origin), that carry an anti-CSRF token header:
+// one per method and path, without GraphQL queries or requests that look
+// like deleting, signing out, or paying.
+func headerRequests(env *engine.Env) []headerRequest {
+	var out []headerRequest
+	seen := map[string]bool{}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		switch r.Method {
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+		default:
+			continue
+		}
+		u, err := url.Parse(r.URL)
+		if err != nil || !strings.EqualFold(u.Host, env.Target.Host) || destructive.MatchString(u.Path) || graphQLReadOnly(r.Body) {
+			continue
+		}
+		name := ""
+		for k, v := range r.Headers {
+			if csrfHeader.MatchString(k) && v != "" {
+				name = k
+			}
+		}
+		if k := r.Method + " " + u.Path; name != "" && !seen[k] && len(out) < maxCSRFForms {
+			seen[k] = true
+			out = append(out, headerRequest{req: r, url: u, header: name})
+		}
+	}
+	return out
+}
+
+// graphQLReadOnly reports a GraphQL body that only reads (a query, not a
+// mutation).
+func graphQLReadOnly(body string) bool {
+	var gql struct {
+		Query string `json:"query"`
+	}
+	if json.Unmarshal([]byte(body), &gql) != nil || gql.Query == "" {
+		return false
+	}
+	return !strings.HasPrefix(strings.TrimSpace(gql.Query), "mutation")
+}
+
+// crossSiteOrigin is the Origin a cross-site request carries: another
+// site's.
+const crossSiteOrigin = "https://csrf-test.example"
+
+// replayHeader replays a captured request with its token header set to
+// value ("" removes it). crossSite sends it as a cross-site form could: no
+// custom headers, the attacker's Origin, and a simple content type (a JSON
+// body as text/plain).
+func replayHeader(ctx context.Context, env *engine.Env, r headerRequest, value string, crossSite bool) (*httpx.Exchange, bool) {
+	req, err := http.NewRequestWithContext(httpx.Unwatched(ctx), r.req.Method, r.url.String(), strings.NewReader(r.req.Body))
+	if err != nil {
+		return nil, false
+	}
+	if crossSite {
+		ct := strings.ToLower(r.req.ContentType)
+		if !strings.HasPrefix(ct, "application/x-www-form-urlencoded") && !strings.HasPrefix(ct, "multipart/form-data") {
+			ct = "text/plain"
+		}
+		req.Header.Set("Content-Type", ct)
+		req.Header.Set("Origin", crossSiteOrigin)
+	} else {
+		for k, v := range r.req.Headers {
+			switch strings.ToLower(k) {
+			case "host", "content-length", "cookie":
+				continue
+			}
+			req.Header.Set(k, v)
+		}
+		if value == "" {
+			req.Header.Del(r.header)
+		} else {
+			req.Header.Set(r.header, value)
+		}
+	}
+	if r.req.Cookie != "" {
+		req.Header.Set("Cookie", r.req.Cookie)
+	}
+	ex, err := doOnceMore(env, req)
+	return ex, err == nil
+}
+
+// doOnceMore sends a request, and once more after a transport error (a busy
+// server dropping a connection), so one failure doesn't hide a result.
+func doOnceMore(env *engine.Env, req *http.Request) (*httpx.Exchange, error) {
+	ex, err := env.HTTP.Do(req)
+	if err != nil && req.Context().Err() == nil {
+		retry := req.Clone(req.Context())
+		if req.GetBody != nil {
+			if body, berr := req.GetBody(); berr == nil {
+				retry.Body = body
+			}
+		}
+		ex, err = env.HTTP.Do(retry)
+	}
+	return ex, err
+}
+
+// testCSRFHeader replays a request that carries a token header: twice as
+// captured, then with the token altered, then (for a POST without an
+// Authorization header, which a cross-site form can't send) as a cross-site
+// form would. Accepted cross-site, the request has no effective CSRF
+// protection; accepted with an altered token, only the header's presence
+// protects it.
+func testCSRFHeader(ctx context.Context, env *engine.Env, r headerRequest) *finding.Finding {
+	token := r.req.Headers[r.header]
+	v1, ok1 := replayHeader(ctx, env, r, token, false)
+	v2, ok2 := replayHeader(ctx, env, r, token, false)
+	if !ok1 || !ok2 || rejected(v1) || rejected(v2) || !takesPost(v1) {
+		return nil
+	}
+	cmp := inject.NewComparer(v1, v2, token)
+	if !cmp.Same(v1, v2, token) {
+		return nil
+	}
+	accepts := func(ex *httpx.Exchange, ok bool, strip ...string) bool {
+		return ok && !rejected(ex) && cmp.Same(ex, v1, strip...)
+	}
+	altered := alter(token)
+	alt, okAlt := replayHeader(ctx, env, r, altered, false)
+	alteredOK := accepts(alt, okAlt, token, altered)
+
+	crossOK := false
+	var cross *httpx.Exchange
+	_, bearer := headerValue(r.req.Headers, "Authorization")
+	if r.req.Method == http.MethodPost && !bearer {
+		var ok bool
+		cross, ok = replayHeader(ctx, env, r, "", true)
+		crossOK = accepts(cross, ok, token)
+	}
+	if !alteredOK && !crossOK {
+		return nil
+	}
+	rule, shown, label := ruleCSRFHeaderNotValidated, alt, "Token header altered"
+	how := "the request with the token header altered got the same response as with the real token; only the " +
+		"header's presence protects it"
+	if crossOK {
+		rule, shown, label = ruleCSRFNotValidated, cross, "Sent as a cross-site form would"
+		how = "the request sent as a cross-site form would (no token header, another site's Origin, a simple " +
+			"content type) got the same response as with the real token"
+	}
+	ev := shown.Evidence()
+	ev.Label = label
+	ev.Data = map[string]string{
+		"token_in": "header " + r.header, "page": r.req.Page, "how": how,
+		"altered_token_accepted": strconv.FormatBool(alteredOK),
+	}
+	if crossOK {
+		ev.Data["sent_as"] = cross.Request.Header.Get("Content-Type")
+		ev.Data["accepted"] = "sent cross-site"
+	}
+	ev.Related = []finding.Exchange{v1.Exchange("Real token")}
+	if crossOK && okAlt {
+		ev.Related = append(ev.Related, alt.Exchange("Token header altered"))
+	}
+	return &finding.Finding{RuleID: rule, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: r.url.String(), Method: r.req.Method, Parameter: r.header, ParameterIn: "header"},
+		Evidence: ev}
+}
+
+func headerValue(h map[string]string, name string) (string, bool) {
+	for k, v := range h {
+		if strings.EqualFold(k, name) {
+			return v, v != ""
+		}
+	}
+	return "", false
 }
