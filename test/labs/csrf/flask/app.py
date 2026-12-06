@@ -29,6 +29,35 @@ def protected():
 def unchecked():
     return handle("/unchecked")
 
+# A client-rendered page whose script POSTs JSON to two APIs on load, with
+# Flask-WTF's documented pattern: X-CSRFToken from a meta tag.
+SPA = """<!doctype html><html><head><meta name="csrf-token" content="{{ csrf_token() }}">
+<script src="/app.js" defer></script></head><body><div id="root"></div><noscript>Enable JavaScript.</noscript></body></html>"""
+APP_JS = """var t = document.querySelector("meta[name=csrf-token]").content;
+["/api/protected", "/api/unchecked"].forEach(function (p) {
+  fetch(p, {method: "POST", headers: {"Content-Type": "application/json", "X-CSRFToken": t}, body: JSON.stringify({seen: true})});
+});
+document.getElementById("root").textContent = "Notifications";"""
+
+@app.route("/spa")
+def spa():
+    return render_template_string(SPA)
+
+@app.route("/app.js")
+def app_js():
+    return APP_JS, 200, {"Content-Type": "text/javascript"}
+
+@app.route("/api/protected", methods=["POST"])
+def api_protected():
+    request.get_json(force=True, silent=True)
+    return {"ok": True}
+
+@app.route("/api/unchecked", methods=["POST"])
+@csrf.exempt
+def api_unchecked():
+    request.get_json(force=True, silent=True)
+    return {"ok": True}
+
 @app.route("/")
 def index():
-    return '<a href="/protected">protected</a> <a href="/unchecked">unchecked</a>'
+    return '<a href="/protected">protected</a> <a href="/unchecked">unchecked</a> <a href="/spa">app</a>'

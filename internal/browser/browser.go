@@ -132,7 +132,11 @@ type Request struct {
 	Headers     map[string]string
 	Page        string // the page that made it
 	Status      int    // the response's status, once received (0 before)
-	id          network.RequestID
+	// Cookie is the browser's cookies for the request's URL when it was
+	// collected, as a Cookie header value: the request's headers don't
+	// include them. Set by the caller (Tab.Cookies).
+	Cookie string
+	id     network.RequestID
 }
 
 // Tab is one browser tab.

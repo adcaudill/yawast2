@@ -277,6 +277,9 @@ func (r *renderRun) collectRequests() {
 			continue
 		}
 		r.seenReq[k] = true
+		if c, _, err := r.tab.Cookies(u); err == nil {
+			req.Cookie = c
+		}
 		r.requests = append(r.requests, req)
 	}
 }
