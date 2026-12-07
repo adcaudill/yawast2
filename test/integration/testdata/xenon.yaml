@@ -102,6 +102,7 @@ expected:
   - {scenario: tomcat-version-probes, rule: software.outdated, key: apache_tomcat@9.0.31}
   # Remote code execution (apps.tomcat.put and apps.php-fpm are intrusive;
   # apps.php-fpm is opt-in and the test runs every check).
+  - {scenario: java-webinf-traversal, rule: inject.path-traversal, path: /reports/attachment, parameter: name, data: {technique: java-relative-1}}
   - {scenario: tomcat-rewrite-traversal, rule: app.tomcat.cve-2025-55752, path: /docs/download, parameter: file}
   - {scenario: tomcat-partial-put, rule: app.tomcat.cve-2025-24813, path: /cart/, method: PUT, parameter: Content-Range}
   - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}

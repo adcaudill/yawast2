@@ -428,8 +428,9 @@ rules:
     description: >-
       A parameter names a file the server reads, and accepts paths outside
       the intended directory: the response to a path to a system file
-      (/etc/passwd or win.ini, or the site's own PHP source through
-      php://filter) contains that file. An attacker can read any file the
+      (/etc/passwd or win.ini, the site's own PHP source through
+      php://filter, or a Java application's /WEB-INF/web.xml, which the
+      server never serves itself) contains that file. An attacker can read any file the
       application can, such as source code, configuration with credentials,
       and keys; where the file is included as code (PHP include), it can
       lead to remote code execution. The evidence names the technique (for

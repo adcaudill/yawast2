@@ -30,6 +30,9 @@ var (
 	winini = target{"windows", `C:\Windows\win.ini`, regexp.MustCompile(`(?i)\[(?:fonts|extensions|mci extensions|files)\]`)}
 	// phpSource is index.php through php://filter, base64-encoded: "<?php".
 	phpSource = target{"php", "index.php", regexp.MustCompile(`PD9waHA`)}
+	// webXML is a Java application's deployment descriptor, which the
+	// servlet container refuses to serve directly.
+	webXML = target{"java", "/WEB-INF/web.xml", regexp.MustCompile(`<web-app[\s>]`)}
 )
 
 // payload replaces the parameter's value.
@@ -51,21 +54,32 @@ var payloads = []payload{
 	{"windows-forward", strings.Repeat("../", depth) + "windows/win.ini", winini},
 	{"windows-absolute", `C:\Windows\win.ini`, winini},
 	{"php-filter", "php://filter/convert.base64-encode/resource=index", phpSource},
+	// A Java application reads files within itself (getResourceAsStream,
+	// getRealPath), where climbing above its root fails: the depth to
+	// WEB-INF must be exact, so each is tried.
+	{"java-root", "/WEB-INF/web.xml", webXML},
+	{"java-root-relative", "WEB-INF/web.xml", webXML},
+	{"java-relative-1", "../WEB-INF/web.xml", webXML},
+	{"java-relative-2", "../../WEB-INF/web.xml", webXML},
+	{"java-relative-3", "../../../WEB-INF/web.xml", webXML},
+	{"java-relative-4", "../../../../WEB-INF/web.xml", webXML},
 }
 
 // Check tests each injection point for path traversal: values that name a
 // file every system has (/etc/passwd, win.ini) by relative and absolute
 // paths, with common filter bypasses (nested dots, encoded slashes, a null
-// byte), and PHP's php://filter. A finding needs the file's content in the
-// response, which the response to the original value does not have.
+// byte), and PHP's php://filter; on Java sites, the application's
+// /WEB-INF/web.xml, from its root and one to four directories below it. A
+// finding needs the file's content in the response, which the response to
+// the original value does not have.
 type Check struct{}
 
 func (Check) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.path-traversal",
 		Name: "Path traversal",
-		Description: "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and " +
-			"php://filter, and reports parameters whose responses contain the file.",
+		Description: "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses), " +
+			"php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"injection", "traversal"},
@@ -84,6 +98,10 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	}
 	if ex, _ := profile.Excludes(stack.Language, "php"); ex {
 		skip["php"] = true
+	}
+	// Only where Java shows: six requests a parameter elsewhere for nothing.
+	if !profile.Has(stack.Language, "java", stack.Tentative) {
+		skip["java"] = true
 	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
@@ -120,6 +138,13 @@ func test(ctx context.Context, env *engine.Env, p inject.Point, skip map[string]
 		req, err := p.Build(ctx, pl.value, inject.Replace)
 		if err != nil {
 			continue
+		}
+		if pl.t == webXML && p.Location == inject.LocQuery {
+			// Slashes as written: the application decodes the parameter
+			// either way, but a Tomcat RewriteValve copying the raw query
+			// into the path would read "..%2F" as CVE-2025-55752 (which
+			// apps.tomcat.rewrite reports) and refuses "../".
+			req.URL.RawQuery = strings.ReplaceAll(req.URL.RawQuery, "%2F", "/")
 		}
 		ex, err := env.HTTP.Do(req)
 		if err != nil {

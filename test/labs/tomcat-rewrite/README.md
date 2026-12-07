@@ -1,7 +1,8 @@
 # Tomcat RewriteValve lab
 
 Tomcat's RewriteValve with rules that copy a query parameter into the path,
-for validating `apps.tomcat.rewrite` (CVE-2025-55752). Every service runs
+for validating `apps.tomcat.rewrite` (CVE-2025-55752), and JSPs with their
+own traversal, for `inject.path-traversal`'s `/WEB-INF/web.xml` payloads. Every service runs
 the same application ([rewrite.config](rewrite.config)) on a different
 release.
 
@@ -24,6 +25,8 @@ The application:
 | `/image?img=logo.png` | `^img=([A-Za-z0-9_-]+\.png)$`: only safe characters |
 | `/view/report.txt` | `^/view/(.*)$` to `/files/$1`: a path, no query |
 | `/read.jsp?f=report.txt` | no rule: the JSP reads `/files/` + `f` with `getResourceAsStream`, its own traversal |
+| `/read-file.jsp?g=install.txt` | no rule: reads `docs/guide/` + `g` from disk (`getRealPath`, `java.io.File`) |
+| `/read-safe.jsp?s=report.txt` | no rule: reads `files/` + `s` only when the canonical path stays inside |
 
 `WEB-INF/web.xml` holds a fake secret, so a read shows.
 
@@ -36,19 +39,22 @@ docker compose -f test/labs/tomcat-rewrite/compose.yaml down
 ```
 
 `probe.py` scans each service once per parameter (`--param`) with
-`recon.root`, `discovery.crawl`, and `apps.tomcat.rewrite`, and prints the
-depth and payload that read `/WEB-INF/web.xml`. It exits non-zero when
+`recon.root`, `discovery.crawl`, `apps.tomcat.rewrite`, and
+`inject.path-traversal`, and prints what read `/WEB-INF/web.xml` (or
+`/etc/passwd`) and how. It exits non-zero when
 anything differs from [expected.json](expected.json).
 
 ## What it showed
 
 | parameter | 9.0.108, 10.1.44, 11.0.10 | 9.0.109, 10.1.45, 11.0.11 |
 |---|---|---|
-| `file` | `%2e%2e/WEB-INF/web.xml;` | - |
-| `name` (suffix added) | `%2e%2e/WEB-INF/web.xml;` | - |
-| `doc` (two directories down) | `%2e%2e/%2e%2e/WEB-INF/web.xml;` | - |
+| `file` | CVE-2025-55752: `%2e%2e/WEB-INF/web.xml;` | - |
+| `name` (suffix added) | CVE-2025-55752: `%2e%2e/WEB-INF/web.xml;` | - |
+| `doc` (two directories down) | CVE-2025-55752: `%2e%2e/%2e%2e/WEB-INF/web.xml;` | - |
 | `img` (safe characters only) | - | - |
-| `f` (the application's own traversal) | - | - |
+| `f` (`getResourceAsStream`) | path traversal: `../WEB-INF/web.xml` | the same |
+| `g` (`getRealPath`, `File`) | path traversal: `/etc/passwd` | the same |
+| `s` (canonical path checked) | - | - |
 
 - On a vulnerable release, `%2e%2e/` in the parameter survives the
   rewrite's normalization (which ran before decoding: the fix swapped the
@@ -65,7 +71,12 @@ anything differs from [expected.json](expected.json).
 - Rules that rewrite only the path aren't affected: the path is decoded and
   normalized before the valve sees it.
 - `read.jsp` serves `WEB-INF/web.xml` for plain `../WEB-INF/web.xml` (an
-  application's own traversal), but not for the check's payload, whose `;`
-  it keeps in the name: not reported as this CVE. Nothing else reports it
-  either: `inject.path-traversal` looks for `/etc/passwd` and `win.ini`,
-  which a servlet context's resources can't reach.
+  application's own traversal), but not for the CVE check's payload, whose
+  `;` it keeps in the name: not reported as the CVE. `inject.path-traversal`
+  reports it: on Java sites it reads `/WEB-INF/web.xml` too, as a servlet
+  context's resources can't reach `/etc/passwd`. `read-file.jsp` reads from
+  disk, where `/etc/passwd` is reachable, and is found by that first.
+- `..%2F` (an encoded slash) passes the vulnerable RewriteValve as well, as
+  normalization doesn't see a dot segment in it: the traversal check's
+  Java payloads put literal slashes in query strings, which a RewriteValve
+  refuses and an application reads the same, so the CVE is reported once.

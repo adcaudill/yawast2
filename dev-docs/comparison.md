@@ -122,7 +122,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Server-side includes | ❌ | ✅ | ✅ | ❌ | ❌ | 🟡 | P3 S |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | with OAST |
-| Path traversal and file inclusion | ✅ including `php://filter` | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
 | Insecure deserialization (serialized objects in requests) | ❌ | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | **P2 S**: passive, cheap |
