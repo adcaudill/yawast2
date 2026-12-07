@@ -1,0 +1,22 @@
+# Tomcat's RewriteValve with rules that put a query parameter into the path
+# (CVE-2025-55752), on vulnerable and fixed releases. Bound to 127.0.0.1.
+#   docker compose -f test/labs/tomcat-rewrite/compose.yaml up -d --build
+services:
+  rewrite-9:          # 9.0.108 (vulnerable)
+    build: {context: ., args: {TOMCAT: "tomcat:9.0.108-jdk17"}}
+    ports: ["127.0.0.1:8941:8080"]
+  rewrite-9-fixed:    # 9.0.109
+    build: {context: ., args: {TOMCAT: "tomcat:9.0.109-jdk17"}}
+    ports: ["127.0.0.1:8942:8080"]
+  rewrite-10:         # 10.1.44 (vulnerable)
+    build: {context: ., args: {TOMCAT: "tomcat:10.1.44-jdk17"}}
+    ports: ["127.0.0.1:8943:8080"]
+  rewrite-10-fixed:   # 10.1.45
+    build: {context: ., args: {TOMCAT: "tomcat:10.1.45-jdk17"}}
+    ports: ["127.0.0.1:8944:8080"]
+  rewrite-11:         # 11.0.10 (vulnerable)
+    build: {context: ., args: {TOMCAT: "tomcat:11.0.10-jdk21"}}
+    ports: ["127.0.0.1:8945:8080"]
+  rewrite-11-fixed:   # 11.0.11
+    build: {context: ., args: {TOMCAT: "tomcat:11.0.11-jdk21"}}
+    ports: ["127.0.0.1:8946:8080"]

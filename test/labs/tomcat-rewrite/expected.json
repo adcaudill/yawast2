@@ -1,0 +1,44 @@
+{
+ "rewrite-9": {
+  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "img": "-",
+  "f": "-"
+ },
+ "rewrite-9-fixed": {
+  "file": "-",
+  "name": "-",
+  "doc": "-",
+  "img": "-",
+  "f": "-"
+ },
+ "rewrite-10": {
+  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "img": "-",
+  "f": "-"
+ },
+ "rewrite-10-fixed": {
+  "file": "-",
+  "name": "-",
+  "doc": "-",
+  "img": "-",
+  "f": "-"
+ },
+ "rewrite-11": {
+  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "img": "-",
+  "f": "-"
+ },
+ "rewrite-11-fixed": {
+  "file": "-",
+  "name": "-",
+  "doc": "-",
+  "img": "-",
+  "f": "-"
+ }
+}

@@ -1337,6 +1337,29 @@
     ]
   },
   {
+    "id": "apps.tomcat.rewrite",
+    "name": "Tomcat RewriteValve WEB-INF disclosure (CVE-2025-55752)",
+    "description": "On Java sites, sends \"%2e%2e/\" paths to /WEB-INF/web.xml in each query parameter and looks for the deployment descriptor, which a RewriteValve rule copying the parameter into the path serves on vulnerable Tomcat.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "tomcat",
+      "traversal"
+    ],
+    "rules": [
+      "app.tomcat.cve-2025-55752"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",
