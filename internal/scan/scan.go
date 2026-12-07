@@ -352,6 +352,9 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 		hopts.UserAgent = ua
 	}
 	hopts.Proxy = v.String("proxy")
+	if p := hopts.Proxy; p != "" && !strings.Contains(p, "://") {
+		hopts.Proxy = "http://" + p // host:port, as yawast-ng took it
+	}
 	hopts.Timeout = v.Duration("timeout")
 	hopts.RequestsPerSecond = v.Float("rate")
 	hopts.Headers = hdrs
@@ -495,14 +498,35 @@ func targetRequest(v Values) (*engine.TargetRequest, error) {
 	return &engine.TargetRequest{Method: method, ContentType: ct, Body: data}, nil
 }
 
+// validHeaderName reports an RFC 9110 token: a header name.
+func validHeaderName(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		letter := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+		if !letter && !strings.ContainsRune("!#$%&'*+-.^_`|~", c) {
+			return false
+		}
+	}
+	return true
+}
+
 func parseHeaders(raw []string) (http.Header, error) {
 	h := http.Header{}
 	for _, r := range raw {
 		name, value, ok := strings.Cut(r, ":")
-		if !ok || strings.TrimSpace(name) == "" {
-			return nil, fmt.Errorf("invalid header %q: want 'Name: value'", r)
+		name = strings.TrimSpace(name)
+		if !ok || !validHeaderName(name) {
+			// yawast-ng took Name=Value; accept it when what precedes the
+			// "=" is a header name (X-Key=a:b).
+			n, v, eq := strings.Cut(r, "=")
+			if !eq || !validHeaderName(strings.TrimSpace(n)) {
+				return nil, fmt.Errorf("invalid header %q: want 'Name: value'", r)
+			}
+			name, value = strings.TrimSpace(n), v
 		}
-		h.Add(strings.TrimSpace(name), strings.TrimSpace(value))
+		h.Add(name, strings.TrimSpace(value))
 	}
 	return h, nil
 }
