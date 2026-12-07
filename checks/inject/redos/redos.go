@@ -1,0 +1,533 @@
+// Package redos detects regular expression denial of service: input that
+// makes a backtracking regular expression engine take time that grows
+// exponentially (or, for the headers frameworks parse, polynomially) with
+// its length.
+package redos
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Check{}) }
+
+const rule = "inject.redos"
+
+// Check sends input that backtracking regular expressions handle badly,
+// lengthening it a little at a time, validated on Node, Python, Ruby,
+// Express, FastAPI, and Rails (test/labs/redos):
+//
+//   - Parameters (every injection point): a run of letters, of digits, or
+//     of backslashes after a quote, ended by a character the pattern can't
+//     match ("aaaa…!"), which patterns with a repeated group that can split
+//     the run many ways (^(\w+\s?)*$, the OWASP email pattern) try every way
+//     of splitting before failing: each character more doubles the time.
+//   - A form's Content-Type: a quoted option of backslashes
+//     (python-multipart before 0.0.7, CVE-2024-24762, under FastAPI and
+//     Starlette).
+//   - If-None-Match on a page with an ETag: a long run of spaces between
+//     two characters, which a header split with /\s*,\s*/ takes quadratic
+//     time over (Rails before 7.0.4.1 on Ruby before 3.2, CVE-2023-22795;
+//     Express before 4.15.5, CVE-2017-16119).
+//
+// The check runs in its own phase, after the other active checks, so its
+// slow responses can't disturb their timing (or theirs, its). Each step is
+// chosen to keep the slowest response near a second: the
+// input stops growing once the server takes a few hundred milliseconds
+// longer than for a same-length control. A finding needs at least three
+// lengths each slower than the last, growing as backtracking does
+// (exponentially, or for headers at least quadratically, as the length
+// doubles), a control of the same length that stays fast, and the slowest
+// input slow again when repeated. Engines that don't backtrack this way
+// (Go's RE2, Java since 9, Ruby since 3.2, PHP's backtrack limit) show no
+// growth, and aren't reported.
+type Check struct{}
+
+func (Check) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "inject.redos",
+		Name: "Regular expression denial of service",
+		Description: "Sends input that backtracking regular expressions take exponential time over, a little " +
+			"longer each time, to each parameter, a form's Content-Type, and If-None-Match, and reports " +
+			"response times that grow with the length while a same-length control stays fast.",
+		Phase:         engine.PhaseLoad,
+		Intrusiveness: engine.Intrusive,
+		Tags:          []string{"injection", "redos", "dos"},
+		Rules:         []string{rule},
+	}
+}
+
+const (
+	// expTarget and polyTarget are how much slower than the control the
+	// input may make a response before it stops growing.
+	expTarget  = 300 * time.Millisecond
+	polyTarget = 500 * time.Millisecond
+	// minFloor is the least slowdown counted as one.
+	minFloor = 40 * time.Millisecond
+	// ceiling is the longest a probe is waited for.
+	ceiling = 5 * time.Second
+)
+
+// family is a shape of input: prefix, then pump repeated n times, then
+// suffix. control is the same length without a long run of anything a
+// pattern could repeat over.
+type family struct {
+	name                 string
+	prefix, pump, suffix string
+	start, max           int
+	control              func(n int) string
+}
+
+func (f family) input(n int) string { return f.prefix + strings.Repeat(f.pump, n) + f.suffix }
+
+// alternate is n+1 characters of a and b in turn: runs of one.
+func alternate(a, b string) func(n int) string {
+	return func(n int) string { return strings.Repeat(a+b, n/2+1)[:n+1] }
+}
+
+var families = []family{
+	{name: "letters", pump: "a", suffix: "!", start: 12, max: 40, control: alternate("a", "!")},
+	{name: "digits", pump: "1", suffix: "!", start: 12, max: 40, control: alternate("1", "!")},
+	{name: "backslashes in a quoted string", prefix: `"`, pump: `\`, start: 16, max: 60,
+		control: func(n int) string { return "x" + strings.Repeat(`\`, n) }},
+}
+
+// sample is one response time for an input of length n.
+type sample struct {
+	n       int
+	d       time.Duration
+	timeout bool
+}
+
+func (s sample) String() string {
+	if s.timeout {
+		return fmt.Sprintf("%d: timed out", s.n)
+	}
+	return fmt.Sprintf("%d: %dms", s.n, s.d.Milliseconds())
+}
+
+// sender sends the input of length n, or its control.
+type sender func(ctx context.Context, n int, control bool) (*httpx.Exchange, error)
+
+// timed sends and returns how long the response took; a probe that times
+// out counts as the ceiling.
+func timed(ctx context.Context, send sender, n int, control bool) (sample, *httpx.Exchange, error) {
+	cctx, cancel := context.WithTimeout(ctx, ceiling)
+	defer cancel()
+	start := time.Now()
+	ex, err := send(cctx, n, control)
+	if err != nil {
+		if ctx.Err() == nil && (errors.Is(err, context.DeadlineExceeded) || time.Since(start) >= ceiling) {
+			return sample{n: n, d: ceiling, timeout: true}, nil, nil
+		}
+		return sample{}, nil, err
+	}
+	return sample{n: n, d: ex.Duration}, ex, nil
+}
+
+// baseline is the time the control takes, and the least slowdown that
+// counts (above the controls' spread).
+type baseline struct{ base, floor time.Duration }
+
+func measureBaseline(ctx context.Context, send sender, n int) (baseline, error) {
+	var ds []time.Duration
+	for range 3 {
+		s, _, err := timed(ctx, send, n, true)
+		if err != nil || s.timeout {
+			return baseline{}, errors.New("control failed")
+		}
+		ds = append(ds, s.d)
+	}
+	slices.Sort(ds)
+	return baseline{base: ds[1], floor: max(minFloor, 3*(ds[2]-ds[0]))}, nil
+}
+
+// result is a confirmed slowdown.
+type result struct {
+	samples []sample
+	control sample // the control at the slowest length
+	repeat  sample // the slowest input, again
+	ex      *httpx.Exchange
+	base    time.Duration
+	growth  string
+	perStep float64 // growth per character (exponential) or per doubling
+}
+
+// rising is the samples' longest tail in which each is slower than the
+// floor and than the one before it: the stretch where time grows with
+// length.
+func rising(ss []sample, b baseline) []sample {
+	i := len(ss)
+	for i > 0 {
+		e := ss[i-1].d - b.base
+		if e < b.floor || (i < len(ss) && ss[i].d <= ss[i-1].d) {
+			break
+		}
+		i--
+	}
+	return ss[i:]
+}
+
+// exponential lengthens the family's input until a response is expTarget
+// slower than the baseline: four characters at a time while it isn't
+// slower at all, then, once it is, as few as make the next response about
+// 2.5 times slower (one character, for a pattern that doubles), so the
+// growth is seen at several lengths. If a step went straight past the
+// target, the lengths it skipped are filled in.
+func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b baseline) (*result, error) {
+	var ss []sample
+	var last *httpx.Exchange
+	add := func(n int) (sample, error) {
+		s, ex, err := timed(ctx, send, n, false)
+		if err != nil {
+			return s, err
+		}
+		i, _ := slices.BinarySearchFunc(ss, n, func(a sample, n int) int { return a.n - n })
+		ss = slices.Insert(ss, i, s)
+		if ex != nil && (last == nil || n >= ss[len(ss)-1].n) {
+			last = ex
+		}
+		return s, nil
+	}
+	for n := f.start; n <= f.max; {
+		s, err := add(n)
+		if err != nil {
+			return nil, err
+		}
+		e := s.d - b.base
+		if s.timeout || e >= expTarget {
+			break
+		}
+		step := 4
+		if e >= b.floor {
+			g := 2.0 // until measured, assume time doubles with each character
+			if r := rising(ss, b); len(r) >= 2 {
+				p := r[len(r)-2]
+				g = math.Pow(float64(e)/float64(p.d-b.base), 1/float64(s.n-p.n))
+			}
+			step = 1
+			if g > 1.05 {
+				step = min(max(int(math.Log(2.5)/math.Log(g)), 1), 4)
+			}
+		}
+		n += step
+	}
+	for {
+		r := rising(ss, b)
+		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < expTarget {
+			break
+		}
+		below := ss[len(ss)-len(r)-1]
+		if r[0].n-1 <= below.n {
+			break
+		}
+		if _, err := add(r[0].n - 1); err != nil {
+			return nil, err
+		}
+	}
+	log.Debug("response times", "input", f.name, "baseline", b.base, "floor", b.floor, "samples", fmt.Sprint(ss))
+	r := rising(ss, b)
+	if len(r) < 3 || r[len(r)-1].d-b.base < expTarget {
+		return nil, nil
+	}
+	first, top := r[0], r[len(r)-1]
+	g := math.Pow(float64(top.d-b.base)/float64(first.d-b.base), 1/float64(top.n-first.n))
+	if g < 1.15 || top.d-b.base < 2*(first.d-b.base) {
+		return nil, nil
+	}
+	return confirm(ctx, send, r, b, last, "exponential", g)
+}
+
+// polynomial doubles the input's length from start until a response is
+// polyTarget slower than the baseline, then fills in lengths between the
+// slow ones (each about 1.4 times the one before) until three are slow.
+// Time must grow at least as the length to the power 1.5 across them (2
+// for quadratic time; 1 would be linear).
+func polynomial(ctx context.Context, log *slog.Logger, send sender, start, maxN int, b baseline) (*result, error) {
+	var ss []sample
+	var last *httpx.Exchange
+	// add sends length n, or reports that the server refused it (too long).
+	add := func(n int) bool {
+		s, ex, err := timed(ctx, send, n, false)
+		if err != nil || (ex != nil && ex.Response.StatusCode >= 400) {
+			return false
+		}
+		i, _ := slices.BinarySearchFunc(ss, n, func(a sample, n int) int { return a.n - n })
+		ss = slices.Insert(ss, i, s)
+		if ex != nil && n >= ss[len(ss)-1].n {
+			last = ex
+		}
+		return true
+	}
+	for n := start; n <= maxN; n *= 2 {
+		if !add(n) {
+			break
+		}
+		if s := ss[len(ss)-1]; s.timeout || s.d-b.base >= polyTarget {
+			break
+		}
+	}
+	for range 3 {
+		r := rising(ss, b)
+		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < polyTarget {
+			break
+		}
+		lo := ss[len(ss)-len(r)-1].n // the fastest below the floor
+		if len(r) >= 2 {
+			lo = r[len(r)-2].n
+		}
+		hi := r[len(r)-1].n
+		m := int(math.Sqrt(float64(lo) * float64(hi)))
+		if m <= lo || m >= hi {
+			break
+		}
+		if !add(m) {
+			break
+		}
+	}
+	log.Debug("response times", "input", "spaces", "baseline", b.base, "floor", b.floor, "samples", fmt.Sprint(ss))
+	r := rising(ss, b)
+	if len(r) < 3 {
+		return nil, nil
+	}
+	first, top := r[0], r[len(r)-1]
+	if top.d-b.base < polyTarget {
+		return nil, nil
+	}
+	k := math.Log(float64(top.d-b.base)/float64(first.d-b.base)) / math.Log(float64(top.n)/float64(first.n))
+	if k < 1.5 {
+		return nil, nil
+	}
+	return confirm(ctx, send, r, b, last, "polynomial", math.Pow(2, k))
+}
+
+// confirm sends the control at the slowest length, which must stay fast,
+// and the slowest input again, which must be slow again. When the slowest
+// timed out, the one before it is repeated instead.
+func confirm(ctx context.Context, send sender, r []sample, b baseline, ex *httpx.Exchange, growth string, g float64) (*result, error) {
+	top := r[len(r)-1]
+	if top.timeout {
+		top = r[len(r)-2]
+	}
+	c, _, err := timed(ctx, send, top.n, true)
+	if err != nil || c.timeout || c.d-b.base >= max(b.floor, (top.d-b.base)/4) {
+		return nil, err
+	}
+	again, aex, err := timed(ctx, send, top.n, false)
+	if err != nil || again.d-b.base < (top.d-b.base)/2 {
+		return nil, err
+	}
+	if aex != nil {
+		ex = aex
+	}
+	if ex == nil {
+		return nil, nil
+	}
+	return &result{samples: r, control: c, repeat: again, ex: ex, base: b.base, growth: growth, perStep: g}, nil
+}
+
+func (Check) Run(ctx context.Context, env *engine.Env) error {
+	if !env.Allows(engine.Intrusive) {
+		return nil // the probes load the server: never below the intrusive level
+	}
+	posts := map[string]bool{}
+	for _, p := range facts.InjectionPoints(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !env.AllowsPoint(p) {
+			continue
+		}
+		if f := testPoint(ctx, env, p); f != nil {
+			env.Emit(*f)
+		}
+		// A form's Content-Type, once per form.
+		if (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
+			posts[p.Method+" "+p.URL.String()] = true
+			if f := testContentType(ctx, env, p); f != nil {
+				env.Emit(*f)
+			}
+		}
+	}
+	if ex := etagPage(env); ex != nil {
+		if f := testIfNoneMatch(ctx, env, ex.Request.URL.String()); f != nil {
+			env.Emit(*f)
+		}
+	}
+	return nil
+}
+
+// testPoint tries each family on the point until one is slow.
+func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	var b baseline
+	for i, f := range families {
+		send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+			v := f.input(n)
+			if control {
+				v = f.control(n)
+			}
+			req, err := p.Build(ctx, v, inject.Replace)
+			if err != nil {
+				return nil, err
+			}
+			return env.HTTP.Do(req)
+		}
+		if i == 0 {
+			var err error
+			if b, err = measureBaseline(ctx, send, f.max); err != nil {
+				return nil
+			}
+		}
+		r, err := exponential(ctx, env.Log, send, f, b)
+		if err != nil {
+			return nil
+		}
+		if r != nil {
+			loc := finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)}
+			top := r.samples[len(r.samples)-1]
+			return build(r, loc, f.input(top.n), f.name, "the parameter")
+		}
+	}
+	return nil
+}
+
+// quoted is the Content-Type option's family.
+var quoted = families[2]
+
+// testContentType adds an option to the form's Content-Type whose quoted
+// value is a run of backslashes, never closed.
+func testContentType(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	var ctype string
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := p.Build(ctx, p.Value, inject.Replace)
+		if err != nil {
+			return nil, err
+		}
+		ctype = req.Header.Get("Content-Type")
+		opt := `; yw=` + quoted.input(n)
+		if control {
+			opt = `; yw=` + quoted.control(n)
+		}
+		req.Header.Set("Content-Type", ctype+opt)
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, quoted.max)
+	if err != nil {
+		return nil
+	}
+	r, err := exponential(ctx, env.Log, send, quoted, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	loc := finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: "Content-Type", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, ctype+"; yw="+quoted.input(top.n), quoted.name, "an option of the form's Content-Type")
+	f.Evidence.Data["cve"] = "CVE-2024-24762 (python-multipart before 0.0.7) when the server is FastAPI or Starlette"
+	return f
+}
+
+// etagPage is the first page with an ETag (fetched with GET), whose
+// If-None-Match the server compares.
+func etagPage(env *engine.Env) *httpx.Exchange {
+	for _, ex := range facts.SortedPages(env.KB) {
+		if ex.Request.Method == http.MethodGet && ex.Response.StatusCode == http.StatusOK && ex.Response.Header.Get("ETag") != "" {
+			return ex
+		}
+	}
+	return nil
+}
+
+// inmInput is If-None-Match's input: spaces between two characters (a
+// server strips them at either end), then a comma.
+func inmInput(n int, control bool) string {
+	if control {
+		return strings.Repeat("x", n+1) + "x,"
+	}
+	return "x" + strings.Repeat(" ", n) + "x,"
+}
+
+// testIfNoneMatch sends If-None-Match with a long run of spaces, doubling it
+// from 2,000 to 64,000.
+func testIfNoneMatch(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("If-None-Match", inmInput(n, control))
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, 2000)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, 2000, 64000, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`"x", %s spaces, "x,"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "If-None-Match", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a list header", "If-None-Match")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["If-None-Match"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2023-22795 (Rails before 7.0.4.1 on Ruby before 3.2) or CVE-2017-16119 (Express before 4.15.5) when the server is one of these"
+	return f
+}
+
+func build(r *result, loc finding.Location, payload, input, where string) *finding.Finding {
+	ev := r.ex.Evidence()
+	ev.Payload = payload
+	var times []string
+	for _, s := range r.samples {
+		t := strconv.FormatInt(s.d.Milliseconds(), 10) + " ms"
+		if s.timeout {
+			t = "over " + t
+		}
+		times = append(times, thousands(s.n)+": "+t)
+	}
+	top := r.samples[len(r.samples)-1]
+	if top.timeout {
+		top = r.samples[len(r.samples)-2]
+	}
+	growth := fmt.Sprintf("about %.1f times slower for each character more", r.perStep)
+	conf := finding.ConfidenceCertain
+	if r.growth == "polynomial" {
+		growth = fmt.Sprintf("about %.1f times slower each time the length doubles", r.perStep)
+		conf = finding.ConfidenceFirm
+	}
+	ev.Data = map[string]string{
+		"input":     input + " in " + where,
+		"growth":    r.growth + ": " + growth,
+		"timings":   strings.Join(times, ", "),
+		"baseline":  strconv.FormatInt(r.base.Milliseconds(), 10) + " ms",
+		"control":   fmt.Sprintf("%d ms for the control of length %s", r.control.d.Milliseconds(), thousands(top.n)),
+		"repeated":  fmt.Sprintf("%d ms for length %s again", r.repeat.d.Milliseconds(), thousands(top.n)),
+		"technique": "timing",
+	}
+	return &finding.Finding{RuleID: rule, Confidence: conf, Location: loc, Evidence: ev}
+}
+
+// thousands formats n with commas.
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}

@@ -45,7 +45,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering, OpenAPI, GraphQL, path IDs | Burp, ZAP | Behind: no HAR, Postman, SOAP, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login, session recovery | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
-| [Server-side injection](#server-side-injection) | 9 classes, strict confirmation | ZAP, Burp | Level on the common classes; behind on the long tail and anything blind |
+| [Server-side injection](#server-side-injection) | 11 classes, strict confirmation | ZAP, Burp | Level on the common classes; behind on the long tail and anything blind |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | None | Burp, ZAP, Nuclei | **Behind: the largest gap** |
 | [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser) | Burp | Behind: no stored XSS, prototype pollution, or postMessage |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF, JWT (passive) | Burp | Behind on active JWT and session tests |
@@ -126,6 +126,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
 | Insecure deserialization (serialized objects in requests) | ❌ | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | **P2 S**: passive, cheap |
+| Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
 | HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
 | Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
 | AI and LLM prompt injection | ❌ | ❌ | ❌ | ✅ 4 templates | ❌ | ❌ | P3: watch this space |

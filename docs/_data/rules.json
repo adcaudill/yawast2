@@ -2742,6 +2742,29 @@
     "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path."
   },
   {
+    "id": "inject.redos",
+    "name": "Regular Expression Denial of Service (ReDoS)",
+    "severity": "medium",
+    "description": "Input makes a regular expression on the server backtrack: the response takes longer with each character added, exponentially (a repeated group that can split the input many ways) or, for the headers frameworks parse, quadratically. A few short requests can keep a worker busy for seconds or minutes, and on Node, which runs the match on its only thread, the whole server stops answering.",
+    "remediation": "Rewrite the pattern so each character can be matched only one way (^\\w+(?:\\s\\w+)*$, not ^(\\w+\\s?)*$), limit the input's length before matching it, or use an engine that runs in linear time (RE2, re2js, Rust's regex, .NET's RegexOptions.NonBacktracking) or a match timeout. For the framework cases, update: python-multipart 0.0.7, Rails 7.0.4.1 (or Ruby 3.2), Express 4.15.5.",
+    "cwe": [
+      1333,
+      400
+    ],
+    "tags": [
+      "injection",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Regular expression Denial of Service (ReDoS)",
+        "url": "https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS"
+      }
+    ],
+    "impact": "Anyone can slow the server down or stop it with a few small requests: each one keeps a worker matching a regular expression for seconds, minutes, or longer as the input grows by a few characters. On Node.js, where the match runs on the only thread, the whole site stops answering until it ends.",
+    "details": "A regular expression on the server backtracks over the input. Patterns with\na repeated group that can match the same text in more than one way, such as\n`^(\\w+\\s?)*$` or `^([a-zA-Z0-9]+[-.]?)*@`, try every way of splitting a long\nrun of letters when the text after it doesn't match, so each character more\ndoubles the time. yawast sends such runs (`aaaa…!`), a little longer each\ntime, stopping once a response is a few hundred milliseconds slower than a\nsame-length control. It reports only when the time grows with the length as\nbacktracking does, the control stays fast, and the slowest input is slow\nagain when repeated. The `timings` in the evidence show the growth.\n\nFor headers, yawast tests two framework bugs: a form's `Content-Type` with\na quoted option of backslashes (python-multipart before 0.0.7 under FastAPI\nand Starlette, CVE-2024-24762), and `If-None-Match` with a long run of spaces,\nwhich `split(/\\s*,\\s*/)` takes quadratic time over (Rails before 7.0.4.1 on\nRuby before 3.2, CVE-2023-22795; Express before 4.15.5, CVE-2017-16119).\n\n## How to fix it\n\nWrite the pattern so each character can be matched only one way:\n\n```javascript\n/^(\\w+\\s?)*$/          // backtracks: \"aaaa\" can be split into words many ways\n/^\\w+(?:\\s\\w+)*$/      // doesn't: a space must come between words\n```\n\nCheck the length before matching, and validate with a library's\nwell-tested function where one exists. Where patterns come from many\nplaces, use an engine that runs in linear time: RE2 (Go's `regexp`,\n`re2` for Python, `re2js`), Rust's `regex`, or .NET's\n`RegexOptions.NonBacktracking`; or set a match timeout (.NET's\n`matchTimeout`, Ruby's `Regexp.timeout`). Ruby 3.2 and later memoize most\npatterns, and Java's engine resists most nested quantifiers, but neither is\nimmune.\n\nFor the framework bugs, update python-multipart to 0.0.7 or later (FastAPI\n0.109.1), Rails to 7.0.4.1 or later (or Ruby to 3.2), and Express to 4.15.5 or\nlater."
+  },
+  {
     "id": "inject.sqli",
     "name": "SQL Injection",
     "severity": "high",

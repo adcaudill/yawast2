@@ -381,6 +381,29 @@ rules:
       - title: PortSwigger Web Security Academy - Client-side prototype pollution
         url: https://portswigger.net/web-security/prototype-pollution/client-side
 
+  - id: inject.redos
+    name: Regular Expression Denial of Service (ReDoS)
+    severity: medium
+    description: >-
+      Input makes a regular expression on the server backtrack: the response
+      takes longer with each character added, exponentially (a repeated group
+      that can split the input many ways) or, for the headers frameworks
+      parse, quadratically. A few short requests can keep a worker busy for
+      seconds or minutes, and on Node, which runs the match on its only
+      thread, the whole server stops answering.
+    remediation: >-
+      Rewrite the pattern so each character can be matched only one way
+      (^\w+(?:\s\w+)*$, not ^(\w+\s?)*$), limit the input's length before
+      matching it, or use an engine that runs in linear time (RE2, re2js,
+      Rust's regex, .NET's RegexOptions.NonBacktracking) or a match timeout.
+      For the framework cases, update: python-multipart 0.0.7, Rails
+      7.0.4.1 (or Ruby 3.2), Express 4.15.5.
+    cwe: [1333, 400]
+    tags: [injection, dos]
+    references:
+      - title: OWASP - Regular expression Denial of Service (ReDoS)
+        url: https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS
+
   - id: inject.cmdi
     name: OS Command Injection
     severity: critical

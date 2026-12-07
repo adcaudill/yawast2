@@ -1,0 +1,71 @@
+# ReDoS lab
+
+Real regular expression engines and real framework CVEs, for validating
+`inject.redos`. One backtracking pattern, `^(\w+\s?)*$`, is the `/search`
+check in every runtime, so the engines can be compared on the same input;
+the Node app adds the other shapes the check sends, each with a linear twin;
+and three CVEs are run on the vulnerable and fixed versions.
+
+| Service | Port | What |
+|---|---|---|
+| node | 8421 | Express 4.21 on Node 22 (V8's Irregexp, on the event loop): `/signup?email=` (the OWASP Validation Regex Repository's email pattern), `/search?q=` and `POST /profile` (`^(\w+\s?)*$`), `/phone?number=` (`^(\d+[\s-]?)*$`), `/quote?text=` (`^"(?:\\.\|[^"])*"$`), and `-safe` twins with linear patterns |
+| node-old | 8422 | Express 4.15.4, whose fresh 0.5.0 splits `If-None-Match` with `/ *, */` (CVE-2017-16119), on Node 8.11, which accepts headers up to 80 KB |
+| fastapi | 8423 | FastAPI 0.109.0 with python-multipart 0.0.6: a sign-in form, whose `Content-Type` options python-multipart parses with a pattern that backtracks on an unclosed quoted value of backslashes (CVE-2024-24762); `/search` on Python's `re` |
+| fastapi-fixed | 8424 | the same with python-multipart 0.0.7 |
+| rails-31 | 8425 | Rails 7.0.4 on Ruby 3.1: `fresh_when` splits `If-None-Match` with `/\s*,\s*/` (CVE-2023-22795); `/search` on Onigmo |
+| rails-32 | 8426 | the same on Ruby 3.2, whose regex engine memoizes (the advisory: not affected) |
+| java | 8427 | `/search` on the JDK 21's `java.util.regex` |
+| php | 8428 | `/search.php` on PHP 8.4's PCRE2, with production settings |
+| go | 8429 | `/search` on Go's `regexp` (RE2) |
+
+## Running it
+
+```sh
+docker compose -f test/labs/redos/compose.yaml up -d --build
+python3 test/labs/redos/probe.py "$(which yawast)"
+docker compose -f test/labs/redos/compose.yaml down
+```
+
+`probe.py` scans each service at the intrusive level (`recon.root`,
+`discovery.crawl`, `inject.redos`), one at a time, since the probes measure
+response times, and lists each finding with the timings that showed the
+growth. It exits non-zero when anything differs from
+[expected.json](expected.json); `--write-expected` records a new baseline.
+
+## What it showed
+
+| service | found |
+|---|---|
+| node | `/signup`, `/search`, `/phone`, `/quote`, `POST /profile` (certain); none of the `-safe` twins |
+| node-old | `If-None-Match` (firm): 4,000 spaces 45 ms, 8,000 162 ms, 16,000 645 ms; the control 7 ms |
+| fastapi | `/search` (certain); `Content-Type` (certain): 32 backslashes 145 ms, 33 230 ms, 35 600 ms |
+| fastapi-fixed | `/search` only |
+| rails-31 | `/search` (certain); `If-None-Match` (firm): 8,000 spaces 82 ms, 16,000 332 ms, 32,000 1,346 ms |
+| rails-32, java, php, go | nothing |
+
+- Exponential patterns double (or, for the quoted string's two ways of
+  reading a backslash, grow about 1.6 times) with each character: on Node,
+  `^(\w+\s?)*$` takes 60 ms for 24 letters and an `!`, and 500 ms for 27.
+  Python and Ruby 3.1 are slower still (Python passes 450 ms at 24). The
+  check stops lengthening the input at about 300 ms over the control, so no
+  parameter's probe took more than about 700 ms. The header's stops at
+  500 ms, but doubling the run can pass it: Rails took 1.3 s for 32,000
+  spaces.
+- **Java 21 resists these patterns.** Since JDK 9, `java.util.regex`
+  remembers the positions where a repeated group already failed, so
+  `^(\w+\s?)*$`, `^(a+)+$`, the email pattern, and the others here run in
+  under a millisecond; only patterns like `(.*?,){11}P` still slow it down
+  (polynomially). It isn't immune, but the check's inputs don't find it.
+- **Ruby 3.2 memoizes** (as the Rails advisory says): neither `/search` nor
+  `If-None-Match` slows it.
+- **PHP gives up**: PCRE2 stops at `pcre.backtrack_limit` and `preg_match`
+  returns false (the page says "error") within a few milliseconds.
+- **Go doesn't backtrack**: RE2 runs in linear time.
+- The header bugs are quadratic, not exponential: each doubling of the run
+  of spaces makes the response four times slower. The spaces must sit
+  between two other characters (`x`, spaces, `x,`): servers strip them from
+  the ends of a header value. Node 8.14 and later cap headers at 8 KB (a
+  2018 security fix), and 8,000 spaces cost fresh 0.5.0 about 25 ms there
+  (measured on Node 8.17): too little to tell from a slow network. The lab
+  uses Node 8.11, which accepts 80 KB, as deployed when the CVE was
+  published.

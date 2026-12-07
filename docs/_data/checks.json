@@ -1712,6 +1712,21 @@
     "opt_in": true
   },
   {
+    "id": "inject.redos",
+    "name": "Regular expression denial of service",
+    "description": "Sends input that backtracking regular expressions take exponential time over, a little longer each time, to each parameter, a form's Content-Type, and If-None-Match, and reports response times that grow with the length while a same-length control stays fast.",
+    "phase": "load",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "redos",
+      "dos"
+    ],
+    "rules": [
+      "inject.redos"
+    ]
+  },
+  {
     "id": "apps.debug-mode",
     "name": "Framework debug mode",
     "description": "Recognizes the debug pages of Django, Rails, Symfony, Laravel, and Werkzeug in collected responses, including error pages triggered during the scan.",

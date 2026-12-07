@@ -1,0 +1,32 @@
+# Regular expression denial of service on real software. Bound to 127.0.0.1.
+#   docker compose -f test/labs/redos/compose.yaml up -d --build
+# The same backtracking pattern, ^(\w+\s?)*$, is the /search check in every
+# runtime, so the engines can be compared; the rest are real CVEs.
+services:
+  node:            # Express 4.21 on Node 22: email, name, phone, and quoted-text patterns that backtrack, and linear twins
+    build: node
+    ports: ["127.0.0.1:8421:8000"]
+  node-old:        # Express 4.15.4 (fresh 0.5.0, CVE-2017-16119: If-None-Match) on Node 8.11 (80 KB headers)
+    build: node-old
+    ports: ["127.0.0.1:8422:8000"]
+  fastapi:         # FastAPI 0.109.0 with python-multipart 0.0.6 (CVE-2024-24762: a form's Content-Type)
+    build: {context: fastapi, args: {MULTIPART: "0.0.6"}}
+    ports: ["127.0.0.1:8423:8000"]
+  fastapi-fixed:   # the same app with python-multipart 0.0.7
+    build: {context: fastapi, args: {MULTIPART: "0.0.7"}}
+    ports: ["127.0.0.1:8424:8000"]
+  rails-31:        # Rails 7.0.4 on Ruby 3.1 (CVE-2023-22795: If-None-Match)
+    build: {context: rails, args: {RUBY: "3.1", RAILS: "7.0.4"}}
+    ports: ["127.0.0.1:8425:8000"]
+  rails-32:        # Rails 7.0.4 on Ruby 3.2 (whose regex engine memoizes: not affected)
+    build: {context: rails, args: {RUBY: "3.2", RAILS: "7.0.4"}}
+    ports: ["127.0.0.1:8426:8000"]
+  java:            # the JDK's java.util.regex
+    build: java
+    ports: ["127.0.0.1:8427:8000"]
+  php:             # PHP 8.4's PCRE2 (pcre.backtrack_limit)
+    build: php
+    ports: ["127.0.0.1:8428:80"]
+  go:              # Go's regexp (RE2: linear time)
+    build: go
+    ports: ["127.0.0.1:8429:8000"]

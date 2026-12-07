@@ -1,0 +1,241 @@
+package redos
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// fake is a server whose response time is a function of the input's
+// length, for the input and for its control; sent records what was sent.
+type fake struct {
+	input, control func(n int) time.Duration
+	status         func(n int) int
+	sent           []string
+}
+
+func (f *fake) send(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+	d := f.input(n)
+	kind := "input"
+	if control {
+		kind = "control"
+		d = time.Millisecond
+		if f.control != nil {
+			d = f.control(n)
+		}
+	}
+	f.sent = append(f.sent, fmt.Sprintf("%s %d", kind, n))
+	if d >= ceiling {
+		return nil, context.DeadlineExceeded
+	}
+	st := http.StatusOK
+	if f.status != nil {
+		st = f.status(n)
+	}
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://example.com/", nil)
+	return &httpx.Exchange{Request: req, Response: &http.Response{StatusCode: st, Header: http.Header{}}, Duration: d}, nil
+}
+
+func ms(f float64) time.Duration { return time.Duration(f * float64(time.Millisecond)) }
+
+// backtracking doubles per character past n0 (by factor g).
+func backtracking(n0 int, g float64) func(int) time.Duration {
+	return func(n int) time.Duration { return ms(1 + math.Pow(g, float64(n-n0))) }
+}
+
+var quiet = slog.New(slog.DiscardHandler)
+
+func TestExponential(t *testing.T) {
+	b := baseline{base: time.Millisecond, floor: minFloor}
+	tests := []struct {
+		name    string
+		f       fake
+		want    bool
+		maxSent time.Duration // the slowest response the probes may cause
+	}{
+		{"doubles per character", fake{input: backtracking(20, 2)}, true, 2 * time.Second},
+		{"Fibonacci growth", fake{input: backtracking(24, 1.6)}, true, 2 * time.Second},
+		{"quadruples per character", fake{input: backtracking(22, 4)}, true, ceiling},
+		{"flat", fake{input: func(int) time.Duration { return 2 * time.Millisecond }}, false, 0},
+		{"slower with length, linearly", fake{input: func(n int) time.Duration { return ms(15 * float64(n)) }}, false, 0},
+		{"the control is as slow", fake{input: backtracking(20, 2), control: backtracking(20, 2)}, false, 0},
+		{"one slow response", fake{input: func(n int) time.Duration {
+			if n == 28 {
+				return time.Second
+			}
+			return 2 * time.Millisecond
+		}}, false, 0},
+		{"capped by a backtracking limit", fake{input: func(n int) time.Duration {
+			return min(backtracking(18, 2)(n), 20*time.Millisecond)
+		}}, false, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := exponential(context.Background(), quiet, tt.f.send, families[0], b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (r != nil) != tt.want {
+				t.Fatalf("found %v, want %v; sent %v", r != nil, tt.want, tt.f.sent)
+			}
+			if r == nil {
+				return
+			}
+			if len(r.samples) < 3 || r.growth != "exponential" {
+				t.Errorf("result %+v", r)
+			}
+			for _, s := range tt.f.sent {
+				var kind string
+				var n int
+				_, _ = fmt.Sscanf(s, "%s %d", &kind, &n)
+				if kind == "input" && tt.f.input(n) > tt.maxSent {
+					t.Errorf("sent length %d, which takes %v", n, tt.f.input(n))
+				}
+			}
+		})
+	}
+}
+
+func TestPolynomial(t *testing.T) {
+	b := baseline{base: time.Millisecond, floor: minFloor}
+	quadratic := func(n int) time.Duration { return ms(1 + math.Pow(float64(n)/1000, 2)) }
+	tests := []struct {
+		name string
+		f    fake
+		want bool
+	}{
+		{"quadratic", fake{input: quadratic}, true},
+		{"quartic, past the target in one doubling", fake{input: func(n int) time.Duration {
+			return ms(1 + 30*math.Pow(float64(n)/8000, 4))
+		}}, true},
+		{"linear", fake{input: func(n int) time.Duration { return ms(float64(n) / 50) }}, false},
+		{"refused past 8,000", fake{input: quadratic, status: func(n int) int {
+			if n > 8000 {
+				return http.StatusRequestHeaderFieldsTooLarge
+			}
+			return http.StatusOK
+		}}, false},
+		{"the control is as slow", fake{input: quadratic, control: quadratic}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := polynomial(context.Background(), quiet, tt.f.send, 2000, 64000, b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (r != nil) != tt.want {
+				t.Fatalf("found %v, want %v; sent %v", r != nil, tt.want, tt.f.sent)
+			}
+		})
+	}
+}
+
+// slowRun is how long a backtracking pattern like ^(\w+\s?)*$ would take
+// over s, simulated: a run of word characters before a character the
+// pattern can't match takes 2^(run-20) ms.
+var trailingRun = regexp.MustCompile(`(\w+)[^\w\s]$`)
+
+func slowRun(s string) time.Duration {
+	m := trailingRun.FindStringSubmatch(s)
+	if m == nil || len(m[1]) < 16 {
+		return 0
+	}
+	return min(ms(math.Pow(2, float64(len(m[1])-20))), 3*time.Second)
+}
+
+func TestCheck(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("ETag", `"v1"`)
+		_, _ = fmt.Fprint(w, `<html><body>
+			<form action="/search"><input name="q" value="alice"></form>
+			<form action="/safe"><input name="q" value="alice"></form>
+			<form action="/login" method="post"><input name="user" value="alice"></form>
+		</body></html>`)
+	})
+	mux.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(slowRun(r.URL.Query().Get("q")))
+		_, _ = fmt.Fprint(w, "results")
+	})
+	mux.HandleFunc("/safe", func(w http.ResponseWriter, _ *http.Request) { _, _ = fmt.Fprint(w, "results") })
+	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
+		// python-multipart's option pattern, simulated: an unclosed quoted
+		// value of backslashes.
+		if i := strings.Index(r.Header.Get("Content-Type"), `="`); i >= 0 {
+			n := strings.Count(r.Header.Get("Content-Type")[i:], `\`)
+			if n >= 20 {
+				time.Sleep(min(ms(math.Pow(1.6, float64(n-24))), 3*time.Second))
+			}
+		}
+		_, _ = fmt.Fprint(w, "invalid")
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		if f.RuleID == rule {
+			got = append(got, f.Location.Method+" "+strings.TrimPrefix(f.Location.URL, srv.URL)+" "+f.Location.Parameter+" "+f.Confidence.String())
+			if f.Evidence.Data["timings"] == "" || f.Evidence.Data["control"] == "" {
+				t.Errorf("evidence %v", f.Evidence.Data)
+			}
+		}
+	}
+	slices.Sort(got)
+	want := []string{"GET /search?q=alice q certain", "POST /login Content-Type certain"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+
+	// A safe scan doesn't send them.
+	rep = enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, Check{})
+	for _, f := range rep.Findings {
+		if f.RuleID == rule {
+			t.Errorf("safe scan: %s", f.Location.URL)
+		}
+	}
+}
+
+func TestIfNoneMatch(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"v1"`)
+		// split(/\s*,\s*/) over a run of spaces, simulated: quadratic.
+		inm := r.Header.Get("If-None-Match")
+		if run := len(inm) - len(strings.TrimLeft(strings.TrimPrefix(inm, "x"), " ")) - 1; run > 1000 && strings.HasSuffix(inm, ",") {
+			time.Sleep(ms(math.Pow(float64(run)/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found *finding.Finding
+	for i, f := range rep.Findings {
+		if f.RuleID == rule {
+			found = &rep.Findings[i]
+		}
+	}
+	if found == nil || found.Location.Parameter != "If-None-Match" || found.Confidence != finding.ConfidenceFirm {
+		t.Fatalf("finding %+v", found)
+	}
+	if v := found.Evidence.Request.Headers["If-None-Match"]; len(v) != 1 || len(v[0]) > 100 {
+		t.Errorf("the header in the evidence: %d bytes", len(v[0]))
+	}
+}

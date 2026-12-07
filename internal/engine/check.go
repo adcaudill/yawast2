@@ -64,12 +64,18 @@ const (
 	PhaseAnalysis
 	// PhaseActive sends attack payloads to discovered injection points.
 	PhaseActive
+	// PhaseLoad sends probes meant to slow the server (regular expression
+	// denial of service), after every other active check: on a server that
+	// handles one request at a time, a slow response would delay the other
+	// checks' requests and disturb their timing, and their requests would
+	// disturb these probes' timing.
+	PhaseLoad
 	// PhaseFinal analyzes responses gathered during the whole scan,
 	// including those to active probes. It sends no requests.
 	PhaseFinal
 )
 
-var phaseNames = [...]string{"recon", "discovery", "analysis", "active", "final"}
+var phaseNames = [...]string{"recon", "discovery", "analysis", "active", "load", "final"}
 
 func (p Phase) String() string {
 	if p < 0 || int(p) >= len(phaseNames) {
