@@ -1618,7 +1618,7 @@
   {
     "id": "inject.path-traversal",
     "name": "Path traversal",
-    "description": "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and php://filter, and reports parameters whose responses contain the file.",
+    "description": "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

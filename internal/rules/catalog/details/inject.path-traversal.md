@@ -9,7 +9,12 @@ The application builds a file path from the parameter, and `../` sequences
 (or an absolute path) in it reach files outside the intended directory.
 yawast confirms it by reading a file every system has (`/etc/passwd`,
 `win.ini`) and finding its content in the response; the finding's `technique`
-names how, including filter bypasses such as `....//` or encoded slashes.
+names how, including filter bypasses such as `....//` or encoded slashes. On
+Java sites it also reads the application's `/WEB-INF/web.xml`: a servlet's
+own file lookups (`getResourceAsStream`, `getRealPath`) can't leave the
+application, but reach `WEB-INF`, with its configuration, classes, and
+libraries (techniques `java-root` and `java-relative-1` to `-4`, the
+directories climbed).
 
 ## How to fix it
 

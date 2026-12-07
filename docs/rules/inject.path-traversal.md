@@ -4,7 +4,7 @@ title: "Path Traversal"
 permalink: /rules/inject.path-traversal/
 section: reference
 rule: inject.path-traversal
-description: "A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, or the site's own PHP source through php://filter) contains that file."
+description: "A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A parameter names a file the server reads, and accepts paths outsi
 
 ## What it means
 
-A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, or the site's own PHP source through php://filter) contains that file. An attacker can read any file the application can, such as source code, configuration with credentials, and keys; where the file is included as code (PHP include), it can lead to remote code execution. The evidence names the technique (for example, a filter bypass).
+A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file. An attacker can read any file the application can, such as source code, configuration with credentials, and keys; where the file is included as code (PHP include), it can lead to remote code execution. The evidence names the technique (for example, a filter bypass).
 
 ## Impact
 
@@ -24,7 +24,12 @@ The application builds a file path from the parameter, and `../` sequences
 (or an absolute path) in it reach files outside the intended directory.
 yawast confirms it by reading a file every system has (`/etc/passwd`,
 `win.ini`) and finding its content in the response; the finding's `technique`
-names how, including filter bypasses such as `....//` or encoded slashes.
+names how, including filter bypasses such as `....//` or encoded slashes. On
+Java sites it also reads the application's `/WEB-INF/web.xml`: a servlet's
+own file lookups (`getResourceAsStream`, `getRealPath`) can't leave the
+application, but reach `WEB-INF`, with its configuration, classes, and
+libraries (techniques `java-root` and `java-relative-1` to `-4`, the
+directories climbed).
 
 ## How to fix it
 
@@ -50,7 +55,7 @@ Never pass input to `include`, `require`, or template loaders.
 
 ## How yawast finds it
 
-The [`inject.path-traversal`](/checks/#inject.path-traversal) check (Path traversal): Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and php://filter, and reports parameters whose responses contain the file. It runs at the safe level.
+The [`inject.path-traversal`](/checks/#inject.path-traversal) check (Path traversal): Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file. It runs at the safe level.
 
 ## References
 

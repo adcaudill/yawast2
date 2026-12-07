@@ -1,44 +1,56 @@
 {
  "rewrite-9": {
-  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "file": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "CVE-2025-55752, depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  },
  "rewrite-9-fixed": {
   "file": "-",
   "name": "-",
   "doc": "-",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  },
  "rewrite-10": {
-  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "file": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "CVE-2025-55752, depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  },
  "rewrite-10-fixed": {
   "file": "-",
   "name": "-",
   "doc": "-",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  },
  "rewrite-11": {
-  "file": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "name": "depth 1: %2e%2e/WEB-INF/web.xml;",
-  "doc": "depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
+  "file": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "name": "CVE-2025-55752, depth 1: %2e%2e/WEB-INF/web.xml;",
+  "doc": "CVE-2025-55752, depth 2: %2e%2e/%2e%2e/WEB-INF/web.xml;",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  },
  "rewrite-11-fixed": {
   "file": "-",
   "name": "-",
   "doc": "-",
   "img": "-",
-  "f": "-"
+  "f": "path traversal (java-relative-1): ../WEB-INF/web.xml",
+  "g": "path traversal (relative): ../../../../../../../../../../etc/passwd",
+  "s": "-"
  }
 }

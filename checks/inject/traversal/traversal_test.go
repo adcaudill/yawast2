@@ -62,3 +62,68 @@ func TestTraversal(t *testing.T) {
 		t.Errorf("findings: %v", got)
 	}
 }
+
+// javaResource resolves name under dir within a web application, as
+// ServletContext.getResourceAsStream does: climbing above the root fails.
+func javaResource(dir, name string) (string, bool) {
+	var segs []string
+	for _, s := range strings.Split(dir+"/"+name, "/") {
+		switch s {
+		case "", ".":
+		case "..":
+			if len(segs) == 0 {
+				return "", false
+			}
+			segs = segs[:len(segs)-1]
+		default:
+			segs = append(segs, s)
+		}
+	}
+	return "/" + strings.Join(segs, "/"), true
+}
+
+const webXML = `<?xml version="1.0"?><web-app version="6.0"><display-name>shop</display-name></web-app>`
+
+func TestTraversalJava(t *testing.T) {
+	serve := func(dir string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if p, ok := javaResource(dir, r.URL.Query().Get("f")); ok && p == "/WEB-INF/web.xml" {
+				fmt.Fprint(w, webXML)
+				return
+			}
+			fmt.Fprint(w, "file contents")
+		}
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/root?f=a.txt">a</a> <a href="/files?f=a.txt">b</a> <a href="/deep?f=a.txt">c</a>
+<a href="/safe?f=a.txt">d</a>`)
+	})
+	mux.HandleFunc("/root", serve(""))
+	mux.HandleFunc("/files", serve("/files"))
+	mux.HandleFunc("/deep", serve("/static/docs/en"))
+	mux.HandleFunc("/safe", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "contents of "+html.EscapeString(path.Base(r.URL.Query().Get("f"))))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	run := func(assume []string) map[string]string {
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Assume: assume},
+			recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, traversal.Check{})
+		got := map[string]string{}
+		for _, f := range rep.Findings {
+			u, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+			got[u] = f.Evidence.Data["technique"]
+		}
+		return got
+	}
+	got := run([]string{"language:java"})
+	want := map[string]string{"/root": "java-root", "/files": "java-relative-1", "/deep": "java-relative-3"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("Java site: got %v, want %v", got, want)
+	}
+	if got := run(nil); len(got) != 0 {
+		t.Errorf("without Java: %v", got)
+	}
+}

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Scans each Tomcat in the lab with apps.tomcat.rewrite, once per query
-parameter (--param), and compares the results with expected.json.
+"""Scans each Tomcat in the lab with apps.tomcat.rewrite and
+inject.path-traversal, once per query parameter (--param), and compares
+the results with expected.json.
 
     python3 probe.py [yawast] [--out DIR] [--write-expected]
 
-Each cell is the depth and payload that read /WEB-INF/web.xml, or "-".
+Each cell is the check that read /WEB-INF/web.xml and how (the CVE's depth
+and payload, or the traversal technique), or "-".
 Exits non-zero when a result differs from expected.json.
 """
 import argparse
@@ -24,7 +26,9 @@ SERVICES = {"rewrite-9": 8941, "rewrite-9-fixed": 8942, "rewrite-10": 8943, "rew
 # parameter: what it is
 PARAMS = {"file": "/download?file= (query into /files/)", "name": "/page?name= (into /pages/, .html added)",
           "doc": "/manual?doc= (into /docs/guide/)", "img": "/image?img= (only safe characters)",
-          "f": "/read.jsp?f= (the application's own traversal)"}
+          "f": "/read.jsp?f= (the application's own traversal: getResourceAsStream)",
+          "g": "/read-file.jsp?g= (the application's own traversal: getRealPath and File, two directories down)",
+          "s": "/read-safe.jsp?s= (a canonical path checked)"}
 
 
 def ready(port):
@@ -40,12 +44,17 @@ def ready(port):
 def scan(yawast, service, param, out_dir):
     out = os.path.join(out_dir, f"{service}-{param}.json")
     subprocess.run([yawast, "scan", f"http://127.0.0.1:{SERVICES[service]}/", "--checks",
-                    "recon.root,discovery.crawl,apps.tomcat.rewrite", "--param", param, "--format", "json", "-o", out],
+                    "recon.root,discovery.crawl,apps.tomcat.rewrite,inject.path-traversal", "--param", param, "--format", "json", "-o", out],
                    check=False, capture_output=True)
     with open(out) as f:
         report = json.load(f)
-    cells = [f'depth {f["evidence"]["data"].get("depth")}: {f["evidence"].get("payload", "")}'
-             for f in report.get("findings", []) if f["rule_id"] == "app.tomcat.cve-2025-55752"]
+    cells = []
+    for f in report.get("findings", []):
+        data = f["evidence"].get("data", {})
+        if f["rule_id"] == "app.tomcat.cve-2025-55752":
+            cells.append(f'CVE-2025-55752, depth {data.get("depth")}: {f["evidence"].get("payload", "")}')
+        elif f["rule_id"] == "inject.path-traversal":
+            cells.append(f'path traversal ({data.get("technique")}): {f["evidence"].get("payload", "")}')
     return service, param, ", ".join(cells) or "-"
 
 
