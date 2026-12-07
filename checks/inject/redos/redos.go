@@ -143,9 +143,14 @@ func timed(ctx context.Context, send sender, n int, control bool) (sample, *http
 // counts (above the controls' spread).
 type baseline struct{ base, floor time.Duration }
 
+// baselineSamples is how many controls the baseline takes: the slowest is
+// left out of the spread, so one stall (a pause on a busy server) doesn't
+// raise the floor.
+const baselineSamples = 5
+
 func measureBaseline(ctx context.Context, send sender, n int) (baseline, error) {
 	var ds []time.Duration
-	for range 3 {
+	for range baselineSamples {
 		s, _, err := timed(ctx, send, n, true)
 		if err != nil || s.timeout {
 			return baseline{}, errors.New("control failed")
@@ -153,8 +158,13 @@ func measureBaseline(ctx context.Context, send sender, n int) (baseline, error) 
 		ds = append(ds, s.d)
 	}
 	slices.Sort(ds)
-	return baseline{base: ds[1], floor: max(minFloor, 3*(ds[2]-ds[0]))}, nil
+	return baseline{base: ds[len(ds)/2], floor: max(minFloor, 3*(ds[len(ds)-2]-ds[0]))}, nil
 }
+
+// target is how much slower than the control a response must be: at least
+// want, and twice the floor on a server whose times vary more, so the
+// growth clears the noise.
+func (b baseline) target(want time.Duration) time.Duration { return max(want, 2*b.floor) }
 
 // result is a confirmed slowdown.
 type result struct {
@@ -189,6 +199,7 @@ func rising(ss []sample, b baseline) []sample {
 // growth is seen at several lengths. If a step went straight past the
 // target, the lengths it skipped are filled in.
 func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b baseline) (*result, error) {
+	tgt := b.target(expTarget)
 	var ss []sample
 	var last *httpx.Exchange
 	add := func(n int) (sample, error) {
@@ -209,7 +220,7 @@ func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b
 			return nil, err
 		}
 		e := s.d - b.base
-		if s.timeout || e >= expTarget {
+		if s.timeout || e >= tgt {
 			break
 		}
 		step := 4
@@ -228,7 +239,7 @@ func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b
 	}
 	for {
 		r := rising(ss, b)
-		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < expTarget {
+		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < tgt {
 			break
 		}
 		below := ss[len(ss)-len(r)-1]
@@ -241,7 +252,7 @@ func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b
 	}
 	log.Debug("response times", "input", f.name, "baseline", b.base, "floor", b.floor, "samples", fmt.Sprint(ss))
 	r := rising(ss, b)
-	if len(r) < 3 || r[len(r)-1].d-b.base < expTarget {
+	if len(r) < 3 || r[len(r)-1].d-b.base < tgt {
 		return nil, nil
 	}
 	first, top := r[0], r[len(r)-1]
@@ -258,6 +269,7 @@ func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b
 // Time must grow at least as the length to the power 1.5 across them (2
 // for quadratic time; 1 would be linear).
 func polynomial(ctx context.Context, log *slog.Logger, send sender, start, maxN int, b baseline) (*result, error) {
+	tgt := b.target(polyTarget)
 	var ss []sample
 	var last *httpx.Exchange
 	// add sends length n, or reports that the server refused it (too long).
@@ -277,13 +289,13 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, start, maxN 
 		if !add(n) {
 			break
 		}
-		if s := ss[len(ss)-1]; s.timeout || s.d-b.base >= polyTarget {
+		if s := ss[len(ss)-1]; s.timeout || s.d-b.base >= tgt {
 			break
 		}
 	}
 	for range 3 {
 		r := rising(ss, b)
-		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < polyTarget {
+		if len(r) >= 3 || len(r) == 0 || len(r) == len(ss) || r[len(r)-1].d-b.base < tgt {
 			break
 		}
 		lo := ss[len(ss)-len(r)-1].n // the fastest below the floor
@@ -305,7 +317,7 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, start, maxN 
 		return nil, nil
 	}
 	first, top := r[0], r[len(r)-1]
-	if top.d-b.base < polyTarget {
+	if top.d-b.base < tgt {
 		return nil, nil
 	}
 	k := math.Log(float64(top.d-b.base)/float64(first.d-b.base)) / math.Log(float64(top.n)/float64(first.n))

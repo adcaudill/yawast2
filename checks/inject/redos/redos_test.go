@@ -239,3 +239,34 @@ func TestIfNoneMatch(t *testing.T) {
 		t.Errorf("the header in the evidence: %d bytes", len(v[0]))
 	}
 }
+
+func TestBaselineOutlier(t *testing.T) {
+	// One control stalls (a pause on a busy server): the floor stays low.
+	i := 0
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		d := 2 * time.Millisecond
+		if i == 3 {
+			d = 800 * time.Millisecond
+		}
+		i++
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://example.com/", nil)
+		return &httpx.Exchange{Request: req, Response: &http.Response{StatusCode: 200, Header: http.Header{}}, Duration: d}, nil
+	}
+	b, err := measureBaseline(context.Background(), send, 10)
+	if err != nil || b.floor != minFloor || b.base != 2*time.Millisecond {
+		t.Errorf("baseline %+v, %v", b, err)
+	}
+}
+
+func TestNoisyServer(t *testing.T) {
+	// Controls vary by 100ms: the floor is 300ms, and growth must clear it.
+	b := baseline{base: time.Millisecond, floor: 300 * time.Millisecond}
+	quadratic := fake{input: func(n int) time.Duration { return ms(1 + math.Pow(float64(n)/1000, 2)) }}
+	if r, err := polynomial(context.Background(), quiet, quadratic.send, 2000, 64000, b); err != nil || r == nil {
+		t.Errorf("quadratic on a noisy server not found; sent %v", quadratic.sent)
+	}
+	doubling := fake{input: backtracking(20, 2)}
+	if r, err := exponential(context.Background(), quiet, doubling.send, families[0], b); err != nil || r == nil {
+		t.Errorf("exponential on a noisy server not found; sent %v", doubling.sent)
+	}
+}
