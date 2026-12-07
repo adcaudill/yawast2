@@ -410,6 +410,32 @@
     ]
   },
   {
+    "id": "app.tomcat.cve-2025-55752",
+    "name": "Tomcat RewriteValve Path Traversal to WEB-INF (CVE-2025-55752)",
+    "severity": "high",
+    "description": "A RewriteValve rule copies a query parameter into the path, and Tomcat (9.0.0.M11-9.0.108, 10.1.0-M1-10.1.44, 11.0.0-M1-11.0.10, and 8.5.6 onwards, which is end of life) normalized the rewritten path before decoding it: \"%2e%2e/\" in the parameter becomes \"../\" after the check for dot segments, which lets anyone read /WEB-INF/ and /META-INF/ (deployment descriptors, configuration, and the application's classes and libraries, often with credentials). With PUT enabled on the default servlet, the same path writes there, which runs code. yawast read /WEB-INF/web.xml through the parameter; the same path with plain \"../\" was refused, as Tomcat normalizes that.",
+    "remediation": "Update Tomcat to 9.0.109, 10.1.45, 11.0.11, or later (8.5 has no fix: move off it). Until then, don't copy query parameters into rewritten paths, or allow only the characters a value needs (for example ^file=([A-Za-z0-9_-]+\\.txt)$), and keep the default servlet read-only.",
+    "cwe": [
+      23,
+      22
+    ],
+    "tags": [
+      "apps",
+      "tomcat",
+      "traversal"
+    ],
+    "references": [
+      {
+        "title": "CVE-2025-55752",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55752"
+      },
+      {
+        "title": "Apache Tomcat security advisory",
+        "url": "https://tomcat.apache.org/security-9.html#Fixed_in_Apache_Tomcat_9.0.109"
+      }
+    ]
+  },
+  {
     "id": "app.tomcat.examples",
     "name": "Tomcat Examples Application Deployed",
     "severity": "medium",
