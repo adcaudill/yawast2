@@ -646,12 +646,57 @@ rules:
     name: CORS Reflects Arbitrary Origins with Credentials
     severity: high
     description: >-
-      The response reflects an arbitrary Origin (or "null") in
-      Access-Control-Allow-Origin and allows credentials, so any website can
-      make authenticated requests and read the responses, including user data
-      and CSRF tokens.
-    remediation: Validate Origin against an explicit allow-list before reflecting it.
+      The response allows, with credentials, an origin any attacker can
+      have: an arbitrary one, "null" (a sandboxed iframe or a local file
+      sends it), or one that only resembles the site's, such as
+      https://example.com.attacker.net (the allow-list compares the start of
+      the origin), https://attackerexample.com (it compares the end), or
+      https://www.example.com.attacker.net (a subdomain pattern isn't
+      anchored at the end). Any
+      website, or one registered for the purpose, can make authenticated
+      requests and read the responses, including user data and CSRF tokens.
+    remediation: >-
+      Compare Origin, as a whole, with an explicit allow-list of origins
+      (scheme, host, and port) before echoing it; don't reflect it, match it
+      with an unanchored pattern, or allow "null".
     cwe: [942]
+    tags: [cors]
+    references:
+      - title: PortSwigger - CORS vulnerabilities
+        url: https://portswigger.net/web-security/cors
+
+  - id: http.cors.subdomain-trusted
+    name: CORS Trusts Every Subdomain with Credentials
+    severity: low
+    description: >-
+      The response allows a random subdomain of the site's domain as an
+      origin, with credentials, so every subdomain is trusted to make
+      authenticated requests and read the responses. A cross-site scripting
+      flaw on any of them, or one taken over (a CNAME left pointing at a
+      deleted cloud resource), then reads this site's data as its users.
+    remediation: >-
+      Allow only the origins that need access, by name, rather than every
+      subdomain; at least, keep every subdomain trusted this way to the same
+      standard as this site.
+    cwe: [942]
+    tags: [cors]
+    references:
+      - title: PortSwigger - CORS vulnerabilities
+        url: https://portswigger.net/web-security/cors
+
+  - id: http.cors.http-origin-trusted
+    name: CORS Trusts an http:// Origin with Credentials
+    severity: low
+    description: >-
+      This HTTPS site allows its own name over plain http:// as an origin,
+      with credentials. An attacker on the network (public Wi-Fi, a
+      compromised router) can answer a request for the http:// site with a
+      script of their own, which then makes authenticated requests to the
+      HTTPS site and reads the responses, undoing what HTTPS protects.
+    remediation: >-
+      Allow only https:// origins. HSTS with includeSubDomains (and preload)
+      keeps browsers from loading the http:// site at all.
+    cwe: [942, 319]
     tags: [cors]
     references:
       - title: PortSwigger - CORS vulnerabilities

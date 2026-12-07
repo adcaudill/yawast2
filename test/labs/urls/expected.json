@@ -1,0 +1,98 @@
+{
+ "cors": {
+  "express http": {
+   "reflect": "A",
+   "null": "N",
+   "suffix": "S",
+   "prefix": "P",
+   "unanchored": "-",
+   "subdomains": "D",
+   "any-scheme": "-",
+   "exact": "-",
+   "no-credentials": "-"
+  },
+  "express https": {
+   "reflect": "A",
+   "null": "N",
+   "suffix": "S",
+   "prefix": "P",
+   "unanchored": "-",
+   "subdomains": "D",
+   "any-scheme": "H",
+   "exact": "-",
+   "no-credentials": "-"
+  },
+  "flask http": {
+   "reflect": "A",
+   "null": "-",
+   "suffix": "-",
+   "prefix": "-",
+   "unanchored": "-",
+   "subdomains": "U",
+   "any-scheme": "P",
+   "exact": "-",
+   "no-credentials": "-"
+  },
+  "flask https": {
+   "reflect": "A",
+   "null": "-",
+   "suffix": "-",
+   "prefix": "-",
+   "unanchored": "-",
+   "subdomains": "U",
+   "any-scheme": "P",
+   "exact": "-",
+   "no-credentials": "-"
+  },
+  "nginx http": {
+   "reflect": "A",
+   "null": "-",
+   "suffix": "-",
+   "prefix": "-",
+   "unanchored": "P",
+   "subdomains": "D",
+   "any-scheme": "-",
+   "exact": "-",
+   "no-credentials": "-"
+  },
+  "nginx https": {
+   "reflect": "A",
+   "null": "-",
+   "suffix": "-",
+   "prefix": "-",
+   "unanchored": "P",
+   "subdomains": "D",
+   "any-scheme": "H",
+   "exact": "-",
+   "no-credentials": "-"
+  }
+ },
+ "urls": {
+  "php": [
+   "auth.password.in-url /login-default.php password (form, firm)",
+   "auth.password.in-url /login-get.php password (form, certain)",
+   "auth.session.in-url /trans-sid/index.php PHPSESSID (session cookie, certain)",
+   "auth.session.in-url /trans-sid/item.php PHPSESSID (session cookie, certain)",
+   "http.content.sensitive-url /account.php email (email address, firm)",
+   "http.content.sensitive-url /reports.php api_key (token or key, firm)"
+  ],
+  "tomcat rewrite": [
+   "auth.session.in-url /rewrite/index.jsp jsessionid (session cookie, certain)",
+   "auth.session.in-url /rewrite/item.jsp jsessionid (session cookie, certain)"
+  ],
+  "tomcat cookies": [],
+  "php signed in (GET form)": [
+   "auth.password.in-url /login-default.php password (form, firm)",
+   "auth.password.in-url /login-get.php password (signing in led to it, certain)",
+   "http.content.sensitive-url /account.php email (email address, firm)",
+   "http.content.sensitive-url /reports.php api_key (token or key, firm)"
+  ],
+  "php signed in (redirect)": [
+   "auth.password.in-url /login-default.php password (form, firm)",
+   "auth.password.in-url /login-get.php password (form, certain)",
+   "auth.password.in-url /welcome.php password (signing in led to it, certain)",
+   "http.content.sensitive-url /account.php email (email address, firm)",
+   "http.content.sensitive-url /reports.php api_key (token or key, firm)"
+  ]
+ }
+}

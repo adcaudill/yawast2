@@ -21,10 +21,14 @@ type Field struct {
 
 // Form is an HTML form resolved against the page URL.
 type Form struct {
-	Action  *url.URL
-	Method  string // upper-case; defaults to GET
-	Enctype string
-	Fields  []Field
+	Action *url.URL
+	Method string // upper-case; defaults to GET
+	// MethodSet and ActionSet say the form has a method and an action
+	// attribute: one with neither is usually submitted by a script, not by
+	// the browser.
+	MethodSet, ActionSet bool
+	Enctype              string
+	Fields               []Field
 	// Labels describe what submitting the form does: the text and values
 	// of its submit buttons (named or not), and the form's id, name,
 	// class, title, and aria-label.
@@ -113,11 +117,11 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 			case "form":
 				f := Form{Method: "GET", Action: base, Confirms: asksConfirm(n)}
 				if v, ok := attr(n, "method"); ok && v != "" {
-					f.Method = strings.ToUpper(v)
+					f.Method, f.MethodSet = strings.ToUpper(v), true
 				}
 				if v, ok := attr(n, "action"); ok && v != "" {
 					if u := resolve(base, v); u != nil {
-						f.Action = u
+						f.Action, f.ActionSet = u, true
 					}
 				}
 				f.Enctype, _ = attr(n, "enctype")

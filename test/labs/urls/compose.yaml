@@ -1,0 +1,24 @@
+# Secrets in URLs and CORS allow-lists, on real software. Bound to 127.0.0.1;
+# scan it as localhost (subdomain origins are *.localhost).
+#   docker compose -f test/labs/urls/compose.yaml up -d --build
+services:
+  express:   # the cors package: reflect, null, suffix, prefix, subdomains, any-scheme, exact
+    build: express
+    ports: ["127.0.0.1:8401:8000"]
+  flask:     # Flask-CORS: reflect, subdomains, any-scheme, exact
+    build: flask
+    ports: ["127.0.0.1:8403:8000"]
+  nginx:     # nginx maps: reflect, unanchored, subdomains, any-scheme, exact; HTTPS for all three
+    build: nginx
+    ports:
+      - "127.0.0.1:8402:8444"   # Express over HTTPS
+      - "127.0.0.1:8404:8445"   # Flask over HTTPS
+      - "127.0.0.1:8405:8000"   # nginx's own, HTTP
+      - "127.0.0.1:8406:8443"   # nginx's own, HTTPS
+    depends_on: [express, flask]
+  php:       # session.use_trans_sid, sign-in forms (GET, no method, POST, a redirect with the password), links with secrets
+    build: php
+    ports: ["127.0.0.1:8407:80"]
+  tomcat:    # /rewrite (URL rewriting), /cookies (tracking-mode COOKIE)
+    build: tomcat
+    ports: ["127.0.0.1:8408:8080"]

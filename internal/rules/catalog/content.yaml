@@ -163,6 +163,29 @@ rules:
     cwe: [540]
     tags: [javascript, disclosure]
 
+  - id: http.content.sensitive-url
+    name: Sensitive Data in a URL
+    severity: low
+    description: >-
+      The site puts sensitive data in URLs: a token or API key, a JSON Web
+      Token, a CSRF token, an email address, or a card number, in its links,
+      redirects, or the requests its scripts make. URLs are kept in browser
+      history, written to server, proxy, and analytics logs, and, where the
+      page's referrer policy allows (see referer_sent_to), sent to other
+      sites in the Referer header, so the data is exposed far beyond the
+      request that needed it.
+    remediation: >-
+      Send credentials and personal data in request bodies or headers, not
+      URLs. Where a link must carry a token (a password reset, an email
+      confirmation), make it single-use and short-lived, exchange it for a
+      session at once, and redirect to a URL without it; send
+      Referrer-Policy: no-referrer on such pages.
+    cwe: [598]
+    tags: [content, disclosure]
+    references:
+      - title: OWASP - Information exposure through query strings in URL
+        url: https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url
+
   - id: http.content.referer-leak
     name: Full URL Sent to Other Sites
     severity: low

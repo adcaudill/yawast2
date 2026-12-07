@@ -1,0 +1,96 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+)
+
+// corsServer allows, with credentials, the origins allow accepts.
+func corsServer(allow func(origin, host string) bool) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/api">api</a>`))
+	mux.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
+		host, _, _ := strings.Cut(r.Host, ":")
+		if o := r.Header.Get("Origin"); o != "" && allow(o, host) {
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"user":"guest"}`)
+	})
+	return mux
+}
+
+// corsFindings scans h at host (127.0.0.1 or localhost) and returns the
+// CORS findings on /api, as rule: what was allowed.
+func corsFindings(t *testing.T, h http.Handler, tls bool, host string) map[string]string {
+	t.Helper()
+	srv := httptest.NewServer(h)
+	if tls {
+		srv.Close()
+		srv = httptest.NewTLSServer(h)
+	}
+	t.Cleanup(srv.Close)
+	target := strings.Replace(srv.URL, "127.0.0.1", host, 1) + "/"
+	rep := enginetest.Run(t, target, engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, CORS{})
+	out := map[string]string{}
+	for _, f := range rep.Findings {
+		if strings.HasSuffix(f.Location.URL, "/api") {
+			out[f.RuleID] = f.Evidence.Data["allowed"]
+		}
+	}
+	return out
+}
+
+func TestCORSLookAlikes(t *testing.T) {
+	cases := []struct {
+		name  string
+		host  string
+		tls   bool
+		allow func(o, host string) bool
+		want  map[string]string
+	}{
+		{"prefix", "127.0.0.1", false, func(o, host string) bool { return strings.HasPrefix(o, "https://"+host) },
+			map[string]string{ruleCORSReflected: "the site's name followed by another domain (an allow-list checked by prefix)"}},
+		{"suffix", "localhost", false, strings.HasSuffix,
+			map[string]string{ruleCORSReflected: "another domain ending in the site's (an allow-list checked by suffix)"}},
+		{"subdomains unanchored", "localhost", false, func(o, host string) bool {
+			return regexp.MustCompile(`^https://.*\.` + host).MatchString(o) // re.match: anchored at the start only
+		}, map[string]string{ruleCORSReflected: "a subdomain's name followed by another domain (a subdomain pattern not anchored at the end)"}},
+		{"subdomains", "localhost", false, func(o, host string) bool {
+			u, err := url.Parse(o)
+			return err == nil && u.Scheme == "https" && strings.HasSuffix(u.Hostname(), "."+host)
+		}, map[string]string{ruleCORSSubdomain: "any subdomain"}},
+		{"http origin", "127.0.0.1", true, func(o, host string) bool {
+			u, err := url.Parse(o)
+			return err == nil && u.Hostname() == host // any scheme
+		}, map[string]string{ruleCORSInsecure: "the site over http://"}},
+		{"subdomains and http", "localhost", true, func(o, host string) bool {
+			u, err := url.Parse(o)
+			return err == nil && (u.Hostname() == host || strings.HasSuffix(u.Hostname(), "."+host))
+		}, map[string]string{ruleCORSSubdomain: "any subdomain", ruleCORSInsecure: "the site over http://"}},
+		// Exact allow-lists: nothing.
+		{"exact", "localhost", true, func(o, host string) bool { return o == "https://app."+host }, map[string]string{}},
+		{"site and www", "localhost", false, func(o, host string) bool {
+			return o == "https://"+host || o == "https://www."+host
+		}, map[string]string{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := corsFindings(t, corsServer(c.allow), c.tls, c.host)
+			if fmt.Sprint(got) != fmt.Sprint(c.want) {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+}

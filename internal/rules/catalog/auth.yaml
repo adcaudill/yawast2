@@ -93,6 +93,49 @@ rules:
       - title: OWASP Session Management Cheat Sheet - Renew the session ID after any privilege level change
         url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change
 
+  - id: auth.session.in-url
+    name: Session ID in the URL
+    severity: medium
+    description: >-
+      The site puts a session ID in URLs: the value of one of its session
+      cookies, a session parameter such as ;jsessionid= or PHPSESSID=, or
+      ASP.NET's cookieless /(S(...))/ path. URLs are kept in browser history
+      and bookmarks, written to server, proxy, and analytics logs, copied
+      when users share links, and sent to other sites in the Referer header,
+      so the session goes with them; a link with a session ID chosen by an
+      attacker also makes session fixation easy.
+    remediation: >-
+      Keep sessions in cookies only (HttpOnly, Secure): turn off URL
+      rewriting (Java's tracking-mode COOKIE, PHP's session.use_only_cookies
+      = 1 and session.use_trans_sid = 0, ASP.NET's cookieless="UseCookies"),
+      and don't build links with the session in them.
+    cwe: [598]
+    tags: [auth, session]
+    references:
+      - title: OWASP Session Management Cheat Sheet - Session ID Exchange Mechanism
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-exchange-mechanism
+
+  - id: auth.password.in-url
+    name: Password in a URL
+    severity: medium
+    description: >-
+      Passwords go in URLs: a sign-in or account form with a password input
+      is submitted with GET, so its password ends up in the query string;
+      signing in sent the password in a URL, or led to a page whose URL
+      holds it; or a link carries a password parameter. URLs are kept in
+      browser history, written to server, proxy, and analytics logs, and
+      sent to other sites in the Referer header, so the password is exposed
+      long after it was typed.
+    remediation: >-
+      Submit forms with a password input with POST (method="post"), over
+      HTTPS, and send passwords from scripts in the request body; never
+      redirect to, or link to, a URL with a password in it.
+    cwe: [598]
+    tags: [auth]
+    references:
+      - title: OWASP - Information exposure through query strings in URL
+        url: https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url
+
   - id: auth.session.logout
     name: Session Still Valid After Signing Out
     severity: medium

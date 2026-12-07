@@ -243,10 +243,18 @@ func (r *renderRun) capture(ctx context.Context, page *url.URL, f browser.LoginF
 	if f.Email {
 		user += "@example.com"
 	}
-	attempt, err := r.tab.SubmitLogin(ctx, user, "Yw!"+inject.Token(14))
+	password := "Yw!" + inject.Token(14)
+	attempt, err := r.tab.SubmitLogin(ctx, user, password)
 	if err != nil {
 		r.uncaptured = append(r.uncaptured, page.String())
 		return
+	}
+	for _, req := range attempt.Requests {
+		if u, err := url.Parse(req.URL); err == nil && f.Password {
+			if p := facts.PasswordParam(u, password); p != "" {
+				engine.Append(r.env.KB, facts.PasswordURLs, facts.PasswordURL{Page: page, URL: u, Param: p, Request: true, Method: req.Method})
+			}
+		}
 	}
 	r.requests = append(r.requests, attempt.Requests...) // the sign-in API is also an injection point
 	for _, req := range attempt.Requests {

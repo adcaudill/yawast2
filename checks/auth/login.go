@@ -162,6 +162,7 @@ func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedI
 	if err != nil {
 		return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
 	}
+	recordPasswordURLs(env, page, attempt, cfg.Password)
 	if !attempt.PasswordGone || rejected(attempt.Requests) {
 		return nil, "signing in at " + page.String() + " as " + cfg.User + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
@@ -205,6 +206,27 @@ func boolString(b bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+// recordPasswordURLs records the requests signing in put the password in
+// the URL of, and the page it led to if its URL holds it, for http.urls.
+func recordPasswordURLs(env *engine.Env, page *url.URL, attempt *browser.LoginAttempt, password string) {
+	var out []facts.PasswordURL
+	for _, r := range attempt.Requests {
+		u, err := url.Parse(r.URL)
+		if err != nil {
+			continue
+		}
+		if p := facts.PasswordParam(u, password); p != "" {
+			out = append(out, facts.PasswordURL{Page: page, URL: u, Param: p, Request: true, Method: r.Method})
+		}
+	}
+	if u, err := url.Parse(attempt.Location); err == nil && attempt.Location != "" {
+		if p := facts.PasswordParam(u, password); p != "" {
+			out = append(out, facts.PasswordURL{Page: page, URL: u, Param: p, Method: http.MethodGet})
+		}
+	}
+	engine.Append(env.KB, facts.PasswordURLs, out...)
 }
 
 // rejected reports a sign-in request the server refused (401 or 403).
