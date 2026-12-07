@@ -8,41 +8,81 @@ import (
 	"github.com/adcaudill/yawast2/internal/htmlx"
 )
 
-// injectableTypes are form control types whose values are free-form input.
-// Other controls (submit, checkbox, ...) are still sent with their default
-// values but are not targeted.
-var injectableTypes = map[string]bool{
-	"text": true, "search": true, "email": true, "url": true, "tel": true,
-	"number": true, "password": true, "hidden": true, "textarea": true,
-	"select": true,
-}
+// notInjectable are form control types that aren't tested: buttons (their
+// value names the action), and file inputs (multipart forms send a small
+// file for them). Every other control is: text-like inputs, hidden
+// fields, selects, textareas, checkboxes and radio buttons (their values
+// reach the server like any other), and date, range, and color inputs
+// (browsers constrain them; servers needn't).
+var notInjectable = map[string]bool{"submit": true, "image": true, "reset": true, "button": true, "file": true}
 
 // excludedTypes are never sent: they need user interaction or file content.
 var excludedTypes = map[string]bool{"file": true, "image": true, "reset": true, "button": true}
+
+// submitted returns the form's fields as a browser submits them by
+// default: checkboxes only when checked, one radio button per name (the
+// checked one, or the first, as if the user picked it), and no submit
+// buttons beyond the first (the one a user would press).
+func submitted(f htmlx.Form) url.Values {
+	values := url.Values{}
+	radio := map[string]bool{}
+	submit := false
+	for _, fld := range f.Fields {
+		switch {
+		case excludedTypes[fld.Type]:
+			continue
+		case fld.Type == "checkbox" && !fld.Checked:
+			continue
+		case fld.Type == "radio":
+			if radio[fld.Name] {
+				continue
+			}
+			v := fld.Value
+			for _, other := range f.Fields {
+				if other.Type == "radio" && other.Name == fld.Name && other.Checked {
+					v = other.Value
+					break
+				}
+			}
+			radio[fld.Name] = true
+			values.Add(fld.Name, v)
+			continue
+		case fld.Type == "submit":
+			if submit {
+				continue
+			}
+			submit = true
+		}
+		values.Add(fld.Name, fld.Value)
+	}
+	return values
+}
 
 // FromForm returns one point per injectable field of form. GET forms produce
 // query points; other methods produce form-body points, multipart ones
 // (with a small file for each file input) for multipart/form-data forms.
 func FromForm(f htmlx.Form, source string) []Point {
-	values := url.Values{}
+	values := submitted(f)
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
 	for _, fld := range f.Fields {
 		if multipart && fld.Type == "file" && fld.Name != "" {
 			files = append(files, fld.Name)
 		}
-		if excludedTypes[fld.Type] {
-			continue
-		}
-		values.Add(fld.Name, fld.Value)
 	}
 
 	var pts []Point
+	seen := map[string]bool{}
 	for _, fld := range f.Fields {
-		if !injectableTypes[fld.Type] {
+		if notInjectable[fld.Type] || seen[fld.Name] {
 			continue
 		}
-		p := Point{Method: f.Method, Name: fld.Name, Value: fld.Value, Source: source, Context: f.Labels, Confirms: f.Confirms}
+		seen[fld.Name] = true // one point per name (radio groups, repeated names)
+		value := values.Get(fld.Name)
+		if value == "" {
+			value = fld.Value
+		}
+		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()

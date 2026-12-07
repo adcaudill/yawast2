@@ -49,14 +49,19 @@ var redirectNames = map[string]bool{
 	"go": true, "to": true, "target": true, "dest": true, "destination": true, "continue": true, "forward": true,
 	"out": true, "link": true, "back": true, "backurl": true, "callback": true, "success_url": true, "ref": true,
 	"from": true, "page": true, "view": true, "path": true, "location": true, "site": true, "checkout_url": true,
+	"service": true, "relaystate": true, "fallback": true, "landing": true, "exit": true, "jump": true, "nav": true,
+}
+
+// testable reports a parameter a redirect target can be sent in.
+func testable(p inject.Point) bool {
+	return p.Location == inject.LocQuery || p.Location == inject.LocForm || p.Location == inject.LocMultipart
 }
 
 // candidate reports whether p looks like a redirect target: by name, or by
-// its value being a URL or an absolute path.
+// its value being a URL or an absolute path. Candidates get every payload;
+// other parameters, the plain URL only (yawast-ng tested every parameter:
+// names like dest_path or continue_to are endless).
 func candidate(p inject.Point) bool {
-	if p.Location != inject.LocQuery && p.Location != inject.LocForm && p.Location != inject.LocMultipart {
-		return false
-	}
 	name := strings.ToLower(p.Name)
 	if redirectNames[name] || strings.Contains(name, "redirect") || strings.Contains(name, "return") || strings.HasSuffix(name, "url") {
 		return true
@@ -71,10 +76,10 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if !candidate(p) || !env.AllowsPoint(p) {
+		if !testable(p) || !env.AllowsPoint(p) {
 			continue
 		}
-		if f := testPoint(ctx, env, p); f != nil {
+		if f := testPoint(ctx, env, p, candidate(p)); f != nil {
 			env.Emit(*f)
 		}
 	}
@@ -96,9 +101,13 @@ func payloads(host string, site *url.URL) []string {
 	}
 }
 
-func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *finding.Finding {
 	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
-	for _, payload := range payloads(host, p.URL) {
+	list := payloads(host, p.URL)
+	if !all {
+		list = list[:1]
+	}
+	for _, payload := range list {
 		req, err := p.Build(ctx, payload, inject.Replace)
 		if err != nil {
 			return nil
