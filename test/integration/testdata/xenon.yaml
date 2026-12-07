@@ -34,6 +34,11 @@ expected:
   # Reachable only through the gzip sitemap.
   - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
+  # NoSQL injection: an operator MongoDB names in its error, and a login
+  # bypassed with $ne (errors hidden).
+  - {scenario: nosqli-catalog, rule: inject.nosqli, path: /nosql/catalog, parameter: category, data: {technique: operator error}}
+  - {scenario: nosqli-login, rule: inject.nosqli, path: /nosql/login, method: POST, parameter: username, data: {technique: operator}}
+
   # Command injection: output-based and blind.
   - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
   - {scenario: cmdi-blind-lookup, rule: inject.cmdi, path: /lookup, parameter: host, data: {technique: time-based}}

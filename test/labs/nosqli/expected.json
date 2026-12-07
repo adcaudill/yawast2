@@ -1,0 +1,450 @@
+{
+ "express": {
+  "find/error query": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/error body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "api/find/error body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/json query": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/json body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "api/find/json body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/generic query": {
+   "want": [
+    "P"
+   ]
+  },
+  "find/generic body-form": {
+   "want": [
+    "P"
+   ]
+  },
+  "api/find/generic body-json": {
+   "want": [
+    "P"
+   ]
+  },
+  "find/blind query": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "find/blind body-form": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "api/find/blind body-json": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "find/safe query": {
+   "want": [
+    "-"
+   ]
+  },
+  "find/safe body-form": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/find/safe body-json": {
+   "want": [
+    "-"
+   ]
+  },
+  "login/error body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "api/login/error body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/json body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "api/login/json body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/generic body-form": {
+   "want": [
+    "P"
+   ]
+  },
+  "api/login/generic body-json": {
+   "want": [
+    "P"
+   ]
+  },
+  "login/blind body-form": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "api/login/blind body-json": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "login/safe body-form": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/login/safe body-json": {
+   "want": [
+    "-"
+   ]
+  },
+  "where/error query": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/error body-form": {
+   "want": [
+    "J"
+   ]
+  },
+  "api/where/error body-json": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/json query": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/json body-form": {
+   "want": [
+    "J"
+   ]
+  },
+  "api/where/json body-json": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/generic query": {
+   "want": [
+    "C"
+   ]
+  },
+  "where/generic body-form": {
+   "want": [
+    "C"
+   ]
+  },
+  "api/where/generic body-json": {
+   "want": [
+    "C"
+   ]
+  },
+  "where/blind query": {
+   "want": [
+    "T"
+   ]
+  },
+  "where/blind body-form": {
+   "want": [
+    "T"
+   ]
+  },
+  "api/where/blind body-json": {
+   "want": [
+    "T"
+   ]
+  },
+  "where/safe query": {
+   "want": [
+    "-"
+   ]
+  },
+  "where/safe body-form": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/where/safe body-json": {
+   "want": [
+    "-"
+   ]
+  }
+ },
+ "flask": {
+  "find/error query": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/find/error body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/json query": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/find/json body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/generic query": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/find/generic body-json": {
+   "want": [
+    "P"
+   ]
+  },
+  "find/blind query": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/find/blind body-json": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "find/safe query": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/find/safe body-json": {
+   "want": [
+    "-"
+   ]
+  },
+  "login/error body-form": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/login/error body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/json body-form": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/login/json body-json": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/generic body-form": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/login/generic body-json": {
+   "want": [
+    "P"
+   ]
+  },
+  "login/blind body-form": {
+   "want": [
+    "-"
+   ],
+   "note": "not injectable: Flask's query strings and forms are always strings"
+  },
+  "api/login/blind body-json": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "login/safe body-form": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/login/safe body-json": {
+   "want": [
+    "-"
+   ]
+  },
+  "where/error query": {
+   "want": [
+    "J"
+   ]
+  },
+  "api/where/error body-json": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/json query": {
+   "want": [
+    "J"
+   ]
+  },
+  "api/where/json body-json": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/generic query": {
+   "want": [
+    "C"
+   ]
+  },
+  "api/where/generic body-json": {
+   "want": [
+    "C"
+   ]
+  },
+  "where/blind query": {
+   "want": [
+    "T"
+   ]
+  },
+  "api/where/blind body-json": {
+   "want": [
+    "T"
+   ]
+  },
+  "where/safe query": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/where/safe body-json": {
+   "want": [
+    "-"
+   ]
+  }
+ },
+ "php": {
+  "find/error query": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/json query": {
+   "want": [
+    "O"
+   ]
+  },
+  "find/generic query": {
+   "want": [
+    "P"
+   ]
+  },
+  "find/blind query": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "find/safe query": {
+   "want": [
+    "-"
+   ]
+  },
+  "login/error body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/json body-form": {
+   "want": [
+    "O"
+   ]
+  },
+  "login/generic body-form": {
+   "want": [
+    "P"
+   ]
+  },
+  "login/blind body-form": {
+   "want": [
+    "-"
+   ],
+   "gap": "operator injection with a page that never changes: MongoDB runs no JavaScript inside a field's condition, so there's no delay to measure (a catastrophic $regex would load the database)"
+  },
+  "login/safe body-form": {
+   "want": [
+    "-"
+   ]
+  },
+  "where/error query": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/json query": {
+   "want": [
+    "J"
+   ]
+  },
+  "where/generic query": {
+   "want": [
+    "C"
+   ]
+  },
+  "where/blind query": {
+   "want": [
+    "T"
+   ]
+  },
+  "where/safe query": {
+   "want": [
+    "-"
+   ]
+  }
+ }
+}

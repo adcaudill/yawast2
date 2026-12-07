@@ -11,6 +11,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/crlf"
 	_ "github.com/adcaudill/yawast2/checks/inject/csti"
 	_ "github.com/adcaudill/yawast2/checks/inject/dom"
+	_ "github.com/adcaudill/yawast2/checks/inject/nosqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/redirect"
 	_ "github.com/adcaudill/yawast2/checks/inject/sqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssti"

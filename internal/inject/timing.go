@@ -48,6 +48,12 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 	if err != nil || t2 < want(2*secs)*95/100 || t2-c1 < want(2*secs)*8/10 {
 		return nil, false, err
 	}
+	// The delay follows what was asked for: twice the delay takes about a
+	// delay longer. A server that stalls the same whatever the number (a
+	// cap, or a payload read as something else) doesn't.
+	if t2-t1 < want(secs)*7/10 {
+		return nil, false, nil
+	}
 	c2, err := measure(0)
 	if err != nil || c2 >= want(secs)/2 {
 		return nil, false, err

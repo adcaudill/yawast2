@@ -1524,6 +1524,20 @@
     "opt_in": true
   },
   {
+    "id": "inject.nosqli",
+    "name": "NoSQL injection",
+    "description": "Sends query operators as objects (JSON, and name[$op] in query strings and forms) and JavaScript conditions for $where, and looks for MongoDB errors, operator-dependent responses, and (intrusive) delays.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "nosqli"
+    ],
+    "rules": [
+      "inject.nosqli"
+    ]
+  },
+  {
     "id": "inject.path-traversal",
     "name": "Path traversal",
     "description": "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses) and php://filter, and reports parameters whose responses contain the file.",

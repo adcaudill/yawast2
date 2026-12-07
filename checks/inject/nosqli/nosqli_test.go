@@ -1,0 +1,97 @@
+package nosqli_test
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adcaudill/xenon"
+
+	"github.com/adcaudill/yawast2/checks/inject/nosqli"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/inject"
+)
+
+func point(t *testing.T, base, method, path, name, value string, loc inject.Location, extra url.Values) inject.Point {
+	t.Helper()
+	u, err := url.Parse(base + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := inject.Point{Method: method, URL: u, Name: name, Value: value, Location: loc}
+	if loc == inject.LocForm {
+		p.Body = url.Values{name: {value}}
+		for k, v := range extra {
+			p.Body[k] = v
+		}
+	}
+	return p
+}
+
+// where simulates a $where expression "this.name == '<input>'" over three
+// documents: a quote that breaks it is a SyntaxError, conditions evaluate,
+// and sleep(ms) under a fresh guard delays once.
+func where(w http.ResponseWriter, r *http.Request) {
+	v := r.URL.Query().Get("name")
+	if strings.Count(strings.ReplaceAll(v, `\'`, ""), "'")%2 == 1 {
+		http.Error(w, "SyntaxError: '' literal not terminated before end of script", http.StatusInternalServerError)
+		return
+	}
+	if m := regexp.MustCompile(`sleep\((\d+)\)`).FindStringSubmatch(v); m != nil {
+		ms, _ := strconv.Atoi(m[1])
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+	}
+	match := strings.HasPrefix(v, "alpha")
+	if m := regexp.MustCompile(`&& '(\d+)'=='(\d+)$`).FindStringSubmatch(v); m != nil {
+		match = match && m[1] == m[2]
+	}
+	if match {
+		fmt.Fprint(w, "<ul><li>alpha</li></ul>")
+		return
+	}
+	fmt.Fprint(w, "<ul></ul><p>"+html.EscapeString("none")+"</p>")
+}
+
+func TestNoSQLInjection(t *testing.T) {
+	x := httptest.NewServer(xenon.New(xenon.Options{}))
+	defer x.Close()
+	app := httptest.NewServer(http.HandlerFunc(where))
+	defer app.Close()
+
+	seed := enginetest.Seed{Points: []inject.Point{
+		point(t, x.URL, "GET", "/nosql/catalog", "category", "tools", inject.LocQuery, nil),
+		point(t, x.URL, "GET", "/safe/nosql/catalog", "category", "tools", inject.LocQuery, nil),
+		point(t, x.URL, "POST", "/nosql/login", "username", "guest", inject.LocForm, url.Values{"password": {"guest"}}),
+		point(t, x.URL, "POST", "/safe/nosql/login", "username", "guest", inject.LocForm, url.Values{"password": {"guest"}}),
+		point(t, app.URL, "GET", "/where", "name", "alpha", inject.LocQuery, nil),
+	}}
+	rep := enginetest.RunWith(t, x.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, nosqli.Check{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		u, _ := url.Parse(f.Location.URL)
+		got[u.Path+" "+f.Location.Parameter] = f.Evidence.Data["technique"]
+	}
+	want := map[string]string{
+		"/nosql/catalog category": "operator error",
+		"/nosql/login username":   "operator",
+		"/where name":             "javascript error",
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s: %q, want %q", k, got[k], v)
+		}
+	}
+	for k := range got {
+		if _, ok := want[k]; !ok {
+			t.Errorf("false positive: %s %s", k, got[k])
+		}
+	}
+}

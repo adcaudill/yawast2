@@ -13,6 +13,7 @@ expose them.
 | Lab | Check | Services |
 |---|---|---|
 | [legacy-tls](legacy-tls/) | `tls.certificate` | OpenSSL servers Go's TLS can't complete a handshake with (a DSA certificate, DHE-DSS suites alone), and one with both an RSA and an ECDSA certificate |
+| [nosqli](nosqli/) | `inject.nosqli` | MongoDB 8.0 behind Express (qs), Flask, and PHP, with lookup, login, and `$where` queries in four response styles, from query strings, forms, and JSON bodies, and safe twins |
 | [prototype-pollution](prototype-pollution/) | `inject.prototype-pollution` | jquery-deparam 0.5.1 (CVE-2021-20087, vulnerable) and 0.5.3, URLSearchParams, and a page with no parser |
 | [react2shell](react2shell/) | `apps.react2shell` (CVE-2025-55182) | Next.js 16.0.6, 15.5.6 (vulnerable); 16.0.7, 15.5.7 (first fixes); 16.5.0; a Pages Router app on 16.0.6 (not affected) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |

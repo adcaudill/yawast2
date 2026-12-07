@@ -5,6 +5,9 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* NoSQL injection (`inject.nosqli`, MongoDB): query operators sent as objects, in JSON bodies and as `name[$op]=x` in query strings and forms (which Express, PHP, and Rack parse into objects), found by MongoDB naming an invented operator in its error, or, with errors hidden, by `$ne` and `$eq` responses (a login's password field gets the same operator: the classic bypass); and JavaScript in `$where`, found by a syntax error, true and false conditions, or (intrusive) a delay that runs once per query. Validated against MongoDB 8.0 behind Express, Flask, and PHP in `test/labs/nosqli`; xenon v0.41.0 adds `nosqli-catalog` and `nosqli-login`.
+* OpenAPI documents whose keys a framework sorted (Flask's `jsonify` puts `info` before `openapi`) are recognized; before, only documents starting with their version key were.
+* Time-based confirmation requires the delay to grow with what was asked for: a server that stalls the same for one second and two (a cap, or a payload read as something else) isn't reported.
 * SQL injection gaps the new lab found, closed and checked against the real databases:
   * Cookies and headers are injection points where the application reads them (`discovery.inputs`): the site's own cookies (not session or anti-forgery ones), headers its responses name in `Vary`, and `X-Forwarded-For`, `Referer`, `User-Agent`, and `Accept-Language`, each set to a random value on the pages it applies to; pages whose response changes become injection points for the injection checks. Before, cookies and headers were sent but never tested.
   * Time-based SQL injection on Oracle (without grants on `DBMS_PIPE`) and SQLite, which have no sleep function: the delay is a recursive query that counts, calibrated to the server with one request and confirmed with a one-second delay.
