@@ -43,13 +43,17 @@ escapes as a known risk: keep the engine updated.
 
 ## How yawast finds it
 
-The [`inject.ssti`](/checks/#inject.ssti) check (Server-side template injection): Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and reports parameters whose responses contain the product. It runs at the safe level.
+The [`inject.ssti`](/checks/#inject.ssti) check (Server-side template injection): Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay. It runs at the safe level.
 
 ## References
 
 - [PortSwigger - Server-side template injection](https://portswigger.net/web-security/server-side-template-injection)
 - [CWE-1336](https://cwe.mitre.org/data/definitions/1336.html)
 - [CWE-94](https://cwe.mitre.org/data/definitions/94.html)
+
+## Related findings
+
+- [Expression Language Injection](/rules/inject.el/) (`inject.el`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

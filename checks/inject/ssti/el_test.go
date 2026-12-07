@@ -1,0 +1,79 @@
+package ssti_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strconv"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/inject/ssti"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/inject"
+)
+
+var product = regexp.MustCompile(`^(\d+)\*(\d+)$`)
+
+// elApp simulates a SpEL-style engine evaluating the whole value: /show
+// shows the result, /errors shows only parse errors, /plain shows the input.
+func elApp() *httptest.Server {
+	eval := func(q string) (string, error) {
+		if m := product.FindStringSubmatch(q); m != nil {
+			a, _ := strconv.Atoi(m[1])
+			b, _ := strconv.Atoi(m[2])
+			return strconv.Itoa(a * b), nil
+		}
+		if regexp.MustCompile(`'`).MatchString(q) {
+			return "", fmt.Errorf("org.springframework.expression.spel.SpelParseException: EL1046E: Cannot find terminating ' for string")
+		}
+		return q, nil
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/show", func(w http.ResponseWriter, r *http.Request) {
+		v, err := eval(r.URL.Query().Get("q"))
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		fmt.Fprint(w, "<p>Result: "+v+"</p>")
+	})
+	mux.HandleFunc("/errors", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := eval(r.URL.Query().Get("q")); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		fmt.Fprint(w, "<p>Saved.</p>")
+	})
+	mux.HandleFunc("/plain", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "<p>You said: "+url.QueryEscape(r.URL.Query().Get("q"))+"</p>")
+	})
+	return httptest.NewServer(mux)
+}
+
+func TestExpressionLanguage(t *testing.T) {
+	srv := elApp()
+	defer srv.Close()
+	var pts []inject.Point
+	for _, path := range []string{"/show", "/errors", "/plain"} {
+		u, _ := url.Parse(srv.URL + path + "?q=7")
+		pts = append(pts, inject.Point{Method: "GET", URL: u, Location: inject.LocQuery, Name: "q", Value: "7"})
+	}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, enginetest.Seed{Points: pts}, ssti.Check{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		u, _ := url.Parse(f.Location.URL)
+		got[u.Path] = f.RuleID + " " + f.Evidence.Data["technique"]
+	}
+	want := map[string]string{"/show": "inject.el evaluation", "/errors": "inject.el error"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s: %q, want %q", k, got[k], v)
+		}
+	}
+	if _, ok := got["/plain"]; ok {
+		t.Errorf("false positive: /plain %s", got["/plain"])
+	}
+}

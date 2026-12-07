@@ -1597,7 +1597,7 @@
   {
     "id": "inject.ssti",
     "name": "Server-side template injection",
-    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and reports parameters whose responses contain the product.",
+    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1605,7 +1605,8 @@
       "ssti"
     ],
     "rules": [
-      "inject.ssti"
+      "inject.ssti",
+      "inject.el"
     ]
   },
   {

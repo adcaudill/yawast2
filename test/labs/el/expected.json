@@ -1,0 +1,178 @@
+{
+ "spel-expr/error": {
+  "want": [
+   "V"
+  ]
+ },
+ "spel-expr/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "spel-expr/generic": {
+  "want": [
+   "V"
+  ]
+ },
+ "spel-expr/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "spel-expr/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "spel-template/error": {
+  "want": [
+   "S"
+  ]
+ },
+ "spel-template/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "spel-template/generic": {
+  "want": [
+   "S"
+  ]
+ },
+ "spel-template/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "spel-template/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "jakarta-template/error": {
+  "want": [
+   "S"
+  ]
+ },
+ "jakarta-template/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "jakarta-template/generic": {
+  "want": [
+   "S"
+  ]
+ },
+ "jakarta-template/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "jakarta-template/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "ognl-expr/error": {
+  "want": [
+   "V"
+  ]
+ },
+ "ognl-expr/errors": {
+  "want": [
+   "V"
+  ]
+ },
+ "ognl-expr/generic": {
+  "want": [
+   "V"
+  ]
+ },
+ "ognl-expr/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "ognl-expr/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "ognl-struts/error": {
+  "want": [
+   "V"
+  ]
+ },
+ "ognl-struts/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "ognl-struts/generic": {
+  "want": [
+   "V"
+  ]
+ },
+ "ognl-struts/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "ognl-struts/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "mvel-expr/error": {
+  "want": [
+   "V"
+  ]
+ },
+ "mvel-expr/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "mvel-expr/generic": {
+  "want": [
+   "V"
+  ]
+ },
+ "mvel-expr/blind": {
+  "want": [
+   "T"
+  ]
+ },
+ "mvel-expr/safe": {
+  "want": [
+   "-"
+  ]
+ },
+ "jexl-expr/error": {
+  "want": [
+   "V"
+  ]
+ },
+ "jexl-expr/errors": {
+  "want": [
+   "E"
+  ]
+ },
+ "jexl-expr/generic": {
+  "want": [
+   "V"
+  ]
+ },
+ "jexl-expr/blind": {
+  "want": [
+   "-"
+  ],
+  "gap": "JEXL 3.3+ blocks Java classes by default, so there's no Thread.sleep to call, and nothing else to time"
+ },
+ "jexl-expr/safe": {
+  "want": [
+   "-"
+  ]
+ }
+}

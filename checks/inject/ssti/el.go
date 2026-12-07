@@ -1,0 +1,208 @@
+package ssti
+
+import (
+	"context"
+	"html"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+const ruleEL = "inject.el"
+
+// elForm is how an expression reaches an expression language engine: the
+// whole value (replace: SpEL's parseExpression, OGNL's getValue, MVEL), or
+// a delimited expression appended to it (templates).
+type elForm struct {
+	name, open, close string
+	replace           bool
+	engines           string
+}
+
+var elForms = []elForm{
+	{name: "whole value", replace: true, engines: "SpEL, OGNL, MVEL, JEXL"},
+	{name: "dollar-curly", open: "${", close: "}", engines: "Jakarta EL, JSP EL, Spring EL in Thymeleaf"},
+	{name: "hash-curly", open: "#{", close: "}", engines: "SpEL templates, Jakarta EL (deferred)"},
+	{name: "percent-curly", open: "%{", close: "}", engines: "OGNL (Struts 2)"},
+}
+
+func (f elForm) wrap(e string) string { return f.open + e + f.close }
+
+func (f elForm) mode() inject.Mode {
+	if f.replace {
+		return inject.Replace
+	}
+	return inject.Append
+}
+
+// elErrors match the exceptions expression language engines throw for an
+// expression they can't parse.
+var elErrors = regexp.MustCompile(`SpelParseException|SpelEvaluationException|\bEL1\d{3}E:|org\.springframework\.expression\.ParseException|` +
+	`(?:jakarta|javax)\.el\.(?:ELException|PropertyNotFoundException|MethodNotFoundException)|org\.apache\.el\.parser\.ParseException|` +
+	`ognl\.(?:ExpressionSyntaxException|OgnlException|NoSuchPropertyException)|Malformed OGNL expression|` +
+	`org\.mvel2\.(?:CompileException|PropertyAccessException)|org\.apache\.commons\.jexl3\.JexlException`)
+
+// elSleeps are a harmless call to Thread.sleep in each engine's syntax:
+// {ms} milliseconds. OGNL needs a long (it would choose sleep(Duration)).
+var elSleeps = []struct {
+	form, expr, engines string
+}{
+	{"whole value", "T(java.lang.Thread).sleep({ms})", "SpEL"},
+	{"whole value", "@java.lang.Thread@sleep({ms}L)", "OGNL"},
+	{"whole value", "Thread.sleep({ms})", "MVEL"},
+	{"hash-curly", "T(java.lang.Thread).sleep({ms})", "SpEL template"},
+	{"dollar-curly", "T(java.lang.Thread).sleep({ms})", "Spring EL"},
+	{"dollar-curly", "Thread.sleep({ms})", "Jakarta EL"},
+	{"hash-curly", "Thread.sleep({ms})", "Jakarta EL"},
+	{"percent-curly", "@java.lang.Thread@sleep({ms}L)", "OGNL (Struts 2)"},
+}
+
+func formNamed(name string) elForm {
+	for _, f := range elForms {
+		if f.name == name {
+			return f
+		}
+	}
+	return elForm{}
+}
+
+func (t *elTester) send(ctx context.Context, f elForm, expr string) (*httpx.Exchange, string, error) {
+	payload := f.wrap(expr)
+	req, err := t.p.Build(ctx, payload, f.mode())
+	if err != nil {
+		return nil, "", err
+	}
+	ex, err := t.env.HTTP.Do(req)
+	return ex, payload, err
+}
+
+type elTester struct {
+	env *engine.Env
+	p   inject.Point
+}
+
+func (t *elTester) finding(technique, payload string, conf finding.Confidence, ex *httpx.Exchange, highlight string, data map[string]string) *finding.Finding {
+	ev := ex.Evidence()
+	ev.Payload = payload
+	ev.Highlight = highlight
+	data["technique"] = technique
+	ev.Data = data
+	return &finding.Finding{
+		RuleID: ruleEL, Confidence: conf,
+		Location: finding.Location{URL: t.p.URL.String(), Method: t.p.Method, Parameter: t.p.Name, ParameterIn: string(t.p.Location)},
+		Evidence: ev,
+	}
+}
+
+// elTest looks for expression language injection the template syntaxes
+// don't find: the whole value evaluated, Struts' %{...}, parse errors, and
+// (intrusive) a delay.
+func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	t := &elTester{env: env, p: p}
+	if f := t.evaluated(ctx); f != nil {
+		return f
+	}
+	base, _, err := t.send(ctx, elForm{replace: false}, "")
+	if err != nil || base == nil {
+		return nil
+	}
+	if f := t.errorBased(ctx, base); f != nil {
+		return f
+	}
+	if env.Allows(engine.Intrusive) && base.Duration < env.Settings.TimeDelay/2 {
+		return t.delay(ctx)
+	}
+	return nil
+}
+
+// evaluated sends a product of two random numbers as the whole value and
+// in %{...}: the product, which the payload doesn't hold, twice.
+func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
+	for _, name := range []string{"whole value", "percent-curly"} {
+		f := formNamed(name)
+		try := func() (*httpx.Exchange, string, string, bool) {
+			a, b := factors()
+			ex, payload, err := t.send(ctx, f, strconv.Itoa(a)+"*"+strconv.Itoa(b))
+			if err != nil {
+				return nil, "", "", false
+			}
+			product := strconv.Itoa(a * b)
+			return ex, payload, product, strings.Contains(string(ex.Body), product)
+		}
+		ex, payload, product, ok := try()
+		if !ok {
+			continue
+		}
+		if _, _, _, again := try(); !again {
+			continue
+		}
+		return t.finding("evaluation", payload, finding.ConfidenceCertain, ex, product,
+			map[string]string{"form": f.name, "engines": f.engines})
+	}
+	return nil
+}
+
+// errorBased sends an expression broken by an unterminated string in each
+// form: an engine's parse exception that a well-formed expression in the
+// same form doesn't cause.
+func (t *elTester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.Finding {
+	text := func(ex *httpx.Exchange) string { return html.UnescapeString(string(ex.Body)) }
+	if elErrors.MatchString(text(base)) {
+		return nil
+	}
+	for _, f := range elForms {
+		broken := "'"
+		if !f.replace {
+			broken = "'yw"
+		}
+		ex, payload, err := t.send(ctx, f, broken)
+		if err != nil {
+			continue
+		}
+		m := elErrors.FindString(text(ex))
+		if m == "" {
+			continue
+		}
+		ok, _, err := t.send(ctx, f, strconv.Itoa(inject.Number(100, 999)))
+		if err != nil || elErrors.MatchString(text(ok)) {
+			continue
+		}
+		return t.finding("error", payload, finding.ConfidenceCertain, ex, m,
+			map[string]string{"form": f.name, "engines": f.engines, "error": m})
+	}
+	return nil
+}
+
+// delay calls Thread.sleep through each engine's syntax, confirmed with
+// two delays and controls.
+func (t *elTester) delay(ctx context.Context) *finding.Finding {
+	for _, s := range elSleeps {
+		f := formNamed(s.form)
+		var last *httpx.Exchange
+		var lastPayload string
+		send := func(ctx context.Context, secs int) (time.Duration, error) {
+			expr := strings.ReplaceAll(s.expr, "{ms}", strconv.Itoa(secs*1000))
+			ex, payload, err := t.send(ctx, f, expr)
+			if err != nil {
+				return 0, err
+			}
+			if secs > 0 && last == nil {
+				last, lastPayload = ex, payload
+			}
+			return ex.Duration, nil
+		}
+		res, ok, err := inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
+		if err != nil || !ok {
+			continue
+		}
+		return t.finding("delay", lastPayload, finding.ConfidenceFirm, last, "",
+			map[string]string{"form": f.name, "engines": s.engines, "delay_s": strconv.Itoa(res.Seconds)})
+	}
+	return nil
+}
