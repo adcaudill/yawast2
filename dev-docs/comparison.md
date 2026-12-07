@@ -250,7 +250,7 @@ response *should* have been allowed needs to know who's asking.
 | HTTPS missing, or HTTP not redirected | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Mixed content, forms posting to HTTP | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | TRACE, WebDAV, risky methods advertised | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| PUT and DELETE actually work | 🟡 Tomcat only | ✅ | ✅ | ✅ | ✅ | ✅ | P2 S: generic, intrusive |
+| PUT and DELETE actually work | ✅ intrusive: a random file PUT, served back, and deleted, in up to 20 directories (`test/labs/put`) | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Web cache deception | ❌ | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P2 S: with signed-in scans |
@@ -441,8 +441,8 @@ What would make it a better partner:
 6. **Stored XSS** (M).
 7. **Smaller checks** (S): serialized objects and ViewState, ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
-   (done), 403 bypasses, ~~sensitive data in URLs~~ (done), generic PUT,
-   CSWSH, cloud metadata.
+   (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
+   PUT~~ (done), CSWSH, cloud metadata.
 8. **Larger, lower priority** (M): code injection, request
    smuggling, file upload, click-through
    crawling, WordPress plugins, SOAP.

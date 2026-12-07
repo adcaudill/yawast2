@@ -1,0 +1,42 @@
+{
+ "nginx-dav": {
+  "writable": "/uploads/",
+  "files left": "-"
+ },
+ "nginx-dav-auth": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "apache-dav": {
+  "writable": "/webdav/",
+  "files left": "-"
+ },
+ "apache-dav-auth": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "nginx-default": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "apache-default": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "fake-created": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "fake-echo": {
+  "writable": "-",
+  "files left": "-"
+ },
+ "tomcat-writable": {
+  "writable": "/",
+  "files left": "-"
+ },
+ "tomcat-default": {
+  "writable": "-",
+  "files left": "-"
+ }
+}

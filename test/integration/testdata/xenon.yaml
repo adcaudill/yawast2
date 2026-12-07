@@ -104,6 +104,7 @@ expected:
   # apps.php-fpm is opt-in and the test runs every check).
   - {scenario: java-webinf-traversal, rule: inject.path-traversal, path: /reports/attachment, parameter: name, data: {technique: java-relative-1}}
   - {scenario: tomcat-rewrite-traversal, rule: app.tomcat.cve-2025-55752, path: /docs/download, parameter: file}
+  - {scenario: put-writable, rule: http.methods.put-writable, path: /shared/, method: PUT}
   - {scenario: tomcat-partial-put, rule: app.tomcat.cve-2025-24813, path: /cart/, method: PUT, parameter: Content-Range}
   - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}
   - {scenario: tomcat-cgi-rce, rule: app.tomcat.cgi-rce, path: /reports/cgi-bin/hello.bat, data: {command: ver}}

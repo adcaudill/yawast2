@@ -30,7 +30,7 @@ Last reviewed: 2026-12-05.
 | Cookies | 10 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
 | Files and paths | 20 | 1 | 0 | 0 |
-| Server and application specific | 37 | 0 | 0 | 0 |
+| Server and application specific | 38 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 7 | 0 | 1 | 0 |
 | Mail | 13 | 0 | 0 | 0 |
@@ -199,6 +199,7 @@ hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 | Framework debug mode: Django, Rails, Symfony, Laravel, Werkzeug | `apps.debug-mode` | ✅ | Not in yawast-ng. Final phase, over pages, the soft-404 probes' not-found pages (Django's debug 404 shows on any unknown path), and server errors from active checks; responses another check reported are skipped. xenon scenario `django-debug`. |
 | WAF detection (Cloudflare, Incapsula) | `http.waf` | ✅ | Better: also Akamai, Sucuri, F5 BIG-IP ASM, Barracuda, FortiWeb, ModSecurity, and the CloudFront, Azure Front Door, and Fastly CDNs. Passive: uses headers and cookies only. Recorded as `technology` observations (category `waf`, `cdn`, or `waf/cdn`), not findings. |
 | HTTP methods: PROPFIND, TRACE, OPTIONS enumeration | `http.methods` | ✅ | Better: TRACE is confirmed by a marker header echoed back, and WebDAV by a 207 Multi-Status response. |
+| *(not in yawast-ng)* Files written with PUT | `http.put` (intrusive) | ✅ | New in yawast2 (moved out of the opt-in `http.methods.probe`, which tried only the target's directory). In the target's directory, the root, and crawled directories (named like uploads, files, or webdav first, then the shallowest; up to 20), a text file with a random name and a random string is PUT, requested, and deleted; only a server that serves the string back is reported (one that answers 201 or echoes the body isn't), once per writable directory and not for those under it, at the directory's URL. Validated on nginx `dav_methods` and Apache `mod_dav` (writable, behind a password, and as shipped), Tomcat's `readonly=false`, and servers that claim success without storing, in `test/labs/put`; xenon scenario `put-writable`. |
 
 ## TLS
 

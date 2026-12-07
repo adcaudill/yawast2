@@ -41,17 +41,17 @@ func TestMethodsProbe(t *testing.T) {
 	srv := httptest.NewServer(h)
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, MethodsProbe{})
-	if f := rules(rep)[rulePutWritable]; len(f) != 1 {
-		t.Errorf("put-writable: %v", enginetest.RuleIDs(rep))
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings (PUT is http.put's): %v", enginetest.RuleIDs(rep))
 	}
 	obs := enginetest.Observations(rep, "http.methods")
-	if len(obs) != 1 || strings.Join(obs[0].Items, ",") != "OPTIONS,PROPFIND,PUT,DELETE" {
+	if len(obs) != 1 || strings.Join(obs[0].Items, ",") != "OPTIONS,PROPFIND" {
 		t.Errorf("accepted: %+v", obs)
 	}
 	mu.Lock()
 	defer mu.Unlock()
 	if len(files) != 0 {
-		t.Errorf("files left: %v", files)
+		t.Errorf("files written: %v", files)
 	}
 
 	// A server that answers any method alike isn't probed.
