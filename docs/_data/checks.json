@@ -1610,6 +1610,23 @@
     ]
   },
   {
+    "id": "inject.xml",
+    "name": "XML, XPath, XSLT, and XInclude injection",
+    "description": "Sends XInclude elements, XSLT instructions, XML markup, and XPath conditions in parameters, and looks for an included file, a computed product, decoded markup, XML and XPath errors, and XPath conditions that change the response.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "xml"
+    ],
+    "rules": [
+      "inject.xinclude",
+      "inject.xslt",
+      "inject.xml",
+      "inject.xpath"
+    ]
+  },
+  {
     "id": "inject.xss",
     "name": "Reflected cross-site scripting",
     "description": "Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding.",

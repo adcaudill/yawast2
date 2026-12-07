@@ -34,6 +34,12 @@ expected:
   # Reachable only through the gzip sitemap.
   - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
+  # XML processing: an XPath query (the JDK's error), an XInclude reading
+  # /etc/passwd, and an XSLT instruction computing a product.
+  - {scenario: xpath-staff, rule: inject.xpath, path: /staff, parameter: name, data: {technique: error}}
+  - {scenario: xinclude-notes, rule: inject.xinclude, path: /notes, parameter: note, data: {technique: file included}}
+  - {scenario: xslt-card, rule: inject.xslt, path: /card-preview, parameter: greeting, data: {technique: evaluation}}
+
   # Expression language injection: the whole value evaluated as SpEL.
   - {scenario: el-spel, rule: inject.el, path: /quote, parameter: weight, data: {technique: evaluation}}
 

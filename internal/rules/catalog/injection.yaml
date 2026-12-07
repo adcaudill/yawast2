@@ -69,6 +69,69 @@ rules:
       - title: OWASP - Expression Language Injection
         url: https://owasp.org/www-community/vulnerabilities/Expression_Language_Injection
 
+  - id: inject.xinclude
+    name: XInclude Injection
+    severity: high
+    description: >-
+      Input is placed in an XML document the server parses with XInclude
+      processing, so an xi:include element in it pulls another document into
+      the response: here, a system file read from the server's disk.
+      Attackers can read any file the application can.
+    remediation: >-
+      Escape input before placing it in XML (or build documents with an XML
+      library, never by concatenation), and turn XInclude processing off
+      unless it's needed (setXIncludeAware(false), no xinclude() calls).
+    cwe: [91, 611]
+    tags: [injection, xml]
+
+  - id: inject.xslt
+    name: XSLT Injection
+    severity: high
+    description: >-
+      Input becomes part of an XSLT stylesheet the server runs (inserted into
+      one, or taken as the whole stylesheet): an xsl:value-of computing a
+      product came back computed. Depending on the processor, XSLT can read
+      files (document()), make requests, and, with extension functions (Java
+      in Xalan and Saxon, PHP's registerPHPFunctions), run code.
+    remediation: >-
+      Never build stylesheets from input or accept them from users; pass
+      input as a stylesheet parameter instead. Turn off extension functions
+      and secure processing features the application doesn't need.
+    cwe: [91]
+    tags: [injection, xml]
+
+  - id: inject.xml
+    name: XML Injection
+    severity: medium
+    description: >-
+      Input is placed in an XML document unescaped: markup in it is parsed
+      as markup (a character reference and a CDATA section came back as
+      text), or breaks the document (a closing tag made the parser fail).
+      Attackers can add or change elements (a price, a role, a recipient in
+      a message to another system), and where the parser allows, entities
+      and includes.
+    remediation: >-
+      Build XML with an XML library (DOM, a serializer) that escapes text,
+      or escape &, <, >, and quotes in every value placed in a document.
+    cwe: [91]
+    tags: [injection, xml]
+
+  - id: inject.xpath
+    name: XPath Injection
+    severity: high
+    description: >-
+      Input is concatenated into an XPath query: a quote breaks it (an XPath
+      error), or a condition added to it changes the result (count(/*)=1,
+      true for any document, against a false count, which only XPath
+      evaluates). Attackers can read the whole XML document the query runs
+      on, often credentials, and bypass logins it checks.
+    remediation: >-
+      Use XPath variables (XPathVariableResolver, lxml's variables, DOMXPath
+      with registered values) instead of concatenation, or quote values with
+      a function that handles both quote characters (concat()).
+    cwe: [643]
+    tags: [injection, xml]
+
   - id: inject.xss.reflected
     name: Reflected Cross-Site Scripting
     severity: medium

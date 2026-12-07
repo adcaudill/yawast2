@@ -91,3 +91,26 @@ func TestXXE(t *testing.T) {
 		t.Errorf("findings: %v", got)
 	}
 }
+
+// TestXXEErrorBased: a parser that resolves external entities but never
+// shows the document is found by the error naming a missing file.
+func TestXXEErrorBased(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		for _, m := range entityDecl.FindAllStringSubmatch(string(b), -1) {
+			if m[2] != "file:///etc/passwd" {
+				http.Error(w, "java.io.FileNotFoundException: "+strings.TrimPrefix(m[2], "file://")+" (No such file or directory)", 500)
+				return
+			}
+		}
+		fmt.Fprint(w, "saved")
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/import")
+	doc := `<order><sku>A1</sku></order>`
+	pts := inject.FromRequest("POST", u, "application/xml", doc, nil, "test")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Points: pts}, xxe.Check{})
+	if f := enginetest.Find(rep, "inject.xxe"); len(f) != 1 || f[0].Evidence.Data["technique"] != "error" {
+		t.Errorf("findings: %+v", f)
+	}
+}

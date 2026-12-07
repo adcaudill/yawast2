@@ -172,3 +172,14 @@ func TestGraphQLPoints(t *testing.T) {
 		t.Errorf("count query: %s", q)
 	}
 }
+
+// TestOpenAPIEscapedSlashes: PHP's json_encode escapes every slash, which
+// JSON allows and YAML parsers reject.
+func TestOpenAPIEscapedSlashes(t *testing.T) {
+	doc := `{"openapi":"3.0.3","info":{"title":"PHP","version":"1"},"servers":[{"url":"\/php"}],` +
+		`"paths":{"\/items":{"get":{"parameters":[{"name":"q","in":"query","schema":{"type":"string","example":"x"}}]}}}}`
+	got, err := ParseOpenAPI(mustURL(t, "https://api.example.com/php/openapi.json"), []byte(doc))
+	if err != nil || got == nil || len(got.Points) != 1 || got.Points[0].URL.Path != "/php/items" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

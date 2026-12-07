@@ -114,11 +114,11 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Code injection (PHP, JavaScript, Python, Ruby, Perl) | ❌ | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P2 M: arithmetic markers, like SSTI |
 | Server-side template injection | ✅ 8 syntaxes | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | blind via OAST |
 | Expression Language (EL, OGNL, SpEL) | ✅ SpEL, OGNL (and Struts `%{}`), Jakarta EL, MVEL, JEXL: evaluated, by parse exception, or by `Thread.sleep` (`test/labs/el`) | ✅ | ✅ | 🟡 | ❌ | ❌ | – |
-| XXE, in-band | ✅ including JSON switched to XML | ✅ | ✅ | ✅ | ✅ | ❌ | – |
-| XXE, blind | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | with OAST |
-| XML injection, XSLT, XInclude | ❌ | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | P3 S |
+| XXE, in-band | ✅ including JSON switched to XML, validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| XXE, blind | 🟡 error-based (a missing file named in the parser's error: PHP, the JDK) | ✅ | ✅ | ✅ | ✅ | ❌ | with OAST |
+| XML injection, XSLT, XInclude | ✅ all three (`test/labs/xml`) | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | – |
 | LDAP injection | ❌ | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | P3 S: error-based, like SQL |
-| XPath injection | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P3 S: error-based |
+| XPath injection | ✅ error and condition (`count(/*)`), validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | Server-side includes | ❌ | ✅ | ✅ | ❌ | ❌ | 🟡 | P3 S |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | with OAST |

@@ -2,10 +2,12 @@ package inject
 
 import (
 	"bytes"
+	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 )
 
@@ -138,4 +140,21 @@ func xmlPoints(base Point) []Point {
 		out = append(out, p)
 	}
 	return out
+}
+
+// RawXML builds a request with markup in place of the point's element text,
+// unescaped, for checks that send elements (an XInclude) rather than text.
+// Only for LocXML points.
+func (p Point) RawXML(ctx context.Context, markup string) (*http.Request, error) {
+	if p.Location != LocXML || p.XMLSpan[0] < 0 || p.XMLSpan[1] < p.XMLSpan[0] || p.XMLSpan[1] > len(p.XML) {
+		return nil, errors.New("inject: not an XML point")
+	}
+	body := string(p.XML[:p.XMLSpan[0]]) + markup + string(p.XML[p.XMLSpan[1]:])
+	req, err := http.NewRequestWithContext(ctx, p.Method, p.URL.String(), strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", p.xmlType())
+	p.copyHeaders(req)
+	return req, nil
 }
