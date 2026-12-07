@@ -1,0 +1,67 @@
+# WordPress lab: three sites on one database server. See README.md.
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+    restart: unless-stopped
+
+  # The current release as commonly deployed: PHP's errors shown, users
+  # listed, the popular plugins installed, pretty permalinks.
+  current:
+    image: wordpress:php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp_current}
+    volumes: ["current:/var/www/html", "./php/display-errors.ini:/usr/local/etc/php/conf.d/lab.ini:ro"]
+    ports: ["127.0.0.1:8971:80"]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+
+  # An old release (6.2), in a subdirectory (/blog/), with plain permalinks
+  # (the REST API only at ?rest_route=), and PHP's errors shown as HTML
+  # (html_errors on, PHP's own default) where current shows them as text
+  # (the official image's setting).
+  old:
+    image: wordpress:6.2-php8.1-apache
+    working_dir: /var/www/html/blog
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp_old}
+    volumes: ["old:/var/www/html", "./php/display-errors-html.ini:/usr/local/etc/php/conf.d/lab.ini:ro"]
+    ports: ["127.0.0.1:8972:80"]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+
+  # The current release, hardened: errors hidden, no generator tag,
+  # readme.html removed, the users endpoint closed to visitors, no
+  # X-Pingback. Only what it can't hide should be reported.
+  hardened:
+    image: wordpress:php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp_hardened}
+    volumes: ["hardened:/var/www/html", "./php/hide-errors.ini:/usr/local/etc/php/conf.d/lab.ini:ro"]
+    ports: ["127.0.0.1:8973:80"]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+
+  # Installs and configures each site once (wp-cli), then exits.
+  setup:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    environment: {<<: *db}
+    volumes: ["current:/sites/current", "old:/sites/old", "hardened:/sites/hardened", "./setup.sh:/setup.sh:ro", "./mu-plugins:/mu-plugins:ro"]
+    entrypoint: ["sh", "/setup.sh"]
+    depends_on: [current, old, hardened]
+
+volumes:
+  current:
+  old:
+  hardened:

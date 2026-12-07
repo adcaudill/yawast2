@@ -224,7 +224,8 @@ rules:
     severity: info
     description: >-
       A file shipped with an application (readme, release notes, changelog,
-      license) is served and reveals the installed product and version.
+      license) is served and reveals the installed product, and often its
+      version or the range of releases it belongs to.
     remediation: Remove or block these files in production.
     cwe: [200]
     tags: [files, disclosure]

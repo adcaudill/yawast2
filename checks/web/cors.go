@@ -92,8 +92,24 @@ func probeOrigin(ctx context.Context, env *engine.Env, rawURL, origin string) *h
 	}
 	h := ex.Response.Header
 	creds, _ := strconv.ParseBool(strings.TrimSpace(h.Get("Access-Control-Allow-Credentials")))
-	if strings.TrimSpace(h.Get("Access-Control-Allow-Origin")) == origin && creds {
+	if strings.TrimSpace(h.Get("Access-Control-Allow-Origin")) == origin && creds && !wpREST(h) {
 		return ex
 	}
 	return nil
+}
+
+// wpREST recognizes WordPress's REST API, which reflects every origin with
+// credentials by design: it treats a request signed in by cookie alone as
+// signed out unless it carries the X-WP-Nonce a page of the site's own
+// gives, which another origin can't read. So a foreign origin reads only
+// what anyone can.
+func wpREST(h http.Header) bool {
+	for _, v := range h.Values("Access-Control-Allow-Headers") {
+		for _, name := range strings.Split(v, ",") {
+			if strings.EqualFold(strings.TrimSpace(name), "X-WP-Nonce") {
+				return true
+			}
+		}
+	}
+	return false
 }

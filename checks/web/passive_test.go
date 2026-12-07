@@ -179,7 +179,14 @@ func TestMethodsNegative(t *testing.T) {
 
 func TestCORSNegative(t *testing.T) {
 	mux := http.NewServeMux()
-	mux.Handle("/{$}", page(`<a href="/nocreds">a</a>`))
+	mux.Handle("/{$}", page(`<a href="/nocreds">a</a><a href="/wp-json/">wp</a>`))
+	// WordPress's REST API: credentials count only with a nonce.
+	mux.HandleFunc("/wp-json/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type")
+		fmt.Fprint(w, "{}")
+	})
 	// Reflects origins but without credentials: no more than a wildcard.
 	mux.HandleFunc("/nocreds", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
@@ -429,5 +436,28 @@ func TestPersonalCacheable(t *testing.T) {
 	rep = enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, recon.Root{}, discovery.Crawl{MaxPages: 10}, Response{})
 	if len(rules(rep)[rulePersonalCache]) != 0 {
 		t.Error("reported without a session")
+	}
+}
+
+// TestCookieDeletions: cookies being removed (WordPress's sign-in page
+// clears its own, twice each) aren't judged.
+func TestCookieDeletions(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		for range 2 {
+			w.Header().Add("Set-Cookie", "wordpress_logged_in_x=%20; expires=Sun, 07-Dec-2025 05:09:40 GMT; path=/")
+			w.Header().Add("Set-Cookie", "wordpress_sec_x=%20; expires=Sun, 07 Dec 2025 05:09:40 GMT; Max-Age=0; path=/")
+			w.Header().Add("Set-Cookie", "wp-settings-0=%20; expires=Sun, 07 Dec 2025 05:09:40 GMT; path=/")
+		}
+		w.Header().Add("Set-Cookie", "kept=1; path=/")
+		fmt.Fprint(w, "ok")
+	})
+	rep := scan(t, h, false, Cookies{})
+	for _, f := range rep.Findings {
+		if f.Key != "kept" {
+			t.Errorf("a deleted cookie judged: %s %s", f.RuleID, f.Key)
+		}
+	}
+	if len(rules(rep)[ruleCookieHTTPOnly]) != 1 {
+		t.Errorf("the cookie kept wasn't judged: %v", enginetest.RuleIDs(rep))
 	}
 }

@@ -496,8 +496,8 @@
     "id": "app.wordpress.user-enum",
     "name": "WordPress Users Listed by the REST API",
     "severity": "medium",
-    "description": "The WordPress REST API (/wp-json/wp/v2/users) lists user accounts and their login slugs to unauthenticated visitors, giving attackers valid usernames for password guessing.",
-    "remediation": "Restrict the users endpoint to authenticated requests (for example with a security plugin or a rest_endpoints filter).",
+    "description": "WordPress lists user accounts and their login slugs to unauthenticated visitors, giving attackers valid usernames for password guessing: the REST API's users endpoint (/wp-json/wp/v2/users, or ?rest_route=/wp/v2/users), or author archives by number (?author=1 redirects to /author/\u003cslug\u003e/). The evidence's technique says which.",
+    "remediation": "Restrict the users endpoint to authenticated requests (a security plugin, or a rest_endpoints filter), and redirect ?author= requests from visitors before WordPress's canonical redirect (template_redirect at a priority below 10). Each one closed leaves the other open.",
     "cwe": [
       200
     ],
@@ -1523,7 +1523,7 @@
     "id": "http.files.version-file",
     "name": "Version-Revealing File Exposed",
     "severity": "info",
-    "description": "A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product and version.",
+    "description": "A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product, and often its version or the range of releases it belongs to.",
     "remediation": "Remove or block these files in production.",
     "cwe": [
       200

@@ -97,6 +97,11 @@ var (
 	// Session is set in PhaseRecon by auth.login when the scan has signed
 	// in: requests carry the session from then on.
 	Session = engine.NewKey[SessionInfo]("auth.session")
+
+	// Usernames are accounts the site disclosed (WordPress's REST API and
+	// author archives), published in the analysis phase: auth.user-enum
+	// tries them on login forms.
+	Usernames = engine.NewKey[[]string]("auth.usernames")
 )
 
 // TLSInfo describes a TLS handshake with the target and its certificate.

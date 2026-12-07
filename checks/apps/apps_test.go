@@ -136,6 +136,19 @@ func TestWordPress(t *testing.T) {
 			if strings.Contains(r.URL.Path, "wp-json") || strings.Contains(r.URL.Path, "/plugins/") {
 				wpRequests.Add(1)
 			}
+			if wp && r.URL.Path == "/blog/" && r.URL.Query().Get("author") != "" {
+				// Author 1 redirects to the archive (pretty permalinks);
+				// author 2's archive shows with plain ones.
+				switch r.URL.Query().Get("author") {
+				case "1":
+					http.Redirect(w, r, "/blog/author/admin/", http.StatusMovedPermanently)
+				case "2":
+					fmt.Fprint(w, `<html><body class="archive author author-jane author-2 wp-embed-responsive"></body></html>`)
+				default:
+					http.NotFound(w, r)
+				}
+				return
+			}
 			switch r.URL.Path {
 			case "/":
 				w.Header().Set("Content-Type", "text/html")
@@ -155,9 +168,17 @@ func TestWordPress(t *testing.T) {
 			}
 		})
 	}
-	got := keys(run(t, site(true), WordPress{}))
-	if d := got[ruleWPUsers]; d["users"] != "1:admin (Site Admin), 2:jane (Jane Editor)" || d["count"] != "2" {
-		t.Errorf("users = %v", d)
+	rep := run(t, site(true), WordPress{})
+	got := keys(rep)
+	byTechnique := map[string]map[string]string{}
+	for _, f := range enginetest.Find(rep, ruleWPUsers) {
+		byTechnique[f.Evidence.Data["technique"]] = f.Evidence.Data
+	}
+	if d := byTechnique["REST API"]; d["users"] != "1:admin (Site Admin), 2:jane (Jane Editor)" || d["count"] != "2" {
+		t.Errorf("REST API users = %v", d)
+	}
+	if d := byTechnique["author archives"]; d["users"] != "1:admin, 2:jane" {
+		t.Errorf("author archive users = %v", d)
 	}
 	if d := got[ruleWPPath]; d["path"] != "/var/www/html/blog/wp-content/plugins/hello.php" {
 		t.Errorf("path disclosure = %v", d)
@@ -165,5 +186,26 @@ func TestWordPress(t *testing.T) {
 	wpRequests.Store(0)
 	if rep := run(t, site(false), WordPress{}); len(rep.Findings) != 0 || wpRequests.Load() != 0 {
 		t.Errorf("non-WordPress site: %v, %d WordPress requests", enginetest.RuleIDs(rep), wpRequests.Load())
+	}
+}
+
+// TestWPPHPError: PHP's errors name the file with html_errors on and off
+// (the official Docker image), for warnings as well as fatal errors.
+func TestWPPHPError(t *testing.T) {
+	for body, want := range map[string]string{
+		`<br /><b>Fatal error</b>:  Uncaught Error: Call to undefined function add_action() in <b>/var/www/html/wp-content/plugins/hello.php</b> on line <b>69</b>`:  "/var/www/html/wp-content/plugins/hello.php",
+		"\nFatal error: Uncaught Error: Call to undefined function apply_filters() in /var/www/html/wp-content/plugins/redirection/redirection.php:22\nStack trace:": "/var/www/html/wp-content/plugins/redirection/redirection.php",
+		"\nWarning: Undefined global variable $wp_version in /srv/wp/wp-content/plugins/x/x.php on line 27\n":                                                        "/srv/wp/wp-content/plugins/x/x.php",
+		`<b>Warning</b>:  Undefined variable in <b>C:\inetpub\wwwroot\wp-content\plugins\x\x.php</b> on line <b>3</b>`:                                               `C:\inetpub\wwwroot\wp-content\plugins\x\x.php`,
+		"No direct access.":                         "",
+		"<p>Fatal error: none of your business</p>": "",
+	} {
+		got := ""
+		if m := wpPHPError.FindStringSubmatch(body); m != nil {
+			got = m[1]
+		}
+		if got != want {
+			t.Errorf("%q: %q, want %q", body, got, want)
+		}
 	}
 }

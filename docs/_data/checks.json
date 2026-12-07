@@ -745,6 +745,29 @@
     ]
   },
   {
+    "id": "apps.wordpress",
+    "name": "WordPress",
+    "description": "On WordPress sites, checks whether the REST API or author archives list users and whether plugin files disclose the install path.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress"
+    ],
+    "rules": [
+      "app.wordpress.user-enum",
+      "app.wordpress.path-disclosure"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ]
+  },
+  {
     "id": "discovery.inputs",
     "name": "Cookie and header inputs",
     "description": "Finds the pages that read the site's cookies, headers named in Vary, and common headers (X-Forwarded-For, Referer, User-Agent, Accept-Language), by setting each to a random value, and makes them injection points.",
@@ -1280,29 +1303,6 @@
         "dimension": "language",
         "names": [
           "java"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "apps.wordpress",
-    "name": "WordPress",
-    "description": "On WordPress sites, checks whether the REST API lists users and whether plugin files disclose the install path.",
-    "phase": "active",
-    "intrusiveness": "safe",
-    "tags": [
-      "apps",
-      "wordpress"
-    ],
-    "rules": [
-      "app.wordpress.user-enum",
-      "app.wordpress.path-disclosure"
-    ],
-    "requires": [
-      {
-        "dimension": "language",
-        "names": [
-          "php"
         ]
       }
     ]

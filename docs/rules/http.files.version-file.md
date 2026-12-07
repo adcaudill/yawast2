@@ -4,7 +4,7 @@ title: "Version-Revealing File Exposed"
 permalink: /rules/http.files.version-file/
 section: reference
 rule: http.files.version-file
-description: "A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product and version."
+description: "A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product, and often its version or the range of releases it belongs to."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A file shipped with an application (readme, release notes, changel
 
 ## What it means
 
-A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product and version.
+A file shipped with an application (readme, release notes, changelog, license) is served and reveals the installed product, and often its version or the range of releases it belongs to.
 
 ## How to fix it
 

@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -186,5 +187,49 @@ func TestUserEnumIsIntrusive(t *testing.T) {
 	run, skipped, _ := sel.Select([]engine.Check{seed, auth.UserEnum{}})
 	if len(run) != 1 || len(skipped) != 1 {
 		t.Errorf("user enumeration must require --level intrusive (run %d, skipped %d)", len(run), len(skipped))
+	}
+}
+
+// disclosed publishes usernames the site disclosed, as apps.wordpress does.
+type disclosed []string
+
+func (disclosed) Meta() engine.Meta {
+	return engine.Meta{ID: "test.usernames", Name: "usernames", Description: "test fixture", Phase: engine.PhaseAnalysis}
+}
+
+func (d disclosed) Run(_ context.Context, env *engine.Env) error {
+	engine.Append(env.KB, facts.Usernames, d...)
+	return nil
+}
+
+// TestUserEnumWordPress: WordPress's sign-in form ("log" for the username)
+// needs the test cookie its page sets, or every attempt gets the same
+// "cookies are blocked" error; its account (labadmin) isn't a common name,
+// but the site disclosed it.
+func TestUserEnumWordPress(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /wp-login.php", func(w http.ResponseWriter, _ *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "wordpress_test_cookie", Value: "WP Cookie check", Path: "/"}) //nolint:gosec // test fixture
+		fmt.Fprint(w, `<form name="loginform" id="loginform" method="post"></form>`)
+	})
+	mux.HandleFunc("POST /wp-login.php", func(w http.ResponseWriter, r *http.Request) {
+		u := r.PostFormValue("log")
+		switch {
+		case !strings.Contains(r.Header.Get("Cookie"), "wordpress_test_cookie="):
+			fmt.Fprint(w, `<div id="login_error">Error: Cookies are blocked or not supported by your browser.</div>`)
+		case u == "labadmin":
+			fmt.Fprintf(w, `<div id="login_error">Error: The password you entered for the username %s is incorrect.</div>`, u) //nolint:gosec // test fixture
+		default:
+			fmt.Fprintf(w, `<div id="login_error">Error: The username %s is not registered on this site.</div>`, u) //nolint:gosec // test fixture
+		}
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	f := form(srv.URL, "/wp-login.php", "/wp-login.php", []htmlx.Field{
+		{Name: "log", Type: "text"}, {Name: "pwd", Type: "password"}, {Name: "wp-submit", Type: "submit", Value: "Log In"},
+		{Name: "testcookie", Type: "hidden", Value: "1"}})
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Forms: []facts.Form{f}}, disclosed{"labadmin"}, auth.UserEnum{})
+	if fs := enginetest.Find(rep, "auth.user-enum.response"); len(fs) != 1 || fs[0].Evidence.Data["username"] != "labadmin" {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }

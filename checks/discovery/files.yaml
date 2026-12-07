@@ -44,7 +44,9 @@ probes:
   - {path: /ws_ftp.log, rule: http.files.ws-ftp-log, match: '(?m)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2} [AB] ', not_html: true}
 
   # Files that reveal an application's exact version; each is reported.
-  - {path: /readme.html, rule: http.files.version-file, match: '(?s)WordPress.{0,200}Version \d+\.\d+', each: true}
+  # WordPress's readme.html named the version until 3.x; it still names
+  # WordPress, and the PHP and MySQL versions it needs date it.
+  - {path: /readme.html, rule: http.files.version-file, match: '(?s)<title>WordPress &#8250; ReadMe</title>|WordPress.{0,200}Version \d+\.\d+', each: true}
   - {path: /license.txt, rule: http.files.version-file, match: 'WordPress - Web publishing software', each: true}
   - {path: /RELEASE-NOTES.txt, rule: http.files.version-file, match: 'Apache Tomcat Version \d', each: true}
   - {path: /docs/RELEASE-NOTES.txt, rule: http.files.version-file, match: 'Apache Tomcat Version \d', each: true}

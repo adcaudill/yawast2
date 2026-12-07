@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -31,14 +32,16 @@ const (
 var defaultUsernames = []string{"admin", "administrator", "root", "test", "user", "guest", "demo", "support", "info", "webmaster"}
 
 var (
-	userFieldPattern = regexp.MustCompile(`(?i)user|login|e-?mail|account|uname|^name$`)
+	// WordPress's sign-in form names its username field "log".
+	userFieldPattern = regexp.MustCompile(`(?i)user|login|e-?mail|account|uname|^name$|^log$`)
 	resetPattern     = regexp.MustCompile(`(?i)reset|forgot|recover|lost|password`)
 )
 
 // UserEnum looks for login and password-reset forms that reveal whether an
 // account exists, through either the response or its timing.
 //
-// Candidate usernames (configured ones first, then common names) are compared
+// Candidate usernames (configured ones first, then accounts the site
+// disclosed, such as WordPress's user list, then common names) are compared
 // against random names that cannot exist. Response-based detection requires a
 // candidate's page to differ consistently from the controls, which must agree
 // with each other. Timing-based detection interleaves candidate and control
@@ -52,6 +55,10 @@ var (
 // Reset forms are tried only with the usernames given with --username: a
 // guessed address (admin@ the domain) may be a real mailbox.
 type UserEnum struct{}
+
+// maxDisclosed bounds the disclosed accounts tried: a few show whether the
+// form tells accounts apart, without signing in as every user listed.
+const maxDisclosed = 5
 
 // maxAttempts bounds the submissions of one username across the scan's
 // forms: below the common lockout limit of five failed sign-ins.
@@ -113,6 +120,7 @@ func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
 		if !ok {
 			continue
 		}
+		t.point = withPageCookies(ctx, env, f.Page, t.point)
 		if fd := test(t); fd != nil {
 			env.Emit(*fd)
 		}
@@ -143,6 +151,38 @@ func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// withPageCookies loads the form's page, as a browser does before it
+// submits the form, and returns the point carrying the cookies the page
+// set. WordPress's sign-in page sets a test cookie and, without it, answers
+// every attempt with the same "cookies are blocked" error.
+func withPageCookies(ctx context.Context, env *engine.Env, page *url.URL, p inject.Point) inject.Point {
+	if page == nil {
+		return p
+	}
+	ex, err := env.HTTP.Get(ctx, page.String())
+	if err != nil {
+		return p
+	}
+	var pairs []string
+	for _, c := range ex.Response.Cookies() {
+		if c.MaxAge >= 0 && c.Value != "" && (c.Expires.IsZero() || c.Expires.After(time.Now())) {
+			pairs = append(pairs, c.Name+"="+c.Value)
+		}
+	}
+	if len(pairs) == 0 {
+		return p
+	}
+	p.Header = p.Header.Clone()
+	if p.Header == nil {
+		p.Header = http.Header{}
+	}
+	if prev := p.Header.Get("Cookie"); prev != "" {
+		pairs = append([]string{prev}, pairs...)
+	}
+	p.Header.Set("Cookie", strings.Join(pairs, "; "))
+	return p
 }
 
 // replays reports whether the captured request, sent again by the HTTP
@@ -216,6 +256,9 @@ func candidates(env *engine.Env, kind string) []string {
 	if kind == "reset" {
 		return out // see UserEnum
 	}
+	// Accounts the site disclosed (WordPress's user list), then common names.
+	disclosed := engine.Slice(env.KB, facts.Usernames)
+	out = append(out, disclosed[:min(len(disclosed), maxDisclosed)]...)
 	out = append(out, defaultUsernames...)
 	if host := env.Target.Hostname(); net.ParseIP(host) == nil && strings.Contains(host, ".") {
 		domain := strings.TrimPrefix(host, "www.")

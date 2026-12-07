@@ -1,0 +1,35 @@
+{
+ "current": {
+  "wordpress version": "7.1.5 (generator meta tag, current)",
+  "wordpress outdated": "-",
+  "users: REST API": "1:labadmin (labadmin), 2:jdoe (Jane Doe)",
+  "users: author archives": "1:labadmin, 2:jdoe",
+  "users: sign-in form": "labadmin (response)",
+  "plugin path disclosure": "16",
+  "X-Pingback": "yes",
+  "version files": "license.txt, readme.html",
+  "rules": "app.wordpress.path-disclosure, app.wordpress.user-enum, auth.user-enum.response, http.cookies.samesite.missing, http.csp.no-script-restriction, http.files.version-file, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.server.version-disclosure, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.headers.x-pingback.disclosure, http.headers.x-powered-by.disclosure, http.host-header.reflected, http.security-txt.missing"
+ },
+ "old": {
+  "wordpress version": "6.2.2 (generator meta tag, outdated)",
+  "wordpress outdated": "the latest release is 7.1.5",
+  "users: REST API": "1:labadmin (labadmin), 2:jdoe (Jane Doe)",
+  "users: author archives": "1:labadmin, 2:jdoe",
+  "users: sign-in form": "labadmin (response)",
+  "plugin path disclosure": "10",
+  "X-Pingback": "yes",
+  "version files": "license.txt, readme.html",
+  "rules": "app.wordpress.path-disclosure, app.wordpress.user-enum, auth.user-enum.response, http.cookies.httponly.missing, http.cookies.samesite.missing, http.errors.version-disclosure, http.files.version-file, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.server.version-disclosure, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.headers.x-pingback.disclosure, http.headers.x-powered-by.disclosure, http.host-header.reflected, http.internal-ip.no-host, http.security-txt.missing, software.outdated, software.unsupported"
+ },
+ "hardened": {
+  "wordpress version": "7.1.5 (wp-login.php styles, current)",
+  "wordpress outdated": "-",
+  "users: REST API": "-",
+  "users: author archives": "-",
+  "users: sign-in form": "-",
+  "plugin path disclosure": "0",
+  "X-Pingback": "-",
+  "version files": "-",
+  "rules": "http.cookies.samesite.missing, http.csp.no-script-restriction, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.server.version-disclosure, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.headers.x-powered-by.disclosure, http.host-header.reflected, http.security-txt.missing"
+ }
+}
