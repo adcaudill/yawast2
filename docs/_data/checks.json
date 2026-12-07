@@ -745,6 +745,20 @@
     ]
   },
   {
+    "id": "discovery.inputs",
+    "name": "Cookie and header inputs",
+    "description": "Finds the pages that read the site's cookies, headers named in Vary, and common headers (X-Forwarded-For, Referer, User-Agent, Accept-Language), by setting each to a random value, and makes them injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "injection"
+    ],
+    "observes": [
+      "injection.inputs"
+    ]
+  },
+  {
     "id": "discovery.openapi",
     "name": "OpenAPI operations",
     "description": "Turns the GET and POST operations of OpenAPI and Swagger documents found during the scan (including those Swagger UI pages show) into injection points.",

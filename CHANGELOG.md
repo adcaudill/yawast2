@@ -5,6 +5,11 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* SQL injection gaps the new lab found, closed and checked against the real databases:
+  * Cookies and headers are injection points where the application reads them (`discovery.inputs`): the site's own cookies (not session or anti-forgery ones), headers its responses name in `Vary`, and `X-Forwarded-For`, `Referer`, `User-Agent`, and `Accept-Language`, each set to a random value on the pages it applies to; pages whose response changes become injection points for the injection checks. Before, cookies and headers were sent but never tested.
+  * Time-based SQL injection on Oracle (without grants on `DBMS_PIPE`) and SQLite, which have no sleep function: the delay is a recursive query that counts, calibrated to the server with one request and confirmed with a one-second delay.
+  * Time-based payloads that close parentheses (function calls, `IN` lists) on PostgreSQL and SQL Server, and work in `INSERT` values (a string comparison MySQL's strict mode accepts, and concatenation for PostgreSQL, Oracle, and SQLite), `ORDER BY`, and `LIMIT`.
+  * Boolean-based payloads for `LIKE` patterns (which keep the pattern open), `ORDER BY` (a condition that raises an error when false), and numbers the database computes (`LIMIT 2 -317+317`).
 * `test/labs/sqli`: SQL injection validation against real databases (MySQL 8.4, MariaDB 11.4, PostgreSQL 17, SQL Server 2022, Oracle 23ai Free, SQLite), each with ten query contexts in five response styles and four request locations, with parameterized twins; `probe.py` scans them and compares the technique found per endpoint with `expected.json`, which records every known gap and why.
 * Safer scanning, from a review of what yawast-ng did that the rewrite had left out:
   * The target follows only redirects to HTTPS and between `www` and the bare domain, and keeps its path; a redirect to another host on the same domain (an identity provider) is noted, not followed. Before, any redirect within the domain moved the whole scan, path and query included. Redirects that only change the path are looked through for a later move to HTTPS.
