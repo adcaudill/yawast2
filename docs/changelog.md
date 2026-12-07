@@ -9,6 +9,8 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* New `apps.wordpress.wp2shell` (`app.wordpress.cve-2026-63030`): WordPress's wp2shell (CVE-2026-63030, CVE-2026-60137, 6.9.0-6.9.4 and 7.0.0-7.0.1), unauthenticated SQL injection leading to code execution. A nested REST batch request shows the sub-request misalignment, then runs a condition through `author_exclude` that only selects (true lists the published posts, false none, twice). Nothing is written; sites before 6.9, which the probe would crash, aren't probed (the version, or the 6.9 REST namespace when it's hidden). Validated on real releases in `test/labs/wp2shell`; xenon v0.44.0 adds `wordpress-wp2shell`.
+* `apps.wordpress` checks every WordPress install a site shows, not only the first.
 * A Tomcat lab (`test/labs/tomcat`): Tomcat 11.0 and 9.0 (stock; Manager and Host Manager open with the documented example password; with strong passwords; hardened), 8.5.20 with PUT enabled (CVE-2017-12617), and 8.5.23. It confirmed the Tomcat checks (default credentials without locking out a real account, JSP upload on 8.5.20 and not 8.5.23, with every test file removed), and what it found is fixed:
   * Tomcat's error pages identify Tomcat and Java in the stack profile (Tomcat sends no Server header).
   * A version banner is reported once, however many probes show it.

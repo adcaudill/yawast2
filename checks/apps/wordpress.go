@@ -100,10 +100,17 @@ func (WordPress) Meta() engine.Meta {
 	}
 }
 
-// wordpressBase returns the WordPress root (ending in "/"), or nil if the
-// pages do not show WordPress.
-func wordpressBase(env *engine.Env) *url.URL {
-	found := false
+// maxWordPressBases bounds the installs on one origin that are checked.
+const maxWordPressBases = 5
+
+// wordpressBases returns every WordPress root the pages show (a site can
+// have several installs, at different versions), from their wp-content and
+// wp-includes links, in the order found; or the site's root, if only a
+// generator tag shows WordPress.
+func wordpressBases(env *engine.Env) []*url.URL {
+	var out []*url.URL
+	seen := map[string]bool{}
+	generator := false
 	for _, page := range pages(env) {
 		if !isHTML(page) {
 			continue
@@ -113,26 +120,33 @@ func wordpressBase(env *engine.Env) *url.URL {
 				continue
 			}
 			for _, marker := range []string{"/wp-content/", "/wp-includes/"} {
-				if i := strings.Index(r.URL.Path, marker); i >= 0 {
-					return &url.URL{Scheme: r.URL.Scheme, Host: r.URL.Host, Path: r.URL.Path[:i+1]}
+				if i := strings.Index(r.URL.Path, marker); i >= 0 && !seen[r.URL.Path[:i+1]] && len(out) < maxWordPressBases {
+					seen[r.URL.Path[:i+1]] = true
+					out = append(out, &url.URL{Scheme: r.URL.Scheme, Host: r.URL.Host, Path: r.URL.Path[:i+1]})
 				}
 			}
 		}
 		if wpGenerator.Match(page.Body) {
-			found = true
+			generator = true
 		}
 	}
-	if found {
-		return &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "/"}
+	if len(out) == 0 && generator {
+		out = append(out, &url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "/"})
+	}
+	return out
+}
+
+func (WordPress) Run(ctx context.Context, env *engine.Env) error {
+	// Each install the pages show: one site can have several.
+	for _, base := range wordpressBases(env) {
+		if err := checkWordPress(ctx, env, base); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-func (WordPress) Run(ctx context.Context, env *engine.Env) error {
-	base := wordpressBase(env)
-	if base == nil {
-		return nil
-	}
+func checkWordPress(ctx context.Context, env *engine.Env, base *url.URL) error {
 	users := checkUsers(ctx, env, base)
 	users = append(users, checkAuthors(ctx, env, base, users)...)
 	if len(users) > 0 {

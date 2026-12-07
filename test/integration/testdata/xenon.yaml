@@ -34,6 +34,10 @@ expected:
   # Reachable only through the gzip sitemap.
   - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
+  # wp2shell: a simulated WordPress 7.0.1 (version hidden) whose batch
+  # endpoint misaligns sub-requests, and author_exclude reaches SQL.
+  - {scenario: wordpress-wp2shell, rule: app.wordpress.cve-2026-63030, path: /press/wp-json/batch/v1, parameter: author_exclude}
+
   # XML processing: an XPath query (the JDK's error), an XInclude reading
   # /etc/passwd, and an XSLT instruction computing a product.
   - {scenario: xpath-staff, rule: inject.xpath, path: /staff, parameter: name, data: {technique: error}}

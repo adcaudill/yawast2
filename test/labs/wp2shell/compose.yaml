@@ -1,0 +1,89 @@
+# wp2shell (CVE-2026-63030, CVE-2026-60137) lab. Every port is bound to
+# 127.0.0.1 only: the vulnerable sites run any SQL an unauthenticated
+# visitor sends.
+#   docker compose -f test/labs/wp2shell/compose.yaml up -d && docker compose -f test/labs/wp2shell/compose.yaml wait setup
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+
+x-site: &site
+  depends_on: {db: {condition: service_healthy}}
+  restart: unless-stopped
+
+services:
+  db:
+    image: mariadb:11.4
+    environment: {MARIADB_ROOT_PASSWORD: wp-lab-only, MARIADB_USER: wp, MARIADB_PASSWORD: wp-lab-only}
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck: {test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 60}
+    restart: unless-stopped
+
+  wp701:        # 7.0.1: the chain (vulnerable)
+    <<: *site
+    image: wordpress:7.0.1-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp701}
+    volumes: ["wp701:/var/www/html"]
+    ports: ["127.0.0.1:8991:80"]
+  wp701-plain:  # 7.0.1, plain permalinks: the API only at ?rest_route= (vulnerable)
+    <<: *site
+    image: wordpress:7.0.1-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp701plain}
+    volumes: ["wp701plain:/var/www/html"]
+    ports: ["127.0.0.1:8992:80"]
+  wp694:        # 6.9.4: the chain (vulnerable)
+    <<: *site
+    image: wordpress:6.9.4-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp694}
+    volumes: ["wp694:/var/www/html"]
+    ports: ["127.0.0.1:8993:80"]
+  wp702:        # 7.0.2: fixed
+    <<: *site
+    image: wordpress:7.0.2-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp702}
+    volumes: ["wp702:/var/www/html"]
+    ports: ["127.0.0.1:8994:80"]
+  wp695:        # 6.9.5: fixed (no image: 6.9.4 updated by setup)
+    <<: *site
+    image: wordpress:6.9.4-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp695}
+    volumes: ["wp695:/var/www/html"]
+    ports: ["127.0.0.1:8995:80"]
+  wp683:        # 6.8.3: the SQL injection is in core, but core can't reach it (no batch confusion)
+    <<: *site
+    image: wordpress:6.8.3-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp683}
+    volumes: ["wp683:/var/www/html"]
+    ports: ["127.0.0.1:8996:80"]
+
+  wp701-hidden: # 7.0.1 with its version hidden: found by the REST API's 6.9 namespace (vulnerable)
+    <<: *site
+    image: wordpress:7.0.1-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp701hidden}
+    volumes: ["wp701hidden:/var/www/html"]
+    ports: ["127.0.0.1:8997:80"]
+  wp683-hidden: # 6.8.3 with its version hidden: must not be probed (it would crash)
+    <<: *site
+    image: wordpress:6.8.3-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp683hidden}
+    volumes: ["wp683hidden:/var/www/html"]
+    ports: ["127.0.0.1:8998:80"]
+  wp701-empty:  # 7.0.1 with no published post: the misalignment shows, the injection can't
+    <<: *site
+    image: wordpress:7.0.1-php8.3-apache
+    environment: {<<: *db, WORDPRESS_DB_NAME: wp701empty}
+    volumes: ["wp701empty:/var/www/html"]
+    ports: ["127.0.0.1:8999:80"]
+
+  # Installs each site once (wp-cli), then exits.
+  setup:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    environment: {<<: *db}
+    volumes: ["wp701:/sites/wp701", "wp701plain:/sites/wp701plain", "wp694:/sites/wp694", "wp702:/sites/wp702",
+              "wp695:/sites/wp695", "wp683:/sites/wp683", "wp701hidden:/sites/wp701hidden", "wp683hidden:/sites/wp683hidden",
+              "wp701empty:/sites/wp701empty", "./setup.sh:/setup.sh:ro", "./mu-plugins:/mu-plugins:ro"]
+    entrypoint: ["sh", "/setup.sh"]
+    depends_on: [wp701, wp701-plain, wp694, wp702, wp695, wp683, wp701-hidden, wp683-hidden, wp701-empty]
+
+volumes: {wp701: {}, wp701plain: {}, wp694: {}, wp702: {}, wp695: {}, wp683: {}, wp701hidden: {}, wp683hidden: {}, wp701empty: {}}
