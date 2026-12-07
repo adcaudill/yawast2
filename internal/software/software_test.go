@@ -1,0 +1,41 @@
+package software
+
+import (
+	"net/http"
+	"net/url"
+	"testing"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
+)
+
+func exchange(path, body string) *httpx.Exchange {
+	u, _ := url.Parse("https://x.test" + path)
+	return &httpx.Exchange{
+		Request:  &http.Request{Method: "GET", URL: u},
+		Response: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/html"}}},
+		Body:     []byte(body),
+	}
+}
+
+func TestIdentifyPages(t *testing.T) {
+	for _, tt := range []struct{ path, body, product, version string }{
+		{"/wp-login.php", `<link rel='stylesheet' href='https://x.test/wp-admin/load-styles.php?c=0&amp;dir=ltr&amp;load%5Bchunk_0%5D=dashicons,buttons&amp;ver=6.4.2' />` +
+			`<form name="loginform" id="loginform">`, "wordpress", "6.4.2"},
+		{"/wp-login.php", `<link href="/wp-admin/css/login.min.css?ver=5.8.1"><input name="log">`, "wordpress", "5.8.1"},
+		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
+	} {
+		var got []string
+		for _, d := range Identify(exchange(tt.path, tt.body)) {
+			if d.Product == tt.product && d.Version == tt.version {
+				got = append(got, d.Version)
+			}
+		}
+		if len(got) == 0 {
+			t.Errorf("%s: no %s %s in %+v", tt.path, tt.product, tt.version, Identify(exchange(tt.path, tt.body)))
+		}
+	}
+	// Another site's page with a ver= parameter is not WordPress's sign-in.
+	if v := WPLoginVersion([]byte(`<link href="/css/login.css?ver=2.1">`)); v != "" {
+		t.Errorf("not a WordPress sign-in: %q", v)
+	}
+}

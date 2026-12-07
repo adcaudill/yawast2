@@ -155,7 +155,12 @@ func (JSLibraries) Run(ctx context.Context, env *engine.Env) error {
 		if s.ex != nil && sameOrigin {
 			sameOriginScripts = append(sameOriginScripts, s.ex)
 		}
-		if s.ex != nil && !s.ex.Truncated {
+		switch {
+		case s.ex != nil && s.ex.Truncated:
+			// A bundle too large to read whole: libraries' banners are at
+			// the start of their code, which is in what was read.
+			record(s, repo.ScanPrefix(s.ex.Body))
+		case s.ex != nil:
 			record(s, repo.ScanContent(s.ex.Body))
 		}
 	}

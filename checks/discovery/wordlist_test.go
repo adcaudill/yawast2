@@ -87,3 +87,36 @@ func TestWordlistStopsWhenEverythingExists(t *testing.T) {
 		}
 	}
 }
+
+// TestWordlistSoft404Suggestions: a not-found page that suggests pages
+// for the word asked for differs for every word, but is still the
+// not-found page; a real page is not.
+func TestWordlistSoft404Suggestions(t *testing.T) {
+	layout := "<html>\n<head><title>Shop</title></head>\n<nav>Home | Products | Cart | Help</nav>\n" +
+		"<h1>Sorry, we couldn't find that page</h1>\n<p>Try the search box above.</p>\n" +
+		"<footer>(c) Shop</footer>\n<footer>Privacy | Terms | Contact</footer>\n<p>Follow us</p>\n" +
+		"<p>Newsletter</p>\n<p>Gift cards</p>\n<p>Stores</p>\n<p>Careers</p>\n<p>Press</p>\n<p>Affiliates</p>\n" +
+		"<p>Accessibility</p>\n<p>Sitemap</p>\n<p>Returns</p>\n<p>Shipping</p>\n%s\n</html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/backup.zip" {
+			fmt.Fprint(w, "PK\x03\x04 a real archive")
+			return
+		}
+		word := strings.Trim(r.URL.Path, "/") + "x"
+		suggestion := "<p>Did you mean: " + strings.ToUpper(word[:1]) + " products?</p>" // differs per word
+		if len(word) > 8 {
+			suggestion = "<p>No suggestions</p>"
+		}
+		fmt.Fprintf(w, layout, suggestion) //nolint:gosec // a test page
+	}))
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe,
+		engine.Settings{FileWordlist: []string{"admin", "login", "backup.zip", "shop"}}, recon.Root{}, Wordlist{}, WordlistResults{})
+	var got []string
+	for _, f := range enginetest.Find(rep, ruleWordlist) {
+		got = append(got, f.Key)
+	}
+	if fmt.Sprint(got) != "[/backup.zip]" {
+		t.Errorf("hits: %v", got)
+	}
+}

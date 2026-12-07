@@ -22,7 +22,7 @@ Remove phpinfo() pages from production servers, and rotate any secret the page s
 
 The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Requests well-known sensitive paths (phpinfo, .git, .env, server-status, ...) and confirms each by its content, accounting for soft-404 responses. It runs at the safe level.
 
-The [`discovery.phpinfo`](/checks/#discovery.phpinfo) check (phpinfo() pages (crawled)): Recognizes phpinfo() output on crawled pages, and requests linked paths named like phpinfo pages, whatever their name or location. It runs at the passive level.
+The [`discovery.phpinfo`](/checks/#discovery.phpinfo) check (phpinfo() pages (crawled)): Recognizes phpinfo() output on crawled pages, requests linked paths named like phpinfo pages, and tries phpinfo.php and info.php in crawled directories. It runs at the passive level.
 
 ## References
 

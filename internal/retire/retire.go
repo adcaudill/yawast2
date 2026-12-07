@@ -260,12 +260,36 @@ func (r *Repo) ScanURL(rawURL string) []Detection {
 
 // ScanContent checks script content: filecontent extractors, then
 // filecontentreplace if none matched, then the SHA-1 hash.
-func (r *Repo) ScanContent(content []byte) []Detection {
+func (r *Repo) ScanContent(content []byte) []Detection { return r.scanContent(content, false) }
+
+// ScanPrefix checks the start of a script too large to read whole (a
+// bundle): the extractors, which find the banners libraries begin with,
+// but not the hash, and nothing that runs into the end of the prefix (a
+// version cut short).
+func (r *Repo) ScanPrefix(prefix []byte) []Detection { return r.scanContent(prefix, true) }
+
+// prefixMargin is how close to a prefix's end a match must not reach.
+const prefixMargin = 64
+
+func (r *Repo) scanContent(content []byte, prefix bool) []Detection {
 	text := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(content))
+	limit := len(text)
+	if prefix {
+		limit -= prefixMargin
+	}
 	var out []Detection
 	for _, c := range r.components {
 		for _, re := range c.content {
-			for _, m := range re.FindAllStringSubmatch(text, -1) {
+			for _, loc := range re.FindAllStringSubmatchIndex(text, -1) {
+				if loc[1] > limit {
+					continue
+				}
+				m := make([]string, len(loc)/2)
+				for i := range m {
+					if loc[2*i] >= 0 {
+						m[i] = text[loc[2*i]:loc[2*i+1]]
+					}
+				}
 				if len(m) > 1 {
 					out = append(out, Detection{Component: c.name, Version: m[1], Method: "filecontent"})
 				}
@@ -276,6 +300,9 @@ func (r *Repo) ScanContent(content []byte) []Detection {
 		for _, c := range r.components {
 			for _, rp := range c.replace {
 				for _, loc := range rp.re.FindAllStringIndex(text, -1) {
+					if loc[1] > limit {
+						continue
+					}
 					match := text[loc[0]:loc[1]]
 					v := rp.re.ReplaceAllString(match, rp.repl)
 					out = append(out, Detection{Component: c.name, Version: v, Method: "filecontentreplace"})
@@ -283,7 +310,7 @@ func (r *Repo) ScanContent(content []byte) []Detection {
 			}
 		}
 	}
-	if len(out) == 0 {
+	if len(out) == 0 && !prefix {
 		sum := sha1.Sum([]byte(text)) //nolint:gosec // Retire.js identifies files by SHA-1
 		h := hex.EncodeToString(sum[:])
 		for _, c := range r.components {

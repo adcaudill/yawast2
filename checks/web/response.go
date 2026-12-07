@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"regexp"
@@ -8,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 func init() { engine.Register(Response{}) }
@@ -17,7 +20,11 @@ const (
 	ruleCTMissing      = "http.headers.content-type.missing"
 	ruleCharsetMissing = "http.headers.content-type.charset-missing"
 	ruleCookieCache    = "http.headers.cache-control.cookie-cacheable"
+	rulePersonalCache  = "http.headers.cache-control.personal-cacheable"
 )
+
+// maxPersonalListed bounds the pages a personal-cacheable finding lists.
+const maxPersonalListed = 5
 
 // singletonHeaders may appear only once; conflicting copies are resolved
 // differently by browsers, proxies, and servers.
@@ -43,12 +50,21 @@ func (Response) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
-		Rules:         []string{ruleDuplicate, ruleCTMissing, ruleCharsetMissing, ruleCookieCache},
+		Rules:         []string{ruleDuplicate, ruleCTMissing, ruleCharsetMissing, ruleCookieCache, rulePersonalCache},
 	}
 }
 
 func (Response) Run(_ context.Context, env *engine.Env) error {
 	seen := map[string]bool{}
+	// In a signed-in scan, pages that show the account's name are personal:
+	// a cache that may store them (yawast-ng checked every response's
+	// Cache-Control) can serve them to someone else.
+	user := ""
+	if _, signedIn := engine.Get(env.KB, facts.Session); signedIn && env.Settings.Login != nil && len(env.Settings.Login.User) >= 3 {
+		user = env.Settings.Login.User
+	}
+	var personal []string
+	var personalAt *httpx.Exchange
 	for _, ex := range pages(env) {
 		h, status := ex.Response.Header, ex.Response.StatusCode
 		path := ex.Request.URL.Path
@@ -76,6 +92,14 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 			emitHeader(env, ex, ruleCharsetMissing, "", "Content-Type: "+ct[0], nil)
 		}
 
+		if user != "" && status >= 200 && status < 300 && len(personal) < maxPersonalListed && bytes.Contains(ex.Body, []byte(user)) &&
+			!privateCache(h) {
+			personal = append(personal, ex.Request.URL.String())
+			if personalAt == nil {
+				personalAt = ex
+			}
+		}
+
 		if len(h.Values("Set-Cookie")) > 0 && status < 400 {
 			cc := strings.ToLower(strings.Join(h.Values("Cache-Control"), ","))
 			private := strings.Contains(cc, "no-store") || strings.Contains(cc, "private") ||
@@ -92,5 +116,19 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 	}
+	if personalAt != nil {
+		cc := strings.Join(personalAt.Response.Header.Values("Cache-Control"), ", ")
+		emitHeader(env, personalAt, rulePersonalCache, "", "Cache-Control: "+cc, map[string]string{
+			"pages": strings.Join(personal, ", "), "cache_control": cc,
+			"why": "the pages show the signed-in account's name",
+		})
+	}
 	return nil
+}
+
+// privateCache reports a Cache-Control that keeps a response out of shared
+// caches: no-store or private.
+func privateCache(h http.Header) bool {
+	cc := strings.ToLower(strings.Join(h.Values("Cache-Control"), ","))
+	return strings.Contains(cc, "no-store") || strings.Contains(cc, "private")
 }

@@ -6,6 +6,8 @@ package httpx
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +16,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -60,6 +63,9 @@ func DefaultOptions() Options {
 // maxServerErrors bounds how many 5xx responses a client retains.
 const maxServerErrors = 200
 
+// maxClientErrors bounds how many 4xx responses a client retains.
+const maxClientErrors = 100
+
 // Client is safe for concurrent use.
 type Client struct {
 	hc      *http.Client
@@ -76,6 +82,8 @@ type Client struct {
 
 	errMu        sync.Mutex
 	serverErrors []*Exchange
+	clientErrors []*Exchange
+	errorKinds   map[string]bool
 
 	session atomic.Pointer[Session]
 
@@ -190,13 +198,14 @@ func mergeCookies(header, extra string) string {
 	return out
 }
 
-// ServerErrors returns the first 5xx responses received during the scan
-// (up to 200), from every check including active probes, so that error
-// pages triggered by payloads can be analyzed afterwards.
+// ServerErrors returns error responses received during the scan, from
+// every check including active probes, so that error pages triggered by
+// payloads can be analyzed afterwards: up to 200 distinct 5xx responses,
+// then up to 100 distinct 4xx responses with a body.
 func (c *Client) ServerErrors() []*Exchange {
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
-	return append([]*Exchange(nil), c.serverErrors...)
+	return append(append([]*Exchange(nil), c.serverErrors...), c.clientErrors...)
 }
 
 // New creates a Client from options.
@@ -454,13 +463,53 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	return ex, nil
 }
 
+// errorSignature identifies an error page's kind: a hash of its first 512
+// bytes, without digits (line numbers, times) or the request's own
+// parameter values (payloads echoed back).
+func errorSignature(ex *Exchange) string {
+	b := ex.Body[:min(len(ex.Body), 512)]
+	text := string(b)
+	for _, vs := range ex.Request.URL.Query() {
+		for _, v := range vs {
+			if len(v) >= 3 {
+				text = strings.ReplaceAll(text, v, "")
+			}
+		}
+	}
+	text = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return -1
+		}
+		return r
+	}, text)
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:8])
+}
+
+// recordServerError keeps error responses (5xx, and 4xx with a body:
+// frameworks answer malformed input with a 400 and a stack trace, as
+// yawast-ng's checks of every probe response saw) for the error checks.
+// Responses that look like one already kept (the same status and
+// errorSignature) are skipped, so a flood of one error doesn't crowd out the others.
 func (c *Client) recordServerError(ex *Exchange) {
-	if ex.Response.StatusCode < 500 {
+	st := ex.Response.StatusCode
+	if st < 400 || (st < 500 && len(ex.Body) == 0) {
 		return
 	}
+	sig := strconv.Itoa(st) + "|" + errorSignature(ex)
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
-	if len(c.serverErrors) < maxServerErrors {
+	if c.errorKinds == nil {
+		c.errorKinds = map[string]bool{}
+	}
+	if c.errorKinds[sig] {
+		return
+	}
+	c.errorKinds[sig] = true
+	if st >= 500 && len(c.serverErrors) < maxServerErrors {
 		c.serverErrors = append(c.serverErrors, ex)
+	}
+	if st < 500 && len(c.clientErrors) < maxClientErrors {
+		c.clientErrors = append(c.clientErrors, ex)
 	}
 }

@@ -112,6 +112,7 @@ func (Files) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"discovery", "files"},
 		Rules:         ids,
+		Observes:      []string{"http.not-found"},
 	}
 }
 
@@ -147,11 +148,13 @@ func probeFiles(ctx context.Context, env *engine.Env, dir string, profile *stack
 	// Soft-404 samples: a random file, a random dotfile, a random directory.
 	// Error pages are also checked for server version banners.
 	var soft [][]byte
-	for _, p := range []string{"/" + inject.Token(12) + ".php", "/." + inject.Token(12), "/" + inject.Token(12) + "/config"} {
+	statuses := map[string]string{}
+	for i, p := range []string{"/" + inject.Token(12) + ".php", "/." + inject.Token(12), "/" + inject.Token(12) + "/config"} {
 		ex, err := env.HTTP.Get(ctx, root.ResolveReference(&url.URL{Path: at(p)}).String())
 		if err != nil {
 			continue
 		}
+		statuses[[]string{"file", "dotfile", "directory"}[i]] = strconv.Itoa(ex.Response.StatusCode)
 		if ex.Response.StatusCode == 200 {
 			soft = append(soft, ex.Body)
 		} else {
@@ -162,6 +165,20 @@ func probeFiles(ctx context.Context, env *engine.Env, dir string, profile *stack
 		}
 	}
 
+	if dir == "/" && len(statuses) > 0 {
+		// yawast-ng reported servers that don't answer 404 for missing
+		// files and paths; it's context for discovery, not a flaw.
+		value := "404"
+		for _, st := range statuses {
+			if st != "404" {
+				value = "other errors"
+			}
+		}
+		if len(soft) > 0 {
+			value = "soft 404"
+		}
+		env.Observe(finding.Observation{Kind: "http.not-found", Subject: root.String(), Value: value, Data: statuses})
+	}
 	reported := map[string]bool{}
 	var found []*httpx.Exchange
 	for _, p := range probes {

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/phpinfo"
 )
 
 // Detection is a product version observed in a response.
@@ -73,7 +74,7 @@ var (
 	}{
 		{"nginx", regexp.MustCompile(`<center>(nginx/(\d[\d.]*)(?: \(([^)]*)\))?)</center>`)},
 		{"apache_httpd", regexp.MustCompile(`<address>(Apache/(\d[\d.]*)(?: \(([^)]*)\))?[^<]*) Server at`)},
-		{"apache_tomcat", regexp.MustCompile(`(Apache Tomcat/(\d[\d.]*))`)},
+		{"apache_tomcat", regexp.MustCompile(`(Apache Tomcat/(\d[\d.]*)(?:\s*\((Ubuntu|Debian)\))?)`)},
 		{"iis", regexp.MustCompile(`(Microsoft-IIS/(\d+\.\d+))`)},
 	}
 
@@ -145,6 +146,18 @@ func Identify(ex *httpx.Exchange) []Detection {
 			if m := wpGenerator.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "generator meta tag", Raw: string(m[1])})
 			}
+			// A phpinfo() page states PHP's version where expose_php=Off
+			// (the production default) hides it from headers.
+			if phpinfo.Is(body) {
+				if v := phpinfo.Details(body)["php_version"]; v != "" {
+					out = append(out, Detection{Product: "php", Version: v, Source: "phpinfo() page", Raw: "PHP Version " + v, Distro: distro(v)})
+				}
+			}
+			if strings.HasSuffix(strings.ToLower(ex.Request.URL.Path), "/wp-login.php") {
+				if v := WPLoginVersion(body); v != "" {
+					out = append(out, Detection{Product: "wordpress", Version: v, Source: "wp-login.php styles", Raw: "ver=" + v})
+				}
+			}
 			if strings.HasSuffix(strings.ToLower(ex.Request.URL.Path), "/readme.html") {
 				if m := wpReadme.FindSubmatch(body); m != nil {
 					out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "readme.html", Raw: string(m[1])})
@@ -162,4 +175,23 @@ func Identify(ex *httpx.Exchange) []Detection {
 		out[i].Name = Names[out[i].Product]
 	}
 	return out
+}
+
+var (
+	wpLoginPage = regexp.MustCompile(`(?i)id="loginform"|name="log"|wp-submit`)
+	// wpLoginStyle is the version on the core styles WordPress's sign-in
+	// page loads: login.min.css?ver=6.4.2, or load-styles.php?...&ver=6.4.2.
+	wpLoginStyle = regexp.MustCompile(`(?i)(?:wp-admin/css/login(?:\.min)?\.css|load-styles\.php)\?[^"'>]*?ver=(\d+\.\d+(?:\.\d+)?)`)
+)
+
+// WPLoginVersion returns the WordPress version wp-login.php's core styles
+// show, or "".
+func WPLoginVersion(body []byte) string {
+	if !wpLoginPage.Match(body) {
+		return ""
+	}
+	if m := wpLoginStyle.FindSubmatch(body); m != nil {
+		return string(m[1])
+	}
+	return ""
 }

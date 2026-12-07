@@ -24,6 +24,7 @@ const (
 	ruleHSTSWeak          = "http.headers.hsts.weak"
 	ruleXFOMissing        = "http.headers.x-frame-options.missing"
 	ruleXFOAllowFrom      = "http.headers.x-frame-options.allow-from"
+	ruleXFOInvalid        = "http.headers.x-frame-options.invalid"
 	ruleXCTOMissing       = "http.headers.x-content-type-options.missing"
 	ruleReferrerMissing   = "http.headers.referrer-policy.missing"
 	rulePermissionsMiss   = "http.headers.permissions-policy.missing"
@@ -88,7 +89,7 @@ func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
-	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleXFOMissing, ruleXFOAllowFrom, ruleXCTOMissing,
+	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleXFOMissing, ruleXFOAllowFrom, ruleXFOInvalid, ruleXCTOMissing,
 		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection, ruleIsolationMissing, ruleIsolationInvalid}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
@@ -172,8 +173,15 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 	if page != nil {
 		h := page.Response.Header
 		csp := strings.ToLower(strings.Join(h.Values("Content-Security-Policy"), ";"))
-		if h.Get("X-Frame-Options") == "" && !strings.Contains(csp, "frame-ancestors") {
-			emitHeader(env, page, ruleXFOMissing, "", "", nil)
+		if !strings.Contains(csp, "frame-ancestors") {
+			switch v := strings.Join(h.Values("X-Frame-Options"), ", "); {
+			case v == "":
+				emitHeader(env, page, ruleXFOMissing, "", "", nil)
+			case !validXFO(v) && !strings.Contains(strings.ToLower(v), "allow-from"):
+				// ALLOWALL (Rails), conflicting values, or a typo: browsers
+				// ignore the header, so the page can be framed.
+				emitHeader(env, page, ruleXFOInvalid, v, "X-Frame-Options: "+v, map[string]string{"value": v})
+			}
 		}
 		if v := h.Get("X-Content-Type-Options"); !strings.EqualFold(strings.TrimSpace(v), "nosniff") {
 			emitHeader(env, page, ruleXCTOMissing, "", "", map[string]string{"value": v})
@@ -211,7 +219,10 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		seen[k] = true
 		return true
 	}
-	for _, ex := range all {
+	// Error pages too: a server may name itself only when it answers an
+	// error (its default 404 page's headers), as yawast-ng's checks saw.
+	disclosing := append(append([]*httpx.Exchange{}, all...), engine.Slice(env.KB, facts.ErrorPages)...)
+	for _, ex := range disclosing {
 		h := ex.Response.Header
 		for _, d := range disclosure {
 			for _, v := range h.Values(d.header) {
@@ -294,4 +305,14 @@ func parseHSTS(v string) map[string]string {
 		}
 	}
 	return out
+}
+
+// validXFO reports an X-Frame-Options value browsers enforce: DENY or
+// SAMEORIGIN, alone (repeated is fine; conflicting values are ignored).
+func validXFO(v string) bool {
+	seen := map[string]bool{}
+	for _, part := range strings.Split(v, ",") {
+		seen[strings.ToLower(strings.TrimSpace(part))] = true
+	}
+	return len(seen) == 1 && (seen["deny"] || seen["sameorigin"])
 }

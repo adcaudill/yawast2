@@ -280,3 +280,15 @@ func TestTomcatPUTCleanup(t *testing.T) {
 		t.Errorf("files left on the server: %v", files)
 	}
 }
+
+// TestTomcatErrorPageSignal: Tomcat's default error page shows Tomcat even
+// when it doesn't name it (showServerInfo off, behind a proxy).
+func TestTomcatErrorPageSignal(t *testing.T) {
+	page := `<!doctype html><html lang="en"><head><title>HTTP Status 404 – Not Found</title><style type="text/css">body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;}</style></head><body><h1>HTTP Status 404 – Not Found</h1></body></html>`
+	if !tomcatErrorPage.MatchString(page) {
+		t.Error("Tomcat's error page not recognized")
+	}
+	if tomcatErrorPage.MatchString(`<title>HTTP Status 404 - Not Found</title><style>body{}</style>`) {
+		t.Error("another server's page recognized")
+	}
+}

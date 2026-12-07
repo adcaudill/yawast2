@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -342,5 +344,90 @@ func TestRefererLeak(t *testing.T) {
 	if len(leaks) != 2 || leaks["/done"]["hosts"] != "cdn.example.net, help.example.net" || leaks["/done"]["parameters"] != "token" ||
 		leaks["/meta"]["policy_from"] != "<meta name=referrer>" {
 		t.Errorf("referer leaks: %v", leaks)
+	}
+}
+
+func TestXFOInvalid(t *testing.T) {
+	for v, want := range map[string]bool{"ALLOWALL": true, "SAMEORIGIN, DENY": true, "sameorigin": false, "DENY, DENY": false, "deny ": false} {
+		rep := scan(t, page("<p>hi</p>", "X-Frame-Options", v), true, Headers{})
+		got := rules(rep)
+		if (len(got[ruleXFOInvalid]) == 1) != want || len(got[ruleXFOMissing]) != 0 {
+			t.Errorf("%q: %v", v, enginetest.RuleIDs(rep))
+		}
+	}
+	// frame-ancestors supersedes the header.
+	rep := scan(t, page("<p>hi</p>", "X-Frame-Options", "ALLOWALL", "Content-Security-Policy", "frame-ancestors 'self'"), true, Headers{})
+	if len(rules(rep)[ruleXFOInvalid]) != 0 {
+		t.Errorf("with frame-ancestors: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+// TestCookiesGoRejects: cookies Go's parser rejects (a PHP array name, a
+// JSON value) are still checked.
+func TestCookiesGoRejects(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "cart[items]=3; Path=/")
+		w.Header().Add("Set-Cookie", `prefs={"theme":"dark"}; Path=/; Secure; HttpOnly; SameSite=Lax`)
+		fmt.Fprint(w, "ok")
+	})
+	got := rules(scan(t, h, true, Cookies{}))
+	if f := got[ruleCookieSecure]; len(f) != 1 || f[0].Key != "cart[items]" {
+		t.Errorf("cart[items]: %v", got)
+	}
+	for rule, fs := range got {
+		for _, f := range fs {
+			if f.Key == "prefs" {
+				t.Errorf("prefs (Secure, HttpOnly, Lax) reported: %s", rule)
+			}
+		}
+	}
+}
+
+func TestInsecureLinks(t *testing.T) {
+	var host string
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<a href="http://%s/login">sign in</a> <a href="http://other.example/">elsewhere</a> <a href="/rel">rel</a>`, host)
+	})
+	srv := httptest.NewTLSServer(h)
+	defer srv.Close()
+	host = strings.TrimPrefix(srv.URL, "https://")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, Content{})
+	f := rules(rep)[ruleInsecureLink]
+	if len(f) != 1 || f[0].Evidence.Data["links"] != "http://"+host+"/login" {
+		t.Errorf("insecure links: %+v", f)
+	}
+}
+
+// signedIn marks the scan as signed in, as auth.login does.
+type signedIn struct{}
+
+func (signedIn) Meta() engine.Meta {
+	return engine.Meta{ID: "test.signed-in", Name: "signed in", Description: "test fixture", Phase: engine.PhaseRecon}
+}
+
+func (signedIn) Run(_ context.Context, env *engine.Env) error {
+	engine.Set(env.KB, facts.Session, facts.SessionInfo{})
+	return nil
+}
+
+func TestPersonalCacheable(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", page(`<a href="/account">account</a> <a href="/private">p</a> <a href="/about">about</a>`))
+	mux.HandleFunc("/account", page("<p>Welcome back, jsmith</p>", "Cache-Control", "public, max-age=600"))
+	mux.HandleFunc("/private", page("<p>jsmith's settings</p>", "Cache-Control", "no-store"))
+	mux.HandleFunc("/about", page("<p>About us</p>"))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	settings := engine.Settings{Login: &engine.Login{User: "jsmith", Password: "x"}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, signedIn{}, recon.Root{}, discovery.Crawl{MaxPages: 10}, Response{})
+	f := rules(rep)[rulePersonalCache]
+	if len(f) != 1 || f[0].Evidence.Data["pages"] != srv.URL+"/account" {
+		t.Errorf("personal-cacheable: %+v", f)
+	}
+	// Not signed in: not checked.
+	rep = enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, recon.Root{}, discovery.Crawl{MaxPages: 10}, Response{})
+	if len(rules(rep)[rulePersonalCache]) != 0 {
+		t.Error("reported without a session")
 	}
 }

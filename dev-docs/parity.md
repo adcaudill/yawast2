@@ -87,7 +87,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Permissions-Policy missing | `http.headers` | ✅ | Accepts the older Feature-Policy header. |
 | X-XSS-Protection present (deprecated) | `http.headers` | ✅ | Better: `X-XSS-Protection: 0`, the recommended value, is not reported. |
 | Public-Key-Pins missing | none | ➖ | HPKP was removed from browsers; recommending it would be wrong. |
-| HSTS preload status (Chromium list) | none | ❌ | Needs the Chromium preload list (fetched or embedded). **M** |
+| HSTS preload status (Chromium list) | `http.hsts.preload` | ✅ | Opt-in, as yawast-ng did: asks hstspreload.org's status API for the registrable domain (sending it to a third party, hence opt-in), recorded as an `hsts.preload` observation. |
 | Duplicate headers | `http.response` | ✅ | Better: only headers that must be unique, and only when the copies conflict. yawast-ng reported any repeated header, such as `Cache-Control`, that legitimately repeats. |
 | CORS `Access-Control-Allow-Origin: *` | `http.cors` | ✅ | Better: also sends a random foreign `Origin` and `null` to every page, and reports reflection when credentials are allowed (high severity). |
 | Cache-Control missing, or missing no-cache / no-store / private, or `public` | `http.response` | ✅ | Consolidated as `cache-control.cookie-cacheable`: a response that sets a cookie but can be stored by shared caches (missing `no-store`/`private`, or `public`). yawast-ng reported every page, which was mostly noise. |
@@ -386,7 +386,7 @@ tested against xenon.
 | Subdomain enumeration (2,354 names, `--subdomains`) | `dns.subdomains` (opt-in) | ✅ | Same list. Better: wildcard domains are detected with random labels, and names that resolve only to the wildcard's addresses are ignored. |
 | DNS zone transfer (AXFR) | `dns.zone-transfer` | ✅ | Not in yawast-ng. Asks each name server (one address each) for the registrable domain's zone; reports servers that send records beyond the SOA, with a count and example names. |
 | Subdomain takeover: CNAMEs to deleted cloud resources or unregistered domains | `dns.takeover` | ✅ | Not in yawast-ng. The host name and the subdomains `dns.subdomains` found (which now keeps names whose CNAME does not resolve); 18 services from can-i-take-over-xyz (`checks/dns/takeover.yaml`), claimable when the service's name does not resolve or its "no such site" page is served (edge-case services at tentative confidence), plus CNAMEs into unregistered domains. Pages are requested only within the target's domain and host policy. |
-| Open ports (`--ports`) | none | ❌ | Deferred. **M**, opt-in and intrusive. Arguably out of scope for a web scanner (nmap does it better). |
+| Open ports (`--ports`) | `network.ports` | ✅ | Opt-in and intrusive: TCP connections (through `--proxy`, 0.75s each, as yawast-ng) to yawast-ng's 999 common ports on each of the host's addresses; open ports are `network.port` observations with their usual service. |
 
 ## Mail
 

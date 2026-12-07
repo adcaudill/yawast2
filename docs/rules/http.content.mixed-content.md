@@ -29,6 +29,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 ## Related findings
 
 - [Form Submits Over HTTP](/rules/http.content.insecure-form/) (`http.content.insecure-form`)
+- [Links to the Site Over Plain HTTP](/rules/http.content.insecure-link/) (`http.content.insecure-link`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
 - [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)
 - [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
