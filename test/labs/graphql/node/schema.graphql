@@ -1,0 +1,17 @@
+type User {
+  id: ID!
+  name: String
+  email: String
+}
+
+type Query {
+  user(id: ID!): User
+  users: [User]
+  me: User
+  product(name: String!): String
+}
+
+type Mutation {
+  updateEmail(email: String!): User
+  login(username: String!, password: String!): String
+}

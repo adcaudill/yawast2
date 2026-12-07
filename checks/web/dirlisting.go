@@ -22,7 +22,7 @@ const ruleDirListing = "http.files.directory-listing"
 
 // maxListingProbes bounds the directories requested that the scan has not
 // already fetched.
-const maxListingProbes = 50
+const maxListingProbes = 100
 
 // listingSignatures identify server-generated directory listings. Each
 // matches markup a server produces, not prose about listings.
@@ -65,7 +65,7 @@ func isHTMLOrUntyped(ex *httpx.Exchange) bool {
 // DirListing finds directory listings: on every page the scan collected
 // (crawled pages, discovered files, wordlist hits), and by requesting the
 // parent directories of crawled pages that were not fetched, shallowest
-// first, up to 50.
+// first, up to 100.
 type DirListing struct{}
 
 func (DirListing) Meta() engine.Meta {

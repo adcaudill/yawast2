@@ -20,12 +20,19 @@ Disable introspection in production (for example, introspection: false in Apollo
 
 ## How yawast finds it
 
-The [`http.graphql`](/checks/#http.graphql) check (GraphQL introspection): Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, and makes the arguments of the schema's queries injection points. It runs at the safe level.
+The [`http.graphql`](/checks/#http.graphql) check (GraphQL): Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, suggest field names, serve an IDE, batch operations, or run mutations sent as a form or over GET (CSRF), and makes the arguments of the schema's queries injection points. It runs at the safe level.
 
 ## References
 
 - [OWASP GraphQL Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)
 - [CWE-200](https://cwe.mitre.org/data/definitions/200.html)
+
+## Related findings
+
+- [GraphQL Query Batching Allowed](/rules/http.graphql.batching/) (`http.graphql.batching`)
+- [GraphQL Mutations Accepted Cross-Site (CSRF)](/rules/http.graphql.csrf/) (`http.graphql.csrf`)
+- [GraphQL IDE Exposed](/rules/http.graphql.ide/) (`http.graphql.ide`)
+- [GraphQL Field Suggestions with Introspection Disabled](/rules/http.graphql.suggestions/) (`http.graphql.suggestions`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

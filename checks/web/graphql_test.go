@@ -82,3 +82,113 @@ func TestGraphQL(t *testing.T) {
 		t.Errorf("observations: %v", obs)
 	}
 }
+
+// fakeGraphQL answers the configuration probes as a GraphQL server would:
+// introspection off; with open, suggestions, batching, form posts, and
+// GraphiQL; without, none of them (Apollo Server's production defaults
+// with hideSchemaDetailsFromClientErrors).
+func fakeGraphQL(open bool) http.Handler {
+	type op struct{ Query string }
+	run := func(q string) map[string]any {
+		switch {
+		case strings.Contains(q, "__schema"):
+			return map[string]any{"errors": []any{map[string]any{"message": "GraphQL introspection is not allowed"}}}
+		case strings.Contains(q, "YwSuggest"):
+			msg := `Cannot query field "userx" on type "Query".`
+			if open {
+				msg += ` Did you mean "user" or "users"?`
+			}
+			return map[string]any{"errors": []any{map[string]any{"message": msg}}}
+		case strings.HasPrefix(strings.TrimSpace(q), "mutation"):
+			return map[string]any{"data": map[string]any{"__typename": "Mutation"}}
+		case strings.Contains(q, "YwAliases"):
+			data := map[string]any{}
+			for i := range 100 {
+				data[fmt.Sprintf("a%d", i)] = "Query"
+			}
+			return map[string]any{"data": data}
+		}
+		return map[string]any{"data": map[string]any{"__typename": "Query"}}
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/graphql" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept"), "text/html") {
+			if open {
+				fmt.Fprint(w, `<!doctype html><html><head><title>GraphiQL</title></head><body><div id="graphiql"></div></body></html>`)
+			} else {
+				fmt.Fprint(w, `<!doctype html><html><head><title>Apollo Server</title></head><body>Welcome</body></html>`)
+			}
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		ct := r.Header.Get("Content-Type")
+		if r.Method != http.MethodPost || (!open && ct != "application/json") {
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"errors":[{"message":"blocked as a potential Cross-Site Request Forgery (CSRF)"}]}`)
+			return
+		}
+		if strings.HasPrefix(ct, "application/x-www-form-urlencoded") {
+			_ = r.ParseForm()
+			_ = json.NewEncoder(w).Encode(run(r.PostForm.Get("query")))
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		var batch []op
+		if json.Unmarshal(b, &batch) == nil {
+			if !open {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"errors":[{"message":"Operation batching disabled."}]}`)
+				return
+			}
+			var out []any
+			for _, o := range batch {
+				out = append(out, run(o.Query))
+			}
+			_ = json.NewEncoder(w).Encode(out)
+			return
+		}
+		var one op
+		_ = json.Unmarshal(b, &one)
+		_ = json.NewEncoder(w).Encode(run(one.Query))
+	})
+}
+
+func TestGraphQLConfiguration(t *testing.T) {
+	for _, open := range []bool{true, false} {
+		t.Run(fmt.Sprint("open=", open), func(t *testing.T) {
+			srv := httptest.NewServer(fakeGraphQL(open))
+			t.Cleanup(srv.Close)
+			rep := enginetest.Run(t, srv.URL+"/", engine.Safe, GraphQL{})
+			got := map[string]map[string]string{}
+			for _, f := range rep.Findings {
+				got[f.RuleID] = f.Evidence.Data
+			}
+			if !open {
+				if len(got) != 0 {
+					t.Errorf("findings on the hardened server: %v", got)
+				}
+				return
+			}
+			if d := got[ruleGraphQLSuggestions]; d["suggested"] != "user, users" {
+				t.Errorf("suggestions: %v", d)
+			}
+			if d := got[ruleGraphQLIDE]; d["ide"] != "GraphiQL" {
+				t.Errorf("IDE: %v", d)
+			}
+			if _, ok := got[ruleGraphQLBatching]; !ok {
+				t.Error("batching not found")
+			}
+			if d := got[ruleGraphQLCSRF]; d["mutation_type"] != "Mutation" || !strings.HasPrefix(d["accepted"], "a form post") {
+				t.Errorf("CSRF: %v", d)
+			}
+			for _, o := range rep.Observations {
+				if o.Kind == "graphql" && strings.HasSuffix(o.Subject, "/graphql") && o.Data["aliases"] == "" {
+					t.Errorf("aliases not recorded: %v", o.Data)
+				}
+			}
+		})
+	}
+}

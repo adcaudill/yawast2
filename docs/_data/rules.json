@@ -1711,11 +1711,86 @@
     ]
   },
   {
+    "id": "http.graphql.batching",
+    "name": "GraphQL Query Batching Allowed",
+    "severity": "low",
+    "description": "The endpoint runs an array of operations sent as one request. A rate limit counted per request (sign-in attempts, one-time codes, coupon checks) is then bypassed by sending hundreds of operations at once.",
+    "remediation": "Turn batching off unless a client needs it (allowBatchedHttpRequests: false is Apollo Server's default; batch: false in graphene-django), or limit the operations in a batch and count each one against rate limits. Aliases do the same within one operation: limit them too (for example GraphQL Armor's maxAliases), and rate-limit sensitive mutations by what they act on, not by request.",
+    "cwe": [
+      799
+    ],
+    "tags": [
+      "api",
+      "graphql"
+    ],
+    "references": [
+      {
+        "title": "OWASP GraphQL Cheat Sheet - Batching attacks",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html#batching-attacks"
+      }
+    ]
+  },
+  {
+    "id": "http.graphql.csrf",
+    "name": "GraphQL Mutations Accepted Cross-Site (CSRF)",
+    "severity": "medium",
+    "description": "The endpoint runs a mutation sent as a request a browser makes cross-site without asking first: a form post (application/x-www-form-urlencoded), multipart/form-data, text/plain, or GET. Any website a signed-in user visits can then run mutations as that user, if the API reads a cookie (or other credential the browser sends by itself). yawast sends mutation { __typename }, which names the mutation type and runs nothing.",
+    "remediation": "Accept operations only as application/json POSTs (or require a custom header such as Apollo's apollo-require-preflight), and never run mutations from GET. Apollo Server does this by default (csrfPrevention); in GraphQL Yoga add the useCSRFPrevention plugin; don't wrap graphene-django's view in csrf_exempt while it reads the session cookie; replace express-graphql, which is no longer maintained.",
+    "cwe": [
+      352
+    ],
+    "tags": [
+      "api",
+      "graphql",
+      "csrf"
+    ],
+    "references": [
+      {
+        "title": "Apollo Server - Preventing Cross-Site Request Forgery (CSRF)",
+        "url": "https://www.apollographql.com/docs/apollo-server/security/cors#preventing-cross-site-request-forgery-csrf"
+      }
+    ]
+  },
+  {
+    "id": "http.graphql.ide",
+    "name": "GraphQL IDE Exposed",
+    "severity": "info",
+    "description": "The site serves a GraphQL IDE (GraphiQL, GraphQL Playground, Apollo Sandbox, Altair, or Voyager), a development tool that lets anyone write and run queries against the API from the browser, with the schema as documentation where introspection is on. It usually means a development configuration in production.",
+    "remediation": "Serve the IDE only in development: graphiql: false in express-graphql, graphene-django, Strawberry, and GraphQL Yoga, and the production landing page in Apollo Server (NODE_ENV=production, or ApolloServerPluginLandingPageDisabled).",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "api",
+      "graphql"
+    ]
+  },
+  {
     "id": "http.graphql.introspection",
     "name": "GraphQL Introspection Enabled",
     "severity": "low",
     "description": "A GraphQL endpoint answers introspection queries, so anyone can download the API's complete schema: every query, mutation, type, and field, including administrative or deprecated operations the site's own clients never call. It is a map for finding authorization flaws and injection points. The evidence records the root types and the number of types in the schema.",
     "remediation": "Disable introspection in production (for example, introspection: false in Apollo Server), or allow it only for authenticated developers; also consider query depth and cost limits.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "api",
+      "graphql"
+    ],
+    "references": [
+      {
+        "title": "OWASP GraphQL Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "http.graphql.suggestions",
+    "name": "GraphQL Field Suggestions with Introspection Disabled",
+    "severity": "low",
+    "description": "Introspection is off, but the endpoint's errors for misspelled fields suggest the real ones (\"Did you mean \"user\"?\"). Tools such as Clairvoyance rebuild most of the schema this way, a guess at a time, which undoes disabling introspection. The evidence lists the names the errors gave for yawast's guesses.",
+    "remediation": "Turn suggestions off along with introspection: in Apollo Server, hideSchemaDetailsFromClientErrors: true; in GraphQL Yoga and Envelop, the blockFieldSuggestions plugin (GraphQL Armor); elsewhere, a validation rule or error formatter that removes \"Did you mean\" from messages.",
     "cwe": [
       200
     ],
