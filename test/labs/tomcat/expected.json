@@ -23,11 +23,12 @@
   "host-manager exposed": "-",
   "default credentials": "-",
   "PUT upload": "trailing slash (CVE-2017-12617)",
+  "CVE-2025-24813": "-",
   "files left": "yawast-bdbca82cf0.jsp",
   "examples app": "yes",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "app.tomcat.examples, app.tomcat.put-rce, http.content.internal-ip, http.cookies.samesite.missing, http.csrf.missing-token, http.errors.detailed, http.errors.version-disclosure, http.files.version-file, http.headers.cache-control.cookie-cacheable, http.headers.content-type.charset-missing, http.headers.content-type.missing, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.unsupported"
+  "rules": "app.tomcat.examples, app.tomcat.put-rce, auth.session.in-url, http.content.internal-ip, http.cookies.samesite.missing, http.csrf.missing-token, http.errors.detailed, http.errors.version-disclosure, http.files.version-file, http.headers.cache-control.cookie-cacheable, http.headers.content-type.charset-missing, http.headers.content-type.missing, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.unsupported"
  },
  "put-fixed": {
   "tomcat version": "8.5.23 (unsupported)",
@@ -38,11 +39,12 @@
   "host-manager exposed": "-",
   "default credentials": "-",
   "PUT upload": "-",
+  "CVE-2025-24813": "-",
   "files left": "-",
   "examples app": "yes",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "app.tomcat.examples, http.content.internal-ip, http.cookies.samesite.missing, http.csrf.missing-token, http.errors.detailed, http.errors.version-disclosure, http.files.version-file, http.headers.cache-control.cookie-cacheable, http.headers.content-type.charset-missing, http.headers.content-type.missing, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.unsupported"
+  "rules": "app.tomcat.examples, auth.session.in-url, http.content.internal-ip, http.cookies.samesite.missing, http.csrf.missing-token, http.errors.detailed, http.errors.version-disclosure, http.files.version-file, http.headers.cache-control.cookie-cacheable, http.headers.content-type.charset-missing, http.headers.content-type.missing, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.unsupported"
  },
  "managers": {
   "tomcat version": "9.0.124 (current)",
@@ -104,7 +106,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-put-9-fixed": {
   "tomcat version": "9.0.99 (outdated)",
@@ -120,7 +122,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-put-10": {
   "tomcat version": "10.1.34 (outdated)",
@@ -136,7 +138,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-put-10-fixed": {
   "tomcat version": "10.1.35 (outdated)",
@@ -152,7 +154,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-put-11": {
   "tomcat version": "11.0.2 (outdated)",
@@ -168,7 +170,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "app.tomcat.cve-2025-24813, http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-put-11-fixed": {
   "tomcat version": "11.0.3 (outdated)",
@@ -184,7 +186,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "session-readonly": {
   "tomcat version": "9.0.98 (outdated)",
@@ -216,7 +218,7 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  },
  "put-memory-sessions": {
   "tomcat version": "9.0.98 (outdated)",
@@ -232,6 +234,6 @@
   "examples app": "-",
   "directory listing": "-",
   "struts samples": "0",
-  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.security-txt.missing, software.outdated"
+  "rules": "http.cookies.samesite.missing, http.errors.version-disclosure, http.headers.cache-control.cookie-cacheable, http.headers.cross-origin-isolation.missing, http.headers.csp.missing, http.headers.permissions-policy.missing, http.headers.referrer-policy.missing, http.headers.x-content-type-options.missing, http.headers.x-frame-options.missing, http.methods.put-writable, http.security-txt.missing, software.outdated"
  }
 }

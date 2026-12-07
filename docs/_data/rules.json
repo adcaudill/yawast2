@@ -2451,8 +2451,8 @@
     "id": "http.methods.put-writable",
     "name": "Files Can Be Written With PUT",
     "severity": "high",
-    "description": "The server stores a file sent with PUT to a new path and serves it back: anyone can place content on the site, from defacement and phishing pages to scripts the server may run. Found by putting a file with a random name and random text, which was then deleted.",
-    "remediation": "Disable PUT (and WebDAV) on the server, or require authentication for it.",
+    "description": "The server stores a file sent with PUT to a new path in this directory and serves it back: anyone can place content on the site, from defacement and phishing pages to scripts the server may run. Found by putting a text file with a random name and a random string, which was then deleted (the evidence says if the server refused).",
+    "remediation": "Disable PUT and DELETE (and WebDAV) where they aren't needed: remove dav_methods in nginx, Dav On in Apache httpd, and keep Tomcat's default servlet readonly. Where uploads are needed, require authentication and serve the uploaded files from a domain or path that runs nothing.",
     "cwe": [
       434,
       650

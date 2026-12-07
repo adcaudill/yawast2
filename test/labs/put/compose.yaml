@@ -1,0 +1,35 @@
+# Servers that let anyone write files with PUT, and ones that don't.
+# Bound to 127.0.0.1: the writable ones accept any file.
+#   docker compose -f test/labs/put/compose.yaml up -d --build
+services:
+  nginx-dav:        # nginx, dav_methods PUT DELETE on /uploads/ only
+    build: nginx
+    ports: ["127.0.0.1:8911:80"]
+  nginx-dav-auth:   # the same behind auth_basic
+    build: {context: nginx, args: {AUTH: "on"}}
+    ports: ["127.0.0.1:8912:80"]
+  apache-dav:       # Apache httpd, mod_dav on /webdav/
+    build: apache
+    ports: ["127.0.0.1:8913:80"]
+  apache-dav-auth:  # the same with AuthType Basic
+    build: {context: apache, args: {AUTH: "on"}}
+    ports: ["127.0.0.1:8914:80"]
+  nginx-default:    # nginx as shipped (405)
+    image: nginx:1.31
+    ports: ["127.0.0.1:8915:80"]
+  apache-default:   # Apache httpd as shipped
+    image: httpd:2.4
+    ports: ["127.0.0.1:8916:80"]
+  fake-created:     # Express: PUT answers 201 and stores nothing; every GET is the app's index
+    build: fake
+    ports: ["127.0.0.1:8917:8000"]
+  fake-echo:        # Express: PUT echoes the body back and stores nothing
+    build: fake
+    environment: {MODE: echo}
+    ports: ["127.0.0.1:8918:8000"]
+  tomcat-writable:  # Tomcat 11, readonly=false on the default servlet
+    build: {context: tomcat, args: {READONLY: "false"}}
+    ports: ["127.0.0.1:8919:8080"]
+  tomcat-default:   # Tomcat 11 as shipped (readonly)
+    build: tomcat
+    ports: ["127.0.0.1:8910:8080"]

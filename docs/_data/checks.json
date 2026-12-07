@@ -591,15 +591,12 @@
   {
     "id": "http.methods.probe",
     "name": "HTTP methods accepted",
-    "description": "Sends an invented method, then methods that change nothing, to find those the server accepts without advertising them, and tries PUT and DELETE on a new file of its own (off by default).",
+    "description": "Sends an invented method, then methods that change nothing, to find those the server accepts without advertising them (off by default).",
     "phase": "discovery",
     "intrusiveness": "intrusive",
     "tags": [
       "methods",
       "deployment"
-    ],
-    "rules": [
-      "http.methods.put-writable"
     ],
     "observes": [
       "http.methods"
@@ -1532,6 +1529,20 @@
     ],
     "rules": [
       "http.internal-ip.no-host"
+    ]
+  },
+  {
+    "id": "http.put",
+    "name": "Files written with PUT",
+    "description": "PUTs a text file with a random name and content in the target's directory, the root, and crawled directories, requests it to see whether it was stored, and deletes it.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "methods",
+      "deployment"
+    ],
+    "rules": [
+      "http.methods.put-writable"
     ]
   },
   {
