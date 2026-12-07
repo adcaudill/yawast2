@@ -392,6 +392,7 @@
       "tls.cert.chain-issues",
       "tls.cert.weak-key",
       "tls.cert.roca",
+      "tls.cert.debian-weak-key",
       "tls.cert.signature-broken",
       "tls.cert.signature-weak",
       "tls.cert.validity-too-long",

@@ -51,3 +51,20 @@ func TestRetryAfterDroppedConnection(t *testing.T) {
 		t.Errorf("POST sent %d times, failed = %d", seen.Load(), c.FailedCount())
 	}
 }
+
+func TestAddressesPinIPv4First(t *testing.T) {
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	addrs, pinned := c.Addresses(context.Background(), "localhost")
+	if len(addrs) == 0 || pinned != addrs[0] {
+		t.Fatalf("%v %q", addrs, pinned)
+	}
+	if pinned != "127.0.0.1" {
+		t.Errorf("pinned %q, want IPv4 first: %v", pinned, addrs)
+	}
+	if again, p := c.Addresses(context.Background(), "LOCALHOST"); p != pinned || len(again) != len(addrs) {
+		t.Errorf("not cached: %v %q", again, p)
+	}
+}

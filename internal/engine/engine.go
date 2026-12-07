@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/internal/tlsx"
 	"github.com/adcaudill/yawast2/internal/truststore"
 	"github.com/adcaudill/yawast2/internal/versions"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -75,6 +76,9 @@ type Settings struct {
 	// ASN maps IP addresses to network owners. Nil means the embedded table,
 	// loaded only when a check needs it.
 	ASN *asn.DB
+	// DebianWeakKeys lists RSA keys from Debian's broken OpenSSL
+	// (--debian-weak-keys); nil skips that check.
+	DebianWeakKeys *tlsx.WeakKeys
 	// TrustStore holds the roots TLS checks validate against. Nil means
 	// Mozilla's root store (embedded).
 	TrustStore *truststore.Store

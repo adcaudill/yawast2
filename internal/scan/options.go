@@ -99,6 +99,8 @@ var Options = []Option{
 	{Name: "timeout", Kind: Duration, Default: 15 * time.Second, Usage: "per-request timeout"},
 	{Name: "max-time", Kind: Duration, Default: time.Duration(0), Usage: "abort the scan after this duration (0 for no limit)"},
 	{Name: "concurrency", Kind: Int, Default: 4, Usage: "number of checks run in parallel"},
+	{Name: "debian-weak-keys", Kind: Strings, Access: Operator,
+		Usage: "Debian's lists of weak RSA keys (CVE-2008-0166; the openssl-blacklist package's blacklist.RSA-* files, files or URLs), to check certificates against"},
 	{Name: "trust-store", Kind: String, Default: "mozilla", Access: Operator,
 		Usage: "roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format"},
 	{Name: "dns-server", Kind: Strings, Usage: "DNS resolver(s) for the DNS checks, host[:port] (default: the system's)"},

@@ -25,6 +25,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/internal/starttls"
+	"github.com/adcaudill/yawast2/internal/tlsx"
 	"github.com/adcaudill/yawast2/internal/truststore"
 	"github.com/adcaudill/yawast2/internal/version"
 	"github.com/adcaudill/yawast2/internal/versions"
@@ -441,6 +442,19 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	if spec := v.String("asn-data"); spec != "embedded" && spec != "" {
 		if s.ASN, err = asn.Load(ctx, spec); err != nil {
 			return s, hopts, fmt.Errorf("loading ASN data: %w", err)
+		}
+	}
+	if specs := v.Strings("debian-weak-keys"); len(specs) > 0 {
+		var lists [][]byte
+		for _, spec := range specs {
+			b, err := datafile.Read(ctx, spec, 16<<20)
+			if err != nil {
+				return s, hopts, fmt.Errorf("--debian-weak-keys: %w", err)
+			}
+			lists = append(lists, b)
+		}
+		if s.DebianWeakKeys, err = tlsx.ParseWeakKeys(lists...); err != nil {
+			return s, hopts, fmt.Errorf("--debian-weak-keys: %w", err)
 		}
 	}
 	if s.TrustStore, err = truststore.Load(ctx, v.String("trust-store")); err != nil {

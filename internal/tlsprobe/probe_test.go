@@ -142,3 +142,25 @@ func TestWeakChosen(t *testing.T) {
 		}
 	}
 }
+
+// TestChain reads the certificate a server serves from the handshake, by
+// the key type of the suites offered.
+func TestChain(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	srv.Config.ErrorLog = log.New(io.Discard, "", 0)
+	srv.TLS = &tls.Config{MaxVersion: tls.VersionTLS12} //nolint:gosec // TLS 1.2, where the Certificate message is in the clear
+	srv.StartTLS()
+	defer srv.Close()
+	addr := srv.Listener.Addr().String()
+	p, err := tlsprobe.New(func(ctx context.Context) (net.Conn, error) { return (&net.Dialer{}).DialContext(ctx, "tcp", addr) }, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ders, v := p.Chain(context.Background(), "RSA")
+	if len(ders) == 0 || v != tlsprobe.TLS12 || !slices.Equal(ders[0], srv.Certificate().Raw) {
+		t.Errorf("RSA chain: %d certificates, version %x", len(ders), v)
+	}
+	if ders, _ := p.Chain(context.Background(), "ECDSA"); ders != nil {
+		t.Errorf("an ECDSA chain from an RSA-only server: %d certificates", len(ders))
+	}
+}

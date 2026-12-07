@@ -25,6 +25,7 @@ The [`tls.certificate`](/checks/#tls.certificate) check (TLS certificate): Check
 ## Related findings
 
 - [Certificate Not Logged in Certificate Transparency](/rules/tls.cert.ct-missing/) (`tls.cert.ct-missing`)
+- [Certificate Key From Debian's Broken OpenSSL](/rules/tls.cert.debian-weak-key/) (`tls.cert.debian-weak-key`)
 - [Certificate From a Distrusted CA](/rules/tls.cert.distrusted-ca/) (`tls.cert.distrusted-ca`)
 - [Certificate Expired](/rules/tls.cert.expired/) (`tls.cert.expired`)
 - [Certificate Expiring Soon](/rules/tls.cert.expiring/) (`tls.cert.expiring`)
