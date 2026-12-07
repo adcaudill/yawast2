@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,7 @@ const (
 	ruleChainIssues   = "tls.cert.chain-issues"
 	ruleWeakKey       = "tls.cert.weak-key"
 	ruleROCA          = "tls.cert.roca"
+	ruleDebianWeak    = "tls.cert.debian-weak-key"
 	ruleSigBroken     = "tls.cert.signature-broken"
 	ruleSigWeak       = "tls.cert.signature-weak"
 	ruleValidity      = "tls.cert.validity-too-long"
@@ -74,7 +76,7 @@ func (Certificate) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"tls", "certificate"},
 		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted,
-			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
+			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleDebianWeak, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
 			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert, ruleP256CA},
 		Observes: []string{"tls.connection", "tls.certificate"},
 	}
@@ -195,28 +197,135 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("TLS checks connect to " + addr + " directly, not through --proxy: an intercepting proxy would " +
 			"terminate the TLS being tested")
 	}
+	store, err := trustStore(env)
+	if err != nil {
+		return err
+	}
+	mozilla, err := mozillaStore()
+	if err != nil {
+		return err
+	}
+	raw := false
 	state, err := handshake(ctx, env, addr, targetConfig(env, serverName))
 	if err != nil {
-		env.Note(fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err))
-		return nil
+		// crypto/tls doesn't complete handshakes with the oldest servers
+		// (SSL 3.0 only, DSA certificates, DHE or Camellia suites alone),
+		// which are the ones most likely to have certificate problems: the
+		// chain is read from the handshake itself.
+		st, ok := rawState(ctx, env, addr, serverName, "")
+		if !ok {
+			env.Note(fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err))
+			return nil
+		}
+		env.Note(fmt.Sprintf("Go's TLS couldn't complete a handshake with %s (%v); the certificate was read from the "+
+			"server's handshake instead, so stapled OCSP responses and SCTs sent in TLS weren't checked", addr, err))
+		state, raw = st, true
 	}
 	if len(state.PeerCertificates) == 0 {
 		env.Note("the server sent no certificate; certificate checks did not run")
 		return nil
 	}
-	state = restaple(ctx, env, addr, serverName, state)
-	store, err := trustStore(env)
-	if err != nil {
-		return err
+	if !raw {
+		state = restaple(ctx, env, addr, serverName, state)
 	}
 	env.UseData(store.Source)
-	mozilla, err := mozillaStore()
-	if err != nil {
-		return err
-	}
 
 	r := &certRun{env: env, addr: addr, serverName: serverName, state: state, served: state.PeerCertificates,
-		leaf: state.PeerCertificates[0], now: time.Now()}
+		leaf: state.PeerCertificates[0], now: time.Now(), raw: raw}
+	r.run(ctx, store, mozilla)
+	engine.Set(env.KB, facts.TLS, facts.TLSInfo{Addr: addr, ServerName: serverName, State: state,
+		Issuer: r.issuer(), Public: r.public})
+
+	judged := map[string]bool{tlsx.Fingerprint(r.leaf): true}
+	// A server with both an RSA and an ECDSA certificate serves each to
+	// the clients that ask for it: the other one is judged too.
+	other := "ECDSA"
+	if r.leaf.PublicKeyAlgorithm == x509.ECDSA {
+		other = "RSA"
+	}
+	if st, ok := rawState(ctx, env, addr, serverName, other); ok && !judged[tlsx.Fingerprint(st.PeerCertificates[0])] {
+		judged[tlsx.Fingerprint(st.PeerCertificates[0])] = true
+		alt := &certRun{env: env, addr: addr, serverName: serverName, state: st, served: st.PeerCertificates,
+			leaf: st.PeerCertificates[0], now: r.now, raw: true, secondary: true,
+			which: "the " + other + " certificate, served to clients that ask for " + other}
+		alt.run(ctx, store, mozilla)
+	}
+	checkAddresses(ctx, env, addr, serverName, judged, store, mozilla, r.now)
+	return nil
+}
+
+// rawState reads the certificate chain the server serves with suites of
+// auth (any if ""), from the handshake itself (tlsprobe), as a connection
+// state with no session details.
+func rawState(ctx context.Context, env *engine.Env, addr, serverName, auth string) (*tls.ConnectionState, bool) {
+	p, err := tlsprobe.New(dialer(env, addr), serverName)
+	if err != nil {
+		return nil, false
+	}
+	ders, v := p.Chain(ctx, auth)
+	var certs []*x509.Certificate
+	for _, der := range ders {
+		c, err := x509.ParseCertificate(der)
+		if err != nil {
+			break // the chain from here can't be judged
+		}
+		certs = append(certs, c)
+	}
+	if len(certs) == 0 {
+		return nil, false
+	}
+	return &tls.ConnectionState{Version: v, PeerCertificates: certs}, true
+}
+
+// maxAddresses bounds the addresses whose certificates are checked.
+const maxAddresses = 8
+
+// checkAddresses checks the certificate at each of the host's other
+// addresses (DNS round robin, IPv4 and IPv6): the TLS checks test one
+// (httpx pins direct connections to it, so their results don't mix
+// servers), and a server behind another address may serve another
+// certificate.
+func checkAddresses(ctx context.Context, env *engine.Env, addr, serverName string, judged map[string]bool,
+	store, mozilla *truststore.Store, now time.Time) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil || net.ParseIP(host) != nil {
+		return
+	}
+	addrs, pinned := env.HTTP.Addresses(ctx, host)
+	if len(addrs) < 2 {
+		return
+	}
+	var checked, failed []string
+	for _, a := range addrs {
+		if a == pinned || len(checked)+len(failed) == maxAddresses {
+			continue
+		}
+		at := net.JoinHostPort(a, port)
+		st, err := handshake(ctx, env, at, targetConfig(env, serverName))
+		if err != nil || len(st.PeerCertificates) == 0 {
+			failed = append(failed, a)
+			continue
+		}
+		checked = append(checked, a)
+		if fp := tlsx.Fingerprint(st.PeerCertificates[0]); !judged[fp] {
+			judged[fp] = true
+			alt := &certRun{env: env, addr: addr, serverName: serverName, state: st, served: st.PeerCertificates,
+				leaf: st.PeerCertificates[0], now: now, secondary: true, which: "the certificate served at " + a}
+			alt.run(ctx, store, mozilla)
+		}
+	}
+	msg := fmt.Sprintf("%s resolves to %d addresses; the TLS tests used %s", host, len(addrs), pinned)
+	if len(checked) > 0 {
+		msg += "; the certificates at " + strings.Join(checked, ", ") + " were checked too"
+	}
+	if len(failed) > 0 {
+		msg += "; no TLS handshake at " + strings.Join(failed, ", ")
+	}
+	env.Note(msg)
+}
+
+// run judges the certificate and its chain.
+func (r *certRun) run(ctx context.Context, store, mozilla *truststore.Store) {
 	fetch := r.fetchIssuer(ctx)
 	r.trust = tlsx.Verify(r.served, store, fetch)
 	public := r.trust
@@ -233,10 +342,6 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 	r.chromeP256()
 	r.leafPolicy()
 	r.observe(ctx)
-
-	engine.Set(env.KB, facts.TLS, facts.TLSInfo{Addr: addr, ServerName: serverName, State: state,
-		Issuer: r.issuer(), Public: r.public})
-	return nil
 }
 
 // stapleRetryDelay is how long to wait before asking again for a stapled
@@ -276,6 +381,14 @@ type certRun struct {
 	// the browsers' root stores.
 	publicChains [][]*x509.Certificate
 	now          time.Time
+	// raw: the chain was read from the handshake (tlsprobe), without a
+	// session: stapled OCSP and SCTs sent in TLS are unknown.
+	raw bool
+	// secondary: another certificate the server serves (the other key
+	// type, or at another address), described by which; its findings are
+	// keyed apart from the main certificate's.
+	secondary bool
+	which     string
 }
 
 // fetchIssuer returns a function that fetches a CA certificate from an AIA
@@ -332,6 +445,13 @@ func label(i int, c *x509.Certificate) string {
 }
 
 func (r *certRun) emit(rule, key, highlight string, conf finding.Confidence, data map[string]string) {
+	if r.which != "" {
+		key += " [" + r.which + "]"
+		if data == nil {
+			data = map[string]string{}
+		}
+		data["certificate"] = r.which
+	}
 	r.env.Emit(finding.Finding{
 		RuleID:     rule,
 		Confidence: conf,
@@ -394,8 +514,12 @@ func (r *certRun) chainTrust(store *truststore.Store) {
 	}
 	switch {
 	case t.Distrusted != nil:
+		after := t.Distrusted.DistrustAfter
+		if after == "" {
+			after = "every certificate"
+		}
 		r.emit(ruleDistrusted, label(0, r.leaf), t.Distrusted.Name, finding.ConfidenceCertain, certData(r.leaf, map[string]string{
-			"root": t.Distrusted.Name, "ca_owner": t.Distrusted.Owner, "distrusted_after": t.Distrusted.DistrustAfter,
+			"root": t.Distrusted.Name, "ca_owner": t.Distrusted.Owner, "distrusted_after": after,
 			"issued": r.leaf.NotBefore.UTC().Format("2006-01-02"),
 		}))
 	case !t.Trusted():
@@ -404,6 +528,9 @@ func (r *certRun) chainTrust(store *truststore.Store) {
 		switch {
 		case tlsx.SelfSigned(r.leaf):
 			reason = "self-signed certificate"
+		case slices.ContainsFunc(r.served, tlsx.SymantecPKI):
+			// Mozilla removed these roots, so no chain is found; say why.
+			reason = "issued under Symantec's PKI (VeriSign, GeoTrust, thawte, RapidSSL), which browsers stopped trusting in 2018"
 		case !errors.As(t.Err, &unknown):
 			reason = "the certificate was rejected: " + fmt.Sprint(t.Err)
 		}
@@ -433,6 +560,9 @@ func (r *certRun) keysAndSignatures() {
 		if weak {
 			r.emit(ruleWeakKey, label(i, c), fmt.Sprintf("%s %d", alg, bits), finding.ConfidenceCertain,
 				certData(c, map[string]string{"key": fmt.Sprintf("%s %d", alg, bits)}))
+		}
+		if r.env.Settings.DebianWeakKeys.Has(c.PublicKey) {
+			r.emit(ruleDebianWeak, label(i, c), "", finding.ConfidenceCertain, certData(c, map[string]string{"key": fmt.Sprintf("%s %d", alg, bits)}))
 		}
 		if tlsx.ROCA(c.PublicKey) {
 			r.emit(ruleROCA, label(i, c), "", finding.ConfidenceFirm, certData(c, map[string]string{"key": fmt.Sprintf("%s %d", alg, bits)}))
@@ -488,7 +618,7 @@ func (r *certRun) leafPolicy() {
 			}))
 		}
 		embedded, inTLS := tlsx.EmbeddedSCTs(leaf), len(r.state.SignedCertificateTimestamps)
-		if !leaf.NotBefore.Before(tlsx.CTRequiredFrom) && embedded < tlsx.RequiredSCTs(leaf) && inTLS < 2 {
+		if !r.raw && !leaf.NotBefore.Before(tlsx.CTRequiredFrom) && embedded < tlsx.RequiredSCTs(leaf) && inTLS < 2 {
 			r.emit(ruleCT, label(0, leaf), "", finding.ConfidenceFirm, certData(leaf, map[string]string{
 				"embedded_scts": strconv.Itoa(embedded), "tls_scts": strconv.Itoa(inTLS),
 				"required": strconv.Itoa(tlsx.RequiredSCTs(leaf)),
@@ -498,9 +628,11 @@ func (r *certRun) leafPolicy() {
 			r.emit(ruleNoRevocation, label(0, leaf), "", finding.ConfidenceCertain, certData(leaf, nil))
 		}
 	}
-	if tlsx.MustStaple(leaf) && len(r.state.OCSPResponse) == 0 {
+	switch {
+	case r.raw: // whether a response is stapled is unknown
+	case tlsx.MustStaple(leaf) && len(r.state.OCSPResponse) == 0:
 		r.emit(ruleMustStaple, label(0, leaf), "", finding.ConfidenceCertain, certData(leaf, nil))
-	} else if len(leaf.OCSPServer) > 0 && len(r.state.OCSPResponse) == 0 {
+	case len(leaf.OCSPServer) > 0 && len(r.state.OCSPResponse) == 0:
 		r.emit(ruleNoStapling, label(0, leaf), "", finding.ConfidenceFirm,
 			certData(leaf, map[string]string{"ocsp_responder": leaf.OCSPServer[0]}))
 	}
@@ -514,6 +646,13 @@ func (r *certRun) leafPolicy() {
 }
 
 func (r *certRun) observe(ctx context.Context) {
+	if r.secondary {
+		for i, c := range r.served {
+			r.env.Observe(finding.Observation{Kind: "tls.certificate", Subject: tlsx.Fingerprint(c), Value: role(i, c),
+				Data: withWhich(tlsx.Describe(c), r.which)})
+		}
+		return
+	}
 	data := map[string]string{
 		"cipher":       tls.CipherSuiteName(r.state.CipherSuite),
 		"ocsp_stapled": strconv.FormatBool(len(r.state.OCSPResponse) > 0),
@@ -523,7 +662,13 @@ func (r *certRun) observe(ctx context.Context) {
 	if r.state.NegotiatedProtocol != "" {
 		data["alpn"] = r.state.NegotiatedProtocol
 	}
-	if r.serverName != "" {
+	if r.raw {
+		data["source"] = "the server's handshake (Go's TLS couldn't complete one)"
+		delete(data, "ocsp_stapled")
+		delete(data, "tls_scts")
+		delete(data, "cipher")
+	}
+	if r.serverName != "" && !r.raw {
 		// The certificate served to clients that send no SNI.
 		if st, err := handshake(ctx, r.env, r.addr, targetConfig(r.env, "")); err != nil {
 			data["without_sni"] = "handshake failed"
@@ -542,4 +687,11 @@ func (r *certRun) observe(ctx context.Context) {
 	for _, c := range r.trust.Fetched {
 		r.env.Observe(finding.Observation{Kind: "tls.certificate", Subject: tlsx.Fingerprint(c), Value: "fetched", Data: tlsx.Describe(c)})
 	}
+}
+
+func withWhich(d map[string]string, which string) map[string]string {
+	if which != "" {
+		d["certificate"] = which
+	}
+	return d
 }

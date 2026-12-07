@@ -321,7 +321,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | Distrusted CA: the chain ends at a root distrusted for certificates issued after a date (Symantec, Entrust, Chunghwa, Camerfirma, and so on) | Symantec only | high | ✅ | Uses the root store's distrust-after dates, so the list stays current without hand maintenance. |
 | Weak key: RSA below 2048 bits, ECDSA below 256 bits, DSA | ✓ | high | ✅ | |
 | CA key using ECDSA P-256, which Chrome stops trusting on March 15, 2027 | | medium | ✅ | `tls.cert.p256-ca`. Reported only when every chain to Mozilla's store (standing in for Chrome's) passes through a P-256 intermediate or root, so a cross-signed path that avoids P-256 is not reported. Skipped for STARTTLS services, which browsers do not use. Common today: Google Trust Services' WE1 and WE2 and Sectigo's E36 intermediates are P-256. |
-| Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | 🟡 | ROCA is a fast fingerprint test. The Debian list needs a dataset; lower priority. ROCA is done: the fingerprint test, with subgroups computed rather than copied. The Debian weak-key list (CVE-2008-0166) is still to do. |
+| Known-vulnerable key: ROCA (CVE-2017-15361), Debian weak keys (CVE-2008-0166) | blacklist | high | ✅ | ROCA is a fast fingerprint test, with subgroups computed rather than copied. Debian weak keys (`tls.cert.debian-weak-key`) are checked against Debian's `openssl-blacklist` lists given with `--debian-weak-keys`; they're GPL-licensed, so yawast doesn't ship them. |
 | Weak signature in the chain: MD2, MD5 (critical), SHA-1 (high); roots exempt | ✓ | critical / high | ✅ | |
 | Validity period beyond the CA/Browser Forum maximum for its issue date: 398 days, 200 from March 2026, 100 from March 2027, 47 from March 2029 | | low | ✅ | For publicly trusted certificates. Private PKI is exempt. |
 | No Certificate Transparency: fewer SCTs than Chrome and Apple require (embedded, stapled, or in the TLS extension) | | medium | ✅ | Publicly trusted certificates only. |
@@ -330,7 +330,7 @@ reasoning. Effort: **S** small, **M** medium, **L** large.
 | OCSP Must-Staple certificate but no stapled response | | high | ✅ | Clients that honor it fail to connect. |
 | Wrong key usage or extended key usage (no serverAuth), or a leaf marked CA:TRUE | | medium | ✅ | |
 | Precertificate served (the CT poison extension) | | high | ✅ | A mis-issued or misconfigured certificate. |
-| Inventory: subject, SANs, issuer, validity, key, signature, serial, fingerprints, wildcard, and all certificates when several are served (RSA and ECDSA) | partial | — | ✅ | Observation. |
+| Inventory: subject, SANs, issuer, validity, key, signature, serial, fingerprints, wildcard, and all certificates when several are served (RSA and ECDSA) | partial | — | ✅ | Observation. Both certificates are judged when a server has an RSA and an ECDSA one (the second read from a handshake offering only its key type), and each address's behind DNS round robin. |
 
 ### Protocol features
 

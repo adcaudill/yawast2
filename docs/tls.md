@@ -21,6 +21,10 @@ STARTTLS works for `smtp`, `imap`, `pop3`, `ftp`, `ldap`, `xmpp`, `xmpp-server`,
 ## What it checks
 
 - **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's). Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included, and CA keys using P-256, which Chrome distrusts from March 15, 2027), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.
+  - A server with both an RSA and an ECDSA certificate has both checked, and so does each address of a host behind DNS round robin; the protocol and cipher tests run against one address, so their results describe one server.
+  - Servers no current TLS library completes a handshake with (SSL 3.0 only, a DSA certificate, DHE or Camellia suites alone), still common on old appliances, have their certificate read from the handshake itself.
+  - Certificates under Symantec's old PKI (VeriSign, GeoTrust, thawte, RapidSSL), which browsers stopped trusting in 2018, are named as such, even with `--trust-store system`.
+  - Keys from Debian's broken OpenSSL (CVE-2008-0166) are reported when Debian's lists are given: `--debian-weak-keys` takes the `blacklist.RSA-1024` and `blacklist.RSA-2048` files from the `openssl-blacklist` package (files or URLs). yawast doesn't ship them, since they're GPL-licensed.
 - **Protocols and cipher suites.** SSL 2.0 through TLS 1.3 are enumerated with hand-built ClientHellos. yawast flags legacy and weak suites, missing forward secrecy, server preference, key exchange groups (including post-quantum), and weak Diffie-Hellman parameters.
 - **Features.** Secure renegotiation, compression, session resumption, OCSP stapling, ALPN, version intolerance, and more.
 - **Vulnerabilities.** Heartbleed, CCS injection, ROBOT, padding oracles, Ticketbleed, and Opossum, each tested directly.

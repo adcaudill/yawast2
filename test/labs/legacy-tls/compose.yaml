@@ -1,0 +1,15 @@
+services:
+  # A DSA certificate, offered only with DHE-DSS suites over TLS 1.2: Go's
+  # TLS supports neither, so the certificate is read from the handshake.
+  dsa:
+    build: .
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-tls1_2", "-cert", "dsa.crt", "-key", "dsa.key",
+              "-cipher", "DHE-DSS-AES128-SHA:DHE-DSS-AES256-GCM-SHA384:@SECLEVEL=0", "-dhparam", "dsa.param"]
+    ports: ["127.0.0.1:8901:8443"]
+  # An ECDSA certificate for localhost and an RSA certificate for another
+  # name: clients asking for RSA get the wrong name.
+  dual:
+    build: .
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "ec.crt", "-key", "ec.key",
+              "-dcert", "rsa.crt", "-dkey", "rsa.key"]
+    ports: ["127.0.0.1:8902:8443"]

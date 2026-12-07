@@ -2,6 +2,7 @@ package tlsx
 
 import (
 	"crypto/x509"
+	"strings"
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/truststore"
@@ -77,7 +78,12 @@ func Verify(served []*x509.Certificate, store *truststore.Store, fetch FetchIssu
 	}
 	for _, chain := range chains {
 		root, ok := store.Lookup(chain[len(chain)-1])
-		if ok && root.DistrustedFor(leaf.NotBefore) {
+		if !ok && SymantecPKI(chain[len(chain)-1]) {
+			// A Symantec root in a store without Mozilla's metadata (the
+			// system's): browsers distrust it whatever the store says.
+			root, ok = symantecRoot(chain[len(chain)-1]), true
+		}
+		if ok && (root.DistrustedFor(leaf.NotBefore) || root.Owner == symantecOwner) {
 			if t.Distrusted == nil {
 				t.Distrusted = root
 			}
@@ -110,4 +116,33 @@ func missingIssuerURL(known []*x509.Certificate) string {
 		}
 	}
 	return ""
+}
+
+// symantecOrgs are the organizations of Symantec's PKI, which browsers
+// stopped trusting in 2018 (Chrome 70, Firefox 63), whatever a
+// certificate's date; DigiCert, which bought it, issues under its own
+// roots, whose organization is DigiCert's.
+var symantecOrgs = []string{"VeriSign", "GeoTrust", "thawte", "Thawte", "Symantec", "Equifax", "RapidSSL"}
+
+const symantecOwner = "Symantec (distrusted by browsers in 2018)"
+
+// SymantecPKI reports a certificate issued by (for a root, one that is) a
+// CA of Symantec's legacy PKI.
+func SymantecPKI(c *x509.Certificate) bool {
+	for _, org := range c.Issuer.Organization {
+		for _, s := range symantecOrgs {
+			if strings.HasPrefix(org, s) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func symantecRoot(c *x509.Certificate) *truststore.Root {
+	name := c.Subject.CommonName
+	if name == "" && len(c.Subject.OrganizationalUnit) > 0 {
+		name = c.Subject.OrganizationalUnit[0]
+	}
+	return &truststore.Root{Name: name, Owner: symantecOwner}
 }

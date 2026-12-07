@@ -71,6 +71,8 @@ type Client struct {
 	outOfScope atomic.Int64
 	// failed counts requests that got no response, after retries.
 	failed atomic.Int64
+	// resolved caches host names' addresses for direct connections.
+	resolved sync.Map
 
 	errMu        sync.Mutex
 	serverErrors []*Exchange
