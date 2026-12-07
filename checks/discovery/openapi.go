@@ -19,8 +19,11 @@ import (
 
 func init() { engine.Register(OpenAPI{}) }
 
-// openAPIMarker picks out responses worth parsing as API descriptions.
-var openAPIMarker = regexp.MustCompile(`(?m)^\s*\{?\s*"?(?:openapi|swagger)"?\s*:`)
+// openAPIMarker picks out responses worth parsing as API descriptions: a
+// line that starts with the version key (YAML, or JSON written in order),
+// or the version key and value anywhere (JSON whose keys a framework
+// sorted, which puts "info" first).
+var openAPIMarker = regexp.MustCompile(`(?m)^\s*\{?\s*"?(?:openapi|swagger)"?\s*:|"(?:openapi|swagger)"\s*:\s*"[23]\.`)
 
 // OpenAPI reads the OpenAPI (Swagger) documents among the collected
 // responses, such as one discovery.files found at /openapi.json, and makes

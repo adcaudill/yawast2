@@ -159,6 +159,13 @@ func PathString(path []any) string {
 // replaceJSON returns doc with the value at path replaced by the string val.
 // Numbers elsewhere keep their exact text.
 func replaceJSON(doc []byte, path []any, val string) ([]byte, error) {
+	return setJSON(doc, map[string]any{"": val}, path)
+}
+
+// setJSON sets the value at path to vals[""], and, for each other key k of
+// vals, the field k beside it (in the same object) to vals[k].
+func setJSON(doc []byte, vals map[string]any, path []any) ([]byte, error) {
+	val := vals[""]
 	dec := json.NewDecoder(bytes.NewReader(doc))
 	dec.UseNumber()
 	var root any
@@ -179,6 +186,11 @@ func replaceJSON(doc []byte, path []any, val string) ([]byte, error) {
 			}
 			if last {
 				c[k] = val
+				for sib, v := range vals {
+					if sib != "" {
+						c[sib] = v
+					}
+				}
 			} else {
 				cur = c[k]
 			}
@@ -203,4 +215,40 @@ func replaceJSON(doc []byte, path []any, val string) ([]byte, error) {
 		return nil, err
 	}
 	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// jsonSiblings returns the other keys of the object holding path's field.
+func jsonSiblings(doc []byte, path []any) []string {
+	var root any
+	if json.Unmarshal(doc, &root) != nil || len(path) == 0 {
+		return nil
+	}
+	cur := root
+	for _, el := range path[:len(path)-1] {
+		switch c := cur.(type) {
+		case map[string]any:
+			k, _ := el.(string)
+			cur = c[k]
+		case []any:
+			i, ok := el.(int)
+			if !ok || i >= len(c) {
+				return nil
+			}
+			cur = c[i]
+		default:
+			return nil
+		}
+	}
+	obj, ok := cur.(map[string]any)
+	if !ok {
+		return nil
+	}
+	self, _ := path[len(path)-1].(string)
+	var out []string
+	for k := range obj {
+		if k != self {
+			out = append(out, k)
+		}
+	}
+	return out
 }

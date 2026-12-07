@@ -2460,6 +2460,26 @@
     ]
   },
   {
+    "id": "inject.nosqli",
+    "name": "NoSQL Injection",
+    "severity": "high",
+    "description": "User input reaches a document database's query as structure, not as a value: a query operator ({\"$ne\": ...} in JSON, or name[$ne]=... in a query string or form, which Express, PHP, and Rack parse into the same object), or JavaScript in a $where expression. The evidence records how it was confirmed: MongoDB naming an invented operator in its error, responses that follow $ne and $eq, a JavaScript syntax error or condition, or a JavaScript delay. Attackers can bypass logins (a password that is \"not equal\" to anything), read other records, and, through $where, run JavaScript in the database.",
+    "remediation": "Accept only the types expected: cast query inputs to strings (or numbers) before they reach the query, or reject objects (for Express, mongo-sanitize, or a schema validator; for PHP, refuse arrays). Never build $where, $function, or $accumulator code from input; disable server-side JavaScript (security.javascriptEnabled: false) if it isn't needed.",
+    "cwe": [
+      943
+    ],
+    "tags": [
+      "injection",
+      "nosqli"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Testing for NoSQL Injection",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/05.6-Testing_for_NoSQL_Injection"
+      }
+    ]
+  },
+  {
     "id": "inject.path-traversal",
     "name": "Path Traversal",
     "severity": "high",

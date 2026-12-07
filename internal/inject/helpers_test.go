@@ -66,6 +66,17 @@ func TestConfirmDelay(t *testing.T) {
 	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(1500*time.Millisecond, false, nil)); ok {
 		t.Error("uniformly slow target should not confirm")
 	}
+	// A stall that doesn't grow with the delay asked for: a cap, or a
+	// payload the server read as a far longer delay.
+	capped := func(_ context.Context, secs int) (time.Duration, error) {
+		if secs > 0 {
+			return 5 * time.Second, nil
+		}
+		return 10 * time.Millisecond, nil
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, capped); ok {
+		t.Error("a capped stall should not confirm")
+	}
 	// One random stall on the first probe only.
 	stall := func(n int) time.Duration {
 		if n == 1 {

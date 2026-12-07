@@ -109,7 +109,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | SQL injection, boolean-based | ✅ WHERE contexts (LIKE too), ORDER BY, and computed numbers (LIMIT), on six databases (`test/labs/sqli`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | SQL injection, time-based | ✅ MySQL, MariaDB, PostgreSQL, SQL Server, Oracle and SQLite (calibrated counting queries), in every context the lab has, INSERT values included (`test/labs/sqli`) | ✅ adds HSQLDB | ✅ | ✅ | ✅ | ❌ | – |
 | SQL injection, out-of-band and second-order | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | with OAST |
-| NoSQL injection (MongoDB) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P2 M**: operator payloads in JSON and forms |
+| NoSQL injection (MongoDB) | ✅ operators (JSON, and `name[$op]` for qs and PHP; login bypass) and `$where` JavaScript, validated on Express, Flask, and PHP (`test/labs/nosqli`) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | OS command injection | ✅ output and time-based | ✅ | ✅ | ✅ | ✅ | 🟡 | blind via OAST |
 | Code injection (PHP, JavaScript, Python, Ruby, Perl) | ❌ | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P2 M: arithmetic markers, like SSTI |
 | Server-side template injection | ✅ 8 syntaxes | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | blind via OAST |
@@ -437,7 +437,7 @@ What would make it a better partner:
 7. **Smaller checks** (S): serialized objects and ViewState, GraphQL
    suggestions and CSRF, CORS trusted subdomains and `http://` origins, 403
    bypasses, sensitive data in URLs, generic PUT, CSWSH, cloud metadata.
-8. **Larger, lower priority** (M): NoSQL and code injection, request
+8. **Larger, lower priority** (M): code injection, request
    smuggling, file upload, click-through
    crawling, WordPress plugins, SOAP.
 

@@ -1,0 +1,21 @@
+# MongoDB behind deliberately injectable applications on three common
+# stacks, for validating inject.nosqli: see README.md. Everything binds to
+# 127.0.0.1.
+services:
+  mongo:
+    image: mongo:8.0
+  express:
+    build: ./express
+    ports: ["127.0.0.1:8701:3000"]
+    depends_on: [mongo]
+    restart: unless-stopped
+  flask:
+    build: ./flask
+    ports: ["127.0.0.1:8702:8000"]
+    depends_on: [mongo]
+    restart: unless-stopped
+  php:
+    build: ./php
+    ports: ["127.0.0.1:8703:8000"]
+    depends_on: [mongo]
+    restart: unless-stopped
