@@ -149,6 +149,13 @@ var severityRank = map[string]int{"information": 0, "low": 1, "medium": 2, "high
 // exception class rather than a file:line reference), earliest rule first on
 // ties. For HTML, script and style blocks are removed first: error-like
 // strings there are code.
+// javaOnlyFrame is a stack frame only Java writes: .NET frames have the
+// same shape ("at Name.Space.Method(Type arg)"), but never these.
+var javaOnlyFrame = regexp.MustCompile(`\((?:Native Method|Unknown Source)\)$`)
+
+// maxMatches bounds the matches of one rule examined in a response.
+const maxMatches = 50
+
 func Find(rules []Rule, body []byte, contentType string) []Match {
 	if !Scannable(contentType) {
 		return nil
@@ -164,11 +171,16 @@ func Find(rules []Rule, body []byte, contentType string) []Match {
 		if seen && severityRank[strings.ToLower(r.Severity)] <= severityRank[strings.ToLower(out[i].Rule.Severity)] {
 			continue
 		}
-		loc := r.Pattern.FindStringSubmatchIndex(text)
-		if loc == nil || loc[2*r.Group] < 0 {
+		start, end := -1, -1
+		for _, loc := range r.Pattern.FindAllStringSubmatchIndex(text, maxMatches) {
+			if loc[2*r.Group] >= 0 && !javaOnlyFrame.MatchString(text[loc[0]:loc[1]]) {
+				start, end = loc[2*r.Group], loc[2*r.Group+1]
+				break
+			}
+		}
+		if start < 0 {
 			continue
 		}
-		start, end := loc[2*r.Group], loc[2*r.Group+1]
 		cs, ce := max(0, start-60), min(len(text), end+60)
 		m := Match{
 			Rule:    r,

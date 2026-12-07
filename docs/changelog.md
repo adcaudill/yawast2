@@ -9,6 +9,13 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* A Tomcat lab (`test/labs/tomcat`): Tomcat 11.0 and 9.0 (stock; Manager and Host Manager open with the documented example password; with strong passwords; hardened), 8.5.20 with PUT enabled (CVE-2017-12617), and 8.5.23. It confirmed the Tomcat checks (default credentials without locking out a real account, JSP upload on 8.5.20 and not 8.5.23, with every test file removed), and what it found is fixed:
+  * Tomcat's error pages identify Tomcat and Java in the stack profile (Tomcat sends no Server header).
+  * A version banner is reported once, however many probes show it.
+  * Directory listings on Tomcat 9 and later (which encode the title's slashes) are recognized.
+  * Tomcat's bundled documentation no longer makes error and internal-address findings (its example exceptions, LDAP names, and addresses), and Java stack frames such as `(Native Method)` aren't taken for ASP.NET.
+  * New `app.tomcat.examples`: Tomcat's examples application deployed.
+  * Internal addresses that are the scanner's own aren't reported.
 * A WordPress lab (`test/labs/wordpress`): WordPress 7.1 and 6.2 (in a subdirectory, plain permalinks) with popular plugins, and a hardened site. What it found is fixed:
   * Plugin path disclosure matched only PHP's HTML errors; the official Docker image shows them as text, so nothing was found there. Both are matched now, warnings included, and seven plugin files that disclose the path in current plugin releases are requested too.
   * Author archives (`?author=N`) are checked for usernames, reported apart from the REST API's list.

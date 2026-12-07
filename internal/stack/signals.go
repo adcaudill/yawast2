@@ -42,6 +42,13 @@ var edges = []struct {
 	}},
 }
 
+var (
+	tomcatBanner = regexp.MustCompile(`Apache Tomcat/\d+\.\d+`)
+	// tomcatErrorPage is the default error page's title and the style block
+	// it starts with (checks/apps has the same).
+	tomcatErrorPage = regexp.MustCompile(`<title>HTTP Status \d{3} [–-] [^<]*</title>\s*<style type="text/css">(?:body|h1|H1) \{font-family:Tahoma,Arial,sans-serif`)
+)
+
 func present(h http.Header, name string) string {
 	if h.Get(name) != "" {
 		return name + " header"
@@ -241,6 +248,16 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 				p.Add(cs.dim, cs.name, cs.c, ev("cookie "+name))
 			}
 		}
+	}
+
+	// Tomcat sends no Server header by default; its error pages name it,
+	// or (with showServerInfo off) keep its style. Firm, so they exclude
+	// nothing: the page may come from behind another server, or from one
+	// part of a site that mixes languages, and the probes that provoke it
+	// run while the crawl is still collecting what shows the rest.
+	if ex.Response.StatusCode >= 400 && (tomcatBanner.Match(ex.Body) || tomcatErrorPage.Match(ex.Body)) {
+		p.Add(Server, "tomcat", Firm, ev("Tomcat error page"))
+		p.Add(Language, "java", Firm, ev("Tomcat error page"))
 	}
 
 	ct := strings.ToLower(h.Get("Content-Type"))

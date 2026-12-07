@@ -94,7 +94,7 @@ expected:
   - {scenario: tomcat-manager, rule: app.tomcat.manager, path: /manager/html}
   - {scenario: tomcat-manager-password, rule: app.tomcat.manager-password, path: /manager/html, data: {username: tomcat, password: s3cret}}
   # Tomcat 9.0.31 shows only on its 501 and 406 pages (custom 404s).
-  - {scenario: tomcat-version-probes, rule: http.errors.version-disclosure, key: tomcat, data: {probe: unknown verb}}
+  - {scenario: tomcat-version-probes, rule: http.errors.version-disclosure, key: Apache Tomcat/9.0.31, data: {probe: unknown verb, found_by: tomcat}}
   - {scenario: tomcat-version-probes, rule: software.outdated, key: apache_tomcat@9.0.31}
   # Remote code execution (apps.tomcat.put and apps.php-fpm are intrusive;
   # apps.php-fpm is opt-in and the test runs every check).
@@ -315,7 +315,7 @@ expected:
   - {scenario: tls-upgrade, rule: tls.opossum, path: /, scheme: http}
   - {scenario: webdav-enabled, rule: http.methods.webdav, path: /}
   - {scenario: options-methods, rule: http.methods.risky-allowed, path: /}
-  - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /, key: error-page}
+  - {scenario: error-page-version, rule: http.errors.version-disclosure, path: /, key: nginx/1.14.0 (Ubuntu), data: {found_by: error-page}}
 
   # More exposed files.
   - {scenario: hg-exposed, rule: http.files.hg, path: /.hg/requires}

@@ -461,3 +461,40 @@ func TestCookieDeletions(t *testing.T) {
 		t.Errorf("the cookie kept wasn't judged: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+// TestProductDocs: Tomcat's documentation quotes errors and private
+// addresses; they're the manual's, not the site's.
+func TestProductDocs(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/docs/manager-howto.html">docs</a><a href="/status">status</a>`))
+	mux.Handle("/docs/manager-howto.html", page(`<html><head><title>Apache Tomcat 8 (8.5.23) - Manager App HOW-TO</title></head>`+
+		`<body><pre>java.lang.NumberFormatException at sun.management.ThreadImpl.dumpThreads0(Native Method)</pre>`+
+		`<p>senderAddress=192.168.111.1</p></body></html>`))
+	mux.Handle("/status", page(`<html><body>backend 10.1.2.3</body></html>`))
+	rep := scan(t, mux, false, Content{}, Errors{})
+	got := rules(rep)
+	if len(got[ruleInternalIP]) != 1 || got[ruleInternalIP][0].Evidence.Highlight != "10.1.2.3" {
+		t.Errorf("internal IPs: %v", enginetest.RuleIDs(rep))
+	}
+	for _, f := range rep.Findings {
+		if strings.Contains(f.Location.URL, "/docs/") {
+			t.Errorf("reported from the manual: %s", f.RuleID)
+		}
+	}
+}
+
+// TestDirListingTomcatEncoded: Tomcat 9 and later encode the slashes in
+// the listing's title.
+func TestDirListingTomcatEncoded(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/{$}", page(`<a href="/files/notes.txt">notes</a>`))
+	mux.HandleFunc("/files/notes.txt", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		fmt.Fprint(w, "notes")
+	})
+	mux.Handle("/files/{$}", page(`<html><head><title>Directory Listing For [&#47;files&#47;]</title></head><body></body></html>`))
+	rep := scan(t, mux, false, DirListing{})
+	if fs := rules(rep)[ruleDirListing]; len(fs) != 1 || !strings.HasSuffix(fs[0].Location.URL, "/files/") {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}

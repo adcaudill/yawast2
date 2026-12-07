@@ -29,6 +29,22 @@ rules:
     cwe: [749]
     tags: [apps, tomcat]
 
+  - id: app.tomcat.examples
+    name: Tomcat Examples Application Deployed
+    severity: medium
+    description: >-
+      Tomcat's examples application is deployed. Its Sessions Example lets
+      anyone set any attribute in their own session, which applications on
+      the same server that share sessions (or trust attributes another
+      application sets) can be misled by; other examples show request
+      details, and the application names Tomcat and its version.
+    remediation: Remove the examples application (webapps/examples) from production servers.
+    cwe: [1188]
+    tags: [apps, tomcat]
+    references:
+      - title: Apache Tomcat - Security Considerations (default web applications)
+        url: https://tomcat.apache.org/tomcat-9.0-doc/security-howto.html#Default_web_applications
+
   - id: app.tomcat.manager-password
     name: Tomcat Manager Default Credentials
     severity: critical

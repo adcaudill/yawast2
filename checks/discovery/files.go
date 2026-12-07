@@ -278,9 +278,10 @@ func errorPageVersion(env *engine.Env, root *url.URL, ex *httpx.Exchange) bool {
 }
 
 // reportBanner reports a version banner matched by re on an error response.
-// key distinguishes banners found different ways (the soft-404 probes, a
-// Tomcat probe), so one does not hide another.
-func reportBanner(env *engine.Env, root *url.URL, ex *httpx.Exchange, re *regexp.Regexp, key string, data map[string]string) bool {
+// Each banner is one finding (its Key), however many probes show it, and
+// different banners (a proxy's and the application server's) are reported
+// apart. how says which probe found it.
+func reportBanner(env *engine.Env, root *url.URL, ex *httpx.Exchange, re *regexp.Regexp, how string, data map[string]string) bool {
 	if ex.Response.StatusCode < 400 {
 		return false
 	}
@@ -290,7 +291,7 @@ func reportBanner(env *engine.Env, root *url.URL, ex *httpx.Exchange, re *regexp
 	}
 	ev := ex.Evidence()
 	ev.Highlight = string(m)
-	ev.Data = map[string]string{"status": strconv.Itoa(ex.Response.StatusCode)}
+	ev.Data = map[string]string{"status": strconv.Itoa(ex.Response.StatusCode), "found_by": how}
 	for k, v := range data {
 		ev.Data[k] = v
 	}
@@ -298,7 +299,7 @@ func reportBanner(env *engine.Env, root *url.URL, ex *httpx.Exchange, re *regexp
 		RuleID:     ruleErrorVersion,
 		Confidence: finding.ConfidenceCertain,
 		Location:   finding.Location{URL: root.String(), Method: "GET"},
-		Key:        key,
+		Key:        string(m),
 		Evidence:   ev,
 	})
 	return true

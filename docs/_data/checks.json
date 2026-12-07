@@ -510,6 +510,7 @@
       "http.files.version-file",
       "http.files.aspnet-trace",
       "http.files.elmah",
+      "app.tomcat.examples",
       "app.tomcat.manager",
       "app.tomcat.host-manager",
       "app.struts.sample",

@@ -96,7 +96,7 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 		// Pages with their own rules (phpinfo), and locations another check
 		// already reported under a specific rule (a WordPress plugin path
 		// disclosure, for example), are not reported again as errors.
-		if dedicatedPages[s.ex.Request.URL.Path] || env.Reported(s.ex.Request.URL) {
+		if dedicatedPages[s.ex.Request.URL.Path] || env.Reported(s.ex.Request.URL) || productDocs(s.ex) {
 			continue
 		}
 		for _, m := range errmsg.Find(rules, s.ex.Body, s.ex.Response.Header.Get("Content-Type")) {

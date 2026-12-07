@@ -13,6 +13,7 @@ expose them.
 | Lab | Check | Services |
 |---|---|---|
 | [el](el/) | `inject.ssti` (`inject.el`) | SpEL (expression and `#{}` template), Jakarta EL, OGNL (expression and Struts-style `%{}`), MVEL, and JEXL in a Spring Boot app, with results shown, only exceptions shown, generic errors, blind, and safe |
+| [tomcat](tomcat/) | `apps.tomcat.*`, `discovery.tomcat-version`, Tomcat in `discovery.files`, `software.versions`, and the stack profile, false positives on Tomcat | Tomcat 11.0 and 9.0 (stock; consoles open with the documented example password; with strong passwords; hardened), 8.5.20 with PUT enabled (CVE-2017-12617), and 8.5.23 (fixed) |
 | [wordpress](wordpress/) | `apps.wordpress`, `software.versions`, `auth.user-enum`, false positives on WordPress | WordPress 7.1 and 6.2 (in a subdirectory, plain permalinks) with popular plugins, and a hardened site |
 | [xml](xml/) | `inject.xml`, `inject.xxe` | XPath, XML, XInclude, and XSLT injection, and XXE, on lxml, PHP (libxml2, libxslt), and the JDK (Xerces, Xalan XSLTC), with results shown, errors only, generic errors, and safe |
 | [legacy-tls](legacy-tls/) | `tls.certificate` | OpenSSL servers Go's TLS can't complete a handshake with (a DSA certificate, DHE-DSS suites alone), and one with both an RSA and an ECDSA certificate |

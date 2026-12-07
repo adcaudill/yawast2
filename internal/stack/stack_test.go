@@ -125,3 +125,26 @@ func TestRequirement(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+// TestTomcatErrorPage: Tomcat sends no Server header; its error pages name
+// it, or keep its style with showServerInfo off. They identify Tomcat but
+// exclude nothing (another server may be in front, or another language
+// elsewhere on the site).
+func TestTomcatErrorPage(t *testing.T) {
+	const style = `<style type="text/css">body {font-family:Tahoma,Arial,sans-serif;}</style>`
+	p := FromExchanges(engine.Settings{}, page("/", 200, "<p>home</p>"),
+		page("/x.jsp", 404, `<!doctype html><html lang="en"><head><title>HTTP Status 404 – Not Found</title>`+style+
+			`</head><body><h3>Apache Tomcat/11.0.29</h3></body></html>`))
+	if !p.Has(Server, "tomcat", Firm) || !p.Has(Language, "java", Firm) {
+		t.Errorf("banner: %s", p.Summary())
+	}
+	for _, c := range [][2]string{{Server, "nginx"}, {Language, "php"}} {
+		if ex, _ := p.Excludes(c[0], c[1]); ex {
+			t.Errorf("a Tomcat error page excludes %s %s", c[0], c[1])
+		}
+	}
+	p = FromExchanges(engine.Settings{}, page("/x", 404, `<title>HTTP Status 404 – Not Found</title>`+style))
+	if !p.Has(Server, "tomcat", Firm) {
+		t.Errorf("style only: %s", p.Summary())
+	}
+}
