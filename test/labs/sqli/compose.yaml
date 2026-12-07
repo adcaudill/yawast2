@@ -1,0 +1,32 @@
+# Real database servers behind one deliberately injectable application, for
+# validating inject.sqli: see README.md. Everything binds to 127.0.0.1.
+services:
+  app:
+    build: ./app
+    ports: ["127.0.0.1:8601:8000"]
+    depends_on: [mysql, mariadb, postgres, mssql, oracle]
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}
+
+  mariadb:
+    image: mariadb:11.4
+    environment: {MARIADB_ROOT_PASSWORD: lab, MARIADB_DATABASE: lab}
+
+  postgres:
+    image: postgres:17
+    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}
+
+  # SQL Server has no ARM image; it runs under emulation on ARM hosts
+  # (Docker Desktop with Rosetta).
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment: {ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "Lab!Passw0rd"}
+
+  # The application connects as its own account (lab), not SYSTEM.
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment: {ORACLE_PASSWORD: lab, APP_USER: lab, APP_USER_PASSWORD: lab}

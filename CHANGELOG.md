@@ -5,6 +5,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* `test/labs/sqli`: SQL injection validation against real databases (MySQL 8.4, MariaDB 11.4, PostgreSQL 17, SQL Server 2022, Oracle 23ai Free, SQLite), each with ten query contexts in five response styles and four request locations, with parameterized twins; `probe.py` scans them and compares the technique found per endpoint with `expected.json`, which records every known gap and why.
 * Safer scanning, from a review of what yawast-ng did that the rewrite had left out:
   * The target follows only redirects to HTTPS and between `www` and the bare domain, and keeps its path; a redirect to another host on the same domain (an identity provider) is noted, not followed. Before, any redirect within the domain moved the whole scan, path and query included. Redirects that only change the path are looked through for a later move to HTTPS.
   * A target with a path is scanned as that application: the crawl stays under its directory, as yawast-ng's did, and `discovery.files` and the wordlists look for files there (and, for known files, at the root too).

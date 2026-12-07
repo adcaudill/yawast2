@@ -80,7 +80,7 @@ check.
 | HAR files (from Playwright, Cypress, or a browser) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P1 S**: lets CI reuse end-to-end tests to reach every screen |
 | Proxy traffic (Burp XML, ZAP, proxify) | ❌ | ✅ | ✅ (its own) | ✅ Burp XML, proxify | 🟡 MITM proxy mode | ❌ | **P1 S**: Burp's "Save items" XML, so a pentester can hand yawast what they've already explored |
 | IDs in URL paths as inputs | ✅ | 🟡 URL path | ✅ path folders and filename | ✅ path fuzzing | ❌ | ❌ | – |
-| Headers and cookies as inputs | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | – |
+| Headers and cookies as inputs | ❌ carried, never tested (found by `test/labs/sqli`) | ✅ | ✅ | ✅ | 🟡 | ❌ | **P1 S**: the cookies the site sets, and the request headers apps commonly read (`X-Forwarded-For`, `Referer`, `User-Agent`, custom `X-` headers seen in captured requests) |
 | JSON, XML, multipart bodies | ✅ | ✅ | ✅ nested encodings too | ✅ | 🟡 JSON, multipart filenames | ❌ | P3 M: nested encodings (Base64 holding JSON) |
 
 ## Signing in and staying signed in
@@ -105,9 +105,9 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 
 | Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| SQL injection, error-based | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
-| SQL injection, boolean-based | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
-| SQL injection, time-based | ✅ MySQL, PostgreSQL, SQL Server | ✅ adds Oracle, SQLite, HSQLDB | ✅ | ✅ | ✅ | ❌ | P3 S: Oracle and SQLite delays |
+| SQL injection, error-based | ✅ every context and location in `test/labs/sqli`, on six databases | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| SQL injection, boolean-based | ✅ except LIKE, ORDER BY, LIMIT (`test/labs/sqli`) | ✅ | ✅ | ❌ | ✅ | ❌ | **P2 S**: LIKE-preserving and CASE (ORDER BY) payloads |
+| SQL injection, time-based | ✅ MySQL, PostgreSQL, SQL Server; not inside parentheses on the last two, LIMIT, or MySQL INSERTs (`test/labs/sqli`) | ✅ adds Oracle, SQLite, HSQLDB | ✅ | ✅ | ✅ | ❌ | **P2 S**: Oracle and SQLite delays, parenthesis-closing and concatenation forms |
 | SQL injection, out-of-band and second-order | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | with OAST |
 | NoSQL injection (MongoDB) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P2 M**: operator payloads in JSON and forms |
 | OS command injection | ✅ output and time-based | ✅ | ✅ | ✅ | ✅ | 🟡 | blind via OAST |
