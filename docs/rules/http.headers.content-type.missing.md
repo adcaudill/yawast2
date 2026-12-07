@@ -29,6 +29,7 @@ The [`http.response`](/checks/#http.response) check (Response framing): Checks f
 ## Related findings
 
 - [Cookie Set on a Cacheable Response](/rules/http.headers.cache-control.cookie-cacheable/) (`http.headers.cache-control.cookie-cacheable`)
+- [Personal Pages Can Be Cached](/rules/http.headers.cache-control.personal-cacheable/) (`http.headers.cache-control.personal-cacheable`)
 - [HTML Character Set Not Declared](/rules/http.headers.content-type.charset-missing/) (`http.headers.content-type.charset-missing`)
 - [Conflicting Duplicate Header](/rules/http.headers.duplicate/) (`http.headers.duplicate`)
 

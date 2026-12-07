@@ -28,6 +28,7 @@ The [`http.response`](/checks/#http.response) check (Response framing): Checks f
 
 ## Related findings
 
+- [Personal Pages Can Be Cached](/rules/http.headers.cache-control.personal-cacheable/) (`http.headers.cache-control.personal-cacheable`)
 - [HTML Character Set Not Declared](/rules/http.headers.content-type.charset-missing/) (`http.headers.content-type.charset-missing`)
 - [Content-Type Header Missing](/rules/http.headers.content-type.missing/) (`http.headers.content-type.missing`)
 - [Conflicting Duplicate Header](/rules/http.headers.duplicate/) (`http.headers.duplicate`)

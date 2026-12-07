@@ -2,7 +2,7 @@
 // for content discovery, and loads custom ones.
 //
 // The embedded lists come from yawast-ng (resources/common_file.txt,
-// common_dir.txt, srv.txt, and subdomains.txt), which built them from SecLists
+// common_dir.txt, srv.txt, subdomains.txt, and common_ports.json), which built them from SecLists
 // (https://github.com/danielmiessler/SecLists, MIT); see THIRD_PARTY.md.
 package wordlist
 
@@ -12,6 +12,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/datafile"
@@ -28,6 +29,33 @@ var embeddedSRV []byte
 
 //go:embed subdomains.txt
 var embeddedSubdomains []byte
+
+//go:embed ports.txt
+var embeddedPorts []byte
+
+// Port is a TCP port in the port list, with its usual service.
+type Port struct {
+	Number     int
+	Name, Desc string
+}
+
+// Ports returns the embedded list of common TCP ports (yawast-ng's
+// common_ports.json, from nmap's services list), most common first.
+func Ports() []Port {
+	var out []Port
+	for _, line := range strings.Split(string(embeddedPorts), "\n") {
+		f := strings.SplitN(line, "\t", 3)
+		if len(f) < 3 {
+			continue
+		}
+		n, err := strconv.Atoi(f[0])
+		if err != nil {
+			continue
+		}
+		out = append(out, Port{Number: n, Name: f[1], Desc: f[2]})
+	}
+	return out
+}
 
 // SRV returns the embedded list of SRV service names (such as _sip._tcp).
 func SRV() []string { return Parse(embeddedSRV) }

@@ -1,0 +1,999 @@
+80	http	World Wide Web HTTP
+23	telnet	Telnet
+443	https	http protocol over TLS/SSL
+21	ftp	File Transfer Protocol [Control]
+22	ssh	The Secure Shell (SSH) Protocol
+25	smtp	Simple Mail Transfer
+3389	ms-wbt-server	MS WBT Server
+110	pop3	Post Office Protocol - Version 3
+445	microsoft-ds	Microsoft-DS
+139	netbios-ssn	NETBIOS Session Service
+143	imap	Internet Message Access Protocol
+53	domain	Domain Name Server
+135	epmap	DCE endpoint resolution
+3306	mysql	MySQL
+8080	http-alt	HTTP Alternate (see port 80)
+1723	pptp	pptp
+111	sunrpc	SUN Remote Procedure Call
+995	pop3s	POP3 over TLS protocol
+993	imaps	IMAP over TLS protocol
+5900	rfb	Remote Framebuffer
+1025	blackjack	network blackjack
+587	submission	Message Submission
+8888	ddi-tcp-1	NewsEDGE server TCP (TCP 1)
+199	smux	SMUX
+1720	h323hostcall	H.323 Call Control Signalling
+465	urd	URL Rendezvous Directory for SSM
+548	afpovertcp	AFP over TCP
+113	ident	Reserved
+81	(Unknown)	Reserved
+6001	(Unknown)	Reserved
+10000	ndmp	Network Data Management Protocol
+514	shell	cmd like exec, but automatic authentication is performed as for login server
+5060	sip	SIP
+179	bgp	Border Gateway Protocol
+1026	cap	Calendar Access Protocol
+2000	cisco-sccp	Cisco SCCP
+8443	pcsync-https	PCsync HTTPS
+8000	irdmi	iRDMI
+32768	filenet-tms	Filenet TMS
+554	rtsp	Real Time Streaming Protocol (RTSP)
+26	(Unknown)	Unassigned
+1433	ms-sql-s	Microsoft-SQL-Server
+49152	(Unknown)	Reserved
+2001	dc	Reserved
+515	printer	spooler
+8008	http-alt	HTTP Alternate
+49154	(Unknown)	Reserved
+1027	(Unknown)	Reserved
+5666	nrpe	Nagios Remote Plugin Executor
+646	ldp	LDP
+5000	commplex-main	Reserved
+5631	pcanywheredata	pcANYWHEREdata
+631	ipp	IPP (Internet Printing Protocol)
+49153	(Unknown)	Reserved
+8081	sunproxyadmin	Sun Proxy Admin Service
+2049	shilp	Reserved
+88	kerberos	Kerberos
+79	finger	Finger
+5800	(Unknown)	Reserved
+106	3com-tsmux	3COM-TSMUX
+2121	scientia-ssdb	SCIENTIA-SSDB
+1110	webadmstart	Start web admin server
+49155	(Unknown)	Reserved
+6000	(Unknown)	Reserved
+513	login	remote login a la telnet; automatic authentication performed based on priviledged port numbers and distributed data bases which identify 'authentication domains'
+990	ftps	ftp protocol, control, over TLS/SSL
+5357	wsdapi	Web Services for Devices
+427	svrloc	Server Location
+49156	(Unknown)	Reserved
+543	klogin	Reserved
+544	kshell	krcmd
+5101	talarian-tcp	Talarian_TCP
+144	uma	Universal Management Architecture
+7	echo	Echo
+389	ldap	Lightweight Directory Access Protocol
+8009	nvme-disc	NVMe over Fabrics Discovery Service
+3128	ndl-aas	Active API Server Port
+444	snpp	Simple Network Paging Protocol
+9999	distinct	distinct
+5009	winfs	Microsoft Windows Filesystem
+7070	arcp	ARCP
+5190	aol	America-Online
+3000	hbci	HBCI
+5432	postgresql	PostgreSQL Database
+3986	mapper-ws-ethd	MAPPER workstation server
+1900	ssdp	SSDP
+13	daytime	Daytime
+1029	solid-mux	Solid Mux Server
+9	discard	Discard
+5051	ita-agent	ITA Agent
+6646	(Unknown)	Reserved
+49157	(Unknown)	Reserved
+1028	(Unknown)	Reserved
+873	rsync	rsync
+1755	ms-streaming	ms-streaming
+2717	pn-requester	PN REQUESTER
+4899	radmin-port	RAdmin Port
+9100	hp-pdl-datastr	PDL Data Streaming Port
+119	nntp	Network News Transfer Protocol
+37	time	Time
+1000	cadlock2	Reserved
+3001	origo-native	OrigoDB Server Native Interface
+5001	commplex-link	Reserved
+82	xfer	XFER Utility
+10010	rxapi	ooRexx rxapi services
+1030	(Unknown)	Reserved
+9090	websm	WebSM
+2107	bintec-admin	BinTec Admin
+1024	(Unknown)	Reserved
+2103	zephyr-clt	Zephyr serv-hm connection
+6004	(Unknown)	Reserved
+1801	msmq	Microsoft Message Que
+5050	mmcc	multimedia conference control tool
+19	chargen	Character Generator
+8031	(Unknown)	Reserved
+1041	danf-ak2	AK2 Product
+255	(Unknown)	Reserved
+3703	adobeserver-3	Adobe Server 3
+1054	brvread	BRVREAD
+1064	jstel	JSTEL
+1048	neod2	Sun's NEO Object Request Broker
+1053	remote-as	Remote Assistant (RA)
+2967	ssc-agent	SSC-AGENT
+1065	syscomlan	SYSCOMLAN
+1049	td-postman	Tobit David Postman VPMN
+1056	vfo	VFO
+17	qotd	Quote of the Day
+808	(Unknown)	Reserved
+3689	daap	Digital Audio Access Protocol (iTunes)
+1031	(Unknown)	Reserved
+1071	bsquare-voip	BSQUARE-VOIP
+1044	dcutility	Dev Consortium Utility
+5901	(Unknown)	Reserved
+9102	bacula-fd	Bacula File Daemon
+100	(Unknown)	Reserved
+5120	barracuda-bbs	Barracuda Backup Protocol
+9000	cslistener	CSlistener
+2869	icslap	ICSLAP
+4001	newoak	NewOak
+1039	sbl	Streamlined Blackhole
+8010	(Unknown)	Reserved
+2105	minipay	MiniPay
+636	ldaps	ldap protocol over TLS/SSL (was sldap)
+1038	mtqp	Message Tracking Query Protocol
+2601	discp-client	discp client
+7000	afs3-fileserver	file server itself
+1	tcpmux	TCP Port Service Multiplexer
+1069	cognex-insight	COGNEX-INSIGHT
+1066	fpo-fns	FPO-FNS
+625	dec-dlm	DEC DLM
+311	asip-webadmin	AppleShare IP WebAdmin
+280	http-mgmt	http-mgmt
+254	(Unknown)	Reserved
+4000	terabase	Terabase
+5003	fmpro-internal	FileMaker, Inc. - Proprietary transport
+1761	cft-0	cft-0
+2002	globe	Reserved
+2005	berknet	Reserved
+1998	x25-svc-port	cisco X.25 service (XOT)
+1032	(Unknown)	Reserved
+1050	cma	CORBA Management Agent
+6112	dtspcd	Desk-Top Sub-Process Control Daemon
+3690	svn	Subversion
+1521	ncube-lm	nCube License Manager
+2161	apc-2161	APC 2161
+1080	socks	Socks
+6002	(Unknown)	Reserved
+2401	cvspserver	cvspserver
+902	ideafarm-door	self documenting Telnet Door
+4045	npp	Network Paging Protocol
+7937	(Unknown)	Reserved
+787	(Unknown)	Reserved
+1058	nim	nim
+2383	ms-olap4	Microsoft OLAP
+32771	filenet-rmi	FileNET RMI
+1033	netinfo-local	local netinfo port
+1040	netarx	Netarx Netcare
+1059	nimreg	nimreg
+50000	(Unknown)	Reserved
+5555	personal-agent	Personal Agent
+10001	scp-config	SCP Configuration
+1494	ica	ica
+2301	cpq-wbem	Compaq HTTP
+3	compressnet	Compression Process
+593	http-rpc-epmap	HTTP RPC Ep Map
+3268	msft-gc	Microsoft Global Catalog
+7938	(Unknown)	Reserved
+1022	exp2	RFC3692-style Experiment 2
+1234	search-agent	Infoseek Search Agent
+1037	ams	AMS
+1035	mxxrlogin	MX-XR RPC
+1036	nsstp	Nebula Secure Segment Transfer Protocol
+8002	teradataordbms	Teradata ORDBMS
+9001	etlservicemgr	ETL Service Manager
+1074	warmspotMgmt	Warmspot Management Protocol
+464	kpasswd	kpasswd
+2003	brutus	Brutus Server
+6666	(Unknown)	Reserved
+497	retrospect	Retrospect backup and restore service
+1935	macromedia-fcs	Macromedia Flash Communications Server MX
+6543	lds-distrib	lds_distrib
+1352	lotusnote	Lotus Note
+24	(Unknown)	any private mail system
+3269	msft-gc-ssl	Microsoft Global Catalog with LDAP/SSL
+1111	lmsocialserver	LM Social Server
+500	isakmp	isakmp
+407	timbuktu	Timbuktu
+20	ftp-data	File Transfer [Default Data]
+2006	invokator	Reserved
+1218	aeroflight-ads	AeroFlight-ADs
+15000	hydap	Hypack Data Aquisition
+3260	iscsi-target	iSCSI port
+1034	activesync	ActiveSync Notifications
+4444	krb524	KRB524
+264	bgmp	BGMP
+33	dsp	Display Support Protocol
+2004	mailbox	Reserved
+1042	afrog	Subnet Roaming
+42510	caerpc	CA eTrust RPC
+999	garcon	Reserved
+3052	apc-3052	APC 3052
+1023	(Unknown)	Reserved
+1068	instl-bootc	Installation Bootstrap Proto. Cli.
+222	rsh-spx	Berkeley rshd with SPX auth
+888	accessbuilder	AccessBuilder
+7100	font-service	X Font Service
+563	nntps	nntp protocol over TLS/SSL (was snntp)
+1717	fj-hdnet	fj-hdnet
+2008	conf	Reserved
+32770	filenet-nch	Filenet NCH
+992	telnets	telnet protocol over TLS/SSL
+7001	afs3-callback	callbacks to cache managers
+32772	filenet-pa	FileNET Process Analyzer
+8082	us-cli	Utilistor (Client)
+2007	dectalk	Reserved
+5550	cbus	Model Railway control using the CBUS message protocol
+1043	boinc-client	BOINC Client Control
+512	exec	remote process execution; authentication performed using passwords and UNIX login names
+2009	news	Reserved
+5801	(Unknown)	Reserved
+7019	doceri-ctl	doceri drawing service control
+1700	mps-raft	mps-raft
+2701	sms-rcinfo	SMS RCINFO
+50001	(Unknown)	Reserved
+4662	oms	OrbitNet Message Service
+2065	dlsrpn	Data Link Switch Read Port Number
+42	name	Host Name Server
+2010	search	Reserved
+3333	dec-notes	DEC Notes
+9535	mngsuite	Management Suite Remote Control
+2602	discp-server	discp server
+161	snmp	SNMP
+5100	socalia	Socalia service mux
+4002	pxc-spvr-ft	pxc-spvr-ft
+2604	nsc-ccs	NSC CCS
+5002	rfe	radio free ethernet
+16992	amt-soap-http	Intel(R) AMT SOAP/HTTP
+16993	amt-soap-https	Intel(R) AMT SOAP/HTTPS
+1055	ansyslmd	ANSYS - License Manager
+9593	cba8	LANDesk Management Agent (cba8)
+1052	ddt	Dynamic DNS Tools
+32769	filenet-rpc	Filenet RPC
+5225	hp-server	HP Server
+5226	hp-status	HP Status
+6789	radg	GSS-API for the Oracle Remote Administration Daemon
+9594	msgsys	Message System
+1047	neod1	Sun's NEO Object Request Broker
+3283	Apple Remote Desktop (Net Assistant)	Net Assistant
+1051	optima-vnet	Optima VNET
+9595	pds	Ping Discovery Service
+4443	pharos	Pharos
+1060	polestar	POLESTAR
+1311	rxmon	RxMon
+2702	sms-xfer	SMS XFER
+8192	spytechphone	SpyTech Phone Service
+8193	(Unknown)	Reserved
+8194	blp1	Bloomberg data API
+20828	(Unknown)	Reserved
+23502	(Unknown)	Reserved
+33354	(Unknown)	Reserved
+35500	(Unknown)	Reserved
+52869	(Unknown)	Reserved
+55555	(Unknown)	Reserved
+55600	(Unknown)	Reserved
+64623	(Unknown)	Reserved
+64680	(Unknown)	Reserved
+65000	(Unknown)	Reserved
+65389	(Unknown)	Reserved
+8089	(Unknown)	Reserved
+8651	(Unknown)	Reserved
+8652	(Unknown)	Reserved
+8701	(Unknown)	Reserved
+9415	(Unknown)	Reserved
+1062	veracity	Veracity
+6059	(Unknown)	Reserved
+1067	instl-boots	Installation Bootstrap Proto. Serv.
+13782	bpcd	VERITAS NetBackup
+366	odmr	ODMR
+5902	(Unknown)	Reserved
+9050	versiera	Versiera Agent Listener
+5500	fcp-addr-srvr1	fcp-addr-srvr1
+85	mit-ml-dev	MIT ML Device
+1002	(Unknown)	Reserved
+1863	msnp	MSNP
+1864	paradym-31port	Paradym 31 Port
+5431	park-agent	PARK AGENT
+10243	(Unknown)	Reserved
+45100	(Unknown)	Reserved
+49999	(Unknown)	Reserved
+51103	(Unknown)	Reserved
+8085	(Unknown)	Reserved
+49	tacacs	Login Host Protocol (TACACS)
+90	dnsix	DNSIX Securit Attribute Token Map
+6667	(Unknown)	Reserved
+6881	(Unknown)	Reserved
+27000	(Unknown)	Reserved
+1503	imtc-mcs	Databeam
+8021	intu-ec-client	Intuit Entitlement Client
+340	(Unknown)	Reserved
+1500	vlsi-lm	VLSI License Manager
+2222	EtherNet-IP-1	EtherNet/IP I/O
+8899	ospf-lite	ospf-lite
+8088	radan-http	Radan HTTP
+9071	(Unknown)	Reserved
+5566	westec-connect	Westec Connect
+5102	oms-nonsecure	Oracle OMS non-secure
+9101	bacula-dir	Bacula Director
+1501	saiscm	Satellite-data Acquisition System 3
+9876	sd	Session Director
+32774	filenet-re	FileNET Rules Engine
+32773	filenet-cm	FileNET Component Manager
+6005	(Unknown)	Reserved
+5679	dccm	Direct Cable Connect Manager
+163	cmip-man	CMIP/TCP Manager
+146	iso-tp0	ISO-IP0
+1666	netview-aix-6	netview-aix-6
+648	rrp	Registry Registrar Protocol (RRP)
+901	smpnameres	SMPNAMERES
+83	mit-ml-dev	MIT ML Device
+5004	avt-profile-1	RTP media data
+3476	nppmp	NVIDIA Mgmt Protocol
+14238	(Unknown)	Reserved
+5214	(Unknown)	Reserved
+8084	(Unknown)	Reserved
+8083	us-srv	Utilistor (Server)
+8001	vcom-tunnel	VCOM Tunnel
+9207	wap-vcal-s	WAP vCal Secure
+912	apex-mesh	APEX relay-relay service
+12345	italk	Italk Chat System
+30	(Unknown)	Unassigned
+2605	nsc-posa	NSC POSA
+2030	device2	Reserved
+6	(Unknown)	Unassigned
+541	uucp-rlogin	uucp-rlogin
+8007	warppipe	I/O oriented cluster computing software
+3005	geniuslm	Genius License Manager
+1248	hermes	hermes
+4	(Unknown)	Unassigned
+2500	rtsserv	Resource Tracking system server
+306	(Unknown)	Reserved
+880	(Unknown)	Reserved
+1088	cplscrambler-al	CPL Scrambler Alarm Log
+1086	cplscrambler-lg	CPL Scrambler Logging
+2525	ms-v-worlds	MS V-Worlds
+9009	pichat	Pichat Server
+1097	sunclustermgr	Sun Cluster Manager
+52822	(Unknown)	Reserved
+8291	(Unknown)	Reserved
+4242	(Unknown)	Reserved
+6101	synchronet-rtc	SynchroNet-rtc
+900	omginitialrefs	OMG Initial Refs
+2809	corbaloc	CORBA LOC
+7200	fodms	FODMS FLIP
+211	914c-g	Texas Instruments 914C/G Terminal
+1083	ansoft-lm-1	Anasoft License Manager
+12000	entextxid	IBM Enterprise Extender SNA XID Exchange
+800	mdbs-daemon	Reserved
+32775	filenet-pch	Performance Clearinghouse
+987	(Unknown)	Reserved
+705	agentx	AgentX
+20005	openwebnet	OpenWebNet protocol for electric network
+711	cisco-tdp	Cisco TDP
+6969	acmsoda	acmsoda
+13783	vopied	VOPIED Protocol
+8402	abarsd	abarsd
+3323	(Unknown)	Reserved
+3325	(Unknown)	Reserved
+2100	amiganetfs	Amiga Network Filesystem
+1082	amt-esd-prot	AMT-ESD-PROT
+2160	apc-2160	APC 2160
+2260	apc-2260	APC 2260
+3551	apcupsd	Apcupsd Information Port
+3659	apple-sasl	Apple SASL
+1079	asprovatalk	ASPROVATalk
+8600	asterix	Surveillance Data
+1078	avocent-proxy	Avocent Proxy Protocol
+3211	avsecuremgmt	Avocent Secure Management
+6123	backup-express	Backup Express
+5633	beorl	BE Operations Request Listener
+15660	bex-xr	Backup Express Restore Server
+3784	bfd-control	BFD Control Protocol
+8333	(Unknown)	Reserved
+1073	bridgecontrol	Bridge Control
+3351	btrieve	Btrieve port
+1072	cardax	CARDAX
+7777	cbt	cbt
+3300	ceph	Ceph monitor
+6389	clariion-evr01	clariion-evr01
+5910	cm	Context Management
+1096	cnrprotocol	Common Name Resolution Protocol
+2381	compaq-https	Compaq HTTPS
+9618	condor	Condor Collector Service
+2607	connection	Dell Connection
+5911	cpdlc	Controller Pilot Data Link Communication
+3071	xplat-replicate	Crossplatform replication protocol
+1272	cspmlockmgr	CSPMLockMgr
+8400	cvd	cvd
+8086	d-s-n	Distributed SCADA Networking Rendezvous Port
+9011	(Unknown)	Reserved
+4126	ddrepl	Data Domain Replication Service
+20000	dnp	DNP
+3998	dnx	Distributed Nagios Executor Service
+10002	documentum	EMC-Documentum Content Server Product
+5718	dpm	DPM Communication Server
+2875	dxmessagebase2	DX Message Base Transport Protocol
+8873	dxspider	dxspider linking protocol
+9002	dynamid	DynamID authentication
+1148	elfiq-repl	Elfiq Replication Service
+3031	eppc	Remote AppleEvents/PPC Toolbox
+3017	event-listener	Event Listener
+2399	fmpro-fdal	FileMaker, Inc. - Data Access Layer
+16001	fmsascon	Administration Server Connector
+1045	fpitp	Fingerprint Image Transfer Protocol
+9080	glrpc	Groove GLRPC
+1070	gmrupdateserv	GMRUpdateSERV
+2135	gris	Grid Resource Information Server
+2492	groove	GROOVE
+2811	gsiftp	GSI FTP
+2119	gsigatekeeper	GSIGATEKEEPER
+1718	h323gatedisc	H.323 Multicast Gatekeeper Discover
+1310	husky	Husky
+3801	ibm-mgr	ibm manager service
+1077	imgames	IMGames
+8181	intermapper	Intermapper network management system
+7778	interwise	Interwise
+20222	ipulse-ics	iPulse-ICS
+9500	ismserver	ismserver
+1106	isoipsigport-1	ISOIPSIGPORT-1
+1107	isoipsigport-2	ISOIPSIGPORT-2
+9900	iua	IUA
+6901	jetstream	Novell Jetstream messaging protocol
+1061	kiosk	KIOSK
+1063	kyoceranetdev	KyoceraNetDev
+2144	lv-ffx	Live Vault Fast Object Transfer
+1100	mctp	MCTP
+3580	nati-svrloc	NATI-ServiceLocator
+30000	ndmps	Secure Network Data Management Protocol
+3827	netmpi	Netadmin Systems MPI service
+1840	netopia-vo2	netopia-vo2
+1687	nsjtp-ctrl	nsjtp-ctrl
+4129	nuauth	NuFW authentication protocol
+15002	onep-tls	Open Network Environment TLS
+6580	parsec-master	Parsec Masterserver
+2718	pn-requester2	PN REQUESTER 2
+4449	privatewire	PrivateWire
+1093	proofd	PROOFD
+1081	pvuniwien	PVUNIWIEN
+4003	pxc-splr-ft	pxc-splr-ft
+1108	ratio-adp	ratio-adp
+1075	rdrmshc	RDRMSHC
+1098	rmiactivation	RMI Activation
+1099	rmiregistry	RMI Registry
+1094	rootd	ROOTD
+3367	(Unknown)	Reserved
+14000	scotty-ft	SCOTTY High-Speed Filetransfer
+7741	scriptview	ScriptView Network
+9010	sdr	Secure Data Replicator Protocol
+1947	sentinelsrm	SentinelSRM
+11110	sgi-soap	Data migration facility (DMF) SOAP is a web server protocol to support remote access to DMF
+8087	simplifymedia	Simplify Media SPP Protocol
+3766	sitewatch-s	SSL e-watch sitewatch server
+6788	smc-http	SMC-HTTP
+7627	soap-http	SOAP Service Port
+1057	startron	STARTRON
+5414	statusd	StatusD
+5030	surfpass	SurfPass
+11967	sysinfo-sp	SysInfo Service Protocol
+2190	tivoconnect	TiVoConnect Beacon
+1169	tripwire	TRIPWIRE
+10012	(Unknown)	Reserved
+10024	(Unknown)	Reserved
+10025	(Unknown)	Reserved
+10566	(Unknown)	Reserved
+10616	(Unknown)	Reserved
+10617	(Unknown)	Reserved
+10621	(Unknown)	Reserved
+10626	(Unknown)	Reserved
+10628	(Unknown)	Reserved
+10629	(Unknown)	Reserved
+13456	(Unknown)	Reserved
+14442	(Unknown)	Reserved
+15003	(Unknown)	Reserved
+16016	(Unknown)	Reserved
+16018	(Unknown)	Reserved
+1783	(Unknown)	Reserved
+17988	(Unknown)	Reserved
+19101	(Unknown)	Reserved
+19801	(Unknown)	Reserved
+19842	(Unknown)	Reserved
+20031	(Unknown)	Reserved
+20221	(Unknown)	Reserved
+21571	(Unknown)	Reserved
+22939	(Unknown)	Reserved
+24800	(Unknown)	Reserved
+25734	(Unknown)	Reserved
+27715	(Unknown)	Reserved
+28201	(Unknown)	Reserved
+30718	(Unknown)	Reserved
+31038	(Unknown)	Reserved
+32781	(Unknown)	Reserved
+32782	(Unknown)	Reserved
+3301	(Unknown)	Reserved
+33899	(Unknown)	Reserved
+3404	(Unknown)	Reserved
+34571	(Unknown)	Reserved
+34572	(Unknown)	Reserved
+34573	(Unknown)	Reserved
+40193	(Unknown)	Reserved
+48080	(Unknown)	Reserved
+49158	(Unknown)	Reserved
+49159	(Unknown)	Reserved
+49160	(Unknown)	Reserved
+50003	(Unknown)	Reserved
+50006	(Unknown)	Reserved
+50800	(Unknown)	Reserved
+57294	(Unknown)	Reserved
+58080	(Unknown)	Reserved
+5810	(Unknown)	Reserved
+5825	(Unknown)	Reserved
+5877	(Unknown)	Reserved
+5925	(Unknown)	Reserved
+5959	(Unknown)	Reserved
+5960	(Unknown)	Reserved
+5961	(Unknown)	Reserved
+5962	(Unknown)	Reserved
+60020	(Unknown)	Reserved
+6129	(Unknown)	Reserved
+6156	(Unknown)	Reserved
+63331	(Unknown)	Reserved
+65129	(Unknown)	Reserved
+7106	(Unknown)	Reserved
+7625	(Unknown)	Reserved
+7911	(Unknown)	Reserved
+8222	(Unknown)	Reserved
+8649	(Unknown)	Reserved
+8994	(Unknown)	Reserved
+9220	(Unknown)	Reserved
+9290	(Unknown)	Reserved
+9485	(Unknown)	Reserved
+9502	(Unknown)	Reserved
+9503	(Unknown)	Reserved
+9968	(Unknown)	Reserved
+5988	wbem-http	WBEM CIM-XML (HTTP)
+5989	wbem-https	WBEM CIM-XML (HTTPS)
+5987	wbem-rmi	WBEM RMI
+1085	webobjects	Web Objects
+1046	wfremotertm	WebFilter Remote Monitor
+5222	xmpp-client	XMPP Client Connection
+5269	xmpp-server	XMPP Server Connection
+1104	xrl	XRL
+691	msexch-routing	MS Exchange Routing
+89	su-mit-tg	SU/MIT Telnet Gateway
+212	anet	ATEXSSTR
+32776	filenet-peior	FileNET BPM IOR
+1999	tcp-id-port	cisco identification port
+1001	webpush	HTTP Web Push
+2020	xinupageserver	Reserved
+7002	afs3-prserver	users & groups database
+50002	(Unknown)	Reserved
+2998	realsecure	Real Secure
+6003	(Unknown)	Reserved
+2033	glogger	Reserved
+3372	tip2	TIP 2
+5510	(Unknown)	Reserved
+898	(Unknown)	Reserved
+32	(Unknown)	Unassigned
+425	icad-el	ICAD
+749	kerberos-adm	kerberos administration
+99	metagram	Metagram Relay
+5903	(Unknown)	Reserved
+7007	afs3-bos	basic overseer process
+458	appleqtc	apple quick time
+6106	mpsserver	MPS Server
+13722	bpjava-msvc	BP Java MSVC Protocol
+6502	boks-servm	BoKS Servm
+5405	netsupport	NetSupport
+43	nicname	Who Is
+3030	arepa-cas	Arepa Cas
+3871	avocent-adsap	Avocent DS Authorization
+1087	cplscrambler-in	CPL Scrambler Internal
+2251	dif-port	Distributed Framework Port
+9998	distinct32	Distinct32
+1296	dproxy	dproxy
+10004	emcrmirccd	EMC Replication Manager Client
+1089	ff-annunc	FF Annunciation
+8500	fmtp	Flight Message Transfer Protocol
+1782	hp-hcip	hp-hcip
+1124	hpvmmcontrol	HP VMM Control
+3880	igrs	IGRS
+5963	indy	Indy Application Server
+62078	(Unknown)	Reserved
+3995	iss-mgmt-ssl	ISS Management Svcs SSL
+19315	keyshadow	Key Shadow for SASSAFRAS
+19283	keysrvr	Key Server for SASSAFRAS
+1183	llsurfup-http	LL Surfup HTTP
+1186	mysql-cluster	MySQL Cluster Manager
+4446	n1-fwp	N1-FWP
+3828	neteh	Netadmin Systems Event Handler
+3493	nut	Network UPS Tools
+8090	opsmessaging	Vehicle to station messaging
+7443	oracleas-https	Oracle Application Server HTTPS
+3077	orbix-loc-ssl	Orbix 2000 Locator SSL
+2126	pktcable-cops	PktCable-COPS
+3918	pktcablemmcops	PacketCableMultimediaCOPS
+5298	presence	XMPP Link-Local Messaging
+4006	pxc-spvr	pxc-spvr
+5054	rlm-admin	RLM administrative interface
+7402	rtps-dd-mt	RTPS Data-Distribution Meta-Traffic
+3369	(Unknown)	Reserved
+3370	(Unknown)	Reserved
+3371	(Unknown)	Reserved
+3851	spectraport	SpectraTalk Port
+5200	targus-getdata	TARGUS GetData
+1580	tn-tl-r1	tn-tl-r1
+3011	trusted-web	Trusted Web
+2191	tvbus	TvBus Messaging
+10778	(Unknown)	Reserved
+15742	(Unknown)	Reserved
+16012	(Unknown)	Reserved
+18988	(Unknown)	Reserved
+19780	(Unknown)	Reserved
+24444	(Unknown)	Reserved
+27352	(Unknown)	Reserved
+27353	(Unknown)	Reserved
+27355	(Unknown)	Reserved
+32784	(Unknown)	Reserved
+3546	(Unknown)	Reserved
+49163	(Unknown)	Reserved
+49165	(Unknown)	Reserved
+49175	(Unknown)	Reserved
+50389	(Unknown)	Reserved
+50636	(Unknown)	Reserved
+51493	(Unknown)	Reserved
+55055	(Unknown)	Reserved
+56738	(Unknown)	Reserved
+5822	(Unknown)	Reserved
+5904	(Unknown)	Reserved
+5915	(Unknown)	Reserved
+5922	(Unknown)	Reserved
+61532	(Unknown)	Reserved
+61900	(Unknown)	Reserved
+7103	(Unknown)	Reserved
+7435	(Unknown)	Reserved
+7512	(Unknown)	Reserved
+8011	(Unknown)	Reserved
+8180	(Unknown)	Reserved
+8254	(Unknown)	Reserved
+8654	(Unknown)	Reserved
+9110	(Unknown)	Reserved
+9877	(Unknown)	Reserved
+9943	(Unknown)	Reserved
+9944	(Unknown)	Reserved
+1247	visionpyramid	VisionPyramid
+2179	vmrdp	Microsoft RDP for virtual machines
+5859	wherehoo	WHEREHOO
+2522	windb	WinDb
+1152	winpoplanmess	Winpopup LAN Messenger
+3261	winshadow	winShadow
+1334	writesrv	writesrv
+4111	xgrid	Xgrid
+9091	xmltec-xmlmail	xmltec-xmlmail
+5280	xmpp-bosh	Bidirectional-streams Over Synchronous HTTP (BOSH)
+3737	xpanel	XPanel Daemon
+8100	xprint-server	Xprint Server
+9666	zoomcp	Zoom Control Panel Game Server Management
+1021	exp1	RFC3692-style Experiment 1
+32777	filenet-obrok	FileNet BPM CORBA
+32779	(Unknown)	Reserved
+9040	(Unknown)	Reserved
+666	mdqs	Reserved
+700	epp	Extensible Provisioning Protocol
+616	sco-sysmgr	SCO System Administration Server
+2021	servexec	Reserved
+32778	(Unknown)	Reserved
+49400	(Unknown)	Reserved
+84	ctf	Common Trace Facility
+545	appleqtcsrvr	appleqtcsrvr
+1524	ingreslock	ingres
+2040	lam	Reserved
+38292	(Unknown)	Reserved
+1112	icp	Intelligent Communication Protocol
+4321	rwhois	Remote Who Is
+5802	(Unknown)	Reserved
+1084	ansoft-lm-2	Anasoft License Manager
+3006	ii-admin	Instant Internet Admin
+2048	dls-monitor	Reserved
+1600	issd	issd
+2111	dsatp	OPNET Dynamic Sampling Agent Transaction Protocol
+32780	(Unknown)	Reserved
+9111	hexxorecore	Multiple Purpose, Distributed Message Bus
+6699	(Unknown)	Reserved
+16080	(Unknown)	Reserved
+6547	apc-6547	APC 6547
+2638	sybaseanywhere	Sybase Anywhere
+801	device	Reserved
+667	disclose	campaign contribution disclosures - SDR Technologies
+555	dsf	Reserved
+2106	mzap	MZAP
+1443	ies-lm	Integrated Engineering Software
+5560	(Unknown)	Reserved
+2034	scoremgr	Reserved
+720	(Unknown)	Reserved
+1533	virtual-places	Virtual Places Software
+6007	(Unknown)	Reserved
+2323	3d-nfsd	3d-nfsd
+5221	3exmp	3eTI Extensible Management Protocol for OAMP
+3517	802-11-iapp	IEEE 802.11 WLANs WG IAPP
+3322	(Unknown)	Reserved
+3324	(Unknown)	Reserved
+3809	apocd	Java Desktop System Configuration Agent
+4848	appserv-http	App Server - Admin HTTP
+1117	ardus-mtrns	ARDUS Multicast Transfer
+7800	asr	Apple Software Restore
+1122	availant-mgr	availant-mgr
+3527	beserver-msg-q	VERITAS Backup Exec Server
+5087	biotic	BIOTIC - Binary Internet of Things Interoperable Communication
+8292	blp3	Bloomberg professional
+1119	bnetgame	Battle.net Chat/Game Protocol
+1131	caspssl	CAC App Service Protocol Encripted
+3003	cgms	CGMS
+9081	(Unknown)	Reserved
+3889	dandv-tester	D and V Tester Control Port
+1199	dmidi	DMIDI
+10003	documentum-s	EMC-Documentum Content Server Product
+1175	dossier	Dossier Server
+3390	dsc	Distributed Service Coordinator
+3945	emcads	EMCADS Server Port
+1138	encrypted-admin	encrypted admin requests
+6567	(Unknown)	Reserved
+3920	exasoftport1	Exasoft IP Port
+1271	excw	eXcW
+1090	ff-fms	FF Fieldbus Message Specification
+1091	ff-sm	FF System Management
+16000	fmsas	Administration Server Access
+3878	fotogcad	FotoG CAD interface
+8042	fs-agent	FireScope Agent
+2909	funk-dialout	Funk Dialout
+4550	gds-adppiw-db	Perman I Interbase Server
+9418	git	git pack transfer service
+4900	hfcs	HFSQL Client/Server Database Engine
+7676	imqbrokerd	iMQ Broker Rendezvous
+7999	irdmi2	iRDMI2
+5033	jtnetd-server	Janstor Secure Data
+9878	(Unknown)	Reserved
+3971	lanrevserver	LANrev Server
+3914	listcrt-port-2	ListCREATOR Port 2
+8383	m2mservices	M2m Services
+6510	mcer-port	MCER Port
+1114	mini-sql	Mini SQL
+9898	monkeycom	MonkeyCom
+2393	ms-olap1	MS OLAP 1
+2394	ms-olap2	MS OLAP 2
+2725	msolap-ptp2	MSOLAP PTP2
+3905	mupdate	Mailbox Update (MUPDATE) protocol
+1862	mysql-cm-agent	MySQL Cluster Manager Agent
+3814	neto-dcs	netO DCS
+1201	nucleus-sand	Nucleus Sand Database Server
+8022	oa-system	oa-system
+5080	onscreen	OnScreen Data Collection Service
+3869	ovsam-mgmt	hp OVSAM MgmtServer Disco
+3168	poweronnud	Now Up-to-Date Public Server
+3800	pwgpsi	Print Services Interface
+4005	pxc-pin	pxc-pin
+4004	pxc-roid	pxc-roid
+5678	rrac	Remote Replication Agent Connection
+6566	sane-port	SANE Control Port
+5061	sips	SIP-TLS
+8800	sunwebadmin	Sun Web Server Admin Service
+10009	swdtp-sv	Systemwalker Desktop Patrol
+6100	synchronet-db	SynchroNet-db
+8300	tmi	Transport Management Interface
+4567	tram	TRAM
+8200	trivnet1	TRIVNET
+6689	tsa	Tofino Security Appliance
+5730	unieng	Steltor's calendar access
+1151	unizensus	Unizensus Login Server
+10180	(Unknown)	Reserved
+10215	(Unknown)	Reserved
+12174	(Unknown)	Reserved
+12265	(Unknown)	Reserved
+14441	(Unknown)	Reserved
+15004	(Unknown)	Reserved
+16113	(Unknown)	Reserved
+17877	(Unknown)	Reserved
+18040	(Unknown)	Reserved
+18101	(Unknown)	Reserved
+19350	(Unknown)	Reserved
+25735	(Unknown)	Reserved
+26214	(Unknown)	Reserved
+27356	(Unknown)	Reserved
+30951	(Unknown)	Reserved
+32783	(Unknown)	Reserved
+32785	(Unknown)	Reserved
+40911	(Unknown)	Reserved
+41511	(Unknown)	Reserved
+44176	(Unknown)	Reserved
+44501	(Unknown)	Reserved
+49161	(Unknown)	Reserved
+49167	(Unknown)	Reserved
+49176	(Unknown)	Reserved
+50300	(Unknown)	Reserved
+50500	(Unknown)	Reserved
+52673	(Unknown)	Reserved
+52848	(Unknown)	Reserved
+54045	(Unknown)	Reserved
+54328	(Unknown)	Reserved
+5440	(Unknown)	Reserved
+55056	(Unknown)	Reserved
+5544	(Unknown)	Reserved
+56737	(Unknown)	Reserved
+57797	(Unknown)	Reserved
+5811	(Unknown)	Reserved
+5815	(Unknown)	Reserved
+5850	(Unknown)	Reserved
+5862	(Unknown)	Reserved
+5906	(Unknown)	Reserved
+5907	(Unknown)	Reserved
+5950	(Unknown)	Reserved
+5952	(Unknown)	Reserved
+60443	(Unknown)	Reserved
+6565	(Unknown)	Reserved
+6692	(Unknown)	Reserved
+6779	(Unknown)	Reserved
+6792	(Unknown)	Reserved
+6839	(Unknown)	Reserved
+7496	(Unknown)	Reserved
+7920	(Unknown)	Reserved
+7921	(Unknown)	Reserved
+8045	(Unknown)	Reserved
+8093	(Unknown)	Reserved
+8099	(Unknown)	Reserved
+8290	(Unknown)	Reserved
+9003	(Unknown)	Reserved
+9099	(Unknown)	Reserved
+9575	(Unknown)	Reserved
+9917	(Unknown)	Reserved
+4445	upnotifyp	UPNOTIFYP
+11111	vce	Viral Computing Environment (VCE)
+7025	vmsvc-2	Vormetric Service II
+4279	(Unknown)	Reserved
+2608	wag-service	Wag Service
+9200	wap-wsp	WAP connectionless session service
+3826	warmux	WarMUX game server
+6025	(Unknown)	Reserved
+3221	xnm-clear-text	XML NM over TCP
+2022	down	Reserved
+6346	gnutella-svc	gnutella-svc
+70	gopher	Gopher
+714	iris-xpcs	IRIS over XPCS
+4998	(Unknown)	Reserved
+777	multiling-http	Multiling HTTP
+417	onmux	Onmux
+617	sco-dtmgr	SCO Desktop Administration Server
+1009	(Unknown)	Reserved
+722	(Unknown)	Reserved
+981	(Unknown)	Reserved
+4224	(Unknown)	Reserved
+10082	(Unknown)	Reserved
+2041	interbase	Reserved
+668	mecomm	MeComm
+5999	cvsup	CVSup
+524	ncp	NCP
+1076	dab-sti-c	DAB STI-C
+301	(Unknown)	Reserved
+765	webster	Reserved
+7004	afs3-kaserver	AFS/Kerberos authentication service
+2068	avauthsrvprtcl	Avocent AuthSrv Protocol
+1984	bb	BB
+44443	(Unknown)	Reserved
+259	esro-gen	Efficient Short Remote Operations
+1434	ms-sql-m	Microsoft-SQL-Monitor
+2038	objectmanager	Reserved
+416	silverplatter	Silverplatter
+1417	timbuktu-srv1	Timbuktu Service 1 Port
+4343	unicall	UNICALL
+1007	(Unknown)	Reserved
+6009	(Unknown)	Reserved
+687	asipregistry	asipregistry
+7201	dlip	DLIP
+1461	ibm-wrless-lan	IBM Wireless LAN
+2035	imsldoc	Reserved
+9103	bacula-sd	Bacula Storage Daemon
+109	pop2	Post Office Protocol - Version 2
+4125	opsview-envoy	Opsview Envoy
+2046	sdfunc	Reserved
+1010	surf	surf
+726	(Unknown)	Reserved
+6006	(Unknown)	Reserved
+911	xact-backup	xact-backup
+683	corba-iiop	CORBA IIOP
+2047	dls	Reserved
+481	ph	Ph service
+1455	esl-lm	ESL License Manager
+6668	(Unknown)	Reserved
+6669	(Unknown)	Reserved
+2043	isis-bcast	isis-bcast
+903	ideafarm-panic	self documenting Telnet Panic Door
+125	locus-map	Locus PC-Interface Net Map Ser
+2013	raid-am	Reserved
+1011	(Unknown)	Reserved
+2045	cdfunc	Reserved
+44442	(Unknown)	Reserved
+31337	(Unknown)	Reserved
+256	rap	RAP
+406	imsp	Interactive Mail Support Protocol
+2042	isis	isis
+5998	(Unknown)	Reserved
+9929	(Unknown)	Reserved
+783	(Unknown)	Reserved
+843	(Unknown)	Reserved
+2800	acc-raid	ACC RAID
+3824	acp-policy	Compute Pool Policy
+1102	adobeserver-1	ADOBE SERVER 1
+8016	ads-s	Beckhoff Automation Device Specification
+5074	alesquery	ALES Query
+1187	alias	Alias Service
+8766	amcs	Agilent Connectivity Service
+3846	an-pcp	Astare Network PCP
+3863	asap-tcp	asap tcp port
+8294	blp4	Bloomberg intelligent client
+6500	boks	BoKS Master
+4096	bre	BRE (Bridge Relay Element)
+3993	bv-agent	BindView-Agent
+3990	bv-is	BindView-IS
+1236	bvcontrol	bvcontrol
+1149	bvtsonar	BlueView Sonar Service
+1721	caicci	caicci
+1192	caids-sensor	caids sensors channel
+1198	cajo-discovery	cajo reference discovery
+1147	capioverlan	CAPIoverLAN
+1130	casp	CAC App Service Protocol
+1185	catchpole	Catchpole port
+3376	cdbroker	CD Broker
+10023	(Unknown)	Reserved
+8015	cfg-cloud	Configuration Cloud Service
+4009	chimera-hwm	Chimera HWM
+1301	ci3-software-1	CI3-Software-1
+3888	ciphire-serv	Ciphire Services
+20002	commtact-http	Commtact HTTP
+3400	csms2	CSMS2
+5063	csrpc	centrify secure RPC
+3119	d2000kernel	D2000 Kernel Port
+12006	dbisamserver2	DBISAM Database Server - Admin
+8889	ddi-tcp-2	Desktop Data TCP 1
+31727	(Unknown)	Reserved
+5868	diameters	Diameter over TLS/TCP
+1974	drp	DRP
+22222	easyengine	EasyEngine is CLI tool to manage WordPress Sites on Nginx server
+1914	elm-momentum	Elm-Momentum
+7080	empowerid	EmpowerID Communication
+1805	enl-name	ENL-Name
+2968	enpp	ENPP
+5151	esri-sde	ESRI SDE Instance
+1216	etebac5	ETEBAC 5
+1328	ewall	EWALL
+2170	eyetv	EyeTV Server Port
+3684	faxstfx-port	FAXstfX
+5501	fcp-addr-srvr2	fcp-addr-srvr2
+6550	fg-sysupdate	fg-sysupdate
+1174	fnet-remote-ui	FlashNet Remote Admin
+1105	ftranhc	FTRANHC
+3050	gds-db	gds_db
+3013	gilatskysurfer	Gilat Sky Surfer
+6068	gsmp-ancp	GSMP/ANCP
+2099	h2250-annex-g	H.225.0 Annex G Signalling
+1719	h323gatestat	H.323 Unicast Gatekeeper Signaling
+1300	h323hostcallsc	H.323 Secure Call Control Signalling
+8293	hiperscan-id	Hiperscan Identification Service
+3941	homeportal-web	Home Portal Web Server
+1217	hpss-ndapi	HPSS NonDCE Gateway
+5223	hpvirtgrp	HP Virtual Machine Group Management
+1126	hpvmmdata	HP VMM Agent
+3968	ianywhere-dbns	iAnywhere DBNS
+2200	(Unknown)	Reserved
+3972	iconp	ict-control Protocol
+3907	imoguia-port	Imoguia Port
+1972	intersys-cache	Cache
+1641	invision	InVision
+1244	isbconference1	isbconference1

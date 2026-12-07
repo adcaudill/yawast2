@@ -42,6 +42,9 @@ type Link struct {
 	Text string
 	// Confirms says following the link asks for confirmation first.
 	Confirms bool
+	// Anchor says the URL is a link to follow (a, area), not a resource the
+	// page loads (script, img, link, iframe).
+	Anchor bool
 }
 
 // Parse returns the absolute links and forms found in body. Only http(s)
@@ -64,7 +67,7 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 		return nil, nil
 	}
 	index := map[string]int{}
-	addLink := func(ref, text string, confirms bool) {
+	addLink := func(ref, text string, confirms, anchor bool) {
 		u := resolve(base, ref)
 		if u == nil || (u.Scheme != "http" && u.Scheme != "https") {
 			return
@@ -74,9 +77,10 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 		i, ok := index[k]
 		if !ok {
 			index[k] = len(links)
-			links = append(links, Link{URL: u, Text: text, Confirms: confirms})
+			links = append(links, Link{URL: u, Text: text, Confirms: confirms, Anchor: anchor})
 			return
 		}
+		links[i].Anchor = links[i].Anchor || anchor
 		if text != "" {
 			links[i].Text = strings.TrimSpace(links[i].Text + " " + text)
 		}
@@ -96,15 +100,15 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 							text = append(text, v)
 						}
 					}
-					addLink(v, strings.TrimSpace(strings.Join(text, " ")), asksConfirm(n))
+					addLink(v, strings.TrimSpace(strings.Join(text, " ")), asksConfirm(n), true)
 				}
 			case "link":
 				if v, ok := attr(n, "href"); ok {
-					addLink(v, "", false)
+					addLink(v, "", false, false)
 				}
 			case "script", "iframe", "frame", "img":
 				if v, ok := attr(n, "src"); ok {
-					addLink(v, "", false)
+					addLink(v, "", false, false)
 				}
 			case "form":
 				f := Form{Method: "GET", Action: base, Confirms: asksConfirm(n)}

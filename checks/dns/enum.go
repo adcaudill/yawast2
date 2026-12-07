@@ -81,6 +81,11 @@ func (SRV) Run(ctx context.Context, env *engine.Env) error {
 		var items []string
 		for _, rr := range rrs {
 			s := rr.(*dns.SRV)
+			if s.Target == "." {
+				// RFC 2782: the service is decidedly not available here.
+				items = append(items, "service explicitly not offered (target .)")
+				continue
+			}
 			items = append(items, fmt.Sprintf("%d %d %d %s", s.Priority, s.Weight, s.Port,
 				describe(ctx, c, db, strings.TrimSuffix(s.Target, "."))))
 		}

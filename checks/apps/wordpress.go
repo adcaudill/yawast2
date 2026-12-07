@@ -12,8 +12,10 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/software"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -116,6 +118,13 @@ func (WordPress) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	checkUsers(ctx, env, base)
+	// The sign-in page loads core styles with the version as a cache
+	// buster: it gives the version when the generator tag and readme.html
+	// are gone, as yawast-ng read it. software.versions judges it.
+	if ex, err := env.HTTP.Get(ctx, base.ResolveReference(&url.URL{Path: "wp-login.php"}).String()); err == nil &&
+		ex.Response.StatusCode == http.StatusOK && software.WPLoginVersion(ex.Body) != "" {
+		engine.Append(env.KB, facts.Pages, ex)
+	}
 	for _, f := range wpPluginFiles {
 		if err := ctx.Err(); err != nil {
 			return err

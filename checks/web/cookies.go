@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"net"
 	"net/http"
 	"net/url"
@@ -75,7 +76,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		// about this response, not only their own.
 		var secret []*http.Cookie
 		for _, raw := range set {
-			if c, err := http.ParseSetCookie(raw); err == nil {
+			if c, err := parseSetCookie(raw); err == nil {
 				count[c.Name+"|"+strings.ToLower(c.Domain)+"|"+c.Path]++
 				if passwordInCookie(c, password) != "" {
 					secret = append(secret, c)
@@ -83,7 +84,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 		for _, raw := range set {
-			c, err := http.ParseSetCookie(raw)
+			c, err := parseSetCookie(raw)
 			if err != nil {
 				continue
 			}
@@ -353,4 +354,61 @@ var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
 // private, loopback, link-local, or shared (CGNAT).
 func internalAddr(ip net.IP) bool {
 	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip)
+}
+
+// parseSetCookie parses a Set-Cookie header. Go's parser rejects cookies
+// browsers accept, whose name isn't an RFC 6265 token (PHP's cart[items])
+// or whose value holds quotes, backslashes, or non-ASCII bytes (JSON); they
+// are read leniently instead, as browsers and yawast-ng do, so their
+// attributes are still checked.
+func parseSetCookie(raw string) (*http.Cookie, error) {
+	if c, err := http.ParseSetCookie(raw); err == nil {
+		return c, nil
+	}
+	parts := strings.Split(raw, ";")
+	name, value, ok := strings.Cut(parts[0], "=")
+	name = strings.TrimSpace(name)
+	if !ok || name == "" {
+		return nil, errors.New("not a cookie")
+	}
+	c := &http.Cookie{Name: name, Value: strings.TrimSpace(value), Raw: raw}
+	for _, attr := range parts[1:] {
+		k, v, _ := strings.Cut(strings.TrimSpace(attr), "=")
+		v = strings.TrimSpace(v)
+		switch strings.ToLower(strings.TrimSpace(k)) {
+		case "secure":
+			c.Secure = true
+		case "httponly":
+			c.HttpOnly = true
+		case "domain":
+			c.Domain = strings.TrimPrefix(v, ".")
+		case "path":
+			c.Path = v
+		case "samesite":
+			switch strings.ToLower(v) {
+			case "lax":
+				c.SameSite = http.SameSiteLaxMode
+			case "strict":
+				c.SameSite = http.SameSiteStrictMode
+			case "none":
+				c.SameSite = http.SameSiteNoneMode
+			default:
+				c.SameSite = http.SameSiteDefaultMode
+			}
+		case "max-age":
+			if n, err := strconv.Atoi(v); err == nil {
+				c.MaxAge = n
+				if n <= 0 {
+					c.MaxAge = -1
+				}
+			}
+		case "expires":
+			if t, err := http.ParseTime(v); err == nil {
+				c.Expires = t
+			}
+		case "partitioned":
+			c.Partitioned = true
+		}
+	}
+	return c, nil
 }

@@ -75,6 +75,9 @@ func addrData(ctx context.Context, c *dnsx.Client, db *asn.DB, a netip.Addr) map
 			data["country"] = info.Country
 		}
 	}
+	// What's known about the address elsewhere, as yawast-ng linked.
+	data["shodan"] = "https://www.shodan.io/host/" + a.String()
+	data["censys"] = "https://search.censys.io/hosts/" + a.String()
 	return data
 }
 

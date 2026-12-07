@@ -1,4 +1,16 @@
 rules:
+  - id: http.content.insecure-link
+    name: Links to the Site Over Plain HTTP
+    severity: low
+    description: >-
+      HTTPS pages link to the site's own pages over plain HTTP. Following
+      such a link leaves HTTPS (unless HSTS covers the host), so the request,
+      and any cookie without Secure, can be read or changed on the network,
+      and the redirect back to HTTPS can be stripped.
+    remediation: Link with https:// or relative URLs, and send HSTS (with includeSubDomains if the links go to other names on the domain).
+    cwe: [319]
+    tags: [content, tls]
+
   - id: http.content.mixed-content
     name: Mixed Content
     severity: low

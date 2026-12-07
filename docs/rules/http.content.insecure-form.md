@@ -28,6 +28,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 
 ## Related findings
 
+- [Links to the Site Over Plain HTTP](/rules/http.content.insecure-link/) (`http.content.insecure-link`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
 - [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
 - [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)

@@ -6,7 +6,10 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -18,6 +21,7 @@ func init() { engine.Register(Content{}) }
 
 const (
 	ruleMixedContent = "http.content.mixed-content"
+	ruleInsecureLink = "http.content.insecure-link"
 	ruleInsecureForm = "http.content.insecure-form"
 	ruleSRIMissing   = "http.content.sri-missing"
 	ruleInternalIP   = "http.content.internal-ip"
@@ -44,7 +48,7 @@ func (Content) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
-		Rules:         []string{ruleMixedContent, ruleInsecureForm, ruleSRIMissing, ruleInternalIP, ruleRefererLeak},
+		Rules:         []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak},
 	}
 }
 
@@ -65,6 +69,16 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 	}
 
 	targetIP := net.ParseIP(env.Target.Hostname())
+	// Links from HTTPS pages to the site over plain HTTP, reported once.
+	var insecure []string
+	var insecureAt *httpx.Exchange
+	defer func() {
+		if insecureAt != nil {
+			emit(insecureAt, ruleInsecureLink, "", insecure[0], map[string]string{
+				"links": strings.Join(insecure, ", "), "count": strconv.Itoa(len(insecure)),
+			})
+		}
+	}()
 	for _, ex := range pages(env) {
 		page := ex.Request.URL
 		https := strings.EqualFold(page.Scheme, "https")
@@ -93,6 +107,19 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 
+		if https && isHTML(ex) {
+			links, _ := htmlx.ParseLinks(page, ex.Body)
+			for _, l := range links {
+				if l.Anchor && l.URL.Scheme == "http" && sameSiteHost(l.URL.Hostname(), page.Hostname()) && once(ruleInsecureLink+"|"+l.URL.String()) &&
+					len(insecure) < maxInsecureLinks {
+					insecure = append(insecure, l.URL.String())
+					if insecureAt == nil {
+						insecureAt = ex
+					}
+				}
+			}
+		}
+
 		if isHTML(ex) && page.RawQuery != "" && once(ruleRefererLeak+"|"+page.Path) {
 			if data := refererLeak(ex); data != nil {
 				emit(ex, ruleRefererLeak, page.Path, data["policy"], data)
@@ -100,9 +127,10 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 		}
 
 		// Internal addresses in headers and body, each reported once.
-		for _, ip := range privateIPs(responseText(ex), targetIP) {
+		text := responseText(ex)
+		for _, ip := range privateIPs(text, targetIP) {
 			if once(ruleInternalIP + "|" + ip.String()) {
-				emit(ex, ruleInternalIP, ip.String(), ip.String(), nil)
+				emit(ex, ruleInternalIP, ip.String(), ip.String(), map[string]string{"context": around(text, ip.String())})
 			}
 		}
 	}
@@ -232,4 +260,29 @@ func sendsFullURL(p string, page, dest *url.URL) bool {
 		return !strings.EqualFold(page.Scheme, "https") || !strings.EqualFold(dest.Scheme, "http")
 	}
 	return false
+}
+
+// maxInsecureLinks bounds the links listed.
+const maxInsecureLinks = 20
+
+// sameSiteHost reports a host on the site: the same name, its www form, or
+// another name on its domain.
+func sameSiteHost(a, b string) bool {
+	da, err1 := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(a))
+	db, err2 := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(b))
+	if err1 != nil || err2 != nil {
+		return strings.EqualFold(a, b)
+	}
+	return da == db
+}
+
+// around returns the text around the first occurrence of s, on one line,
+// for evidence: where in a large page an address appears.
+func around(text, s string) string {
+	i := strings.Index(text, s)
+	if i < 0 {
+		return ""
+	}
+	start, end := max(0, i-60), min(len(text), i+len(s)+60)
+	return strings.Join(strings.Fields(text[start:end]), " ")
 }

@@ -18,6 +18,7 @@ yawast scan https://staging.example.com
    - APIs described by an OpenAPI (Swagger) document, a GraphQL schema that answers introspection, or a SOAP service's WSDL (found on the site, or asked for with `?wsdl`), are added from their descriptions, so the injection checks test them even when no page calls them. Descriptions in files can be given with `--openapi`, `--graphql-schema`, and `--wsdl`. SOAP operations that don't look like reads (Get..., Find..., Search...), and POST, PUT, and PATCH operations, are tested at `--level intrusive`. Operations that look destructive (DELETE, and anything named like deleting, paying, or changing a password) are left out, as are GraphQL mutations; see [requests yawast leaves alone](/usage/#requests-yawast-leaves-alone).
    - A target with a path (`https://example.com/app/`) is scanned as that application: the crawl stays under `/app/`, and known files are looked for in `/app/` as well as at the root. Scan the root to crawl the whole site.
    - Opt-in checks add yawast's wordlists (about 35,000 names) and backup-file guesses.
+   - Sites that answer every path with a success page ("soft 404s") are handled: responses are compared with the site's not-found page, allowing for what changes per request (the name, suggestions for it).
 3. **Identifies the stack.** Headers, cookies, page markers, and error messages say what the site runs. yawast skips probes that cannot apply to it, and notes each skip.
 4. **Tests.** It runs passive checks on everything collected, and active checks at the level you allow.
 

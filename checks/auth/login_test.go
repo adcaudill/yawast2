@@ -222,3 +222,33 @@ func TestLoginToken(t *testing.T) {
 		t.Errorf("Authorization in evidence: %q", a)
 	}
 }
+
+// TestLoginFollowsSignInLink: a sign-in page at a path no list has is found
+// through the target page's "Log in" link.
+func TestLoginFollowsSignInLink(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><a href="/logout">Log out</a> <a href="/members/enter">Log in</a></body></html>`)
+	})
+	mux.HandleFunc("GET /members/enter", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><form method="post" action="/members/enter"><input name="user">`+
+			`<input name="pass" type="password"><button>Go</button></form></body></html>`)
+	})
+	mux.HandleFunc("POST /members/enter", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("user") != "bob" || r.FormValue("pass") != "hunter22" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: "s1", Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		fmt.Fprint(w, `<html><body>Welcome, bob</body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "bob", Password: "hunter22"})
+	if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 || !strings.HasSuffix(s[0].Subject, "/members/enter") {
+		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+}

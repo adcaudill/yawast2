@@ -255,6 +255,30 @@ rules:
     cwe: [1021]
     tags: [headers]
 
+  - id: http.methods.put-writable
+    name: Files Can Be Written With PUT
+    severity: high
+    description: >-
+      The server stores a file sent with PUT to a new path and serves it back:
+      anyone can place content on the site, from defacement and phishing pages
+      to scripts the server may run. Found by putting a file with a random
+      name and random text, which was then deleted.
+    remediation: Disable PUT (and WebDAV) on the server, or require authentication for it.
+    cwe: [434, 650]
+    tags: [methods]
+
+  - id: http.headers.x-frame-options.invalid
+    name: Invalid X-Frame-Options
+    severity: low
+    description: >-
+      The page's X-Frame-Options header has a value browsers don't enforce
+      (ALLOWALL, which some frameworks send, conflicting values, or a typo),
+      and no Content-Security-Policy frame-ancestors directive, so the page
+      can be framed by any site (clickjacking).
+    remediation: Send X-Frame-Options DENY or SAMEORIGIN, or, better, Content-Security-Policy frame-ancestors.
+    cwe: [1021]
+    tags: [headers]
+
   - id: http.headers.x-content-type-options.missing
     name: X-Content-Type-Options Missing
     severity: low
@@ -539,6 +563,19 @@ rules:
       may serve one user's session cookie to others.
     remediation: 'Send "Cache-Control: no-store" (or private) on responses that set session cookies.'
     cwe: [524]
+    tags: [headers, cache]
+
+  - id: http.headers.cache-control.personal-cacheable
+    name: Personal Pages Can Be Cached
+    severity: low
+    description: >-
+      Pages that show the signed-in account's details have no
+      Cache-Control no-store or private, so shared caches (proxies, CDNs)
+      may store them and serve them to other users, and they stay in the
+      browser's cache after signing out. Checked in signed-in scans, on
+      pages that show the account's name.
+    remediation: 'Send "Cache-Control: no-store" on pages with personal data (or "private" where browser caching is acceptable).'
+    cwe: [524, 525]
     tags: [headers, cache]
 
   # Error pages.

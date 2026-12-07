@@ -24,6 +24,13 @@ var ObservationKinds = map[string]string{
 		"category (server, language, framework, cms, library, waf, cdn, waf/cdn), source (how it was " +
 		"recognized), url, and status: for versions checked against current_versions, current, outdated, " +
 		"unsupported, or unknown; for JavaScript libraries, vulnerable or no known vulnerabilities.",
+	"http.not-found": "How the server answers requests for paths that don't exist. Subject: the site; Value: " +
+		"\"404\", \"other errors\" (403, 400, ...), or \"soft 404\" when it answers a success status (so file discovery compares pages with its " +
+		"not-found page). Data: file, dotfile, and directory: the status for a random name of each form.",
+	"network.port": "An open TCP port (network.ports, off by default). Subject: address:port; Value: the port's usual " +
+		"service. Data: service (its description), host.",
+	"hsts.preload": "Whether the domain is on the browsers' HSTS preload list (http.hsts.preload, off by default). " +
+		"Subject: the domain; Value: hstspreload.org's status (preloaded, pending, unknown, ...).",
 	"http.methods":        "HTTP methods the server says it allows (Allow or Public header). Subject: the URL; Items: the methods.",
 	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",
 	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",

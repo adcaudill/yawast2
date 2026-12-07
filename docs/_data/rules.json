@@ -696,6 +696,20 @@
     ]
   },
   {
+    "id": "http.content.insecure-link",
+    "name": "Links to the Site Over Plain HTTP",
+    "severity": "low",
+    "description": "HTTPS pages link to the site's own pages over plain HTTP. Following such a link leaves HTTPS (unless HSTS covers the host), so the request, and any cookie without Secure, can be read or changed on the network, and the redirect back to HTTPS can be stripped.",
+    "remediation": "Link with https:// or relative URLs, and send HSTS (with includeSubDomains if the links go to other names on the domain).",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "content",
+      "tls"
+    ]
+  },
+  {
     "id": "http.content.internal-ip",
     "name": "Internal IP Address Disclosed",
     "severity": "low",
@@ -1582,6 +1596,21 @@
     ]
   },
   {
+    "id": "http.headers.cache-control.personal-cacheable",
+    "name": "Personal Pages Can Be Cached",
+    "severity": "low",
+    "description": "Pages that show the signed-in account's details have no Cache-Control no-store or private, so shared caches (proxies, CDNs) may store them and serve them to other users, and they stay in the browser's cache after signing out. Checked in signed-in scans, on pages that show the account's name.",
+    "remediation": "Send \"Cache-Control: no-store\" on pages with personal data (or \"private\" where browser caching is acceptable).",
+    "cwe": [
+      524,
+      525
+    ],
+    "tags": [
+      "headers",
+      "cache"
+    ]
+  },
+  {
     "id": "http.headers.content-type.charset-missing",
     "name": "HTML Character Set Not Declared",
     "severity": "info",
@@ -1846,6 +1875,19 @@
     "severity": "low",
     "description": "X-Frame-Options ALLOW-FROM is not supported by current browsers, which ignore the header entirely, leaving the page frameable.",
     "remediation": "Use the Content-Security-Policy frame-ancestors directive to allow specific origins.",
+    "cwe": [
+      1021
+    ],
+    "tags": [
+      "headers"
+    ]
+  },
+  {
+    "id": "http.headers.x-frame-options.invalid",
+    "name": "Invalid X-Frame-Options",
+    "severity": "low",
+    "description": "The page's X-Frame-Options header has a value browsers don't enforce (ALLOWALL, which some frameworks send, conflicting values, or a typo), and no Content-Security-Policy frame-ancestors directive, so the page can be framed by any site (clickjacking).",
+    "remediation": "Send X-Frame-Options DENY or SAMEORIGIN, or, better, Content-Security-Policy frame-ancestors.",
     "cwe": [
       1021
     ],
@@ -2127,6 +2169,20 @@
     ],
     "impact": "Anyone who knows the secret can sign their own tokens with any claims: sign in as any user, including administrators, without a password.",
     "details": "The site's JSON Web Tokens are signed with HMAC using a secret from a list of\ncommon defaults (a tutorial's or framework template's value), which yawast\nfound by checking the token's signature offline. The finding names the\nsecret.\n\n## How to fix it\n\nSign tokens with a long random secret (32 bytes or more from a secure random\ngenerator), kept in your secrets manager rather than in code, and rotate it\nnow, which invalidates every existing token. Consider asymmetric signatures\n(RS256, ES256, EdDSA), so the services that verify tokens can't sign them.\nConfigure verification to accept only the algorithm you use."
+  },
+  {
+    "id": "http.methods.put-writable",
+    "name": "Files Can Be Written With PUT",
+    "severity": "high",
+    "description": "The server stores a file sent with PUT to a new path and serves it back: anyone can place content on the site, from defacement and phishing pages to scripts the server may run. Found by putting a file with a random name and random text, which was then deleted.",
+    "remediation": "Disable PUT (and WebDAV) on the server, or require authentication for it.",
+    "cwe": [
+      434,
+      650
+    ],
+    "tags": [
+      "methods"
+    ]
   },
   {
     "id": "http.methods.risky-allowed",

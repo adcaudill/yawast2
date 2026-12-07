@@ -74,7 +74,7 @@ yawast scan https://example.com --tags injection             # only injection ch
 yawast scan https://example.com --exclude 'discovery.crawl'  # everything but the crawl
 ```
 
-Some checks are **opt-in** because they send many requests. Examples are the wordlists, backup files, subdomain enumeration, browser-based DOM XSS confirmation, and the open relay test. Turn them on with `--enable`:
+Some checks are **opt-in** because they send many requests, or requests some networks object to. Examples are the wordlists, backup files, subdomain enumeration, browser-based DOM XSS confirmation, the open relay test, a scan of the host's 999 most common TCP ports (`network.ports`), probing which HTTP methods the server accepts (`http.methods.probe`), and asking hstspreload.org about the domain (`http.hsts.preload`, which sends the domain to a third party). Turn them on with `--enable`:
 
 ```sh
 yawast scan https://example.com --enable discovery.backups

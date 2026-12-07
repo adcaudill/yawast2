@@ -173,7 +173,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				continue // a robots.txt rule for content that is gone, or not ours to see
 			}
 			pages = append(pages, ex)
-			if isHTML(ex) {
+			// Redirects are followed whatever their body says it is (a 302
+			// with a JSON or plain-text body), as yawast-ng's spider did.
+			if isHTML(ex) || (ex.Response.StatusCode >= 300 && ex.Response.StatusCode < 400 && ex.Response.Header.Get("Location") != "") {
 				enqueue(ex, it.depth, it.seeded)
 			}
 		}

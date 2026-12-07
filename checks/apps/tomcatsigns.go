@@ -2,6 +2,7 @@ package apps
 
 import (
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -10,6 +11,11 @@ import (
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
+// tomcatErrorPage matches Tomcat's default error page (ErrorReportValve),
+// which names Tomcat only when showServerInfo is on: its title and the
+// style block it always starts with.
+var tomcatErrorPage = regexp.MustCompile(`<title>HTTP Status \d{3} [–-] [^<]*</title>\s*<style type="text/css">(?:body|h1|H1) \{font-family:Tahoma,Arial,sans-serif`)
+
 // maxTomcatContexts bounds the application roots the Tomcat checks probe.
 const maxTomcatContexts = 5
 
@@ -17,7 +23,7 @@ const maxTomcatContexts = 5
 // Java servlet container, for the cookie and extension signals).
 func showsTomcat(ex *httpx.Exchange) bool {
 	h := ex.Response.Header
-	if ex.Response.StatusCode >= 400 && strings.Contains(string(ex.Body), "Apache Tomcat/") {
+	if ex.Response.StatusCode >= 400 && (strings.Contains(string(ex.Body), "Apache Tomcat/") || tomcatErrorPage.Match(ex.Body)) {
 		return true
 	}
 	if strings.Contains(h.Get("Server"), "Apache-Coyote") {

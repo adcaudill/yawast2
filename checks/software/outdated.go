@@ -34,7 +34,9 @@ func (Outdated) Meta() engine.Meta {
 		Name: "Outdated software",
 		Description: "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, " +
 			"WordPress) and reports those behind the current release or on an unsupported release line.",
-		Phase:         engine.PhaseAnalysis,
+		// Final: versions also come from pages later checks fetch
+		// (apps.wordpress's wp-login.php, discovery.phpinfo's pages).
+		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"software", "versions"},
 		Rules:         []string{ruleOutdated, ruleUnsupported},

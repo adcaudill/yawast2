@@ -55,6 +55,11 @@ func TestErrors(t *testing.T) {
 		w.WriteHeader(500)
 		fmt.Fprint(w, "app/controllers/x.rb:12:in `show'")
 	})
+	// A 400 with a stack trace, as frameworks answer malformed input.
+	mux.HandleFunc("/probe-400", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(400)
+		fmt.Fprint(w, "<pre>Traceback (most recent call last):\n  File \"/srv/api.py\", line 9, in parse</pre>")
+	})
 	mux.HandleFunc("/probe-db", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(500)
 		fmt.Fprint(w, "org.postgresql.util.PSQLException: ERROR")
@@ -63,13 +68,14 @@ func TestErrors(t *testing.T) {
 	defer srv.Close()
 
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2},
-		prober{urls: []string{srv.URL + "/probe-ruby?x=1", srv.URL + "/probe-db?x=1"}}, Errors{})
+		prober{urls: []string{srv.URL + "/probe-ruby?x=1", srv.URL + "/probe-db?x=1", srv.URL + "/probe-400?x=1"}}, Errors{})
 
 	got := map[string]map[string]string{}
 	for _, f := range rep.Findings {
 		got[f.Evidence.Data["platform"]] = f.Evidence.Data
 	}
-	if d := got["Python"]; d["responses"] != "2" || d["triggered_by"] != "page" {
+	// Two pages, and the probe's 400.
+	if d := got["Python"]; d["responses"] != "3" || d["triggered_by"] != "page" {
 		t.Errorf("python: %v", d)
 	}
 	if d := got["MySQL"]; d["triggered_by"] != "page" {

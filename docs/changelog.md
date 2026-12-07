@@ -25,6 +25,25 @@ description: What changed in each version of yawast.
   * Subdomain enumeration recognizes a wildcard CNAME, including one to a deleted resource (which made every name in the list look like a dangling subdomain), samples a wildcard's rotating address pool again before keeping a name, and gives `dns.takeover` the wildcard once instead of every name it answers for.
   * F5 BIG-IP cookies are reported only when they hold an internal address (private, loopback, link-local, or CGNAT), as in yawast-ng.
   * Missing CAA records aren't reported when a CAA lookup on the way up the tree failed: certificate authorities refuse to issue then.
+* Passive checks and smaller features restored, from the same review:
+  * Cookies Go's parser rejects (PHP's `cart[items]`, JSON values) are read leniently and checked like any other, instead of being skipped silently.
+  * `http.headers.x-frame-options.invalid`: an X-Frame-Options value browsers ignore (`ALLOWALL`, conflicting values) without CSP `frame-ancestors`.
+  * `http.content.insecure-link`: HTTPS pages linking to the site over plain HTTP, once per site, as yawast-ng's `HTTP_INSECURE_LINK`.
+  * `http.headers.cache-control.personal-cacheable`: in signed-in scans, pages showing the account's name that shared caches may store.
+  * Version banners on error pages (`Server`, `X-Powered-By`) are reported like those on other pages; error responses with a 4xx status (a 400 with a stack trace) are checked for error messages too, and the samples kept are distinct errors, not the first 200 of one.
+  * Soft-404 pages that change with the name asked for ("did you mean...") are recognized by their similarity to the not-found page (90%, as yawast-ng judged), so they aren't reported as found files.
+  * `http.not-found` observation: how the server answers paths that don't exist (404, other errors, or a soft 404), as yawast-ng reported.
+  * PHP's version on a phpinfo() page is checked for currency (where `expose_php=Off` hides it from headers), and `phpinfo.php` and `info.php` are tried in crawled directories; `software.versions` now runs last, so versions from pages later checks fetch count.
+  * WordPress's version is read from `wp-login.php`'s core styles when the generator tag and `readme.html` are gone.
+  * JavaScript bundles over 2 MiB are checked for libraries from their start (where library banners are), not skipped.
+  * Tomcat is recognized by its default error page when it doesn't name itself, and distribution builds (`Apache Tomcat/9.0.31 (Ubuntu)`) are reported as tentative.
+  * Signing in follows the target page's "Log in" link before trying common paths, which now include ASP.NET Identity's, Magento's, and others.
+  * The crawl follows redirects whatever the response's content type.
+  * Internal-address findings show the text around the address.
+  * DNS: Shodan and Censys links for each public address, DNSKEY key sizes, and SRV records that say a service isn't offered.
+  * Opt-in `network.ports`: yawast-ng's scan of the 999 most common TCP ports, recorded as `network.port` observations.
+  * Opt-in `http.methods.probe`: which methods the server accepts without advertising them (after an invented method, to rule out servers that accept anything), and `http.methods.put-writable` when PUT stores a file (a random name, deleted again).
+  * Opt-in `http.hsts.preload`: the domain's HSTS preload status from hstspreload.org.
 * Wider injection testing, from the same review:
   * Forms are sent as a browser sends them: checkboxes only when checked, one radio button per group (the checked one, or the first), a select's selected (or first) option, a textarea's text, and one submit button. Before, every radio value and unchecked checkbox was sent, which can fail a form's validation for every test.
   * Every field that reaches the server is tested, checkboxes, radio buttons, selects, and date, range, and color inputs included, not only text-like ones.

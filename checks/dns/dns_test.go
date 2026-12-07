@@ -102,7 +102,7 @@ func TestCAAAndDNSSEC(t *testing.T) {
 	if o := got["dns.record www.example.com CAA"]; strings.Join(o.Items, "|") != `0 issue "letsencrypt.org"` {
 		t.Errorf("CAA (through the CNAME): %+v", got)
 	}
-	if o := got["dns.record example.com DNSKEY"]; strings.Join(o.Items, "|") != "KSK flags=257 algorithm=ECDSAP256SHA256" {
+	if o := got["dns.record example.com DNSKEY"]; strings.Join(o.Items, "|") != "KSK flags=257 algorithm=ECDSAP256SHA256 bits=256" {
 		t.Errorf("DNSKEY: %+v", o)
 	}
 
@@ -181,5 +181,15 @@ func TestCAALookupFailure(t *testing.T) {
 	}
 	if n := rep.Checks[0].Notes; len(n) != 1 || !strings.Contains(n[0], "plain.org failed") {
 		t.Errorf("notes: %v", n)
+	}
+}
+
+func TestDNSKEYBits(t *testing.T) {
+	k := &dns.DNSKEY{Hdr: dns.RR_Header{Name: "x.test.", Rrtype: dns.TypeDNSKEY, Class: dns.ClassINET}, Flags: 257, Protocol: 3, Algorithm: dns.RSASHA256}
+	if _, err := k.Generate(1024); err != nil {
+		t.Fatal(err)
+	}
+	if b := keyBits(k); b != 1024 {
+		t.Errorf("RSA key: %d bits", b)
 	}
 }

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -19,7 +20,25 @@ func init() { engine.Register(Login{}) }
 // loginPaths are tried, after the target page, when no sign-in page is
 // configured.
 var loginPaths = []string{"/login", "/signin", "/sign-in", "/log-in", "/user/login", "/users/sign_in", "/account/login",
-	"/accounts/login", "/auth/login", "/admin/login", "/wp-login.php"}
+	"/accounts/login", "/auth/login", "/admin/login", "/wp-login.php",
+	"/Identity/Account/Login", "/Account/Login", "/customer/account/login", "/session/new", "/user/signin", "/login.php",
+	"/login.aspx", "/member/login", "/portal/login"}
+
+// signInLinks finds the target page's links to a sign-in page (by their
+// text, label, or URL), as yawast-ng clicked a visible "log in" link:
+// same-origin, at most three.
+const signInLinks = `(() => {
+  const re = /\b(log|sign)[\s_-]?(in|on)\b|\blogin\b|\bsignin\b|\bmy account\b/i;
+  const out = [];
+  for (const a of document.querySelectorAll('a[href]')) {
+    const text = (a.textContent + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).trim();
+    if (!re.test(text) || /log[\s_-]?out|sign[\s_-]?out/i.test(text)) continue;
+    if (a.origin !== location.origin || out.includes(a.href)) continue;
+    out.push(a.href);
+    if (out.length === 3) break;
+  }
+  return JSON.stringify(out);
+})()`
 
 // Login signs in with the configured account (--login-user, --login-password)
 // before the crawl, through the headless browser, so HTML forms and
@@ -214,7 +233,8 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 			candidates = append(candidates, env.Target.ResolveReference(&url.URL{Path: p}))
 		}
 	}
-	for _, u := range candidates {
+	for i := 0; i < len(candidates); i++ {
+		u := candidates[i]
 		if ctx.Err() != nil {
 			return nil, browser.LoginFields{}
 		}
@@ -227,6 +247,19 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 				return p, f
 			}
 			return u, f
+		}
+		if i == 0 && configured == "" {
+			// The target page's own sign-in links come before the guesses.
+			var links []string
+			if raw, err := browser.Evaluate[string](tab, signInLinks); err == nil && json.Unmarshal([]byte(raw), &links) == nil {
+				var found []*url.URL
+				for _, l := range links {
+					if lu, err := url.Parse(l); err == nil {
+						found = append(found, lu)
+					}
+				}
+				candidates = append(append(append([]*url.URL{}, candidates[:1]...), found...), candidates[1:]...)
+			}
 		}
 	}
 	return nil, browser.LoginFields{}

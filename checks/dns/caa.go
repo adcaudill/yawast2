@@ -2,7 +2,9 @@ package dnscheck
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
+	"math/big"
 	"net/http"
 	"strings"
 
@@ -145,8 +147,39 @@ func (DNSSEC) Run(ctx context.Context, env *engine.Env) error {
 		if k.Flags&dns.SEP != 0 {
 			role = "KSK"
 		}
-		items = append(items, fmt.Sprintf("%s flags=%d algorithm=%s", role, k.Flags, dns.AlgorithmToString[k.Algorithm]))
+		item := fmt.Sprintf("%s flags=%d algorithm=%s", role, k.Flags, dns.AlgorithmToString[k.Algorithm])
+		if bits := keyBits(k); bits > 0 {
+			item += fmt.Sprintf(" bits=%d", bits)
+		}
+		items = append(items, item)
 	}
 	env.Observe(finding.Observation{Kind: "dns.record", Subject: root, Value: "DNSKEY", Items: items})
 	return nil
+}
+
+// keyBits returns a DNSKEY's size: an RSA key's modulus (RFC 3110), or an
+// algorithm's fixed size; 0 when unknown.
+func keyBits(k *dns.DNSKEY) int {
+	raw, err := base64.StdEncoding.DecodeString(k.PublicKey)
+	if err != nil || len(raw) == 0 {
+		return 0
+	}
+	switch k.Algorithm {
+	case dns.RSASHA1, dns.RSASHA1NSEC3SHA1, dns.RSASHA256, dns.RSASHA512, dns.RSAMD5:
+		// Exponent length (1 byte, or 0 then 2 bytes), exponent, modulus.
+		elen, off := int(raw[0]), 1
+		if elen == 0 && len(raw) >= 3 {
+			elen, off = int(raw[1])<<8|int(raw[2]), 3
+		}
+		if n := len(raw) - off - elen; n > 0 {
+			return new(big.Int).SetBytes(raw[off+elen:]).BitLen()
+		}
+	case dns.ECDSAP256SHA256, dns.ED25519:
+		return 256
+	case dns.ECDSAP384SHA384:
+		return 384
+	case dns.ED448:
+		return 456
+	}
+	return 0
 }
