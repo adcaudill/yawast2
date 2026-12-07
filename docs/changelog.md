@@ -25,6 +25,11 @@ description: What changed in each version of yawast.
   * Subdomain enumeration recognizes a wildcard CNAME, including one to a deleted resource (which made every name in the list look like a dangling subdomain), samples a wildcard's rotating address pool again before keeping a name, and gives `dns.takeover` the wildcard once instead of every name it answers for.
   * F5 BIG-IP cookies are reported only when they hold an internal address (private, loopback, link-local, or CGNAT), as in yawast-ng.
   * Missing CAA records aren't reported when a CAA lookup on the way up the tree failed: certificate authorities refuse to issue then.
+* Wider injection testing, from the same review:
+  * Forms are sent as a browser sends them: checkboxes only when checked, one radio button per group (the checked one, or the first), a select's selected (or first) option, a textarea's text, and one submit button. Before, every radio value and unchecked checkbox was sent, which can fail a form's validation for every test.
+  * Every field that reaches the server is tested, checkboxes, radio buttons, selects, and date, range, and color inputs included, not only text-like ones.
+  * Open redirects are tested in every query and form parameter, with the plain URL for parameters whose name or value doesn't suggest a redirect (`service=`, `RelayState=`, `dest_path=`), and every bypass for those that do, as yawast-ng tested every parameter.
+  * SQL errors are recognized when the page escapes them: HTML entities (`near &quot;'&quot;`), JSON escapes (`near \"'\"`), and tags (PHP's `<b>Warning</b>:`); `mysqli_`/`pg_` function warnings, and IBM DB2, Sybase, Informix, Firebird, and Microsoft Access errors are recognized too.
 * Deeper certificate checks, from the same review:
   * When Go's TLS can't complete a handshake (SSL 3.0 only, a DSA certificate, DHE or Camellia suites alone), the certificate is read from the server's handshake and judged anyway, instead of the certificate checks not running.
   * A server with both an RSA and an ECDSA certificate has both judged; findings about the second say which it is.

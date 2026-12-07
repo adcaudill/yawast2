@@ -13,7 +13,10 @@ import (
 type Field struct {
 	Name  string
 	Type  string // input type, or "textarea"/"select"
-	Value string
+	Value string // the value submitted: a textarea's text, a select's selected (or first) option
+	// Checked says a checkbox or radio button is checked: only checked
+	// ones are submitted.
+	Checked bool
 }
 
 // Form is an HTML form resolved against the page URL.
@@ -153,8 +156,15 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						}
 						cur.Confirms = cur.Confirms || asksConfirm(n)
 					}
+					switch n.Data {
+					case "textarea":
+						val = rawText(n)
+					case "select":
+						val = selected(n)
+					}
+					_, checked := attr(n, "checked")
 					if name, ok := attr(n, "name"); ok && name != "" {
-						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val})
+						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked})
 					}
 				}
 			}
@@ -165,6 +175,53 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	}
 	walk(doc)
 	return links, forms
+}
+
+// rawText returns an element's text as is (a textarea's content).
+func rawText(n *html.Node) string {
+	var b strings.Builder
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.TextNode {
+			b.WriteString(c.Data)
+		}
+	}
+	return b.String()
+}
+
+// selected returns the value a select submits: its selected option's, or
+// its first option's (an option's value is its text when it has no value
+// attribute).
+func selected(n *html.Node) string {
+	var first, sel *html.Node
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if c.Type != html.ElementNode {
+				continue
+			}
+			if c.Data == "option" {
+				if first == nil {
+					first = c
+				}
+				if _, ok := attr(c, "selected"); ok && sel == nil {
+					sel = c
+				}
+				continue
+			}
+			walk(c) // optgroup
+		}
+	}
+	walk(n)
+	if sel == nil {
+		sel = first
+	}
+	if sel == nil {
+		return ""
+	}
+	if v, ok := attr(sel, "value"); ok {
+		return v
+	}
+	return strings.TrimSpace(rawText(sel))
 }
 
 // textOf returns an element's text, whitespace collapsed, cut at 200

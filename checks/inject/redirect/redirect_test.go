@@ -73,7 +73,7 @@ func newApp() *httptest.Server {
 		{"/echo", "url", func(w http.ResponseWriter, _ *http.Request, v string) { // reflected, not a redirect
 			fmt.Fprintf(w, `<html><a href="%s">continue</a></html>`, html.EscapeString(v))
 		}},
-		{"/search", "q", raw}, // not a redirect-like name or value: not tested
+		{"/search", "q", raw}, // not a redirect-like name or value: tested with the plain URL only
 	}
 	var links []string
 	for _, h := range handlers {
@@ -98,6 +98,7 @@ func TestOpenRedirect(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 50, MaxDepth: 2}, redirect.Check{})
 	want := map[string]string{
 		"/go": "Location header", "/out": "meta refresh", "/refresh": "meta refresh", "/js": "script", "/prefix": "Location header", "/protocol-relative": "Location header",
+		"/search": "Location header", // any parameter, as yawast-ng tested
 	}
 	got := map[string]string{}
 	for _, f := range rep.Findings {

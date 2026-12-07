@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -47,7 +48,8 @@ func TestFromFormPOST(t *testing.T) {
 		t.Fatalf("forms = %d", len(forms))
 	}
 	pts := inject.FromForm(forms[0], "test")
-	if len(pts) != 2 || pts[0].Name != "q" || pts[1].Name != "csrf" {
+	// The checkbox is tested too, but not sent when unchecked.
+	if len(pts) != 3 || pts[0].Name != "q" || pts[1].Name != "csrf" || pts[2].Name != "all" || pts[0].Body.Has("all") {
 		t.Fatalf("points = %+v", pts)
 	}
 	p := pts[0]
@@ -59,7 +61,7 @@ func TestFromFormPOST(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(req.Body)
-	if string(body) != "all=1&csrf=t&go=Go&q=PAYLOAD" {
+	if string(body) != "csrf=t&go=Go&q=PAYLOAD" { // the unchecked checkbox is not sent
 		t.Errorf("body = %q", body)
 	}
 	if req.Method != "POST" || req.Header.Get("Content-Type") != "application/x-www-form-urlencoded" {
@@ -93,5 +95,37 @@ func TestKeyIgnoresValues(t *testing.T) {
 	b := inject.FromURL(mustURL(t, "http://x.test/item?id=2"), "b")[0]
 	if a.Key() != b.Key() {
 		t.Errorf("keys differ: %q vs %q", a.Key(), b.Key())
+	}
+}
+
+// TestFromFormAsBrowser: a form is sent as a browser sends it, and every
+// field that reaches the server is tested.
+func TestFromFormAsBrowser(t *testing.T) {
+	base := mustURL(t, "http://x.test/page")
+	_, forms := htmlx.Parse(base, []byte(`<form method="post" action="/order">
+		<input type="radio" name="size" value="S"><input type="radio" name="size" value="M" checked><input type="radio" name="size" value="L">
+		<input type="checkbox" name="gift" value="yes" checked><input type="checkbox" name="wrap" value="yes">
+		<select name="sort"><option value="name">Name</option><option value="date" selected>Date</option></select>
+		<select name="dir"><optgroup label="x"><option>asc</option><option>desc</option></optgroup></select>
+		<textarea name="note">hello</textarea><input type="date" name="from" value="2026-01-01">
+		<input type="submit" name="go" value="Order"><input type="submit" name="alt" value="Other"></form>`))
+	pts := inject.FromForm(forms[0], "test")
+	var names []string
+	for _, p := range pts {
+		names = append(names, p.Name)
+	}
+	if got := strings.Join(names, ","); got != "size,gift,wrap,sort,dir,note,from" {
+		t.Errorf("points: %s", got)
+	}
+	if got := pts[0].Body.Encode(); got != "dir=asc&from=2026-01-01&gift=yes&go=Order&note=hello&size=M&sort=date" {
+		t.Errorf("body: %s", got)
+	}
+	req, err := pts[2].Build(context.Background(), "x", inject.Replace) // the unchecked checkbox
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(req.Body)
+	if !strings.Contains(string(b), "wrap=x") {
+		t.Errorf("unchecked checkbox not sent when tested: %s", b)
 	}
 }
