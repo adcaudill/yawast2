@@ -87,7 +87,7 @@
   },
   "like/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "like/blind": {
@@ -187,7 +187,7 @@
   },
   "order/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "order/blind": {
@@ -214,13 +214,13 @@
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "MySQL's LIMIT takes only constants (no expression or subquery), and PROCEDURE ANALYSE is gone since 8.0: injection there shows only as errors"
   },
   "limit/blind": {
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "MySQL's LIMIT takes only constants (no expression or subquery), and PROCEDURE ANALYSE is gone since 8.0: injection there shows only as errors"
   },
   "limit/safe": {
    "want": [
@@ -239,15 +239,13 @@
   },
   "insert/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/safe": {
    "want": [
@@ -271,15 +269,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  },
  "mariadb": {
@@ -370,7 +366,7 @@
   },
   "like/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "like/blind": {
@@ -470,7 +466,7 @@
   },
   "order/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "order/blind": {
@@ -497,13 +493,13 @@
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "MariaDB's LIMIT takes only constants; PROCEDURE ANALYSE could reach it, with a payload too elaborate for a case this rare"
   },
   "limit/blind": {
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "MariaDB's LIMIT takes only constants; PROCEDURE ANALYSE could reach it, with a payload too elaborate for a case this rare"
   },
   "limit/safe": {
    "want": [
@@ -552,15 +548,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  },
  "postgres": {
@@ -626,7 +620,7 @@
   },
   "like/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "like/blind": {
@@ -681,9 +675,8 @@
   },
   "func/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+    "T"
+   ]
   },
   "func/safe": {
    "want": [
@@ -707,9 +700,8 @@
   },
   "in/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+    "T"
+   ]
   },
   "in/safe": {
    "want": [
@@ -728,15 +720,13 @@
   },
   "order/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+    "B"
+   ]
   },
   "order/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+    "T"
+   ]
   },
   "order/safe": {
    "want": [
@@ -755,15 +745,13 @@
   },
   "limit/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+    "B"
+   ]
   },
   "limit/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+    "T"
+   ]
   },
   "limit/safe": {
    "want": [
@@ -782,15 +770,13 @@
   },
   "insert/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/safe": {
    "want": [
@@ -814,15 +800,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  },
  "mssql": {
@@ -888,7 +872,7 @@
   },
   "like/generic": {
    "want": [
-    "T"
+    "B"
    ]
   },
   "like/blind": {
@@ -918,9 +902,8 @@
   },
   "paren/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+    "T"
+   ]
   },
   "paren/safe": {
    "want": [
@@ -944,9 +927,8 @@
   },
   "func/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+    "T"
+   ]
   },
   "func/safe": {
    "want": [
@@ -970,9 +952,8 @@
   },
   "in/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+    "T"
+   ]
   },
   "in/safe": {
    "want": [
@@ -1018,13 +999,13 @@
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "TOP without parentheses takes only a number (TOP 2 -1 reads as TOP 2 and a column alias): injection there shows only as errors"
   },
   "limit/blind": {
    "want": [
     "-"
    ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+   "gap": "TOP without parentheses takes only a number (TOP 2 -1 reads as TOP 2 and a column alias): injection there shows only as errors"
   },
   "limit/safe": {
    "want": [
@@ -1043,15 +1024,13 @@
   },
   "insert/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/safe": {
    "want": [
@@ -1075,15 +1054,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  },
  "oracle": {
@@ -1104,9 +1081,8 @@
   },
   "int/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "int/safe": {
    "want": [
@@ -1130,9 +1106,8 @@
   },
   "str/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "str/safe": {
    "want": [
@@ -1151,15 +1126,13 @@
   },
   "like/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "boolean payloads close the LIKE pattern ('%alp' AND ...), which then matches no row whether the condition holds or not; found by timing where timing works"
+    "B"
+   ]
   },
   "like/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "like/safe": {
    "want": [
@@ -1183,9 +1156,8 @@
   },
   "paren/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "paren/safe": {
    "want": [
@@ -1209,9 +1181,8 @@
   },
   "func/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "func/safe": {
    "want": [
@@ -1235,9 +1206,8 @@
   },
   "in/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "in/safe": {
    "want": [
@@ -1256,15 +1226,13 @@
   },
   "order/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+    "B"
+   ]
   },
   "order/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "order/safe": {
    "want": [
@@ -1283,15 +1251,13 @@
   },
   "limit/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+    "B"
+   ]
   },
   "limit/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "limit/safe": {
    "want": [
@@ -1310,15 +1276,13 @@
   },
   "insert/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "insert/safe": {
    "want": [
@@ -1342,15 +1306,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  },
  "sqlite": {
@@ -1371,9 +1333,8 @@
   },
   "int/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "int/safe": {
    "want": [
@@ -1397,9 +1358,8 @@
   },
   "str/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "str/safe": {
    "want": [
@@ -1423,9 +1383,8 @@
   },
   "dquote/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "dquote/safe": {
    "want": [
@@ -1444,15 +1403,13 @@
   },
   "like/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "boolean payloads close the LIKE pattern ('%alp' AND ...), which then matches no row whether the condition holds or not; found by timing where timing works"
+    "B"
+   ]
   },
   "like/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "like/safe": {
    "want": [
@@ -1476,9 +1433,8 @@
   },
   "paren/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "paren/safe": {
    "want": [
@@ -1502,9 +1458,8 @@
   },
   "func/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "func/safe": {
    "want": [
@@ -1528,9 +1483,8 @@
   },
   "in/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "in/safe": {
    "want": [
@@ -1549,15 +1503,13 @@
   },
   "order/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+    "B"
+   ]
   },
   "order/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "order/safe": {
    "want": [
@@ -1576,15 +1528,13 @@
   },
   "limit/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+    "B"
+   ]
   },
   "limit/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "limit/safe": {
    "want": [
@@ -1603,15 +1553,13 @@
   },
   "insert/generic": {
    "want": [
-    "-"
-   ],
-   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+    "T"
+   ]
   },
   "insert/blind": {
    "want": [
-    "-"
-   ],
-   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+    "T"
+   ]
   },
   "insert/safe": {
    "want": [
@@ -1635,15 +1583,13 @@
   },
   "cookie": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   },
   "header": {
    "want": [
-    "-"
-   ],
-   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+    "E"
+   ]
   }
  }
 }

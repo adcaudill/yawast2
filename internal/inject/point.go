@@ -173,7 +173,14 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	case LocHeader:
 		req.Header.Set(p.Name, val)
 	case LocCookie:
-		req.AddCookie(&http.Cookie{Name: p.Name, Value: val}) //nolint:gosec // request cookie; Set-Cookie attributes do not apply
+		// Written as is: http.Cookie would quote or drop the spaces and
+		// quotes payloads hold, as browsers don't. Other cookies (the
+		// session's) are merged in by the client.
+		c := p.Name + "=" + val
+		if prev := req.Header.Get("Cookie"); prev != "" {
+			c = prev + "; " + c
+		}
+		req.Header.Set("Cookie", c)
 	}
 	return req, nil
 }

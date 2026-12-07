@@ -44,7 +44,7 @@ def scan(yawast, db, out_dir):
     out = os.path.join(out_dir, f"{db}.json")
     started = time.time()
     subprocess.run([yawast, "scan", f"{BASE}/{db}/", "--level", "intrusive", "--time-delay", "2s",
-                    "--checks", "recon.root,discovery.target,discovery.crawl,discovery.openapi,inject.sqli",
+                    "--checks", "recon.root,discovery.target,discovery.crawl,discovery.openapi,discovery.inputs,inject.sqli",
                     "--format", "json", "-o", out], check=False, capture_output=True)
     with open(out) as f:
         report = json.load(f)
@@ -97,6 +97,17 @@ def main():
     if os.path.exists(path):
         with open(path) as f:
             expected = json.load(f)
+
+    # Six scans at once load one machine (Oracle's counted delays are CPU
+    # time, SQL Server may be emulated), and a request that times out hides
+    # a result: a database whose results differ is scanned again, alone,
+    # before the difference counts.
+    def differs(db):
+        return any(cell(results[db].get(ep)) not in want.get("want", [])
+                   for ep, want in expected.get(db, {}).items())
+    for db in [d for d in dbs if expected and differs(d)]:
+        print(f"{db}: unexpected results; scanning it again on its own", file=sys.stderr)
+        _, results[db], took[db] = scan(args.yawast, db, out_dir)
 
     # The matrix: E error-based, B boolean-based, T time-based, - not found;
     # n/a where the database has no such context.

@@ -300,7 +300,10 @@ def cookie(db):
 def header(db):
     if db not in DATABASES:
         abort(404)
-    return respond(db, "str", "error", request.headers.get("X-Region", "alpha"))
+    # Responses that depend on a header say so (Vary), as caches need.
+    resp = app.make_response(respond(db, "str", "error", request.headers.get("X-Region", "alpha")))
+    resp.headers["Vary"] = "X-Region"
+    return resp
 
 
 @app.route("/<db>/openapi.json")
