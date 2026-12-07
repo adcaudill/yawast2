@@ -14,6 +14,38 @@
     ]
   },
   {
+    "id": "app.apache.cve-2021-41773",
+    "name": "Apache httpd Path Traversal and Code Execution (CVE-2021-41773, CVE-2021-42013)",
+    "severity": "critical",
+    "description": "Apache httpd 2.4.49 decodes \"%2e\" after checking paths for \"..\", and 2.4.50's fix missed a double encoding (\"%%32%65\"): with the server's root directory allowed (not the default \"Require all denied\"), anyone can read files outside the document root through an alias such as /cgi-bin/, and with mod_cgi enabled run any program on the server. Both are exploited in the wild. The evidence says which yawast showed: a shell printing the sum of two random numbers (echo, nothing else), or /etc/passwd read.",
+    "remediation": "Update Apache httpd to 2.4.51 or later. Keep \"Require all denied\" on \u003cDirectory /\u003e, and disable mod_cgi where no CGI scripts are used.",
+    "cwe": [
+      22,
+      23,
+      78
+    ],
+    "tags": [
+      "apps",
+      "apache",
+      "traversal",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2021-41773",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-41773"
+      },
+      {
+        "title": "CVE-2021-42013",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-42013"
+      },
+      {
+        "title": "Apache httpd 2.4 vulnerabilities",
+        "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+      }
+    ]
+  },
+  {
     "id": "app.aspnet.debug",
     "name": "ASP.NET Debugging Enabled",
     "severity": "high",

@@ -1,0 +1,8 @@
+{
+ "apache-2449": "CVE-2021-41773, file read (GET)",
+ "apache-2449-cgi": "CVE-2021-41773, code execution (POST)",
+ "apache-2449-default": "-",
+ "apache-2450": "CVE-2021-42013, code execution (POST)",
+ "apache-2450-nocgi": "CVE-2021-42013, file read (GET)",
+ "apache-2451": "-"
+}

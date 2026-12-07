@@ -1,0 +1,23 @@
+# Apache httpd path traversal (CVE-2021-41773, 2.4.49) and its incomplete
+# fix (CVE-2021-42013, 2.4.50), on real releases. Bound to 127.0.0.1: the
+# CGI services run any program on the container.
+#   docker compose -f test/labs/apache-traversal/compose.yaml up -d --build
+services:
+  apache-2449:          # 2.4.49, the root directory allowed
+    build: {context: ., args: {HTTPD: "httpd:2.4.49", GRANTED: "yes"}}
+    ports: ["127.0.0.1:8903:80"]
+  apache-2449-cgi:      # the same with mod_cgi (programs run)
+    build: {context: ., args: {HTTPD: "httpd:2.4.49", GRANTED: "yes", CGI: "yes"}}
+    ports: ["127.0.0.1:8904:80"]
+  apache-2449-default:  # 2.4.49 as shipped (Require all denied on /)
+    build: {context: ., args: {HTTPD: "httpd:2.4.49"}}
+    ports: ["127.0.0.1:8905:80"]
+  apache-2450:          # 2.4.50 (CVE-2021-42013), the root directory allowed, mod_cgi
+    build: {context: ., args: {HTTPD: "httpd:2.4.50", GRANTED: "yes", CGI: "yes"}}
+    ports: ["127.0.0.1:8906:80"]
+  apache-2451:          # 2.4.51 (fixed), the same
+    build: {context: ., args: {HTTPD: "httpd:2.4.51", GRANTED: "yes", CGI: "yes"}}
+    ports: ["127.0.0.1:8907:80"]
+  apache-2450-nocgi:    # 2.4.50, the root directory allowed, no mod_cgi (files read)
+    build: {context: ., args: {HTTPD: "httpd:2.4.50", GRANTED: "yes"}}
+    ports: ["127.0.0.1:8908:80"]
