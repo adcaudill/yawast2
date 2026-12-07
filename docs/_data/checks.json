@@ -1089,6 +1089,30 @@
     ]
   },
   {
+    "id": "apps.apache.traversal",
+    "name": "Apache httpd path traversal (CVE-2021-41773, CVE-2021-42013)",
+    "description": "Sends encoded \"../\" from the stock aliases: a POST to /bin/sh that echoes a sum (code execution through mod_cgi), and a GET of /etc/passwd (file read).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "apache",
+      "traversal",
+      "rce"
+    ],
+    "rules": [
+      "app.apache.cve-2021-41773"
+    ],
+    "requires": [
+      {
+        "dimension": "server",
+        "names": [
+          "apache"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.aspnet",
     "name": "ASP.NET configuration",
     "description": "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
