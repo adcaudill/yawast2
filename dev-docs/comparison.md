@@ -307,10 +307,11 @@ thousands of specific vulnerabilities in products.
 |---|---|---|---|---|---|---|---|
 | Technology detection | ✅ stack profile, used to pick checks | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
 | Outdated or unsupported versions | ✅ 11 products, with end-of-life | 🟡 PHP, Apache, nginx | ❌ | ❌ | 🟡 16 products to CVEs | ✅ 1,302 entries | P2 M: grow the version data |
-| Specific CVE probes | 🟡 ~11 (Tomcat, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
+| Specific CVE probes | 🟡 ~12 (Tomcat, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
 | React2Shell (CVE-2025-55182) | ✅ four probes, confirmed without running code | ✅ one probe, no control | ✅ | ✅ runs a shell command | ❌ | ❌ | – |
 | Spring4Shell (CVE-2022-22965) | ✅ to Tomcat's access log valve, setting nothing | ✅ | ❌ | ✅ | ✅ | ❌ | – |
+| Tomcat partial PUT (CVE-2025-24813) | ✅ an inert session (no attributes) written with a partial PUT, shown loaded by a page that starts sessions; no gadget, no callback (`test/labs/tomcat`) | ? | ? | ✅ sends a URLDNS gadget, confirmed by its DNS lookup (OAST) | ? | ? | – |
 | WordPress wp2shell (CVE-2026-63030, CVE-2026-60137) | ✅ the batch misalignment, then a condition through `author_exclude` that only selects; writes nothing | ? | ? | ? | ? | ? | – |
 | WordPress | 🟡 users (REST API, author archives, sign-in form), path disclosure, version, validated on real sites (`test/labs/wordpress`) | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
 | Drupal, Joomla, Magento, others | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3 M |

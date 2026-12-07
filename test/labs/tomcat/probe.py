@@ -20,7 +20,10 @@ import time
 import urllib.error
 import urllib.request
 
-SERVICES = {"current": 8981, "put-vuln": 8982, "put-fixed": 8983, "managers": 8984, "managers-strong": 8985, "hardened": 8986}
+SERVICES = {"current": 8981, "put-vuln": 8982, "put-fixed": 8983, "managers": 8984, "managers-strong": 8985, "hardened": 8986,
+            "session-put-9": 8931, "session-put-9-fixed": 8932, "session-put-10": 8933, "session-put-10-fixed": 8934,
+            "session-put-11": 8935, "session-put-11-fixed": 8936, "session-readonly": 8937, "session-nopartial": 8938,
+            "put-memory-sessions": 8939}
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMPOSE = ["docker", "compose", "-f", os.path.join(HERE, "compose.yaml")]
 
@@ -74,6 +77,7 @@ def summarize(service, report):
         "default credentials": ", ".join(sorted(f"{data(f).get('console')} {data(f).get('username')}/{data(f).get('password')}"
                                                 for f in of("app.tomcat.manager-password"))) or "-",
         "PUT upload": ", ".join(data(f).get("variant", "?") for f in of("app.tomcat.put-rce")) or "-",
+        "CVE-2025-24813": ", ".join(f'{f["confidence"]}, session loaded' for f in of("app.tomcat.cve-2025-24813")) or "-",
         "files left": ", ".join(os.path.basename(p) for p in leftovers) or "-",
         "examples app": "yes" if of("app.tomcat.examples") else "-",
         "directory listing": ", ".join(sorted(f["location"]["url"].split(f":{SERVICES[service]}", 1)[1]
@@ -130,8 +134,13 @@ def main():
             print(f"  {row:22} {got}{mark}")
     print(f"\nreports in {out_dir}")
     if args.write_expected:
+        recorded = {}
+        if os.path.exists(path):
+            with open(path) as f:
+                recorded = json.load(f)
+        recorded.update(results)  # --only records just those services
         with open(path, "w") as f:
-            json.dump(results, f, indent=1)
+            json.dump({s: recorded[s] for s in SERVICES if s in recorded}, f, indent=1)
         print(f"wrote {path}")
     for m in mismatches:
         print("UNEXPECTED: " + m)

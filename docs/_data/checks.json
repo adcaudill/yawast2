@@ -1290,6 +1290,30 @@
     ]
   },
   {
+    "id": "apps.tomcat.partial-put",
+    "name": "Tomcat partial PUT session deserialization (CVE-2025-24813)",
+    "description": "On Java sites with pages that start sessions, writes an inert Tomcat session (no attributes) with a partial PUT, then shows Tomcat loads it as the session of a request. Deletes the file the PUT stores.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "tomcat",
+      "rce",
+      "deserialization"
+    ],
+    "rules": [
+      "app.tomcat.cve-2025-24813"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.tomcat.put",
     "name": "Tomcat JSP upload (CVE-2017-12615, CVE-2017-12617)",
     "description": "On Tomcat sites, uploads a harmless JSP with PUT (trailing slash, space, and ::$DATA variants) and requests it to see whether it runs. Leaves the file as evidence.",

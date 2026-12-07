@@ -2,7 +2,7 @@
 
 Real Apache Tomcat servers, for validating yawast's Tomcat checks
 (`discovery.tomcat-version`, `apps.tomcat.manager-password`,
-`apps.tomcat.put`, the Tomcat entries of `discovery.files`,
+`apps.tomcat.put`, `apps.tomcat.partial-put`, the Tomcat entries of `discovery.files`,
 `http.directory-listing`, Tomcat in `software.versions` and the stack
 profile) and catching generic checks' false positives on Tomcat. Spring4Shell
 (`apps.spring4shell`), which needs Tomcat too, has its own lab
@@ -16,6 +16,15 @@ profile) and catching generic checks' false positives on Tomcat. Spring4Shell
 | managers | 8984 | 9.0 | Manager and Host Manager reachable from anywhere, signing in as `tomcat`/`s3cret` (the documented example), directory listings on (`/files/`), the Struts 2 showcase |
 | managers-strong | 8985 | 9.0 | the consoles reachable, with strong passwords, for an account named `admin` (a name the scan guesses) among them |
 | hardened | 8986 | 11.0 | `ErrorReportValve` with `showReport` and `showServerInfo` off, no bundled applications |
+| session-put-9 | 8931 | 9.0.98 | CVE-2025-24813: `readonly=false`, partial PUT (the default), `PersistentManager` with a `FileStore` in `conf/context.xml`, and a page that uses the session |
+| session-put-9-fixed | 8932 | 9.0.99 (fixed) | the same |
+| session-put-10 | 8933 | 10.1.34 | the same |
+| session-put-10-fixed | 8934 | 10.1.35 (fixed) | the same |
+| session-put-11 | 8935 | 11.0.2 | the same |
+| session-put-11-fixed | 8936 | 11.0.3 (fixed) | the same |
+| session-readonly | 8937 | 9.0.98 | sessions in files, writes off (the default) |
+| session-nopartial | 8938 | 9.0.98 | writes and sessions in files, `allowPartialPut=false` |
+| put-memory-sessions | 8939 | 9.0.98 | writes and partial PUT, sessions in memory (the default) |
 
 [configure.sh](configure.sh) sets each one up on the official image.
 
@@ -100,8 +109,45 @@ tokens, and its `snoop.jsp` shows the requester's address (here Docker's
 gateway, 172.18.0.1, which on macOS isn't one of the scanner's interfaces,
 so it's reported).
 
+## CVE-2025-24813
+
+| service | found |
+|---|---|
+| session-put-9, session-put-10, session-put-11 | certain: the session loaded |
+| the three fixed releases | - |
+| session-readonly, session-nopartial, put-memory-sessions | - |
+
+- A partial PUT to `/x/session` writes its body to `.x.session` in the
+  application's work directory, where `FileStore` keeps sessions, and then
+  fails with 409, as `/x/` doesn't exist: the vulnerable write happens
+  first, so the check doesn't need the PUT to succeed, and nothing is
+  stored in the web root. Nuclei's template PUTs `/x.session` instead,
+  which also stores that file in the web root.
+- The written session holds only what `StandardSession.doReadObject`
+  reads (two Longs, an Integer, two Booleans, a Long, the ID, and an
+  Integer 0 for no attributes; checked against the 9.0.98 bytecode, and the
+  bytes against Java's own `ObjectOutputStream` in a unit test). Requested
+  with its ID, the shop page starts no new session; with an ID that has no
+  file, it does. Nothing that could run is sent: an exploit puts a gadget
+  chain where these values are.
+- The written session lasts a minute: Tomcat expires it and deletes its
+  file at its next background pass. Every file the scans wrote was gone
+  within three minutes.
+- The fixed releases give the temporary file a random name: the PUT still
+  fails with 409, and the session isn't found.
+- With sessions in memory (put-memory-sessions), the vulnerable release
+  still writes `.x.session`, but nothing reads it: not exploitable this
+  way, and not reported. The file stays until Tomcat restarts, as Tomcat
+  marks it delete-on-exit.
+
 ## Gaps
 
+- **CVE-2025-24813 needs a page that starts a session** to show the load
+  (a crawled page that set `JSESSIONID`): an application whose crawled
+  pages don't use sessions isn't tested. Nuclei's template instead sends a
+  gadget that makes a DNS lookup and waits for it, which needs a callback
+  server (and runs the gadget). The advisory's other impacts (reading or
+  changing uploaded files through the same names) aren't tested.
 - **CVE-2019-0232** (`apps.tomcat.cgi`, the CGI servlet passing arguments to
   Windows batch files) and the Windows variants of CVE-2017-12615 (a
   trailing space, `::$DATA`) need Tomcat on Windows, which Linux containers

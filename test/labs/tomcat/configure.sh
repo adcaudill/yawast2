@@ -21,6 +21,16 @@ users() { # name:password pairs, each with every console role
     done
     echo '</tomcat-users>'; } > conf/tomcat-users.xml
 }
+nopartial() { # the DefaultServlet refuses PUT with Content-Range
+  sed -i 's|<servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>|&<init-param><param-name>allowPartialPut</param-name><param-value>false</param-value></init-param>|' conf/web.xml
+}
+persistent() { # sessions stored as files in each context's work directory
+  sed -i 's|</Context>|<Manager className="org.apache.catalina.session.PersistentManager"><Store className="org.apache.catalina.session.FileStore"/></Manager></Context>|' conf/context.xml
+}
+sessionapp() { # a page that uses the session, as most applications' do
+  rm -rf webapps/ROOT && mkdir -p webapps/ROOT
+  printf '<%%@ page contentType="text/html" %%><html><body><h1>Shop</h1><p>Items in your cart: <%%= session.getAttribute("items") == null ? 0 : session.getAttribute("items") %%></p></body></html>' > webapps/ROOT/index.jsp
+}
 strong() { head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 case $V in
@@ -42,6 +52,14 @@ managers-strong)
   # (Tomcat's LockOutRealm locks a user after five failures).
   pw=$(strong); echo "$pw" > /lab-admin-password
   users "admin:$pw" "tomcat:$(strong)" ;;
+session-put)          # CVE-2025-24813: writes, partial PUT, file sessions
+  writable; persistent; sessionapp ;;
+session-readonly)     # file sessions, writes off (the default)
+  persistent; sessionapp ;;
+session-nopartial)    # writes and file sessions, partial PUT off
+  writable; nopartial; persistent; sessionapp ;;
+put-memory-sessions)  # writes and partial PUT, sessions in memory (the default)
+  writable; sessionapp ;;
 hardened)
   mkdir -p webapps/ROOT && printf '<html><body><h1>Hello</h1><a href="hello.jsp">hello</a></body></html>' > webapps/ROOT/index.html
   printf '<%%@ page contentType="text/html" %%><html><body>Hello, it is <%%= new java.util.Date() %%></body></html>' > webapps/ROOT/hello.jsp

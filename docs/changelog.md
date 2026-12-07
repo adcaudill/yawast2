@@ -9,6 +9,7 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* New `apps.tomcat.partial-put` (`app.tomcat.cve-2025-24813`, intrusive): Tomcat's partial PUT session deserialization (CVE-2025-24813; 9.0.0.M1-9.0.98, 10.1.0-M1-10.1.34, 11.0.0-M1-11.0.2), exploited in the wild for code execution. For each application with a page that starts a session, a partial PUT writes an inert session (only times, flags, and its ID, no attributes: nothing that can run) where a FileStore looks for sessions, and the page, requested with that session's ID, starts no new session, while IDs with no file do. No gadget is sent and no callback is needed. The session expires a minute later. Validated on 9.0.98, 10.1.34, and 11.0.2 and their fixes, and with writes off, partial PUT off, and sessions in memory, in `test/labs/tomcat`; xenon v0.48.0 adds `tomcat-partial-put`.
 * `http.graphql` checks each GraphQL endpoint's configuration, validated on Apollo Server 5, GraphQL Yoga 5, express-graphql, graphene-django, and Strawberry in a new lab (`test/labs/graphql`):
   * New `http.graphql.suggestions`: introspection is off, but errors for misspelled fields name the real ones ("Did you mean"), which rebuilds the schema a guess at a time. Apollo Server 5 in production does this unless `hideSchemaDetailsFromClientErrors` is set.
   * New `http.graphql.ide`: GraphiQL, GraphQL Playground, Apollo Sandbox or Explorer, Altair, or Voyager served, at the endpoint or the usual paths.

@@ -30,3 +30,40 @@ services:
     <<: *svc
     build: {<<: *build, args: {TOMCAT: "tomcat:11.0-jdk21", VARIANT: hardened}}
     ports: ["127.0.0.1:8986:8080"]
+  # CVE-2025-24813: partial PUT writes the session file a FileStore reads.
+  session-put-9:        # Tomcat 9.0.98 (vulnerable): writes, partial PUT, PersistentManager with FileStore
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0.98-jdk17", VARIANT: session-put}}
+    ports: ["127.0.0.1:8931:8080"]
+  session-put-9-fixed:  # Tomcat 9.0.99 (fixed), the same
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0.99-jdk17", VARIANT: session-put}}
+    ports: ["127.0.0.1:8932:8080"]
+  session-put-10:       # Tomcat 10.1.34 (vulnerable), the same
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:10.1.34-jdk17", VARIANT: session-put}}
+    ports: ["127.0.0.1:8933:8080"]
+  session-put-10-fixed: # Tomcat 10.1.35 (fixed)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:10.1.35-jdk17", VARIANT: session-put}}
+    ports: ["127.0.0.1:8934:8080"]
+  session-put-11:       # Tomcat 11.0.2 (vulnerable)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:11.0.2-jdk21", VARIANT: session-put}}
+    ports: ["127.0.0.1:8935:8080"]
+  session-put-11-fixed: # Tomcat 11.0.3 (fixed)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:11.0.3-jdk21", VARIANT: session-put}}
+    ports: ["127.0.0.1:8936:8080"]
+  session-readonly:     # Tomcat 9.0.98, file sessions, writes off (the default)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0.98-jdk17", VARIANT: session-readonly}}
+    ports: ["127.0.0.1:8937:8080"]
+  session-nopartial:    # Tomcat 9.0.98, writes and file sessions, allowPartialPut=false
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0.98-jdk17", VARIANT: session-nopartial}}
+    ports: ["127.0.0.1:8938:8080"]
+  put-memory-sessions:  # Tomcat 9.0.98, writes and partial PUT, sessions in memory (the default)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0.98-jdk17", VARIANT: put-memory-sessions}}
+    ports: ["127.0.0.1:8939:8080"]
