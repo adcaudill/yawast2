@@ -32,7 +32,8 @@ var syntaxes = []syntax{
 	{"smarty", "{{e}}", "Smarty, Dust"},
 }
 
-// Check tests each injection point for server-side template injection: it
+// Check tests each injection point for server-side template injection, and
+// then for expression language injection (el.go, rule inject.el): it
 // appends template expressions multiplying two random numbers, in the
 // syntaxes of the common engines, and looks for the product in the
 // response. Reflection can never produce the product (the payload has only
@@ -44,11 +45,12 @@ func (Check) Meta() engine.Meta {
 		ID:   "inject.ssti",
 		Name: "Server-side template injection",
 		Description: "Injects template expressions multiplying random numbers, in the syntaxes of the common " +
-			"template engines, and reports parameters whose responses contain the product.",
+			"template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, " +
+			"looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"injection", "ssti"},
-		Rules:         []string{rule},
+		Rules:         []string{rule, ruleEL},
 	}
 }
 
@@ -61,6 +63,10 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		if f := test(ctx, env, p); f != nil {
+			env.Emit(*f)
+			continue
+		}
+		if f := elTest(ctx, env, p); f != nil {
 			env.Emit(*f)
 		}
 	}

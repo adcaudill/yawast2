@@ -2460,6 +2460,26 @@
     ]
   },
   {
+    "id": "inject.el",
+    "name": "Expression Language Injection",
+    "severity": "high",
+    "description": "User input is evaluated by an expression language engine (Spring's SpEL, OGNL as Struts 2 uses it, Jakarta EL, MVEL, or JEXL): as the whole expression, or inside ${...}, #{...}, or %{...}. These languages can call Java methods, so attackers can usually run commands on the server. The evidence records how it was confirmed: an arithmetic expression's result, the engine's parse exception for a broken expression (and none for a well-formed one), or a harmless Thread.sleep delay.",
+    "remediation": "Never evaluate input as an expression: pass it as a variable to a fixed expression instead. Where an expression must come from users, use a restricted evaluation context (SpEL's SimpleEvaluationContext, OGNL's or Struts' strict member access, JEXL's restricted permissions), and keep Struts and its OGNL protections current.",
+    "cwe": [
+      917
+    ],
+    "tags": [
+      "injection",
+      "ssti"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Expression Language Injection",
+        "url": "https://owasp.org/www-community/vulnerabilities/Expression_Language_Injection"
+      }
+    ]
+  },
+  {
     "id": "inject.nosqli",
     "name": "NoSQL Injection",
     "severity": "high",

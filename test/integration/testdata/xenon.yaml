@@ -34,6 +34,9 @@ expected:
   # Reachable only through the gzip sitemap.
   - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
+  # Expression language injection: the whole value evaluated as SpEL.
+  - {scenario: el-spel, rule: inject.el, path: /quote, parameter: weight, data: {technique: evaluation}}
+
   # NoSQL injection: an operator MongoDB names in its error, and a login
   # bypassed with $ne (errors hidden).
   - {scenario: nosqli-catalog, rule: inject.nosqli, path: /nosql/catalog, parameter: category, data: {technique: operator error}}

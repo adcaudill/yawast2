@@ -1,0 +1,8 @@
+# Real expression language engines (SpEL, Jakarta EL, OGNL, MVEL, JEXL)
+# behind a deliberately injectable Spring Boot app, for validating
+# inject.el: see README.md. Binds to 127.0.0.1.
+services:
+  app:
+    build: ./app
+    ports: ["127.0.0.1:8951:8080"]
+    restart: unless-stopped

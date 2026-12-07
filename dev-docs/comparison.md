@@ -113,7 +113,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | OS command injection | ✅ output and time-based | ✅ | ✅ | ✅ | ✅ | 🟡 | blind via OAST |
 | Code injection (PHP, JavaScript, Python, Ruby, Perl) | ❌ | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P2 M: arithmetic markers, like SSTI |
 | Server-side template injection | ✅ 8 syntaxes | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | blind via OAST |
-| Expression Language (EL, OGNL, SpEL) | 🟡 Spring EL and Thymeleaf through SSTI | ✅ | ✅ | 🟡 | ❌ | ❌ | P3 S |
+| Expression Language (EL, OGNL, SpEL) | ✅ SpEL, OGNL (and Struts `%{}`), Jakarta EL, MVEL, JEXL: evaluated, by parse exception, or by `Thread.sleep` (`test/labs/el`) | ✅ | ✅ | 🟡 | ❌ | ❌ | – |
 | XXE, in-band | ✅ including JSON switched to XML | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | XXE, blind | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | with OAST |
 | XML injection, XSLT, XInclude | ❌ | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | P3 S |
