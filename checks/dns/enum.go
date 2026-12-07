@@ -124,19 +124,29 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 	// pool of addresses is sampled again when a name's addresses are new.
 	w := &wildcardSet{addrs: map[netip.Addr]bool{}, cnames: map[string]bool{}}
 	var sample string // a name the wildcard answers for
-	probe := func() {
+	// probe looks up a random name; record adds its answers (callers hold
+	// mu once the lookups run in parallel).
+	type answer struct {
+		name, cname string
+		addrs       []netip.Addr
+		ok          bool
+	}
+	probe := func() answer {
 		name := strings.ToLower(inject.Letters(12)) + "." + root
 		addrs := c.Addrs(ctx, name)
 		target, hasC := c.CNAME(ctx, name)
-		if len(addrs) > 0 || hasC {
-			w.add(addrs, target)
+		return answer{name: name, cname: target, addrs: addrs, ok: len(addrs) > 0 || hasC}
+	}
+	record := func(a answer) {
+		if a.ok {
+			w.add(a.addrs, a.cname)
 			if sample == "" {
-				sample = name
+				sample = a.name
 			}
 		}
 	}
 	for range 2 {
-		probe()
+		record(probe())
 	}
 	if w.any() {
 		env.Note(fmt.Sprintf("*.%s has a wildcard record; names that only get its answers were ignored", root))
@@ -163,8 +173,9 @@ func (Subdomains) Run(ctx context.Context, env *engine.Env) error {
 			// Perhaps a part of the wildcard's pool not seen yet.
 			reprobes++
 			mu.Unlock()
-			probe()
+			a := probe()
 			mu.Lock()
+			record(a)
 			wild = w.matches(addrs, target, hasC)
 			if !w.grew() {
 				break
