@@ -20,7 +20,7 @@ Set display_errors=Off in production and block direct access to plugin files.
 
 ## How yawast finds it
 
-The [`apps.wordpress`](/checks/#apps.wordpress) check (WordPress): On WordPress sites, checks whether the REST API lists users and whether plugin files disclose the install path. It runs at the safe level.
+The [`apps.wordpress`](/checks/#apps.wordpress) check (WordPress): On WordPress sites, checks whether the REST API or author archives list users and whether plugin files disclose the install path. It runs at the safe level.
 
 ## References
 

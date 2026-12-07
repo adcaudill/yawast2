@@ -309,7 +309,7 @@ thousands of specific vulnerabilities in products.
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
 | React2Shell (CVE-2025-55182) | ✅ four probes, confirmed without running code | ✅ one probe, no control | ✅ | ✅ runs a shell command | ❌ | ❌ | – |
 | Spring4Shell (CVE-2022-22965) | ✅ to Tomcat's access log valve, setting nothing | ✅ | ❌ | ✅ | ✅ | ❌ | – |
-| WordPress | 🟡 users, path disclosure, version | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
+| WordPress | 🟡 users (REST API, author archives, sign-in form), path disclosure, version, validated on real sites (`test/labs/wordpress`) | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
 | Drupal, Joomla, Magento, others | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3 M |
 | Network appliances (Citrix, Fortinet, Ivanti, Palo Alto) | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3, through declarative checks |
 | User-written checks | ❌ | ✅ scripts | ✅ BChecks | ✅ templates | ❌ | ✅ user databases | **P1 M**: the same format |

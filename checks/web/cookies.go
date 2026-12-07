@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -75,8 +76,12 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		// Password cookies are masked in the evidence of every finding
 		// about this response, not only their own.
 		var secret []*http.Cookie
+		now := time.Now()
+		if d, err := http.ParseTime(ex.Response.Header.Get("Date")); err == nil {
+			now = d
+		}
 		for _, raw := range set {
-			if c, err := parseSetCookie(raw); err == nil {
+			if c, err := parseSetCookie(raw); err == nil && !deleting(c, now) {
 				count[c.Name+"|"+strings.ToLower(c.Domain)+"|"+c.Path]++
 				if passwordInCookie(c, password) != "" {
 					secret = append(secret, c)
@@ -85,7 +90,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		}
 		for _, raw := range set {
 			c, err := parseSetCookie(raw)
-			if err != nil {
+			if err != nil || deleting(c, now) {
 				continue
 			}
 			emit := func(rule string, data map[string]string) {
@@ -183,6 +188,14 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 	return nil
+}
+
+// deleting reports a Set-Cookie that removes the cookie (Max-Age of zero or
+// less, or an expiry before the response's date): its attributes don't
+// matter, as no cookie is left. WordPress's sign-in page clears its
+// authentication cookies, twice each, for visitors who aren't signed in.
+func deleting(c *http.Cookie, now time.Time) bool {
+	return c.MaxAge < 0 || (!c.Expires.IsZero() && c.Expires.Before(now))
 }
 
 // minPasswordLen is the shortest sign-in password looked for in cookie
@@ -405,6 +418,8 @@ func parseSetCookie(raw string) (*http.Cookie, error) {
 		case "expires":
 			if t, err := http.ParseTime(v); err == nil {
 				c.Expires = t
+			} else if t, err := time.Parse("Mon, 02-Jan-2006 15:04:05 MST", v); err == nil {
+				c.Expires = t // the Netscape form older PHP writes
 			}
 		case "partitioned":
 			c.Partitioned = true

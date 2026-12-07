@@ -5,6 +5,12 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 ## 0.16.0 - In Development
 
+* A WordPress lab (`test/labs/wordpress`): WordPress 7.1 and 6.2 (in a subdirectory, plain permalinks) with popular plugins, and a hardened site. What it found is fixed:
+  * Plugin path disclosure matched only PHP's HTML errors; the official Docker image shows them as text, so nothing was found there. Both are matched now, warnings included, and seven plugin files that disclose the path in current plugin releases are requested too.
+  * Author archives (`?author=N`) are checked for usernames, reported apart from the REST API's list.
+  * User enumeration found nothing on WordPress's sign-in form: it now recognizes the `log` field, loads the form's page first for the cookies it sets (WordPress refuses sign-ins without its test cookie), and tries the usernames the site disclosed (up to five).
+  * `readme.html` is reported for naming WordPress; it hasn't named the version since 3.x.
+  * No more CORS findings on WordPress's REST API, which reflects origins with credentials but treats requests without its nonce as signed out, and no cookie findings on cookies being deleted (WordPress's sign-in page clears its own).
 * XML processing injection (`inject.xml`): XPath injection (`inject.xpath`: an XPath error for a quote that a valid continuation doesn't cause, or `count(/*)=1` against a false count, which only XPath evaluates), XInclude (`inject.xinclude`: an include reading `/etc/passwd` or `win.ini`), XSLT (`inject.xslt`: an `xsl:value-of` computing a product, in a template or as a whole stylesheet, with the processor named), and XML injection (`inject.xml`: a character reference and CDATA decoded, or a parse error a comment doesn't cause). Validated on lxml, PHP (libxml2, libxslt), and the JDK (Xerces, Xalan XSLTC) in `test/labs/xml`; xenon v0.43.0 adds `xpath-staff`, `xinclude-notes`, and `xslt-card`.
 * XXE is also found when the document isn't shown: an entity naming a file that can't exist, and the parser's error naming it (PHP, the JDK). In-band XXE is validated on the same three stacks.
 * OpenAPI documents in JSON are read as JSON: PHP's `json_encode` escapes every slash (`\/`), which the YAML parser rejected, so such documents were skipped.
