@@ -337,6 +337,29 @@ rules:
     cwe: [1021]
     tags: [headers]
 
+  - id: http.alias-traversal
+    name: Path Traversal Through an Alias (nginx Off-by-Slash)
+    severity: high
+    description: >-
+      A location without a trailing slash maps to an alias with one
+      (location /static { alias /app/static/; } in nginx), so a request for
+      /static../ resolves to the directory above the alias. Anyone can read
+      files there: often the application's source code, its configuration
+      (.env, settings files with database passwords and keys), and its
+      version-control data. yawast requested one of the site's own files
+      through the prefix with "../" and its name added back, and got the
+      file; a random directory in its place wasn't served.
+    remediation: >-
+      End the location and the alias the same way: location /static/ { alias
+      /app/static/; }. Better, use root where the path allows it (location
+      /static/ { root /app; }), and keep the application's source outside
+      any directory the server serves.
+    cwe: [22, 23]
+    tags: [traversal, nginx]
+    references:
+      - title: Gixy - path traversal via misconfigured alias
+        url: https://github.com/yandex/gixy/blob/master/docs/en/plugins/aliastraversal.md
+
   - id: http.methods.put-writable
     name: Files Can Be Written With PUT
     severity: high

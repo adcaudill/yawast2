@@ -1,0 +1,25 @@
+# nginx alias traversal ("off-by-slash"): location without a trailing slash,
+# alias with one. Bound to 127.0.0.1.
+#   docker compose -f test/labs/nginx-alias/compose.yaml up -d --build
+services:
+  alias-vulnerable:  # location /static, alias /srv/app/static/: /static../ reads /srv/app
+    build: {context: ., args: {CONF: vulnerable}}
+    ports: ["127.0.0.1:8975:80"]
+  alias-fixed:       # location /static/
+    build: {context: ., args: {CONF: fixed}}
+    ports: ["127.0.0.1:8976:80"]
+  alias-noslash:     # location /static, alias /srv/app/static (neither has the slash)
+    build: {context: ., args: {CONF: noslash}}
+    ports: ["127.0.0.1:8977:80"]
+  root-not-alias:    # root, not alias
+    build: {context: ., args: {CONF: root}}
+    ports: ["127.0.0.1:8978:80"]
+  spa-fallback:      # every unknown path gets index.html
+    build: {context: ., args: {CONF: spa}}
+    ports: ["127.0.0.1:8979:80"]
+  alias-renamed:     # location /assets, alias /srv/app/static/
+    build: {context: ., args: {CONF: renamed, CSS: /assets/css/app.css}}
+    ports: ["127.0.0.1:8980:80"]
+  alias-unguessable: # location /cdn, alias /srv/app/zx-build-7/
+    build: {context: ., args: {CONF: unguessable, CSS: /cdn/css/app.css}}
+    ports: ["127.0.0.1:8974:80"]

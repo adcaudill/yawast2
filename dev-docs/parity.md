@@ -29,7 +29,7 @@ Last reviewed: 2026-12-05.
 | Response headers | 24 | 0 | 1 | 2 |
 | Cookies | 10 | 0 | 0 | 0 |
 | Response content | 10 | 0 | 0 | 0 |
-| Files and paths | 20 | 1 | 0 | 0 |
+| Files and paths | 21 | 1 | 0 | 0 |
 | Server and application specific | 39 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
 | DNS and network | 7 | 0 | 1 | 0 |
@@ -150,6 +150,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Common files wordlist (14,405 paths, `--files`) | `discovery.wordlist.files` (opt-in: `--enable`) | ✅ | Same list, plus custom lists via `--files-wordlist`. Better than yawast-ng: soft-404 responses (2xx for missing content) are recognized by comparing against random names with the same extension. Hits feed the crawl, so their pages get passive checks and their links and forms are tested. Only hits that nothing links to, and that no other check already reported, become findings. The search stops after 250 hits, with a note, if the site seems to answer every path. |
 | Common directories wordlist (21,332 paths, `--dir`) | `discovery.wordlist.dirs` (opt-in: `--enable`) | 🟡 | Same machinery as the files wordlist; custom lists via `--dirs-wordlist`. Missing: yawast-ng's `--dirrecursive` (search inside found directories) and `--dirlistredir` (report redirects). Found directories are crawled instead. **S** |
 | Directory listing enabled | `http.directory-listing` | ✅ | Not in yawast-ng as a check: it only reported directories that answered. Recognizes listings from Apache, nginx, lighttpd, IIS, Tomcat, Jetty, Python, Node serve-index, and Go by their generated markup, not by prose. Checks every collected page and wordlist hit, and requests up to 100 unfetched directories of crawled pages, shallowest first. |
+| *(not in yawast-ng)* Alias traversal (nginx off-by-slash) | `http.alias-traversal` | ✅ | New in yawast2. Unless the stack rules nginx out: for each directory prefix of the site's files (pages, the resources they load, and static files they link to; static first, up to 20), a known file with "." after the prefix (`/static./css/app.css`), served only where the location is matched without its slash onto an alias with one; then the parent, through "../" and the alias directory's name (the location's, or a usual one): certain when read back, firm otherwise. A random directory in its place must not serve the file. Validated on nginx (the off-by-slash named like the location, renamed, and unguessable; the fixed and slashless aliases; root; a single-page app's fallback) in `test/labs/nginx-alias`; xenon scenario `nginx-alias-traversal`. |
 | Special 404 pages disclosing server info | `discovery.files` | ✅ | Reported from the random-path requests already made for soft-404 detection (nginx, Apache, Tomcat, IIS, Jetty, lighttpd, OpenResty, Werkzeug). |
 
 ## Server and application specific

@@ -1,0 +1,9 @@
+{
+ "alias-vulnerable": "/static../ certain (through /static../static/css/app.css)",
+ "alias-fixed": "-",
+ "alias-noslash": "-",
+ "root-not-alias": "-",
+ "spa-fallback": "-",
+ "alias-renamed": "/assets../ certain (through /assets../static/css/app.css)",
+ "alias-unguessable": "/cdn../ firm (through /cdn./css/app.css)"
+}
