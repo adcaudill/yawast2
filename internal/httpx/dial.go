@@ -63,7 +63,7 @@ func (c *Client) Dial(ctx context.Context, target *url.URL) (net.Conn, error) {
 	if target.Scheme != "https" {
 		return conn, nil
 	}
-	cfg := &tls.Config{InsecureSkipVerify: c.opts.InsecureSkipVerify} //nolint:gosec // scanner must reach misconfigured hosts
+	cfg := scanTLS(c.opts.InsecureSkipVerify)
 	if net.ParseIP(target.Hostname()) == nil {
 		cfg.ServerName = target.Hostname()
 	}
@@ -167,3 +167,29 @@ type bufferedConn struct {
 }
 
 func (b *bufferedConn) Read(p []byte) (int, error) { return b.r.Read(p) }
+
+// legacySuites are every cipher suite Go implements, its insecure ones
+// included: Go's defaults leave out RSA key exchange and 3DES, which old
+// servers (IIS, load balancers, appliances) may offer alone. The scan must
+// reach them to test them; the TLS checks report the weak suites.
+var legacySuites = func() []uint16 {
+	var ids []uint16
+	for _, s := range tls.CipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	for _, s := range tls.InsecureCipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	return ids
+}()
+
+// scanTLS is the TLS configuration of the scan's requests: any protocol
+// from TLS 1.0, any suite, and, unless the caller asks, no certificate
+// verification (the TLS checks judge the certificate).
+func scanTLS(insecure bool) *tls.Config {
+	return &tls.Config{
+		InsecureSkipVerify: insecure, //nolint:gosec // a scanner must reach misconfigured hosts
+		MinVersion:         tls.VersionTLS10,
+		CipherSuites:       legacySuites,
+	}
+}

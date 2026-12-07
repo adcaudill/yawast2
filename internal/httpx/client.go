@@ -6,7 +6,6 @@ package httpx
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -204,7 +203,7 @@ func New(opts Options) (*Client, error) {
 		opts.MaxBodyBytes = DefaultOptions().MaxBodyBytes
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: opts.InsecureSkipVerify} //nolint:gosec // scanner must reach misconfigured hosts
+	tr.TLSClientConfig = scanTLS(opts.InsecureSkipVerify)
 	tr.MaxIdleConnsPerHost = 16
 	var pu *url.URL
 	if opts.Proxy != "" {
@@ -258,6 +257,9 @@ func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
 // FailedCount returns the number of requests that got no response (a
 // connection error or timeout), after retries.
 func (c *Client) FailedCount() int64 { return c.failed.Load() }
+
+// browserAccept is Chrome's Accept header for page loads.
+const browserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8"
 
 // maxRetries bounds the retries of a request that failed in transport.
 const maxRetries = 2
@@ -388,6 +390,16 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		secrets = append(secrets, s.Secrets...)
 	}
 
+	// A browser's Accept headers, unless the check, --header, or the session
+	// set them: a Chrome User-Agent without them is a
+	// common bot signal (challenge pages instead of the site), and some
+	// frameworks answer a request without Accept differently.
+	if _, set := req.Header["Accept"]; !set {
+		req.Header.Set("Accept", browserAccept)
+	}
+	if _, set := req.Header["Accept-Language"]; !set {
+		req.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	}
 	c.count.Add(1)
 	start := time.Now()
 	resp, err := c.hc.Do(req) //nolint:gosec // requesting scan URLs is this client's purpose

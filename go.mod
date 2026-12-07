@@ -2,6 +2,10 @@ module github.com/adcaudill/yawast2
 
 go 1.27.4
 
+// A scanner must reach and judge legacy servers, including those with RSA
+// keys under 1024 bits (which the TLS checks report).
+godebug rsa1024min=0
+
 require (
 	github.com/adcaudill/xenon v0.40.0
 	github.com/chromedp/cdproto v0.160.12
