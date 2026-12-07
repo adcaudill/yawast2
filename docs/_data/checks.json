@@ -1395,7 +1395,7 @@
   {
     "id": "http.cors",
     "name": "CORS policy",
-    "description": "Reports Access-Control-Allow-Origin: * and probes pages with a foreign Origin to find origins reflected together with Access-Control-Allow-Credentials.",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1404,7 +1404,9 @@
     ],
     "rules": [
       "http.cors.wildcard",
-      "http.cors.origin-reflected"
+      "http.cors.origin-reflected",
+      "http.cors.subdomain-trusted",
+      "http.cors.http-origin-trusted"
     ]
   },
   {
@@ -1796,6 +1798,24 @@
       "http.jwt.alg-none",
       "http.jwt.weak-secret",
       "http.jwt.no-expiry"
+    ]
+  },
+  {
+    "id": "http.urls",
+    "name": "Sensitive data in URLs",
+    "description": "Finds passwords (sign-in forms submitted with GET, and passwords in URLs), session IDs, and tokens, keys, email addresses, and card numbers in the URLs the site links to, redirects to, and requests.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "content",
+      "auth",
+      "session",
+      "disclosure"
+    ],
+    "rules": [
+      "auth.password.in-url",
+      "auth.session.in-url",
+      "http.content.sensitive-url"
     ]
   },
   {

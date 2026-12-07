@@ -52,7 +52,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Access control](#access-control) | None | Burp, ZAP (alpha) | Behind, but no tool does this well |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
-| [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, wildcard | Burp | Slightly behind (trusted subdomains, http origins) |
+| [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard | Burp | Level |
 | [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning, Host header, methods | Burp | Behind: no smuggling or cache deception |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions | ZAP | Level; ahead on secrets |
 | [Exposed files and paths](#exposed-files-and-paths) | 92 probes, wordlists, backups | Nuclei, Nikto | Behind on breadth, ahead on precision |
@@ -177,8 +177,8 @@ privacy cost some users can't accept. Options: a server the user runs
 |---|---|---|---|---|---|---|---|
 | User enumeration (responses, timing) | ✅ login and reset forms | 🟡 beta, responses | ❌ | ❌ | ❌ | 🟡 Apache `~user` | – |
 | Password sent over HTTP | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
-| Password in a URL or sent with GET | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
-| Session ID in the URL | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
+| Password in a URL or sent with GET | ✅ GET forms, links, and the URL signing in led to | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| Session ID in the URL | ✅ session cookie values, `;jsessionid=`, `PHPSESSID=`, ASP.NET cookieless | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Session fixation | ✅ | ✅ beta | ❌ | ❌ | ❌ | ❌ | – |
 | Session still valid after sign-out | ✅ clicks the app's own sign-out control | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
@@ -237,7 +237,8 @@ response *should* have been allowed needs to know who's asking.
 |---|---|---|---|---|---|---|---|
 | Any origin reflected with credentials | ✅ including `null` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
-| All subdomains, or `http://` origins, trusted | ❌ | 🟡 | ✅ | 🟡 | ❌ | ❌ | **P2 S**: two more origins to try |
+| All subdomains, or `http://` origins, trusted | ✅ | 🟡 | ✅ | 🟡 | ❌ | ❌ | – |
+| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ validated on Express `cors`, Flask-CORS, nginx | ? | ? | ? | ? | ? | – |
 | Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Cross-domain Referer leakage | ✅ only where the referrer policy sends the full URL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 
@@ -272,7 +273,7 @@ response *should* have been allowed needs to know who's asking.
 | Personal data (card numbers, SSNs, emails) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: informational |
 | Suspicious comments in HTML | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (noisy) |
 | Hashes, Base64, timestamps | ❌ | ✅ | ✅ Base64 | ❌ | ❌ | ❌ | – (noisy) |
-| Sensitive data in URLs or Referer | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S |
+| Sensitive data in URLs or Referer | ✅ tokens, keys, JWTs, emails, card numbers; where the page sends its URL to other sites | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | ViewState without MAC, JSF ViewState | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | **P2 S**, with deserialization |
 | Debug headers (X-Debug-Token, ChromeLogger) | 🟡 Symfony profiler | ✅ | ❌ | ✅ | ❌ | ❌ | P3 S |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
@@ -436,8 +437,9 @@ What would make it a better partner:
    SSTI, and SQL injection out of band.
 6. **Stored XSS** (M).
 7. **Smaller checks** (S): serialized objects and ViewState, GraphQL
-   suggestions and CSRF, CORS trusted subdomains and `http://` origins, 403
-   bypasses, sensitive data in URLs, generic PUT, CSWSH, cloud metadata.
+   suggestions and CSRF, ~~CORS trusted subdomains and `http://` origins~~
+   (done), 403 bypasses, ~~sensitive data in URLs~~ (done), generic PUT,
+   CSWSH, cloud metadata.
 8. **Larger, lower priority** (M): code injection, request
    smuggling, file upload, click-through
    crawling, WordPress plugins, SOAP.

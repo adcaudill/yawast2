@@ -20,7 +20,7 @@ Confirm the resource is public; otherwise restrict allowed origins.
 
 ## How yawast finds it
 
-The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with a foreign Origin to find origins reflected together with Access-Control-Allow-Credentials. It runs at the safe level.
+The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials. It runs at the safe level.
 
 ## References
 
@@ -28,7 +28,9 @@ The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Contro
 
 ## Related findings
 
+- [CORS Trusts an http:// Origin with Credentials](/rules/http.cors.http-origin-trusted/) (`http.cors.http-origin-trusted`)
 - [CORS Reflects Arbitrary Origins with Credentials](/rules/http.cors.origin-reflected/) (`http.cors.origin-reflected`)
+- [CORS Trusts Every Subdomain with Credentials](/rules/http.cors.subdomain-trusted/) (`http.cors.subdomain-trusted`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

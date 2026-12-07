@@ -15,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
 	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -250,5 +251,47 @@ func TestLoginFollowsSignInLink(t *testing.T) {
 	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "bob", Password: "hunter22"})
 	if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 || !strings.HasSuffix(s[0].Subject, "/members/enter") {
 		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+}
+
+// TestPasswordInURL signs in with a form submitted with GET, which puts
+// the password in the URL: the form and the request signing in sent are
+// one finding, which never shows the password.
+func TestPasswordInURL(t *testing.T) {
+	if testing.Short() {
+		t.Skip("browser")
+	}
+	mux := http.NewServeMux()
+	form := `<html><body><form action="/session"><input name="user"><input name="pass" type="password"><button>Sign in</button></form></body></html>`
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><a href="/login">Sign in</a></body></html>`)
+	})
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, form) })
+	mux.HandleFunc("GET /session", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("user") != "alice" || r.URL.Query().Get("pass") != "s3cret-pass" {
+			fmt.Fprint(w, form)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: sessionID(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		fmt.Fprint(w, `<html><body><h1>Welcome</h1></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice", Password: "s3cret-pass", URL: srv.URL + "/login"}, web.URLs{})
+	var got []finding.Finding
+	for _, f := range rep.Findings {
+		if f.RuleID == "auth.password.in-url" {
+			got = append(got, f)
+		}
+	}
+	if len(got) != 1 {
+		t.Fatalf("got %d password findings, want 1: %v\n%s", len(got), enginetest.RuleIDs(rep), notes(rep))
+	}
+	f := got[0]
+	if f.Location.URL != srv.URL+"/session" || f.Location.Parameter != "pass" || f.Confidence != finding.ConfidenceCertain {
+		t.Errorf("location %+v, confidence %s", f.Location, f.Confidence)
+	}
+	if b, _ := json.Marshal(f); strings.Contains(string(b), "s3cret-pass") {
+		t.Errorf("the password is in the finding: %s", b)
 	}
 }

@@ -102,7 +102,44 @@ var (
 	// author archives), published in the analysis phase: auth.user-enum
 	// tries them on login forms.
 	Usernames = engine.NewKey[[]string]("auth.usernames")
+
+	// PasswordURLs are URLs a browser put a password in, signing in (the
+	// scan's account, by auth.login in PhaseRecon) or submitting a scripted
+	// sign-in screen with a probe password (discovery.render, in
+	// PhaseAnalysis): http.urls reports them.
+	PasswordURLs = engine.NewKey[[]PasswordURL]("auth.password-urls")
 )
+
+// PasswordURL is a URL a browser put a password in.
+type PasswordURL struct {
+	Page  *url.URL // the sign-in page
+	URL   *url.URL // the request, or the page signing in led to
+	Param string   // the query parameter holding the password
+	// Request says the password was sent in a request's URL; otherwise,
+	// signing in led to a page whose URL holds it.
+	Request bool
+	Method  string
+}
+
+// PasswordParam returns the query parameter of u whose value is password,
+// or "".
+func PasswordParam(u *url.URL, password string) string {
+	if u == nil || password == "" {
+		return ""
+	}
+	q := u.Query()
+	names := make([]string, 0, len(q))
+	for name := range q {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		if slices.Contains(q[name], password) {
+			return name
+		}
+	}
+	return ""
+}
 
 // TLSInfo describes a TLS handshake with the target and its certificate.
 type TLSInfo struct {

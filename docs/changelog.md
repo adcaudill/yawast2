@@ -9,6 +9,16 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* CORS (`http.cors`) tries more origins than a random one and `null`. Allowed with credentials, each is reported:
+  * Three look-alikes any attacker can register, reported as `http.cors.origin-reflected`: the site's name followed by another domain (an allow-list checked with `startsWith`), another domain ending in the site's (`endsWith`), and a subdomain's name followed by another domain (a subdomain pattern without `$`, which is every Flask-CORS pattern without one, as it matches with `re.match`).
+  * New `http.cors.subdomain-trusted`: any subdomain of the site's domain.
+  * New `http.cors.http-origin-trusted`: an HTTPS site that trusts itself over `http://`.
+* New `http.urls`, which finds secrets in the URLs the site gives (its links, redirects, form actions, and its scripts' requests):
+  * New `auth.password.in-url`: sign-in forms submitted with GET, password parameters in links, and the password itself in a URL the browser went to while signing in (a signed-in scan, or a scripted sign-in screen).
+  * New `auth.session.in-url`: session IDs in URLs (a value of one of the site's session cookies, the usual session parameters such as `;jsessionid=` and `PHPSESSID=`, ASP.NET's cookieless `/(S(...))/`).
+  * New `http.content.sensitive-url`: tokens, API keys, JSON Web Tokens, CSRF tokens, email addresses, and card numbers in URLs. Single-use tokens in reset and confirmation links aren't reported (`http.content.referer-leak` reports pages that send them to other sites).
+  * Values are masked; finding locations leave out the query and the session ID.
+* A lab for both (`test/labs/urls`): Express's `cors`, Flask-CORS, and nginx, each configured the usual ways right and wrong, over HTTP and HTTPS; PHP's `session.use_trans_sid` and Tomcat's URL rewriting, with their cookie-only twins; and PHP sign-in forms (GET, no method, POST, and a sign-in that redirects with the password in the URL). xenon v0.45.0 adds `cors-prefix-match`, `cors-http-origin`, `session-in-url`, `password-get-form`, and `api-key-in-url`.
 * New `apps.wordpress.wp2shell` (`app.wordpress.cve-2026-63030`): WordPress's wp2shell (CVE-2026-63030, CVE-2026-60137, 6.9.0-6.9.4 and 7.0.0-7.0.1), unauthenticated SQL injection leading to code execution. A nested REST batch request shows the sub-request misalignment, then runs a condition through `author_exclude` that only selects (true lists the published posts, false none, twice). Nothing is written; sites before 6.9, which the probe would crash, aren't probed (the version, or the 6.9 REST namespace when it's hidden). Validated on real releases in `test/labs/wp2shell`; xenon v0.44.0 adds `wordpress-wp2shell`.
 * `apps.wordpress` checks every WordPress install a site shows, not only the first.
 * A Tomcat lab (`test/labs/tomcat`): Tomcat 11.0 and 9.0 (stock; Manager and Host Manager open with the documented example password; with strong passwords; hardened), 8.5.20 with PUT enabled (CVE-2017-12617), and 8.5.23. It confirmed the Tomcat checks (default credentials without locking out a real account, JSP upload on 8.5.20 and not 8.5.23, with every test file removed), and what it found is fixed:
