@@ -25,6 +25,13 @@ description: What changed in each version of yawast.
   * Subdomain enumeration recognizes a wildcard CNAME, including one to a deleted resource (which made every name in the list look like a dangling subdomain), samples a wildcard's rotating address pool again before keeping a name, and gives `dns.takeover` the wildcard once instead of every name it answers for.
   * F5 BIG-IP cookies are reported only when they hold an internal address (private, loopback, link-local, or CGNAT), as in yawast-ng.
   * Missing CAA records aren't reported when a CAA lookup on the way up the tree failed: certificate authorities refuse to issue then.
+* Deeper certificate checks, from the same review:
+  * When Go's TLS can't complete a handshake (SSL 3.0 only, a DSA certificate, DHE or Camellia suites alone), the certificate is read from the server's handshake and judged anyway, instead of the certificate checks not running.
+  * A server with both an RSA and an ECDSA certificate has both judged; findings about the second say which it is.
+  * Behind DNS round robin, the TLS tests connect to one address (IPv4 first), so their results describe one server, and the certificate at each other address is judged too.
+  * Certificates under Symantec's old PKI are named in the untrusted finding, and chains to Symantec roots still in a system store are reported as distrusted.
+  * `tls.cert.debian-weak-key` (critical): keys from Debian's broken OpenSSL (CVE-2008-0166), checked against Debian's lists given with `--debian-weak-keys`.
+  * `test/labs/legacy-tls`: OpenSSL servers with a DSA certificate and DHE-DSS suites alone, and with both RSA and ECDSA certificates.
 * Reaching more servers, from the same review:
   * The scan's requests offer every TLS version from 1.0 and every cipher suite Go implements, RSA key exchange and 3DES included, so servers that offer only those (older IIS, load balancers, appliances) are scanned instead of failing the handshake and aborting the scan; RSA keys under 1024 bits are accepted too, for the TLS checks to report.
   * Requests send a browser's `Accept` and `Accept-Language` headers unless a check sets its own: a Chrome User-Agent without them is a common bot signal that gets challenge pages instead of the site.
