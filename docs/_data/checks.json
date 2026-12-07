@@ -938,8 +938,8 @@
   },
   {
     "id": "http.graphql",
-    "name": "GraphQL introspection",
-    "description": "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, and makes the arguments of the schema's queries injection points.",
+    "name": "GraphQL",
+    "description": "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, suggest field names, serve an IDE, batch operations, or run mutations sent as a form or over GET (CSRF), and makes the arguments of the schema's queries injection points.",
     "phase": "analysis",
     "intrusiveness": "safe",
     "tags": [
@@ -947,7 +947,11 @@
       "graphql"
     ],
     "rules": [
-      "http.graphql.introspection"
+      "http.graphql.introspection",
+      "http.graphql.suggestions",
+      "http.graphql.ide",
+      "http.graphql.batching",
+      "http.graphql.csrf"
     ],
     "observes": [
       "graphql"

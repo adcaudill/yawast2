@@ -57,7 +57,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions | ZAP | Level; ahead on secrets |
 | [Exposed files and paths](#exposed-files-and-paths) | 92 probes, wordlists, backups | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~25 probes | Nuclei | **Far behind on breadth** |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, API docs as targets | Burp, Nuclei | Behind on GraphQL checks |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; API docs as targets | Burp, Nuclei | Level; behind only on SOAP action spoofing |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes | ZAP | Ahead |
@@ -329,10 +329,10 @@ read a safe subset of Nuclei templates (MIT licensed).
 |---|---|---|---|---|---|---|---|
 | GraphQL endpoint found | ✅ | 🟡 alpha | ✅ | ✅ | ❌ | ❌ | – |
 | Introspection enabled | ✅ | 🟡 alpha | ✅ | ✅ | ❌ | ❌ | – |
-| Field suggestions with introspection off | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | **P2 S** |
-| GraphQL IDEs exposed (GraphiQL, Playground) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
-| Batching and aliases (rate-limit bypass) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
-| Queries over GET, or any content type (CSRF) | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | P2 S |
+| Field suggestions with introspection off | ✅ common field names misspelled; reported only with introspection off (`test/labs/graphql`) | ❌ | ✅ | ✅ | ❌ | ❌ | – |
+| GraphQL IDEs exposed (GraphiQL, Playground) | ✅ GraphiQL, Playground, Apollo Sandbox and Explorer, Altair, Voyager | ❌ | ❌ | ✅ | ❌ | ❌ | – |
+| Batching and aliases (rate-limit bypass) | ✅ array batching reported; 100 aliases recorded with the endpoint (every server tested allows them) | ❌ | ❌ | ✅ | ❌ | ❌ | – |
+| Queries over GET, or any content type (CSRF) | ✅ `mutation { __typename }` as a form post, multipart, text/plain, and GET; found on GraphQL Yoga's defaults, express-graphql, and graphene-django with `csrf_exempt` | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Injection through GraphQL arguments | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | OpenAPI published | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | – |
 | SOAP action spoofing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3, with WSDL import |
@@ -437,8 +437,8 @@ What would make it a better partner:
    SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
    SSTI, and SQL injection out of band.
 6. **Stored XSS** (M).
-7. **Smaller checks** (S): serialized objects and ViewState, GraphQL
-   suggestions and CSRF, ~~CORS trusted subdomains and `http://` origins~~
+7. **Smaller checks** (S): serialized objects and ViewState, ~~GraphQL
+   suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), generic PUT,
    CSWSH, cloud metadata.
 8. **Larger, lower priority** (M): code injection, request

@@ -1,0 +1,37 @@
+# GraphQL servers with their defaults and the usual changes to them. Bound
+# to 127.0.0.1.
+#   docker compose -f test/labs/graphql/compose.yaml up -d --build
+services:
+  apollo:            # Apollo Server 5, production (introspection off, CSRF prevention on, no batching)
+    build: node
+    environment: {MODE: apollo, NODE_ENV: production}
+    ports: ["127.0.0.1:8441:8000"]
+  apollo-hardened:   # the same with hideSchemaDetailsFromClientErrors (no suggestions)
+    build: node
+    environment: {MODE: apollo-hardened, NODE_ENV: production}
+    ports: ["127.0.0.1:8442:8000"]
+  apollo-dev:        # development (introspection, Sandbox), batching allowed, CSRF prevention off
+    build: node
+    environment: {MODE: apollo-dev, NODE_ENV: development}
+    ports: ["127.0.0.1:8443:8000"]
+  yoga:              # GraphQL Yoga 5, defaults (GraphiQL)
+    build: node
+    environment: {MODE: yoga, NODE_ENV: production}
+    ports: ["127.0.0.1:8444:8000"]
+  yoga-csrf:         # the same with the useCSRFPrevention plugin
+    build: node
+    environment: {MODE: yoga-csrf, NODE_ENV: production}
+    ports: ["127.0.0.1:8448:8000"]
+  express-graphql:   # express-graphql 0.12 with graphiql: true
+    build: node-legacy
+    ports: ["127.0.0.1:8445:8000"]
+  django:            # graphene-django 3: csrf_exempt with GraphiQL, CSRF-protected, and batching views
+    build: django
+    ports: ["127.0.0.1:8446:8000"]
+  django-protected:  # the same, /graphql without csrf_exempt
+    build: django
+    environment: {PROTECTED: "1"}
+    ports: ["127.0.0.1:8449:8000"]
+  strawberry:        # Strawberry on FastAPI, defaults
+    build: strawberry
+    ports: ["127.0.0.1:8447:8000"]

@@ -195,6 +195,12 @@ expected:
   - {scenario: graphql-introspection, observation: graphql, subject: /graphql, value: introspection enabled, data: {points: "3"}}
   - {scenario: graphql-introspection, observation: graphql, subject: /safe/graphql, value: introspection disabled}
   - {scenario: graphql-sqli, rule: inject.sqli, path: /graphql, method: POST, parameter: product.name, data: {technique: error-based}}
+  # The partner API: introspection off, but suggestions, GraphiQL, batching,
+  # and form posts; /safe/partner/graphql turns each off.
+  - {scenario: graphql-suggestions, rule: http.graphql.suggestions, path: /partner/graphql, method: POST}
+  - {scenario: graphql-ide, rule: http.graphql.ide, path: /partner/graphql, method: GET, data: {ide: GraphiQL}}
+  - {scenario: graphql-batching, rule: http.graphql.batching, path: /partner/graphql, method: POST}
+  - {scenario: graphql-csrf, rule: http.graphql.csrf, path: /partner/graphql, method: POST, data: {mutation_type: Mutation}}
 
   # Cookies.
   - {scenario: cookie-flags, rule: http.cookies.httponly.missing, path: /, key: bare_cookie}

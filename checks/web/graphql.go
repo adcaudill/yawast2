@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,7 +24,7 @@ const ruleGraphQLIntrospection = "http.graphql.introspection"
 
 // graphQLPaths are where GraphQL endpoints are commonly served, relative to
 // the site root.
-var graphQLPaths = []string{"/graphql", "/api/graphql", "/v1/graphql", "/graphql/v1", "/query"}
+var graphQLPaths = []string{"/graphql", "/api/graphql", "/v1/graphql", "/graphql/v1", "/query", "/graphql/batch"}
 
 // maxGraphQLEndpoints bounds the endpoints probed (the common paths plus
 // crawled URLs that look like GraphQL endpoints).
@@ -43,13 +44,14 @@ type GraphQL struct{}
 func (GraphQL) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.graphql",
-		Name: "GraphQL introspection",
+		Name: "GraphQL",
 		Description: "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer " +
-			"introspection queries, and makes the arguments of the schema's queries injection points.",
+			"introspection queries, suggest field names, serve an IDE, batch operations, or run mutations sent " +
+			"as a form or over GET (CSRF), and makes the arguments of the schema's queries injection points.",
 		Phase:         engine.PhaseAnalysis, // before the injection checks, which test its points
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"api", "graphql"},
-		Rules:         []string{ruleGraphQLIntrospection},
+		Rules:         []string{ruleGraphQLIntrospection, ruleGraphQLSuggestions, ruleGraphQLIDE, ruleGraphQLBatching, ruleGraphQLCSRF},
 		Observes:      []string{"graphql"},
 	}
 }
@@ -66,6 +68,7 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 	type result struct {
 		endpoint string
 		r        *introspection
+		ex       *httpx.Exchange
 	}
 	var found []result
 	for _, endpoint := range graphQLEndpoints(env) {
@@ -76,7 +79,7 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 		if r == nil {
 			continue
 		}
-		found = append(found, result{endpoint, r})
+		found = append(found, result{endpoint, r, ex})
 		if r.enabled {
 			enabled = append(enabled, endpoint)
 			if first == nil {
@@ -89,13 +92,38 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 		emitIntrospection(env, first, firstR, enabled)
 		points = schemaPoints(ctx, env, first)
 	}
+	// The endpoints' configuration. A server that answers at any path
+	// answers each common path the same: of those, only the first is
+	// checked. Endpoints the site links to are each checked.
+	var servers []string
+	var bodies [][]byte
+	aliases := map[string]bool{}
 	for _, f := range found {
-		o := finding.Observation{Kind: "graphql", Subject: f.endpoint, Value: "introspection disabled"}
+		if isCommonGraphQLPath(env, f.endpoint) {
+			if slices.ContainsFunc(bodies, func(b []byte) bool { return bytes.Equal(b, f.ex.Body) }) {
+				continue
+			}
+			bodies = append(bodies, f.ex.Body)
+		}
+		servers = append(servers, f.endpoint)
+		if !f.r.enabled {
+			graphQLSuggestions(ctx, env, f.endpoint)
+		}
+		graphQLBatching(ctx, env, f.endpoint)
+		graphQLCSRF(ctx, env, f.endpoint)
+		aliases[f.endpoint] = graphQLAliases(ctx, env, f.endpoint)
+	}
+	graphQLIDE(ctx, env, servers)
+	for _, f := range found {
+		o := finding.Observation{Kind: "graphql", Subject: f.endpoint, Value: "introspection disabled", Data: map[string]string{}}
 		if f.r.enabled {
 			o.Value = "introspection enabled"
 		}
 		if points >= 0 && f.endpoint == enabled[0] {
-			o.Data = map[string]string{"points": strconv.Itoa(points)}
+			o.Data["points"] = strconv.Itoa(points)
+		}
+		if aliases[f.endpoint] {
+			o.Data["aliases"] = strconv.Itoa(maxAliases) + " in one operation, answered"
 		}
 		env.Observe(o)
 	}
@@ -188,25 +216,62 @@ func graphQLEndpoints(env *engine.Env) []string {
 	return out
 }
 
+// isCommonGraphQLPath reports whether endpoint is one of graphQLPaths on
+// the target's site, rather than a URL the site links to.
+func isCommonGraphQLPath(env *engine.Env, endpoint string) bool {
+	for _, p := range graphQLPaths {
+		if env.Target.ResolveReference(&url.URL{Path: p}).String() == endpoint {
+			return true
+		}
+	}
+	return false
+}
+
 type introspection struct {
 	enabled                 bool
 	queryType, mutationType string
 	types                   int
 }
 
-// introspect sends the introspection query to endpoint, as a JSON POST and
-// then (if that is not answered as GraphQL) as a GET. It returns nil when
-// the endpoint does not answer as GraphQL.
+// introspect sends the introspection query to endpoint as a JSON POST, then
+// (unless that showed introspection enabled) in an array, then (if neither
+// was answered as GraphQL) as a GET. It returns nil when the endpoint does
+// not answer as GraphQL.
 func introspect(ctx context.Context, c *httpx.Client, endpoint string) (*httpx.Exchange, *introspection) {
-	body, _ := json.Marshal(map[string]string{"query": introspectionQuery})
-	if req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body)); err == nil {
+	post := func(body any) (*httpx.Exchange, error) {
+		b, _ := json.Marshal(body)
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(b))
+		if err != nil {
+			return nil, err
+		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json")
-		if ex, err := c.Do(req); err == nil {
-			if r := parseGraphQL(ex); r != nil {
+		return c.Do(req)
+	}
+	var objEx *httpx.Exchange
+	var objR *introspection
+	if ex, err := post(map[string]string{"query": introspectionQuery}); err == nil {
+		if r := parseGraphQL(ex); r != nil {
+			if r.enabled {
+				return ex, r
+			}
+			objEx, objR = ex, r
+		}
+	}
+	// An endpoint that only batches (graphene-django's batch view) wants an
+	// array, and its error for an object can name __schema.
+	if ex, err := post([]map[string]string{{"query": introspectionQuery}}); err == nil {
+		var rs []json.RawMessage
+		if json.Unmarshal(ex.Body, &rs) == nil && len(rs) == 1 {
+			one := *ex
+			one.Body = rs[0]
+			if r := parseGraphQL(&one); r != nil && (r.enabled || objR == nil) {
 				return ex, r
 			}
 		}
+	}
+	if objR != nil {
+		return objEx, objR
 	}
 	q := url.Values{"query": {introspectionQuery}}
 	ex, err := c.Get(ctx, endpoint+"?"+q.Encode())

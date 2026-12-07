@@ -1,0 +1,40 @@
+{
+ "apollo": [
+  "http.graphql.suggestions /graphql (certain): me, product, user, users"
+ ],
+ "apollo-hardened": [],
+ "apollo-dev": [
+  "http.graphql.batching /graphql (certain)",
+  "http.graphql.ide /graphql (certain): Apollo Sandbox",
+  "http.graphql.introspection /graphql (certain)"
+ ],
+ "yoga": [
+  "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded)",
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql (certain)"
+ ],
+ "yoga-csrf": [
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql (certain)"
+ ],
+ "express-graphql": [
+  "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded)",
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql (certain)"
+ ],
+ "django": [
+  "http.graphql.batching /graphql/batch (certain)",
+  "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded), multipart/form-data",
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql (certain)"
+ ],
+ "django-protected": [
+  "http.graphql.batching /graphql/batch (certain)",
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql/batch (certain)"
+ ],
+ "strawberry": [
+  "http.graphql.ide /graphql (certain): GraphiQL",
+  "http.graphql.introspection /graphql (certain)"
+ ]
+}
