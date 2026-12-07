@@ -1,0 +1,65 @@
+{
+ "wp701": {
+  "verdict": "certain",
+  "endpoint": "/wp-json/batch/v1",
+  "sql injection": "confirmed",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp701-plain": {
+  "verdict": "certain",
+  "endpoint": "/?rest_route=/batch/v1",
+  "sql injection": "confirmed",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp694": {
+  "verdict": "certain",
+  "endpoint": "/wp-json/batch/v1",
+  "sql injection": "confirmed",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp702": {
+  "verdict": "-",
+  "endpoint": "-",
+  "sql injection": "-",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp695": {
+  "verdict": "-",
+  "endpoint": "-",
+  "sql injection": "-",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp683": {
+  "verdict": "-",
+  "endpoint": "-",
+  "sql injection": "-",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp701-hidden": {
+  "verdict": "certain",
+  "endpoint": "/wp-json/batch/v1",
+  "sql injection": "confirmed",
+  "note": "-",
+  "fatal errors caused": "0"
+ },
+ "wp683-hidden": {
+  "verdict": "-",
+  "endpoint": "-",
+  "sql injection": "-",
+  "note": "wp2shell (CVE-2026-63030) was not tested at http://127.0.0.1:8998/: the WordPress version is hidden and the REST API doesn't show 6.9 or later (before 6.9, the probe would crash the batch endpoint)",
+  "fatal errors caused": "0"
+ },
+ "wp701-empty": {
+  "verdict": "firm",
+  "endpoint": "/wp-json/batch/v1",
+  "sql injection": "not confirmed",
+  "note": "-",
+  "fatal errors caused": "0"
+ }
+}

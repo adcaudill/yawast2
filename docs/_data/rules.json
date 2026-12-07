@@ -499,6 +499,37 @@
     ]
   },
   {
+    "id": "app.wordpress.cve-2026-63030",
+    "name": "WordPress Unauthenticated SQL Injection, Leading to Code Execution (wp2shell, CVE-2026-63030, CVE-2026-60137)",
+    "severity": "critical",
+    "description": "WordPress's REST API batch endpoint (/wp-json/batch/v1) runs a sub-request with another sub-request's handler after one whose path doesn't parse (CVE-2026-63030, WordPress 6.9.0-6.9.4 and 7.0.0-7.0.1): parameters validated against one route reach a handler that doesn't expect them. Through it, an unauthenticated visitor gives the posts list a string author_exclude, which WordPress puts into SQL unescaped (CVE-2026-60137). The scan showed the misalignment and ran a condition through author_exclude (a query that only selects). The public exploit (wp2shell) uses the same path to read the database and to forge rows that make a request run as an administrator, creating an administrator account and uploading a plugin: code execution. It has been exploited widely since July 2026 (CISA KEV).",
+    "remediation": "Update WordPress to 7.0.2, 6.9.5, or later (6.8.6 for 6.8, which has only the SQL injection), and check for signs of compromise: administrators you didn't create (wp2_ and w2s_ prefixes in the public exploit), plugins you didn't install, and customize_changeset and oembed_cache rows you can't account for. Reset every user's password if the site was exposed.",
+    "cwe": [
+      89,
+      863
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "WordPress 7.0.2 Security Release",
+        "url": "https://wordpress.org/news/2026/07/wordpress-7-0-2-release/"
+      },
+      {
+        "title": "GHSA-ff9f-jf42-662q (CVE-2026-63030)",
+        "url": "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-ff9f-jf42-662q"
+      },
+      {
+        "title": "GHSA-fpp7-x2x2-2mjf (CVE-2026-60137)",
+        "url": "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-fpp7-x2x2-2mjf"
+      }
+    ]
+  },
+  {
     "id": "app.wordpress.path-disclosure",
     "name": "WordPress Plugin Path Disclosure",
     "severity": "low",

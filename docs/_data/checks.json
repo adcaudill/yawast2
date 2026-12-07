@@ -1309,6 +1309,30 @@
     ]
   },
   {
+    "id": "apps.wordpress.wp2shell",
+    "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
+    "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.wordpress.cve-2026-63030"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ]
+  },
+  {
     "id": "auth.user-enum",
     "name": "User enumeration",
     "description": "Submits login and password-reset forms with likely and impossible usernames and compares responses and response times.",
