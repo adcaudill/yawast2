@@ -1,0 +1,27 @@
+{
+ "node": [
+  "GET /phone number (certain)",
+  "GET /quote text (certain)",
+  "GET /search q (certain)",
+  "GET /signup email (certain)",
+  "POST /profile name (certain)"
+ ],
+ "node-old": [
+  "GET / If-None-Match (firm)"
+ ],
+ "fastapi": [
+  "GET /search q (certain)",
+  "POST /login Content-Type (certain)"
+ ],
+ "fastapi-fixed": [
+  "GET /search q (certain)"
+ ],
+ "rails-31": [
+  "GET / If-None-Match (firm)",
+  "GET /search q (certain)"
+ ],
+ "rails-32": [],
+ "java": [],
+ "php": [],
+ "go": []
+}

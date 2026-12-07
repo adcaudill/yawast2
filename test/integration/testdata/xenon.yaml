@@ -292,6 +292,11 @@ expected:
   - {scenario: session-in-url, rule: auth.session.in-url, path: /store/item, parameter: jsessionid, key: session cookie}
   - {scenario: password-get-form, rule: auth.password.in-url, path: /quick-login, parameter: password, data: {found_by: form}}
   - {scenario: api-key-in-url, rule: http.content.sensitive-url, path: /maps/tile, parameter: api_key, key: token or key}
+
+  # Regular expression denial of service: a parameter's pattern that
+  # backtracks, and If-None-Match split with /\s*,\s*/ (both simulated).
+  - {scenario: redos-username, rule: inject.redos, path: /username-check, parameter: username}
+  - {scenario: redos-if-none-match, rule: inject.redos, path: /press-releases, parameter: If-None-Match}
   - {scenario: cors-wildcard, rule: http.cors.wildcard, path: /api/public}
 
   # Page content.
