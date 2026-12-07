@@ -1,0 +1,1649 @@
+{
+ "mysql": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "dquote/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "dquote/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "dquote/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ },
+ "mariadb": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "dquote/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "dquote/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "dquote/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "insert/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ },
+ "postgres": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+  },
+  "order/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ },
+ "mssql": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads don't close parentheses for this database (only MySQL has ')' forms)"
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/blind": {
+   "want": [
+    "T"
+   ]
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ },
+ "oracle": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "boolean payloads close the LIKE pattern ('%alp' AND ...), which then matches no row whether the condition holds or not; found by timing where timing works"
+  },
+  "like/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+  },
+  "order/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ },
+ "sqlite": {
+  "int/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "int/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "int/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "int/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "str/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "str/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "str/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "str/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "dquote/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "dquote/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "dquote/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "dquote/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "like/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "like/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "boolean payloads close the LIKE pattern ('%alp' AND ...), which then matches no row whether the condition holds or not; found by timing where timing works"
+  },
+  "like/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "like/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "paren/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "paren/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "paren/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "paren/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "func/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "func/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "func/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "func/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "in/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "in/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "in/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "in/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "order/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "order/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no ORDER BY payloads (CASE expressions for boolean, a subquery for timing); MySQL and SQL Server are found by timing only"
+  },
+  "order/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "order/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "limit/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "limit/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "no LIMIT/TOP/FETCH payloads (a subquery or arithmetic in the row count)"
+  },
+  "limit/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "limit/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "insert/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/json": {
+   "want": [
+    "E"
+   ]
+  },
+  "insert/generic": {
+   "want": [
+    "-"
+   ],
+   "gap": "time-based payloads are AND conditions: in an INSERT's VALUES, MySQL's strict mode rejects 'home' AND ... before the sleep runs (MariaDB evaluates it); needs a concatenation form ('||(SELECT ...)||')"
+  },
+  "insert/blind": {
+   "want": [
+    "-"
+   ],
+   "gap": "no time-based payloads for this database (Oracle: DBMS_SESSION.SLEEP or a heavy query; SQLite: a heavy randomblob() query)"
+  },
+  "insert/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "form": {
+   "want": [
+    "E"
+   ]
+  },
+  "form-safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "api/search": {
+   "want": [
+    "E"
+   ]
+  },
+  "cookie": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  },
+  "header": {
+   "want": [
+    "-"
+   ],
+   "gap": "headers and cookies are not injection points: only the query, forms, JSON, XML, multipart bodies, and path segments are tested"
+  }
+ }
+}
