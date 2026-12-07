@@ -291,6 +291,7 @@ and checks it against the site's soft-404 page, so findings are rarely wrong.
 | Credential files and private keys | ✅ | ❌ | ✅ | ✅ | ❌ | 🟡 | – |
 | Backups and archives | ✅ named after pages, plus archives and dumps | ✅ beta | ✅ | ✅ | ✅ | ✅ | – |
 | Directory listing | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
+| Alias traversal (nginx off-by-slash) | ✅ the site's own file through `prefix./` and `prefix../dir/`, with a random-directory control (`test/labs/nginx-alias`) | ? | ? | ? | ? | ? | – |
 | `.DS_Store` (and its file list followed) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
 | Status and debug pages (server-status, phpinfo, ELMAH, trace.axd, actuator) | ✅ | ✅ | ✅ ASP.NET | ✅ | ❌ | ✅ | – |
 | Admin consoles | 🟡 12 probes | ❌ | ❌ | ✅ 1,597 | ❌ | ✅ | P2 M, through the declarative checks below |
