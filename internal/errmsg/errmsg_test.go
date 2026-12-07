@@ -1,6 +1,7 @@
 package errmsg
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -63,5 +64,24 @@ func TestFind(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestJavaFramesAreNotDotNet: "at x.Y(Native Method)" has a .NET frame's
+// shape; a .NET frame after it is still found.
+func TestJavaFramesAreNotDotNet(t *testing.T) {
+	java := "at sun.management.ThreadImpl.dumpThreads0(Native Method)\n at java.lang.Thread.run(Unknown Source)"
+	for _, m := range Find(Default(), []byte(java), "text/plain") {
+		if m.Rule.Platform == "ASP.Net" {
+			t.Errorf("Java frame as ASP.Net: %q", m.Text)
+		}
+	}
+	dotnet := java + "\n at System.Web.UI.Page.ProcessRequest(HttpContext context)"
+	found := false
+	for _, m := range Find(Default(), []byte(dotnet), "text/plain") {
+		found = found || (m.Rule.Platform == "ASP.Net" && strings.Contains(m.Text, "ProcessRequest"))
+	}
+	if !found {
+		t.Error(".NET frame after Java ones not found")
 	}
 }

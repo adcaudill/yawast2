@@ -124,6 +124,9 @@ func TestAppProbes(t *testing.T) {
 	mux.HandleFunc("/secure/Signup!default.jspa", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<title>Sign up for Jira - Example</title>`)
 	})
+	mux.HandleFunc("/examples/servlets/servlet/SessionExample", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Sessions Example</title></head><body><h3>Sessions Example</h3></body></html>`)
+	})
 	mux.HandleFunc("/struts2-showcase/showcase.action", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<title>Struts2 Showcase</title>`)
 	})
@@ -135,7 +138,8 @@ func TestAppProbes(t *testing.T) {
 		got[f.RuleID+" "+strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data
 	}
 	want := []string{"app.tomcat.manager /manager/html", "app.jira.detected /secure/Dashboard.jspa",
-		"app.jira.signup /secure/Signup!default.jspa", "app.struts.sample /struts2-showcase/showcase.action"}
+		"app.jira.signup /secure/Signup!default.jspa", "app.struts.sample /struts2-showcase/showcase.action",
+		"app.tomcat.examples /examples/servlets/servlet/SessionExample"}
 	for _, k := range want {
 		if _, ok := got[k]; !ok {
 			t.Errorf("missing %s", k)

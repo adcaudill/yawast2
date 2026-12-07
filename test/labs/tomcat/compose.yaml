@@ -1,0 +1,32 @@
+# Tomcat lab. Every port is bound to 127.0.0.1 only: put-vuln runs any JSP
+# uploaded to it.
+#   docker compose -f test/labs/tomcat/compose.yaml up -d --build
+x-svc: &svc
+  build: &build {context: .}
+  restart: unless-stopped
+
+services:
+  current:          # Tomcat 11, its welcome page and documentation
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:11.0-jdk21", VARIANT: current}}
+    ports: ["127.0.0.1:8981:8080"]
+  put-vuln:         # Tomcat 8.5.20 with readonly=false: CVE-2017-12617
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:8.5.20-jre8", VARIANT: put-vuln}}
+    ports: ["127.0.0.1:8982:8080"]
+  put-fixed:        # Tomcat 8.5.23 (fixed) with readonly=false
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:8.5.23-jre8", VARIANT: put-fixed}}
+    ports: ["127.0.0.1:8983:8080"]
+  managers:         # Tomcat 9.0, consoles open with tomcat/s3cret, listings, Struts showcase
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0-jdk17", VARIANT: managers}}
+    ports: ["127.0.0.1:8984:8080"]
+  managers-strong:  # Tomcat 9.0, consoles open, strong passwords (admin among them)
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:9.0-jdk17", VARIANT: managers-strong}}
+    ports: ["127.0.0.1:8985:8080"]
+  hardened:         # Tomcat 11, error details and server info off, no bundled apps
+    <<: *svc
+    build: {<<: *build, args: {TOMCAT: "tomcat:11.0-jdk21", VARIANT: hardened}}
+    ports: ["127.0.0.1:8986:8080"]

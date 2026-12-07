@@ -35,7 +35,8 @@ var listingSignatures = []struct {
 	{"iis", regexp.MustCompile(`(?i)<pre>\s*<a href="[^"]*">\[To Parent Directory\]</a>|` +
 		`\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2} [AP]M\s+(?:&lt;dir&gt;|\d+) <a href=`)},
 	// Case-sensitive: Tomcat's and Python's titles differ only in case.
-	{"tomcat", regexp.MustCompile(`<(?i:title)>\s*Directory Listing For \[/`)},
+	// Tomcat 9 and later encode the slashes: "[&#47;files&#47;]".
+	{"tomcat", regexp.MustCompile(`<(?i:title)>\s*Directory Listing For \[(?:/|&#47;)`)},
 	{"python", regexp.MustCompile(`<(?i:title)>\s*Directory listing for /`)},
 	{"jetty", regexp.MustCompile(`(?i)<title>\s*Directory: /`)},
 	{"node serve-index", regexp.MustCompile(`(?i)<title>\s*listing directory /`)},

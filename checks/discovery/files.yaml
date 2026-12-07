@@ -58,6 +58,9 @@ probes:
   - {path: /elmah.axd, rule: http.files.elmah, match: 'Error Log for', tech: aspnet}
 
   # Application consoles and sample applications.
+  # Tomcat's examples application (deployed by default before 9.0.30's
+  # images): its Sessions Example sets any session attribute.
+  - {path: /examples/servlets/servlet/SessionExample, rule: app.tomcat.examples, match: '<title>Sessions Example</title>', tech: java}
   - {path: /manager/html, rule: app.tomcat.manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Web Application Manager', tech: java}
   - {path: /host-manager/html, rule: app.tomcat.host-manager, status: [401, 200], match: 'conf/tomcat-users\.xml|Tomcat Virtual Host Manager', tech: java}
   - {path: /struts2-showcase/showcase.action, rule: app.struts.sample, match: '(?i)struts', each: true, tech: java}

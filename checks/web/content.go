@@ -69,6 +69,7 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 	}
 
 	targetIP := net.ParseIP(env.Target.Hostname())
+	own := localAddresses()
 	// Links from HTTPS pages to the site over plain HTTP, reported once.
 	var insecure []string
 	var insecureAt *httpx.Exchange
@@ -126,9 +127,17 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 
-		// Internal addresses in headers and body, each reported once.
+		// Internal addresses in headers and body, each reported once: not in
+		// a product's manual, and not the scanner's own (a page echoing the
+		// requester's address, scanned from inside the network).
+		if productDocs(ex) {
+			continue
+		}
 		text := responseText(ex)
 		for _, ip := range privateIPs(text, targetIP) {
+			if own[ip.String()] {
+				continue
+			}
 			if once(ruleInternalIP + "|" + ip.String()) {
 				emit(ex, ruleInternalIP, ip.String(), ip.String(), map[string]string{"context": around(text, ip.String())})
 			}
@@ -285,4 +294,19 @@ func around(text, s string) string {
 	}
 	start, end := max(0, i-60), min(len(text), i+len(s)+60)
 	return strings.Join(strings.Fields(text[start:end]), " ")
+}
+
+// localAddresses are this machine's own interface addresses.
+func localAddresses() map[string]bool {
+	out := map[string]bool{}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return out
+	}
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok {
+			out[n.IP.String()] = true
+		}
+	}
+	return out
 }

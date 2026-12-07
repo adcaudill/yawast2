@@ -39,6 +39,7 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [Solr Admin API Open](/rules/app.solr.admin-unauthenticated/) (`app.solr.admin-unauthenticated`)
 - [Spring Boot Actuator Endpoints Exposed](/rules/app.spring.actuator/) (`app.spring.actuator`)
 - [Apache Struts Sample Application](/rules/app.struts.sample/) (`app.struts.sample`)
+- [Tomcat Examples Application Deployed](/rules/app.tomcat.examples/) (`app.tomcat.examples`)
 - [Tomcat Host Manager Exposed](/rules/app.tomcat.host-manager/) (`app.tomcat.host-manager`)
 - [Tomcat Manager Exposed](/rules/app.tomcat.manager/) (`app.tomcat.manager`)
 - [Werkzeug Debugger Console Exposed](/rules/app.werkzeug.console/) (`app.werkzeug.console`)
