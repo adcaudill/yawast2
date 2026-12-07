@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"html"
 	"net/http"
 	"regexp"
 	"sort"
@@ -123,7 +124,48 @@ func test(ctx context.Context, env *engine.Env, p inject.Point, targets []file) 
 			}
 		}
 	}
-	return nil
+	return errorBased(ctx, env, p)
+}
+
+// missingFile matches a parser's error for an external entity whose file
+// doesn't exist, naming it ({f}): libxml2 (lxml, PHP), Java, .NET.
+const missingFile = `(?:failed to load (?:external entity|"?file)[^\n]{0,40}{f}|{f}[^\n]{0,20}\(No such file or directory\)|` +
+	`(?:FileNotFoundException|Could not find (?:file|a part of the path))[^\n]{0,80}{f})`
+
+// errorBased declares an entity for a file that can't exist, named at
+// random: an error naming it shows the parser tried to load it, even when
+// the document's content is never shown.
+func errorBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	name := "yw" + strings.ToLower(inject.Letters(10))
+	uri := "file:///" + name
+	body, technique := "", "error"
+	if p.Location == inject.LocXML {
+		body = withEntity(p, uri)
+	} else {
+		body, technique = jsonAsXML(p, uri), "content-type-switch error"
+	}
+	if body == "" {
+		return nil
+	}
+	ex, err := send(ctx, env, p, body)
+	if err != nil {
+		return nil
+	}
+	re := regexp.MustCompile(strings.ReplaceAll(missingFile, "{f}", regexp.QuoteMeta(name)))
+	m := re.Find([]byte(html.UnescapeString(string(ex.Body))))
+	if m == nil {
+		return nil
+	}
+	ev := ex.Evidence()
+	ev.Payload = body
+	ev.Highlight = string(m)
+	ev.Data = map[string]string{"technique": technique, "file": "/" + name,
+		"how": "the parser tried to load a file named in an external entity, and reported it missing"}
+	return &finding.Finding{
+		RuleID: rule, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+		Evidence: ev,
+	}
 }
 
 // send posts body as XML to the point's URL, with its headers.

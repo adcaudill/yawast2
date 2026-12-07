@@ -1,0 +1,16 @@
+# Deliberately injectable XML processing on three stacks (lxml, PHP's
+# libxml2/libxslt, the JDK), for validating the XML checks: see README.md.
+# Everything binds to 127.0.0.1.
+services:
+  python:
+    build: ./python
+    ports: ["127.0.0.1:8961:8000"]
+    restart: unless-stopped
+  php:
+    build: ./php
+    ports: ["127.0.0.1:8962:8000"]
+    restart: unless-stopped
+  java:
+    build: ./java
+    ports: ["127.0.0.1:8963:8000"]
+    restart: unless-stopped

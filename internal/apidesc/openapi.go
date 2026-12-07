@@ -5,6 +5,7 @@
 package apidesc
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -62,9 +63,9 @@ func ParseOpenAPIAt(target *url.URL, body []byte) (*OpenAPI, error) {
 }
 
 func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
-	var doc map[string]any
-	if err := yaml.Unmarshal(body, &doc); err != nil || doc == nil {
-		return nil, nil //nolint:nilerr // not a document: not an error
+	doc := decodeDocument(body)
+	if doc == nil {
+		return nil, nil // not a document
 	}
 	version, v2 := str(doc["openapi"]), false
 	if version == "" {
@@ -671,4 +672,20 @@ func containsStr(list []any, s string) bool {
 		}
 	}
 	return false
+}
+
+// decodeDocument reads a JSON or YAML document. JSON is read as JSON: YAML
+// parsers reject some of its escapes (PHP's json_encode writes "\/" for
+// every slash), though JSON is meant to be YAML.
+func decodeDocument(body []byte) map[string]any {
+	var doc map[string]any
+	if t := bytes.TrimLeft(body, "\ufeff \t\r\n"); len(t) > 0 && t[0] == '{' {
+		if json.Unmarshal(t, &doc) == nil && doc != nil {
+			return doc
+		}
+	}
+	if yaml.Unmarshal(body, &doc) != nil {
+		return nil
+	}
+	return doc
 }

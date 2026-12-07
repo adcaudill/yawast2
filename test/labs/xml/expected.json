@@ -1,0 +1,369 @@
+{
+ "python": {
+  "xpath/error": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/errors": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "xpath/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xmlinj/error": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xmlinj/generic": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xinclude/error": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xinclude/generic": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xslt/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xslt/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xsltdoc/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xsltdoc/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xxe/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/errors": {
+   "want": [
+    "-"
+   ],
+   "gap": "blind XXE: lxml loads nothing for a missing file and says nothing, and the content is never shown; needs an out-of-band channel"
+  },
+  "xxe/generic": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/safe": {
+   "want": [
+    "-"
+   ]
+  }
+ },
+ "php": {
+  "xpath/error": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/errors": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "xpath/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xmlinj/error": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xmlinj/generic": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xinclude/error": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xinclude/generic": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xslt/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xslt/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xsltdoc/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xsltdoc/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xxe/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/errors": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/generic": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/safe": {
+   "want": [
+    "-"
+   ]
+  }
+ },
+ "java": {
+  "xpath/error": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/errors": {
+   "want": [
+    "X"
+   ]
+  },
+  "xpath/generic": {
+   "want": [
+    "B"
+   ]
+  },
+  "xpath/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xmlinj/error": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xmlinj/generic": {
+   "want": [
+    "M"
+   ]
+  },
+  "xmlinj/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xinclude/error": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xinclude/generic": {
+   "want": [
+    "I"
+   ]
+  },
+  "xinclude/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xslt/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xslt/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xslt/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xsltdoc/error": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/errors": {
+   "want": [
+    "R"
+   ]
+  },
+  "xsltdoc/generic": {
+   "want": [
+    "S"
+   ]
+  },
+  "xsltdoc/safe": {
+   "want": [
+    "-"
+   ]
+  },
+  "xxe/error": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/errors": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/generic": {
+   "want": [
+    "E"
+   ]
+  },
+  "xxe/safe": {
+   "want": [
+    "-"
+   ]
+  }
+ }
+}
