@@ -67,7 +67,9 @@ type Value struct {
 // Profile is what the scan knows about the stack.
 type Profile struct {
 	values   map[string]map[string]*Value
-	Disabled bool // --stack off: nothing is excluded
+	versions map[string]*versionInfo    // by software key (apache_httpd, ...)
+	installs map[string]map[string]bool // install paths of multi-install applications
+	Disabled bool                       // --stack off: nothing is excluded
 }
 
 // New returns an empty profile.

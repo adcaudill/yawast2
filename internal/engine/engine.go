@@ -650,15 +650,23 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 }
 
 // notApplicable returns why the check's requirements are ruled out by the
-// identified stack, or "".
+// identified stack, or its affected versions by the known ones, or "".
+// Checks named exactly are always run.
 func (r *runner) notApplicable(env *Env, m Meta) string {
-	if applicability == nil || len(m.Requires) == 0 || r.cfg.Explicit[m.ID] {
+	if r.cfg.Explicit[m.ID] {
 		return ""
 	}
-	for _, req := range m.Requires {
-		if ex, why := applicability(env, req); ex {
-			return "needs " + req.Dimension + " " + strings.Join(req.Names, " or ") + ", and " + why +
-				" (--stack off runs it)"
+	if applicability != nil {
+		for _, req := range m.Requires {
+			if ex, why := applicability(env, req); ex {
+				return "needs " + req.Dimension + " " + strings.Join(req.Names, " or ") + ", and " + why +
+					" (--stack off runs it)"
+			}
+		}
+	}
+	if versionApplicability != nil && len(m.Affects) > 0 {
+		if ex, why := versionApplicability(env, m.Affects); ex {
+			return why + " (--stack off runs it)"
 		}
 	}
 	return ""

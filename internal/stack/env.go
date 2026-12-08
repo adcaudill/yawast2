@@ -11,6 +11,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/errmsg"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/software"
 )
 
 // knownNames map names users give to --assume to dimensions.
@@ -48,11 +49,25 @@ var errRules = sync.OnceValue(errmsg.Default)
 // FromExchanges builds a profile from responses, applying the scan's
 // settings (--stack off, --assume).
 func FromExchanges(settings engine.Settings, exs ...*httpx.Exchange) *Profile {
+	return fromExchanges(settings, "", exs...)
+}
+
+// fromExchanges is FromExchanges, taking versions only from responses of
+// host (any, when ""): another host's server says nothing of the target's.
+func fromExchanges(settings engine.Settings, host string, exs ...*httpx.Exchange) *Profile {
 	p := New()
 	for _, ex := range exs {
 		p.FromExchange(ex)
 		if ex != nil && ex.Response != nil && ex.Response.StatusCode >= 400 {
 			p.FromErrors(ex, errRules())
+		}
+		if ex != nil && ex.Response != nil && ex.Request != nil && (host == "" || strings.EqualFold(ex.Request.URL.Host, host)) {
+			for _, d := range software.Identify(ex) {
+				p.addDetection(d, ex.Request.URL.String())
+			}
+			if strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html") {
+				p.addInstalls(ex.Request.URL.Host, ex.Body)
+			}
 		}
 	}
 	for _, a := range settings.Assume {
@@ -88,7 +103,7 @@ func Of(env *engine.Env) *Profile {
 		return c.p
 	}
 	all := append(append(append([]*httpx.Exchange{}, pages...), errs...), serverErrs...)
-	p := FromExchanges(env.Settings, all...)
+	p := fromExchanges(env.Settings, env.Target.Host, all...)
 	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), p: p})
 	return p
 }

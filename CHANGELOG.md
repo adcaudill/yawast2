@@ -8,6 +8,12 @@ YAWAST before it): its history follows the 0.14.0 entry.
 This release adds many new checks, makes scans safer to run against real
 applications, and cuts false positives. It also adds an HTML report.
 
+**Smarter check selection**
+
+* Checks for vulnerabilities in particular releases (Apache httpd, Tomcat, PHP-FPM, WordPress wp2shell, Spring4Shell's Tomcat path) are skipped when the site shows a version outside them, and the report says which version and where it was seen. A version counts only when every response that shows it agrees, when it is precise enough, and, for WordPress, when the site has one install. `--stack off`, or naming the check, runs it anyway.
+* The Tomcat CGI check needs Windows, and Tomcat's version probes need Java: identified Unix and non-Java sites skip them.
+* The `stack` observation lists the product versions the site showed.
+
 **Safer scanning**
 
 * A safety filter, at every level, holds back requests that look like they would do real harm: deleting data, signing out, changing a password or email address, paying, sending invitations, or reconfiguring the server. Such links aren't followed, and such forms and API operations aren't submitted. Each one held is listed in a note. `--destructive` turns the filter off, for disposable test systems.

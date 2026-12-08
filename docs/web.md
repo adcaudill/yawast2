@@ -52,6 +52,15 @@ yawast watches the session for the rest of the scan. When it's lost (it expired,
 
 Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
 
+## Checks that can't apply
+
+yawast skips work the site's own evidence rules out, and the report lists each check it skipped and why:
+
+- **Technology**: a check for one server, language, or framework doesn't run when the scan has identified another with certainty, and nothing on the site shows the one it needs: no Apache checks on a site whose server is nginx, no Tomcat checks on a PHP site. Probes inside checks are filtered the same way (no `.php` file names on an ASP.NET site).
+- **Versions**: a check for a vulnerability in particular releases doesn't run when the site shows a release outside them: no Apache httpd 2.4.49 traversal probes on a site whose `Server` header says `Apache/2.4.58`. yawast uses a version only when every response that shows one agrees (two releases behind a load balancer rule nothing out), when it's precise enough (`Apache/2.4` could still be 2.4.49), and, for an application a host can run more than once (WordPress), when the site shows one install. The `stack` observation lists the versions the site showed.
+
+Unknown never rules anything out, and a check you name exactly (`--checks apps.apache.traversal`) always runs. `--stack off` runs everything.
+
 ## Behind a CDN
 
 A CDN hides the origin server. If you know what the site runs, say so, and yawast skips probes that cannot apply. `--stack off` sends everything.

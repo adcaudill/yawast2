@@ -53,8 +53,12 @@ func (TomcatRewrite) Meta() engine.Meta {
 		Description: "On Java sites, sends \"%2e%2e/\" paths to /WEB-INF/web.xml in each query parameter and looks " +
 			"for the deployment descriptor, which a RewriteValve rule copying the parameter into the path serves " +
 			"on vulnerable Tomcat.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Language, "java")},
+		// CVE-2025-55752: 8.5.6 and later 8.5, 9.0.0.M11-9.0.108,
+		// 10.1.0-M1-10.1.44, 11.0.0-M1-11.0.10; 8.0 and 10.0 (end of life)
+		// aren't ruled out.
+		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"8.0", "8.5.6 - 9.0.108", "10.0 - 10.1.44", "11.0.0 - 11.0.10"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "tomcat", "traversal"},
 		Rules:         []string{ruleTomcatRewrite},

@@ -59,8 +59,12 @@ func (TomcatPartialPUT) Meta() engine.Meta {
 		Description: "On Java sites with pages that start sessions, writes an inert Tomcat session (no attributes) " +
 			"with a partial PUT, then shows Tomcat loads it as the session of a request. Deletes the file the " +
 			"PUT stores.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Language, "java")},
+		// CVE-2025-24813: 9.0.0.M1-9.0.98, 10.1.0-M1-10.1.34,
+		// 11.0.0-M1-11.0.2, and 8.5 (end of life); 10.0 (end of life) and
+		// older lines aren't ruled out.
+		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"<=9.0.98", "10.0 - 10.1.34", "11.0.0 - 11.0.2"}}},
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"apps", "tomcat", "rce", "deserialization"},
 		Rules:         []string{ruleTomcatPartialPUT},

@@ -48,8 +48,11 @@ func (PHPFPM) Meta() engine.Meta {
 		Name: "PHP-FPM remote code execution (CVE-2019-11043)",
 		Description: "On nginx + PHP sites, sends the public PoC's detection requests (newline in PATH_INFO, " +
 			"query strings of 1500-1950 bytes), which crash vulnerable PHP-FPM workers. Off by default.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "php"), stack.Needs(stack.Server, "nginx")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Language, "php"), stack.Needs(stack.Server, "nginx")},
+		// 7.1 before 7.1.33, 7.2 before 7.2.24, 7.3 before 7.3.11; older lines
+		// aren't ruled out.
+		Affects:       []engine.Affected{{Product: "php", Versions: []string{"<7.1.33", "7.2 - 7.2.23", "7.3 - 7.3.10"}}},
 		Intrusiveness: engine.Intrusive,
 		OptIn:         true,
 		Tags:          []string{"apps", "php", "rce"},

@@ -55,8 +55,11 @@ func (ApacheProxySSRF) Meta() engine.Meta {
 		Name: "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
 		Description: "On pages that may be reverse-proxied, sends \"?unix:\" with a long socket path and another page " +
 			"of the site after \"|\", and reports pages that answer with that other page.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Server, "apache")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Server, "apache")},
+		// 2.4.48 and earlier; the unix: socket syntax came in 2.4.7, but older
+		// lines aren't ruled out.
+		Affects:       []engine.Affected{{Product: "apache_httpd", Versions: []string{"<=2.4.48"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "apache", "ssrf"},
 		Rules:         []string{ruleApacheProxySSRF},
