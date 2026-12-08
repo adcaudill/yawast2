@@ -1,0 +1,18 @@
+{
+ "proxy-2448": {
+  "found": "/ answered as /api/status",
+  "visitors' wrong answers": "0"
+ },
+ "proxy-2448-api": {
+  "found": "/api/status answered as /api/yw\u2026",
+  "visitors' wrong answers": "0"
+ },
+ "proxy-2449": {
+  "found": "-",
+  "visitors' wrong answers": "0"
+ },
+ "static-2448": {
+  "found": "-",
+  "visitors' wrong answers": "0"
+ }
+}
