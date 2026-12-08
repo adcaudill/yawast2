@@ -101,6 +101,7 @@ var frameworkLanguage = map[string]string{
 	"wordpress": "php", "drupal": "php", "joomla": "php", "laravel": "php", "magento": "php",
 	"rails": "ruby", "django": "python", "flask": "python", "express": "node", "next.js": "node",
 	"spring": "java", "struts": "java", "aspnet-mvc": "aspnet",
+	"jenkins": "java", "jira": "java", "confluence": "java", "kibana": "node", "nuxt": "node", "typo3": "php", "ghost": "node",
 }
 
 // extensionLanguages map page extensions (of HTML responses, so a script
@@ -249,6 +250,7 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	if ex.Response.StatusCode >= 400 {
 		p.fromErrorPage(ex.Body, ev)
 	}
+	p.fromMarkers(ex, ev)
 
 	ct := strings.ToLower(h.Get("Content-Type"))
 	if !strings.Contains(ct, "html") || ex.Response.StatusCode >= 400 {
@@ -286,7 +288,7 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 // generator records a generator (meta tag or X-Generator header).
 func (p *Profile) generator(g string, ev Evidence) {
 	lg := strings.ToLower(g)
-	for _, fw := range []string{"wordpress", "drupal", "joomla", "magento"} {
+	for _, fw := range []string{"wordpress", "drupal", "joomla", "magento", "typo3", "ghost"} {
 		if strings.Contains(lg, fw) {
 			p.Add(Framework, fw, Certain, ev)
 		}

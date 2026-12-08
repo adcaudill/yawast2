@@ -132,10 +132,14 @@ type Check interface {
 }
 
 // Requirement is a technology a check needs: any of Names in Dimension
-// (os, server, language, framework; see internal/stack).
+// (os, server, language, framework; see internal/stack). By default the
+// check runs unless the stack rules the technology out; with Evidence, it
+// runs only when something the scan collected shows it, for checks that
+// spend many requests (or could disrupt a server) testing for one product.
 type Requirement struct {
 	Dimension string   `json:"dimension"`
 	Names     []string `json:"names"`
+	Evidence  bool     `json:"evidence,omitempty"`
 }
 
 // Affected is a product, by its software key (apache_httpd, apache_tomcat,

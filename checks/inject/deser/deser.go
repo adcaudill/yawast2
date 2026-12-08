@@ -87,9 +87,9 @@ type carrier struct {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// Shiro runs on Java: its rememberMe probes (up to 40 directories, and
-	// the published keys) are skipped where the stack rules Java out.
-	if ex, why := stack.Of(env).Excludes(stack.Language, "java"); ex {
-		env.Note("skipped Apache Shiro's rememberMe probes, which cannot apply to this stack: " + why + "; --stack off sends them")
+	// the published keys) are sent only where something shows Java.
+	if !stack.Of(env).Shows(stack.Language, "java") {
+		env.Note("skipped Apache Shiro's rememberMe probes: nothing the scan collected shows Java; --stack off sends them")
 	} else if f := shiro(ctx, env); f != nil {
 		env.Emit(*f)
 	}

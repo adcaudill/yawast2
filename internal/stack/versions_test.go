@@ -57,8 +57,10 @@ func exchange(t *testing.T, rawURL string, status int, header http.Header, body 
 		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()
-	for k, v := range header {
-		rec.Header()[k] = v
+	for k, vs := range header {
+		for _, v := range vs {
+			rec.Header().Add(k, v) // canonical, as a real response's are
+		}
 	}
 	rec.WriteHeader(status)
 	_, _ = rec.WriteString(body)

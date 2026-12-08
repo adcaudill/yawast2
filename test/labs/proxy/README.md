@@ -74,3 +74,13 @@ What the tiers change, by the two checks:
   Tomcat 10.1.62, from its error page, skips the partial PUT check.
 - **tomcat-alone**: Tomcat identified by its error page now rules out the
   Apache checks.
+- **express-alone**: nothing shows Apache (no `Server` header, Express's
+  own pages and ETags), so the Apache checks, which need evidence of it,
+  don't run.
+
+ETags identify the server that produced a file, and proxies pass them on:
+Apache's `"size-mtime"` (mtime in microseconds) reaches the scan through
+nginx, Varnish, and HAProxy, naming the origin even where the front end
+replaces the `Server` header. nginx's `"mtime-size"` (seconds), Tomcat's
+`W/"size-mtime"` (decimal), and Express's `W/"length-hash"` are as
+distinct.

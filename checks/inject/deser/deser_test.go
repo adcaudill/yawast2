@@ -203,7 +203,10 @@ func TestCheck(t *testing.T) {
 	javaPrefs := base64.StdEncoding.EncodeToString(mustB64(shiroEmpty))
 	key, _ := base64.StdEncoding.DecodeString(shiroKeys[0])
 	mux := http.NewServeMux()
-	page := func(w http.ResponseWriter, body string) { fmt.Fprint(w, "<html><body>"+body+"</body></html>") }
+	page := func(w http.ResponseWriter, body string) {
+		w.Header().Add("Set-Cookie", "JSESSIONID=8E0A0C1D2B3C4D5E6F708192A3B4C5D6; Path=/; HttpOnly") // Shiro runs on Java
+		fmt.Fprint(w, "<html><body>"+body+"</body></html>")
+	}
 	// Shiro on every page (the target's root is where the check looks).
 	shiroed := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

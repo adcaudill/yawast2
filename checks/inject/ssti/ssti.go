@@ -57,11 +57,12 @@ func (Check) Meta() engine.Meta {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// Expression languages (SpEL, OGNL, Jakarta EL, MVEL, JEXL) run on
-	// Java: their payloads are skipped where the stack rules Java out.
-	noEL, why := stack.Of(env).Excludes(stack.Language, "java")
+	// Java: their payloads (several a parameter) are sent only where
+	// something shows Java.
+	noEL := !stack.Of(env).Shows(stack.Language, "java")
 	if noEL {
-		env.Note("skipped expression language payloads (SpEL, OGNL, Jakarta EL, MVEL, JEXL), which cannot apply to this stack: " +
-			why + "; --stack off sends them")
+		env.Note("skipped expression language payloads (SpEL, OGNL, Jakarta EL, MVEL, JEXL): nothing the scan collected " +
+			"shows Java; --stack off sends them")
 	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {

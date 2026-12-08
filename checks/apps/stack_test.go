@@ -94,3 +94,36 @@ func TestVersionNotApplicable(t *testing.T) {
 		}
 	}
 }
+
+// TestEvidenceNeeded: a check that needs evidence of its server doesn't
+// run on a site that shows nothing of it; it does when the site shows it,
+// and with --stack off.
+func TestEvidenceNeeded(t *testing.T) {
+	for _, tt := range []struct {
+		server   string
+		settings engine.Settings
+		ran      bool
+	}{
+		{"", engine.Settings{}, false},
+		{"Apache", engine.Settings{}, true},
+		{"", engine.Settings{Stack: "off"}, true},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if tt.server != "" {
+				w.Header().Set("Server", tt.server)
+			}
+			fmt.Fprint(w, "<html><body>home</body></html>")
+		}))
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, tt.settings, recon.Root{}, apps.ApacheTraversal{})
+		srv.Close()
+		for _, c := range rep.Checks {
+			if c.ID != "apps.apache.traversal" {
+				continue
+			}
+			skipped := strings.HasPrefix(c.Reason, "not applicable: needs server apache, and nothing the scan collected shows it")
+			if skipped == tt.ran {
+				t.Errorf("%q %+v: %s %q", tt.server, tt.settings, c.Status, c.Reason)
+			}
+		}
+	}
+}

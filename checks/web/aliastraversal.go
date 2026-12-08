@@ -58,7 +58,7 @@ func (AliasTraversal) Meta() engine.Meta {
 			"(/static./app.css, /static../static/app.css) and reports prefixes that serve them, which reach the " +
 			"directory above an alias.",
 		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Server, "nginx")},
+		Requires:      []engine.Requirement{stack.Shows(stack.Server, "nginx")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"traversal", "deployment"},
 		Rules:         []string{ruleAliasTraversal},

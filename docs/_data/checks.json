@@ -623,7 +623,8 @@
     ],
     "observes": [
       "proxy"
-    ]
+    ],
+    "required": true
   },
   {
     "id": "tls.alpaca",
@@ -1146,7 +1147,8 @@
         "dimension": "server",
         "names": [
           "apache"
-        ]
+        ],
+        "evidence": true
       }
     ],
     "affects": [
@@ -1178,7 +1180,8 @@
         "dimension": "server",
         "names": [
           "apache"
-        ]
+        ],
+        "evidence": true
       }
     ],
     "affects": [
@@ -1232,13 +1235,15 @@
         "dimension": "language",
         "names": [
           "php"
-        ]
+        ],
+        "evidence": true
       },
       {
         "dimension": "server",
         "names": [
           "nginx"
-        ]
+        ],
+        "evidence": true
       }
     ],
     "affects": [
@@ -1321,7 +1326,8 @@
         "dimension": "language",
         "names": [
           "java"
-        ]
+        ],
+        "evidence": true
       }
     ],
     "affects": [
@@ -1512,7 +1518,8 @@
         "dimension": "language",
         "names": [
           "java"
-        ]
+        ],
+        "evidence": true
       }
     ],
     "affects": [
@@ -1644,7 +1651,8 @@
         "dimension": "server",
         "names": [
           "nginx"
-        ]
+        ],
+        "evidence": true
       }
     ]
   },

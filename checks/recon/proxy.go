@@ -53,6 +53,10 @@ func (Proxy) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"recon", "proxy"},
 		Observes:      []string{"proxy"},
+		// Always run: its answers (the origin's and the front end's default
+		// error pages) are the stack evidence that decides which checks
+		// apply, whichever others were selected. It never fails the scan.
+		Required: true,
 	}
 }
 
@@ -101,6 +105,13 @@ func (Proxy) Run(ctx context.Context, env *engine.Env) error {
 	trace := raw("TRACE", false, "TRACE / HTTP/1.1")
 	traceMF := raw("TRACE with Max-Forwards: 0", false, "TRACE / HTTP/1.1", "Max-Forwards: 0")
 
+	// The answers are evidence for the stack profile: default error pages
+	// name the server that sent them.
+	for _, a := range []proxyAnswer{page, badEnc, long} {
+		if a.ex != nil && a.ex.Response.StatusCode >= 400 {
+			engine.Append(env.KB, facts.ErrorPages, a.ex)
+		}
+	}
 	info := facts.ProxyInfo{}
 	var evidence []string
 	// The front end: what rejected a malformed request. The over-long

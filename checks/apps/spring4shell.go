@@ -65,7 +65,7 @@ func (Spring4Shell) Meta() engine.Meta {
 			"(with values that can't be set), showing whether the path the public exploit uses is open. " +
 			"Changes nothing.",
 		Phase:    engine.PhaseActive,
-		Requires: []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Requires: []engine.Requirement{stack.Shows(stack.Language, "java")},
 		// The path the check (and the public exploit) needs runs through
 		// Tomcat's access log valve, which 8.5.78, 9.0.62, and 10.0.20 cut
 		// off; the 10.1 milestones are kept in.

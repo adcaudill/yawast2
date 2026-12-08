@@ -182,7 +182,14 @@ func init() {
 	})
 }
 
-// Needs builds a check's requirement: any of names in dim.
+// Needs builds a check's requirement: any of names in dim, unless the
+// stack rules them out.
 func Needs(dim string, names ...string) engine.Requirement {
 	return engine.Requirement{Dimension: dim, Names: names}
+}
+
+// Shows builds a check's requirement for evidence: any of names in dim,
+// shown by something the scan collected.
+func Shows(dim string, names ...string) engine.Requirement {
+	return engine.Requirement{Dimension: dim, Names: names, Evidence: true}
 }

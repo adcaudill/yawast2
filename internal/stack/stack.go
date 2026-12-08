@@ -262,7 +262,28 @@ func ParseRequirement(s string) Requirement {
 	return Requirement{Dimension: strings.TrimSpace(dim), Names: strings.Split(strings.TrimSpace(names), "|")}
 }
 
-// ExcludesReq is Excludes for a requirement.
+// ExcludesReq is Excludes for a requirement; for one that needs evidence,
+// it also excludes when nothing shows any of its names.
 func (p *Profile) ExcludesReq(r Requirement) (bool, string) {
-	return p.Excludes(r.Dimension, r.Names...)
+	if ex, why := p.Excludes(r.Dimension, r.Names...); ex {
+		return ex, why
+	}
+	if r.Evidence && !p.Shows(r.Dimension, r.Names...) {
+		return true, "nothing the scan collected shows it"
+	}
+	return false, ""
+}
+
+// Shows reports whether anything the scan collected shows one of names in
+// dim, at any confidence; with --stack off, always.
+func (p *Profile) Shows(dim string, names ...string) bool {
+	if p == nil || p.Disabled {
+		return true
+	}
+	for _, n := range names {
+		if _, ok := p.Get(dim, n); ok {
+			return true
+		}
+	}
+	return false
 }

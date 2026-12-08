@@ -308,7 +308,7 @@ thousands of specific vulnerabilities in products.
 
 | Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| Technology detection | ✅ stack profile (headers, cookies, default error pages, proxies' front and origin tiers, versions), used to pick checks and skip those it rules out | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
+| Technology detection | ✅ stack profile (headers, cookies, default error pages, ETag formats, page markers, proxies' front and origin tiers, versions), used to pick checks: those it rules out are skipped, and product checks need evidence of their product | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
 | Outdated or unsupported versions | ✅ 11 products, with end-of-life | 🟡 PHP, Apache, nginx | ❌ | ❌ | 🟡 16 products to CVEs | ✅ 1,302 entries | P2 M: grow the version data |
 | Specific CVE probes | 🟡 ~20 (Apache httpd, Tomcat, Spring, Next.js, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |

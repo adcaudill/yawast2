@@ -19,7 +19,8 @@ applications, and cuts false positives. It also adds an HTML report.
 * The `stack` observation lists the product versions the site showed.
 * `recon.proxy` finds a reverse proxy in front of the site, and which servers the tiers are: it compares what rejects an over-long request (the front end) with what answers a missing page (the origin), and reads the headers a proxy adds from TRACE's echo. Behind a proxy, a server rules others out only when both tiers are known, and a server's version counts only for its own tier: an nginx `Server` header no longer rules out Apache checks when Apache is behind it.
 * More of the stack is recognized: the default error pages of nginx, Apache httpd, IIS, Tomcat, LiteSpeed, ASP.NET, Express, Spring Boot, Werkzeug, Django, and Rails, and proxies and gateways (Envoy, AWS ALB, Azure Application Gateway, Google Cloud, Squid, Apache Traffic Server, Kong, HAProxy, Varnish, any `Via`).
-* Java-only probes (expression languages, Apache Shiro's rememberMe) and the ReDoS probes for python-multipart, Rails, and Express are skipped where the stack rules their language out.
+* Checks that spend many requests testing for one product run only where something shows it: the Apache httpd CVE checks, nginx's alias check, PHP-FPM, Tomcat's RewriteValve, Spring4Shell, and the expression language and Apache Shiro probes. The ReDoS probes for python-multipart, Rails, and Express are skipped where the stack rules their language out.
+* ETag formats identify the server that produced a file, often the origin behind a proxy (Apache httpd, nginx, Tomcat, Express, IIS); Jenkins, Kibana, Jira, Confluence, Magento, Shopify, and Nuxt are recognized, with versions where they show them.
 
 **Safer scanning**
 

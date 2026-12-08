@@ -100,7 +100,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		skip["php"] = true
 	}
 	// Only where Java shows: six requests a parameter elsewhere for nothing.
-	if !profile.Has(stack.Language, "java", stack.Tentative) {
+	if !profile.Shows(stack.Language, "java") {
 		skip["java"] = true
 	}
 	for _, p := range facts.InjectionPoints(env) {

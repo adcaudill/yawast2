@@ -20,7 +20,7 @@
  "envoy-nginx": {
   "proxy": "reverse proxy (front envoy, origin nginx)",
   "stack": "nginx (behind envoy)",
-  "apps.apache.traversal": "not applicable: needs server apache, and server is nginx (nginx error page) (--stack off runs it)",
+  "apps.apache.traversal": "not applicable: needs server apache, and server is nginx (ETag: \"67ffa8c6-267\" (nginx ETag)) (--stack off runs it)",
   "apps.tomcat.partial-put": "ran"
  },
  "varnish-apache": {
@@ -68,7 +68,7 @@
  "express-alone": {
   "proxy": "one server seen (front node, origin node)",
   "stack": "node, express",
-  "apps.apache.traversal": "ran",
+  "apps.apache.traversal": "not applicable: needs server apache, and nothing the scan collected shows it (--stack off runs it)",
   "apps.tomcat.partial-put": "not applicable: needs language java, and language is node (X-Powered-By: Express) (--stack off runs it)"
  }
 }
