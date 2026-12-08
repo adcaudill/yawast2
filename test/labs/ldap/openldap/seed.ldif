@@ -1,0 +1,87 @@
+dn: dc=example,dc=org
+objectClass: dcObject
+objectClass: organization
+dc: example
+o: Example
+
+dn: ou=people,dc=example,dc=org
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=example,dc=org
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=alice,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: person
+uid: alice
+cn: Alice Anderson
+sn: Anderson
+givenName: Alice
+mail: alice@example.org
+ou: Engineering
+title: Engineer
+telephoneNumber: +1 555 0103
+userPassword: alice-pass
+
+dn: uid=bob,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: person
+uid: bob
+cn: Bob Brown
+sn: Brown
+givenName: Bob
+mail: bob@example.org
+ou: Engineering
+title: Manager
+telephoneNumber: +1 555 0104
+userPassword: bob-pass
+
+dn: uid=carol,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: person
+uid: carol
+cn: Carol Chen
+sn: Chen
+givenName: Carol
+mail: carol@example.org
+ou: Sales
+title: Account Executive
+telephoneNumber: +1 555 0105
+userPassword: carol-pass
+
+dn: uid=dave,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: person
+uid: dave
+cn: Dave Diaz
+sn: Diaz
+givenName: Dave
+mail: dave@example.org
+ou: Support
+title: Technician
+telephoneNumber: +1 555 0106
+userPassword: dave-pass
+
+dn: uid=erin,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: person
+uid: erin
+cn: Erin Evans
+sn: Evans
+givenName: Erin
+mail: erin@example.org
+ou: Sales
+title: Director
+telephoneNumber: +1 555 0107
+userPassword: erin-pass
+
+dn: cn=staff,ou=groups,dc=example,dc=org
+objectClass: groupOfNames
+cn: staff
+member: uid=alice,ou=people,dc=example,dc=org
+member: uid=bob,ou=people,dc=example,dc=org
+member: uid=carol,ou=people,dc=example,dc=org
+member: uid=dave,ou=people,dc=example,dc=org
+member: uid=erin,ou=people,dc=example,dc=org

@@ -114,6 +114,9 @@ expected:
   - {scenario: deser-pickle-cookie, rule: inject.deserialization, path: /journal/, parameter: journal_session, data: {technique: code ran as the object loaded}}
   - {scenario: deser-jackson-api, rule: inject.deserialization, path: /api/v2/reports/render, method: POST, data: {format: Jackson (default typing)}}
   - {scenario: shiro-rememberme-default-key, rule: inject.deserialization, path: /intranet/, parameter: rememberMe, data: {key: kPH+bIxk5D2deZiIxcaaaA==}}
+  - {scenario: ldap-search-error, rule: inject.ldap, path: /directory/people, parameter: q, data: {technique: filter error}}
+  - {scenario: ldap-profile-blind, rule: inject.ldap, path: /directory/profile, parameter: uid, data: {technique: escape and wildcard}}
+  - {scenario: ldap-login-oracle, rule: inject.ldap, path: /directory/login, method: POST, parameter: username, data: {technique: condition}}
   - {scenario: apache-cgi-traversal, rule: app.apache.cve-2021-41773, path: /, method: POST, data: {impact: code execution}}
   - {scenario: tomcat-partial-put, rule: app.tomcat.cve-2025-24813, path: /cart/, method: PUT, parameter: Content-Range}
   - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}

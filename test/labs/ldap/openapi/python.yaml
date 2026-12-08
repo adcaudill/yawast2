@@ -1,0 +1,19 @@
+openapi: 3.0.0
+info: {title: Staff API (lab), version: "1"}
+paths:
+  /api/user:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {uid: {type: string}}}
+            example: {uid: alice}
+      responses: {"200": {description: the user}}
+  /safe/api/user:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {uid: {type: string}}}
+            example: {uid: alice}
+      responses: {"200": {description: the user}}

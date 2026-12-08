@@ -117,7 +117,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | XXE, in-band | ✅ including JSON switched to XML, validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | XXE, blind | 🟡 error-based (a missing file named in the parser's error: PHP, the JDK) | ✅ | ✅ | ✅ | ✅ | ❌ | with OAST |
 | XML injection, XSLT, XInclude | ✅ all three (`test/labs/xml`) | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | – |
-| LDAP injection | ❌ | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | P3 S: error-based, like SQL |
+| LDAP injection | ✅ filter errors, true and false conditions, and an RFC 4515 escape with a wildcard, from a value that finds an entry (found by `*` and letters when none is known); signed in, a wildcard in the account's name (`auth.ldap-login`); validated on six LDAP libraries, Moonraker, and Thunderdome (`test/labs/ldap`) | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | – |
 | XPath injection | ✅ error and condition (`count(/*)`), validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | Server-side includes | ❌ | ✅ | ✅ | ❌ | ❌ | 🟡 | P3 S |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |

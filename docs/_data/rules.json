@@ -2905,6 +2905,26 @@
     ]
   },
   {
+    "id": "inject.ldap",
+    "name": "LDAP Injection",
+    "severity": "high",
+    "description": "Input is concatenated into an LDAP search filter without escaping. Filter syntax in it (parentheses, \"*\", \"\\\" escapes) changes the search: a sign-in can find an account without its exact name, or a condition the attacker adds, and a search can list entries and read attribute values one character at a time (passwords, where the directory lets the application read them). yawast showed it with requests that only an LDAP filter reads that way: a filter error from a parenthesis, a true and a false condition answered differently, an RFC 4515 escape and a wildcard finding an entry, or a sign-in with the configured account's name partly replaced by a wildcard. The evidence names the technique.",
+    "remediation": "Escape every value put into a filter (RFC 4515: \"\\\", \"*\", \"(\", \")\", and NUL as \\5c, \\2a, \\28, \\29, \\00): PHP's ldap_escape with LDAP_ESCAPE_FILTER, ldap3's escape_filter_chars, go-ldap's EscapeFilter, or a filter template with arguments (JNDI's search(name, filter, args, controls), Spring LDAP's LdapQueryBuilder, ldapjs's filter objects). Escape values put into DNs too (RFC 4514). Sign users in by binding as the entry found for an exact name, and refuse a search that finds more than one.",
+    "cwe": [
+      90
+    ],
+    "tags": [
+      "injection",
+      "ldap"
+    ],
+    "references": [
+      {
+        "title": "OWASP LDAP Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
     "id": "inject.nosqli",
     "name": "NoSQL Injection",
     "severity": "high",

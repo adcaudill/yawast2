@@ -1,0 +1,34 @@
+{
+ "php": [
+  "certain: GET /directory.php q: filter error",
+  "certain: GET /profile.php uid: escape and wildcard",
+  "certain: POST /login.php username: condition"
+ ],
+ "python": [
+  "certain: GET /staff dept: condition",
+  "certain: POST /api/user uid: filter error"
+ ],
+ "java": [
+  "certain: GET /people title: filter error"
+ ],
+ "node": [
+  "certain: GET /user name: condition"
+ ],
+ "go": [
+  "certain: GET /member name: filter error"
+ ],
+ "dotnet": [
+  "certain: GET /find mail: filter error"
+ ],
+ "moonraker-093": [
+  "certain: POST /access/login username: condition"
+ ],
+ "moonraker-093 (--username alice)": [
+  "certain: POST /access/login username: condition"
+ ],
+ "moonraker-0100": [],
+ "thunderdome-1162 (signed in)": [
+  "certain: POST /login username: sign-in with a wildcard"
+ ],
+ "thunderdome-1163 (signed in)": []
+}

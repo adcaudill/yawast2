@@ -1,0 +1,2 @@
+CREATE DATABASE thunderdome1162;
+CREATE DATABASE thunderdome1163;
