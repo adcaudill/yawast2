@@ -1,0 +1,58 @@
+---
+impact: >-
+  An attacker can attach part of their own request to the next visitor's
+  request on the connection your front end shares with the server: to read
+  that visitor's request (with their session cookie), serve them a response
+  of the attacker's choosing, poison your cache, or reach paths the front
+  end is meant to block.
+---
+HTTP/1.1 gives a request's body length two ways, `Content-Length` and
+`Transfer-Encoding: chunked`, and a front end (load balancer, CDN, reverse
+proxy) and the server behind it must agree on which one ends the request.
+When they don't, the bytes one of them thinks are the end of a body, the
+other reads as the start of the next request.
+
+yawast tests this without sending anything that could reach another
+visitor's request, by timing alone, as PortSwigger's research describes:
+
+- **CL.TE**: `Content-Length: 4` and the chunked body `1\r\nA\r\nX`. A front
+  end reading Content-Length forwards `1\r\nA`, and a server reading chunks
+  waits for the next one; a front end reading chunks rejects the `X` at
+  once.
+- **TE.CL**: `Content-Length: 6` and `0\r\n\r\nX`. A front end reading
+  chunks forwards `0\r\n\r\n`, and a server reading Content-Length waits for
+  the sixth byte. This probe is sent only after the CL.TE probe was
+  answered in time, because against a CL.TE pair its `X` would be left on
+  the shared connection.
+
+Each is tried with `Transfer-Encoding` as written and in forms that front
+ends and servers have read differently: a vertical tab or form feed before
+the value (CVE-2019-18277 in HAProxy's legacy mode), tabs, spaces, case, a
+second header, a folded line. A probe is reported when it is slow three
+times, each time after the site answers a plain request in time again and
+after a control with the same headers (and a body complete either way) is
+answered at once. The `type` and `transfer_encoding` fields of the evidence
+say which probe and which form of the header.
+
+Smuggling in the other direction, where the front end reads more than the
+server (HAProxy's CVE-2021-40346, CL.0), can only be shown by leaving a
+request on the shared connection, so yawast doesn't try it.
+
+## How to fix it
+
+- Upgrade the front end and the server: most desynchronizations are
+  parsing bugs that have been fixed (HAProxy 2.0.6 and later for
+  CVE-2019-18277).
+- Have the front end reject requests with both `Content-Length` and
+  `Transfer-Encoding`, or with any `Transfer-Encoding` it doesn't read
+  exactly, as RFC 9112 requires, and normalize what it forwards:
+
+```haproxy
+# HAProxy: HTX mode (the default since 2.0) re-frames requests
+defaults
+    mode http
+    option http-use-htx
+```
+
+- Speak HTTP/2 to the server behind the front end, or don't reuse the front
+  end's connections to it for different clients.

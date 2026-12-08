@@ -1176,6 +1176,37 @@ rules:
       - title: PortSwigger - Web cache poisoning
         url: https://portswigger.net/web-security/web-cache-poisoning
 
+  - id: http.smuggling
+    name: HTTP Request Smuggling
+    severity: high
+    description: >-
+      The front end in front of the site (a load balancer, CDN, or reverse
+      proxy) and the server behind it disagree on where a request ends: one
+      reads Content-Length, the other Transfer-Encoding. An attacker can then
+      send a request whose last part the server reads as the start of the
+      next request on the connection the front end shares between visitors,
+      to capture other visitors' requests (with their cookies), serve them
+      the attacker's responses, poison the cache, or reach what the front end
+      is meant to block. yawast used only requests the server waits on
+      (timing), which leave nothing on a shared connection: the server
+      waited for the rest of a body the front end had already sent, twice,
+      while a control with the same headers was answered at once.
+    remediation: >-
+      Upgrade the front end and the server. Have the front end reject
+      requests with both Content-Length and Transfer-Encoding, or any
+      Transfer-Encoding it doesn't read exactly (RFC 9112, section 6.1), and
+      normalize what it forwards; use HTTP/2 or HTTP/1.1 with one framing to
+      the server behind it, or stop reusing its connections to the server.
+    cwe: [444]
+    tags: [smuggling]
+    references:
+      - title: PortSwigger - HTTP request smuggling
+        url: https://portswigger.net/web-security/request-smuggling
+      - title: PortSwigger Research - HTTP Desync Attacks
+        url: https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn
+      - title: RFC 9112, section 6.3 - Message body length
+        url: https://www.rfc-editor.org/rfc/rfc9112#section-6.3
+
   - id: http.cache-deception
     name: Web Cache Deception
     severity: high

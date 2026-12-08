@@ -1,0 +1,10 @@
+{
+ "haproxy205-legacy": "CL.TE, Transfer-Encoding with a vertical tab before the value",
+ "haproxy2024-legacy": "-",
+ "haproxy2024-htx": "-",
+ "haproxy20-htx": "-",
+ "haproxy30": "-",
+ "nginx": "-",
+ "haproxy205-py": "-",
+ "haproxy30-py": "-"
+}

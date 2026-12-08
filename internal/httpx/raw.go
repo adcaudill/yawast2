@@ -47,6 +47,14 @@ func (c *Client) Raw(ctx context.Context, target *url.URL, method, path string) 
 // are not added to raw. Rate limiting and request counting apply, and the
 // response is recorded like any other.
 func (c *Client) SendRaw(ctx context.Context, target *url.URL, raw []byte, req *http.Request) (*Exchange, error) {
+	return c.SendRawWithin(ctx, target, raw, req, c.timeout())
+}
+
+// SendRawWithin is SendRaw waiting at most wait for the whole response.
+// When none comes in time, the error is os.ErrDeadlineExceeded (with the
+// connection closed): timing checks tell a server that waits for more
+// from one that answers.
+func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte, req *http.Request, wait time.Duration) (*Exchange, error) {
 	if !c.opts.Scope.Allows(req.URL) {
 		c.outOfScope.Add(1)
 		return nil, ErrOutOfScope
@@ -61,7 +69,7 @@ func (c *Client) SendRaw(ctx context.Context, target *url.URL, raw []byte, req *
 		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(c.timeout()))
+	_ = conn.SetDeadline(time.Now().Add(wait))
 	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
 

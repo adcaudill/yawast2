@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-08 | 119 checks, 324 rules |
+| **yawast** | main, 2026-12-08 | 120 checks, 325 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -53,7 +53,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard | Nuclei, Burp | Level; Nuclei tries more look-alike variants |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, Host header, methods, writable PUT | Burp | Level; ahead on cache deception; behind on smuggling |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling (timing), Host header, methods, writable PUT | Burp | Level; ahead on cache deception; behind on HTTP/2 and client-side desync |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 91 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~20 CVE probes | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a callback or a harmful payload |
@@ -255,7 +255,7 @@ response *should* have been allowed needs to know who's asking.
 | Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
-| HTTP request smuggling (CL.TE, TE.CL) | ❌ | ❌ | ✅ | ✅ 2 templates | ❌ | ❌ | **P2 M**: timing-based, opt-in |
+| HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | P2 M: HTTP/2 downgrade (H2.CL, H2.TE), timing only |
 | Client-side desync, hidden HTTP/2 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 M |
 | Httpoxy, Shellshock, Optionsbleed | ❌ | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | P3 S, as declarative checks |
 | Internal IP to requests without Host | ✅ | ❌ | ❌ | 🟡 | ❌ | ✅ | – |
@@ -431,7 +431,7 @@ What would make it a better partner:
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
   already explored, signed in.
 - **OAST** (P1 L), where Burp sets the bar with Collaborator.
-- **Stored XSS, request smuggling, and access control**,
+- **Stored XSS, HTTP/2 request smuggling, and access control**,
   which Burp checks and yawast doesn't.
 
 ## The backlog, in order
@@ -454,8 +454,8 @@ What would make it a better partner:
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), ~~CSWSH~~ (done), cloud metadata.
-8. **Larger, lower priority** (M): code injection, request
-   smuggling, file upload, click-through
+8. **Larger, lower priority** (M): code injection, ~~request
+   smuggling~~ (HTTP/1.1 done; HTTP/2 downgrade next), file upload, click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).
 
 Keep this file current as these land, as with `parity.md`.

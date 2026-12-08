@@ -1,0 +1,60 @@
+# HTTP request smuggling: front ends (HAProxy, nginx) in front of gunicorn,
+# vulnerable and fixed releases: see README.md. Bound to 127.0.0.1.
+#   docker compose -f test/labs/smuggling/compose.yaml up -d --build
+# Each front end has its own gunicorn: one worker each, as gunicorn starts
+# by default, so a probe a back end waits on can't slow another's.
+x-app19: &app19
+  build: gunicorn19
+x-app22: &app22
+  build: gunicorn22
+services:
+  app-205-legacy: *app19
+  app-2024-legacy: *app19
+  app-2024-htx: *app19
+  app-20-htx: *app19
+  app-30: *app22
+  app-nginx: *app19
+  app-py-legacy:
+    build: pyserver
+  app-py-htx:
+    build: pyserver
+  haproxy205-legacy:   # CVE-2019-18277: "Transfer-Encoding: \x0bchunked" not rejected in legacy mode
+    image: haproxy:2.0.5
+    volumes: ["./haproxy/legacy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-205-legacy:app"]
+    ports: ["127.0.0.1:8551:80"]
+  haproxy2024-legacy:  # the same, fixed (2.0.6+)
+    image: haproxy:2.0.24
+    volumes: ["./haproxy/legacy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-2024-legacy:app"]
+    ports: ["127.0.0.1:8552:80"]
+  haproxy2024-htx:     # CVE-2021-40346: header name length overflow (2.0 before 2.0.25)
+    image: haproxy:2.0.24
+    volumes: ["./haproxy/htx.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-2024-htx:app"]
+    ports: ["127.0.0.1:8553:80"]
+  haproxy20-htx:       # the latest 2.0 (fixed)
+    image: haproxy:2.0
+    volumes: ["./haproxy/htx.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-20-htx:app"]
+    ports: ["127.0.0.1:8554:80"]
+  haproxy30:           # HAProxy 3.0 -> gunicorn 22
+    image: haproxy:3.0
+    volumes: ["./haproxy/modern.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-30:app"]
+    ports: ["127.0.0.1:8555:80"]
+  nginx:               # nginx -> gunicorn 19.9
+    image: nginx:1.27-alpine
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    links: ["app-nginx:app"]
+    ports: ["127.0.0.1:8556:80"]
+  haproxy205-py:       # HAProxy 2.0.5 legacy -> a server reading Content-Length only
+    image: haproxy:2.0.5
+    volumes: ["./haproxy/legacy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-py-legacy:app"]
+    ports: ["127.0.0.1:8557:80"]
+  haproxy30-py:        # HAProxy 3.0 -> the same
+    image: haproxy:3.0
+    volumes: ["./haproxy/modern.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    links: ["app-py-htx:app"]
+    ports: ["127.0.0.1:8558:80"]
