@@ -11,7 +11,7 @@
   "min-length-single-factor: the form takes passwords of 10 characters (by the server)"
  ],
  "keycloak-default": [
-  "min-length: the form takes passwords of 4 characters (shorter weren't tried) (by the page and the server)"
+  "min-length: the form takes passwords of 4 characters (shorter weren't tried) (by the server)"
  ],
  "keycloak-strict": [
   "composition: the form requires an uppercase letter, a digit, and a symbol (by the server)",

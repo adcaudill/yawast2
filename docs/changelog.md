@@ -9,6 +9,13 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* The browser checks run in parallel where their work doesn't depend on itself:
+  * `auth.password-policy` tests up to three forms at once.
+  * Its in-page tries run on three tabs, the independent ones together, with lengths searched three a round.
+  * The server stage runs alongside, in a browser context of its own (so the in-page tabs can't replace the session its form's CSRF token belongs to), and waits for the server's answer however long it takes.
+  * `privacy.leaks` visits four pages at once, and `inject.dom.browser` tests four pages at once.
+  * A full scan of xenon is back to what it took before `auth.password-policy`, and the browser DOM check's tests run in a third of the time.
+* `auth.password-policy` waits out a server's rate limit (allauth allows 20 registrations a minute) rather than reading its refusal as the password's. A minimum length is reported from the page alone only when the page refused a shorter password itself: a page that checks nothing says nothing about the server.
 * The `http.methods` observation's value says what it records, `advertised` (OPTIONS) or `accepted` (`http.methods.probe`): with the same empty value, whichever check ran second had its observation dropped as a repeat.
 * New `auth.password-policy` (headless browser): password rules NIST SP 800-63B-4 forbids or advises against, on registration and password change forms (crawled, at the usual paths, and behind sign-in pages' registration links):
   * Passwords are tried by filling the form and submitting it, each typed key by key (so a `maxlength` cuts it). The tries: 20 characters of every type (a length the form takes, twice, or the form can't be judged); the shortest and longest lengths taken, 4 to 64; then, at a length between them, lowercase letters alone and with each other type, digits alone, a space, and a non-ASCII letter.

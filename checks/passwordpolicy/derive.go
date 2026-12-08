@@ -16,9 +16,61 @@ type verdict struct {
 	kept int
 }
 
-// An oracle tries a password. ok is false when the attempt said nothing
-// (the page failed to load, or the password never reached the judge).
-type oracle func(pw string) (v verdict, ok bool)
+// An oracle tries passwords, as many at once as it can, and gives a verdict
+// for each. ok is false when an attempt said nothing (the page failed to
+// load, or the password never reached the judge).
+type oracle func(pws []string) []answer
+
+// An answer is a verdict, or nothing to go on.
+type answer struct {
+	v  verdict
+	ok bool
+}
+
+// sequential is an oracle trying one password at a time with try.
+func sequential(try func(pw string) (verdict, bool)) oracle {
+	return func(pws []string) []answer {
+		out := make([]answer, len(pws))
+		for i, pw := range pws {
+			out[i].v, out[i].ok = try(pw)
+		}
+		return out
+	}
+}
+
+// boundary finds the smallest n in (lo, hi] for which past(n) holds, given
+// that it doesn't at lo and does at hi, trying up to k lengths a round (in
+// one batch). belowN is the largest length tried that it doesn't hold for;
+// ok is false when an attempt said nothing.
+func boundary(lo, hi, k int, try func(ns []int) []answer, past func(answer) bool) (n, belowN int, ok bool) {
+	belowN = lo
+	for hi-lo > 1 {
+		var ns []int
+		for i := 1; i <= k; i++ {
+			m := lo + (hi-lo)*i/(k+1)
+			if m > lo && m < hi && (len(ns) == 0 || ns[len(ns)-1] != m) {
+				ns = append(ns, m)
+			}
+		}
+		if len(ns) == 0 {
+			break
+		}
+		as := try(ns)
+		newLo, newHi := lo, hi
+		for i, a := range as {
+			if !a.ok {
+				return hi, belowN, false
+			}
+			if past(a) {
+				newHi = min(newHi, ns[i])
+			} else if ns[i] > newLo {
+				newLo, belowN = ns[i], ns[i]
+			}
+		}
+		lo, hi = newLo, newHi
+	}
+	return hi, belowN, true
+}
 
 // Character types.
 const (
@@ -117,95 +169,93 @@ const (
 // takes for a password of every type (16, then others, twice: if none, the
 // form can't be judged: another field refused it, or a CAPTCHA), then the
 // shortest and longest it takes, then, at a length between them, the
-// character types it requires, and spaces and Unicode.
-func derive(try oracle) (policy, bool) {
+// character types it requires, and spaces and Unicode. Tries that don't
+// depend on each other go to the oracle together, and a length is searched
+// for k lengths a round.
+func derive(try oracle, k int) (policy, bool) {
 	var p policy
-	takes := func(pw string) (verdict, bool, bool) {
-		v, ok := try(pw)
-		return v, v.accepted, ok
-	}
-	taken := func(n int) (string, verdict, bool, bool) {
-		pw := strong(n)
-		v, y, ok := takes(pw)
-		return pw, v, y, ok
+	k = max(1, k)
+	lengths := func(ns []int) ([]string, []answer) {
+		pws := make([]string, len(ns))
+		for i, n := range ns {
+			pws[i] = strong(n)
+		}
+		return pws, try(pws)
 	}
 
-	// A length it takes.
+	// A length it takes (twice).
 	base := 0
 	for _, n := range []int{16, 12, 20, 24, 10, 32, 8} {
-		if _, _, y, ok := taken(n); ok && y {
-			if _, _, y2, ok2 := taken(n); ok2 && y2 {
-				base = n
-				break
-			}
+		_, as := lengths([]int{n, n})
+		if as[0].ok && as[0].v.accepted && as[1].ok && as[1].v.accepted {
+			base = n
+			break
 		}
 	}
 	if base == 0 {
 		return p, false
 	}
 
-	// Minimum length: the shortest taken, from 4.
-	if _, _, y, ok := taken(4); ok && y {
+	// The shortest and the longest taken, together: 4, 8, and 15 for the
+	// minimum, and 64 for the maximum.
+	var probe []int
+	for _, n := range []int{4, 8, 15} {
+		if n < base {
+			probe = append(probe, n)
+		}
+	}
+	probe = append(probe, 64)
+	pws, as := lengths(probe)
+	long, longA := pws[len(pws)-1], as[len(as)-1]
+	pws, as = pws[:len(pws)-1], as[:len(as)-1]
+
+	// Minimum.
+	tried := map[int]string{} // length -> the password tried
+	answers := map[int]answer{}
+	for i, n := range probe[:len(probe)-1] {
+		tried[n], answers[n] = pws[i], as[i]
+	}
+	lenTry := func(ns []int) []answer {
+		ps, as := lengths(ns)
+		for i, n := range ns {
+			tried[n], answers[n] = ps[i], as[i]
+		}
+		return as
+	}
+	lo, hi := 3, base // lo refused (or below the shortest tried); hi taken
+	for n, a := range answers {
+		switch {
+		case !a.ok:
+		case a.v.accepted:
+			hi = min(hi, n)
+		}
+	}
+	for n, a := range answers {
+		if a.ok && !a.v.accepted && n < hi && n > lo {
+			lo = n
+		}
+	}
+	if hi == 4 {
 		p.minLen = 4
-	} else {
-		lo, hi := 4, base // lo refused; hi taken
-		loPW, loV := "", verdict{}
-		for _, n := range []int{8, 15} {
-			if n >= hi {
-				break
-			}
-			pw, v, y, ok := taken(n)
-			if !ok {
-				break
-			}
-			if y {
-				hi = n
-				break
-			}
-			lo, loPW, loV = n, pw, v
+	} else if n, belowN, ok := boundary(lo, hi, k, lenTry, func(a answer) bool { return a.v.accepted }); ok {
+		p.minLen = n
+		if belowN < 4 { // nothing shorter was tried: try one under the minimum
+			lenTry([]int{n - 1})
+			belowN = n - 1
 		}
-		for hi-lo > 1 {
-			mid := (lo + hi) / 2
-			pw, v, y, ok := taken(mid)
-			if !ok {
-				break
-			}
-			if y {
-				hi = mid
-			} else {
-				lo, loPW, loV = mid, pw, v
-			}
-		}
-		p.minLen = hi
-		if loPW == "" {
-			loPW, loV, _, _ = taken(lo)
-		}
-		p.note(ruleMinLength, loPW, loV)
+		p.note(ruleMinLength, tried[belowN], answers[belowN].v)
 	}
 
-	// Maximum length: 64 characters, then the longest taken.
-	long := strong(64)
-	v, yes, ok := takes(long)
+	// Maximum: 64 characters, then the longest taken.
 	switch {
-	case ok && v.kept > 0 && v.kept < 64: // cut short as typed, taken or not
-		p.truncated = v.kept
-		p.note(ruleMaxLength, long, v)
-	case ok && !yes:
-		p.note(ruleMaxLength, long, v)
-		lo, hi := base, 64 // lo taken; hi refused
-		for hi-lo > 1 {
-			mid := (lo + hi) / 2
-			_, _, y, ok := taken(mid)
-			if !ok {
-				break
-			}
-			if y {
-				lo = mid
-			} else {
-				hi = mid
-			}
+	case longA.ok && longA.v.kept > 0 && longA.v.kept < 64: // cut short as typed, taken or not
+		p.truncated = longA.v.kept
+		p.note(ruleMaxLength, long, longA.v)
+	case longA.ok && !longA.v.accepted:
+		p.note(ruleMaxLength, long, longA.v)
+		if n, _, ok := boundary(base, 64, k, lenTry, func(a answer) bool { return !a.v.accepted }); ok {
+			p.maxLen = n - 1
 		}
-		p.maxLen = lo
 	}
 
 	// The length the rest is tried at.
@@ -216,26 +266,46 @@ func derive(try oracle) (policy, bool) {
 		}
 	}
 
-	// Composition: lowercase letters only, then with each other type.
-	lower := pick(lowerChars, n)
-	v, yes, ok = takes(lower)
-	switch {
-	case ok && !yes:
-		p.note(ruleComposition, lower, v)
-		all := []class{clsUpper, clsDigit, clsSymbol}
-		var accepted [][]class
-		for mask := 1; mask < 7; mask++ { // the subsets short of all three
-			var with []class
-			for i, c := range all {
-				if mask&(1<<i) != 0 {
-					with = append(with, c)
-				}
+	// Composition, spaces, and Unicode, together: lowercase letters alone,
+	// with each combination of the other types short of all three, without
+	// lowercase, digits alone, a space, and a non-ASCII letter.
+	all := []class{clsUpper, clsDigit, clsSymbol}
+	var subsets [][]class
+	for mask := 1; mask < 7; mask++ {
+		var with []class
+		for i, c := range all {
+			if mask&(1<<i) != 0 {
+				with = append(with, c)
 			}
-			if _, y, ok := takes(build(n, false, with...)); ok && y {
+		}
+		subsets = append(subsets, with)
+	}
+	lower := pick(lowerChars, n)
+	digits := pick(digitChars, n)
+	tries := []string{lower, digits, build(n, true, clsUpper, clsDigit, clsSymbol)}
+	for _, with := range subsets {
+		tries = append(tries, build(n, false, with...))
+	}
+	var spaced, unicoded string
+	if n >= 8 {
+		sp := []byte(strong(n))
+		sp[n/2] = ' '
+		u := []rune(strong(n))
+		u[n/2] = 'é'
+		spaced, unicoded = string(sp), string(u)
+		tries = append(tries, spaced, unicoded)
+	}
+	as = try(tries)
+	got := func(i int) (verdict, bool, bool) { return as[i].v, as[i].v.accepted, as[i].ok }
+
+	if v, yes, ok := got(0); ok && !yes {
+		p.note(ruleComposition, lower, v)
+		accepted := [][]class{all}
+		for i, with := range subsets {
+			if _, y, ok := got(3 + i); ok && y {
 				accepted = append(accepted, with)
 			}
 		}
-		accepted = append(accepted, all)
 		for _, c := range all {
 			inAll := true
 			for _, t := range accepted {
@@ -247,7 +317,7 @@ func derive(try oracle) (policy, bool) {
 				p.required = append(p.required, c.name)
 			}
 		}
-		if _, y, ok := takes(build(n, true, clsUpper, clsDigit, clsSymbol)); ok && !y {
+		if _, y, ok := got(2); ok && !y {
 			p.required = append([]string{clsLower.name}, p.required...)
 		}
 		if len(p.required) == 0 {
@@ -257,27 +327,21 @@ func derive(try oracle) (policy, bool) {
 			}
 			p.atLeast = fewest
 		}
-	case ok && yes:
-		digits := pick(digitChars, n)
-		if v, y, ok := takes(digits); ok && !y {
+	} else if ok && yes {
+		if v, y, ok := got(1); ok && !y {
 			p.notNumeric = true
 			p.note(ruleComposition, digits, v)
 		}
 	}
-
-	// Spaces and Unicode.
-	if n >= 8 {
-		sp := []byte(strong(n))
-		sp[n/2] = ' '
-		if v, y, ok := takes(string(sp)); ok && !y {
+	if spaced != "" {
+		i := len(tries) - 2
+		if v, y, ok := got(i); ok && !y {
 			p.noSpaces = true
-			p.note(ruleCharacters, string(sp), v)
+			p.note(ruleCharacters, spaced, v)
 		}
-		u := []rune(strong(n))
-		u[n/2] = 'é'
-		if v, y, ok := takes(string(u)); ok && !y {
+		if v, y, ok := got(i + 1); ok && !y {
 			p.noUnicode = true
-			p.note(ruleCharacters+"/unicode", string(u), v)
+			p.note(ruleCharacters+"/unicode", unicoded, v)
 		}
 	}
 	return p, true

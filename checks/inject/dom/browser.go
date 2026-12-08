@@ -15,6 +15,7 @@ import (
 	cdpruntime "github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -36,6 +37,7 @@ const (
 // Budgets for the browser check.
 var (
 	maxBrowserPages = 25
+	pageWorkers     = 4                       // pages tested at once
 	settleTime      = 1500 * time.Millisecond // for scripts that run after load
 	loadTimeout     = 20 * time.Second
 )
@@ -224,59 +226,78 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 	host := markPrefix + strings.ToLower(inject.Letters(8)) + ".invalid"
 
 	obs := &observation{executed: map[string]bool{}, sinks: map[string][]sinkHit{}, navigated: map[string]string{}}
-	tab, err := pool.NewTab(ctx, func(ev any) {
-		switch e := ev.(type) {
-		case *cdpruntime.EventBindingCalled:
-			obs.mu.Lock()
-			defer obs.mu.Unlock()
-			switch e.Name {
-			case "__yawastExec":
-				obs.executed[e.Payload] = true
-			case "__yawastSink":
-				var h sinkHit
-				if json.Unmarshal([]byte(e.Payload), &h) == nil {
-					for _, part := range strings.SplitAfter(h.Value, markPrefix)[1:] {
-						mark := markPrefix + part[:min(8, len(part))]
-						obs.sinks[mark] = append(obs.sinks[mark], h)
+	// newTab opens a tab reporting to obs: markers are unique to each test,
+	// so tabs can test pages at once.
+	newTab := func() (*browser.Tab, error) {
+		tab, err := pool.NewTab(ctx, func(ev any) {
+			switch e := ev.(type) {
+			case *cdpruntime.EventBindingCalled:
+				obs.mu.Lock()
+				defer obs.mu.Unlock()
+				switch e.Name {
+				case "__yawastExec":
+					obs.executed[e.Payload] = true
+				case "__yawastSink":
+					var h sinkHit
+					if json.Unmarshal([]byte(e.Payload), &h) == nil {
+						for _, part := range strings.SplitAfter(h.Value, markPrefix)[1:] {
+							mark := markPrefix + part[:min(8, len(part))]
+							obs.sinks[mark] = append(obs.sinks[mark], h)
+						}
 					}
 				}
-			}
-		case *network.EventRequestWillBeSent:
-			if u, err := url.Parse(e.Request.URL); err == nil && u.Hostname() == host {
-				obs.mu.Lock()
-				obs.navigated[strings.TrimPrefix(u.Path, "/")] = e.Request.URL
-				obs.mu.Unlock()
-			}
-		}
-	})
-	if err == nil {
-		defer tab.Close()
-		err = func() error {
-			for _, name := range []string{"__yawastExec", "__yawastSink"} {
-				if _, err := chromedp.Call(tab.Context(), cdpruntime.AddBinding, cdpruntime.AddBindingParams{Name: name}); err != nil {
-					return err
+			case *network.EventRequestWillBeSent:
+				if u, err := url.Parse(e.Request.URL); err == nil && u.Hostname() == host {
+					obs.mu.Lock()
+					obs.navigated[strings.TrimPrefix(u.Path, "/")] = e.Request.URL
+					obs.mu.Unlock()
 				}
 			}
-			_, err := chromedp.Call(tab.Context(), page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: instrument})
-			return err
-		}()
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range []string{"__yawastExec", "__yawastSink"} {
+			if _, err := chromedp.Call(tab.Context(), cdpruntime.AddBinding, cdpruntime.AddBindingParams{Name: name}); err != nil {
+				tab.Close()
+				return nil, err
+			}
+		}
+		if _, err := chromedp.Call(tab.Context(), page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: instrument}); err != nil {
+			tab.Close()
+			return nil, err
+		}
+		return tab, nil
 	}
-	if err != nil {
-		env.Note("the headless browser could not start (" + err.Error() + "); the browser DOM check did not run")
-		return nil
+	var tabs []*browser.Tab
+	for range min(pageWorkers, len(pages)) {
+		tab, err := newTab()
+		if err != nil {
+			if len(tabs) == 0 {
+				env.Note("the headless browser could not start (" + err.Error() + "); the browser DOM check did not run")
+				return nil
+			}
+			break
+		}
+		defer tab.Close()
+		tabs = append(tabs, tab)
 	}
-	bctx := tab.Context()
 	byURL := map[string]*httpx.Exchange{}
 	for _, ex := range facts.SortedPages(env.KB) {
 		byURL[ex.Request.URL.String()] = ex
 	}
+	var mu sync.Mutex // emitted, and the order findings are emitted in
 	emitted := map[string]bool{}
+	results := make([][]finding.Finding, len(pages))
 
-	for _, pg := range pages {
+	// testPage runs a page's tests on a tab, in order.
+	testPage := func(bctx context.Context, i int) error {
+		pg := pages[i]
 		// The best result per parameter (fragment or query name): an
 		// execution beats a payload that only reached a sink.
 		best := map[string]*finding.Finding{}
 		var order []string
+		var out []finding.Finding
 		for _, t := range tests(pg, host) {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -299,15 +320,17 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 					f.Evidence.Data["delivery"] = delivery
 				}
 			}
+			mu.Lock()
 			for _, o := range others {
 				if k := o.RuleID + "|" + t.page.Path + "|" + t.param; !emitted[k] {
 					emitted[k] = true
 					if delivery != "" {
 						o.Evidence.Data["delivery"] = delivery
 					}
-					env.Emit(o)
+					out = append(out, o)
 				}
 			}
+			mu.Unlock()
 			if f == nil {
 				continue
 			}
@@ -319,10 +342,43 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 		for _, param := range order {
-			env.Emit(*best[param])
+			out = append(out, *best[param])
+		}
+		results[i] = out
+		return nil
+	}
+
+	// Pages to the tabs, each taking the next when it's done.
+	next := make(chan int)
+	var wg sync.WaitGroup
+	var firstErr error
+	var errOnce sync.Once
+	for _, tab := range tabs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				if err := testPage(tab.Context(), i); err != nil {
+					errOnce.Do(func() { firstErr = err })
+				}
+			}
+		}()
+	}
+	for i := range pages {
+		if ctx.Err() != nil {
+			break
+		}
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	// Findings in the order of the pages, as when tested one at a time.
+	for _, fs := range results {
+		for _, f := range fs {
+			env.Emit(f)
 		}
 	}
-	return nil
+	return firstErr
 }
 
 var (
