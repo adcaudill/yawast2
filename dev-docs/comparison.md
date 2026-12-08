@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-05 | 88 checks, 251 rules |
+| **yawast** | main, 2026-12-08 | 117 checks, 320 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -43,20 +43,20 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 
 | Topic | yawast | Strongest other | Where yawast stands |
 |---|---|---|---|
-| [Finding what to test](#finding-what-to-test) | Crawl, JS rendering, OpenAPI, GraphQL, path IDs | Burp, ZAP | Behind: no HAR, Postman, SOAP, or Burp-traffic import |
+| [Finding what to test](#finding-what-to-test) | Crawl, JS rendering, OpenAPI, GraphQL, SOAP, path IDs, cookies and headers | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login, session recovery | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
-| [Server-side injection](#server-side-injection) | 11 classes, strict confirmation | ZAP, Burp | Level on the common classes; behind on the long tail and anything blind |
+| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software | ZAP, Burp | Level on the common classes; further on deserialization and expression language, and only yawast tests ReDoS; behind on code injection, file upload, and anything blind |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | None | Burp, ZAP, Nuclei | **Behind: the largest gap** |
-| [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser) | Burp | Behind: no stored XSS, prototype pollution, or postMessage |
-| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF, JWT (passive) | Burp | Behind on active JWT and session tests |
+| [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser), web messages, CSTI, prototype pollution | Burp | Level, except stored XSS |
+| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT, session fixation and sign-out, password policy | Burp | Ahead: sign-out and password policy are yawast's alone; behind only on default credentials |
 | [Access control](#access-control) | None | Burp, ZAP (alpha) | Behind, but no tool does this well |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
-| [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard | Burp | Level |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning, Host header, methods | Burp | Behind: no smuggling or cache deception |
-| [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions | ZAP | Level; ahead on secrets |
-| [Exposed files and paths](#exposed-files-and-paths) | 92 probes, wordlists, backups | Nuclei, Nikto | Behind on breadth, ahead on precision |
-| [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~25 probes | Nuclei | **Far behind on breadth** |
+| [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard | Nuclei, Burp | Level; Nuclei tries more look-alike variants |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning, Host header, methods, writable PUT | Burp | Behind: no smuggling or cache deception |
+| [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
+| [Exposed files and paths](#exposed-files-and-paths) | 91 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
+| [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~20 CVE probes | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a callback or a harmful payload |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; API docs as targets | Burp, Nuclei | Level; behind only on SOAP action spoofing |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
@@ -210,14 +210,14 @@ response *should* have been allowed needs to know who's asking.
 | CSP missing | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | – |
 | CSP weaknesses | ✅ 11 rules, with known bypass hosts and nonce checks | ✅ 14 | ✅ 7 | ✅ 2, plus 192 bypass gadgets | ✅ | ❌ | – |
 | HSTS missing or weak | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| HSTS preload status | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M (in `parity.md`) |
+| HSTS preload status | 🟡 opt-in (`http.hsts.preload`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Clickjacking (X-Frame-Options or frame-ancestors) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | X-Content-Type-Options | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | Referrer-Policy, Permissions-Policy | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | Cross-origin isolation (COOP, COEP, CORP) | ✅ missing COOP or CORP (informational), and unrecognized values | ✅ beta | ❌ | ✅ | ❌ | ❌ | – |
 | Content-Type and charset | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Conflicting duplicate headers | ✅ | 🟡 XFO, HSTS | ✅ content type | ❌ | ❌ | ❌ | – |
-| Cacheable sensitive responses | 🟡 cookies on cacheable responses | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: signed-in pages without `no-store` |
+| Cacheable sensitive responses | ✅ cookies on cacheable responses, and signed-in pages showing the account that shared caches may store | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Deprecated X-XSS-Protection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 
 ## Cookies
@@ -240,7 +240,7 @@ response *should* have been allowed needs to know who's asking.
 | Any origin reflected with credentials | ✅ including `null` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | All subdomains, or `http://` origins, trusted | ✅ | 🟡 | ✅ | 🟡 | ❌ | ❌ | – |
-| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ validated on Express `cors`, Flask-CORS, nginx | ? | ? | ? | ? | ? | – |
+| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ validated on Express `cors`, Flask-CORS, nginx | 🟡 prefix and a backtick, not suffix | ❌ | ✅ prefix, suffix, and characters browsers allow in names | ❌ | ❌ | P3 S: Nuclei's special-character variants |
 | Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Cross-domain Referer leakage | ✅ only where the referrer policy sends the full URL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 
@@ -293,13 +293,13 @@ and checks it against the site's soft-404 page, so findings are rarely wrong.
 | Credential files and private keys | ✅ | ❌ | ✅ | ✅ | ❌ | 🟡 | – |
 | Backups and archives | ✅ named after pages, plus archives and dumps | ✅ beta | ✅ | ✅ | ✅ | ✅ | – |
 | Directory listing | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
-| Alias traversal (nginx off-by-slash) | ✅ the site's own file through `prefix./` and `prefix../dir/`, with a random-directory control (`test/labs/nginx-alias`) | ? | ? | ? | ? | ? | – |
+| Alias traversal (nginx off-by-slash) | ✅ the site's own file through `prefix./` and `prefix../dir/`, with a random-directory control (`test/labs/nginx-alias`) | ❌ | ❌ | 🟡 `.git/config` behind ten common prefixes | ❌ | ❌ | – |
 | `.DS_Store` (and its file list followed) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
 | Status and debug pages (server-status, phpinfo, ELMAH, trace.axd, actuator) | ✅ | ✅ | ✅ ASP.NET | ✅ | ❌ | ✅ | – |
 | Admin consoles | 🟡 12 probes | ❌ | ❌ | ✅ 1,597 | ❌ | ✅ | P2 M, through the declarative checks below |
 | Install wizards left open | ❌ | ❌ | ❌ | ✅ 227 | ❌ | 🟡 | P2 M, the same |
 | API documentation | ✅ and used as targets | 🟡 Swagger UI, alpha | ✅ | ✅ | ❌ | ❌ | – |
-| Path tests from a database | 🟡 92 probes and wordlists | ❌ | ❌ | ✅ | 🟡 Nikto's | ✅ 7,240 | P2: Nikto's database restricts reuse outside Nikto, so grow our own |
+| Path tests from a database | 🟡 91 probes and wordlists | ❌ | ❌ | ✅ | 🟡 Nikto's | ✅ 7,240 | P2: Nikto's database restricts reuse outside Nikto, so grow our own |
 
 ## Known vulnerabilities and products
 
@@ -310,15 +310,15 @@ thousands of specific vulnerabilities in products.
 |---|---|---|---|---|---|---|---|
 | Technology detection | ✅ stack profile, used to pick checks | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
 | Outdated or unsupported versions | ✅ 11 products, with end-of-life | 🟡 PHP, Apache, nginx | ❌ | ❌ | 🟡 16 products to CVEs | ✅ 1,302 entries | P2 M: grow the version data |
-| Specific CVE probes | 🟡 ~16 (Apache httpd, Tomcat, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
+| Specific CVE probes | 🟡 ~20 (Apache httpd, Tomcat, Spring, Next.js, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
 | React2Shell (CVE-2025-55182) | ✅ four probes, confirmed without running code | ✅ one probe, no control | ✅ | ✅ runs a shell command | ❌ | ❌ | – |
 | Spring4Shell (CVE-2022-22965) | ✅ to Tomcat's access log valve, setting nothing | ✅ | ❌ | ✅ | ✅ | ❌ | – |
-| Apache httpd mod_proxy SSRF (CVE-2021-40438) | ✅ the proxy made to request another page of the site itself (no third party, no callback), leaving visitors' pages correct (`test/labs/apache-proxy`) | ? | ? | ✅ with OAST | ? | ? | – |
-| Apache httpd traversal (CVE-2021-41773, CVE-2021-42013) | ✅ code execution shown by a shell echoing a sum (mod_cgi), else `/etc/passwd` read, from the stock aliases (`test/labs/apache-traversal`) | ? | ? | ✅ templates | ? | ? | – |
-| Tomcat partial PUT (CVE-2025-24813) | ✅ an inert session (no attributes) written with a partial PUT, shown loaded by a page that starts sessions; no gadget, no callback (`test/labs/tomcat`) | ? | ? | ✅ sends a URLDNS gadget, confirmed by its DNS lookup (OAST) | ? | ? | – |
-| Tomcat RewriteValve traversal (CVE-2025-55752) | ✅ `/WEB-INF/web.xml` read through each query parameter with `%2e%2e/`, plain `../` refused as the control (`test/labs/tomcat-rewrite`) | ? | ? | ? | ? | ? | – |
-| WordPress wp2shell (CVE-2026-63030, CVE-2026-60137) | ✅ the batch misalignment, then a condition through `author_exclude` that only selects; writes nothing | ? | ? | ? | ? | ? | – |
+| Apache httpd mod_proxy SSRF (CVE-2021-40438) | ✅ the proxy made to request another page of the site itself (no third party, no callback), leaving visitors' pages correct (`test/labs/apache-proxy`) | 🟡 by version, passive | ❌ | ✅ with OAST | 🟡 by version | ❌ | – |
+| Apache httpd traversal (CVE-2021-41773, CVE-2021-42013) | ✅ code execution shown by a shell echoing a sum (mod_cgi), else `/etc/passwd` read, from the stock aliases (`test/labs/apache-traversal`) | 🟡 by version, passive | ❌ | ✅ templates | 🟡 by version | ❌ | – |
+| Tomcat partial PUT (CVE-2025-24813) | ✅ an inert session (no attributes) written with a partial PUT, shown loaded by a page that starts sessions; no gadget, no callback (`test/labs/tomcat`) | ❌ | ❌ | ✅ sends a URLDNS gadget, confirmed by its DNS lookup (OAST) | 🟡 by version | ❌ | – |
+| Tomcat RewriteValve traversal (CVE-2025-55752) | ✅ `/WEB-INF/web.xml` read through each query parameter with `%2e%2e/`, plain `../` refused as the control (`test/labs/tomcat-rewrite`) | ❌ | ❌ | ❌ | 🟡 by version | ❌ | – |
+| WordPress wp2shell (CVE-2026-63030, CVE-2026-60137) | ✅ the batch misalignment, then a condition through `author_exclude` that only selects; writes nothing | ❌ | ❌ | ✅ the batch misalignment alone | 🟡 by version | ❌ | – |
 | WordPress | 🟡 users (REST API, author archives, sign-in form), path disclosure, version, validated on real sites (`test/labs/wordpress`) | ❌ | ❌ | ✅ 197 plus 99 | ✅ plugins and themes | 🟡 | P2 M: plugin and theme versions |
 | Drupal, Joomla, Magento, others | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3 M |
 | Network appliances (Citrix, Fortinet, Ivanti, Palo Alto) | ❌ | ❌ | ❌ | ✅ | ✅ | 🟡 | P3, through declarative checks |
@@ -400,8 +400,12 @@ No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
 - **Findings others don't make**: cookie prefixes, CSP bypass hosts and nonce
   strength, user enumeration by timing, security.txt, `.DS_Store` contents
   followed, secrets in source maps, internal IPs to Host-less requests, DOM
-  flows by static taint analysis, and passwords, tokens, and personal data a
-  page sends to analytics, session replay, and error reporting.
+  flows by static taint analysis, passwords, tokens, and personal data a
+  page sends to analytics, session replay, and error reporting, password
+  rules against NIST SP 800-63B-4, and sessions that survive sign-out.
+- **Safe confirmation of known CVEs**: Tomcat partial PUT, Apache mod_proxy
+  SSRF, React2Shell, and the others are shown without a callback, a gadget,
+  or a payload that runs anything harmful.
 
 ## Complementing Burp
 
@@ -426,14 +430,14 @@ What would make it a better partner:
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
   already explored, signed in.
 - **OAST** (P1 L), where Burp sets the bar with Collaborator.
-- **Stored XSS, active JWT tests, request smuggling, cache deception, and
-  access control**, which Burp checks and yawast doesn't.
+- **Stored XSS, request smuggling, cache deception, and access control**,
+  which Burp checks and yawast doesn't.
 
 ## The backlog, in order
 
 1. **Signed-in testing**, building on the login support (all S): ~~session
    fixation, session valid after sign-out~~ (done), signed-in pages that work
-   without the session, cacheable signed-in pages, cache deception.
+   without the session, ~~cacheable signed-in pages~~ (done), cache deception.
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
@@ -445,19 +449,23 @@ What would make it a better partner:
    SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
    SSTI, and SQL injection out of band.
 6. **Stored XSS** (M).
-7. **Smaller checks** (S): serialized objects (~~ViewState~~ done), ~~GraphQL
+7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), CSWSH, cloud metadata.
 8. **Larger, lower priority** (M): code injection, request
    smuggling, file upload, click-through
-   crawling, WordPress plugins, SOAP.
+   crawling, WordPress plugins, ~~SOAP~~ (done).
 
 Keep this file current as these land, as with `parity.md`.
 
 ## Sources
 
-Read 2026-12-05, from each project's own documentation and source:
+Read 2026-12-05, from each project's own documentation and source. The rows
+added since (look-alike CORS origins, alias traversal, and the Apache, Tomcat,
+and WordPress CVEs) were checked on 2026-12-08 against the current ZAP
+extensions, Nuclei templates, Wapiti, and Nikto source; Burp's issue list
+didn't show any of them.
 
 - ZAP: <https://www.zaproxy.org/docs/alerts/> and each alert page; the packaged
   scan scripts and `API-Minimal.policy` in `zaproxy/zaproxy/docker`; the
