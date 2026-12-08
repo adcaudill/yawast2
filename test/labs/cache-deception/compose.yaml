@@ -1,0 +1,83 @@
+# Web cache deception: caches (nginx, Varnish) in front of applications
+# (Spring, PHP, Rails, Flask), configured the usual ways: see README.md.
+# Bound to 127.0.0.1.
+#   docker compose -f test/labs/cache-deception/compose.yaml up -d --build
+services:
+  spring:
+    build: spring
+  spring-nostore:
+    build: spring
+    environment: {NOSTORE: "1"}
+  php:
+    build: php
+  rails:
+    build: rails
+  flask:
+    build: flask
+  flask-web:         # nginx serving Flask: resolves the path before passing it on
+    depends_on: [flask]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "flask:8000"}
+    volumes: ["./nginx/origin.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+
+  php-web:           # nginx serving PHP: resolves the path before passing it on
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "php:80"}
+    volumes: ["./nginx/origin.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [php]
+    restart: on-failure
+
+  nginx-spring:      # extension rule, origin headers ignored -> Spring
+    depends_on: [spring]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "spring:8080"}
+    volumes: ["./nginx/ext.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:8541:80"]
+  nginx-spring-static:  # /static/ rule, origin headers ignored -> Spring
+    depends_on: [spring]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "spring:8080"}
+    volumes: ["./nginx/dir.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:8542:80"]
+  nginx-php:         # extension rule, origin headers ignored -> PHP on Apache
+    depends_on: [php]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "php:80"}
+    volumes: ["./nginx/ext.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:8543:80"]
+  nginx-rails:       # extension rule, origin headers ignored -> Rails
+    depends_on: [rails]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "rails:8080"}
+    volumes: ["./nginx/ext.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:8544:80"]
+  varnish-flask:     # Varnish /static/ rule -> nginx (normalizes) -> Flask (Vary: Cookie)
+    depends_on: [flask-web]
+    restart: on-failure
+    image: varnish:7.6
+    volumes: ["./varnish-static.vcl:/etc/varnish/default.vcl:ro"]
+    ports: ["127.0.0.1:8545:80"]
+  nginx-spring-safe: # extension rule honoring Cache-Control -> Spring with no-store
+    depends_on: [spring-nostore]
+    restart: on-failure
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "spring-nostore:8080"}
+    volumes: ["./nginx/ext-honor.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:8546:80"]
+  varnish-php:       # Varnish's defaults -> PHP
+    depends_on: [php]
+    restart: on-failure
+    image: varnish:7.6
+    volumes: ["./varnish-default.vcl:/etc/varnish/default.vcl:ro"]
+    ports: ["127.0.0.1:8547:80"]
+  varnish-php-static:  # Varnish /static/ rule -> nginx (normalizes) -> PHP
+    image: varnish:7.6
+    volumes: ["./varnish-static-php.vcl:/etc/varnish/default.vcl:ro"]
+    depends_on: [php-web]
+    restart: on-failure
+    ports: ["127.0.0.1:8548:80"]

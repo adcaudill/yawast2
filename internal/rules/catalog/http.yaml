@@ -1175,3 +1175,31 @@ rules:
     references:
       - title: PortSwigger - Web cache poisoning
         url: https://portswigger.net/web-security/web-cache-poisoning
+
+  - id: http.cache-deception
+    name: Web Cache Deception
+    severity: high
+    description: >-
+      A cache in front of the site stores a visitor's own page under a URL
+      that looks like a static file to the cache but that the application
+      answers with the page: /account/x.css, /account;x.css, or a path the
+      cache and the application resolve differently. An attacker sends a
+      signed-in visitor a link to such a URL, then requests it and gets the
+      visitor's page, with their personal data and any tokens in it, from
+      the cache. yawast requested the URL with the visitor's cookies, then
+      with none, and got the personal page both times. The URL held a random
+      name, so the cache entry was the scan's own.
+    remediation: >-
+      Mark personal responses Cache-Control: no-store (or private), and
+      configure the cache to honor it, also for static-looking URLs. Make the
+      application answer only the paths it serves (404 for /account/x.css,
+      no matrix variables or PATH_INFO it doesn't use), and have the cache
+      store a static-looking URL only when the response's Content-Type is
+      what the extension says (Cloudflare's Cache Deception Armor does).
+    cwe: [524, 525]
+    tags: [cache]
+    references:
+      - title: PortSwigger - Web cache deception
+        url: https://portswigger.net/web-security/web-cache-deception
+      - title: PortSwigger Research - Gotta cache 'em all
+        url: https://portswigger.net/research/gotta-cache-em-all

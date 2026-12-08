@@ -1,0 +1,18 @@
+{
+ "nginx-spring": {
+  "/account": "/account;*.css (delimiter: the application stops reading the path at \";\")"
+ },
+ "nginx-spring-static": {},
+ "nginx-php": {
+  "/account.php": "/account.php/*.css (path mapping: the application ignores what follows the page's path)"
+ },
+ "nginx-rails": {
+  "/account": "/account.css?ywcb=* (format: the application serves the page for .css)"
+ },
+ "varnish-flask": {},
+ "nginx-spring-safe": {},
+ "varnish-php": {},
+ "varnish-php-static": {
+  "/account.php": "/static/*/..%2f..%2faccount.php (normalization: the application resolves an encoded \"../\" (..%2f) the cache leaves alone, under a cached directory (/static/))"
+ }
+}

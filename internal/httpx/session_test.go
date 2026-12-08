@@ -63,3 +63,22 @@ func TestWithSession(t *testing.T) {
 		t.Errorf("client session: %s", ex.Body)
 	}
 }
+
+func TestAnonymous(t *testing.T) {
+	var got http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Clone() }))
+	defer srv.Close()
+	opts := DefaultOptions()
+	opts.Cookie = "given=cookie-value-123"
+	opts.Headers = http.Header{"Authorization": {"Bearer token-value-123"}, "X-Team": {"blue"}}
+	c, _ := New(opts)
+	c.SetSession(&Session{Cookie: "sid=session-value-123"})
+	req, _ := http.NewRequestWithContext(Anonymous(context.Background()), http.MethodGet, srv.URL, nil)
+	req.Header.Set("Cookie", "own=1")
+	if _, err := c.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	if got.Get("Cookie") != "own=1" || got.Get("Authorization") != "" || got.Get("X-Team") != "blue" {
+		t.Errorf("headers %v", got)
+	}
+}
