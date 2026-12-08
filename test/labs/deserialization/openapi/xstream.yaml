@@ -1,0 +1,14 @@
+openapi: 3.0.0
+info: {title: XStream 1.4.15 sample (vulhub), version: "1"}
+paths:
+  /:
+    post:
+      requestBody:
+        content:
+          application/xml:
+            schema:
+              type: object
+              xml: {name: org.vulhub.xstreamsample.User}
+              properties: {name: {type: string}, age: {type: integer}}
+            example: {name: alice, age: 20}
+      responses: {"200": {description: a greeting}}

@@ -125,7 +125,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
-| Insecure deserialization (serialized objects in requests) | 🟡 ASP.NET ViewState and JSF state (`http.viewstate`); not yet other serialized objects in parameters or cookies | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | P2 S: serialized objects in parameters and cookies |
+| Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | – |
 | Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
 | HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
 | Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |

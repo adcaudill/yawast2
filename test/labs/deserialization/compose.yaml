@@ -1,0 +1,45 @@
+# Insecure deserialization on real runtimes: each app keeps state in a
+# cookie (or a form field) the client sends back, deserialized with the
+# runtime's serializer; the safe twins sign JSON instead. Bound to
+# 127.0.0.1: the vulnerable services run code a client sends.
+#   docker compose -f test/labs/deserialization/compose.yaml up -d --build
+services:
+  python-pickle:     # Flask: pickle.loads of the prefs cookie; /safe/ signed JSON
+    build: python
+    ports: ["127.0.0.1:8850:8000"]
+  php-unserialize:   # PHP 8.3: unserialize of the cart cookie; /safe/ JSON with an HMAC
+    build: php
+    ports: ["127.0.0.1:8851:80"]
+  java-ois:          # Tomcat 9: ObjectInputStream of the profile cookie and the state form field
+    build: java
+    ports: ["127.0.0.1:8852:8080"]
+  ruby-marshal:      # Sinatra: Marshal.load of the prefs cookie
+    build: ruby
+    ports: ["127.0.0.1:8853:8000"]
+  node-serialize:    # Express: node-serialize 0.0.4 unserialize of the profile cookie; /safe/ JSON.parse
+    build: node
+    ports: ["127.0.0.1:8854:8000"]
+  dotnet:            # ASP.NET Core 8: BinaryFormatter (state cookie, /) and Json.NET TypeNameHandling.All (cart cookie, /json)
+    build: dotnet
+    ports: ["127.0.0.1:8855:8000"]
+  # Open-source applications, as vulhub (https://github.com/vulhub/vulhub)
+  # packages them.
+  vulhub-unpickle:   # vulhub python/unpickle: Flask, pickle.loads of the "user" cookie (never set: given with --cookie)
+    image: vulhub/flask:1.1.1
+    volumes: ["./vulhub-unpickle/app.py:/app/app.py:ro"]
+    ports: ["127.0.0.1:8856:8000"]
+  fastjson-1224:     # vulhub fastjson/1.2.24-rce: a JSON body parsed by fastjson 1.2.24 (autoType on)
+    image: vulhub/fastjson:1.2.24
+    ports: ["127.0.0.1:8857:8090"]
+  fastjson-1245:     # vulhub fastjson/1.2.47-rce: fastjson 1.2.45 (autoType off, bypassable)
+    image: vulhub/fastjson:1.2.45
+    ports: ["127.0.0.1:8858:8090"]
+  jackson-288:       # vulhub jackson/CVE-2017-7525: Spring with Jackson 2.8.8, default typing on
+    image: vulhub/spring-with-jackson:2.8.8
+    ports: ["127.0.0.1:8859:8080"]
+  shiro-124:         # vulhub shiro/CVE-2016-4437: Shiro 1.2.4, rememberMe encrypted with the default key
+    image: vulhub/shiro:1.2.4
+    ports: ["127.0.0.1:8860:8080"]
+  xstream-1415:      # vulhub xstream/CVE-2021-21351: XStream 1.4.15 parsing an XML body
+    image: vulhub/xstream:1.4.15
+    ports: ["127.0.0.1:8861:8080"]

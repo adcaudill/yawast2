@@ -2735,6 +2735,40 @@
     ]
   },
   {
+    "id": "inject.deserialization",
+    "name": "Insecure Deserialization",
+    "severity": "critical",
+    "description": "The server deserializes an object the client sends (Java serialization, .NET BinaryFormatter, JSON with types (Jackson, Json.NET, fastjson), XStream XML, Python pickle, PHP unserialize, Ruby Marshal, node-serialize, YAML) without checking it. A crafted object runs code on the server: pickle, node-serialize, and YAML by design, the others through gadget chains in the libraries the application loads (ysoserial, ysoserial.net, phpggc). yawast showed it harmlessly: a string it changed in the object was shown back, a harmless call ran as the object loaded, the server looked up or created a type yawast named, an Apache Shiro rememberMe encrypted with a published key was accepted, or a pickled sleep delayed the response. The evidence names the technique.",
+    "remediation": "Don't deserialize client input with a general-purpose serializer. Send data as plain JSON (or another format without types) and validate it; where an object must make a round trip through the client, sign it (an HMAC with a server-side key) and verify the signature before deserializing, or keep it on the server and send an ID. Where a serializer must stay, restrict the types it may create (an allowlist: Java's ObjectInputFilter, Json.NET's SerializationBinder, PHP's allowed_classes). Turn off Jackson's default typing and fastjson's autoType (and upgrade fastjson past 1.2.47, or to fastjson2); give Apache Shiro a random rememberMe key of its own (and upgrade past 1.2.4).",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "injection",
+      "deserialization"
+    ],
+    "references": [
+      {
+        "title": "OWASP Deserialization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "inject.deserialization.input",
+    "name": "Serialized Object in Client Input",
+    "severity": "medium",
+    "description": "A cookie or parameter holds a serialized object (the evidence names the format and its encoding), which the server is likely to deserialize when the client sends it back. If it does without checking it, a crafted object can run code on the server; yawast couldn't show whether it does (the page didn't show the object's contents or errors).",
+    "remediation": "Keep the object on the server and send an ID, or send plain data (JSON without types) and validate it; if it must make a round trip, sign it (an HMAC with a server-side key) and verify the signature before deserializing.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "injection",
+      "deserialization"
+    ]
+  },
+  {
     "id": "inject.dom.cookie",
     "name": "DOM-Based Cookie Manipulation",
     "severity": "low",

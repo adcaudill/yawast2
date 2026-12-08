@@ -1,0 +1,43 @@
+{
+ "python-pickle": [
+  "inject.deserialization (certain): cookie prefs, Python pickle: code ran as the object loaded"
+ ],
+ "php-unserialize": [
+  "inject.deserialization (certain): cookie cart, PHP serialize: the client's change to the object was used"
+ ],
+ "java-ois": [
+  "inject.deserialization (certain): body-form state, Java serialization: the client's change to the object was used",
+  "inject.deserialization (certain): cookie profile, Java serialization: the client's change to the object was used"
+ ],
+ "ruby-marshal": [
+  "inject.deserialization (certain): cookie prefs, Ruby Marshal: the client's change to the object was used"
+ ],
+ "node-serialize": [
+  "inject.deserialization (certain): cookie profile, node-serialize (JSON with functions): code ran as the object loaded"
+ ],
+ "dotnet": [
+  "inject.deserialization (certain): cookie state, .NET BinaryFormatter: the client's change to the object was used",
+  "inject.deserialization (firm): cookie cart, Json.NET with type names ($type): the server looked up a type the client named"
+ ],
+ "vulhub-unpickle": [
+  "inject.deserialization (certain): cookie user (given with --cookie), Python pickle: code ran as the object loaded"
+ ],
+ "vulhub-unpickle (blind)": [
+  "inject.deserialization (certain): cookie user (given with --cookie), Python pickle: code ran as the object loaded"
+ ],
+ "fastjson-1224": [
+  "inject.deserialization (certain): the request body, fastjson (autoType): the server looked up a type the client named"
+ ],
+ "fastjson-1245": [
+  "inject.deserialization (certain): the request body, fastjson (autoType bypass): the server looked up a type the client named"
+ ],
+ "jackson-288": [
+  "inject.deserialization (certain): the request body, Jackson (default typing): the server looked up a type the client named"
+ ],
+ "shiro-124": [
+  "inject.deserialization (certain): cookie rememberMe, Apache Shiro rememberMe: Java serialization, AES-CBC (Shiro before 1.4.2): the cookie's encryption key is a published one"
+ ],
+ "xstream-1415": [
+  "inject.deserialization (firm): the request body, XStream XML (Java): the server looked up a type the client named"
+ ]
+}
