@@ -36,8 +36,13 @@ var ObservationKinds = map[string]string{
 	"http.methods":        "HTTP methods the server says it allows (Allow or Public header). Subject: the URL; Items: the methods.",
 	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",
 	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",
-	"crawl":               "What the crawl covered. Subject: the site. Data: pages, linked_paths, forms, injection_points, max_pages, stopped_at_limit.",
-	"injection.points":    "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
+	"privacy.destinations": "Third parties (and vendors' endpoints proxied through the site) the pages sent requests to " +
+		"(privacy.leaks). Subject: the site; Value: how many; Items: \"vendor (category): the kinds of data yawast found " +
+		"in what it received\".",
+	"privacy.hashed-identifier": "A SHA-256 hash of what was typed into a field, sent to a third party (ad pixels' and " +
+		"analytics' matching). Subject: the vendor; Value: the kind of data. Data: category, host, field, page, hash, where.",
+	"crawl":            "What the crawl covered. Subject: the site. Data: pages, linked_paths, forms, injection_points, max_pages, stopped_at_limit.",
+	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
 	"wsdl": "A WSDL document. Subject: its URL (or the --wsdl file); Value: the service's name. Data: namespace, " +

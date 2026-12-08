@@ -117,6 +117,13 @@ expected:
   - {scenario: ldap-search-error, rule: inject.ldap, path: /directory/people, parameter: q, data: {technique: filter error}}
   - {scenario: ldap-profile-blind, rule: inject.ldap, path: /directory/profile, parameter: uid, data: {technique: escape and wildcard}}
   - {scenario: ldap-login-oracle, rule: inject.ldap, path: /directory/login, method: POST, parameter: username, data: {technique: condition}}
+  - {scenario: privacy-replay-inputs, rule: privacy.leak.credential, path: /join, parameter: password, browser: true}
+  - {scenario: privacy-replay-inputs, rule: privacy.leak.pii, path: /join, parameter: email, browser: true}
+  - {scenario: privacy-replay-inputs, rule: privacy.leak.pii, path: /join, parameter: full_name, browser: true}
+  - {scenario: privacy-token-analytics, rule: privacy.leak.secret, path: /password/new, parameter: URL parameter token, browser: true, data: {held: "answered in the browser: this request never left"}}
+  - {scenario: privacy-sensitive-events, rule: privacy.leak.sensitive, path: /benefits/enroll, parameter: ssn, browser: true}
+  - {scenario: privacy-sensitive-events, rule: privacy.leak.sensitive, path: /benefits/enroll, parameter: diagnosis, browser: true}
+  - {scenario: privacy-hashed-email, observation: privacy.hashed-identifier, subject: Meta Pixel, value: an email address, browser: true}
   - {scenario: apache-cgi-traversal, rule: app.apache.cve-2021-41773, path: /, method: POST, data: {impact: code execution}}
   - {scenario: tomcat-partial-put, rule: app.tomcat.cve-2025-24813, path: /cart/, method: PUT, parameter: Content-Range}
   - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}

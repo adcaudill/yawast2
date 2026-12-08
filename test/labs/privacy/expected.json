@@ -1,0 +1,24 @@
+{
+ "site": [
+  "privacy.leak.credential: /login password -> localhost, body: JSON [].data.text",
+  "privacy.leak.pii: /checkout card_name -> Segment, body: JSON properties.card_name",
+  "privacy.leak.pii: /intake dob -> Datadog, body: zlib \u2192 JSON records[].data[][][]",
+  "privacy.leak.pii: /login username -> localhost, body: JSON [].data.text",
+  "privacy.leak.pii: /newsletter email -> Mixpanel, body: parameter data \u2192 base64 \u2192 JSON properties.email",
+  "privacy.leak.pii: /signup email -> PostHog, body: gzip \u2192 JSON [].properties.$snapshot_data[].data.text",
+  "privacy.leak.pii: /signup full_name -> PostHog, body: gzip \u2192 JSON [].properties.$snapshot_data[].data.text",
+  "privacy.leak.pii: /signup phone -> PostHog, body: gzip \u2192 JSON [].properties.$snapshot_data[].data.text",
+  "privacy.leak.secret: /account storage access_token -> Sentry, body: JSON breadcrumbs[].data.url (held)",
+  "privacy.leak.secret: /reset URL parameter token -> Google Analytics, URL: parameter dl \u2192 URL /reset \u2192 parameter token (held)",
+  "privacy.leak.sensitive: /checkout card_number -> Segment, body: JSON properties.card_number",
+  "privacy.leak.sensitive: /intake medications -> Datadog, body: zlib \u2192 JSON records[].data[][][]",
+  "privacy.leak.sensitive: /intake symptoms -> Datadog, body: zlib \u2192 JSON records[].data[][][]"
+ ],
+ "safe/signup": [],
+ "safe/reset": [],
+ "safe/account": [],
+ "safe/checkout": [],
+ "safe/intake": [],
+ "safe/login": [],
+ "safe/newsletter": []
+}

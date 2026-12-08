@@ -151,6 +151,9 @@ type Session struct {
 // SetSession sets the session sent with every later request.
 func (c *Client) SetSession(s *Session) { c.session.Store(s) }
 
+// Session returns the session sent with every request, or nil.
+func (c *Client) Session() *Session { return c.session.Load() }
+
 // Unwatched returns a context whose requests the session guard ignores:
 // for checks that send altered credentials on purpose, whose rejections are
 // not a lost session.
