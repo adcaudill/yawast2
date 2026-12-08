@@ -125,7 +125,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
-| Insecure deserialization (serialized objects in requests) | ❌ | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | **P2 S**: passive, cheap |
+| Insecure deserialization (serialized objects in requests) | 🟡 ASP.NET ViewState and JSF state (`http.viewstate`); not yet other serialized objects in parameters or cookies | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | P2 S: serialized objects in parameters and cookies |
 | Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
 | HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
 | Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
@@ -275,7 +275,7 @@ response *should* have been allowed needs to know who's asking.
 | Suspicious comments in HTML | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (noisy) |
 | Hashes, Base64, timestamps | ❌ | ✅ | ✅ Base64 | ❌ | ❌ | ❌ | – (noisy) |
 | Sensitive data in URLs or Referer | ✅ tokens, keys, JWTs, emails, card numbers; where the page sends its URL to other sites | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| ViewState without MAC, JSF ViewState | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | **P2 S**, with deserialization |
+| ViewState without MAC, JSF ViewState | ✅ ASP.NET `__VIEWSTATE` parsed for a MAC (Microsoft's format, and Mono's); JSF client-side state that is a plain Java serialized object (`test/labs/viewstate`) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Debug headers (X-Debug-Token, ChromeLogger) | 🟡 Symfony profiler | ✅ | ❌ | ✅ | ❌ | ❌ | P3 S |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
 
@@ -442,7 +442,7 @@ What would make it a better partner:
    SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
    SSTI, and SQL injection out of band.
 6. **Stored XSS** (M).
-7. **Smaller checks** (S): serialized objects and ViewState, ~~GraphQL
+7. **Smaller checks** (S): serialized objects (~~ViewState~~ done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), CSWSH, cloud metadata.

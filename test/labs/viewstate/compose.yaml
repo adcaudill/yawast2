@@ -1,0 +1,29 @@
+# ViewState: ASP.NET WebForms on Mono (with and without a MAC, and
+# encrypted), and JSF on Tomcat (MyFaces and Mojarra, client-side state with
+# and without encryption, and server-side). Bound to 127.0.0.1.
+#   docker compose -f test/labs/viewstate/compose.yaml up -d --build
+services:
+  aspnet-nomac:          # enableViewStateMac="false"
+    build: {context: aspnet, args: {MODE: nomac}}
+    ports: ["127.0.0.1:8920:8080"]
+  aspnet-mac:            # the default: a MAC
+    build: {context: aspnet, args: {MODE: default}}
+    ports: ["127.0.0.1:8921:8080"]
+  aspnet-encrypted:      # a MAC, and viewStateEncryptionMode="Always"
+    build: {context: aspnet, args: {MODE: encrypted}}
+    ports: ["127.0.0.1:8922:8080"]
+  myfaces-client-plain:  # MyFaces 2.2, client-side state, USE_ENCRYPTION=false
+    build: {context: jsf, args: {IMPL: myfaces22, SAVING: client, ENCRYPT: "false"}}
+    ports: ["127.0.0.1:8923:8080"]
+  myfaces-client:        # MyFaces 2.2, client-side state (encrypted, the default)
+    build: {context: jsf, args: {IMPL: myfaces22, SAVING: client}}
+    ports: ["127.0.0.1:8924:8080"]
+  myfaces-server:        # MyFaces 2.2, server-side state (the default)
+    build: {context: jsf, args: {IMPL: myfaces22, SAVING: server}}
+    ports: ["127.0.0.1:8925:8080"]
+  mojarra22-client:      # Mojarra 2.2, client-side state, defaults
+    build: {context: jsf, args: {IMPL: mojarra22, SAVING: client}}
+    ports: ["127.0.0.1:8926:8080"]
+  mojarra21-client:      # Mojarra 2.1, client-side state, defaults
+    build: {context: jsf, args: {IMPL: mojarra21, SAVING: client}}
+    ports: ["127.0.0.1:8927:8080"]

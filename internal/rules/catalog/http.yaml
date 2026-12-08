@@ -360,6 +360,49 @@ rules:
       - title: Gixy - path traversal via misconfigured alias
         url: https://github.com/yandex/gixy/blob/master/docs/en/plugins/aliastraversal.md
 
+  - id: http.viewstate.no-mac
+    name: ASP.NET ViewState Without a MAC
+    severity: high
+    description: >-
+      The page's __VIEWSTATE carries no MAC (EnableViewStateMac is off), so
+      the server deserializes whatever ViewState a client sends back. A
+      crafted ViewState (ysoserial.net's gadgets) runs code on the server.
+      .NET Framework 4.5.2 and later refuse to turn the MAC off unless a
+      registry setting (AspNetEnforceViewStateMac) allows it. yawast read
+      the ViewState as served: its serialized state ends where a MAC would
+      begin.
+    remediation: >-
+      Turn the MAC back on (remove enableViewStateMac="false" and the
+      AspNetEnforceViewStateMac registry override), update the .NET
+      Framework, and keep the machine key secret and unique to the site;
+      encrypt the ViewState too (viewStateEncryptionMode="Always") if it
+      holds anything private.
+    cwe: [502, 642]
+    tags: [deserialization, aspnet]
+    references:
+      - title: Microsoft - Farewell, EnableViewStateMac!
+        url: https://devblogs.microsoft.com/dotnet/farewell-enableviewstatemac/
+
+  - id: http.viewstate.jsf-unencrypted
+    name: JSF Client-Side State Neither Encrypted Nor Signed
+    severity: high
+    description: >-
+      The page's JSF ViewState is the view's state as a plain Java
+      serialized object (client-side state saving without encryption:
+      MyFaces with USE_ENCRYPTION off, or Mojarra before 2.2 without
+      ClientStateSavingPassword). The server deserializes whatever state a
+      client sends back, and a crafted one (a gadget chain from a library on
+      the classpath) runs code on the server. yawast decoded the ViewState
+      as served.
+    remediation: >-
+      Save state on the server (javax.faces.STATE_SAVING_METHOD server, the
+      default), or encrypt and sign client-side state: MyFaces'
+      USE_ENCRYPTION (the default) with a secret set
+      (org.apache.myfaces.SECRET), Mojarra 2.2 or later, or Mojarra's
+      ClientStateSavingPassword on older releases.
+    cwe: [502, 642]
+    tags: [deserialization, java]
+
   - id: http.methods.put-writable
     name: Files Can Be Written With PUT
     severity: high

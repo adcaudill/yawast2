@@ -1,0 +1,10 @@
+{
+ "aspnet-nomac": "http.viewstate.no-mac (firm)",
+ "aspnet-mac": "-",
+ "aspnet-encrypted": "-",
+ "myfaces-client-plain": "http.viewstate.jsf-unencrypted (certain)",
+ "myfaces-client": "-",
+ "myfaces-server": "-",
+ "mojarra22-client": "-",
+ "mojarra21-client": "http.viewstate.jsf-unencrypted (certain)"
+}

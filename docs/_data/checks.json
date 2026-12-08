@@ -1965,6 +1965,22 @@
     ]
   },
   {
+    "id": "http.viewstate",
+    "name": "ViewState without a MAC, and unencrypted JSF state",
+    "description": "Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, and JSF's client-side state as a plain Java serialized object.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "deserialization",
+      "aspnet",
+      "java"
+    ],
+    "rules": [
+      "http.viewstate.no-mac",
+      "http.viewstate.jsf-unencrypted"
+    ]
+  },
+  {
     "id": "recon.stack",
     "name": "Technology stack",
     "description": "Records the identified stack (server, OS, language, framework, database, CDN) and its evidence.",
