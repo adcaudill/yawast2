@@ -58,6 +58,28 @@ rules:
     cwe: [1392]
     tags: [apps, tomcat, auth]
 
+  - id: app.apache.cve-2021-40438
+    name: Apache httpd mod_proxy SSRF (CVE-2021-40438)
+    severity: high
+    description: >-
+      Apache httpd 2.4.48 and earlier, reverse-proxying this path with
+      mod_proxy, fetches any URL a request names: a query of "unix:", a long
+      socket path, "|", and the URL. Anyone can make the server request
+      internal services (admin interfaces, cloud metadata such as
+      169.254.169.254) and read their responses. It is exploited in the
+      wild. yawast named another page of the site itself, and the response
+      was that page; a same-length request with "unyx:" wasn't.
+    remediation: >-
+      Update Apache httpd to 2.4.49 or later (2.4.51 or later for the other
+      2.4.49 and 2.4.50 flaws).
+    cwe: [918]
+    tags: [apps, apache, ssrf]
+    references:
+      - title: CVE-2021-40438
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-40438
+      - title: Apache httpd 2.4 vulnerabilities
+        url: https://httpd.apache.org/security/vulnerabilities_24.html
+
   - id: app.apache.cve-2021-41773
     name: Apache httpd Path Traversal and Code Execution (CVE-2021-41773, CVE-2021-42013)
     severity: critical

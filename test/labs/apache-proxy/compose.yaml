@@ -1,0 +1,25 @@
+# Apache httpd mod_proxy SSRF (CVE-2021-40438): a reverse proxy that, given
+# "?unix:" and a long path, then "|" and a URL, fetches that URL instead of
+# its backend. Vulnerable 2.4.48 and fixed 2.4.49. Bound to 127.0.0.1. Each
+# listens inside on the port it's published on, so it reaches itself at
+# http://localhost:PORT/ as a server reaches its own public name.
+#   docker compose -f test/labs/apache-proxy/compose.yaml up -d --build
+services:
+  backend:          # the application behind the proxies (not exposed)
+    image: nginx:1.31
+    volumes: ["./backend/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+  proxy-2448:       # 2.4.48, ProxyPass / (the whole site)
+    build: {context: ., args: {HTTPD: "httpd:2.4.48", PROXY: "/", PORT: "8987"}}
+    ports: ["127.0.0.1:8987:8987"]
+    depends_on: [backend]
+  proxy-2448-api:   # 2.4.48, ProxyPass /api/ only
+    build: {context: ., args: {HTTPD: "httpd:2.4.48", PROXY: "/api/", PORT: "8988"}}
+    ports: ["127.0.0.1:8988:8988"]
+    depends_on: [backend]
+  proxy-2449:       # 2.4.49 (fixed), ProxyPass /
+    build: {context: ., args: {HTTPD: "httpd:2.4.49", PROXY: "/", PORT: "8989"}}
+    ports: ["127.0.0.1:8989:8989"]
+    depends_on: [backend]
+  static-2448:      # 2.4.48 without mod_proxy
+    build: {context: ., args: {HTTPD: "httpd:2.4.48", PROXY: "none", PORT: "8990"}}
+    ports: ["127.0.0.1:8990:8990"]

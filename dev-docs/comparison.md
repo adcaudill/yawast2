@@ -308,10 +308,11 @@ thousands of specific vulnerabilities in products.
 |---|---|---|---|---|---|---|---|
 | Technology detection | ✅ stack profile, used to pick checks | ✅ Wappalyzer | ❌ | ✅ 1,182 | ✅ Wappalyzer | 🟡 favicons | – |
 | Outdated or unsupported versions | ✅ 11 products, with end-of-life | 🟡 PHP, Apache, nginx | ❌ | ❌ | 🟡 16 products to CVEs | ✅ 1,302 entries | P2 M: grow the version data |
-| Specific CVE probes | 🟡 ~15 (Apache httpd, Tomcat, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
+| Specific CVE probes | 🟡 ~16 (Apache httpd, Tomcat, Rails, PHP-FPM, Telerik, WordPress wp2shell, Heartbleed and other TLS) | 🟡 ~10 | 🟡 React2Shell | ✅ 4,809 | 🟡 4 | 🟡 | **P1 L: a declarative check format, then a curated set** |
 | Log4Shell, Text4Shell | ❌ | ✅ | 🟡 BCheck example | ✅ | ✅ Log4Shell | ❌ | with OAST |
 | React2Shell (CVE-2025-55182) | ✅ four probes, confirmed without running code | ✅ one probe, no control | ✅ | ✅ runs a shell command | ❌ | ❌ | – |
 | Spring4Shell (CVE-2022-22965) | ✅ to Tomcat's access log valve, setting nothing | ✅ | ❌ | ✅ | ✅ | ❌ | – |
+| Apache httpd mod_proxy SSRF (CVE-2021-40438) | ✅ the proxy made to request another page of the site itself (no third party, no callback), leaving visitors' pages correct (`test/labs/apache-proxy`) | ? | ? | ✅ with OAST | ? | ? | – |
 | Apache httpd traversal (CVE-2021-41773, CVE-2021-42013) | ✅ code execution shown by a shell echoing a sum (mod_cgi), else `/etc/passwd` read, from the stock aliases (`test/labs/apache-traversal`) | ? | ? | ✅ templates | ? | ? | – |
 | Tomcat partial PUT (CVE-2025-24813) | ✅ an inert session (no attributes) written with a partial PUT, shown loaded by a page that starts sessions; no gadget, no callback (`test/labs/tomcat`) | ? | ? | ✅ sends a URLDNS gadget, confirmed by its DNS lookup (OAST) | ? | ? | – |
 | Tomcat RewriteValve traversal (CVE-2025-55752) | ✅ `/WEB-INF/web.xml` read through each query parameter with `%2e%2e/`, plain `../` refused as the control (`test/labs/tomcat-rewrite`) | ? | ? | ? | ? | ? | – |
