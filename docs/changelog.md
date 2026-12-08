@@ -9,6 +9,7 @@ description: What changed in each version of yawast.
 
 ## 0.16.0 - In Development
 
+* The `http.methods` observation's value says what it records, `advertised` (OPTIONS) or `accepted` (`http.methods.probe`): with the same empty value, whichever check ran second had its observation dropped as a repeat.
 * New `auth.password-policy` (headless browser): password rules NIST SP 800-63B-4 forbids or advises against, on registration and password change forms (crawled, at the usual paths, and behind sign-in pages' registration links):
   * Passwords are tried by filling the form and submitting it, each typed key by key (so a `maxlength` cuts it). The tries: 20 characters of every type (a length the form takes, twice, or the form can't be judged); the shortest and longest lengths taken, 4 to 64; then, at a length between them, lowercase letters alone and with each other type, digits alone, a space, and a non-ASCII letter.
   * In the page, every request but GETs is held, so nothing is sent: a password the page submits is one it takes. Registrations are also sent to the server at `--level intrusive`, with an email address that isn't one (and an account name that exists, when known), so no account is made: a password is refused when the page that comes back has a new message about it. If a strong password's page has no form, the check stops, as an account may have been made. Password changes are tested only in the page, as sending one could change the account's password.

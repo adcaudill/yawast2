@@ -79,7 +79,7 @@ func (MethodsProbe) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	if len(accepted) > 0 {
-		env.Observe(finding.Observation{Kind: "http.methods", Subject: target, Items: accepted,
+		env.Observe(finding.Observation{Kind: "http.methods", Subject: target, Value: "accepted", Items: accepted,
 			Data: map[string]string{"source": "probed: methods that change nothing"}})
 	}
 	return nil

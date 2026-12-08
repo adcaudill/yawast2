@@ -107,7 +107,7 @@ func (Methods) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 		if len(advertised) > 0 {
-			env.Observe(finding.Observation{Kind: "http.methods", Subject: ex.Request.URL.String(), Items: advertised,
+			env.Observe(finding.Observation{Kind: "http.methods", Subject: ex.Request.URL.String(), Value: "advertised", Items: advertised,
 				Data: map[string]string{"source": "OPTIONS"}})
 		}
 		if len(risky) > 0 {

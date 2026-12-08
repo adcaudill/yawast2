@@ -33,7 +33,8 @@ var ObservationKinds = map[string]string{
 		"Subject: the domain; Value: hstspreload.org's status (preloaded, pending, unknown, ...).",
 	"injection.inputs": "Cookies and headers the application reads, found by changing them (discovery.inputs), " +
 		"which the injection checks test. Subject: the site; Items: \"cookie name @ path\" or \"header name @ path\".",
-	"http.methods":        "HTTP methods the server says it allows (Allow or Public header). Subject: the URL; Items: the methods.",
+	"http.methods": "HTTP methods the server allows. Subject: the URL; Value: \"advertised\" (its Allow or Public header, to OPTIONS) " +
+		"or \"accepted\" (methods that change nothing, tried by http.methods.probe); Items: the methods. Data: source.",
 	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",
 	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",
 	"privacy.destinations": "Third parties (and vendors' endpoints proxied through the site) the pages sent requests to " +
