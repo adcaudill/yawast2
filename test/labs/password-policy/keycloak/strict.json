@@ -1,0 +1,6 @@
+{
+ "realm": "strict",
+ "enabled": true,
+ "registrationAllowed": true,
+ "passwordPolicy": "length(10) and maxLength(20) and upperCase(1) and digits(1) and specialChars(1) and notUsername"
+}

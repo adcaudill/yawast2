@@ -1428,6 +1428,27 @@
     ]
   },
   {
+    "id": "auth.password-policy",
+    "name": "Password rules (NIST SP 800-63B)",
+    "description": "Tries passwords on registration and password change forms in the headless browser (and, for registration at --level intrusive, on the server, without making an account) and reports rules NIST SP 800-63B-4 forbids: composition rules, short minimum or maximum lengths, refused characters, blocked paste, and security questions.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "browser",
+      "passwords"
+    ],
+    "rules": [
+      "auth.password-policy.composition",
+      "auth.password-policy.min-length",
+      "auth.password-policy.min-length-single-factor",
+      "auth.password-policy.max-length",
+      "auth.password-policy.characters",
+      "auth.password-policy.password-managers",
+      "auth.password-policy.kba"
+    ]
+  },
+  {
     "id": "auth.user-enum",
     "name": "User enumeration",
     "description": "Submits login and password-reset forms with likely and impossible usernames and compares responses and response times.",

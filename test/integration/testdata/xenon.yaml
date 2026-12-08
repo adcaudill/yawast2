@@ -124,6 +124,16 @@ expected:
   - {scenario: privacy-sensitive-events, rule: privacy.leak.sensitive, path: /benefits/enroll, parameter: ssn, browser: true}
   - {scenario: privacy-sensitive-events, rule: privacy.leak.sensitive, path: /benefits/enroll, parameter: diagnosis, browser: true}
   - {scenario: privacy-hashed-email, observation: privacy.hashed-identifier, subject: Meta Pixel, value: an email address, browser: true}
+  - {scenario: password-policy-page, rule: auth.password-policy.composition, path: /club/join, parameter: password, browser: true, data: {enforced_by: the page and the server}}
+  - {scenario: password-policy-page, rule: auth.password-policy.max-length, path: /club/join, parameter: password, browser: true}
+  - {scenario: password-policy-page, rule: auth.password-policy.min-length-single-factor, path: /club/join, parameter: password, browser: true}
+  - {scenario: password-policy-page, rule: auth.password-policy.password-managers, path: /club/join, parameter: password, browser: true}
+  - {scenario: password-policy-page, rule: auth.password-policy.kba, path: /club/join, parameter: password, browser: true}
+  - {scenario: password-policy-change, rule: auth.password-policy.composition, path: /club/password, parameter: new_password, browser: true}
+  - {scenario: password-policy-change, rule: auth.password-policy.min-length-single-factor, path: /club/password, parameter: new_password, browser: true}
+  - {scenario: password-policy-server, rule: auth.password-policy.composition, path: /club/apply, parameter: password, browser: true, data: {enforced_by: the server}}
+  - {scenario: password-policy-server, rule: auth.password-policy.max-length, path: /club/apply, parameter: password, browser: true}
+  - {scenario: password-policy-server, rule: auth.password-policy.min-length, path: /club/apply, parameter: password, browser: true}
   - {scenario: apache-cgi-traversal, rule: app.apache.cve-2021-41773, path: /, method: POST, data: {impact: code execution}}
   - {scenario: tomcat-partial-put, rule: app.tomcat.cve-2025-24813, path: /cart/, method: PUT, parameter: Content-Range}
   - {scenario: tomcat-put-rce, rule: app.tomcat.put-rce, method: PUT, data: {variant: trailing slash (CVE-2017-12617)}}
