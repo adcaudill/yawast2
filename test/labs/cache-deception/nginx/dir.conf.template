@@ -1,0 +1,19 @@
+# nginx caching everything under /static/, ignoring the origin's headers.
+# nginx matches locations on the decoded, resolved path, and passes the
+# request on as it came (proxy_pass without a URI).
+proxy_cache_path /var/cache/nginx/lab keys_zone=lab:10m max_size=50m inactive=10m;
+server {
+    listen 80;
+    location /static/ {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+        proxy_cache lab;
+        proxy_cache_valid 200 10m;
+        proxy_ignore_headers Cache-Control Expires Set-Cookie;
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+    location / {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+    }
+}

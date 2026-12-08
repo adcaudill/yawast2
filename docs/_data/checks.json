@@ -1516,6 +1516,20 @@
     ]
   },
   {
+    "id": "http.cache-deception",
+    "name": "Web cache deception",
+    "description": "Requests the site's personal pages under URLs a cache takes for static files (/account/x.css, /account;x.css, /static/x/..%2f..%2faccount, and others, each with a random name), with the browser's cookies and then without, and reports personal pages a cache then serves to anyone.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "cache",
+      "deployment"
+    ],
+    "rules": [
+      "http.cache-deception"
+    ]
+  },
+  {
     "id": "http.cache-poisoning",
     "name": "Web cache poisoning",
     "description": "Requests pages under unique cache-busting URLs with forged-host headers (X-Forwarded-Host and similar), and reports responses a cache then serves to requests without the header.",

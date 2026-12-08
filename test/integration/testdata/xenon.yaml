@@ -324,6 +324,13 @@ expected:
 
   # CORS.
   - {scenario: cors-reflected, rule: http.cors.origin-reflected, path: /api/profile, data: {credentials: "true"}}
+  # Web cache deception: an edge cache in front of four sections, each
+  # application reading paths as a real framework does
+  # (test/labs/cache-deception).
+  - {scenario: wcd-matrix-delimiter, rule: http.cache-deception, path: /wallet/balance, data: {technique: "delimiter: the application stops reading the path at \";\""}}
+  - {scenario: wcd-path-info, rule: http.cache-deception, path: /billing/statement.php, data: {technique: "path mapping: the application ignores what follows the page's path"}}
+  - {scenario: wcd-format-extension, rule: http.cache-deception, path: /rewards/summary, data: {technique: "format: the application serves the page for .css"}}
+  - {scenario: wcd-static-normalization, rule: http.cache-deception, path: /documents/inbox, data: {technique: "normalization: the application resolves an encoded \"../\" (..%2f) the cache leaves alone, under a cached directory (/media/)"}}
   # Cross-site WebSocket hijacking: found from the pages' scripts, each
   # socket opened from foreign origins with and without the cookies.
   - {scenario: cswsh-support-chat, rule: http.websocket.cswsh, path: /support/live, data: {accepted: any origin}}

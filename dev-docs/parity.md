@@ -26,7 +26,7 @@ Last reviewed: 2026-12-05.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 20 | 0 | 0 | 0 |
-| Response headers | 25 | 0 | 1 | 2 |
+| Response headers | 26 | 0 | 1 | 2 |
 | Cookies | 10 | 0 | 0 | 0 |
 | Response content | 13 | 0 | 0 | 0 |
 | Files and paths | 21 | 1 | 0 | 0 |
@@ -75,6 +75,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | HSTS weak: max-age below 180 days, 0, or missing | `http.headers` | ✅ | Not in yawast-ng. `http.headers.hsts.weak`. |
 | Host header reflected in links or redirects (`Host`, `X-Forwarded-Host`) | `http.host-header` | ✅ | Not in yawast-ng. The target and up to seven crawled pages (password reset and account pages first), each header once per site. xenon scenario `host-header-recover`. |
 | Web cache poisoning through unkeyed headers (`X-Forwarded-Host`, `X-Host`, `X-Forwarded-Server`, `X-HTTP-Host-Override`, `Forwarded`) | `http.cache-poisoning` | ✅ | Not in yawast-ng. Each probe uses its own cache-busting query parameter, so only the scanner's URL can be poisoned; pages showing cache headers are tried first (up to five). xenon scenario `cache-poisoning-news`. Request smuggling is deliberately not tested (risky against shared infrastructure). |
+| *(not in yawast-ng)* Web cache deception | `http.cache-deception` | ✅ | New in yawast2. Personal pages (with the browser's cookies, words stable across requests that the answer without them lacks; up to 10 of 60 candidates, pages named like personal ones and distinct sections first) requested under URLs a cache takes for static files: path mapping (`/account/<random>.css`), 22 raw and encoded delimiters (`;`, `%00`, `%0a`, `%23`, `%3f`, ...), normalization by the application (`/static/<random>/..%2f..%2faccount`, under the site's cached directories) and by the cache (`/account;%2f%2e%2e%2fstatic/<random>`), and fixed names (`robots.txt`, `favicon.ico`, formats like `/account.css`) only where the cache is shown to key on the query string. Reported when the URL is the personal page with the cookies and again with no credentials. Every cache key holds a random name. Validated on nginx and Varnish in front of Spring Boot, PHP, Rails, and Flask in `test/labs/cache-deception`; xenon scenarios `wcd-matrix-delimiter`, `wcd-path-info`, `wcd-format-extension`, `wcd-static-normalization`. |
 | Plain HTTP not redirected to HTTPS; site not served over HTTPS | `http.https` | ✅ | Not in yawast-ng. Requests `http://host/` (following redirects that stay on plain HTTP within the site) and reports content served without reaching HTTPS; an `http://` target with no HTTPS at all is `http.https.missing`. Default ports only. |
 | Server banner version (Apache, nginx, IIS, Python, OpenSSL) | `http.headers`, `software.versions` | ✅ | Disclosure is reported for any versioned banner. Apache, nginx, IIS, PHP, OpenSSL, Python, and Perl versions are checked against the version data. |
 | X-Pingback present | `http.headers` | ✅ | |

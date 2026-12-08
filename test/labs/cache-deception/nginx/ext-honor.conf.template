@@ -1,0 +1,17 @@
+# The same extension rule, honoring the origin's Cache-Control (and not
+# storing responses that set cookies): nginx's defaults.
+proxy_cache_path /var/cache/nginx/lab keys_zone=lab:10m max_size=50m inactive=10m;
+server {
+    listen 80;
+    location ~* \.(css|js|png|jpg|gif|ico|svg|woff2?)$ {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+        proxy_cache lab;
+        proxy_cache_valid 200 10m;
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+    location / {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+    }
+}

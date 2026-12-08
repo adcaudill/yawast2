@@ -1,0 +1,9 @@
+# nginx as the application's web server (no cache): it decodes and resolves
+# the path, and passes the resolved path on (proxy_pass with a URI).
+server {
+    listen 80;
+    location / {
+        proxy_pass http://${ORIGIN}/;
+        proxy_set_header Host $http_host;
+    }
+}

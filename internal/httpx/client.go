@@ -173,6 +173,19 @@ func WithSession(ctx context.Context, s *Session) context.Context {
 	return context.WithValue(context.WithValue(ctx, sessionCtxKey{}, &s), guardCtxKey{}, true)
 }
 
+// anonymousCtxKey marks requests sent without any credentials (Anonymous).
+type anonymousCtxKey struct{}
+
+// Anonymous returns a context whose requests carry none of the scan's
+// credentials: no session, no --cookie, and no --header that looks like
+// one (Authorization, tokens, keys). Only the cookies the request sets
+// itself are sent, as a browser sends a site's cookies and nothing else.
+// The credentials are still redacted from evidence, and the requests are
+// not watched by the session guard.
+func Anonymous(ctx context.Context) context.Context {
+	return context.WithValue(WithSession(ctx, nil), anonymousCtxKey{}, true)
+}
+
 // HasSession reports whether a session is set.
 func (c *Client) HasSession() bool { return c.session.Load() != nil }
 
@@ -365,14 +378,15 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if req.Header.Get("User-Agent") == "" && c.opts.UserAgent != "" {
 		req.Header.Set("User-Agent", c.opts.UserAgent)
 	}
+	anonymous := ctx.Value(anonymousCtxKey{}) != nil
 	for k, vs := range c.opts.Headers {
-		if req.Header.Get(k) == "" {
+		if req.Header.Get(k) == "" && (!anonymous || !sensitiveHeader.MatchString(k)) {
 			for _, v := range vs {
 				req.Header.Add(k, v)
 			}
 		}
 	}
-	if c.opts.Cookie != "" {
+	if c.opts.Cookie != "" && !anonymous {
 		req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), c.opts.Cookie))
 	}
 	baseHeader := req.Header.Clone() // without the session, for a retry after signing in again

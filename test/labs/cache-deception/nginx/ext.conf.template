@@ -1,0 +1,19 @@
+# nginx caching static extensions, and ignoring what the origin says about
+# caching (a common way to cache an application's assets): the
+# misconfiguration web cache deception needs. ${ORIGIN} is the application.
+proxy_cache_path /var/cache/nginx/lab keys_zone=lab:10m max_size=50m inactive=10m;
+server {
+    listen 80;
+    location ~* \.(css|js|png|jpg|gif|ico|svg|woff2?)$ {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+        proxy_cache lab;
+        proxy_cache_valid 200 10m;
+        proxy_ignore_headers Cache-Control Expires Set-Cookie;
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+    location / {
+        proxy_pass http://${ORIGIN};
+        proxy_set_header Host $http_host;
+    }
+}

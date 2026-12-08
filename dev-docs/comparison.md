@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-08 | 118 checks, 323 rules |
+| **yawast** | main, 2026-12-08 | 119 checks, 324 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -53,7 +53,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard | Nuclei, Burp | Level; Nuclei tries more look-alike variants |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning, Host header, methods, writable PUT | Burp | Behind: no smuggling or cache deception |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, Host header, methods, writable PUT | Burp | Level; ahead on cache deception; behind on smuggling |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 91 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 11 products by version, Retire.js, ~20 CVE probes | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a callback or a harmful payload |
@@ -254,7 +254,7 @@ response *should* have been allowed needs to know who's asking.
 | PUT and DELETE actually work | ✅ intrusive: a random file PUT, served back, and deleted, in up to 20 directories (`test/labs/put`) | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
-| Web cache deception | ❌ | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P2 S: with signed-in scans |
+| Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
 | HTTP request smuggling (CL.TE, TE.CL) | ❌ | ❌ | ✅ | ✅ 2 templates | ❌ | ❌ | **P2 M**: timing-based, opt-in |
 | Client-side desync, hidden HTTP/2 | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 M |
 | Httpoxy, Shellshock, Optionsbleed | ❌ | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | P3 S, as declarative checks |
@@ -431,14 +431,14 @@ What would make it a better partner:
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
   already explored, signed in.
 - **OAST** (P1 L), where Burp sets the bar with Collaborator.
-- **Stored XSS, request smuggling, cache deception, and access control**,
+- **Stored XSS, request smuggling, and access control**,
   which Burp checks and yawast doesn't.
 
 ## The backlog, in order
 
 1. **Signed-in testing**, building on the login support (all S): ~~session
    fixation, session valid after sign-out~~ (done), signed-in pages that work
-   without the session, ~~cacheable signed-in pages~~ (done), cache deception.
+   without the session, ~~cacheable signed-in pages~~ (done), ~~cache deception~~ (done).
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,

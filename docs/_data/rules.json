@@ -1008,6 +1008,32 @@
     ]
   },
   {
+    "id": "http.cache-deception",
+    "name": "Web Cache Deception",
+    "severity": "high",
+    "description": "A cache in front of the site stores a visitor's own page under a URL that looks like a static file to the cache but that the application answers with the page: /account/x.css, /account;x.css, or a path the cache and the application resolve differently. An attacker sends a signed-in visitor a link to such a URL, then requests it and gets the visitor's page, with their personal data and any tokens in it, from the cache. yawast requested the URL with the visitor's cookies, then with none, and got the personal page both times. The URL held a random name, so the cache entry was the scan's own.",
+    "remediation": "Mark personal responses Cache-Control: no-store (or private), and configure the cache to honor it, also for static-looking URLs. Make the application answer only the paths it serves (404 for /account/x.css, no matrix variables or PATH_INFO it doesn't use), and have the cache store a static-looking URL only when the response's Content-Type is what the extension says (Cloudflare's Cache Deception Armor does).",
+    "cwe": [
+      524,
+      525
+    ],
+    "tags": [
+      "cache"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Web cache deception",
+        "url": "https://portswigger.net/web-security/web-cache-deception"
+      },
+      {
+        "title": "PortSwigger Research - Gotta cache 'em all",
+        "url": "https://portswigger.net/research/gotta-cache-em-all"
+      }
+    ],
+    "impact": "An attacker who gets a signed-in user to open a link (in an email, a chat, an image on a forum) can then read that user's page from your cache: their personal details, orders, balances, and any API keys or CSRF tokens on it.",
+    "details": "A cache decides what to store from the URL: `/account;x.css` ends in\n`.css`, so it looks like a stylesheet anyone may share. The application\nreads the same URL differently, and answers it with the visitor's account\npage. Whoever requests the URL next gets the stored copy.\n\nyawast starts from the site's personal pages: those whose answer with the\nbrowser's cookies (the scan's session, or the cookies the site's own pages\nset) says something, the same each time, that the answer without them\ndoesn't. It requests each URL below with the cookies, and needs the\npersonal page, then with no credentials at all: the personal page again\nmeans the cache stored it. Every URL holds a random name, so the cache\nentry is the scan's own, and no visitor's page is replaced:\n\n- **Path mapping**: `/account/\u003crandom\u003e.css`, for applications that answer\n  anything below a page's path (PHP's `PATH_INFO`, REST-style routes).\n- **Delimiters**: `/account;\u003crandom\u003e.css`, and `%00`, `%0a`, `%23`, `%3f`\n  and others, where the application stops reading the path (Spring's\n  matrix variables, OpenLiteSpeed's `%00`).\n- **Normalization by the application**: `/static/\u003crandom\u003e/..%2f..%2faccount`,\n  which a cache rule for `/static/` stores and a web server that decodes\n  and resolves paths (nginx, IIS) answers with `/account`.\n- **Normalization by the cache**: `/account;%2f%2e%2e%2fstatic/\u003crandom\u003e`,\n  which a cache resolves to `/static/\u003crandom\u003e` while the application stops\n  at the delimiter.\n- **Fixed names**: `robots.txt`, `favicon.ico`, and formats an application\n  serves its pages in (a Rails action without `respond_to` answers\n  `/account.css`). These have no room for a random name in the path, so\n  they're tried only when the cache is shown to key on the query string,\n  and with a random query.\n\nThe `technique` field of the evidence says which one worked.\n\n## How to fix it\n\nMark personal responses as not storable, and make the cache honor that for\nevery URL, static-looking or not:\n\n```http\nCache-Control: no-store\n```\n\n```nginx\n# nginx: don't override the application's headers for assets\nlocation ~* \\.(css|js|png)$ {\n    proxy_cache assets;\n    # no proxy_ignore_headers Cache-Control Set-Cookie;\n}\n```\n\nThen close the discrepancy where it starts:\n\n- Answer only the paths the application serves: 404 for `/account/x.css`\n  (turn off `PATH_INFO` with `AcceptPathInfo Off`, or `cgi.fix_pathinfo=0`\n  behind nginx), and formats it doesn't render (`respond_to` in Rails).\n- Store a static-looking URL only when the response's `Content-Type` is\n  what the extension says (Cloudflare's Cache Deception Armor), or only\n  from the directories that hold static files, matched on the path the\n  application will see.\n- Key the cache on the session (`Vary: Cookie`) for responses that use it,\n  as Flask does."
+  },
+  {
     "id": "http.cache-poisoning",
     "name": "Web Cache Poisoning",
     "severity": "high",
