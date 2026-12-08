@@ -3925,6 +3925,86 @@
     ]
   },
   {
+    "id": "privacy.leak.credential",
+    "name": "Credentials Sent to a Third Party",
+    "severity": "critical",
+    "description": "A page sends a password or a session token to another company's service: analytics, session replay, error reporting, advertising, or another third party (or a vendor's endpoint proxied through the site). Whoever can read that service's data (its staff, everyone with access to the site's account there, anyone who breaches it) can sign in as the user, and session replay and error reports are often kept for months. yawast typed a made-up password into the page, or watched for the scan's own password and session, and found it in what the page sent; requests carrying the scan's own secrets were answered in the browser and never left. The evidence names the vendor, the field, and how the value was written (the decodings that found it).",
+    "remediation": "Keep credentials out of what third-party scripts can read and send: mask every input in session replay (and never unmask password fields), don't pass form data or request objects to track(), identify(), or error reporters' context, strip Authorization headers and cookies from error reports (Sentry's sendDefaultPii off, beforeSend scrubbing), and keep tokens out of URLs, page titles, and the DOM. Expire the sessions and change the passwords that were sent.",
+    "cwe": [
+      359,
+      201
+    ],
+    "tags": [
+      "privacy",
+      "client-side"
+    ],
+    "references": [
+      {
+        "title": "OWASP Top 10 Privacy Risks (P2, Operator-sided Data Leakage)",
+        "url": "https://owasp.org/www-project-top-10-privacy-risks/"
+      },
+      {
+        "title": "No boundaries for credentials: password leaks to Mixpanel and session replay companies (Princeton CITP)",
+        "url": "https://blog.citp.princeton.edu/?p=13616"
+      }
+    ]
+  },
+  {
+    "id": "privacy.leak.pii",
+    "name": "Personal Data Sent to a Third Party",
+    "severity": "low",
+    "description": "A page sends what a user types into a field asking for personal data (an email address, a phone number, a name, a postal address, a date of birth, a username) to a third party. This is sometimes intended (an analytics identify call, a support chat), but often isn't: session replay recording every input, or form values attached to events. yawast typed a made-up value into the field and found it, unhashed, in what the page sent. Hashed identifiers (ad pixels' matching) are recorded as observations.",
+    "remediation": "Check that the vendor is meant to receive it and that the privacy policy says so; otherwise mask the field in session replay and leave form values out of events.",
+    "cwe": [
+      359
+    ],
+    "tags": [
+      "privacy",
+      "client-side"
+    ]
+  },
+  {
+    "id": "privacy.leak.secret",
+    "name": "Secret Token Sent to a Third Party",
+    "severity": "high",
+    "description": "A page sends a secret the site issued to a third party: a token in the page's URL (a password reset, an invitation, a magic sign-in link, an API key) or a token from the browser's storage. Analytics and error reporting record full page URLs by default, so a token in the URL goes wherever they do, and stays usable there until it expires. yawast found the token itself in what the page sent; requests carrying it were answered in the browser and never left.",
+    "remediation": "Keep secrets out of URLs (put a reset token in a POST body or move it into the session on first use, then redirect to a URL without it), or scrub them before the page view is sent (a page_location or URL override for analytics, beforeSend for error reporting). Make such tokens single-use and short-lived, and send Referrer-Policy: strict-origin-when-cross-origin or stricter.",
+    "cwe": [
+      598,
+      359
+    ],
+    "tags": [
+      "privacy",
+      "client-side"
+    ],
+    "references": [
+      {
+        "title": "Cross-domain leakage of password reset tokens (GitHub Security Bug Bounty)",
+        "url": "https://bounty.github.com/2016/07/27/cross-domain-leakage-of-password-reset-tokens.html"
+      }
+    ]
+  },
+  {
+    "id": "privacy.leak.sensitive",
+    "name": "Sensitive Personal Data Sent to a Third Party",
+    "severity": "high",
+    "description": "A page sends what a user types into a field asking for sensitive data to a third party: a government ID (Social Security number, passport, tax ID), a payment card or bank account number, or health information. Sharing these with analytics or session replay can breach HIPAA, PCI DSS, and data protection law, and puts them in systems not built to protect them. yawast typed a made-up value into the field (the field's name, label, or autocomplete hint said what it is for) and found it in what the page sent.",
+    "remediation": "Mask or exclude these fields in session replay and analytics (rrweb's maskAllInputs, data-private / data-hj-suppress / fs-exclude classes, the vendor's privacy settings), don't send form values in events, and scrub error reports. Where the law requires an agreement with the vendor (a HIPAA business associate agreement, PCI scope), have one or don't send the data.",
+    "cwe": [
+      359
+    ],
+    "tags": [
+      "privacy",
+      "client-side"
+    ],
+    "references": [
+      {
+        "title": "HHS guidance on online tracking technologies by HIPAA covered entities",
+        "url": "https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/hipaa-online-tracking/index.html"
+      }
+    ]
+  },
+  {
     "id": "software.outdated",
     "name": "Outdated Software",
     "severity": "medium",

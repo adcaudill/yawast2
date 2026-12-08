@@ -1,0 +1,14 @@
+# Privacy lab: a site using real analytics, session replay, and error
+# reporting libraries (from npm), each pointed at the sink, which stands in
+# for the vendors on another host (localhost, where the site is
+# 127.0.0.1): nothing the lab sends reaches a vendor. See README.md.
+services:
+  app:
+    build: lab
+    environment: {SINK: "http://localhost:8891"}
+    ports: ["127.0.0.1:8890:8080"]
+  sink:
+    build: lab
+    command: ["node", "sink.js"]
+    environment: {DEBUG: "${DEBUG:-}"}   # DEBUG=1 prints what the sink receives
+    ports: ["127.0.0.1:8891:8080"]

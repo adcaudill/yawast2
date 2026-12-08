@@ -1872,6 +1872,28 @@
     "opt_in": true
   },
   {
+    "id": "privacy.leaks",
+    "name": "Sensitive data sent to third parties",
+    "description": "Loads pages in the headless browser, types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, session replay, error reporting, advertising, and other third parties.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "privacy",
+      "browser",
+      "client-side"
+    ],
+    "rules": [
+      "privacy.leak.credential",
+      "privacy.leak.secret",
+      "privacy.leak.sensitive",
+      "privacy.leak.pii"
+    ],
+    "observes": [
+      "privacy.destinations",
+      "privacy.hashed-identifier"
+    ]
+  },
+  {
     "id": "inject.redos",
     "name": "Regular expression denial of service",
     "description": "Sends input that backtracking regular expressions take exponential time over, a little longer each time, to each parameter, a form's Content-Type, and If-None-Match, and reports response times that grow with the length while a same-length control stays fast.",
