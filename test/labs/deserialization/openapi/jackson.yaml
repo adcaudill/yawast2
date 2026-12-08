@@ -1,0 +1,11 @@
+openapi: 3.0.0
+info: {title: Spring with Jackson 2.8.8 (vulhub), version: "1"}
+paths:
+  /exploit:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {param: {type: string}}}
+            example: {param: hello}
+      responses: {"200": {description: the target}}

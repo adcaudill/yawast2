@@ -10,6 +10,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/cmdi"
 	_ "github.com/adcaudill/yawast2/checks/inject/crlf"
 	_ "github.com/adcaudill/yawast2/checks/inject/csti"
+	_ "github.com/adcaudill/yawast2/checks/inject/deser"
 	_ "github.com/adcaudill/yawast2/checks/inject/dom"
 	_ "github.com/adcaudill/yawast2/checks/inject/nosqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/redirect"

@@ -1660,6 +1660,21 @@
     ]
   },
   {
+    "id": "inject.deserialization",
+    "name": "Insecure deserialization",
+    "description": "Finds serialized objects (Java, .NET, pickle, PHP, Ruby, typed JSON, YAML) in cookies and parameters, and confirms the server deserializes client changes: a changed string shown back, harmless code run as the object loads, a client-named type looked up, or (intrusive) a delay.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "deserialization"
+    ],
+    "rules": [
+      "inject.deserialization.input",
+      "inject.deserialization"
+    ]
+  },
+  {
     "id": "inject.dom.browser",
     "name": "DOM-based XSS and open redirect (headless browser)",
     "description": "Loads pages in headless Chrome with payloads in the fragment, the query, and web messages, and confirms execution, markup reaching a sink, navigation to a marker host, or payloads stored in cookies, Web Storage, document.domain, or a WebSocket's host.",
