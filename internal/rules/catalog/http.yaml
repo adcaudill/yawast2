@@ -855,6 +855,88 @@ rules:
       - title: PortSwigger - CORS vulnerabilities
         url: https://portswigger.net/web-security/cors
 
+  # WebSockets.
+  - id: http.websocket.cswsh
+    name: Cross-Site WebSocket Hijacking
+    severity: high
+    description: >-
+      The WebSocket accepts a handshake from another site's page, and knows
+      who is connecting only by the cookies the browser sends with it. A
+      page on any site, or one registered to look like this one, can open
+      it as a signed-in visitor and read and send whatever the visitor's
+      connection can: messages, account data, actions. Unlike an ordinary
+      cross-site request, the attacker's page reads the answers too. yawast
+      opened the socket from a foreign origin with the browser's cookies,
+      got the same conversation the site's own pages get, and a different
+      one without the cookies.
+    remediation: >-
+      Check the Origin header of every WebSocket handshake against an exact
+      list of the site's origins, and refuse others with 403 before
+      switching protocols. Better, don't authenticate sockets by cookie
+      alone: have the page send a token (a CSRF token, or a short-lived
+      ticket from an authenticated request) in the first message or the
+      URL, and give session cookies SameSite=Lax or Strict.
+    cwe: [1385, 346]
+    tags: [websocket, csrf]
+    references:
+      - title: PortSwigger - Cross-site WebSocket hijacking
+        url: https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking
+      - title: RFC 6455, section 10.2 - Origin considerations
+        url: https://www.rfc-editor.org/rfc/rfc6455#section-10.2
+      - title: OWASP WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
+  - id: http.websocket.cswsh-same-site
+    name: Cross-Site WebSocket Hijacking From the Site's Subdomains
+    severity: medium
+    description: >-
+      The WebSocket knows who is connecting only by the browser's cookies,
+      and accepts handshakes from pages that aren't the site's, but
+      browsers send those cookies only from the site itself and its
+      subdomains: the cookies are SameSite=Lax or Strict, or only a
+      subdomain (or the site over http://) was accepted. A page on any
+      subdomain, one taken over or with a cross-site scripting flaw, or an
+      attacker on the network answering for http://, can open the socket as
+      the visitor and read and send what the visitor's connection can.
+    remediation: >-
+      Check the Origin header of every WebSocket handshake against an exact
+      list of the site's origins (not every subdomain, and never http://),
+      and refuse others with 403 before switching protocols; or have the
+      page send a token in the first message or the URL, so cookies alone
+      don't authenticate the socket.
+    cwe: [1385, 346]
+    tags: [websocket, csrf]
+    references:
+      - title: PortSwigger - Cross-site WebSocket hijacking
+        url: https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking
+      - title: OWASP WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
+  - id: http.websocket.origin-not-checked
+    name: WebSocket Accepts Any Origin
+    severity: low
+    description: >-
+      The WebSocket accepts a handshake from another site's page, and
+      answers it as it answers the site's own, so any website its visitors
+      open can use it from their browsers. yawast didn't show that it
+      depends on cookies (the scan had no session, or the socket answered
+      the same without them), so this is cross-site WebSocket hijacking only
+      if the socket, or a message sent on it, is authenticated by the
+      browser's cookies or its network position (an intranet service).
+    remediation: >-
+      Check the Origin header of every WebSocket handshake against an exact
+      list of the site's origins, and refuse others with 403 before
+      switching protocols, unless the socket is meant for any site (a
+      public feed). Run a signed-in scan to see whether it depends on the
+      session.
+    cwe: [1385]
+    tags: [websocket]
+    references:
+      - title: RFC 6455, section 10.2 - Origin considerations
+        url: https://www.rfc-editor.org/rfc/rfc6455#section-10.2
+      - title: OWASP WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
   # Methods.
   - id: http.methods.trace
     name: HTTP TRACE Enabled

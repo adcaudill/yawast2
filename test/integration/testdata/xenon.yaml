@@ -324,6 +324,13 @@ expected:
 
   # CORS.
   - {scenario: cors-reflected, rule: http.cors.origin-reflected, path: /api/profile, data: {credentials: "true"}}
+  # Cross-site WebSocket hijacking: found from the pages' scripts, each
+  # socket opened from foreign origins with and without the cookies.
+  - {scenario: cswsh-support-chat, rule: http.websocket.cswsh, path: /support/live, data: {accepted: any origin}}
+  - {scenario: cswsh-notifications-prefix, rule: http.websocket.cswsh, path: /notifications/live, data: {accepted: "the site's name followed by another domain (an allow-list checked by prefix)"}}
+  - {scenario: cswsh-board-lax, rule: http.websocket.cswsh-same-site, path: /board/live}
+  - {scenario: websocket-origin-not-checked, rule: http.websocket.origin-not-checked, path: /ticker/live}
+  - {scenario: cswsh-notifications-after, observation: websocket, subject: /safe/notifications/live, value: checks the origin}
   - {scenario: cors-prefix-match, rule: http.cors.origin-reflected, path: /api/settings, data: {allowed: "the site's name followed by another domain (an allow-list checked by prefix)"}}
   # The site over http:// is only an attacker's origin when the site is HTTPS.
   - {scenario: cors-http-origin, rule: http.cors.http-origin-trusted, path: /api/billing, scheme: https}
@@ -431,6 +438,10 @@ allowed:
   # /staging/ (scenario sqli-robots-staging) is named only in robots.txt; the
   # directory wordlist finds it too, and it is unlinked, so this is correct.
   - {rule: http.files.wordlist, path: /staging/, data: {list: dirs}}
+  # The WebSocket scenarios' session cookies lack SameSite on purpose (it is
+  # what lets another site's page use the socket): both findings are correct.
+  - {rule: http.cookies.samesite.missing, path: /support/, key: support_session}
+  - {rule: http.cookies.samesite.missing, path: /notifications/, key: notify_session}
 
 # Vulnerable xenon scenarios yawast does not detect yet: the detection backlog.
 pending: []

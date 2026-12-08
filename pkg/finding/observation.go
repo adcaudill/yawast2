@@ -46,6 +46,8 @@ var ObservationKinds = map[string]string{
 	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
+	"websocket": "A WebSocket the site offers (http.websocket). Subject: its URL; Value: \"checks the origin\", or \"accepts \" " +
+		"and the broadest foreign origin it accepted. Data: framework, found (where it was found), protocol (the subprotocol chosen).",
 	"wsdl": "A WSDL document. Subject: its URL (or the --wsdl file); Value: the service's name. Data: namespace, " +
 		"endpoints, operations, points (injection points made), and skipped (operations not tested, by reason).",
 	"openapi": "An OpenAPI or Swagger document. Subject: its URL (or the --openapi file); Value: the API's title. Data: version, base " +

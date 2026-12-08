@@ -1,0 +1,34 @@
+{
+ "node-ws": {
+  "/checked/ws": "checks the origin",
+  "/open/ws": "http.websocket.cswsh (any origin; websocket; cookies: connect.sid (no SameSite: Chrome treats it as Lax, other browsers send it from any site))"
+ },
+ "socketio": {
+  "/safe/socket.io/?EIO=4&transport=websocket": "checks the origin",
+  "/socket.io/?EIO=4&transport=websocket": "http.websocket.cswsh (any origin; socket.io; cookies: connect.sid (no SameSite: Chrome treats it as Lax, other browsers send it from any site))"
+ },
+ "django": {
+  "/ws/checked/": "checks the origin",
+  "/ws/open/": "http.websocket.cswsh-same-site (any origin; websocket; cookies: sessionid (SameSite=lax))"
+ },
+ "gorilla": {
+  "/checked/ws": "checks the origin",
+  "/open/ws": "http.websocket.cswsh (any origin; websocket; cookies: sid (no SameSite: Chrome treats it as Lax, other browsers send it from any site))"
+ },
+ "spring": {
+  "/checked/stomp": "checks the origin",
+  "/open/stomp": "http.websocket.cswsh (any origin; stomp; cookies: JSESSIONID (no SameSite: Chrome treats it as Lax, other browsers send it from any site))"
+ },
+ "signalr": {
+  "/hubs/chat": "http.websocket.cswsh-same-site (any origin; signalr; cookies: .AspNetCore.Cookies (SameSite=lax))"
+ },
+ "signalr-safe": {
+  "/hubs/chat": "checks the origin"
+ },
+ "actioncable": {
+  "/cable": "http.websocket.cswsh-same-site (any origin; actioncable; cookies: visitor (SameSite=lax))"
+ },
+ "actioncable-safe": {
+  "/cable": "checks the origin"
+ }
+}

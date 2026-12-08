@@ -1636,6 +1636,26 @@
     ]
   },
   {
+    "id": "http.websocket",
+    "name": "Cross-site WebSocket hijacking",
+    "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "websocket",
+      "cors",
+      "csrf"
+    ],
+    "rules": [
+      "http.websocket.cswsh",
+      "http.websocket.cswsh-same-site",
+      "http.websocket.origin-not-checked"
+    ],
+    "observes": [
+      "websocket"
+    ]
+  },
+  {
     "id": "inject.cmdi",
     "name": "OS command injection",
     "description": "Injects shell command separators and substitutions with an echo marker that only appears if executed, and, at the intrusive level, time delays for blind injection.",
