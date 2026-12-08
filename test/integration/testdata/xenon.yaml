@@ -324,6 +324,10 @@ expected:
 
   # CORS.
   - {scenario: cors-reflected, rule: http.cors.origin-reflected, path: /api/profile, data: {credentials: "true"}}
+  # Pause-based desync: over plain HTTP, xenon's listener plays Varnish
+  # before 7.0.2 answering POSTs to /robots.txt itself (CVE-2022-23959), as
+  # test/labs/desync showed it. Firm: confirming it takes --level dangerous.
+  - {scenario: desync-pause, rule: http.desync.pause, scheme: http, path: /robots.txt, method: POST}
   # HTTP request smuggling: over plain HTTP, xenon's listener plays HAProxy
   # 2.0.5 in legacy mode in front of gunicorn 19.9 (CVE-2019-18277), as
   # test/labs/smuggling showed them: timing only.

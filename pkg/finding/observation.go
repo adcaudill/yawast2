@@ -46,6 +46,9 @@ var ObservationKinds = map[string]string{
 	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
+	"http2": "Whether the target speaks HTTP/2 (http.http2). Subject: host:port; Value: \"offered (ALPN)\", \"accepted, not offered\" " +
+		"(HTTP/2's preface answered over TLS without ALPN), \"h2c (prior knowledge)\" (over plain HTTP), or \"not supported\". " +
+		"Data: scheme, alpn (the protocol the server chose when offered h2 and http/1.1).",
 	"websocket": "A WebSocket the site offers (http.websocket). Subject: its URL; Value: \"checks the origin\", or \"accepts \" " +
 		"and the broadest foreign origin it accepted. Data: framework, found (where it was found), protocol (the subprotocol chosen).",
 	"wsdl": "A WSDL document. Subject: its URL (or the --wsdl file); Value: the service's name. Data: namespace, " +
