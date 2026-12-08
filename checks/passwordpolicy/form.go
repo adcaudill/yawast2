@@ -268,9 +268,18 @@ func (fl filler) value(f field) (string, bool) {
 	return "yw" + letters(10), true
 }
 
+// Waits.
+var (
+	quiet      = 200 * time.Millisecond  // the network quiet for a page to count as loaded (the form is waited for)
+	formWait   = 2 * time.Second         // for a form a script draws
+	submitWait = 1500 * time.Millisecond // for the page to send the form (twice as long, to confirm it won't)
+	answerWait = 10 * time.Second        // for the server's answer
+)
+
 // attempt is one try of a password on a form.
 type attempt struct {
 	submitted bool     // the page sent the form
+	checked   bool     // the browser's own checks refused it (no wait)
 	before    []string // the page's text as loaded
 	after     []string // and afterwards
 	formAfter bool     // a password form is on the page afterwards
@@ -279,16 +288,25 @@ type attempt struct {
 
 // try loads the page, fills the form (the password typed key by key, so a
 // maxlength applies), and submits it.
-func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, index int, fl filler, pw string) (attempt, bool) {
+// hold says the stage holds what the page sends: once it has sent the
+// form, nothing more is needed.
+func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, index int, fl filler, pw string, hold bool, wait time.Duration) (attempt, bool) {
 	var a attempt
 	if err := tab.Navigate(ctx, page); err != nil {
 		return a, false
 	}
-	a.before = lines(tab)
-	fs := pageForms(tab)
+	// The form (a script may draw it after the page loads).
+	var fs []form
+	for deadline := time.Now().Add(formWait); ; {
+		if fs = pageForms(tab); index < len(fs) || time.Now().After(deadline) || ctx.Err() != nil {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 	if index >= len(fs) {
 		return a, false
 	}
+	a.before = lines(tab)
 	f := fs[index]
 	_, pwf, confirm := f.role(page)
 	if pwf == nil {
@@ -331,10 +349,13 @@ func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, i
 	// A form the browser won't submit (required, pattern, minlength,
 	// maxlength) is refused now: its messages are the fields'.
 	if valid, err := call(tab, validJS, pwf.ID); err == nil && valid == false {
+		a.checked = true
 		a.after = lines(tab)
 		a.formAfter = true
 		return a, true
 	}
+	// Marks this document: a new one (the server's answer) won't have it.
+	_, _ = browser.Evaluate[bool](tab, "window.__yawastPP = true")
 	sctx, cancel := context.WithTimeout(tab.Context(), 10*time.Second)
 	var err error
 	if f.Submit {
@@ -347,7 +368,7 @@ func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, i
 		return a, false
 	}
 	// Submitted: the page sent a request other than a GET.
-	deadline := time.Now().Add(1500 * time.Millisecond)
+	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) && !a.submitted && ctx.Err() == nil {
 		for _, o := range tap.Drain() {
 			if o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS" && !o.WebSocket && o.Type != "Ping" {
@@ -357,6 +378,20 @@ func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, i
 		if !a.submitted {
 			time.Sleep(150 * time.Millisecond)
 		}
+	}
+	if hold && a.submitted {
+		return a, true // sent: taken, and nothing else is wanted
+	}
+	if a.submitted {
+		// The server's answer: a new document, loaded; or, where a script
+		// sent the form, every request answered.
+		for end := time.Now().Add(answerWait); time.Now().Before(end) && ctx.Err() == nil; {
+			if loaded, err := browser.Evaluate[bool](tab, "!window.__yawastPP && document.readyState === 'complete'"); err == nil && loaded {
+				break
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		tab.WaitIdle(ctx, quiet, answerWait)
 	}
 	tab.Settle(ctx)
 	a.after = lines(tab)

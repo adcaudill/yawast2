@@ -37,7 +37,7 @@ func types(pw string) map[rune]bool {
 }
 
 func (r rules) oracle(calls *int) oracle {
-	return func(pw string) (verdict, bool) {
+	return sequential(func(pw string) (verdict, bool) {
 		*calls++
 		kept := 0
 		if r.maxlength > 0 && utf8.RuneCountInString(pw) > r.maxlength {
@@ -63,7 +63,7 @@ func (r rules) oracle(calls *int) oracle {
 			ok = false
 		}
 		return verdict{accepted: ok, message: "refused", kept: kept}, true
-	}
+	})
 }
 
 func TestDerive(t *testing.T) {
@@ -84,7 +84,7 @@ func TestDerive(t *testing.T) {
 	}
 	for _, tt := range tests {
 		calls := 0
-		p, ok := derive(tt.r.oracle(&calls))
+		p, ok := derive(tt.r.oracle(&calls), 3)
 		if !ok {
 			t.Errorf("%s: not judged", tt.name)
 			continue
@@ -119,7 +119,7 @@ func TestDerive(t *testing.T) {
 			t.Errorf("%s: %d tries", tt.name, calls)
 		}
 	}
-	if _, ok := derive(func(string) (verdict, bool) { return verdict{}, true }); ok {
+	if _, ok := derive(sequential(func(string) (verdict, bool) { return verdict{}, true }), 3); ok {
 		t.Error("a form refusing everything was judged")
 	}
 }

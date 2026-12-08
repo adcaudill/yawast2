@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/chromedp/cdproto/network"
@@ -38,6 +39,7 @@ const (
 // Budgets.
 var (
 	maxPages    = 20
+	pageWorkers = 4                       // pages visited at once
 	maxErrors   = 3                       // test errors raised, for error reporting tools
 	afterTyping = 3 * time.Second         // for libraries that send in batches
 	afterError  = 1500 * time.Millisecond // for error reporting
@@ -138,6 +140,7 @@ type hit struct {
 	o     browser.Outbound
 	d     destination
 	page  string
+	order int // the page's place in the visiting order
 	found int // where in p.text
 }
 
@@ -193,38 +196,61 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	known := &values{}
 	known.add(scanSecrets(env)...)
 
-	var hits []hit
-	dests := map[string]map[string]bool{} // destination -> kinds of data it received (or "requests")
-	errorsRaised := 0
-	for _, page := range choosePages(env) {
+	pages := choosePages(env)
+	// Every page's URL tokens first: a token from one page that another
+	// sends is held too.
+	for _, page := range pages {
+		if pu, err := url.Parse(page); err == nil {
+			known.add(urlTokens(pu)...)
+		}
+	}
+	var (
+		mu     sync.Mutex
+		hits   []hit
+		dests  = map[string]map[string]bool{} // destination -> kinds of data it received
+		raised atomic.Int32
+		wg     sync.WaitGroup
+		sem    = make(chan struct{}, pageWorkers)
+	)
+	// reserve takes one of the test errors, if any are left.
+	reserve := func() bool {
+		if raised.Add(1) <= int32(maxErrors) { //nolint:gosec // a small budget
+			return true
+		}
+		raised.Add(-1)
+		return false
+	}
+	for order, page := range pages {
 		if ctx.Err() != nil {
 			break
 		}
-		pu, err := url.Parse(page)
-		if err != nil {
-			continue
-		}
-		known.add(urlTokens(pu)...)
-		outs, planted := visit(ctx, env, pool, page, known, targetSite, errorsRaised < maxErrors)
-		if planted.raised {
-			errorsRaised++
-		}
-		all := append(known.snapshot(), planted.values...)
-		for _, o := range outs {
-			d, ok := destinationOf(o.URL, targetSite)
-			if !ok {
-				continue
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer func() { <-sem; wg.Done() }()
+			outs, planted := visit(ctx, env, pool, page, known, targetSite, reserve)
+			all := append(known.snapshot(), planted.values...)
+			mu.Lock()
+			defer mu.Unlock()
+			for _, o := range outs {
+				d, ok := destinationOf(o.URL, targetSite)
+				if !ok {
+					continue
+				}
+				if dests[d.name()+" ("+d.category()+")"] == nil {
+					dests[d.name()+" ("+d.category()+")"] = map[string]bool{}
+				}
+				for _, h := range find(o, all) {
+					h.d, h.page, h.order = d, page, order
+					hits = append(hits, h)
+					dests[d.name()+" ("+d.category()+")"][h.v.kind.name] = true
+				}
 			}
-			if dests[d.name()+" ("+d.category()+")"] == nil {
-				dests[d.name()+" ("+d.category()+")"] = map[string]bool{}
-			}
-			for _, h := range find(o, all) {
-				h.d, h.page = d, page
-				hits = append(hits, h)
-				dests[d.name()+" ("+d.category()+")"][h.v.kind.name] = true
-			}
-		}
+		}()
 	}
+	wg.Wait()
+	// In the order the pages were chosen, as visited one at a time.
+	sort.SliceStable(hits, func(i, j int) bool { return hits[i].order < hits[j].order })
 	report(env, hits)
 	if len(dests) > 0 {
 		var items []string
@@ -399,7 +425,7 @@ const errorJS = `setTimeout(() => { throw new Error("yawast: a test error from a
 
 // visit loads a page with every request captured, types values into its
 // fields, raises a test error, and leaves it.
-func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string, known *values, targetSite string, raise bool) ([]browser.Outbound, planted) {
+func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string, known *values, targetSite string, reserve func() bool) ([]browser.Outbound, planted) {
 	var p planted
 	tab, err := pool.NewTab(ctx, nil)
 	if err != nil {
@@ -451,7 +477,7 @@ func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string
 	if len(p.values) > 0 {
 		sleep(ctx, afterTyping)
 	}
-	if has, _ := browser.Evaluate[bool](tab, reporterJS); raise && has {
+	if has, _ := browser.Evaluate[bool](tab, reporterJS); has && reserve() {
 		if _, err := browser.Evaluate[int](tab, errorJS); err == nil {
 			p.raised = true
 			sleep(ctx, afterError)

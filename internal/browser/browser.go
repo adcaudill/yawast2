@@ -157,16 +157,38 @@ type Tab struct {
 	// GET documents too (a sign-out link).
 	captureDocuments  bool
 	captureNavigation bool
+	// quiet replaces QuietTime for this tab (SetQuiet).
+	quiet time.Duration
+}
+
+// SetQuiet sets how long the network must be quiet for a page to count as
+// settled, in place of QuietTime: shorter for checks that load the same
+// page many times and wait for what they need themselves.
+func (t *Tab) SetQuiet(d time.Duration) {
+	t.mu.Lock()
+	t.quiet = d
+	t.mu.Unlock()
 }
 
 // NewTab opens a tab, applying the configured headers and cookie. onEvent,
 // if not nil, receives every event of the tab (see chromedp.Listen: it must
 // return quickly and must not run commands). Canceling ctx closes the tab.
 func (p *Pool) NewTab(ctx context.Context, onEvent func(any)) (*Tab, error) {
+	return p.newTab(ctx, onEvent)
+}
+
+// NewIsolatedTab opens a tab in a browser context of its own: its cookies
+// and storage are its own, and go when it closes. For work that must not
+// share a session with other tabs (sending forms tied to one).
+func (p *Pool) NewIsolatedTab(ctx context.Context, onEvent func(any)) (*Tab, error) {
+	return p.newTab(ctx, onEvent, chromedp.WithNewBrowserContext())
+}
+
+func (p *Pool) newTab(ctx context.Context, onEvent func(any), opts ...chromedp.ContextOption) (*Tab, error) {
 	if err := p.start(); err != nil {
 		return nil, err
 	}
-	tctx, cancel := chromedp.NewContext(p.browserCtx)
+	tctx, cancel := chromedp.NewContext(p.browserCtx, opts...)
 	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}}
 	stop := context.AfterFunc(ctx, cancel)
 	t.cancel = func() { stop(); cancel() }
@@ -318,12 +340,31 @@ func (t *Tab) Settle(ctx context.Context) {
 	for time.Now().Before(deadline) && ctx.Err() == nil {
 		t.mu.Lock()
 		idle := time.Since(t.last)
-		quiet := (len(t.inflight) == 0 && idle >= QuietTime) || idle >= LongRequest
+		q := QuietTime
+		if t.quiet > 0 {
+			q = t.quiet
+		}
+		quiet := (len(t.inflight) == 0 && idle >= q) || idle >= LongRequest
 		t.mu.Unlock()
 		if quiet {
 			return
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// WaitIdle waits until the tab has had no request in flight for quiet,
+// however long the requests take, or max passes.
+func (t *Tab) WaitIdle(ctx context.Context, quiet, max time.Duration) {
+	deadline := time.Now().Add(max)
+	for time.Now().Before(deadline) && ctx.Err() == nil {
+		t.mu.Lock()
+		idle := len(t.inflight) == 0 && time.Since(t.last) >= quiet
+		t.mu.Unlock()
+		if idle {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
 

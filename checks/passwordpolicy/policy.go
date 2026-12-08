@@ -8,8 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -140,9 +143,16 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("testing password rules needs Chrome or Chromium (set --browser)")
 		return nil
 	}
-	tested := 0
+	// The forms, page by page; then tested, several at once.
+	type job struct {
+		entry, page string
+		f           form
+		role        string
+		pw, confirm *field
+	}
+	var jobs []job
 	for _, page := range candidatePages(ctx, env) {
-		if ctx.Err() != nil || tested >= maxForms {
+		if ctx.Err() != nil || len(jobs) >= maxForms {
 			break
 		}
 		tab, err := pool.NewTab(ctx, nil)
@@ -150,6 +160,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			return nil
 		}
 		var forms []form
+		entry := page
 		if tab.Navigate(ctx, page) == nil {
 			forms = pageForms(tab)
 			if !hasRole(forms, page) {
@@ -159,19 +170,27 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 					page, forms = next, pageForms(tab)
 				}
 			} else if loc, err := browser.Evaluate[string](tab, "location.href"); err == nil && loc != "" {
-				page = loc // after redirects
+				page, entry = loc, loc // after redirects
 			}
 		}
 		tab.Close()
 		for _, f := range forms {
-			role, pw, confirm := f.role(page)
-			if role == "" || tested >= maxForms {
-				continue
+			if role, pw, confirm := f.role(page); role != "" && len(jobs) < maxForms {
+				jobs = append(jobs, job{entry, page, f, role, pw, confirm})
 			}
-			tested++
-			testForm(ctx, env, pool, page, f, role, pw, confirm)
 		}
 	}
+	sem := make(chan struct{}, formWorkers)
+	var wg sync.WaitGroup
+	for _, j := range jobs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer func() { <-sem; wg.Done() }()
+			testForm(ctx, env, pool, j.entry, j.page, j.f, j.role, j.pw, j.confirm)
+		}()
+	}
+	wg.Wait()
 	return nil
 }
 
@@ -181,7 +200,7 @@ type result struct {
 	ok bool
 }
 
-func testForm(ctx context.Context, env *engine.Env, pool *browser.Pool, page string, f form, role string, pw, confirm *field) {
+func testForm(ctx context.Context, env *engine.Env, pool *browser.Pool, entry, page string, f form, role string, pw, confirm *field) {
 	at := finding.Location{URL: page, Method: map[bool]string{true: f.Method, false: "POST"}[f.Method != ""], Parameter: pw.Name}
 	base := map[string]string{"form": role, "enforced_by": "the page"}
 
@@ -211,30 +230,36 @@ func testForm(ctx context.Context, env *engine.Env, pool *browser.Pool, page str
 		return
 	}
 
-	// In the page: every request but GETs held.
-	client := stage(ctx, pool, page, f.Index, filler{email: "yw" + letters(10) + "@example.com", username: "yw" + letters(9)}, true)
+	// In the page (every request but GETs held) and by the server
+	// (registration only, sent so that no account is made), at once.
+	var server result
+	var fl filler
+	serverDone := make(chan struct{})
+	switch {
+	case role != roleRegister || !env.Allows(engine.Intrusive):
+		close(serverDone)
+	default:
+		var ok bool
+		if fl, ok = spoiler(env, f); !ok {
+			env.Note(fmt.Sprintf("the registration form at %s has no field yawast can use to keep an account from being "+
+				"made: the server's password rules weren't tested", page))
+			close(serverDone)
+			break
+		}
+		go func() {
+			defer close(serverDone)
+			server = stage(ctx, pool, entry, page, f.Index, fl, false)
+		}()
+	}
+	client := stage(ctx, pool, page, page, f.Index, filler{email: "yw" + letters(10) + "@example.com", username: "yw" + letters(9)}, true)
+	<-serverDone
 	if !client.ok {
 		env.Note(fmt.Sprintf("the %s form at %s didn't submit a strong password in the browser (another field refused, or a "+
 			"step yawast can't take): its password rules weren't tested there", role, page))
 	}
-
-	// By the server: registration only, sent so that no account is made.
-	var server result
-	switch {
-	case role != roleRegister:
-	case !env.Allows(engine.Intrusive):
-	default:
-		fl, ok := spoiler(env, f)
-		if !ok {
-			env.Note(fmt.Sprintf("the registration form at %s has no field yawast can use to keep an account from being "+
-				"made: the server's password rules weren't tested", page))
-			break
-		}
-		server = stage(ctx, pool, page, f.Index, fl, false)
-		if !server.ok && server.p.refused != nil && server.p.refused["made"] != "" {
-			env.Note(fmt.Sprintf("registering at %s with a strong password didn't come back to the form: an account (%s, %s) "+
-				"may have been made, and yawast stopped there", page, fl.username, fl.email))
-		}
+	if !server.ok && server.p.refused != nil && server.p.refused["made"] != "" {
+		env.Note(fmt.Sprintf("registering at %s with a strong password didn't come back to the form: an account (%s, %s) "+
+			"may have been made, and yawast stopped there", page, fl.username, fl.email))
 	}
 	report(env, at, base, role, client, server)
 }
@@ -280,38 +305,151 @@ func spoiler(env *engine.Env, f form) (filler, bool) {
 	return fl, false
 }
 
-// stage works out the form's rules, in the page (hold) or by the server.
-func stage(ctx context.Context, pool *browser.Pool, page string, index int, fl filler, hold bool) result {
-	tab, err := pool.NewTab(ctx, nil)
-	if err != nil {
-		return result{}
-	}
-	defer tab.Close()
-	tap, err := tab.StartTap(func(o browser.Outbound) bool {
-		return hold && o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS"
-	})
-	if err != nil {
-		return result{}
-	}
-	defer tap.Stop()
+// rateLimited recognizes a server's answer to too many requests.
+var rateLimitedText = regexp.MustCompile(`(?i)too many (?:requests|attempts)|rate.?limit|\b429\b|429\.html`)
 
-	var try1 oracle
+func rateLimited(lines []string) bool {
+	for _, l := range lines {
+		if rateLimitedText.MatchString(l) {
+			return true
+		}
+	}
+	return false
+}
+
+// Rate limits: how long to wait, and how often.
+var (
+	rateWait    = 15 * time.Second
+	rateRetries = 4
+)
+
+// Parallelism.
+var (
+	formWorkers = 3 // forms tested at once
+	pageWorkers = 3 // tabs trying passwords in the page at once (nothing is sent)
+)
+
+// A worker is a tab trying passwords, with what it sends captured.
+type worker struct {
+	tab *browser.Tab
+	tap *browser.Tap
+}
+
+// stage works out the form's rules, in the page (hold: every request but
+// GETs held, several tabs at once) or by the server (one tab: a
+// registration tied to a session can't be sent from several at once, and
+// the server sees one at a time).
+func stage(ctx context.Context, pool *browser.Pool, entry, page string, index int, fl filler, hold bool) result {
+	n := 1
 	if hold {
-		try1 = func(pw string) (verdict, bool) {
-			a, ok := try(ctx, tab, tap, page, index, fl, pw)
+		n = pageWorkers
+	}
+	newTab := pool.NewTab
+	if !hold {
+		// The server stage sends the form: in a browser context of its own,
+		// so the page stage's tabs, loading the same page, can't replace
+		// its session (and the CSRF token in its form) as it does.
+		newTab = pool.NewIsolatedTab
+	}
+	var ws []worker
+	defer func() {
+		for _, w := range ws {
+			w.tap.Stop()
+			w.tab.Close()
+		}
+	}()
+	for range n {
+		tab, err := newTab(ctx, nil)
+		if err != nil {
+			break
+		}
+		tab.SetQuiet(quiet)
+		tap, err := tab.StartTap(func(o browser.Outbound) bool {
+			return hold && o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS"
+		})
+		if err != nil {
+			tab.Close()
+			break
+		}
+		ws = append(ws, worker{tab, tap})
+	}
+	if len(ws) == 0 {
+		return result{}
+	}
+	// run tries the passwords, each on the next free worker.
+	run := func(pws []string, fn func(w worker, pw string) answer) []answer {
+		out := make([]answer, len(pws))
+		jobs := make(chan int)
+		var wg sync.WaitGroup
+		for _, w := range ws {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for i := range jobs {
+					out[i] = fn(w, pws[i])
+				}
+			}()
+		}
+		for i := range pws {
+			jobs <- i
+		}
+		close(jobs)
+		wg.Wait()
+		return out
+	}
+
+	var fn func(w worker, pw string) answer
+	if hold {
+		fn = func(w worker, pw string) answer {
+			a, ok := try(ctx, w.tab, w.tap, page, index, fl, pw, true, submitWait)
+			if ok && !a.submitted && !a.checked {
+				// Not sent, after a wait (not refused by the browser's own
+				// checks): once more, waiting longer, as a busy page can be
+				// slow to send.
+				a, ok = try(ctx, w.tab, w.tap, page, index, fl, pw, true, 2*submitWait)
+			}
 			if !ok {
-				return verdict{}, false
+				return answer{}
 			}
 			msg := strings.Join(newLines(a.after, [][]string{a.before}, pw), " ")
-			return verdict{accepted: a.submitted, message: msg, kept: a.kept}, true
+			return answer{verdict{accepted: a.submitted, message: msg, kept: a.kept}, true}
 		}
 	} else {
+		// A registration page reached by a link tied to the sign-in session
+		// (Keycloak): followed again, for a session of this context's own.
+		if entry != page {
+			if ws[0].tab.Navigate(ctx, entry) != nil {
+				return result{}
+			}
+			next, ok := followRegister(ctx, ws[0].tab)
+			if !ok {
+				return result{}
+			}
+			page = next
+		}
 		// Two strong passwords: the page the server sends back for a
 		// password it takes (the spoiler's refusal), which must still have
 		// the form.
+		// send sends the form, waiting out the server's rate limit (as
+		// allauth's 20 registrations a minute): a refusal that isn't about
+		// the password.
+		send := func(w worker, pw string) (attempt, bool) {
+			for range rateRetries {
+				a, ok := try(ctx, w.tab, w.tap, page, index, fl, pw, false, 2*submitWait)
+				if !ok || !a.submitted || !rateLimited(a.after) {
+					return a, ok
+				}
+				select {
+				case <-ctx.Done():
+					return a, false
+				case <-time.After(rateWait):
+				}
+			}
+			return attempt{}, false
+		}
 		var baselines [][]string
 		for range 2 {
-			a, ok := try(ctx, tab, tap, page, index, fl, strong(20))
+			a, ok := send(ws[0], strong(20))
 			if !ok || !a.submitted {
 				return result{}
 			}
@@ -320,16 +458,16 @@ func stage(ctx context.Context, pool *browser.Pool, page string, index int, fl f
 			}
 			baselines = append(baselines, a.after)
 		}
-		try1 = func(pw string) (verdict, bool) {
-			a, ok := try(ctx, tab, tap, page, index, fl, pw)
+		fn = func(w worker, pw string) answer {
+			a, ok := send(w, pw)
 			if !ok || !a.submitted {
-				return verdict{}, false // refused in the page: the server never saw it
+				return answer{} // refused in the page (the server never saw it), or rate limited
 			}
 			nl := newLines(a.after, baselines, pw, fl.email, fl.username)
-			return verdict{accepted: len(nl) == 0, message: strings.Join(nl, " "), kept: a.kept}, true
+			return answer{verdict{accepted: len(nl) == 0, message: strings.Join(nl, " "), kept: a.kept}, true}
 		}
 	}
-	p, ok := derive(try1)
+	p, ok := derive(func(pws []string) []answer { return run(pws, fn) }, len(ws))
 	return result{p: p, ok: ok}
 }
 
@@ -422,6 +560,10 @@ func report(env *engine.Env, at finding.Location, base map[string]string, role s
 	}
 
 	// Minimum length: the larger of the two (each refuses what's shorter).
+	// A page that refused nothing short says nothing about the server.
+	if _, refused := c.refused[ruleMinLength]; !refused || c.minLen <= 4 {
+		c.minLen = 0
+	}
 	minimum := max(c.minLen, s.minLen)
 	switch {
 	case minimum > 0 && minimum < 8:
