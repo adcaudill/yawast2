@@ -28,7 +28,7 @@ Last reviewed: 2026-12-05.
 | Injection and active testing | 17 | 0 | 0 | 0 |
 | Response headers | 24 | 0 | 1 | 2 |
 | Cookies | 10 | 0 | 0 | 0 |
-| Response content | 10 | 0 | 0 | 0 |
+| Response content | 11 | 0 | 0 | 0 |
 | Files and paths | 21 | 1 | 0 | 0 |
 | Server and application specific | 40 | 0 | 0 | 0 |
 | TLS | 72 | 1 | 0 | 1 |
@@ -125,6 +125,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | Secrets in URLs: passwords, session IDs, tokens, keys, emails, card numbers | `http.urls` | ✅ | Not in yawast-ng. Sign-in forms submitted with GET (`auth.password.in-url`, certain when `method="get"`, firm with no method but an action; a form with neither is left to scripts), and the password seen in a URL while signing in (`auth.login`, and `discovery.render`'s scripted sign-ins). Session IDs (`auth.session.in-url`): a session cookie's value (anywhere, other sites included), usual session parameters with generated values, ASP.NET cookieless paths. Tokens, keys, JWTs, CSRF tokens, emails, and Luhn-valid card numbers (`http.content.sensitive-url`), on the site only. Validated on PHP's `use_trans_sid`, Tomcat's URL rewriting, and PHP sign-in forms in `test/labs/urls`. xenon scenarios `session-in-url`, `password-get-form`, `api-key-in-url`. |
 | Published JavaScript source maps | `js.source-maps` | ✅ | Not in yawast-ng. From the script's `sourceMappingURL` comment or `SourceMap` header, or guessed at the script URL plus `.map`; up to 50 requests; one finding per site, counting maps and sources with content. xenon scenario `source-map`. |
 | JSON Web Tokens: alg `none`, common HMAC secrets, no expiry | `http.jwt` | ✅ | Not in yawast-ng. Only tokens the site issues or uses (cookies, JSON responses, captured API request headers), not sample tokens in pages; about 70 common secrets tried offline. xenon scenarios `jwt-weak-secret`, `jwt-alg-none`. |
+| *(not in yawast-ng)* ViewState without a MAC, and unencrypted JSF state | `http.viewstate` (passive) | ✅ | New in yawast2. ASP.NET `__VIEWSTATE` in pages' forms, unencrypted (`FF 01`), parsed as Microsoft's ObjectStateFormatter writes it: nothing after the state means no MAC (certain), 20 to 64 bytes are the MAC; where Microsoft's layout doesn't fit, Mono's (zero padding to the end, firm). JSF `javax.faces.ViewState` and `jakarta.faces.ViewState` that decode, after gunzip, to a Java serialized object (certain). Validated on WebForms under Mono (with and without a MAC, and encrypted), MyFaces 2.2 and Mojarra 2.1 and 2.2 (client-side state with and without encryption, and server-side) in `test/labs/viewstate`; Microsoft's format against published and hand-built states in the unit tests; xenon scenarios `viewstate-no-mac`, `jsf-viewstate-unencrypted`. |
 
 ## Files and paths
 
