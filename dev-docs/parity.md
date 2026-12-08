@@ -26,7 +26,7 @@ Last reviewed: 2026-12-05.
 | Area | ✅ | 🟡 | ❌ | ➖ |
 |---|---:|---:|---:|---:|
 | Injection and active testing | 20 | 0 | 0 | 0 |
-| Response headers | 24 | 0 | 1 | 2 |
+| Response headers | 25 | 0 | 1 | 2 |
 | Cookies | 10 | 0 | 0 | 0 |
 | Response content | 13 | 0 | 0 | 0 |
 | Files and paths | 21 | 1 | 0 | 0 |
@@ -94,6 +94,7 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 | HSTS preload status (Chromium list) | `http.hsts.preload` | ✅ | Opt-in, as yawast-ng did: asks hstspreload.org's status API for the registrable domain (sending it to a third party, hence opt-in), recorded as an `hsts.preload` observation. |
 | Duplicate headers | `http.response` | ✅ | Better: only headers that must be unique, and only when the copies conflict. yawast-ng reported any repeated header, such as `Cache-Control`, that legitimately repeats. |
 | CORS `Access-Control-Allow-Origin: *` | `http.cors` | ✅ | Better: also sends origins to every page and reports those allowed with credentials: a random foreign one and `null`, and three look-alikes an attacker can register (a prefix match, a suffix match, and a subdomain pattern not anchored at the end; high severity); any subdomain, and, on HTTPS, the site over `http://` (low). Validated on Express's `cors`, Flask-CORS, and nginx in `test/labs/urls`. xenon scenarios `cors-reflected`, `cors-prefix-match`, `cors-http-origin`. |
+| *(not in yawast-ng)* Cross-site WebSocket hijacking | `http.websocket` | ✅ | New in yawast2. Sockets the pages open in the browser (with their subprotocols), in scripts (`new WebSocket`, `ws://` URLs, path-like literals, and the socket.io, SignalR, ActionCable, Phoenix, SockJS, STOMP, and GraphQL subscription clients), and at usual paths; each opened as the site's page opens it (the browser's cookies, the framework's first message) and from a random, `null`, look-alike, subdomain, and `http://` origin. Accepted only when the conversation matches the site's own (a 101 followed by a close or an error isn't); hijacking (high) when the answer without the cookies differs, same-site (medium) when the cookies it depends on are SameSite or only a subdomain is accepted, otherwise any origin accepted (low). Validated on ws, Socket.IO, Django Channels, gorilla/websocket, Spring STOMP, SignalR, and ActionCable in `test/labs/websocket`; xenon scenarios `cswsh-support-chat`, `cswsh-notifications-prefix`, `cswsh-board-lax`, `websocket-origin-not-checked`. |
 | Cache-Control missing, or missing no-cache / no-store / private, or `public` | `http.response` | ✅ | Consolidated as `cache-control.cookie-cacheable`: a response that sets a cookie but can be stored by shared caches (missing `no-store`/`private`, or `public`). yawast-ng reported every page, which was mostly noise. |
 | Expires missing / in the future, Pragma no-cache missing | `http.response` | ➖ | Superseded by `Cache-Control` (RFC 9111); the case that matters is covered by `cache-control.cookie-cacheable`. |
 | Content-Type missing / no charset | `http.response` | ✅ | Better: a `<meta charset>` in the page counts as a declaration. |

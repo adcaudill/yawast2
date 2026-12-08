@@ -1,0 +1,37 @@
+# WebSockets on real frameworks, each with a session cookie the page sets,
+# with and without an origin check: see README.md. Bound to 127.0.0.1.
+#   docker compose -f test/labs/websocket/compose.yaml up -d --build
+services:
+  node-ws:       # ws + express-session: /open/ws (no verifyClient), /checked/ws
+    build: node
+    command: ["node", "ws.js"]
+    ports: ["127.0.0.1:8531:8080"]
+  socketio:      # Socket.IO 4: /socket.io/ (cors option only), /safe/socket.io/ (allowRequest)
+    build: node
+    command: ["node", "socketio.js"]
+    environment: {SITE: "http://127.0.0.1:8532"}
+    ports: ["127.0.0.1:8532:8080"]
+  django:        # Channels: /ws/open/, /ws/checked/ (AllowedHostsOriginValidator)
+    build: django
+    ports: ["127.0.0.1:8533:8000"]
+  gorilla:       # gorilla/websocket: /open/ws (CheckOrigin returns true), /checked/ws (default)
+    build: go
+    ports: ["127.0.0.1:8534:8080"]
+  spring:        # STOMP: /open/stomp (setAllowedOriginPatterns("*")), /checked/stomp (default)
+    build: spring
+    ports: ["127.0.0.1:8535:8080"]
+  signalr:       # SignalR hub with cookie auth, no origin check
+    build: signalr
+    environment: {SITE: "http://127.0.0.1:8536"}
+    ports: ["127.0.0.1:8536:8080"]
+  signalr-safe:  # the same with UseWebSockets(AllowedOrigins)
+    build: signalr
+    environment: {SITE: "http://127.0.0.1:8537", SAFE: "1"}
+    ports: ["127.0.0.1:8537:8080"]
+  actioncable:   # ActionCable with disable_request_forgery_protection
+    build: actioncable
+    ports: ["127.0.0.1:8538:8080"]
+  actioncable-safe:  # ActionCable's production default (same origin as the host)
+    build: actioncable
+    environment: {SAFE: "1"}
+    ports: ["127.0.0.1:8539:8080"]

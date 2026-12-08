@@ -301,7 +301,7 @@ func (r *renderRun) apiPoints() (n int, otherHosts []string) {
 	before := len(r.points.list)
 	for _, req := range r.requests {
 		u, err := url.Parse(req.URL)
-		if err != nil {
+		if err != nil || req.Method == browser.MethodWebSocket { // WebSockets are http.websocket's
 			continue
 		}
 		if !sameOrigin(r.env.Target, u) {

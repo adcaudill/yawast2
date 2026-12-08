@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -138,6 +139,9 @@ func collectTokenUses(env *engine.Env) []*tokenUse {
 		add(ex.Request.Method, ex.Request.URL.String(), ex.Request.Header)
 	}
 	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		if r.Method == browser.MethodWebSocket {
+			continue // replayed as an ordinary request, it says nothing
+		}
 		h := http.Header{}
 		for k, v := range r.Headers {
 			h.Set(k, v)

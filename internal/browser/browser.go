@@ -139,6 +139,10 @@ type Request struct {
 	id     network.RequestID
 }
 
+// MethodWebSocket is the Method of a Request that is a WebSocket the page
+// opened (its URL is ws: or wss:).
+const MethodWebSocket = "WEBSOCKET"
+
 // Tab is one browser tab.
 type Tab struct {
 	ctx    context.Context
@@ -290,6 +294,29 @@ func (t *Tab) observe(ev any) {
 			t.byID[e.RequestID] = len(t.requests)
 			t.requests = append(t.requests, r)
 		}
+	case *network.EventWebSocketCreated:
+		// A WebSocket the page opened: recorded as a request with the
+		// method WEBSOCKET, for http.websocket.
+		if !t.inScope(e.URL) {
+			return
+		}
+		if t.byID == nil {
+			t.byID = map[network.RequestID]int{}
+		}
+		t.byID[e.RequestID] = len(t.requests)
+		t.requests = append(t.requests, Request{Method: MethodWebSocket, URL: e.URL, Page: t.page, Headers: map[string]string{}, id: e.RequestID})
+	case *network.EventWebSocketWillSendHandshakeRequest:
+		if i, ok := t.byID[e.RequestID]; ok && e.Request != nil && i < len(t.requests) && t.requests[i].Method == MethodWebSocket {
+			for k, v := range e.Request.Headers {
+				if s, ok := v.(string); ok && !strings.EqualFold(k, "Cookie") {
+					t.requests[i].Headers[k] = s
+				}
+			}
+		}
+	case *network.EventWebSocketHandshakeResponseReceived:
+		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) && t.requests[i].Method == MethodWebSocket {
+			t.requests[i].Status = int(e.Response.Status)
+		}
 	case *network.EventResponseReceived:
 		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) {
 			t.requests[i].Status = int(e.Response.Status)
@@ -384,8 +411,8 @@ func Evaluate[T any](t *Tab, script string) (T, error) {
 	return chromedp.Run(t.ctx, chromedp.Evaluate[T](script))
 }
 
-// Requests returns the XHR and fetch requests captured so far, and clears
-// them.
+// Requests returns the XHR and fetch requests captured so far, and the
+// WebSockets opened (Method MethodWebSocket), and clears them.
 func (t *Tab) Requests() []Request {
 	t.mu.Lock()
 	defer t.mu.Unlock()

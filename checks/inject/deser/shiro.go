@@ -81,7 +81,7 @@ func deletesRememberMe(ex *httpx.Exchange) bool {
 }
 
 // maxShiroBases bounds the directories the rememberMe probe is sent to.
-const maxShiroBases = 20
+const maxShiroBases = 40
 
 // shiroBases are where a Shiro filter may answer: the target, and the
 // directory of each page found (an application deployed at /app/), the

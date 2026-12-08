@@ -41,6 +41,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * Passwords and session IDs in URLs, and tokens, API keys, and personal data in URLs (`http.urls`).
 * Server and configuration:
   * CORS: look-alike origins (prefix, suffix, and unanchored subdomain patterns), any subdomain trusted, and `http://` origins trusted.
+  * Cross-site WebSocket hijacking (`http.websocket`): WebSockets another site's page can open with the visitor's cookies. Sockets are found in the browser, in scripts (including socket.io, SignalR, ActionCable, Phoenix, SockJS, STOMP, and GraphQL subscription clients), and at usual paths, and opened from foreign, `null`, look-alike, subdomain, and `http://` origins. A finding needs the socket to answer a foreign origin as it answers the site, and to answer differently without the cookies; the cookies' SameSite setting decides the severity.
   * GraphQL: field suggestions with introspection off, exposed IDEs (GraphiQL, Playground, and others), batching, and CSRF.
   * `http.put` (intrusive): directories anyone can write files to with PUT. The test file is deleted afterwards.
   * `http.alias-traversal`: nginx's "off-by-slash" alias misconfiguration.

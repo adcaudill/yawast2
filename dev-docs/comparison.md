@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-08 | 117 checks, 320 rules |
+| **yawast** | main, 2026-12-08 | 118 checks, 323 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -47,7 +47,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login, session recovery | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
 | [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software | ZAP, Burp | Level on the common classes; further on deserialization and expression language, and only yawast tests ReDoS; behind on code injection, file upload, and anything blind |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | None | Burp, ZAP, Nuclei | **Behind: the largest gap** |
-| [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser), web messages, CSTI, prototype pollution | Burp | Level, except stored XSS |
+| [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level, except stored XSS; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT, session fixation and sign-out, password policy | Burp | Ahead: sign-out and password policy are yawast's alone; behind only on default credentials |
 | [Access control](#access-control) | None | Burp, ZAP (alpha) | Behind, but no tool does this well |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
@@ -169,7 +169,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Source maps published | ✅ and their source searched for secrets | 🟡 PTK add-on | ❌ | ✅ | ❌ | ❌ | – |
 | Secrets in scripts and pages | ✅ masked | 🟡 scripts, alpha | 🟡 private keys | ✅ 218 token templates | ❌ | ❌ | – |
 | Reverse tabnabbing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
-| Cross-site WebSocket hijacking | ❌ | 🟡 script, alpha | ❌ | ❌ | ❌ | ❌ | P2 S |
+| Cross-site WebSocket hijacking | ✅ sockets the pages open in the browser, in scripts (socket.io, SignalR, ActionCable, Phoenix, SockJS, STOMP, GraphQL clients), and at usual paths; random, `null`, look-alike, subdomain, and `http://` origins; accepted only when the conversation matches the site's own (a 101 followed by a close or an error isn't), and hijacking only when the answer depends on the cookies, with their SameSite setting the severity; validated on seven frameworks (`test/labs/websocket`) | 🟡 script, alpha: one random origin, and a 101 is enough | ❌ | 🟡 one product's CVE | ❌ | ❌ | – |
 | CSS injection, link and form-action hijacking | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S: falls out of the XSS contexts |
 
 ## Authentication and session findings
@@ -402,7 +402,8 @@ No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
   followed, secrets in source maps, internal IPs to Host-less requests, DOM
   flows by static taint analysis, passwords, tokens, and personal data a
   page sends to analytics, session replay, and error reporting, password
-  rules against NIST SP 800-63B-4, and sessions that survive sign-out.
+  rules against NIST SP 800-63B-4, sessions that survive sign-out, and
+  WebSockets another site's page can open as the visitor.
 - **Safe confirmation of known CVEs**: Tomcat partial PUT, Apache mod_proxy
   SSRF, React2Shell, and the others are shown without a callback, a gadget,
   or a payload that runs anything harmful.
@@ -452,7 +453,7 @@ What would make it a better partner:
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
-   PUT~~ (done), CSWSH, cloud metadata.
+   PUT~~ (done), ~~CSWSH~~ (done), cloud metadata.
 8. **Larger, lower priority** (M): code injection, request
    smuggling, file upload, click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).
