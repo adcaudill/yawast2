@@ -1,0 +1,16 @@
+openapi: 3.0.0
+info: {title: Moonraker sign-in, version: "1"}
+paths:
+  /access/login:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: {type: string}
+                password: {type: string, format: password}
+                source: {type: string, enum: [ldap, moonraker]}
+            example: {username: tester, password: not-the-password, source: ldap}
+      responses: {"200": {description: signed in}, "401": {description: refused}}

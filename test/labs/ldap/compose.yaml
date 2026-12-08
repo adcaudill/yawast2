@@ -1,0 +1,73 @@
+# LDAP injection lab: one OpenLDAP directory (dc=example,dc=org; people
+# alice, bob, carol, dave, erin, each with the password <uid>-pass), apps of
+# our own in six languages that build filters by concatenation (each with a
+# /safe/ twin that escapes), and two open-source applications with
+# published LDAP injections and their fixes. See README.md.
+services:
+  openldap:
+    build: openldap
+  php:               # PHP ldap_search: people search, profile, sign-in (+ /safe/)
+    build: php
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8870:80"]
+  python:            # Flask and ldap3: staff by department (generic 500), JSON user API (+ /safe/)
+    build: python
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8871:8000"]
+  java:              # JNDI on Tomcat 9: people by title, exceptions shown (+ /safe/: filter arguments)
+    build: java
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8872:8080"]
+  node:              # Express and ldapjs: user by uid or first name (+ /safe/: filter objects)
+    build: node
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8873:3000"]
+  go:                # go-ldap: member by first name, errors shown (+ /safe/: EscapeFilter)
+    build: go
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8874:8080"]
+  dotnet:            # ASP.NET Core and System.DirectoryServices.Protocols: person by mail (+ /safe/)
+    build: dotnet
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8875:8080"]
+  # Moonraker (Klipper's API server) with its ldap component:
+  # GHSA-3jqf-v4mv-747g / CVE-2026-24130, fixed in 0.10.0.
+  moonraker-093:
+    build: {context: moonraker, args: {VERSION: v0.9.3}}
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8880:7125"]
+  moonraker-0100:
+    build: {context: moonraker, args: {VERSION: v0.10.0}}
+    depends_on: [openldap]
+    ports: ["127.0.0.1:8881:7125"]
+  # Thunderdome (planning poker) with LDAP sign-in:
+  # GHSA-26cm-qrc6-mfgj / CVE-2021-41232, fixed in 1.16.3.
+  thunderdome-db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: thor, POSTGRES_PASSWORD: odinson, POSTGRES_DB: thunderdome}
+    volumes: ["./thunderdome/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+  thunderdome-1162: &thunderdome
+    image: stevenweathers/thunderdome-planning-poker:v1.16.2
+    depends_on: [openldap, thunderdome-db]
+    restart: on-failure   # until the database is up
+    environment: &thunderdome-env
+      DB_HOST: thunderdome-db
+      DB_NAME: thunderdome1162
+      APP_DOMAIN: 127.0.0.1
+      COOKIE_SECURE: "false"
+      ANALYTICS_ENABLED: "false"
+      AUTH_METHOD: ldap
+      AUTH_LDAP_URL: ldap://openldap:389
+      AUTH_LDAP_USE_TLS: "false"
+      AUTH_LDAP_BINDNAME: cn=admin,dc=example,dc=org
+      AUTH_LDAP_BINDPASS: admin-lab-password
+      AUTH_LDAP_BASEDN: ou=people,dc=example,dc=org
+      AUTH_LDAP_FILTER: (&(objectClass=inetOrgPerson)(mail=%s))
+    ports: ["127.0.0.1:8882:8080"]
+  thunderdome-1163:
+    <<: *thunderdome
+    image: stevenweathers/thunderdome-planning-poker:v1.16.3
+    environment:
+      <<: *thunderdome-env
+      DB_NAME: thunderdome1163
+    ports: ["127.0.0.1:8883:8080"]

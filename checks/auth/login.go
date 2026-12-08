@@ -119,6 +119,8 @@ type signedIn struct {
 	// in (name to value), and landing the page signing in led to.
 	before  map[string]string
 	landing string
+	// request is the request signing in sent the password in, if any.
+	request *browser.Request
 }
 
 // signIn signs in through the browser, returning the session, or why it
@@ -145,6 +147,12 @@ func cookieMap(header string) map[string]string {
 
 // signInTab signs in on tab, which stays signed in.
 func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedIn, string) {
+	return signInAs(ctx, env, tab, env.Settings.Login.User, true)
+}
+
+// signInAs signs in on tab with the configured password and the username
+// given; record says to record where the password went (once is enough).
+func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user string, record bool) (*signedIn, string) {
 	cfg := env.Settings.Login
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
@@ -158,13 +166,15 @@ func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedI
 		return nil, "no sign-in form (a username and a password input) found at " + where + " (set --login-url)"
 	}
 	beforeHeader, _, _ := tab.Cookies(env.Target)
-	attempt, err := tab.SubmitLogin(ctx, cfg.User, cfg.Password)
+	attempt, err := tab.SubmitLogin(ctx, user, cfg.Password)
 	if err != nil {
 		return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
 	}
-	recordPasswordURLs(env, page, attempt, cfg.Password)
+	if record {
+		recordPasswordURLs(env, page, attempt, cfg.Password)
+	}
 	if !attempt.PasswordGone || rejected(attempt.Requests) {
-		return nil, "signing in at " + page.String() + " as " + cfg.User + " did not succeed (the sign-in form is still shown, " +
+		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
 	}
 
@@ -197,8 +207,16 @@ func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedI
 	if cookie == "" && len(headers) == 0 {
 		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
-	return &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
-		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location}, ""
+	in := &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
+		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location}
+	for i, r := range attempt.Requests {
+		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
+			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {
+			in.request = &attempt.Requests[i]
+			break
+		}
+	}
+	return in, ""
 }
 
 func boolString(b bool) string {

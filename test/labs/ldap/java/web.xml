@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee" version="4.0">
+  <servlet><servlet-name>people</servlet-name><servlet-class>lab.People</servlet-class></servlet>
+  <servlet-mapping><servlet-name>people</servlet-name><url-pattern>/people</url-pattern></servlet-mapping>
+  <servlet><servlet-name>safe</servlet-name><servlet-class>lab.People</servlet-class><init-param><param-name>safe</param-name><param-value>true</param-value></init-param></servlet>
+  <servlet-mapping><servlet-name>safe</servlet-name><url-pattern>/safe/people</url-pattern></servlet-mapping>
+</web-app>

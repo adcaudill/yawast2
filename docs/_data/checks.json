@@ -1697,6 +1697,20 @@
     "opt_in": true
   },
   {
+    "id": "inject.ldap",
+    "name": "LDAP injection",
+    "description": "Sends LDAP filter syntax in parameters: a broken filter's error, conditions true and false, and an RFC 4515 escape and a wildcard that only an LDAP filter reads, each against a value that finds an entry.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "ldap"
+    ],
+    "rules": [
+      "inject.ldap"
+    ]
+  },
+  {
     "id": "inject.nosqli",
     "name": "NoSQL injection",
     "description": "Sends query operators as objects (JSON, and name[$op] in query strings and forms) and JavaScript conditions for $where, and looks for MongoDB errors, operator-dependent responses, and (intrusive) delays.",
@@ -1884,6 +1898,22 @@
     ],
     "rules": [
       "app.debug-mode"
+    ]
+  },
+  {
+    "id": "auth.ldap-login",
+    "name": "LDAP injection in sign-in",
+    "description": "Signs in with the configured account's name partly replaced by an LDAP wildcard and escape: a directory search built from the name unescaped finds the account anyway. Needs --login-user.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "browser",
+      "injection",
+      "ldap"
+    ],
+    "rules": [
+      "inject.ldap"
     ]
   },
   {
