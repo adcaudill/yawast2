@@ -179,7 +179,11 @@ func TestXenon(t *testing.T) {
 	h := xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second})
 	t.Run("http", func(t *testing.T) {
 		t.Parallel()
-		srv := httptest.NewServer(h)
+		// The request smuggling scenario plays a front end on the raw
+		// connection: plain HTTP only.
+		srv := httptest.NewUnstartedServer(h)
+		srv.Listener = xenon.DesyncListener(srv.Listener, 6*time.Second)
+		srv.Start()
 		defer srv.Close()
 		scan(t, exp, srv.URL, "http")
 	})

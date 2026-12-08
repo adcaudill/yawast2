@@ -2794,6 +2794,35 @@
     ]
   },
   {
+    "id": "http.smuggling",
+    "name": "HTTP Request Smuggling",
+    "severity": "high",
+    "description": "The front end in front of the site (a load balancer, CDN, or reverse proxy) and the server behind it disagree on where a request ends: one reads Content-Length, the other Transfer-Encoding. An attacker can then send a request whose last part the server reads as the start of the next request on the connection the front end shares between visitors, to capture other visitors' requests (with their cookies), serve them the attacker's responses, poison the cache, or reach what the front end is meant to block. yawast used only requests the server waits on (timing), which leave nothing on a shared connection: the server waited for the rest of a body the front end had already sent, twice, while a control with the same headers was answered at once.",
+    "remediation": "Upgrade the front end and the server. Have the front end reject requests with both Content-Length and Transfer-Encoding, or any Transfer-Encoding it doesn't read exactly (RFC 9112, section 6.1), and normalize what it forwards; use HTTP/2 or HTTP/1.1 with one framing to the server behind it, or stop reusing its connections to the server.",
+    "cwe": [
+      444
+    ],
+    "tags": [
+      "smuggling"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - HTTP request smuggling",
+        "url": "https://portswigger.net/web-security/request-smuggling"
+      },
+      {
+        "title": "PortSwigger Research - HTTP Desync Attacks",
+        "url": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn"
+      },
+      {
+        "title": "RFC 9112, section 6.3 - Message body length",
+        "url": "https://www.rfc-editor.org/rfc/rfc9112#section-6.3"
+      }
+    ],
+    "impact": "An attacker can attach part of their own request to the next visitor's request on the connection your front end shares with the server: to read that visitor's request (with their session cookie), serve them a response of the attacker's choosing, poison your cache, or reach paths the front end is meant to block.",
+    "details": "HTTP/1.1 gives a request's body length two ways, `Content-Length` and\n`Transfer-Encoding: chunked`, and a front end (load balancer, CDN, reverse\nproxy) and the server behind it must agree on which one ends the request.\nWhen they don't, the bytes one of them thinks are the end of a body, the\nother reads as the start of the next request.\n\nyawast tests this without sending anything that could reach another\nvisitor's request, by timing alone, as PortSwigger's research describes:\n\n- **CL.TE**: `Content-Length: 4` and the chunked body `1\\r\\nA\\r\\nX`. A front\n  end reading Content-Length forwards `1\\r\\nA`, and a server reading chunks\n  waits for the next one; a front end reading chunks rejects the `X` at\n  once.\n- **TE.CL**: `Content-Length: 6` and `0\\r\\n\\r\\nX`. A front end reading\n  chunks forwards `0\\r\\n\\r\\n`, and a server reading Content-Length waits for\n  the sixth byte. This probe is sent only after the CL.TE probe was\n  answered in time, because against a CL.TE pair its `X` would be left on\n  the shared connection.\n\nEach is tried with `Transfer-Encoding` as written and in forms that front\nends and servers have read differently: a vertical tab or form feed before\nthe value (CVE-2019-18277 in HAProxy's legacy mode), tabs, spaces, case, a\nsecond header, a folded line. A probe is reported when it is slow three\ntimes, each time after the site answers a plain request in time again and\nafter a control with the same headers (and a body complete either way) is\nanswered at once. The `type` and `transfer_encoding` fields of the evidence\nsay which probe and which form of the header.\n\nSmuggling in the other direction, where the front end reads more than the\nserver (HAProxy's CVE-2021-40346, CL.0), can only be shown by leaving a\nrequest on the shared connection, so yawast doesn't try it.\n\n## How to fix it\n\n- Upgrade the front end and the server: most desynchronizations are\n  parsing bugs that have been fixed (HAProxy 2.0.6 and later for\n  CVE-2019-18277).\n- Have the front end reject requests with both `Content-Length` and\n  `Transfer-Encoding`, or with any `Transfer-Encoding` it doesn't read\n  exactly, as RFC 9112 requires, and normalize what it forwards:\n\n```haproxy\n# HAProxy: HTX mode (the default since 2.0) re-frames requests\ndefaults\n    mode http\n    option http-use-htx\n```\n\n- Speak HTTP/2 to the server behind the front end, or don't reuse the front\n  end's connections to it for different clients."
+  },
+  {
     "id": "http.viewstate.jsf-unencrypted",
     "name": "JSF Client-Side State Neither Encrypted Nor Signed",
     "severity": "high",

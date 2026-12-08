@@ -1650,6 +1650,20 @@
     ]
   },
   {
+    "id": "http.smuggling",
+    "name": "HTTP request smuggling",
+    "description": "Sends requests whose Content-Length and Transfer-Encoding (as written, and in forms front ends and servers read differently) disagree, timed so a back end that frames them differently from the front end waits (CL.TE, then TE.CL), and reports probes slow three times whose controls aren't.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "smuggling",
+      "deployment"
+    ],
+    "rules": [
+      "http.smuggling"
+    ]
+  },
+  {
     "id": "http.websocket",
     "name": "Cross-site WebSocket hijacking",
     "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor.",
