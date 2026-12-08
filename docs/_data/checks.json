@@ -612,6 +612,20 @@
     "opt_in": true
   },
   {
+    "id": "recon.proxy",
+    "name": "Reverse proxy",
+    "description": "Compares the answers to a missing page, malformed requests (an invalid percent-encoding, an over-long header) and TRACE with and without Max-Forwards: 0, to find a reverse proxy in front of the target and which servers the tiers are.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "recon",
+      "proxy"
+    ],
+    "observes": [
+      "proxy"
+    ]
+  },
+  {
     "id": "tls.alpaca",
     "name": "ALPACA (cross-protocol) protection",
     "description": "Offers an unknown ALPN protocol and an unknown server name, which a strict server rejects.",

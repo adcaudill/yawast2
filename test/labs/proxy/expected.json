@@ -1,0 +1,74 @@
+{
+ "nginx-apache": {
+  "proxy": "reverse proxy (front nginx, origin apache)",
+  "stack": "apache (behind nginx)",
+  "apps.apache.traversal": "ran",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "nginx-apache2449": {
+  "proxy": "reverse proxy (front nginx, origin apache)",
+  "stack": "apache (behind nginx)",
+  "apps.apache.traversal": "ran",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "haproxy-apache": {
+  "proxy": "reverse proxy (front haproxy, origin apache)",
+  "stack": "apache, unix (behind haproxy)",
+  "apps.apache.traversal": "not applicable: affects Apache HTTP Server 2.4.49 - 2.4.50, and the target's is 2.4.71 (Server: Apache/2.4.71) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "envoy-nginx": {
+  "proxy": "reverse proxy (front envoy, origin nginx)",
+  "stack": "nginx (behind envoy)",
+  "apps.apache.traversal": "not applicable: needs server apache, and server is nginx (nginx error page) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "varnish-apache": {
+  "proxy": "reverse proxy (front varnish, origin apache)",
+  "stack": "apache, unix (behind varnish)",
+  "apps.apache.traversal": "not applicable: affects Apache HTTP Server 2.4.49 - 2.4.50, and the target's is 2.4.71 (Server: Apache/2.4.71) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "apache-tomcat": {
+  "proxy": "reverse proxy (front apache, origin tomcat)",
+  "stack": "tomcat, unix, java (behind apache)",
+  "apps.apache.traversal": "not applicable: affects Apache HTTP Server 2.4.49 - 2.4.50, and the target's is 2.4.71 (Server: Apache/2.4.71) (--stack off runs it)",
+  "apps.tomcat.partial-put": "not applicable: affects Apache Tomcat <=9.0.98, 10.0 - 10.1.34, 11.0.0 - 11.0.2, and the target's is 10.1.62 (Apache Tomcat/10.1.62 (error page)) (--stack off runs it)"
+ },
+ "nginx-tomcat": {
+  "proxy": "reverse proxy (front nginx, origin tomcat)",
+  "stack": "tomcat, java (behind nginx)",
+  "apps.apache.traversal": "not applicable: needs server apache, and server is nginx (Server: nginx/1.27.5) (--stack off runs it)",
+  "apps.tomcat.partial-put": "not applicable: affects Apache Tomcat <=9.0.98, 10.0 - 10.1.34, 11.0.0 - 11.0.2, and the target's is 10.1.62 (Apache Tomcat/10.1.62 (error page)) (--stack off runs it)"
+ },
+ "squid-apache": {
+  "proxy": "reverse proxy (front squid, origin apache)",
+  "stack": "apache, unix (behind squid)",
+  "apps.apache.traversal": "not applicable: affects Apache HTTP Server 2.4.49 - 2.4.50, and the target's is 2.4.71 (Server: Apache/2.4.71) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "apache-alone": {
+  "proxy": "one server seen (front apache, origin apache)",
+  "stack": "apache, unix",
+  "apps.apache.traversal": "not applicable: affects Apache HTTP Server 2.4.49 - 2.4.50, and the target's is 2.4.71 (Server: Apache/2.4.71) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "nginx-alone": {
+  "proxy": "one server seen (front nginx, origin nginx)",
+  "stack": "nginx",
+  "apps.apache.traversal": "not applicable: needs server apache, and server is nginx (Server: nginx/1.27.5) (--stack off runs it)",
+  "apps.tomcat.partial-put": "ran"
+ },
+ "tomcat-alone": {
+  "proxy": "one server seen (front tomcat, origin tomcat)",
+  "stack": "tomcat, java",
+  "apps.apache.traversal": "not applicable: needs server apache, and server is tomcat (Tomcat error page) (--stack off runs it)",
+  "apps.tomcat.partial-put": "not applicable: affects Apache Tomcat <=9.0.98, 10.0 - 10.1.34, 11.0.0 - 11.0.2, and the target's is 10.1.62 (Apache Tomcat/10.1.62 (error page)) (--stack off runs it)"
+ },
+ "express-alone": {
+  "proxy": "one server seen (front node, origin node)",
+  "stack": "node, express",
+  "apps.apache.traversal": "ran",
+  "apps.tomcat.partial-put": "not applicable: needs language java, and language is node (X-Powered-By: Express) (--stack off runs it)"
+ }
+}

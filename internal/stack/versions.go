@@ -98,7 +98,22 @@ func (p *Profile) Version(product string) (versions.Version, string, Evidence, b
 	if vi == nil || vi.conflict != nil || len(p.installs[product]) > 1 {
 		return nil, "", Evidence{}, false
 	}
+	// Behind a proxy, a server's version is used only when both tiers are
+	// identified, as different servers, and this product is one of them:
+	// otherwise the version may be one tier's, and the check aimed at the
+	// other.
+	if server, ok := serverProducts2[product]; ok && p.proxied {
+		if p.front == "" || p.origin == "" || p.front == p.origin || (server != p.front && server != p.origin) {
+			return nil, "", Evidence{}, false
+		}
+	}
 	return vi.version, vi.raw, vi.evidence, true
+}
+
+// serverProducts2 maps the software keys of servers (whose versions are a
+// tier's) to their stack values; "" for a library with no tier of its own.
+var serverProducts2 = map[string]string{
+	"apache_httpd": "apache", "nginx": "nginx", "apache_tomcat": "tomcat", "iis": "iis", "openssl": "",
 }
 
 // VersionConflict returns where a product showed a version other than the
@@ -124,6 +139,9 @@ func (p *Profile) Versions() []string {
 			name = product
 		}
 		s := name + " " + vi.raw + " (" + vi.evidence.Signal + ")"
+		if _, _, _, ok := p.Version(product); !ok && vi.conflict == nil && len(p.installs[product]) <= 1 {
+			s += ", behind a proxy whose tiers aren't both identified: not used to rule checks out"
+		}
 		switch {
 		case vi.conflict != nil:
 			s += ", and another version (" + vi.conflict.Signal + "): not used to rule checks out"

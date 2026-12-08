@@ -59,6 +59,9 @@ yawast skips work the site's own evidence rules out, and the report lists each c
 - **Technology**: a check for one server, language, or framework doesn't run when the scan has identified another with certainty, and nothing on the site shows the one it needs: no Apache checks on a site whose server is nginx, no Tomcat checks on a PHP site. Probes inside checks are filtered the same way (no `.php` file names on an ASP.NET site).
 - **Versions**: a check for a vulnerability in particular releases doesn't run when the site shows a release outside them: no Apache httpd 2.4.49 traversal probes on a site whose `Server` header says `Apache/2.4.58`. yawast uses a version only when every response that shows one agrees (two releases behind a load balancer rule nothing out), when it's precise enough (`Apache/2.4` could still be 2.4.49), and, for an application a host can run more than once (WordPress), when the site shows one install. The `stack` observation lists the versions the site showed.
 
+- **Reverse proxies**: yawast looks for a proxy in front of the site (`recon.proxy`): what rejects an over-long request (the front end), what answers a missing page (the origin), and headers a proxy adds, which TRACE echoes. Behind a proxy, the `Server` header may be either tier's, so a server rules others out only when both tiers are identified, and a server's version counts only for the tier that showed it. The `proxy` observation and the stack summary ("apache (behind nginx)") show what was found.
+- **Probes inside checks**: payloads for one language are skipped where the stack rules it out (Java's expression languages and Apache Shiro's rememberMe on a PHP site, the ReDoS probes for python-multipart, Rails, and Express).
+
 Unknown never rules anything out, and a check you name exactly (`--checks apps.apache.traversal`) always runs. `--stack off` runs everything.
 
 ## Behind a CDN

@@ -324,6 +324,10 @@ expected:
 
   # CORS.
   - {scenario: cors-reflected, rule: http.cors.origin-reflected, path: /api/profile, data: {credentials: "true"}}
+  # A reverse proxy: over plain HTTP, xenon's listener plays HAProxy in
+  # front of the site (its own 400 page for over-long headers, and
+  # X-Forwarded-For on what it forwards, which TRACE echoes).
+  - {scenario: reverse-proxy-front, observation: proxy, scheme: http, value: reverse proxy, data: {front: haproxy}}
   # Pause-based desync: over plain HTTP, xenon's listener plays Varnish
   # before 7.0.2 answering POSTs to /robots.txt itself (CVE-2022-23959), as
   # test/labs/desync showed it. Firm: confirming it takes --level dangerous.

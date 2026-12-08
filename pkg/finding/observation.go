@@ -46,6 +46,9 @@ var ObservationKinds = map[string]string{
 	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
+	"proxy": "What recon.proxy found of a reverse proxy in front of the target. Subject: the site; Value: \"reverse proxy\", " +
+		"\"one server seen\", or \"not determined\"; Items: the evidence. Data: front (what rejected malformed requests), " +
+		"origin (what answered a missing page).",
 	"http2": "Whether the target speaks HTTP/2 (http.http2). Subject: host:port; Value: \"offered (ALPN)\", \"accepted, not offered\" " +
 		"(HTTP/2's preface answered over TLS without ALPN), \"h2c (prior knowledge)\" (over plain HTTP), or \"not supported\". " +
 		"Data: scheme, alpn (the protocol the server chose when offered h2 and http/1.1).",

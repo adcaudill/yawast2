@@ -84,6 +84,7 @@ func fromExchanges(settings engine.Settings, host string, exs ...*httpx.Exchange
 // sizes it was built from.
 type cacheEntry struct {
 	pages, errors int
+	proxy         bool // recon.proxy's result was in
 	p             *Profile
 }
 
@@ -99,12 +100,16 @@ func Of(env *engine.Env) *Profile {
 	if env.HTTP != nil {
 		serverErrs = env.HTTP.ServerErrors()
 	}
-	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) {
+	info, proxyKnown := engine.Get(env.KB, facts.Proxy)
+	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) && c.proxy == proxyKnown {
 		return c.p
 	}
 	all := append(append(append([]*httpx.Exchange{}, pages...), errs...), serverErrs...)
 	p := fromExchanges(env.Settings, env.Target.Host, all...)
-	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), p: p})
+	if proxyKnown {
+		p.SetTiers(info.Proxied, info.FrontDim, info.Front, info.OriginDim, info.Origin)
+	}
+	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), proxy: proxyKnown, p: p})
 	return p
 }
 

@@ -42,13 +42,6 @@ var edges = []struct {
 	}},
 }
 
-var (
-	tomcatBanner = regexp.MustCompile(`Apache Tomcat/\d+\.\d+`)
-	// tomcatErrorPage is the default error page's title and the style block
-	// it starts with (checks/apps has the same).
-	tomcatErrorPage = regexp.MustCompile(`<title>HTTP Status \d{3} [–-] [^<]*</title>\s*<style type="text/css">(?:body|h1|H1) \{font-family:Tahoma,Arial,sans-serif`)
-)
-
 func present(h http.Header, name string) string {
 	if h.Get(name) != "" {
 		return name + " header"
@@ -250,14 +243,11 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 		}
 	}
 
-	// Tomcat sends no Server header by default; its error pages name it,
-	// or (with showServerInfo off) keep its style. Firm, so they exclude
-	// nothing: the page may come from behind another server, or from one
-	// part of a site that mixes languages, and the probes that provoke it
-	// run while the crawl is still collecting what shows the rest.
-	if ex.Response.StatusCode >= 400 && (tomcatBanner.Match(ex.Body) || tomcatErrorPage.Match(ex.Body)) {
-		p.Add(Server, "tomcat", Firm, ev("Tomcat error page"))
-		p.Add(Language, "java", Firm, ev("Tomcat error page"))
+	// Default error pages name the component that answered (Tomcat, which
+	// sends no Server header by default, among them): see errorPages.
+
+	if ex.Response.StatusCode >= 400 {
+		p.fromErrorPage(ex.Body, ev)
 	}
 
 	ct := strings.ToLower(h.Get("Content-Type"))
@@ -338,6 +328,10 @@ func clip(s string) string {
 // language from being excluded; it is never certain (a framework's markers
 // can be copied).
 func (p *Profile) finish() {
+	// A CDN or proxy in front: its headers are on the responses.
+	if len(p.values[Edge]) > 0 {
+		p.proxied = true
+	}
 	for _, v := range p.Values(Framework) {
 		if l := frameworkLanguage[v.Name]; l != "" {
 			c := Firm

@@ -11,6 +11,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -55,6 +56,13 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	// Expression languages (SpEL, OGNL, Jakarta EL, MVEL, JEXL) run on
+	// Java: their payloads are skipped where the stack rules Java out.
+	noEL, why := stack.Of(env).Excludes(stack.Language, "java")
+	if noEL {
+		env.Note("skipped expression language payloads (SpEL, OGNL, Jakarta EL, MVEL, JEXL), which cannot apply to this stack: " +
+			why + "; --stack off sends them")
+	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -64,6 +72,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		}
 		if f := test(ctx, env, p); f != nil {
 			env.Emit(*f)
+			continue
+		}
+		if noEL {
 			continue
 		}
 		if f := elTest(ctx, env, p); f != nil {

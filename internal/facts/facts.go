@@ -108,7 +108,23 @@ var (
 	// sign-in screen with a probe password (discovery.render, in
 	// PhaseAnalysis): http.urls reports them.
 	PasswordURLs = engine.NewKey[[]PasswordURL]("auth.password-urls")
+
+	// Proxy is what recon.proxy (PhaseDiscovery) found of a reverse proxy
+	// in front of the target: the stack profile reads it.
+	Proxy = engine.NewKey[ProxyInfo]("recon.proxy")
 )
+
+// ProxyInfo describes the tiers serving the target: Front answered requests
+// the first server to read them rejects (a malformed request), Origin a
+// request for a missing page; each a stack value (nginx, apache, haproxy,
+// cloudflare, ...), "" when not recognized. Proxied is set when the
+// evidence shows more than one tier.
+type ProxyInfo struct {
+	Front, FrontDim   string
+	Origin, OriginDim string
+	Proxied           bool
+	Evidence          []string
+}
 
 // PasswordURL is a URL a browser put a password in.
 type PasswordURL struct {
