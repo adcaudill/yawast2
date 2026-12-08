@@ -1207,6 +1207,80 @@ rules:
       - title: RFC 9112, section 6.3 - Message body length
         url: https://www.rfc-editor.org/rfc/rfc9112#section-6.3
 
+  - id: http.desync.pause
+    name: Pause-Based Desync
+    severity: high
+    description: >-
+      When a request's body doesn't come, the server answers once its own
+      timeout passes and keeps the connection open, so a body sent after
+      its answer is read as a new request. A page on any site can make a
+      visitor's browser do this on its own connection (pause, then send the
+      rest), and turn the visitor's next request on that connection into one
+      of the attacker's choosing; a front end that forwards the rest of a
+      body later does it on a connection it shares between visitors. yawast
+      announced a body and never sent it: the server answered after waiting
+      and didn't close the connection.
+    remediation: >-
+      Upgrade the server (Apache httpd 2.4.53, Varnish 7.0.2 or 6.0.10 fix
+      the known cases). Close the connection whenever a request's body
+      wasn't read to its end, as RFC 9112 requires; until then, Varnish's
+      advisory gives VCL that sets Connection: close on synthetic responses
+      to requests with a body, and Apache's mod_reqtimeout closes the
+      connection when a body times out.
+    cwe: [444]
+    tags: [smuggling, desync]
+    references:
+      - title: PortSwigger Research - Browser-Powered Desync Attacks
+        url: https://portswigger.net/research/browser-powered-desync-attacks
+      - title: Apache httpd security advisories (CVE-2022-22720)
+        url: https://httpd.apache.org/security/vulnerabilities_24.html
+      - title: Varnish VSV00008 (CVE-2022-23959)
+        url: https://www.varnish.org/docs/security/vsv00008/
+
+  - id: http.desync.client
+    name: Client-Side Desync
+    severity: high
+    description: >-
+      The server answers a request without reading its body, and then reads
+      the body as the next request on the connection. A page on any site can
+      make a visitor's browser send such a request, with a request of the
+      attacker's choosing as its body, and the visitor's next request on that
+      connection (with its cookies) gets the answer to the attacker's: stored
+      XSS, stealing the request, or a redirect to the attacker's site. yawast
+      confirmed it at --level dangerous: a GET sent after the request on the
+      same connection got the answer to the GET in its body.
+    remediation: >-
+      Read (or discard) every request's body before answering, or close the
+      connection after answering without it, on every endpoint, including
+      static files, redirects, and errors the server generates itself.
+      Upgrade the server or front end that answers this endpoint.
+    cwe: [444]
+    tags: [smuggling, desync]
+    references:
+      - title: PortSwigger Research - Browser-Powered Desync Attacks
+        url: https://portswigger.net/research/browser-powered-desync-attacks
+      - title: PortSwigger - Client-side desync
+        url: https://portswigger.net/web-security/request-smuggling/browser/client-side-desync
+
+  - id: http.http2.hidden
+    name: HTTP/2 Accepted but Not Offered
+    severity: info
+    description: >-
+      The server doesn't offer HTTP/2 when a client asks in TLS (ALPN), but
+      answers HTTP/2 when a client simply starts speaking it. That HTTP/2 has
+      its own parser, and behind a front end that converts it to HTTP/1.1 its
+      own request smuggling, which tools and audits that go by what the
+      server offers don't test.
+    remediation: >-
+      Turn HTTP/2 off where it isn't meant to be served (Envoy: codec_type
+      HTTP1 rather than AUTO), or offer it in ALPN so it's tested like the
+      rest of the site.
+    cwe: [444]
+    tags: [http2]
+    references:
+      - title: PortSwigger Research - HTTP/2, the sequel is always worse
+        url: https://portswigger.net/research/http2
+
   - id: http.cache-deception
     name: Web Cache Deception
     severity: high

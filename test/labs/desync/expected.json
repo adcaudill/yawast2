@@ -1,0 +1,14 @@
+{
+ "httpd2452": "intrusive: http.desync.pause /docs firm; dangerous: http.desync.pause /docs certain",
+ "httpd2453": "intrusive: -; dangerous: -",
+ "httpd2452-reqtimeout": "intrusive: -; dangerous: -",
+ "varnish701": "intrusive: http.desync.pause /old firm; dangerous: http.desync.pause /old certain",
+ "varnish702": "intrusive: -; dangerous: -",
+ "nginx": "intrusive: -; dangerous: -",
+ "envoy (TLS)": "accepted, not offered, http.http2.hidden",
+ "envoy (plain)": "h2c (prior knowledge)",
+ "nginx-h2 (TLS)": "offered (ALPN)",
+ "nginx-h2 (plain)": "h2c (prior knowledge)",
+ "nginx-h1 (TLS)": "not supported",
+ "nginx-h1 (plain)": "not supported"
+}

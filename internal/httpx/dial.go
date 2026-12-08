@@ -56,23 +56,32 @@ func (c *Client) timeout() time.Duration {
 // Checks must not open connections themselves: use Dial, or SendRaw, so
 // proxying, TLS settings, rate limiting, and request counting apply.
 func (c *Client) Dial(ctx context.Context, target *url.URL) (net.Conn, error) {
+	conn, _, err := c.DialALPN(ctx, target, nil)
+	return conn, err
+}
+
+// DialALPN is Dial offering protos in TLS's ALPN extension (none when
+// empty); it returns the protocol the server chose ("" for none, and for
+// http targets).
+func (c *Client) DialALPN(ctx context.Context, target *url.URL, protos []string) (net.Conn, string, error) {
 	conn, err := c.dialTCP(ctx, hostPort(target))
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if target.Scheme != "https" {
-		return conn, nil
+		return conn, "", nil
 	}
 	cfg := scanTLS(c.opts.InsecureSkipVerify)
+	cfg.NextProtos = protos
 	if net.ParseIP(target.Hostname()) == nil {
 		cfg.ServerName = target.Hostname()
 	}
 	tc := tls.Client(conn, cfg)
 	if err := tc.HandshakeContext(ctx); err != nil {
 		_ = conn.Close()
-		return nil, err
+		return nil, "", err
 	}
-	return tc, nil
+	return tc, tc.ConnectionState().NegotiatedProtocol, nil
 }
 
 func (c *Client) dialTCP(ctx context.Context, addr string) (net.Conn, error) {

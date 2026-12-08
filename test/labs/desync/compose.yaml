@@ -1,0 +1,52 @@
+# Client-side desync and HTTP/2 discovery: see README.md. Bound to 127.0.0.1.
+#   docker compose -f test/labs/desync/compose.yaml up -d --build
+services:
+  certs:             # a self-signed certificate for the TLS servers
+    image: alpine:3.21
+    command: ["sh", "-c", "apk add --no-cache openssl >/dev/null && cd /certs && [ -f lab.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -keyout lab.key -out lab.crt -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost; chmod 644 lab.key"]
+    volumes: ["certs:/certs"]
+  web:               # nginx serving the site (behind Varnish and Envoy)
+    image: nginx:1.27-alpine
+    volumes: ["./site:/usr/share/nginx/html:ro", "./nginx/plain.conf:/etc/nginx/conf.d/default.conf:ro"]
+
+  httpd2452:         # CVE-2022-22720: after its 60s Timeout on a body, httpd answers and keeps the connection open
+    build: {context: ., dockerfile: httpd/Dockerfile, args: {VERSION: "2.4.52"}}
+    ports: ["127.0.0.1:8561:80"]
+  httpd2453:         # fixed
+    build: {context: ., dockerfile: httpd/Dockerfile, args: {VERSION: "2.4.53"}}
+    ports: ["127.0.0.1:8562:80"]
+  httpd2452-reqtimeout:  # 2.4.52 with mod_reqtimeout's defaults (the image's): it closes after 20s
+    build: {context: ., dockerfile: httpd/Dockerfile, args: {VERSION: "2.4.52", REQTIMEOUT: "on"}}
+    ports: ["127.0.0.1:8572:80"]
+  varnish701:        # VSV00008: synthetic responses don't read the request body
+    image: varnish:7.0.1
+    volumes: ["./varnish/default.vcl:/etc/varnish/default.vcl:ro"]
+    depends_on: [web]
+    ports: ["127.0.0.1:8563:80"]
+  varnish702:        # fixed
+    image: varnish:7.0.2
+    volumes: ["./varnish/default.vcl:/etc/varnish/default.vcl:ro"]
+    depends_on: [web]
+    ports: ["127.0.0.1:8564:80"]
+  nginx:             # nginx over HTTP/1.1
+    image: nginx:1.27-alpine
+    volumes: ["./site:/usr/share/nginx/html:ro", "./nginx/plain.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:8565:80"]
+
+  envoy:             # HTTP/2 accepted but not offered in TLS; h2c on the plain port
+    image: envoyproxy/envoy:v1.31-latest
+    volumes: ["./envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro", "certs:/certs:ro"]
+    depends_on: {certs: {condition: service_completed_successfully}, web: {condition: service_started}}
+    ports: ["127.0.0.1:8566:80", "127.0.0.1:8567:443"]
+  nginx-h2:          # HTTP/2 offered in TLS (ALPN), and h2c on the plain port
+    image: nginx:1.27-alpine
+    volumes: ["./site:/usr/share/nginx/html:ro", "./nginx/h2.conf:/etc/nginx/conf.d/default.conf:ro", "certs:/certs:ro"]
+    depends_on: {certs: {condition: service_completed_successfully}}
+    ports: ["127.0.0.1:8568:80", "127.0.0.1:8569:443"]
+  nginx-h1:          # no HTTP/2
+    image: nginx:1.27-alpine
+    volumes: ["./site:/usr/share/nginx/html:ro", "./nginx/h1.conf:/etc/nginx/conf.d/default.conf:ro", "certs:/certs:ro"]
+    depends_on: {certs: {condition: service_completed_successfully}}
+    ports: ["127.0.0.1:8570:80", "127.0.0.1:8571:443"]
+volumes:
+  certs:

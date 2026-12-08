@@ -1004,6 +1004,23 @@
     "opt_in": true
   },
   {
+    "id": "http.http2",
+    "name": "HTTP/2 support",
+    "description": "Offers HTTP/2 in TLS (ALPN), and sends HTTP/2's preface without it, and over plain HTTP, to find HTTP/2 the server accepts but doesn't offer.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "http2",
+      "deployment"
+    ],
+    "rules": [
+      "http.http2.hidden"
+    ],
+    "observes": [
+      "http2"
+    ]
+  },
+  {
     "id": "http.response",
     "name": "Response framing",
     "description": "Checks for conflicting duplicate headers, missing Content-Type or charset, and cookies set on responses that shared caches may store.",
@@ -1574,6 +1591,37 @@
     "rules": [
       "http.csrf.token-not-validated",
       "http.csrf.header-not-validated"
+    ]
+  },
+  {
+    "id": "http.desync",
+    "name": "Pause-based desync",
+    "description": "Sends requests that announce a body and never send it to endpoints where servers answer for themselves, and reports servers that answer once their timeout passes and keep the connection open, so a body sent later would be read as a new request.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "smuggling",
+      "desync",
+      "deployment"
+    ],
+    "rules": [
+      "http.desync.pause"
+    ]
+  },
+  {
+    "id": "http.desync.confirm",
+    "name": "Desync confirmation (client-side and pause-based)",
+    "description": "At --level dangerous: sends a GET of a random path as the body of requests the server answered without reading their body, and a GET of the target after it on the same connection, and reports servers that answer the follow-up with the random path's response (client-side and pause-based desync).",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "smuggling",
+      "desync",
+      "deployment"
+    ],
+    "rules": [
+      "http.desync.pause",
+      "http.desync.client"
     ]
   },
   {
