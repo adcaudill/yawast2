@@ -189,6 +189,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
 | Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
 | SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
+| Password rules against NIST SP 800-63B-4 (composition, length, characters, paste, security questions) | ✅ in the browser, on registration and password change forms: passwords tried in the page with every request but GETs held, and registrations sent to the server spoiled so no account is made (intrusive); validated on Gitea, Keycloak, Django allauth, Devise, Joomla, and Moodle (`test/labs/password-policy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## Access control
 

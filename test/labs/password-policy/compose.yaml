@@ -1,0 +1,75 @@
+# Password policy lab: open-source applications that let visitors register
+# (or change their password), with their default password rules and with
+# stricter ones configured. See README.md.
+services:
+  gitea-default:     # Gitea: minimum length 8, no complexity rules
+    image: gitea/gitea:1.24.6
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__ROOT_URL: http://127.0.0.1:8900/
+      GITEA__service__DISABLE_REGISTRATION: "false"
+    ports: ["127.0.0.1:8900:3000"]
+  gitea-complex:     # Gitea: minimum length 10, lower, upper, digit, and special characters required
+    image: gitea/gitea:1.24.6
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__security__MIN_PASSWORD_LENGTH: "10"
+      GITEA__security__PASSWORD_COMPLEXITY: "lower,upper,digit,spec"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__ROOT_URL: http://127.0.0.1:8901/
+      GITEA__service__DISABLE_REGISTRATION: "false"
+    ports: ["127.0.0.1:8901:3000"]
+  keycloak:          # Keycloak: realm "default" (no password policy) and "strict" (10-20 characters, upper, digit, special)
+    image: quay.io/keycloak/keycloak:26.4.0
+    command: ["start-dev", "--import-realm"]
+    environment: {KC_BOOTSTRAP_ADMIN_USERNAME: admin, KC_BOOTSTRAP_ADMIN_PASSWORD: admin-lab-password}
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
+    ports: ["127.0.0.1:8902:8080"]
+  django:            # Django 5 and django-allauth: the default password validators (8 characters, not common, not all digits)
+    build: django
+    ports: ["127.0.0.1:8903:8000"]
+  devise:            # Rails 8 and Devise: the defaults (6 to 128 characters)
+    build: devise
+    ports: ["127.0.0.1:8904:3000"]
+  # Joomla 6, installed at start, with registration turned on (see
+  # joomla/enable-registration.sh): the default password rules (12
+  # characters).
+  joomla-db:
+    image: mariadb:11.4
+    environment: {MARIADB_ROOT_PASSWORD: lab-root, MARIADB_DATABASE: joomla, MARIADB_USER: joomla, MARIADB_PASSWORD: lab-joomla}
+  joomla:
+    image: joomla:6.2-apache
+    depends_on: [joomla-db]
+    restart: on-failure
+    environment:
+      JOOMLA_DB_HOST: joomla-db
+      JOOMLA_DB_USER: joomla
+      JOOMLA_DB_PASSWORD: lab-joomla
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_SITE_NAME: Password lab
+      JOOMLA_ADMIN_USER: Lab Admin
+      JOOMLA_ADMIN_USERNAME: labadmin
+      JOOMLA_ADMIN_PASSWORD: Admin-lab-password-1
+      JOOMLA_ADMIN_EMAIL: labadmin@example.org
+    ports: ["127.0.0.1:8905:80"]
+  # Moodle 5.0 with email self-registration (see moodle/enable-signup.sh):
+  # the default password policy (8 characters, a digit, a lowercase and an
+  # uppercase letter, and a symbol).
+  moodle-db:
+    image: bitnamilegacy/mariadb:11.8.3-debian-12-r0
+    environment: {ALLOW_EMPTY_PASSWORD: "yes", MARIADB_USER: moodle, MARIADB_DATABASE: moodle, MARIADB_CHARACTER_SET: utf8mb4, MARIADB_COLLATE: utf8mb4_unicode_ci}
+  moodle:
+    image: bitnamilegacy/moodle:5.0.2-debian-12-r2
+    depends_on: [moodle-db]
+    environment:
+      MOODLE_DATABASE_HOST: moodle-db
+      MOODLE_DATABASE_USER: moodle
+      MOODLE_DATABASE_NAME: moodle
+      ALLOW_EMPTY_PASSWORD: "yes"
+      MOODLE_USERNAME: labadmin
+      MOODLE_PASSWORD: Admin-lab-password-1!
+      MOODLE_EMAIL: labadmin@example.org
+      MOODLE_HOST: 127.0.0.1:8906
+      MOODLE_SKIP_BOOTSTRAP: "no"
+    ports: ["127.0.0.1:8906:8080"]

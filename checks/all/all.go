@@ -24,6 +24,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/xxe"
 	_ "github.com/adcaudill/yawast2/checks/mail"
 	_ "github.com/adcaudill/yawast2/checks/network"
+	_ "github.com/adcaudill/yawast2/checks/passwordpolicy"
 	_ "github.com/adcaudill/yawast2/checks/privacy"
 	_ "github.com/adcaudill/yawast2/checks/recon"
 	_ "github.com/adcaudill/yawast2/checks/software"

@@ -1,0 +1,40 @@
+---
+layout: doc
+title: "Password Characters Refused"
+permalink: /rules/auth.password-policy.characters/
+section: reference
+rule: auth.password-policy.characters
+description: "The form refuses a password with a space, or with a non-ASCII letter."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>auth.password-policy.characters</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/521.html">CWE-521</a></p>
+
+## What it means
+
+The form refuses a password with a space, or with a non-ASCII letter. NIST SP 800-63B-4 says verifiers SHOULD accept all printing ASCII characters and the space, and SHOULD accept Unicode: passphrases are words with spaces, and people write in their own languages.
+
+## How to fix it
+
+Accept every printing character, the space, and Unicode (normalized to NFC before hashing).
+
+## How yawast finds it
+
+The [`auth.password-policy`](/checks/#auth.password-policy) check (Password rules (NIST SP 800-63B)): Tries passwords on registration and password change forms in the headless browser (and, for registration at --level intrusive, on the server, without making an account) and reports rules NIST SP 800-63B-4 forbids: composition rules, short minimum or maximum lengths, refused characters, blocked paste, and security questions. It runs at the safe level.
+
+## References
+
+- [NIST SP 800-63B-4, 3.1.1.2 Password Verifiers](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver)
+- [CWE-521](https://cwe.mitre.org/data/definitions/521.html)
+
+## Related findings
+
+- [Password Composition Rules](/rules/auth.password-policy.composition/) (`auth.password-policy.composition`)
+- [Security Questions or Password Hints](/rules/auth.password-policy.kba/) (`auth.password-policy.kba`)
+- [Password Maximum Length Under 64 Characters](/rules/auth.password-policy.max-length/) (`auth.password-policy.max-length`)
+- [Password Minimum Length Under 8 Characters](/rules/auth.password-policy.min-length/) (`auth.password-policy.min-length`)
+- [Password Minimum Length Under 15 Characters](/rules/auth.password-policy.min-length-single-factor/) (`auth.password-policy.min-length-single-factor`)
+- [Pasting Passwords Blocked](/rules/auth.password-policy.password-managers/) (`auth.password-policy.password-managers`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

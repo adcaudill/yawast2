@@ -279,9 +279,9 @@ var tracking = regexp.MustCompile(`(?i)sendBeacon|keepalive|new Image\(\)\.src|g
 	`fullstory|smartlook|mouseflow|_linkedin_partner_id|ttq\.|snaptr|pintrk|rdt\(`)
 
 // choosePages are the pages visited, most likely to leak first: the
-// target and the sign-in page, then pages by score: a token in the URL,
-// code that sends data to a third party (a vendor's script or snippet), and
-// fields asking for sensitive data.
+// target and the sign-in page, then pages by score: code that sends data
+// to a third party (a vendor's script or snippet) first, a token in the
+// URL, and fields asking for sensitive data.
 func choosePages(env *engine.Env) []string {
 	var out []string
 	add := func(u string) {
@@ -313,7 +313,7 @@ func choosePages(env *engine.Env) []string {
 		}
 		body := string(ex.Body)
 		if tracking.MatchString(body) || thirdPartyScript(body, ex.Request.URL, targetSite) {
-			note(u, 15)
+			note(u, 50) // code that sends: what leaks needs it
 		}
 	}
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
@@ -335,7 +335,7 @@ func choosePages(env *engine.Env) []string {
 				n++
 			}
 		}
-		note(f.Page.String(), n)
+		note(f.Page.String(), min(n, 20))
 	}
 	sort.SliceStable(order, func(i, j int) bool { return score[order[i]] > score[order[j]] })
 	for _, u := range order {

@@ -232,3 +232,140 @@ rules:
     references:
       - title: PortSwigger Web Security Academy - JWT authentication bypass via kid header path traversal
         url: https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-kid-header-path-traversal
+
+  - id: auth.password-policy.composition
+    name: Password Composition Rules
+    severity: medium
+    description: >-
+      The form requires a mixture of character types (an uppercase letter, a
+      digit, a symbol), or refuses a password of one type. NIST SP 800-63B-4
+      says verifiers SHALL NOT impose composition rules: they push people to
+      predictable patterns (Password1!) that attackers try first, without
+      making passwords harder to guess, and turn away long passphrases. yawast
+      typed passwords into the form in a browser: one of lowercase letters
+      alone (24 characters) was refused, and one with the types it names was
+      taken. The evidence says whether the page, the server, or both refused
+      it, and the message shown.
+    remediation: >-
+      Drop the character-type requirements. Require length instead (at least
+      15 characters where the password is the only factor, 8 with a second
+      factor), check new passwords against a blocklist of common and breached
+      passwords, and offer a strength meter as guidance.
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.min-length
+    name: Password Minimum Length Under 8 Characters
+    severity: medium
+    description: >-
+      The form takes passwords shorter than 8 characters. NIST SP 800-63B-4
+      requires at least 8 even where a password is only one of the factors
+      (and 15 where it is the only one). yawast typed passwords of every
+      character type, of 4 to 64 characters, and the evidence gives the
+      shortest the form took (4 means four or fewer).
+    remediation: >-
+      Require at least 15 characters where the password is the only factor,
+      and at least 8 where a second factor is always required.
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.min-length-single-factor
+    name: Password Minimum Length Under 15 Characters
+    severity: low
+    description: >-
+      The form takes passwords of 8 to 14 characters. NIST SP 800-63B-4
+      requires at least 15 characters where a password is the only factor
+      used to sign in; 8 is enough only where a second factor is always
+      required. yawast can't tell which applies: if every account must use a
+      second factor, this is in line with the guidance.
+    remediation: >-
+      Require at least 15 characters, or require a second factor for every
+      account.
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.max-length
+    name: Password Maximum Length Under 64 Characters
+    severity: medium
+    description: >-
+      The form refuses passwords longer than a limit under 64 characters, or
+      its password field cuts what is typed or pasted short (a maxlength):
+      passphrases and password managers' long random passwords are refused,
+      or silently shortened so the account's password isn't the one the
+      user (or their password manager) has. NIST SP 800-63B-4 says verifiers
+      SHOULD permit at least 64 characters and SHALL verify the entire
+      password, never a truncated one.
+    remediation: >-
+      Accept at least 64 characters (hashing makes the length stored the
+      same), remove maxlength attributes from password fields, and never
+      truncate a password before hashing (bcrypt uses only 72 bytes: hash it
+      with a pre-hash, or use Argon2 or scrypt).
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.characters
+    name: Password Characters Refused
+    severity: low
+    description: >-
+      The form refuses a password with a space, or with a non-ASCII letter.
+      NIST SP 800-63B-4 says verifiers SHOULD accept all printing ASCII
+      characters and the space, and SHOULD accept Unicode: passphrases are
+      words with spaces, and people write in their own languages.
+    remediation: >-
+      Accept every printing character, the space, and Unicode (normalized to
+      NFC before hashing).
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.password-managers
+    name: Pasting Passwords Blocked
+    severity: low
+    description: >-
+      The password field cancels pasting. NIST SP 800-63B-4 says verifiers
+      SHALL allow password managers and autofill, and SHOULD permit paste,
+      for password managers that can't fill the field: blocking it pushes
+      people to short passwords they can type, and reuse.
+    remediation: >-
+      Allow paste (remove the onpaste handler or the paste event listener
+      that cancels it), and mark password fields
+      autocomplete="new-password" (or "current-password" where the current
+      one is asked for).
+    cwe: [521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-policy.kba
+    name: Security Questions or Password Hints
+    severity: medium
+    description: >-
+      The form asks for a security question and answer, or a password hint,
+      with the password. NIST SP 800-63B-4 says verifiers SHALL NOT prompt
+      for knowledge-based authentication or security questions when
+      passwords are chosen, and SHALL NOT store a hint an unauthenticated
+      person can see: the answers are often public or easily guessed, and a
+      hint gives the password away.
+    remediation: >-
+      Remove security questions and hints. Recover accounts through an email
+      or phone the account owns, or a second factor.
+    cwe: [640, 521]
+    tags: [auth, passwords]
+    references:
+      - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
