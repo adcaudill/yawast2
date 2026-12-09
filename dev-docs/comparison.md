@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-09 | 127 checks, 338 rules |
+| **yawast** | main, 2026-12-09 | 128 checks, 339 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -189,6 +189,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
 | Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
 | SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
+| Password change without the current password | ✅ passive: a new password and its confirmation with no current one, from the forms seen; registration, reset, invitation, and forced-update flows left out; checked against WordPress, Joomla, Gitea, Django allauth, Devise, Moodle, and Keycloak pages | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Password rules against NIST SP 800-63B-4 (composition, length, characters, paste, security questions) | ✅ in the browser, on registration and password change forms: passwords tried in the page with every request but GETs held, and registrations sent to the server spoiled so no account is made (intrusive); validated on Gitea, Keycloak, Django allauth, Devise, Joomla, and Moodle (`test/labs/password-policy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## Access control

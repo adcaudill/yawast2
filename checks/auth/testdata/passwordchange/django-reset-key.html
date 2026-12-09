@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>
+            
+    Change Password
+
+        </title>
+        
+        
+    </head>
+    <body>
+        
+            
+            <div>
+                <strong>Menu:</strong>
+                <ul>
+                    
+                        
+                        
+                            <li>
+                                <a href="/accounts/login/">Sign In</a>
+                            </li>
+                        
+                        
+                        
+                            <li>
+                                <a href="/accounts/signup/">Sign Up</a>
+                            </li>
+                        
+                    
+                </ul>
+            </div>
+            
+    <h1>
+        
+            Change Password
+        
+    </h1>
+
+    
+        
+<form method="post"
+      action="/accounts/password/reset/key/2-set-password/">
+    
+                <input type="hidden" name="csrfmiddlewaretoken" value="xNj3Y5bns6HBH8sSQ9PTXLYmWZr0zS7j5HY0Z7ynecz6EXu4E0v5EApdrGLUf3wV">
+                
+                <p>
+    <label for="id_password1">New Password:</label>
+    <input type="password" name="password1" placeholder="New Password" autocomplete="new-password" required aria-describedby="id_password1_helptext" id="id_password1">
+    
+      <span class="helptext" id="id_password1_helptext"><ul><li>Your password can’t be too similar to your other personal information.</li><li>Your password must contain at least 8 characters.</li><li>Your password can’t be a commonly used password.</li><li>Your password can’t be entirely numeric.</li></ul></span>
+    
+    
+  </p>
+
+  
+  <p>
+    <label for="id_password2">New Password (again):</label>
+    <input type="password" name="password2" placeholder="New Password (again)" required id="id_password2">
+    
+    
+      
+    
+  </p>
+
+            
+    
+                
+
+<button
+
+
+name="action"
+
+type="submit"
+>
+
+                    Change Password
+                
+</button>
+
+                
+
+<button
+form="logout-from-stage"
+
+
+
+type="submit"
+>
+
+                    Cancel
+                
+</button>
+
+            
+</form>
+
+    
+    
+        <form id="logout-from-stage"
+              method="post"
+              action="/accounts/logout/">
+            <input type="hidden" name="next" value="/accounts/login/">
+            <input type="hidden" name="csrfmiddlewaretoken" value="xNj3Y5bns6HBH8sSQ9PTXLYmWZr0zS7j5HY0Z7ynecz6EXu4E0v5EApdrGLUf3wV">
+        </form>
+    
+
+        
+        
+        
+    </body>
+</html>

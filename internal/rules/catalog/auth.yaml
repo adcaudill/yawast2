@@ -73,6 +73,33 @@ rules:
     cwe: [613]
     tags: [auth, jwt]
 
+  - id: auth.password-change.no-current
+    name: Password Change Without the Current Password
+    severity: medium
+    description: >-
+      A form sets a new password for the signed-in account but has no field
+      for the current one, so the application likely changes the password
+      without proof that the person knows it. Anyone who has the session for
+      a moment (an unlocked computer, a stolen session cookie, cross-site
+      scripting, a forged request where CSRF protection is weak) can take the
+      account over for good, and lock its owner out. yawast found this from
+      the form alone, without submitting it: registration forms and the
+      one-time flows that rightly don't ask (a reset link, an invitation, a
+      forced update after signing in) are left out. Confirm by changing a
+      test account's password with a wrong or missing current password.
+    remediation: >-
+      Require the current password to change the password (and the email
+      address, which leads to it through a reset), and check it on the
+      server. Where the account has none (signed in through single sign-on),
+      require recent authentication instead.
+    cwe: [620]
+    tags: [authentication]
+    references:
+      - title: OWASP ASVS - Password Security (V6.2.3)
+        url: https://github.com/OWASP/ASVS/blob/master/5.0/en/0x15-V6-Authentication.md
+      - title: CWE-620 - Unverified Password Change
+        url: https://cwe.mitre.org/data/definitions/620.html
+
   - id: auth.session.fixation
     name: Session Fixation
     severity: medium

@@ -17,6 +17,14 @@ type Field struct {
 	// Accept is a file input's accept attribute: the types it asks for
 	// (image/*, .pdf), which the server may also be checking.
 	Accept string
+	// Autocomplete is the autocomplete attribute, lower case
+	// (current-password, new-password, username).
+	Autocomplete string
+	// Label is what the page says the field is: its id, its <label> (by
+	// for= or around it), placeholder, aria-label, and title.
+	Label string
+	// ReadOnly says the field can't be edited (readonly or disabled).
+	ReadOnly bool
 	// Checked says a checkbox or radio button is checked: only checked
 	// ones are submitted.
 	Checked bool
@@ -75,6 +83,13 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	}
 	index := map[string]int{}
 	addLink := func(ref, text string, confirms, anchor bool) {
+		// An empty href is the page itself, already fetched: on an anchor
+		// it's a script's control (Gitea's Sign Out is <a href=""
+		// data-url="/user/logout">), and taking its text as the page's
+		// would mark the page as signing out.
+		if strings.TrimSpace(ref) == "" {
+			return
+		}
 		u := resolve(base, ref)
 		if u == nil || (u.Scheme != "http" && u.Scheme != "https") {
 			return
@@ -93,6 +108,21 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 		}
 		links[i].Confirms = links[i].Confirms || confirms
 	}
+
+	// <label for=id> texts, for the fields they name.
+	labelFor := map[string]string{}
+	var labels func(n *html.Node)
+	labels = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "label" {
+			if id, ok := attr(n, "for"); ok && id != "" {
+				labelFor[id] = strings.TrimSpace(labelFor[id] + " " + textOf(n))
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			labels(c)
+		}
+	}
+	labels(doc)
 
 	var cur *Form
 	var walk func(n *html.Node)
@@ -176,7 +206,11 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					_, checked := attr(n, "checked")
 					if name, ok := attr(n, "name"); ok && name != "" {
 						accept, _ := attr(n, "accept")
-						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept})
+						auto, _ := attr(n, "autocomplete")
+						_, ro := attr(n, "readonly")
+						_, dis := attr(n, "disabled")
+						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
+							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis})
 					}
 				}
 			}
@@ -187,6 +221,30 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	}
 	walk(doc)
 	return links, forms
+}
+
+// fieldLabel joins what the page says a field is: its id, its label (by
+// for= or around it), placeholder, aria-label, and title.
+func fieldLabel(n *html.Node, labelFor map[string]string) string {
+	var parts []string
+	if id, ok := attr(n, "id"); ok && id != "" {
+		parts = append(parts, id, labelFor[id])
+	}
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Type == html.ElementNode && p.Data == "label" {
+			parts = append(parts, textOf(p))
+			break
+		}
+		if p.Type == html.ElementNode && p.Data == "form" {
+			break
+		}
+	}
+	for _, k := range []string{"placeholder", "aria-label", "title"} {
+		if v, ok := attr(n, k); ok {
+			parts = append(parts, v)
+		}
+	}
+	return strings.Join(strings.Fields(strings.Join(parts, " ")), " ")
 }
 
 // rawText returns an element's text as is (a textarea's content).
