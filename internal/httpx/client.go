@@ -48,6 +48,13 @@ type Options struct {
 	// Scope, if set, limits the URLs on the target's site that may be
 	// requested; others fail with ErrOutOfScope and are never sent.
 	Scope *Scope
+	// SignsOut, if set, says a request would end the session (a sign-out
+	// link): one that would carry the scan's session fails with
+	// ErrSignsOut and is never sent. A check that crawls, guesses paths,
+	// or replays the site's links can't end the signed-in scan by
+	// mistake; requests with a session of their own (WithSession,
+	// Anonymous) are sent.
+	SignsOut func(method string, u *url.URL) bool
 }
 
 // DefaultOptions returns sensible defaults.
@@ -298,7 +305,7 @@ const maxRetries = 2
 // reset, a dropped connection); for others, only when the connection was
 // never made, so the request can't have reached the server.
 func retryable(req *http.Request, err error) bool {
-	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) {
+	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) || errors.Is(err, ErrSignsOut) {
 		return false
 	}
 	var ne net.Error
@@ -356,6 +363,10 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		return nil, ErrOutOfScope
 	}
 	ctx := req.Context()
+	if c.opts.SignsOut != nil && c.session.Load() != nil && ctx.Value(sessionCtxKey{}) == nil &&
+		ctx.Value(anonymousCtxKey{}) == nil && c.opts.SignsOut(req.Method, req.URL) {
+		return nil, ErrSignsOut
+	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return nil, err

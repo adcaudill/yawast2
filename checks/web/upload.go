@@ -3,6 +3,9 @@ package web
 import (
 	"bytes"
 	"context"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -114,6 +117,7 @@ type uploader struct {
 	// its name (otherwise each upload's response must say where it went).
 	dir     string
 	renamed bool
+	ctype   string   // the image type the form took
 	stored  []string // URLs of files left on the server
 }
 
@@ -121,6 +125,22 @@ type uploader struct {
 type upload struct {
 	name, ctype string
 	content     []byte
+}
+
+// imageWith is a 1x1 image of ctype holding marker: a GIF's comment, or
+// after a PNG's or JPEG's end (parsers ignore what follows).
+func imageWith(ctype, marker string) []byte {
+	if ctype == "image/gif" {
+		return gifWith(marker)
+	}
+	img := image.NewGray(image.Rect(0, 0, 1, 1))
+	var b bytes.Buffer
+	if ctype == "image/png" {
+		_ = png.Encode(&b, img)
+	} else {
+		_ = jpeg.Encode(&b, img, nil)
+	}
+	return append(b.Bytes(), marker...)
 }
 
 // gifWith is a 1x1 GIF with marker (under 256 bytes) in a comment
@@ -137,11 +157,21 @@ func gifWith(marker string) []byte {
 func (u *uploader) run(ctx context.Context) {
 	stem := "yawast-" + strings.ToLower(inject.Letters(10))
 	marker := "yw" + strings.ToLower(inject.Letters(12))
-	base := upload{name: stem + ".gif", ctype: "image/gif", content: gifWith(marker)}
-	ex, where, served := u.try(ctx, base, marker)
+	// An image the form takes: a GIF, else a PNG or a JPEG (DVWA's medium
+	// level takes image/jpeg and image/png alone).
+	var base upload
+	var ex, served *httpx.Exchange
+	var where string
+	for _, img := range []struct{ ext, ctype string }{{".gif", "image/gif"}, {".png", "image/png"}, {".jpg", "image/jpeg"}} {
+		base = upload{name: stem + img.ext, ctype: img.ctype, content: imageWith(img.ctype, marker)}
+		if ex, where, served = u.try(ctx, base, marker); served != nil {
+			break
+		}
+	}
 	if served == nil {
 		return
 	}
+	u.ctype = base.ctype
 	u.stored = append(u.stored, where)
 	dir, file := path.Split(mustPath(where))
 	u.dir, u.renamed = dir, file != base.name
@@ -264,7 +294,7 @@ func (u *uploader) executable(ctx context.Context, stem string) *finding.Finding
 		}
 		for i, ext := range sp.exts {
 			m1, m2 := "yw"+strings.ToLower(inject.Letters(12)), "yw"+strings.ToLower(inject.Letters(12))
-			up := upload{name: stem + "-" + strconv.Itoa(i) + ext, ctype: "image/gif", content: []byte(sp.page(m1, m2))}
+			up := upload{name: stem + "-" + strconv.Itoa(i) + ext, ctype: u.ctype, content: []byte(sp.page(m1, m2))}
 			ex, where, served := u.try(ctx, up, m2)
 			if served == nil {
 				continue
@@ -278,7 +308,7 @@ func (u *uploader) executable(ctx context.Context, stem string) *finding.Finding
 				continue
 			}
 			ev := served.Evidence()
-			ev.Payload = up.name + " (sent as image/gif): " + string(up.content)
+			ev.Payload = up.name + " (sent as " + up.ctype + "): " + string(up.content)
 			ev.Highlight = m2
 			ev.Data = map[string]string{"stored_at": where, "language": sp.label, "extension": ext, "form": u.form.page.String(),
 				"how": "the uploaded page's only server-side content is a comment holding " + m1 + ", which the server " +
@@ -320,6 +350,9 @@ func (u *uploader) try(ctx context.Context, up upload, marker string) (ex *httpx
 		if page == nil {
 			continue
 		}
+		for _, l := range pathTo(page, up.name) {
+			add(l.String())
+		}
 		for _, l := range linksIn(page) {
 			// Named after the upload, or new since the form's page and
 			// with its extension (the site renamed it).
@@ -358,6 +391,20 @@ func (u *uploader) try(ctx context.Context, up upload, marker string) (ex *httpx
 // linksIn returns the URLs a page links or points to, and quoted paths in
 // its text (JSON answers: {"url": "/uploads/x.gif"}).
 var quotedPath = regexp.MustCompile(`["'](/[^"'\s<>]{1,300})["']`)
+
+// pathTo finds a path ending in name in a page's text: DVWA names where
+// an upload went ("../../hackable/uploads/x.gif", then that it uploaded)
+// in text, not a link.
+func pathTo(ex *httpx.Exchange, name string) []*url.URL {
+	var out []*url.URL
+	re := regexp.MustCompile(`[A-Za-z0-9_.~/%-]*` + regexp.QuoteMeta(name))
+	for _, m := range re.FindAll(ex.Body, 10) {
+		if c, err := ex.Request.URL.Parse(string(m)); err == nil {
+			out = append(out, c)
+		}
+	}
+	return out
+}
 
 func linksIn(ex *httpx.Exchange) []*url.URL {
 	var out []*url.URL

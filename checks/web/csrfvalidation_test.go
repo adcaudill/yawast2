@@ -30,10 +30,10 @@ func csrfSite(deletes *atomic.Int32) http.Handler {
 	}
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<a href="/ignore">a</a><a href="/present">b</a><a href="/bound">c</a><a href="/strict">d</a><a href="/delete">e</a>`+
-			`<a href="/get-only">f</a>`)
+			`<a href="/get-only">f</a><a href="/stale">g</a>`)
 	})
 	// /get-only's form posts somewhere that doesn't take POSTs (405).
-	for _, path := range []string{"/ignore", "/present", "/bound", "/strict", "/delete", "/get-only"} {
+	for _, path := range []string{"/ignore", "/present", "/bound", "/strict", "/delete", "/get-only", "/stale"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			mu.Lock()
 			n++
@@ -51,6 +51,19 @@ func csrfSite(deletes *atomic.Int32) http.Handler {
 	saved := func(w http.ResponseWriter) { fmt.Fprint(w, "<p>Saved.</p>") }
 	bad := func(w http.ResponseWriter) { http.Error(w, "Invalid CSRF token", http.StatusForbidden) }
 	mux.HandleFunc("POST /ignore", func(w http.ResponseWriter, _ *http.Request) { saved(w) })
+	// /stale rejects every token as DVWA does one that another page load
+	// in the session replaced: it redirects, and the page it leads to
+	// says why. A submission without one is shown the form again.
+	mux.HandleFunc("POST /stale", func(w http.ResponseWriter, r *http.Request) {
+		if r.PostFormValue("csrf_token") == "" {
+			form(w, "/stale", "tok", "Save")
+			return
+		}
+		http.Redirect(w, r, "/notice", http.StatusFound)
+	})
+	mux.HandleFunc("GET /notice", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<div class=\"message\">CSRF token is incorrect</div>")
+	})
 	mux.HandleFunc("POST /present", func(w http.ResponseWriter, r *http.Request) {
 		if t := r.PostFormValue("csrf_token"); t != "" && !strings.HasPrefix(t, "tok") {
 			bad(w)

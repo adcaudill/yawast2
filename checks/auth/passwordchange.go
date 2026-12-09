@@ -96,9 +96,9 @@ var (
 	currentPassword = regexp.MustCompile(`(?i)current|(?:^|[^a-z])old|existing|present|(?:^|[^a-z])curr(?:[^a-z]|$)`)
 	// newPassword names or labels a field for the new one, or for
 	// confirming it.
-	newPassword = regexp.MustCompile(`(?i)new|confirm|repeat|retype|again|verif|\bpass(?:word)?[-_ ]?[12]\b|pass[12]|password[12]`)
+	newPassword = regexp.MustCompile(`(?i)new|conf(?:irm)?|repeat|retype|again|verif|\bpass(?:word)?[-_ ]?[12]\b|pass[12]|password[12]`)
 	// confirmField names or labels the field confirming a new password.
-	confirmField = regexp.MustCompile(`(?i)confirm|repeat|retype|again|verif|(?:pass|password|pw|pwd)[-_ ]?2\b|2\]?$`)
+	confirmField = regexp.MustCompile(`(?i)conf(?:irm)?(?:[^a-z]|$)|confirm|repeat|retype|again|verif|(?:pass|password|pw|pwd)[-_ ]?2\b|2\]?$`)
 	// registration is text that says a form makes an account.
 	registration = regexp.MustCompile(`(?i)sign[\s_-]?up|register|registration|create (?:an |your |new )?account|join|enrol`)
 	// oneTimeFlow is a path or query a reset, invitation, activation, or

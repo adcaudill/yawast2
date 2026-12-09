@@ -23,6 +23,7 @@ applications, and cuts false positives. It also adds an HTML report.
 
 * A form with a destructive button beside a harmless one (DVWA's Clear Guestbook beside Sign Guestbook) is tested with the harmless one, alone, as a browser sends only the button pressed.
 * Forms that turn on two-factor sign-in, add SSH or GPG keys, create API tokens, add email addresses, create or edit users, or set configuration are held for every check.
+* A request with a new password and its confirmation (two password fields, outside a registration) is held as a password change whatever its method. DVWA changes the password with a GET. The password rule check now holds a form's submission in the browser even when it's a GET, and stored cross-site scripting doesn't seed queries or API bodies with a password field. Before, a signed-in scan of DVWA changed the account's password and was signed out.
 
 * A safety filter, at every level, holds back requests that look like they would do real harm: deleting data, signing out, changing a password or email address, paying, sending invitations, or reconfiguring the server. Such links aren't followed, and such forms and API operations aren't submitted. Each one held is listed in a note. `--destructive` turns the filter off, for disposable test systems.
 * `--level dangerous`, above `intrusive`, is for checks that confirm a flaw by triggering it, which could destabilize a service. Use it only on test systems. yawast prints a warning when it's used, and the report records the level. `http.desync.confirm` uses it.
@@ -86,6 +87,13 @@ applications, and cuts false positives. It also adds an HTML report.
 * Open redirects are tested in every parameter.
 * SQL injection covers more: time-based on Oracle and SQLite, more query contexts (`LIKE`, `ORDER BY`, `LIMIT`, `INSERT` values), escaped error messages, and errors from more databases.
 * Every WordPress install on a site is checked, not only the first. WordPress users are found from author archives and the sign-in form too.
+* A POST form's fields are also tried as cookies on the pages beside it, which finds a value stored in a cookie by one page and read by another (DVWA's blind SQL injection at the high level).
+* Pages a script opens from an event handler (`onclick="popUp('cookie-input.php')"`) are crawled.
+* An OpenAPI document whose server is a placeholder (`dvwa.test`, `example.com`, `localhost`) is tested where it's served from. Before, its operations were skipped as another host's.
+* The browser DOM check also loads the pages of the GET forms the crawl found, where scripts reading the query find a value, and its payload escapes a `<select>`, where an image tag alone is dropped. Pages whose scripts read the URL, the referrer, the window's name, or messages are tested first.
+* Open redirects behind a check that the target merely contains a value (DVWA's "info.php") are found: the marker host carries the original value in its query.
+* File uploads send the form's submit button (servers often act only when it's there), try a PNG and a JPEG when a GIF is refused, and find the stored file's path in the page's text.
+* A password change form whose fields are named `password_new` and `password_conf` is recognized.
 
 **Smarter payloads**
 
@@ -101,7 +109,9 @@ applications, and cuts false positives. It also adds an HTML report.
 * A `javascript:` URL reflected into an attribute where browsers don't run it (a style sheet link, an image, `<base>`) is no longer reported as cross-site scripting.
 
 * Command injection must compute a value, so pages that echo the input back aren't reported. PowerShell is tested too.
-* A time-based finding needs a delay that grows with the delay asked for.
+* A time-based finding needs a delay that grows with the delay asked for. The delay is measured over the endpoint's own time, so a slow endpoint (DVWA's API pings a host for three seconds) is still tested, and time-based confirmations run one at a time: a server that handles a session's requests in turn (PHP) made one check's sleep look like another's.
+* Request smuggling (CL.TE) isn't reported against a server alone that reads chunked bodies (Apache): the same request with a complete chunked body must be slow too.
+* A CSRF token check that rejects a stale token by redirecting, and says so on the page it leads to (DVWA), isn't reported as accepting an altered token.
 * Requests that fail in transport are retried, and the report counts the ones that still fail. A failed soft-404 check no longer makes every file in a directory look "found".
 * Soft-404 pages that change with the URL are recognized.
 * Version banners that hide the patch level (`Apache/2.4`) aren't reported as outdated unless the whole line is end of life.
@@ -124,6 +134,11 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* Signing in again after the session is lost happens in a browser context of its own (up to three tries), whose session is then given to the other tabs. On a site that keeps the sign-in form's token in the session (DVWA), the signed-out page loads of the browser checks replaced the token before the form was sent, and signing in again failed for the rest of the scan.
+* Without `--login-check-url`, the page signing in led to confirms a suspected loss, if it needs the session (without it, it sends you to sign in). A 401 from an API that checks a token of its own (DVWA's `check_token`) no longer signs the scan in again each time, until it runs out of sign-ins.
+* The session and LDAP sign-in checks sign in from browser contexts of their own. Before, they cleared the shared browser's cookies, signing the other browser checks out.
+* A request to a sign-out link is never sent with the scan's session, whatever check makes it. A check that requested the site's PHP pages fetched DVWA's `logout.php` and signed the scan out mid-way, and the stored cross-site scripting check, running at that moment, was signed out.
+* A redirect to the sign-in page from a page that answered while signed in is always confirmed afresh. Before, a check that the session was fine stood for five seconds, and a session lost within them went unnoticed.
 * Sign-ins that ask for the username, then the password (on the next page, or shown once the username is entered), work; a username step that never leads to a password field, or a sign-in that ends back on a page asking for it, is reported as failed, not taken for a session.
 * Session cookies scoped to a path reach it: a signed-in WordPress scan now crawls `/wp-admin/`, whose session cookie is `Path=/wp-admin`.
 * Links with an empty `href` (script controls, such as Gitea's Sign Out) no longer mark the page they're on as signing out, which kept signed-in scans from testing it.

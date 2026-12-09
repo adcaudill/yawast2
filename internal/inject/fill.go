@@ -1,22 +1,33 @@
 package inject
 
 import (
+	"net/http"
 	"net/url"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
 )
 
 // Fill gives a form's fields values, as a person would: their own, or a
-// plausible one for empty visible fields. Buttons and file inputs are left
-// out.
+// plausible one for empty visible fields, and the first named submit
+// button whose label isn't destructive, as pressing it sends (servers
+// often act only when it's there: DVWA's isset($_POST['Upload'])); DVWA's
+// guestbook has Sign Guestbook and Clear Guestbook. Other buttons and
+// file inputs are left out.
 func Fill(fields []htmlx.Field) url.Values {
 	v := url.Values{}
+	pressed := false
 	for _, f := range fields {
 		if f.Name == "" || v.Has(f.Name) {
 			continue
 		}
 		switch f.Type {
-		case "submit", "button", "reset", "image", "file":
+		case "submit":
+			if !pressed && !HazardOf(http.MethodPost, nil, Signals{Labels: []string{f.Value, f.Name}}).Found() {
+				pressed = true
+				v.Set(f.Name, f.Value)
+			}
+			continue
+		case "button", "reset", "image", "file":
 			continue
 		}
 		value := f.Value

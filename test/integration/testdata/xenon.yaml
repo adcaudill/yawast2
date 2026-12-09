@@ -55,6 +55,10 @@ expected:
   - {scenario: upload-type-check, rule: http.upload.active-content, path: /profile/photo, parameter: photo, data: {content_type: image/svg+xml}}
   - {scenario: upload-active-content, rule: http.upload.anonymous, path: /support/attach, parameter: attachment}
   - {scenario: upload-active-content, rule: http.upload.active-content, path: /support/attach, parameter: attachment, data: {content_type: text/html; charset=utf-8}}
+  # Only image/png and image/jpeg declared, the button's name required, and
+  # the stored path given in text: the .php still runs.
+  - {scenario: upload-png-only, rule: http.upload.anonymous, path: /photos/upload, parameter: image}
+  - {scenario: upload-png-only, rule: http.upload.executed, path: /photos/upload, parameter: image, data: {language: PHP, extension: .php}}
   # Code injection: each language's own expression, its eval errors, and
   # constructs only it parses.
   - {scenario: code-injection-php-calc, rule: inject.code, path: /tools/calc, parameter: expr, data: {language: PHP, technique: evaluation, context: whole value}}
@@ -92,6 +96,9 @@ expected:
   # Command injection: output-based and blind.
   - {scenario: cmdi-ping, rule: inject.cmdi, path: /ping, method: POST, parameter: target, data: {technique: output-based}}
   - {scenario: cmdi-blind-lookup, rule: inject.cmdi, path: /lookup, parameter: host, data: {technique: time-based}}
+  - {scenario: cmdi-blind-slow, rule: inject.cmdi, path: /tools/connectivity, method: POST, parameter: host, data: {technique: time-based}}
+  # A cookie only a form opened by a script sets, read by the page beside it.
+  - {scenario: sqli-cookie-member, rule: inject.sqli, path: /directory/lookup/, parameter: member}
 
   # Injection through path segments: an id in a crawled path, and an OpenAPI
   # path parameter.
@@ -412,6 +419,7 @@ expected:
 
   # HTTP methods and server behavior.
   - {scenario: open-redirect, rule: inject.redirect.open, path: /go, parameter: url}
+  - {scenario: open-redirect-contains, rule: inject.redirect.open, path: /leave, parameter: to}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}

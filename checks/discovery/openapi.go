@@ -94,6 +94,9 @@ func record(env *engine.Env, source string, doc *apidesc.OpenAPI) {
 	if held := len(doc.Points) - added; held > 0 {
 		data["held_points"] = strconv.Itoa(held) // look destructive; see the check's note
 	}
+	if doc.Placeholder != "" {
+		data["placeholder_server"] = doc.Placeholder
+	}
 	if len(doc.Skipped) > 0 {
 		var why []string
 		for reason, n := range doc.Skipped {

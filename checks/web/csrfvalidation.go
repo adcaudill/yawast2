@@ -221,12 +221,38 @@ func rejected(ex *httpx.Exchange) bool {
 	return csrfRejection.Match(ex.Body)
 }
 
+// rejectedAfter reports a submission rejected on the page its redirect
+// leads to: a server that redirects and says why there (DVWA's checkToken
+// redirects to index.php, which shows "CSRF token is incorrect"). The
+// redirect is followed on the site only.
+func rejectedAfter(ctx context.Context, env *engine.Env, ex *httpx.Exchange) bool {
+	if rejected(ex) {
+		return true
+	}
+	if s := ex.Response.StatusCode; s < 300 || s >= 400 {
+		return false
+	}
+	loc, err := ex.Request.URL.Parse(ex.Response.Header.Get("Location"))
+	if err != nil || ex.Response.Header.Get("Location") == "" || !strings.EqualFold(loc.Host, ex.Request.URL.Host) {
+		return false
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, loc.String(), nil)
+	if err != nil {
+		return false
+	}
+	if c := ex.Request.Header.Get("Cookie"); c != "" {
+		req.Header.Set("Cookie", c)
+	}
+	landing, err := env.HTTP.Do(req)
+	return err == nil && rejected(landing)
+}
+
 // testCSRFForm submits a form with the real token twice, then an altered
 // one and none, and reports a form that accepts either.
 func testCSRFForm(ctx context.Context, env *engine.Env, f csrfForm) *finding.Finding {
 	v1, t1, ok1 := submit(ctx, env, f, nil, false)
 	v2, t2, ok2 := submit(ctx, env, f, nil, false)
-	if !ok1 || !ok2 || rejected(v1) || rejected(v2) || !takesPost(v1) {
+	if !ok1 || !ok2 || rejectedAfter(ctx, env, v1) || rejectedAfter(ctx, env, v2) || !takesPost(v1) {
 		return nil
 	}
 	cmp := inject.NewComparer(v1, v2, t1, t2)
@@ -387,7 +413,7 @@ func testCSRFHeader(ctx context.Context, env *engine.Env, r headerRequest) *find
 	token := r.req.Headers[r.header]
 	v1, ok1 := replayHeader(ctx, env, r, token, false)
 	v2, ok2 := replayHeader(ctx, env, r, token, false)
-	if !ok1 || !ok2 || rejected(v1) || rejected(v2) || !takesPost(v1) {
+	if !ok1 || !ok2 || rejectedAfter(ctx, env, v1) || rejectedAfter(ctx, env, v2) || !takesPost(v1) {
 		return nil
 	}
 	cmp := inject.NewComparer(v1, v2, token)

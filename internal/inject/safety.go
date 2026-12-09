@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -146,6 +147,10 @@ var nameWords = map[string]string{
 	"change password": whatAccount, "reset password": whatAccount, "password reset": whatAccount,
 	"update password": whatAccount, "new password": whatAccount, "current password": whatAccount,
 	"old password": whatAccount, "change email": whatAccount, "new email": whatAccount,
+	// Written the other way round (DVWA's password_new). A confirmation
+	// field alone is a registration's too: see the two-field rule.
+	"password new": whatAccount, "password current": whatAccount, "password old": whatAccount,
+	"email new":   whatAccount,
 	"card number": whatMoney, "cc number": whatMoney, "cvv": whatMoney, "cvc": whatMoney,
 }
 
@@ -359,6 +364,25 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			}
 		}
 	}
+	// Two password fields or more: a new password and its confirmation
+	// (a sign-in has one), whatever the method: DVWA changes the password
+	// with a GET of password_new and password_conf.
+	var all []string
+	all = append(all, s.Names...)
+	if u != nil {
+		for k := range u.Query() {
+			all = append(all, k)
+		}
+	}
+	pw := 0
+	for _, n := range all {
+		if passwordField.MatchString(n) {
+			pw++
+		}
+	}
+	if pw >= 2 && !registers(u, s.Labels) {
+		return hazard(whatAccount, "two password fields")
+	}
 	for _, n := range s.Names {
 		if what, w := match(words(n), forNames, false); what != "" {
 			return hazard(what, w)
@@ -460,6 +484,22 @@ func jsonSignals(body []byte, s *Signals) {
 	}
 	sort.Strings(s.Names)
 }
+
+// registerWords say a form makes an account (where a new password and its
+// confirmation don't change one).
+var registerWords = regexp.MustCompile(`(?i)sign[-_ ]?up|register|registration|create[-_ ]?(?:an[-_ ]|your[-_ ])?account|join|enrol`)
+
+func registers(u *url.URL, labels []string) bool {
+	text := strings.Join(labels, " ")
+	if u != nil {
+		text += " " + u.Path
+	}
+	return registerWords.MatchString(text)
+}
+
+// passwordField names a field holding a password: password, passwd, pass,
+// pwd, alone or with a qualifier (password_new, user[password], pass2).
+var passwordField = regexp.MustCompile(`(?i)(?:^|[-_\[])pass(?:word|wd|phrase)?(?:$|[-_\]]|\d$)|(?:^|[-_])pwd(?:$|[-_])`)
 
 // FormHazard assesses submitting an HTML form with its default values.
 func FormHazard(f htmlx.Form) Hazard {

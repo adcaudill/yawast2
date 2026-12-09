@@ -6,6 +6,7 @@ import (
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/storage"
 	"github.com/chromedp/chromedp"
 )
 
@@ -70,4 +71,35 @@ func (t *Tab) ClickSignOut(ctx context.Context) (*SignOut, error) {
 	out := &SignOut{Control: control, Requests: t.Requests()}
 	out.Location, _ = Evaluate[string](t, "location.href")
 	return out, nil
+}
+
+// ExportCookies returns the cookies of the tab's browser context, to set
+// in another (ImportCookies).
+func (t *Tab) ExportCookies() ([]*network.CookieParam, error) {
+	res, err := chromedp.CallBrowser(t.ctx, storage.GetCookies,
+		storage.GetCookiesParams{BrowserContextID: chromedp.FromContext(t.ctx).BrowserContextID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*network.CookieParam, 0, len(res.Cookies))
+	for _, c := range res.Cookies {
+		p := &network.CookieParam{Name: c.Name, Value: c.Value, Domain: c.Domain, Path: c.Path, Secure: c.Secure,
+			HTTPOnly: c.HTTPOnly, SameSite: c.SameSite}
+		if !c.Session && c.Expires > 0 {
+			p.Expires = cdp.TimeSinceEpoch(c.Expires)
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// ImportCookies sets cookies in the tab's browser context, replacing those
+// of the same name, domain, and path.
+func (t *Tab) ImportCookies(cookies []*network.CookieParam) error {
+	if len(cookies) == 0 {
+		return nil
+	}
+	_, err := chromedp.CallBrowser(t.ctx, storage.SetCookies,
+		storage.SetCookiesParams{Cookies: cookies, BrowserContextID: chromedp.FromContext(t.ctx).BrowserContextID})
+	return err
 }

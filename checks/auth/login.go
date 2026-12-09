@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -74,7 +75,7 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("signing in needs Chrome or Chromium (set --browser); the scan is unauthenticated")
 		return nil
 	}
-	in, problem := signIn(ctx, env, pool)
+	in, problem := signIn(ctx, env, pool, false)
 	if problem != "" {
 		env.Note(problem + "; the scan is unauthenticated")
 		return nil
@@ -87,7 +88,7 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		Restore: func(ctx context.Context) (*httpx.Session, error) {
 			pool, done := env.Browser()
 			defer done()
-			again, problem := signIn(ctx, env, pool)
+			again, problem := signIn(ctx, env, pool, true)
 			if problem != "" {
 				return nil, errors.New(problem)
 			}
@@ -97,6 +98,8 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		if u, err := env.Target.Parse(cfg.CheckURL); err == nil {
 			guard.CheckURL = u.String()
 		}
+	} else {
+		guard.CheckURL = inferCheckURL(ctx, env, in)
 	}
 	env.HTTP.SetSessionGuard(guard)
 
@@ -107,6 +110,47 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 	}
 	env.Observe(finding.Observation{Kind: "auth.session", Subject: in.page.String(), Value: "signed in", Data: data})
 	return nil
+}
+
+// inferCheckURL returns a page that shows whether the session is still
+// good, for the session guard to confirm a suspected loss with (a 401 from
+// an API that checks a token of its own, DVWA's check_token, isn't the
+// scan's session ending): the page signing in led to, if it answers with
+// the session and, without it, sends the browser to sign in (or is a 401
+// or 403). A page anyone may see says nothing, and "" is returned.
+func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) string {
+	u, err := url.Parse(in.landing)
+	if err != nil || in.landing == "" || !strings.EqualFold(u.Host, env.Target.Host) || u.Path == in.page.Path {
+		return ""
+	}
+	get := func(ctx context.Context) *httpx.Exchange {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+		if err != nil {
+			return nil
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			return nil
+		}
+		return ex
+	}
+	signed := get(httpx.Unwatched(ctx))
+	if signed == nil || signed.Response.StatusCode != http.StatusOK {
+		return ""
+	}
+	anon := get(httpx.Anonymous(ctx))
+	if anon == nil {
+		return ""
+	}
+	switch s := anon.Response.StatusCode; {
+	case s == http.StatusUnauthorized, s == http.StatusForbidden:
+		return u.String()
+	case s >= 300 && s < 400:
+		if loc, err := u.Parse(anon.Response.Header.Get("Location")); err == nil && loc.Path == in.page.Path {
+			return u.String()
+		}
+	}
+	return ""
 }
 
 // signedIn is a session from signing in.
@@ -125,13 +169,55 @@ type signedIn struct {
 
 // signIn signs in through the browser, returning the session, or why it
 // failed.
-func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool) (*signedIn, string) {
-	tab, err := pool.NewTab(ctx, nil)
-	if err != nil {
-		return nil, "the headless browser could not start (" + err.Error() + ")"
+//
+// fresh signs in from a browser context of its own, then gives the other
+// tabs its cookies. Until the sign-in is done, the scan's requests and
+// the other tabs' page loads are signed out, and on a site that keeps the
+// sign-in form's token in the session and replaces it each time the form
+// is shown (DVWA: a signed-out page load redirects to login.php), any
+// that shared the new session would replace the token between loading the
+// form and sending it.
+func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, fresh bool) (*signedIn, string) {
+	if !fresh {
+		tab, err := pool.NewTab(ctx, nil)
+		if err != nil {
+			return nil, "the headless browser could not start (" + err.Error() + ")"
+		}
+		defer tab.Close()
+		return signInTab(ctx, env, tab)
 	}
-	defer tab.Close()
-	return signInTab(ctx, env, tab)
+	// Up to three attempts, each in a new context: a sign-in that worked
+	// at the start of the scan and fails now was most likely refused for
+	// the moment, not for its credentials.
+	var in *signedIn
+	problem := ""
+	for attempt := range 3 {
+		if ctx.Err() != nil {
+			break
+		}
+		tab, err := pool.NewIsolatedTab(ctx, nil)
+		if err != nil {
+			return nil, "the headless browser could not start (" + err.Error() + ")"
+		}
+		in, problem = signInTab(ctx, env, tab)
+		if problem != "" {
+			tab.Close()
+			env.Log.Debug("signing in again failed", "attempt", attempt+1, "problem", problem)
+			continue
+		}
+		// The shared context gets the new session, for the browser checks.
+		if cookies, err := tab.ExportCookies(); err == nil {
+			if shared, err := pool.NewTab(ctx, nil); err == nil {
+				if err := shared.ImportCookies(cookies); err != nil {
+					env.Log.Debug("sharing the new session's cookies", "err", err)
+				}
+				shared.Close()
+			}
+		}
+		tab.Close()
+		return in, ""
+	}
+	return nil, problem
 }
 
 // cookieMap parses a Cookie header value.
@@ -182,6 +268,15 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 	// administrator with the default password to a page asking for a new
 	// one, with two password inputs); and nothing was refused.
 	if !attempt.SignedIn() || rejected(attempt.Requests) {
+		var sent []string
+		for _, r := range attempt.Requests {
+			sent = append(sent, r.Method+" "+r.URL+" "+strconv.Itoa(r.Status))
+		}
+		// What the page says (DVWA: "CSRF token is incorrect"), not the
+		// requests' bodies, which hold the password.
+		text, _ := browser.Evaluate[string](tab, "document.body ? document.body.innerText.slice(0, 300) : ''")
+		env.Log.Debug("sign-in refused", "page", page.String(), "location", attempt.Location, "password_gone", attempt.PasswordGone,
+			"sign_in_shown", attempt.SignInShown, "asked_again", attempt.AskedAgain, "requests", strings.Join(sent, ", "), "text", text)
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
 	}

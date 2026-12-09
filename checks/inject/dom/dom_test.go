@@ -58,6 +58,19 @@ func newApp() *httptest.Server {
 			fmt.Fprintf(w, `<html><body><div id="o"></div><script>%s</script></body></html>`, script)
 		})
 	}
+	// DVWA's DOM XSS: a GET form's submission (which the crawl doesn't
+	// fetch) sets default=, which the script writes into a <select>, where
+	// an <img> alone is dropped.
+	links = append(links, `<a href="/select">x</a>`)
+	mux.HandleFunc("/select", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><form method="GET"><select name="default"><script>
+if (document.location.href.indexOf("default=") >= 0) {
+  var lang = document.location.href.substring(document.location.href.indexOf("default=") + 8);
+  document.write("<option value='" + lang + "'>" + decodeURI(lang) + "</option>");
+}
+document.write("<option value='English'>English</option>");
+</script></select><input type="submit" value="Select"></form></body></html>`)
+	})
 	sort.Strings(links)
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, strings.Join(links, "\n")) })
 	return httptest.NewServer(mux)
@@ -104,6 +117,7 @@ func TestStatic(t *testing.T) {
 		"/hash-redirect": "inject.redirect.dom.flow", "/csp": "inject.xss.dom.flow",
 		"/lang": "inject.dom.cookie.flow", "/theme": "inject.dom.storage.flow", "/live": "inject.dom.websocket-url.flow",
 		"/domain": "inject.dom.document-domain.flow", "/widget": "inject.xss.dom.flow", "/widget-sealed": "inject.xss.dom.flow",
+		"/select": "inject.xss.dom.flow",
 	}
 	got := found(rep, srv)
 	for p, rule := range want {
@@ -138,7 +152,7 @@ func TestBrowser(t *testing.T) {
 		"/hash-decode": "inject.xss.dom", "/search": "inject.xss.dom", "/eval": "inject.xss.dom", "/hashchange": "inject.xss.dom",
 		"/redirect": "inject.redirect.dom", "/hash-redirect": "inject.redirect.dom", "/csp": "inject.xss.dom",
 		"/lang": "inject.dom.cookie", "/theme": "inject.dom.storage", "/live": "inject.dom.websocket-url",
-		"/domain": "inject.dom.document-domain", "/widget": "inject.xss.dom",
+		"/domain": "inject.dom.document-domain", "/widget": "inject.xss.dom", "/select": "inject.xss.dom",
 	}
 	got := found(rep, srv)
 	for p, rule := range want {

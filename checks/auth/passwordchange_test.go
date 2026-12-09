@@ -28,6 +28,8 @@ func TestPasswordChangeFixtures(t *testing.T) {
 		// No current password.
 		{"wordpress-profile", "http://127.0.0.1:8971/wp-admin/profile.php", []string{"/wp-admin/profile.php"}},
 		{"joomla-profile-edit", "http://127.0.0.1:8905/index.php?option=com_users&view=profile&layout=edit", []string{"/index.php/component/users/profile"}},
+		// DVWA's CSRF page: a GET of password_new and password_conf.
+		{"dvwa-csrf", "http://127.0.0.1:8671/vulnerabilities/csrf/", []string{"/vulnerabilities/csrf/"}},
 		// Asks for it.
 		{"gitea-account", "http://127.0.0.1:8900/user/settings/account", nil},
 		{"django-password-change", "http://127.0.0.1:8903/accounts/password/change/", nil},
