@@ -31,11 +31,12 @@ func (Check) Meta() engine.Meta {
 		ID:   "inject.xss",
 		Name: "Reflected cross-site scripting",
 		Description: "Reflects a marker through each parameter, determines the HTML context, and " +
-			"confirms that context-appropriate markup is reflected without encoding.",
+			"confirms that context-appropriate markup is reflected without encoding; where script can't " +
+			"be injected, confirms control of CSS, a link, a form's action, or the base URL.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"injection", "xss"},
-		Rules:         []string{rule},
+		Rules:         []string{rule, ruleCSS, ruleLink, ruleFormAction, ruleFormActionCred},
 	}
 }
 
@@ -68,7 +69,7 @@ type reflection struct {
 	tag   string // enclosing element for raw text; element for attributes
 	attr  string
 	quote string // attribute quote character, "" if unquoted
-	pre   string // script text before the marker on the same line
+	pre   string // script text before the marker on the same line; an attribute's value before it
 }
 
 func send(ctx context.Context, env *engine.Env, p inject.Point, value string) (*httpx.Exchange, error) {
@@ -86,18 +87,43 @@ func isHTML(ex *httpx.Exchange) bool {
 
 func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
 	canary := inject.Token(10)
-	ex, err := send(ctx, env, p, canary)
-	if err != nil || !isHTML(ex) || !bytes.Contains(ex.Body, []byte(canary)) {
+	seen := map[string]bool{}
+	var refs []reflection
+	add := func(rs []reflection) {
+		for _, r := range rs {
+			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote
+			if !seen[k] {
+				seen[k], seen[r.kind] = true, true
+				refs = append(refs, r)
+			}
+		}
+	}
+	if ex, err := send(ctx, env, p, canary); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(canary)) {
+		add(findReflections(ex.Body, canary))
+	}
+	// A parameter that holds a URL or path is often checked for being one
+	// (javascript: refused): the canary as a path finds where it lands.
+	if looksLikeURL(p.Value) && !seen[ctxURLAttr] {
+		path := "/" + inject.Token(10)
+		if ex, err := send(ctx, env, p, path); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(path)) {
+			for _, r := range findReflections(ex.Body, path) {
+				if r.kind == ctxURLAttr {
+					add([]reflection{r})
+				}
+			}
+		}
+	}
+	if len(refs) == 0 {
 		return nil
 	}
-	seen := map[string]bool{}
-	for _, r := range findReflections(ex.Body, canary) {
-		k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote
-		if seen[k] {
-			continue
-		}
-		seen[k] = true
+	for _, r := range refs {
 		if f := confirm(ctx, env, p, r); f != nil {
+			return f
+		}
+	}
+	// No script: what the reflections control short of it.
+	for _, r := range refs {
+		if f := lesser(ctx, env, p, r); f != nil {
 			return f
 		}
 	}
@@ -108,8 +134,15 @@ var rawTextTags = map[string]bool{"script": true, "style": true, "textarea": tru
 
 var urlAttrs = map[string]bool{"href": true, "src": true, "action": true, "formaction": true, "data": true, "xlink:href": true}
 
+// looksLikeURL reports whether a parameter's value is a URL or a path.
+func looksLikeURL(v string) bool {
+	l := strings.ToLower(v)
+	return strings.HasPrefix(v, "/") || strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://")
+}
+
 // findReflections tokenizes body and reports the context of each occurrence
-// of canary.
+// of canary (a URL attribute whose value starts with it is one the
+// parameter controls from the start).
 func findReflections(body []byte, canary string) []reflection {
 	var out []reflection
 	z := html.NewTokenizer(bytes.NewReader(body))
@@ -132,6 +165,7 @@ func findReflections(body []byte, canary string) []reflection {
 					out = append(out, reflection{kind: ctxHTML, tag: tag})
 				case strings.Contains(val, canary):
 					r := reflection{kind: ctxAttr, tag: tag, attr: key, quote: attrQuote(raw, key)}
+					r.pre, _, _ = strings.Cut(val, canary)
 					if urlAttrs[key] && strings.HasPrefix(val, canary) {
 						r.kind = ctxURLAttr
 					}
@@ -206,7 +240,7 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection)
 			// quote and angle brackets survive.
 			attempts = append(attempts, element(marker+r.quote+"><"+tag+">"))
 		}
-		if r.kind == ctxURLAttr {
+		if r.kind == ctxURLAttr && scriptURLAttrs[r.tag+" "+r.attr] {
 			attempts = append(attempts, attempt{
 				"javascript:" + marker,
 				func(ex *httpx.Exchange) (string, bool) { return attrValuePrefix(ex.Body, r.attr, "javascript:"+marker) },

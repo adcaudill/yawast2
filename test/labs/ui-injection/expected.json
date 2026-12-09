@@ -1,0 +1,32 @@
+{
+  "express": {
+    "/banner": "inject.css.reflected (style-element)",
+    "/handbook/": "inject.xss.reflected (base-href)",
+    "/print": "inject.css.reflected (stylesheet-import)",
+    "/signin": "inject.form-action.credentials (url-attribute)",
+    "/story": "inject.link.reflected (url-attribute)",
+    "/theme": "inject.css.reflected (style-attribute)"
+  },
+  "flask": {
+    "/banner": "inject.css.reflected (style-element)",
+    "/handbook/": "inject.xss.reflected (base-href)",
+    "/print": "inject.css.reflected (stylesheet-import)",
+    "/signin": "inject.form-action.credentials (url-attribute)",
+    "/story": "inject.link.reflected (url-attribute)",
+    "/theme": "inject.css.reflected (style-attribute)"
+  },
+  "gotmpl": {
+    "/handbook/": "inject.xss.reflected (base-href)",
+    "/print": "inject.css.reflected (stylesheet-import)",
+    "/signin": "inject.form-action.credentials (url-attribute)",
+    "/story": "inject.link.reflected (url-attribute)"
+  },
+  "php": {
+    "/banner": "inject.css.reflected (style-element)",
+    "/handbook/": "inject.xss.reflected (base-href)",
+    "/print": "inject.css.reflected (stylesheet-import)",
+    "/signin": "inject.form-action.credentials (url-attribute)",
+    "/story": "inject.link.reflected (url-attribute)",
+    "/theme": "inject.css.reflected (style-attribute)"
+  }
+}

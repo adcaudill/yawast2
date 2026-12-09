@@ -1,0 +1,1 @@
+<?php require 'lib.php'; ?><html><body><form method="post" action="<?= h(web_url(q('continue', '/signin'), '/signin')) ?>"><input name="username"><input type="password" name="password"><button>Sign in</button></form></body></html>

@@ -2057,7 +2057,7 @@
   {
     "id": "inject.xss",
     "name": "Reflected cross-site scripting",
-    "description": "Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding.",
+    "description": "Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding; where script can't be injected, confirms control of CSS, a link, a form's action, or the base URL.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2065,7 +2065,11 @@
       "xss"
     ],
     "rules": [
-      "inject.xss.reflected"
+      "inject.xss.reflected",
+      "inject.css.reflected",
+      "inject.link.reflected",
+      "inject.form-action.reflected",
+      "inject.form-action.credentials"
     ]
   },
   {

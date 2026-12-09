@@ -47,6 +47,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * Client-side template injection (`inject.csti`) in AngularJS and Vue, confirmed in the browser.
   * Client-side prototype pollution (`inject.prototype-pollution`), confirmed in the browser.
   * DOM checks cover more sinks (cookies, Web Storage, WebSocket URLs, `document.domain`), and web messages from any origin as a source.
+  * CSS injection, link manipulation, and form action hijacking (`inject.xss`): input that HTML encoding doesn't stop, which controls a style attribute or element, an imported style sheet, a link, the URL a form submits to (high when the form has a password field), or the page's base URL (cross-site scripting when the page loads a script by a relative URL), and a script's URL. Validated on Jinja2, EJS, PHP, and Go's html/template.
   * `privacy.leaks` (browser): passwords, session tokens, and personal data that pages send to analytics, session replay, error reporting, and ad pixels. It names the vendor and the field. Your own credentials are never let out of the browser.
 * Authentication and sessions:
   * `auth.password-policy` (browser): password rules NIST SP 800-63B-4 forbids or advises against, such as composition rules, short minimums, low maximums, blocked paste, and security questions. It tests registration and password change forms. At `--level intrusive`, registrations are also sent to the server, built so that no account is created.
@@ -83,6 +84,8 @@ applications, and cuts false positives. It also adds an HTML report.
 * Every WordPress install on a site is checked, not only the first. WordPress users are found from author archives and the sign-in form too.
 
 **Fewer false positives**
+
+* A `javascript:` URL reflected into an attribute where browsers don't run it (a style sheet link, an image, `<base>`) is no longer reported as cross-site scripting.
 
 * Command injection must compute a value, so pages that echo the input back aren't reported. PowerShell is tested too.
 * A time-based finding needs a delay that grows with the delay asked for.
