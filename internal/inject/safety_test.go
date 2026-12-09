@@ -143,3 +143,42 @@ func TestPointHazard(t *testing.T) {
 		t.Errorf("PATCH: %+v", h)
 	}
 }
+
+// TestAccountSecurityForms: forms that change how an account signs in
+// (Gogs's settings), held; the pages showing them aren't.
+func TestAccountSecurityForms(t *testing.T) {
+	for _, tt := range []struct {
+		method, path, label string
+		held                bool
+	}{
+		{"POST", "/user/settings/security/two_factor_enable", "Enable", true},
+		{"POST", "/user/settings/ssh", "Add Key", true},
+		{"POST", "/user/settings/applications", "Generate Token", true},
+		{"POST", "/user/settings/email", "Add Email Address", true},
+		{"POST", "/prefs/email", "Save", false}, // a preference, which the CSRF check tests
+		{"GET", "/user/settings/ssh", "", false},
+		{"POST", "/user/settings", "Update Profile", false},
+		{"POST", "/labowner/demo/issues/1/comments", "Comment", false},
+	} {
+		u, _ := url.Parse("https://example.com" + tt.path)
+		h := HazardOf(tt.method, u, Signals{Labels: []string{tt.label}})
+		if h.Found() != tt.held {
+			t.Errorf("%s %s %q: held=%v (%s)", tt.method, tt.path, tt.label, h.Found(), h)
+		}
+	}
+}
+
+// TestAdministrationForms: user management, configuration, and tokens
+// (MantisBT's), held; ordinary content isn't.
+func TestAdministrationForms(t *testing.T) {
+	for path, held := range map[string]bool{
+		"/manage_user_create.php": true, "/manage_user_update.php": true, "/adm_config_set.php": true,
+		"/api_token_create.php": true, "/admin/users/new": true,
+		"/query_store.php": false, "/bugnote_add.php": false, "/tag_create.php": false,
+	} {
+		u, _ := url.Parse("https://example.com" + path)
+		if h := HazardOf("POST", u, Signals{}); h.Found() != held {
+			t.Errorf("%s: held=%v (%s)", path, h.Found(), h)
+		}
+	}
+}

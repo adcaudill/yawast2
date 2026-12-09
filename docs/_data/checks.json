@@ -2133,6 +2133,21 @@
     ]
   },
   {
+    "id": "inject.xss.stored",
+    "name": "Stored cross-site scripting",
+    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working; whether anyone sees it is checked without the scan's session.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "xss",
+      "stored"
+    ],
+    "rules": [
+      "inject.xss.stored"
+    ]
+  },
+  {
     "id": "inject.xxe",
     "name": "XML external entities",
     "description": "Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a system file, and reports requests whose responses contain the file.",

@@ -1,0 +1,42 @@
+# Stored XSS: a small application showing how it happens (app/), and real
+# applications with known stored XSS (see README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/stored-xss/compose.yaml up -d --build
+services:
+  app:
+    build: app
+    ports: ["127.0.0.1:8661:8000"]
+  # WackoPicko, built for "Why Johnny Can't Pentest" (DIMVA 2010) to
+  # measure scanners: stored XSS in the guestbook (anonymous) and picture
+  # comments (signed in). amd64 only.
+  wackopicko:
+    image: adamdoupe/wackopicko:latest
+    platform: linux/amd64
+    ports: ["127.0.0.1:8662:80"]
+  # DVWA: the stored XSS guestbook (vulnerabilities/xss_s), at the security
+  # level in its cookie (low, medium, high).
+  dvwa-db:
+    image: mariadb:10.11
+    environment: {MYSQL_ROOT_PASSWORD: dvwa-lab, MYSQL_DATABASE: dvwa, MYSQL_USER: dvwa, MYSQL_PASSWORD: p@ssw0rd}
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [dvwa-db]
+    environment: {DB_SERVER: dvwa-db, DEFAULT_SECURITY_LEVEL: low}
+    ports: ["127.0.0.1:8663:80"]
+  # Gogs 0.12.8: CVE-2022-31038, a user's full name unescaped on a
+  # repository's issue list (fixed in 0.12.9). setup.sh installs it with
+  # SQLite, and makes a user, a public repository, and an issue.
+  gogs:
+    image: gogs/gogs:0.12.8
+    ports: ["127.0.0.1:8664:3000"]
+  # MantisBT 2.15.0: CVE-2018-14504, a saved filter's name unescaped in an
+  # attribute on manage_filter_edit_page.php, past strip_tags (fixed in
+  # 2.15.1). setup.py runs its installer. amd64 only.
+  mantis-db:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: mantis-lab, MYSQL_DATABASE: bugtracker, MYSQL_USER: mantis, MYSQL_PASSWORD: mantis-lab}
+  mantis:
+    image: xlrl/mantisbt:2.15.0
+    platform: linux/amd64
+    depends_on: [mantis-db]
+    ports: ["127.0.0.1:8665:80"]

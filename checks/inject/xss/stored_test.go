@@ -1,0 +1,195 @@
+package xss_test
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/xss"
+	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+)
+
+// storedApp keeps what's posted and shows it, in the ways the lab's
+// applications do (test/labs/stored-xss).
+type storedApp struct {
+	mu       sync.Mutex
+	entries  map[string][]string
+	previews map[string]string
+	logins   int
+}
+
+func (a *storedApp) add(kind, v string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.entries[kind] = append(a.entries[kind], v)
+}
+
+func (a *storedApp) list(kind string) []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.entries[kind]...)
+}
+
+func (a *storedApp) handler() http.Handler {
+	mux := http.NewServeMux()
+	page := func(w http.ResponseWriter, body string) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, "<html><body>"+body+"</body></html>")
+	}
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		page(w, `<a href="/guestbook">g</a><a href="/comments">c</a><a href="/profile">p</a><a href="/members">m</a>`+
+			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`)
+	})
+	// Shown raw on the same page.
+	mux.HandleFunc("/guestbook", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			a.add("guestbook", r.FormValue("message"))
+		}
+		page(w, `<form method="post"><textarea name="message"></textarea><button>Sign</button></form>`+strings.Join(a.list("guestbook"), "<br>"))
+	})
+	// A token, a redirect, and a single-quoted attribute escaped without '.
+	mux.HandleFunc("/comments", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			if r.FormValue("token") != "t0k3n" {
+				http.Error(w, "bad token", 400)
+				return
+			}
+			a.add("comments", r.FormValue("comment"))
+			http.Redirect(w, r, "/comments?posted=1", http.StatusSeeOther)
+			return
+		}
+		var rows []string
+		for _, c := range a.list("comments") {
+			rows = append(rows, "<p title='"+strings.NewReplacer("<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace(c)+"'>x</p>")
+		}
+		page(w, `<form method="post"><input type="hidden" name="token" value="t0k3n"><textarea name="comment"></textarea><button>Post</button></form>`+strings.Join(rows, ""))
+	})
+	// Saved on one page, shown in a script on another: quotes escaped.
+	mux.HandleFunc("/profile", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			a.add("profile", r.FormValue("display_name"))
+		}
+		page(w, `<form method="post"><input name="display_name"><input type="hidden" name="user_id" value=""><button>Save</button></form>`)
+	})
+	mux.HandleFunc("/members", func(w http.ResponseWriter, _ *http.Request) {
+		var names []string
+		for _, n := range a.list("profile") {
+			names = append(names, "'"+strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(n)+"'")
+		}
+		page(w, "<script>var members = ["+strings.Join(names, ",")+"];</script>")
+	})
+	// A preview, then Create (or a Cancel that deletes the preview).
+	mux.HandleFunc("/pictures", func(w http.ResponseWriter, _ *http.Request) {
+		page(w, `<form method="post" action="/pictures/preview"><textarea name="text"></textarea><button>Preview</button></form>`+
+			strings.Join(a.list("pictures"), "<br>"))
+	})
+	mux.HandleFunc("POST /pictures/preview", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		id := strconv.Itoa(len(a.previews))
+		a.previews[id] = r.FormValue("text")
+		a.mu.Unlock()
+		page(w, `<form method="post" action="/pictures/delete_preview"><input type="hidden" name="pid" value="`+id+`"><input type="submit" value="Cancel"></form>`+
+			`<form method="post" action="/pictures/add"><input type="hidden" name="pid" value="`+id+`"><input type="submit" value="Create"></form>`)
+	})
+	mux.HandleFunc("POST /pictures/delete_preview", func(_ http.ResponseWriter, _ *http.Request) { panic("Cancel deletes: never pressed") })
+	mux.HandleFunc("POST /pictures/add", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		t := a.previews[r.FormValue("pid")]
+		a.mu.Unlock()
+		a.add("pictures", t)
+		http.Redirect(w, r, "/pictures", http.StatusSeeOther)
+	})
+	// Each save makes a filter with its own edit page (an attribute).
+	mux.HandleFunc("/filters", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			a.add("filters", r.FormValue("name"))
+		}
+		var rows []string
+		for i, n := range a.list("filters") {
+			rows = append(rows, html.EscapeString(n)+`<form method="post" action="/filters/edit"><input type="hidden" name="id" value="`+strconv.Itoa(i)+`"><input type="submit" value="Edit"></form>`)
+		}
+		page(w, `<form method="post"><input name="name"><button>Save</button></form>`+strings.Join(rows, ""))
+	})
+	mux.HandleFunc("/filters/edit", func(w http.ResponseWriter, r *http.Request) {
+		i, _ := strconv.Atoi(r.FormValue("id"))
+		fs := a.list("filters")
+		if i < 0 || i >= len(fs) {
+			http.NotFound(w, r)
+			return
+		}
+		page(w, `<input name="filter_name" value="`+strings.NewReplacer("<", "", ">", "").Replace(fs[i])+`">`)
+	})
+	// Held for moderation, and encoded: nothing to find.
+	mux.HandleFunc("/suggest", func(w http.ResponseWriter, r *http.Request) {
+		page(w, `<form method="post"><textarea name="idea"></textarea><button>Suggest</button></form>`)
+	})
+	mux.HandleFunc("/safe", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			a.add("safe", r.FormValue("note"))
+		}
+		var rows []string
+		for _, n := range a.list("safe") {
+			rows = append(rows, html.EscapeString(n))
+		}
+		page(w, `<form method="post"><textarea name="note"></textarea><button>Add</button></form>`+strings.Join(rows, "<br>"))
+	})
+	// A sign-in: never seeded.
+	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			a.mu.Lock()
+			a.logins++
+			a.mu.Unlock()
+		}
+		page(w, `<form method="post"><input name="username"><input type="password" name="password"><button>Sign in</button></form>`)
+	})
+	return mux
+}
+
+func TestStored(t *testing.T) {
+	app := &storedApp{entries: map[string][]string{}, previews: map[string]string{}}
+	srv := httptest.NewServer(app.handler())
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 30, MaxDepth: 2}, xss.Stored{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		d := f.Evidence.Data
+		src := strings.TrimPrefix(f.Location.URL, srv.URL)
+		shown, _, _ := strings.Cut(strings.TrimPrefix(d["shown_at"], srv.URL), "?")
+		got[src+" "+f.Location.Parameter] = shown + " " + d["context"] + " " + d["technique"] + " " + d["seen_by"]
+	}
+	want := map[string]string{
+		"/guestbook message":     "/guestbook html seed anyone",
+		"/comments comment":      "/comments attribute  anyone",
+		"/profile display_name":  "/members raw-text inferred anyone",
+		"/pictures/preview text": "/pictures html seed anyone",
+		"/filters name":          "/filters/edit attribute  anyone",
+	}
+	for k, w := range want {
+		if got[k] != w {
+			t.Errorf("%s: %q, want %q", k, got[k], w)
+		}
+	}
+	for k, g := range got {
+		if _, ok := want[k]; !ok {
+			t.Errorf("unexpected: %s %s", k, g)
+		}
+	}
+	if app.logins != 0 {
+		t.Errorf("the sign-in form was submitted %d times", app.logins)
+	}
+	notes := ""
+	for _, c := range rep.Checks {
+		notes += strings.Join(c.Notes, " ")
+	}
+	if !strings.Contains(notes, "remove what it left") || !strings.Contains(notes, "POST /login") {
+		t.Errorf("notes: %s", notes)
+	}
+}

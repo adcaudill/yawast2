@@ -58,10 +58,60 @@ func submitted(f htmlx.Form) url.Values {
 	return values
 }
 
+// safeSubmit picks the submit button a form is sent with. A browser sends
+// only the button pressed, so a form that looks destructive because of one
+// button (DVWA's "Clear Guestbook" beside "Sign Guestbook", a Delete
+// beside Save) is sent with another that doesn't, alone: its other
+// buttons, and their labels, are left out. A button known only by its text
+// can't be told from the others' labels; the form stays as it is (and is
+// held).
+func safeSubmit(f htmlx.Form) htmlx.Form {
+	var buttons []int
+	for i, fld := range f.Fields {
+		if fld.Type == "submit" {
+			buttons = append(buttons, i)
+		}
+	}
+	if len(buttons) < 2 || !FormHazard(f).Found() {
+		return f
+	}
+	for _, keep := range buttons {
+		v := f
+		v.Fields, v.Labels = nil, nil
+		var others []string
+		for i, fld := range f.Fields {
+			if fld.Type == "submit" && i != keep {
+				for _, s := range []string{fld.Value, fld.Name} {
+					if s = strings.TrimSpace(s); s != "" {
+						others = append(others, strings.ToLower(s))
+					}
+				}
+				continue
+			}
+			v.Fields = append(v.Fields, fld)
+		}
+		for _, l := range f.Labels {
+			ll := strings.ToLower(l)
+			drop := false
+			for _, o := range others {
+				drop = drop || strings.Contains(ll, o)
+			}
+			if !drop {
+				v.Labels = append(v.Labels, l)
+			}
+		}
+		if !FormHazard(v).Found() {
+			return v
+		}
+	}
+	return f
+}
+
 // FromForm returns one point per injectable field of form. GET forms produce
 // query points; other methods produce form-body points, multipart ones
 // (with a small file for each file input) for multipart/form-data forms.
 func FromForm(f htmlx.Form, source string) []Point {
+	f = safeSubmit(f)
 	values := submitted(f)
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")

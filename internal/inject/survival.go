@@ -36,14 +36,23 @@ var ProbeChars = []byte{'<', '>', '"', '\'', '`', '/', '\\', '(', ')', '{', '}',
 // at that spot.
 type Probe struct {
 	Canary  string
+	chars   []byte
 	markers []string
 }
 
-// NewProbe makes a probe with fresh markers.
-func NewProbe() Probe {
-	p := Probe{Canary: Token(10)}
+// ShortProbeChars are the characters that matter most for markup and
+// script, for a field too short for the whole probe (about 80 bytes
+// instead of 165).
+var ShortProbeChars = []byte{'<', '>', '"', '\'', '`', '/', '\\', '(', ';', '='}
+
+// NewProbe makes a probe of ProbeChars with fresh markers.
+func NewProbe() Probe { return NewProbeOf(ProbeChars) }
+
+// NewProbeOf makes a probe of chars; the rest are unknown to it.
+func NewProbeOf(chars []byte) Probe {
+	p := Probe{Canary: Token(10), chars: chars}
 	seen := map[string]bool{}
-	for len(p.markers) < len(ProbeChars) {
+	for len(p.markers) < len(chars) {
 		m := "yx" + Letters(4)
 		if !seen[m] {
 			seen[m] = true
@@ -53,11 +62,23 @@ func NewProbe() Probe {
 	return p
 }
 
+// Marker returns the marker the probe sends right after c ("" if c isn't
+// probed): after '<', it's the name of the element a page that keeps '<'
+// gets.
+func (p Probe) Marker(c byte) string {
+	for i, pc := range p.chars {
+		if pc == c {
+			return p.markers[i]
+		}
+	}
+	return ""
+}
+
 // Payload is the value to send.
 func (p Probe) Payload() string {
 	var b strings.Builder
 	b.WriteString(p.Canary)
-	for i, c := range ProbeChars {
+	for i, c := range p.chars {
 		b.WriteByte(c)
 		b.WriteString(p.markers[i])
 	}
@@ -72,7 +93,7 @@ type Survival map[byte]Treatment
 func (p Probe) Read(body []byte, offset int) Survival {
 	s := Survival{}
 	pos := offset + len(p.Canary)
-	for i, c := range ProbeChars {
+	for i, c := range p.chars {
 		if pos > len(body) {
 			break
 		}

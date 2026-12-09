@@ -152,6 +152,34 @@ rules:
       - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
 
+  - id: inject.xss.stored
+    name: Stored Cross-Site Scripting
+    severity: high
+    description: >-
+      Input the application stores (a comment, a profile field, a message) is
+      shown later on a page without encoding suitable for where it lands, so
+      markup or script an attacker submits once runs in the browser of every
+      visitor who opens that page, with no link to follow: their sessions,
+      their actions in the application, and what the page shows them are the
+      attacker's. The evidence names the page it's shown on (shown_at), who
+      sees it (seen_by: anyone, when the page shows it without the scan's
+      session), the context, and what each special character becomes there.
+      yawast confirmed it with markup that does nothing (an element or
+      attribute of its own, a script string joined to another); test content
+      it submitted stays on the site, listed in the check's notes.
+    remediation: >-
+      Encode stored data for the context it's written into, every time it's
+      written (HTML body, attribute, JavaScript, URL), with a templating
+      system that does this by default; where users may submit formatting,
+      allow it through a vetted HTML sanitizer (an allowlist of elements and
+      attributes), not a filter of known-bad ones. A restrictive
+      Content-Security-Policy limits what injected markup can run.
+    cwe: [79]
+    tags: [injection, xss, stored]
+    references:
+      - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
   - id: inject.css.reflected
     name: CSS Injection (Reflected)
     severity: medium

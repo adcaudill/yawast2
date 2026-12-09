@@ -147,38 +147,6 @@ func fresh(ctx context.Context, env *engine.Env, f csrfForm) ([]htmlx.Field, str
 	return nil, "", false
 }
 
-// fill gives a form's fields values, as a person would: their own, or a
-// plausible one for empty visible fields.
-func fill(fields []htmlx.Field) url.Values {
-	v := url.Values{}
-	for _, f := range fields {
-		if f.Name == "" || v.Has(f.Name) {
-			continue
-		}
-		switch f.Type {
-		case "submit", "button", "reset", "image", "file":
-			continue
-		}
-		value := f.Value
-		if value == "" && f.Type != "hidden" {
-			switch f.Type {
-			case "email":
-				value = "yawast@example.com"
-			case "number", "range":
-				value = "1"
-			case "url":
-				value = "https://example.com/"
-			case "tel":
-				value = "5555550100"
-			default:
-				value = "yawast"
-			}
-		}
-		v.Set(f.Name, value)
-	}
-	return v
-}
-
 // submit fetches the form fresh and submits it, with the token as served
 // (token "" and !remove), replaced by token, or removed.
 func submit(ctx context.Context, env *engine.Env, f csrfForm, replace func(string) string, remove bool) (*httpx.Exchange, string, bool) {
@@ -186,7 +154,7 @@ func submit(ctx context.Context, env *engine.Env, f csrfForm, replace func(strin
 	if !ok {
 		return nil, "", false
 	}
-	values := fill(fields)
+	values := inject.Fill(fields)
 	real := values.Get(f.token)
 	if real == "" {
 		return nil, "", false
