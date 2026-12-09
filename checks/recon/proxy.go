@@ -91,7 +91,13 @@ func (Proxy) Run(ctx context.Context, env *engine.Env) error {
 		if err != nil {
 			return a
 		}
-		ex.Request.URL = &url.URL{Scheme: t.Scheme, Host: t.Host, Path: "/"} // for evidence: the raw path isn't a URL
+		// For evidence, a URL (the raw path isn't one), on a copy: the
+		// client may already have shared ex (a server error), and others
+		// read it concurrently.
+		c, r := *ex, *ex.Request
+		r.URL = &url.URL{Scheme: t.Scheme, Host: t.Host, Path: "/"}
+		c.Request = &r
+		ex = &c
 		a.ex = ex
 		a.by, a.dim, a.value = stack.ErrorPageComponent(ex.Body)
 		if a.value == "" {
