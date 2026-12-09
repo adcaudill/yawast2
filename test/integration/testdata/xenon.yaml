@@ -31,6 +31,11 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Stored XSS: shown on the same page, on another page in an attribute,
+  # and after a preview step.
+  - {scenario: xss-stored-visitors, rule: inject.xss.stored, path: /visitors, parameter: note, data: {context: html, seen_by: anyone}}
+  - {scenario: xss-stored-team-attribute, rule: inject.xss.stored, path: /nickname, parameter: nickname, data: {context: attribute, seen_by: anyone}}
+  - {scenario: xss-stored-ticket-preview, rule: inject.xss.stored, path: /tickets/preview, parameter: subject, data: {context: html, seen_by: anyone}}
   # Filtering the character probe sees through: an encoded quote in an
   # event handler, and a quote escaped where a backslash isn't.
   - {scenario: xss-handler-encoded, rule: inject.xss.reflected, path: /vote, parameter: review, data: {context: attribute, attribute: onclick}}

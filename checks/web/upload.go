@@ -399,7 +399,7 @@ func (u *uploader) send(ctx context.Context, up upload) (ex, after *httpx.Exchan
 			break
 		}
 	}
-	values := fill(fields)
+	values := inject.Fill(fields)
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	for k, vs := range values {

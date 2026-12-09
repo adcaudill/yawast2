@@ -25,6 +25,9 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Safer scanning**
 
+* A form with a destructive button beside a harmless one (DVWA's Clear Guestbook beside Sign Guestbook) is tested with the harmless one, alone, as a browser sends only the button pressed.
+* Forms that turn on two-factor sign-in, add SSH or GPG keys, create API tokens, add email addresses, create or edit users, or set configuration are held for every check.
+
 * A safety filter, at every level, holds back requests that look like they would do real harm: deleting data, signing out, changing a password or email address, paying, sending invitations, or reconfiguring the server. Such links aren't followed, and such forms and API operations aren't submitted. Each one held is listed in a note. `--destructive` turns the filter off, for disposable test systems.
 * `--level dangerous`, above `intrusive`, is for checks that confirm a flaw by triggering it, which could destabilize a service. Use it only on test systems. yawast prints a warning when it's used, and the report records the level. `http.desync.confirm` uses it.
 * The scan follows only redirects to HTTPS and between `www` and the bare domain. A redirect to another host on the same domain (an identity provider, for example) is noted, not followed.
@@ -39,6 +42,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * LDAP injection (`inject.ldap`), including sign-in forms, confirmed by filter syntax only LDAP understands. When signed in, `auth.ldap-login` checks the sign-in itself.
   * NoSQL injection (MongoDB) (`inject.nosqli`): query operators, login bypass, and `$where` JavaScript.
   * Expression language injection (`inject.el`): SpEL, OGNL, Jakarta EL, MVEL, and JEXL.
+  * Stored cross-site scripting (`inject.xss.stored`, intrusive): every field of every form, query, and JSON body is sent a character probe once, then the site's pages are fetched again to find where each is shown, and what its filtering lets through there; it's confirmed by the probe itself where it can be, and otherwise by markup that does nothing and leaves the page working. It follows a preview's confirmation step and the pages new items get, and reports who sees it (anyone, or signed-in users). Sign-in, registration, password, and fetching forms (a webhook's URL) aren't submitted, nor fields that name things (usernames, ids). What it submits is listed for removal. Validated on WackoPicko, DVWA, Gogs (CVE-2022-31038), and MantisBT (CVE-2018-14504).
   * Server-side include and edge side include injection (`inject.ssi`): input that a server (Apache httpd, nginx) parses for SSI directives, or a cache (Varnish, CDNs) for ESI tags, proved with directives that do nothing outside the response (SSI's set and echo of a variable, ESI's remove). exec and include are never sent.
   * Code injection (`inject.code`): input that reaches eval in PHP, Node.js, Python, Ruby, or Perl, as the whole expression or inside a string literal. Each language is named by an expression only it computes (reversing a random string), by its eval parse errors, or, when nothing is shown, by constructs only it parses; at `--level intrusive`, by a sleep (except Node.js, whose only sleep stops the whole server). Validated on the real interpreters.
   * XPath injection, XInclude, XSLT, and XML injection (`inject.xpath`, `inject.xinclude`, `inject.xslt`, `inject.xml`). XXE is also found when the document isn't shown, through parser errors.

@@ -100,7 +100,23 @@ var submitWords = map[string]string{
 	"change email": whatAccount, "update email": whatAccount, "new email": whatAccount,
 	"change username": whatAccount, "mfa": whatAccount, "2fa": whatAccount, "totp": whatAccount,
 	"api key": whatAccount, "apikey": whatAccount, "access token": whatAccount, "permissions": whatAccount,
-	"role": whatAccount, "roles": whatAccount, "promote": whatAccount, "grant": whatAccount,
+	// Account security: second factors, keys, and tokens (Gogs's
+	// /user/settings/security/two_factor_enable, /ssh, /applications), and
+	// addresses (adding an email address).
+	"two factor": whatAccount, "twofactor": whatAccount, "otp": whatAccount, "webauthn": whatAccount,
+	"passkey": whatAccount, "security key": whatAccount, "recovery codes": whatAccount, "ssh": whatAccount,
+	"ssh key": whatAccount, "gpg": whatAccount, "generate token": whatAccount, "new token": whatAccount,
+	"create token": whatAccount, "personal access token": whatAccount, "add email": whatAccount,
+	"api token": whatAccount, "token create": whatAccount,
+	// Accounts and configuration others depend on: creating and editing
+	// users, and setting configuration (MantisBT's manage_user_create.php,
+	// adm_config_set.php).
+	"create user": whatAccount, "user create": whatAccount, "new user": whatAccount, "add user": whatAccount,
+	"users new": whatAccount, "users create": whatAccount,
+	"user update": whatAccount, "update user": whatAccount, "manage user": whatAccount, "edit user": whatAccount,
+	"config set": whatAdmin, "set config": whatAdmin, "adm config": whatAdmin, "config update": whatAdmin,
+	"save config": whatAdmin,
+	"role":        whatAccount, "roles": whatAccount, "promote": whatAccount, "grant": whatAccount,
 	// Money.
 	"purchase": whatMoney, "buy": whatMoney, "pay": whatMoney, "payment": whatMoney, "checkout": whatMoney,
 	"charge": whatMoney, "refund": whatMoney, "transfer": whatMoney, "withdraw": whatMoney,

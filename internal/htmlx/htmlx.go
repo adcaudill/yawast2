@@ -4,6 +4,7 @@ package htmlx
 import (
 	"bytes"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -25,6 +26,8 @@ type Field struct {
 	Label string
 	// ReadOnly says the field can't be edited (readonly or disabled).
 	ReadOnly bool
+	// MaxLength is the maxlength attribute (0 if none).
+	MaxLength int
 	// Checked says a checkbox or radio button is checked: only checked
 	// ones are submitted.
 	Checked bool
@@ -209,8 +212,11 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						auto, _ := attr(n, "autocomplete")
 						_, ro := attr(n, "readonly")
 						_, dis := attr(n, "disabled")
+						ml, _ := attr(n, "maxlength")
+						maxLen, _ := strconv.Atoi(strings.TrimSpace(ml))
 						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
-							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis})
+							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis,
+							MaxLength: maxLen})
 					}
 				}
 			}

@@ -140,8 +140,9 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	if len(refs) == 0 {
 		return nil
 	}
+	reflected := sender{do: func(payload string) (*httpx.Exchange, error) { return send(ctx, env, p, payload) }}
 	for _, r := range refs {
-		if f := confirm(ctx, env, p, r, skipped); f != nil {
+		if f := confirm(p, r, skipped, reflected); f != nil {
 			return f
 		}
 	}
@@ -246,9 +247,18 @@ func attrQuote(raw, key string) string {
 	return ""
 }
 
+// sender sends a payload and returns the page to verify it in: the
+// response (reflected), or a page fetched after submitting it (stored).
+// stored says the payload stays on the site, seen by its visitors: only
+// payloads that leave the page working are sent.
+type sender struct {
+	do     func(payload string) (*httpx.Exchange, error)
+	stored bool
+}
+
 // confirm sends the payloads for r's context that its filtering lets
 // through, and verifies their effect.
-func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection, skipped *atomic.Int64) *finding.Finding {
+func confirm(p inject.Point, r reflection, skipped *atomic.Int64, s sender) *finding.Finding {
 	marker := inject.Token(10)
 	tag := "yw" + inject.Letters(8)
 
@@ -264,9 +274,13 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection,
 	case ctxComment:
 		attempts = append(attempts, element(marker+"--><"+tag+">", "<>"))
 	case ctxRaw:
-		attempts = append(attempts, element(marker+"</"+r.tag+"><"+tag+">", "</>"))
+		// Stored, a script isn't ended early: the page's own script after
+		// the value would break for every visitor.
+		if !s.stored || r.tag != "script" {
+			attempts = append(attempts, element(marker+"</"+r.tag+"><"+tag+">", "</>"))
+		}
 		if r.tag == "script" {
-			attempts = append(attempts, scriptAttempts(r, marker, false)...)
+			attempts = append(attempts, scriptAttempts(r, marker, false, s.stored)...)
 		}
 	case ctxAttr, ctxURLAttr:
 		name := "yw" + inject.Letters(8)
@@ -295,7 +309,7 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection,
 			// An event handler is script: a string in it ends at its
 			// quote, encoded or not (the browser decodes the attribute
 			// before it runs the handler).
-			attempts = append(attempts, scriptAttempts(r, marker, true)...)
+			attempts = append(attempts, scriptAttempts(r, marker, true, s.stored)...)
 		}
 	}
 
@@ -304,8 +318,8 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection,
 			skipped.Add(1)
 			continue
 		}
-		ex, err := send(ctx, env, p, a.payload)
-		if err != nil || !isHTML(ex) {
+		ex, err := s.do(a.payload)
+		if err != nil || ex == nil || !isHTML(ex) {
 			continue
 		}
 		highlight, ok := a.verify(ex)
@@ -368,7 +382,12 @@ func (a attempt) okOrRaw() []inject.Treatment {
 // string). inHandler says the script is an event handler attribute: its
 // value is decoded before it runs, so encoded quotes work, and it's read
 // from the attribute.
-func scriptAttempts(r reflection, marker string, inHandler bool) []attempt {
+//
+// stored: the payload stays in the page, so the string is joined with
+// another ('+'), which runs as valid script, rather than ended with ';'
+// and a comment; and the backslash form (which leaves an escaped quote
+// behind) isn't sent.
+func scriptAttempts(r reflection, marker string, inHandler, stored bool) []attempt {
 	pre := r.pre
 	quote := openQuote(pre)
 	m2 := inject.Token(10)
@@ -400,6 +419,14 @@ func scriptAttempts(r reflection, marker string, inHandler bool) []attempt {
 			},
 			conf: finding.ConfidenceFirm, needs: quote + ";", ok: ok, technique: technique,
 		}
+	}
+	if stored {
+		if quote == "" {
+			return nil // code, not a string: anything sent would run as it is
+		}
+		a := breakout(marker+quote+"+"+quote+m2, marker+quote+"+"+quote+m2, "")
+		a.needs = quote + "+"
+		return []attempt{a}
 	}
 	out := []attempt{breakout(marker+quote+";"+m2+"//", marker+quote+";"+m2, "")}
 	if quote != "" && r.surv != nil && r.surv['\\'] == inject.Raw && r.surv[quote[0]] == inject.Escaped {

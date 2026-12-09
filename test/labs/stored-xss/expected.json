@@ -1,0 +1,24 @@
+{
+  "app": [
+    "/api/notes text -> /notes (html; seen by anyone)",
+    "/comments comment -> /comments (attribute; seen by anyone)",
+    "/feedback text -> /feedback (html; seen by anyone)",
+    "/guestbook message -> /guestbook (html; seen by anyone)",
+    "/links website -> /links (url-attribute; seen by anyone)",
+    "/profile display_name -> /members (raw-text; seen by anyone)"
+  ],
+  "dvwa": [
+    "/vulnerabilities/xss_s/ mtxMessage -> /vulnerabilities/xss_s/ (html; seen by signed-in users)",
+    "/vulnerabilities/xss_s/ txtName -> /vulnerabilities/xss_s/ (html; seen by signed-in users)"
+  ],
+  "gogs": [
+    "/user/settings full_name -> /labowner/demo/issues (html; seen by anyone)"
+  ],
+  "mantis": [
+    "/query_store.php query_name -> /manage_filter_edit_page.php (attribute; seen by signed-in users)"
+  ],
+  "wackopicko": [
+    "/comments/preview_comment.php text -> /pictures/view.php (html; seen by signed-in users)",
+    "/guestbook.php comment -> /guestbook.php (html; seen by anyone)"
+  ]
+}

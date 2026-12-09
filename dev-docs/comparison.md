@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-09 | 128 checks, 339 rules |
+| **yawast** | main, 2026-12-09 | 129 checks, 340 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -157,7 +157,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Reflected XSS | ✅ 8 contexts, confirmed by parsing; a character-survival probe picks the payloads that can work (encoded quotes in handlers, backslash past escaped quotes), validated on PHP, Jinja2, and EJS escaping (`test/labs/escaping`) | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
-| Stored XSS | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | **P1 M**: markers per input, found again after the crawl |
+| Stored XSS | ✅ intrusive: a character probe in every field of every form, query, and JSON body (sized to fit, retried shorter), found again on the crawled pages, the pages submissions lead to, and links new since the crawl; previews confirmed, per-item pages followed; proved by the seed itself where it can be, else by inert payloads that leave the page working (never `</script>`); who sees it (anyone, or signed-in users); validated on WackoPicko (including the multi-step comment every scanner missed in "Why Johnny Can't Pentest"), DVWA at three levels, Gogs 0.12.8 (CVE-2022-31038), and MantisBT 2.15.0 (CVE-2018-14504) (`test/labs/stored-xss`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
 | Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ✅ static leads, confirmed in the browser (opt-in); unchecked web messages as a source | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | – |
@@ -450,7 +450,7 @@ What would make it a better partner:
 5. **Out-of-band testing** (L), once the callback-server question is settled:
    SSRF, blind XXE, blind command injection, Log4Shell and Text4Shell, blind
    SSTI, and SQL injection out of band.
-6. **Stored XSS** (M).
+6. ~~**Stored XSS** (M)~~ (done).
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
