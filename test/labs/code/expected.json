@@ -1,0 +1,41 @@
+{
+  "node": {
+    "/blind": "JavaScript (Node.js): syntax (single-quoted string)",
+    "/calc": "JavaScript (Node.js): evaluation (whole value)",
+    "/errors": "JavaScript (Node.js): error (single-quoted string)",
+    "/greet": "JavaScript (Node.js): evaluation (single-quoted string)",
+    "/label": "JavaScript (Node.js): evaluation (double-quoted string)"
+  },
+  "perl": {
+    "/blind": "Perl: syntax (single-quoted string)",
+    "/calc": "Perl: evaluation (whole value)",
+    "/errors": "Perl: error (single-quoted string)",
+    "/greet": "Perl: evaluation (single-quoted string)",
+    "/label": "Perl: evaluation (double-quoted string)",
+    "/silent": "Perl: delay (single-quoted string)"
+  },
+  "php": {
+    "/blind": "PHP: syntax (single-quoted string)",
+    "/calc": "PHP: evaluation (whole value)",
+    "/errors": "PHP: error (single-quoted string)",
+    "/greet": "PHP: evaluation (single-quoted string)",
+    "/label": "PHP: evaluation (double-quoted string)",
+    "/silent": "PHP: delay (single-quoted string)"
+  },
+  "python": {
+    "/blind": "Python: syntax (single-quoted string)",
+    "/calc": "Python: evaluation (whole value)",
+    "/errors": "Python: error (single-quoted string)",
+    "/greet": "Python: evaluation (single-quoted string)",
+    "/label": "Python: evaluation (double-quoted string)",
+    "/silent": "Python: delay (single-quoted string)"
+  },
+  "ruby": {
+    "/blind": "Ruby: syntax (single-quoted string)",
+    "/calc": "Ruby: evaluation (whole value)",
+    "/errors": "Ruby: error (single-quoted string)",
+    "/greet": "Ruby: evaluation (single-quoted string)",
+    "/label": "Ruby: evaluation (double-quoted string)",
+    "/silent": "Ruby: delay (single-quoted string)"
+  }
+}

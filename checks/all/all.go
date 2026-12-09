@@ -8,6 +8,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/discovery"
 	_ "github.com/adcaudill/yawast2/checks/dns"
 	_ "github.com/adcaudill/yawast2/checks/inject/cmdi"
+	_ "github.com/adcaudill/yawast2/checks/inject/code"
 	_ "github.com/adcaudill/yawast2/checks/inject/crlf"
 	_ "github.com/adcaudill/yawast2/checks/inject/csti"
 	_ "github.com/adcaudill/yawast2/checks/inject/deser"

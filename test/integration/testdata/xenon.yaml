@@ -31,6 +31,12 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Code injection: each language's own expression, its eval errors, and
+  # constructs only it parses.
+  - {scenario: code-injection-php-calc, rule: inject.code, path: /tools/calc, parameter: expr, data: {language: PHP, technique: evaluation, context: whole value}}
+  - {scenario: code-injection-python-greeting, rule: inject.code, path: /greeting, parameter: name, data: {language: Python, technique: evaluation, context: single-quoted string}}
+  - {scenario: code-injection-ruby-errors, rule: inject.code, path: /notes/save, parameter: title, data: {language: Ruby, technique: error}}
+  - {scenario: code-injection-node-blind, rule: inject.code, path: /events/log, parameter: name, data: {language: JavaScript (Node.js), technique: syntax}}
   # Input HTML encoding doesn't stop: CSS, links, form actions, <base>.
   - {scenario: css-injection-style-attr, rule: inject.css.reflected, path: /theme, parameter: accent, data: {context: style-attribute}}
   - {scenario: css-injection-style-block, rule: inject.css.reflected, path: /banner, parameter: bg, data: {context: style-element}}

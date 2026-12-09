@@ -1870,6 +1870,20 @@
     ]
   },
   {
+    "id": "inject.code",
+    "name": "Server-side code injection",
+    "description": "Sends, for PHP, Node.js, Python, Ruby, and Perl, an expression that only that language computes (reversing a random string), as the whole value and inside string literals; then their eval parse errors, and (intrusive) a sleep.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "code"
+    ],
+    "rules": [
+      "inject.code"
+    ]
+  },
+  {
     "id": "inject.crlf",
     "name": "CRLF injection",
     "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting).",

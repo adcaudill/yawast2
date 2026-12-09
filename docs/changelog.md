@@ -39,6 +39,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * LDAP injection (`inject.ldap`), including sign-in forms, confirmed by filter syntax only LDAP understands. When signed in, `auth.ldap-login` checks the sign-in itself.
   * NoSQL injection (MongoDB) (`inject.nosqli`): query operators, login bypass, and `$where` JavaScript.
   * Expression language injection (`inject.el`): SpEL, OGNL, Jakarta EL, MVEL, and JEXL.
+  * Code injection (`inject.code`): input that reaches eval in PHP, Node.js, Python, Ruby, or Perl, as the whole expression or inside a string literal. Each language is named by an expression only it computes (reversing a random string), by its eval parse errors, or, when nothing is shown, by constructs only it parses; at `--level intrusive`, by a sleep (except Node.js, whose only sleep stops the whole server). Validated on the real interpreters.
   * XPath injection, XInclude, XSLT, and XML injection (`inject.xpath`, `inject.xinclude`, `inject.xslt`, `inject.xml`). XXE is also found when the document isn't shown, through parser errors.
   * Insecure deserialization (`inject.deserialization`) in cookies, parameters, and bodies: Java, .NET, Python pickle, PHP, Ruby, Node.js, typed JSON (Jackson, Json.NET, fastjson), YAML, and XStream. Apache Shiro's rememberMe is tested with 40 published keys. Each flaw is confirmed harmlessly.
   * ASP.NET ViewState without a MAC, and unencrypted JSF state (`http.viewstate`, passive).
@@ -85,6 +86,8 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Fewer false positives**
 
+* A calculator isn't reported as expression language injection: a multiplied result must be confirmed by joining two strings, which a math parser can't do.
+* Spring4Shell probes up to 60 endpoints (was 20), skipping those whose extension belongs to another language, so it isn't crowded out on large sites.
 * A `javascript:` URL reflected into an attribute where browsers don't run it (a style sheet link, an image, `<base>`) is no longer reported as cross-site scripting.
 
 * Command injection must compute a value, so pages that echo the input back aren't reported. PowerShell is tested too.

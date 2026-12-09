@@ -566,6 +566,32 @@ rules:
       - title: OWASP LDAP Injection Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html
 
+  - id: inject.code
+    name: Server-Side Code Injection
+    severity: critical
+    description: >-
+      A request parameter is evaluated as code by the application's own
+      language: PHP's eval or assert, JavaScript's eval, Function, or vm on
+      Node.js, Python's eval or exec, Ruby's eval or instance_eval, or Perl's
+      eval. An attacker runs any code the application can, which usually
+      means commands on the server, reading its files and secrets, and
+      reaching its databases. The evidence records the language, where the
+      input lands (the whole expression, or inside a string literal), and
+      how it was confirmed: an expression only that language computes
+      (reversing a random string) evaluated in the response, the language's
+      parse error for evaluated code, or a sleep.
+    remediation: >-
+      Don't evaluate input as code. Parse the values the feature needs (a
+      number, a name from a fixed set) and act on them; a calculator should
+      use a math expression parser, not eval. Where code must be dynamic,
+      choose it from a fixed set by the input rather than building it from
+      the input.
+    cwe: [94, 95]
+    tags: [injection, rce]
+    references:
+      - title: OWASP - Code Injection
+        url: https://owasp.org/www-community/attacks/Code_Injection
+
   - id: inject.cmdi
     name: OS Command Injection
     severity: critical
