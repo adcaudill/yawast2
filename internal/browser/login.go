@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"slices"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/storage"
 	"github.com/chromedp/chromedp"
 )
 
@@ -142,14 +145,34 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	return a, nil
 }
 
-// Cookies returns the browser's cookies for u, as a Cookie header value.
+// Cookies returns the browser's cookies for u's host, as a Cookie header
+// value, whatever their path: the scan sends one Cookie header everywhere,
+// and a session cookie scoped to a path (WordPress's, Path=/wp-admin) must
+// reach that path. One value per name, the most specific path's; Secure
+// cookies only over HTTPS (or to this machine), as the browser sends them.
 func (t *Tab) Cookies(u *url.URL) (string, []string, error) {
-	res, err := chromedp.Call(t.ctx, network.GetCookies, network.GetCookiesParams{URLs: []string{u.String()}})
+	res, err := chromedp.CallBrowser(t.ctx, storage.GetCookies,
+		storage.GetCookiesParams{BrowserContextID: chromedp.FromContext(t.ctx).BrowserContextID})
 	if err != nil {
 		return "", nil, err
 	}
+	return cookieHeader(u, res.Cookies)
+}
+
+// cookieHeader picks, from all of a browser's cookies, those u's host gets.
+func cookieHeader(u *url.URL, all []*network.Cookie) (string, []string, error) {
+	host := strings.ToLower(u.Hostname())
+	local := host == "localhost" || host == "127.0.0.1" || host == "::1"
+	cookies := slices.Clone(all)
+	sort.SliceStable(cookies, func(i, j int) bool { return len(cookies[i].Path) > len(cookies[j].Path) })
+	seen := map[string]bool{}
 	var parts, names []string
-	for _, c := range res.Cookies {
+	for _, c := range cookies {
+		d := strings.TrimPrefix(strings.ToLower(c.Domain), ".")
+		if (host != d && !strings.HasSuffix(host, "."+d)) || seen[c.Name] || (c.Secure && u.Scheme != "https" && !local) {
+			continue
+		}
+		seen[c.Name] = true
 		parts = append(parts, c.Name+"="+c.Value)
 		names = append(names, c.Name)
 	}

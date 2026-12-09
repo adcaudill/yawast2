@@ -56,6 +56,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * Active JWT tests (`http.jwt.forgery`): a server that accepts a wrong signature, `alg: none`, an embedded key, or a `kid` path to `/dev/null`.
   * CSRF token validation (`http.csrf.validation`, intrusive): forms and header tokens the server accepts when altered or missing.
   * In signed-in scans: session fixation, and sessions that still work after signing out.
+  * Password change forms that don't ask for the current password (`auth.password-change`, passive): a new password and its confirmation with no field for the current one, from the forms the scan has seen. Registration, reset links, invitations, and forced updates are left out. Checked against real applications' pages: WordPress's and Joomla's profile editors are found; Gitea, Django allauth, Devise, and Moodle ask for the current password.
   * Passwords and session IDs in URLs, and tokens, API keys, and personal data in URLs (`http.urls`).
 * Server and configuration:
   * Unrestricted file upload (`http.upload`, intrusive): upload forms whose files the site serves (to anyone, without signing in), serves inline as HTML or SVG, or runs as PHP, JSP, ASP.NET, or SSI, past filters that check the declared type, the first bytes, a blocklist of extensions, or only the last one (`a.php.gif`). Every file is inert: an image holding a marker, HTML with no script, and server pages holding only a comment, which the server strips when it runs them. The files stay on the server, and the report lists them for removal.
@@ -116,6 +117,8 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* Session cookies scoped to a path reach it: a signed-in WordPress scan now crawls `/wp-admin/`, whose session cookie is `Path=/wp-admin`.
+* Links with an empty `href` (script controls, such as Gitea's Sign Out) no longer mark the page they're on as signing out, which kept signed-in scans from testing it.
 * Lost sessions are detected and restored automatically. `--logged-out-match`, `--login-check-url`, and `--logged-in-match` tell yawast how your app shows it.
 * `--profile app` (and the Action's `profile` input) tests only the application. It leaves out TLS, DNS, and other deployment checks, for apps a CI job runs itself.
 * Targets on `localhost` are scanned without a rate limit unless `--rate` is given.

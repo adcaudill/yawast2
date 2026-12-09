@@ -789,6 +789,20 @@
     ]
   },
   {
+    "id": "auth.password-change",
+    "name": "Password change without the current password",
+    "description": "Finds forms that set a new password for the signed-in account with no field for the current one, from the forms the scan has seen (no requests of its own); registration and reset, invitation, and forced-update flows are left out.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "authentication",
+      "forms"
+    ],
+    "rules": [
+      "auth.password-change.no-current"
+    ]
+  },
+  {
     "id": "discovery.inputs",
     "name": "Cookie and header inputs",
     "description": "Finds the pages that read the site's cookies, headers named in Vary, and common headers (X-Forwarded-For, Referer, User-Agent, Accept-Language), by setting each to a random value, and makes them injection points.",

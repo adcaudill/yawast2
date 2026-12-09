@@ -1,0 +1,63 @@
+<!-- BEGIN app/views/layouts/application.html.erb --><!DOCTYPE html>
+<html>
+  <head>
+    <title>App</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="7UzQJ3s7j_xkLD8apJevAXhIb7Kk7C-F8eOtvHVWxrCuDS3W-SJmMWTLlT9EsLTnFSHm5WkmoeEFf3VY4LKAfQ" />
+    
+
+    
+
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <link rel="stylesheet" href="/assets/application-8b441ae0.css" />
+  </head>
+
+  <body>
+    <!-- BEGIN /usr/local/bundle/gems/devise-4.9.4/app/views/devise/registrations/edit.html.erb --><h2>Edit User</h2>
+
+<form class="edit_user" id="edit_user" action="/users" accept-charset="UTF-8" method="post"><input type="hidden" name="_method" value="put" autocomplete="off" /><input type="hidden" name="authenticity_token" value="XXbpnqdDYBgUrUGZZCnn4jIT6QYQyjN-Uj_FmCOLsFWjhRWmWXvQ4f3ZxWA2IU12E_CRFPVIEyR-neT8Rkmffw" autocomplete="off" />
+  <!-- BEGIN /usr/local/bundle/gems/devise-4.9.4/app/views/devise/shared/_error_messages.html.erb --><!-- END /usr/local/bundle/gems/devise-4.9.4/app/views/devise/shared/_error_messages.html.erb -->
+
+  <div class="field">
+    <label for="user_email">Email</label><br />
+    <input autofocus="autofocus" autocomplete="email" type="email" value="labcap@example.org" name="user[email]" id="user_email" />
+  </div>
+
+
+  <div class="field">
+    <label for="user_password">Password</label> <i>(leave blank if you don't want to change it)</i><br />
+    <input autocomplete="new-password" type="password" name="user[password]" id="user_password" />
+      <br />
+      <em>6 characters minimum</em>
+  </div>
+
+  <div class="field">
+    <label for="user_password_confirmation">Password confirmation</label><br />
+    <input autocomplete="new-password" type="password" name="user[password_confirmation]" id="user_password_confirmation" />
+  </div>
+
+  <div class="field">
+    <label for="user_current_password">Current password</label> <i>(we need your current password to confirm your changes)</i><br />
+    <input autocomplete="current-password" type="password" name="user[current_password]" id="user_current_password" />
+  </div>
+
+  <div class="actions">
+    <input type="submit" name="commit" value="Update" data-disable-with="Update" />
+  </div>
+</form>
+<h3>Cancel my account</h3>
+
+<div>Unhappy? <form class="button_to" method="post" action="/users"><input type="hidden" name="_method" value="delete" autocomplete="off" /><button data-confirm="Are you sure?" data-turbo-confirm="Are you sure?" type="submit">Cancel my account</button><input type="hidden" name="authenticity_token" value="4yNY4zNXgUZMp4Ef1K8JCpeqr3tjpuZ4dxelk6T4Xks483VmltkuKWaytDSuHa3MjSgd8cI96xC_-2EfHEOlsA" autocomplete="off" /></form></div>
+
+<a href="javascript:history.back()">Back</a>
+<!-- END /usr/local/bundle/gems/devise-4.9.4/app/views/devise/registrations/edit.html.erb -->
+  </body>
+</html>
+<!-- END app/views/layouts/application.html.erb -->

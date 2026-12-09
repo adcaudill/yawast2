@@ -31,6 +31,8 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # A password change form that doesn't ask for the current password.
+  - {scenario: password-change-no-current, rule: auth.password-change.no-current, path: /account/password, data: {password_fields: "new_password, confirm_password"}}
   # Includes parsed by a front end (SSI) and a cache (ESI); the unencoded
   # reflection is cross-site scripting too.
   - {scenario: ssi-injection, rule: inject.ssi, path: /announce, parameter: msg, data: {technique: set and echo}}

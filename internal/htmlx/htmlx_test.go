@@ -89,3 +89,13 @@ func TestClientRendered(t *testing.T) {
 		}
 	}
 }
+
+// TestEmptyHref: an anchor with an empty href is a script's control, not
+// a link to the page (whose text would then say it signs out).
+func TestEmptyHref(t *testing.T) {
+	base, _ := url.Parse("https://example.com/settings")
+	links, _ := htmlx.ParseLinks(base, []byte(`<a href="" data-url="/user/logout">Sign Out</a><a href="/home">Home</a>`))
+	if len(links) != 1 || links[0].URL.Path != "/home" {
+		t.Errorf("links: %+v", links)
+	}
+}
