@@ -4,6 +4,7 @@ package htmlx
 import (
 	"bytes"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -131,6 +132,15 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	var walk func(n *html.Node)
 	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode {
+			// Pages a script handler opens: popUp('cookie-input.php') (DVWA),
+			// window.open('/help'), location = 'next.php'.
+			for _, a := range n.Attr {
+				if len(a.Key) > 2 && strings.HasPrefix(strings.ToLower(a.Key), "on") {
+					for _, ref := range handlerPages(a.Val) {
+						addLink(ref, textOf(n), asksConfirm(n), true)
+					}
+				}
+			}
 			switch n.Data {
 			case "a", "area":
 				if v, ok := attr(n, "href"); ok {
@@ -349,6 +359,21 @@ func asksConfirm(n *html.Node) bool {
 		}
 	}
 	return false
+}
+
+// handlerPage is a quoted string in an event handler that is a page: a
+// path from the root, or a file with a page's extension, with any query.
+var handlerPage = regexp.MustCompile(`['"]((?:/[\w.~%/-]*|[\w.~%-]+(?:/[\w.~%-]+)*\.(?:php\d?|aspx?|jsp|jspx|do|action|cgi|pl|html?|shtml|cfm))(?:\?[^'"\s<>]*)?)['"]`)
+
+// handlerPages returns the pages an event handler's script names.
+func handlerPages(script string) []string {
+	var out []string
+	for _, m := range handlerPage.FindAllStringSubmatch(script, 5) {
+		if m[1] != "/" && !strings.HasPrefix(m[1], "//") {
+			out = append(out, m[1])
+		}
+	}
+	return out
 }
 
 func attr(n *html.Node, key string) (string, bool) {

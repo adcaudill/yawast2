@@ -107,19 +107,19 @@ definitions:
 
 func TestOpenAPI3Servers(t *testing.T) {
 	doc := `{"openapi": "3.1.0", "info": {"title": "T"},
-  "servers": [{"url": "https://{env}.example.com/{base}", "variables": {"env": {"default": "api"}, "base": {"default": "v2"}}}],
+  "servers": [{"url": "https://{env}.petstore.io/{base}", "variables": {"env": {"default": "api"}, "base": {"default": "v2"}}}],
   "paths": {"/items": {"get": {"parameters": [{"name": "q", "in": "query", "schema": {"type": ["string", "null"]}}]}}}}`
-	got, err := ParseOpenAPI(mustURL(t, "https://api.example.com/openapi.json"), []byte(doc))
+	got, err := ParseOpenAPI(mustURL(t, "https://api.petstore.io/openapi.json"), []byte(doc))
 	if err != nil || got == nil {
 		t.Fatalf("%v %v", got, err)
 	}
-	if d := describe(got.Points); len(d) != 1 || d[0] != "GET https://api.example.com/v2/items query q=test" {
+	if d := describe(got.Points); len(d) != 1 || d[0] != "GET https://api.petstore.io/v2/items query q=test" {
 		t.Errorf("points: %v", d)
 	}
 
 	// A server on another host is another target: nothing is tested.
-	got, _ = ParseOpenAPI(mustURL(t, "https://www.example.com/openapi.json"), []byte(doc))
-	if got == nil || len(got.Points) != 0 || got.Skipped["server on another host (api.example.com)"] != 1 {
+	got, _ = ParseOpenAPI(mustURL(t, "https://www.petstore.io/openapi.json"), []byte(doc))
+	if got == nil || len(got.Points) != 0 || got.Skipped["server on another host (api.petstore.io)"] != 1 {
 		t.Errorf("other host: %+v", got)
 	}
 }
@@ -181,5 +181,26 @@ func TestOpenAPIEscapedSlashes(t *testing.T) {
 	got, err := ParseOpenAPI(mustURL(t, "https://api.example.com/php/openapi.json"), []byte(doc))
 	if err != nil || got == nil || len(got.Points) != 1 || got.Points[0].URL.Path != "/php/items" {
 		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+// TestOpenAPIPlaceholderServer: a document naming a host that can't be a
+// real site (DVWA's servers: http://dvwa.test) was written for wherever
+// it's served from, so its operations are tested there.
+func TestOpenAPIPlaceholderServer(t *testing.T) {
+	doc := `{"openapi": "3.0.0", "servers": [{"url": "http://dvwa.test"}],
+  "paths": {"/vulnerabilities/api/v2/health/connectivity": {"post": {"requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {"target": {"type": "string"}}}}}}}}}}`
+	got, err := ParseOpenAPI(mustURL(t, "http://127.0.0.1:8673/vulnerabilities/api/openapi.yml"), []byte(doc))
+	if err != nil || got == nil {
+		t.Fatalf("%v %v", got, err)
+	}
+	if got.Placeholder != "dvwa.test" || got.Base.Host != "127.0.0.1:8673" || len(got.Points) == 0 {
+		t.Errorf("placeholder: %q base %v points %v", got.Placeholder, got.Base, describe(got.Points))
+	}
+	for host, want := range map[string]bool{"dvwa.test": true, "api.example.com": true, "localhost:8080": true,
+		"x.invalid": true, "{host}": true, "api.github.com": false, "petstore.swagger.io": false} {
+		if placeholderHost(host) != want {
+			t.Errorf("%s: %v", host, !want)
+		}
 	}
 }

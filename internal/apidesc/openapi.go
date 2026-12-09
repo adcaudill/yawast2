@@ -10,6 +10,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"mime/multipart"
+	"net"
 	"net/url"
 	"regexp"
 	"sort"
@@ -39,6 +40,32 @@ type OpenAPI struct {
 	// Skipped explains operations left out, by reason.
 	Skipped map[string]int
 	Points  []inject.Point
+	// Placeholder is the server host the document named, when it can't be
+	// a real site (dvwa.test, api.example.com) and the document's own host
+	// was used instead.
+	Placeholder string
+}
+
+// placeholderHost reports whether host can't be a real site: the names
+// reserved for examples and tests (RFC 2606 and 6761), and this machine.
+// A document that names one (DVWA's servers: http://dvwa.test) was written
+// for wherever it's served from.
+func placeholderHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	if hh, _, err := net.SplitHostPort(h); err == nil {
+		h = hh
+	}
+	for _, suffix := range []string{".test", ".example", ".invalid", ".localhost", ".local"} {
+		if strings.HasSuffix(h, suffix) {
+			return true
+		}
+	}
+	for _, d := range []string{"example.com", "example.net", "example.org"} {
+		if h == d || strings.HasSuffix(h, "."+d) {
+			return true
+		}
+	}
+	return h == "localhost" || h == "127.0.0.1" || h == "::1" || h == "0.0.0.0" || strings.ContainsAny(h, "{}")
 }
 
 // ParseOpenAPI reads an OpenAPI 3.x or Swagger 2.0 document (JSON or YAML)
@@ -86,6 +113,9 @@ func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
 	base, err := baseURL(docURL, doc, v2)
 	if err != nil {
 		return nil, err
+	}
+	if !rebase && !strings.EqualFold(base.Host, docURL.Host) && placeholderHost(base.Host) {
+		out.Placeholder, rebase = base.Host, true
 	}
 	if rebase {
 		base.Scheme, base.Host = docURL.Scheme, docURL.Host

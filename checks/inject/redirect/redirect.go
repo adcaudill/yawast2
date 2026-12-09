@@ -89,21 +89,28 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 // payloads returns the redirect targets to try for host (the marker host)
 // against the site at site (scheme and host of the page): a plain absolute
 // URL, then forms that slip past common validation (protocol-relative,
-// backslash, and checks that the URL starts with the site's origin).
-func payloads(host string, site *url.URL) []string {
+// backslash, and checks that the URL starts with the site's origin), and,
+// for a parameter with a value, the marker host carrying that value in its
+// query, which passes a check that the target merely contains it (DVWA's
+// strpos($redirect, "info.php")).
+func payloads(host string, site *url.URL, original string) []string {
 	origin := site.Scheme + "://" + site.Host
-	return []string{
+	list := []string{
 		"https://" + host + "/",
 		"//" + host + "/",
 		`/\` + host + "/",
 		origin + "@" + host + "/",
 		site.Scheme + "://" + site.Hostname() + "." + host + "/",
 	}
+	if original != "" && !strings.Contains(original, host) {
+		list = append(list, "https://"+host+"/?"+original)
+	}
+	return list
 }
 
 func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *finding.Finding {
 	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
-	list := payloads(host, p.URL)
+	list := payloads(host, p.URL, p.Value)
 	if !all {
 		list = list[:1]
 	}

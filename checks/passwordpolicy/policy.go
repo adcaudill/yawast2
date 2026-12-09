@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -333,6 +334,9 @@ var (
 type worker struct {
 	tab *browser.Tab
 	tap *browser.Tap
+	// armed: the form is submitted, so a navigation is its answer
+	// (held in the page stage).
+	armed *atomic.Bool
 }
 
 // stage works out the form's rules, in the page (hold: every request but
@@ -364,14 +368,21 @@ func stage(ctx context.Context, pool *browser.Pool, entry, page string, index in
 			break
 		}
 		tab.SetQuiet(quiet)
+		armed := &atomic.Bool{}
 		tap, err := tab.StartTap(func(o browser.Outbound) bool {
-			return hold && o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS"
+			if !hold {
+				return false
+			}
+			// Once the form is submitted, a navigation is its answer even
+			// as a GET: a form with method="get" sends the password in the
+			// URL (DVWA's password change).
+			return (o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS") || (armed.Load() && o.Type == "Document")
 		})
 		if err != nil {
 			tab.Close()
 			break
 		}
-		ws = append(ws, worker{tab, tap})
+		ws = append(ws, worker{tab, tap, armed})
 	}
 	if len(ws) == 0 {
 		return result{}
@@ -401,12 +412,12 @@ func stage(ctx context.Context, pool *browser.Pool, entry, page string, index in
 	var fn func(w worker, pw string) answer
 	if hold {
 		fn = func(w worker, pw string) answer {
-			a, ok := try(ctx, w.tab, w.tap, page, index, fl, pw, true, submitWait)
+			a, ok := try(ctx, w, page, index, fl, pw, true, submitWait)
 			if ok && !a.submitted && !a.checked {
 				// Not sent, after a wait (not refused by the browser's own
 				// checks): once more, waiting longer, as a busy page can be
 				// slow to send.
-				a, ok = try(ctx, w.tab, w.tap, page, index, fl, pw, true, 2*submitWait)
+				a, ok = try(ctx, w, page, index, fl, pw, true, 2*submitWait)
 			}
 			if !ok {
 				return answer{}
@@ -435,7 +446,7 @@ func stage(ctx context.Context, pool *browser.Pool, entry, page string, index in
 		// the password.
 		send := func(w worker, pw string) (attempt, bool) {
 			for range rateRetries {
-				a, ok := try(ctx, w.tab, w.tap, page, index, fl, pw, false, 2*submitWait)
+				a, ok := try(ctx, w, page, index, fl, pw, false, 2*submitWait)
 				if !ok || !a.submitted || !rateLimited(a.after) {
 					return a, ok
 				}

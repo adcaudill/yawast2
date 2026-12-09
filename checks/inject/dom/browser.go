@@ -3,7 +3,9 @@ package dom
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -140,8 +142,11 @@ func payload(kind, mark, host string) string {
 	case "html":
 		// No spaces or quotes, which browsers percent-encode in the fragment.
 		// It starts with the marker, so a URL built from it shows whether the
-		// value chose the host.
-		return mark + "<img/src/onerror=__yawastExec('" + mark + "')>"
+		// value chose the host. The end tags leave elements whose content
+		// isn't markup, or where an <img> is dropped (a value written into
+		// <select><option>: DVWA's DOM XSS); an end tag for an element that
+		// isn't open is ignored.
+		return mark + "</select></textarea></title></style></noscript><img/src/onerror=__yawastExec('" + mark + "')>"
 	case "script":
 		return "__yawastExec('" + mark + "')//"
 	}
@@ -387,16 +392,48 @@ var (
 	codeSinks = map[string]bool{"eval": true, "Function": true, "setTimeout": true, "setInterval": true}
 )
 
+// domSource matches script reading a DOM XSS source.
+var domSource = regexp.MustCompile(`location\s*\.\s*(?:href|hash|search|pathname)|document\s*\.\s*(?:URL|documentURI|baseURI|referrer)|window\s*\.\s*name|addEventListener\(\s*["']message|onmessage|URLSearchParams`)
+
 // browserPages returns the HTML pages to test, one per path and set of
-// query parameter names.
+// query parameter names: the crawled pages, and the queries of the GET
+// forms and links found (a form's submission, which the crawl doesn't
+// fetch, is where a script reading the query finds a value: DVWA's DOM XSS
+// writes what follows default= in the URL).
 func browserPages(env *engine.Env) []*url.URL {
 	var out []*url.URL
 	seen := map[string]bool{}
+	var urls []*url.URL
+	htmlPath := map[string]bool{}
+	readsSource := map[string]bool{} // paths whose page's own script reads a DOM source
 	for _, ex := range facts.SortedPages(env.KB) {
-		if !isHTML(ex) || !strings.EqualFold(ex.Request.URL.Host, env.Target.Host) {
-			continue
+		if isHTML(ex) && strings.EqualFold(ex.Request.URL.Host, env.Target.Host) {
+			urls = append(urls, ex.Request.URL)
+			htmlPath[ex.Request.URL.Path] = true
+			if domSource.Match(ex.Body) {
+				readsSource[ex.Request.URL.Path] = true
+			}
 		}
-		u := ex.Request.URL
+	}
+	for _, p := range facts.InjectionPoints(env) {
+		// The query of a page known to be HTML.
+		if p.Location == inject.LocQuery && p.Method == http.MethodGet && htmlPath[p.URL.Path] && p.URL.RawQuery != "" {
+			urls = append(urls, p.URL)
+		}
+	}
+	// Pages whose scripts read the URL, the referrer, the window's name,
+	// or messages first, so the budget goes to them (DVWA's DOM XSS page
+	// is one of 55).
+	slices.SortStableFunc(urls, func(a, b *url.URL) int {
+		switch ra, rb := readsSource[a.Path], readsSource[b.Path]; {
+		case ra && !rb:
+			return -1
+		case rb && !ra:
+			return 1
+		}
+		return 0
+	})
+	for _, u := range urls {
 		names := make([]string, 0)
 		for name := range u.Query() {
 			names = append(names, name)

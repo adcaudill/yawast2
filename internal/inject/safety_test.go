@@ -76,6 +76,7 @@ func TestHazardOf(t *testing.T) {
 
 		// The session.
 		{name: "logout", method: "GET", url: "https://x.test/logout", want: whatSignOut, signOut: true},
+		{name: "logout.php", method: "GET", url: "https://x.test/logout.php", want: whatSignOut, signOut: true},
 		{name: "logout text", method: "GET", url: "https://x.test/session/end-now", s: Signals{Labels: []string{"Log out"}}, want: whatSignOut, signOut: true},
 		{name: "sign_out", method: "GET", url: "https://x.test/users/sign_out", want: whatSignOut, signOut: true},
 
@@ -180,5 +181,37 @@ func TestAdministrationForms(t *testing.T) {
 		if h := HazardOf("POST", u, Signals{}); h.Found() != held {
 			t.Errorf("%s: held=%v (%s)", path, h.Found(), h)
 		}
+	}
+}
+
+// TestPasswordChangeByAnyMethod: DVWA changes the password with a GET of
+// password_new and password_conf (any injection into Change, with both
+// left empty, set it to ""); two password fields are a change of
+// credentials whatever the method. A sign-in (one) isn't.
+func TestPasswordChangeByAnyMethod(t *testing.T) {
+	for raw, held := range map[string]bool{
+		"/vulnerabilities/csrf/?password_new=&password_conf=&Change=Change":                   true,
+		"/vulnerabilities/csrf/?password_current=&password_new=&password_conf=&Change=Change": true,
+		"/vulnerabilities/brute/?username=admin&password=x&Login=Login":                       false,
+		"/search?q=passport&pass_type=day":                                                    false,
+	} {
+		u, _ := url.Parse("https://example.com" + raw)
+		if h := HazardOf("GET", u, Signals{}); h.Found() != held {
+			t.Errorf("%s: held=%v (%s)", raw, h.Found(), h)
+		}
+	}
+	// As a form's fields (a POST).
+	if h := HazardOf("POST", mustParse(t, "https://example.com/account"), Signals{Names: []string{"user[password]", "user[password_confirmation]"}}); !h.Found() {
+		t.Error("a new password and its confirmation weren't held")
+	}
+}
+
+// TestFillSafeButton: Fill presses the first button that doesn't destroy
+// (DVWA's guestbook, were Clear Guestbook first).
+func TestFillSafeButton(t *testing.T) {
+	v := Fill([]htmlx.Field{{Name: "txtName", Type: "text"}, {Name: "btnClear", Type: "submit", Value: "Clear Guestbook"},
+		{Name: "btnSign", Type: "submit", Value: "Sign Guestbook"}})
+	if v.Has("btnClear") || v.Get("btnSign") != "Sign Guestbook" {
+		t.Errorf("buttons: %v", v)
 	}
 }

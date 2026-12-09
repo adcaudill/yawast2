@@ -67,7 +67,7 @@ func teOf(head []string, mode string) (chunked, odd bool) {
 		trimmed := strings.Trim(value, " ")
 		lenient := strings.Trim(value, " \t\v\f")
 		switch mode {
-		case "te", "reject":
+		case "te", "reject", "alone":
 			if trimmed == "chunked" {
 				chunked = true
 			} else {
@@ -185,6 +185,13 @@ func (f fakeDesync) handle(c net.Conn) {
 	if chunked {
 		buf, _ := br.Peek(br.Buffered())
 		n := chunkedLen(buf)
+		if n == -1 && f.front == "alone" {
+			// A server alone, reading chunks: it waits for the rest
+			// (the end of a chunk's line), then gives up.
+			time.Sleep(f.wait)
+			answer(400, "bad request")
+			return
+		}
 		if n < 0 {
 			answer(400, "bad chunk")
 			return
@@ -228,6 +235,9 @@ func TestSmuggling(t *testing.T) {
 		{"CL.TE through a vertical tab (CVE-2019-18277)", fakeDesync{front: "te", back: "lenient", wait: wait}, "[CL.TE a vertical tab before the value]"},
 		{"TE.CL", fakeDesync{front: "te", back: "cl", wait: wait}, "[TE.CL as written]"},
 		{"both read chunks", fakeDesync{front: "te", back: "te", wait: wait}, "[]"},
+		// Apache, alone: it waits on the unterminated "X" line, and reads
+		// the whole chunked body at once.
+		{"a server alone reading chunks", fakeDesync{front: "alone", back: "te", wait: wait}, "[]"},
 		{"the front end refuses odd headers", fakeDesync{front: "reject", back: "lenient", wait: wait}, "[]"},
 		{"every POST slow", fakeDesync{front: "te", back: "lenient", slow: true, wait: wait}, "[]"},
 		{"CL.TE, one busy worker", fakeDesync{front: "te", back: "lenient", wait: wait, busy: 1500 * time.Millisecond}, "[CL.TE a vertical tab before the value]"},

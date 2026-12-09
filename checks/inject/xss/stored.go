@@ -166,6 +166,10 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 	}
+	if len(st.heldSubs) > 0 {
+		env.Note("query strings and API requests the safety filter holds as submissions weren't seeded: " +
+			strings.Join(sortedUnique(st.heldSubs), ", "))
+	}
 	if len(st.fetchForms) > 0 {
 		env.Note("forms that make the server fetch an address weren't seeded (it would be sent to another site): " +
 			strings.Join(sortedUnique(st.fetchForms), ", "))
@@ -186,6 +190,7 @@ type storedRun struct {
 	submitted     []string
 	passwordForms []string
 	fetchForms    []string
+	heldSubs      []string
 }
 
 func sortedUnique(ss []string) []string {
@@ -299,6 +304,9 @@ func storedSubmissions(env *engine.Env, extra []inject.Point) []*submission {
 // staticAsset is a path of a file a page loads, not a page that stores.
 var staticAsset = regexp.MustCompile(`(?i)\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|woff2?|ttf|eot)$`)
 
+// passwordName names a field holding a password.
+var passwordName = regexp.MustCompile(`(?i)(?:^|[-_\[])pass(?:word|wd|phrase)?(?:$|[-_\]]|\d$)|(?:^|[-_])pwd(?:$|[-_])`)
+
 // accountFlow is a form's path or label that signs in, registers, or
 // recovers an account.
 var accountFlow = regexp.MustCompile(`(?i)sign[-_ ]?(?:in|up|on)|log[-_ ]?(?:in|on)|register|registration|create[-_ ]account|` +
@@ -345,9 +353,31 @@ func (st *storedRun) seed(ctx context.Context, sub *submission, size seedSize) (
 	// Sign-in and registration, by what the form says it does (MantisBT's
 	// sign-up asks for no password: it mails one; its sign-in asks for the
 	// name first): a seed would be a failed sign-in, or a new account.
-	if sub.kind == "form" && accountFlow.MatchString(sub.action.Path+" "+sub.page.Path+" "+strings.Join(sub.points[0].Context, " ")) {
+	where := sub.action.Path + " " + strings.Join(sub.points[0].Context, " ")
+	if sub.page != nil {
+		where += " " + sub.page.Path
+	}
+	if accountFlow.MatchString(where) {
 		st.passwordForms = append(st.passwordForms, sub.method+" "+sub.action.Path)
 		return nil, nil
+	}
+	// Every seed stores something, so a query string or a JSON body is
+	// judged as a submission, as a form is: a GET with a password field
+	// (DVWA's brute-force sign-in, its password change) is a sign-in or a
+	// change of credentials, and the safety filter's submit words apply.
+	var names []string
+	for _, p := range sub.points {
+		names = append(names, p.Name)
+		if passwordName.MatchString(p.Name) {
+			st.passwordForms = append(st.passwordForms, sub.method+" "+sub.action.Path)
+			return nil, nil
+		}
+	}
+	if sub.kind != "form" {
+		if h := inject.HazardOf(http.MethodPost, sub.action, inject.Signals{Labels: sub.points[0].Context, Names: names}); h.Found() {
+			st.heldSubs = append(st.heldSubs, sub.method+" "+sub.action.Path+" ("+h.String()+")")
+			return nil, nil
+		}
 	}
 	fields := st.formFields(ctx, sub)
 	if sub.kind == "form" && len(fields) == 0 {
@@ -450,6 +480,7 @@ func (st *storedRun) formFields(ctx context.Context, sub *submission) map[string
 func (st *storedRun) freshForm(ctx context.Context, sub *submission) ([]htmlx.Field, string, bool) {
 	ex, err := st.env.HTTP.Get(ctx, sub.page.String())
 	if err != nil || ex.Response.StatusCode >= 400 {
+		st.env.Log.Debug("stored: the form's page failed", "page", sub.page.String(), "err", err)
 		return nil, "", false
 	}
 	var cookies []string
@@ -472,6 +503,8 @@ func (st *storedRun) freshForm(ctx context.Context, sub *submission) ([]htmlx.Fi
 			return f.Fields, strings.Join(cookies, "; "), true
 		}
 	}
+	st.env.Log.Debug("stored: the form isn't on its page", "page", sub.page.String(), "status", ex.Response.StatusCode,
+		"location", ex.Response.Header.Get("Location"), "forms", len(forms))
 	return nil, "", false
 }
 
@@ -884,6 +917,14 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			}
 		}
 	}
+	if len(sinks) > 0 {
+		var where []string
+		for _, pl := range places {
+			where = append(where, pl.sk.url+" "+pl.r.kind+" "+pl.r.surv.Summary())
+		}
+		st.env.Log.Debug("stored seed shown", "submission", sd.sub.method+" "+sd.sub.action.Path, "field", sd.point.Name,
+			"sinks", len(sinks), "places", strings.Join(where, "; "))
+	}
 	// finish completes a finding shown at the page u (the seed's page, or
 	// the page a submission made).
 	finish := func(f *finding.Finding, u string, submitted *httpx.Exchange) *finding.Finding {
@@ -935,7 +976,16 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			}
 			lastSubmit = ex
 			shown = sk.url
-			return st.shownAt(ctx, sk, payload)
+			page, err := st.shownAt(ctx, sk, payload)
+			if page != nil {
+				status := 0
+				if ex != nil {
+					status = ex.Response.StatusCode
+				}
+				st.env.Log.Debug("stored payload", "field", sd.point.Name, "payload", payload, "submit_status", status,
+					"shown", bytes.Contains(page.Body, []byte(payload)), "marker_shown", bytes.Contains(page.Body, []byte(payloadMarker.FindString(payload))))
+			}
+			return page, err
 		}}
 		if f := confirm(sd.point, pl.r, skipped, s); f != nil {
 			return finish(f, evidenceURL(f, shown), lastSubmit)

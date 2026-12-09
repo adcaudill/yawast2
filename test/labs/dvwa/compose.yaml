@@ -1,0 +1,37 @@
+# DVWA at each security level, each with its own database, for auditing
+# what yawast finds against DVWA's source (see README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/dvwa/compose.yaml up -d
+#   python3 test/labs/dvwa/setup.py && python3 test/labs/dvwa/probe.py path/to/yawast
+services:
+  db-low:
+    image: mariadb:10.11
+    environment: {MYSQL_ROOT_PASSWORD: dvwa-lab, MYSQL_DATABASE: dvwa, MYSQL_USER: dvwa, MYSQL_PASSWORD: p@ssw0rd}
+  dvwa-low:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [db-low]
+    environment: {DB_SERVER: db-low, DEFAULT_SECURITY_LEVEL: low}
+    ports: ["127.0.0.1:8671:80"]
+  db-medium:
+    image: mariadb:10.11
+    environment: {MYSQL_ROOT_PASSWORD: dvwa-lab, MYSQL_DATABASE: dvwa, MYSQL_USER: dvwa, MYSQL_PASSWORD: p@ssw0rd}
+  dvwa-medium:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [db-medium]
+    environment: {DB_SERVER: db-medium, DEFAULT_SECURITY_LEVEL: medium}
+    ports: ["127.0.0.1:8672:80"]
+  db-high:
+    image: mariadb:10.11
+    environment: {MYSQL_ROOT_PASSWORD: dvwa-lab, MYSQL_DATABASE: dvwa, MYSQL_USER: dvwa, MYSQL_PASSWORD: p@ssw0rd}
+  dvwa-high:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [db-high]
+    environment: {DB_SERVER: db-high, DEFAULT_SECURITY_LEVEL: high}
+    ports: ["127.0.0.1:8673:80"]
+  db-impossible:
+    image: mariadb:10.11
+    environment: {MYSQL_ROOT_PASSWORD: dvwa-lab, MYSQL_DATABASE: dvwa, MYSQL_USER: dvwa, MYSQL_PASSWORD: p@ssw0rd}
+  dvwa-impossible:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on: [db-impossible]
+    environment: {DB_SERVER: db-impossible, DEFAULT_SECURITY_LEVEL: impossible}
+    ports: ["127.0.0.1:8674:80"]

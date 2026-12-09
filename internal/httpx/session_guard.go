@@ -122,7 +122,10 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	}
 	// A request that ended the session (a sign-out link) is not sent again:
 	// it would end the new one too.
-	return c.recover(ctx, gs, ex.Request.URL.String(), gen) && !ended
+	// A 401 may be an API's own token refused (a burst of them costs one
+	// check); a redirect to the sign-in page is checked each time.
+	strong := ended || ex.Response.StatusCode != http.StatusUnauthorized
+	return c.recover(ctx, gs, ex.Request.URL.String(), gen, strong) && !ended
 }
 
 func (gs *guardState) loginPage(u *url.URL) bool {
@@ -162,7 +165,7 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
 
 // recover confirms a suspected loss (with CheckURL), signs in again, and
 // reports whether the request should be retried.
-func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int) bool {
+func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int, strong bool) bool {
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
 	if gs.disabled {
@@ -172,7 +175,7 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 		return true // another request already signed in again
 	}
 	if gs.g.CheckURL != "" {
-		if time.Since(gs.checked) < checkCacheFor {
+		if !strong && time.Since(gs.checked) < checkCacheFor {
 			return false
 		}
 		if !c.lostAt(ctx, gs) {

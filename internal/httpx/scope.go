@@ -15,6 +15,10 @@ import (
 // they are never sent.
 var ErrOutOfScope = errors.New("outside the scan's URL scope (--include-url, --exclude-url)")
 
+// ErrSignsOut is returned for a request that would end the scan's session
+// (Options.SignsOut); it is never sent.
+var ErrSignsOut = errors.New("held: it would end the scan's session")
+
 // Scope limits which URLs on the target's site may be requested: a URL on
 // the target's registrable domain must match an Include pattern (when there
 // are any) and no Exclude pattern. Other hosts (a certificate authority's

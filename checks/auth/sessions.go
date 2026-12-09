@@ -65,16 +65,14 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 	if !pool.Available() {
 		return nil
 	}
-	tab, err := pool.NewTab(ctx, nil)
+	// A browser context of its own: no cookies, so the sign-in page starts
+	// a fresh visit, and the other tabs keep the scan's session.
+	tab, err := pool.NewIsolatedTab(ctx, nil)
 	if err != nil {
 		env.Note("the headless browser could not start (" + err.Error() + ")")
 		return nil
 	}
 	defer tab.Close()
-	// Start from no cookies, so the sign-in page starts a fresh visit.
-	if err := tab.ClearCookies(); err != nil {
-		env.Log.Debug("clearing cookies", "err", err)
-	}
 	in, problem := signInTab(ctx, env, tab)
 	if problem != "" {
 		env.Note("signing in again failed (" + problem + "); session handling not tested")

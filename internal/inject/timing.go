@@ -2,12 +2,16 @@ package inject
 
 import (
 	"context"
+	"sync"
 	"time"
 )
 
 // DelayFunc sends a request whose payload asks the target to wait for
 // seconds (0 for a same-shape control) and returns the response time.
 type DelayFunc func(ctx context.Context, seconds int) (time.Duration, error)
+
+// delayMu serializes delay confirmations (see ConfirmDelay).
+var delayMu sync.Mutex
 
 // DelayResult describes a confirmed time-based detection.
 type DelayResult struct {
@@ -19,11 +23,21 @@ type DelayResult struct {
 //
 // A single probe of d seconds must take at least ~d; only then is the
 // expensive confirmation run: a zero-delay control, a 2d probe, and another
-// control. Each probe must exceed the preceding control by most of its
-// requested delay, and controls must be fast. A slow or overloaded target
-// therefore fails confirmation rather than producing a false positive.
-// Non-vulnerable inputs cost one request.
+// control. Each probe must exceed the controls by most of its requested
+// delay, twice the delay must take about a delay longer, and the two
+// controls must agree. The delay is measured over the controls, not from
+// zero: an endpoint that is slow by its own work (DVWA's API pings a host
+// for three seconds before answering) still shows the delay on top. A
+// target whose timing wanders fails confirmation rather than producing a
+// false positive. Non-vulnerable inputs cost one request.
+//
+// Confirmations run one at a time, whatever check asks: a server that
+// handles a session's requests one after another (PHP's session lock)
+// makes a request wait while another check's probe sleeps, and the two
+// probes' timings would match.
 func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayResult, bool, error) {
+	delayMu.Lock()
+	defer delayMu.Unlock()
 	secs := int(d.Round(time.Second) / time.Second)
 	if secs < 1 {
 		secs = 1
@@ -41,11 +55,11 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 		return nil, false, err
 	}
 	c1, err := measure(0)
-	if err != nil || c1 >= want(secs)/2 {
+	if err != nil || t1-c1 < want(secs)*8/10 {
 		return nil, false, err
 	}
 	t2, err := measure(2 * secs)
-	if err != nil || t2 < want(2*secs)*95/100 || t2-c1 < want(2*secs)*8/10 {
+	if err != nil || t2-c1 < want(2*secs)*8/10 {
 		return nil, false, err
 	}
 	// The delay follows what was asked for: twice the delay takes about a
@@ -55,8 +69,13 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 		return nil, false, nil
 	}
 	c2, err := measure(0)
-	if err != nil || c2 >= want(secs)/2 {
+	if err != nil || t2-c2 < want(2*secs)*8/10 {
 		return nil, false, err
+	}
+	// The controls agree: the endpoint's own time is steady, so what the
+	// probes add over it is the delay.
+	if diff := c2 - c1; diff > want(secs)/3 || -diff > want(secs)/3 {
+		return nil, false, nil
 	}
 	return res, true, nil
 }

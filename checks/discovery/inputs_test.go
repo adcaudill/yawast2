@@ -36,7 +36,7 @@ func TestInputs(t *testing.T) {
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "sort", Value: "name", Path: "/"})     //nolint:gosec // a test site
 		http.SetCookie(w, &http.Cookie{Name: "sessionid", Value: "abc", Path: "/"}) //nolint:gosec // a test site
-		fmt.Fprint(w, `<html><a href="/list">list</a> <a href="/region">region</a> <a href="/about">about</a></html>`)
+		fmt.Fprint(w, `<html><a href="/list">list</a> <a href="/region">region</a> <a href="/about">about</a> <a href="/shop/">shop</a></html>`)
 	})
 	mux.HandleFunc("/list", func(w http.ResponseWriter, r *http.Request) { // reads the sort cookie
 		sort := "name"
@@ -50,12 +50,24 @@ func TestInputs(t *testing.T) {
 		fmt.Fprintf(w, "<html>region %q</html>", r.Header.Get("X-Region")) //nolint:gosec // a test page
 	})
 	mux.HandleFunc("/about", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<html>about</html>") })
+	// A form that stores lookup in a cookie (no Set-Cookie seen by the
+	// crawl: it's a POST), and the page beside it that reads it.
+	mux.HandleFunc("/shop/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("lookup"); err == nil {
+			fmt.Fprintf(w, "<html>no item %s</html>", strings.ReplaceAll(c.Value, "<", ""))
+			return
+		}
+		fmt.Fprint(w, `<html><a href="/shop/set">set</a></html>`)
+	})
+	mux.HandleFunc("/shop/set", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><form method="post" action="/shop/set"><input name="lookup"><input type="submit" name="Submit"></form></html>`)
+	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	var got []string
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Crawl{MaxPages: 10}, Inputs{}, inputPoints{got: &got})
 	slices.Sort(got)
-	want := []string{"cookie sort /list name", "header X-Region /region "}
+	want := []string{"cookie lookup /shop/ ", "cookie sort /list name", "header X-Region /region "}
 	if !slices.Equal(got, want) {
 		t.Errorf("points: %q, want %q", got, want)
 	}

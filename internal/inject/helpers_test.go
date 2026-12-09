@@ -87,6 +87,33 @@ func TestConfirmDelay(t *testing.T) {
 	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, fakeDelay(20*time.Millisecond, false, stall)); ok {
 		t.Error("a single stall should not confirm")
 	}
+	// An endpoint slow by its own work (three seconds), where the delay
+	// adds on top: confirmed. The same endpoint without injection isn't.
+	slowBase := func(injected bool) inject.DelayFunc {
+		return func(_ context.Context, secs int) (time.Duration, error) {
+			t := 3 * time.Second
+			if injected {
+				t += time.Duration(secs) * time.Second
+			}
+			return t, nil
+		}
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, slowBase(true)); !ok {
+		t.Error("a delay on top of a slow endpoint should confirm")
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, slowBase(false)); ok {
+		t.Error("a slow endpoint alone should not confirm")
+	}
+	// Wandering timing: the controls disagree.
+	n := 0
+	wander := func(_ context.Context, secs int) (time.Duration, error) {
+		n++
+		base := []time.Duration{0, 3 * time.Second, 500 * time.Millisecond, 5 * time.Second, 2 * time.Second}[n%5]
+		return base + time.Duration(secs)*time.Second, nil
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, wander); ok {
+		t.Error("controls that disagree should not confirm")
+	}
 	calls := 0
 	_, _, err := inject.ConfirmDelay(ctx, time.Second, func(context.Context, int) (time.Duration, error) {
 		calls++

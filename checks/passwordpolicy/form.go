@@ -290,7 +290,10 @@ type attempt struct {
 // maxlength applies), and submits it.
 // hold says the stage holds what the page sends: once it has sent the
 // form, nothing more is needed.
-func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, index int, fl filler, pw string, hold bool, wait time.Duration) (attempt, bool) {
+func try(ctx context.Context, w worker, page string, index int, fl filler, pw string, hold bool, wait time.Duration) (attempt, bool) {
+	tab, tap := w.tab, w.tap
+	w.armed.Store(false)
+	defer w.armed.Store(false)
 	var a attempt
 	if err := tab.Navigate(ctx, page); err != nil {
 		return a, false
@@ -356,6 +359,7 @@ func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, i
 	}
 	// Marks this document: a new one (the server's answer) won't have it.
 	_, _ = browser.Evaluate[bool](tab, "window.__yawastPP = true")
+	w.armed.Store(true)
 	sctx, cancel := context.WithTimeout(tab.Context(), 10*time.Second)
 	var err error
 	if f.Submit {
@@ -373,6 +377,9 @@ func try(ctx context.Context, tab *browser.Tab, tap *browser.Tap, page string, i
 		for _, o := range tap.Drain() {
 			if o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS" && !o.WebSocket && o.Type != "Ping" {
 				a.submitted = true
+			}
+			if hold && o.Blocked && o.Type == "Document" {
+				a.submitted = true // a GET form's submission, held
 			}
 		}
 		if !a.submitted {

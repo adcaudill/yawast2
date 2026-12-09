@@ -99,3 +99,24 @@ func TestEmptyHref(t *testing.T) {
 		t.Errorf("links: %+v", links)
 	}
 }
+
+// TestHandlerLinks: pages an event handler opens are links (DVWA's
+// popUp('cookie-input.php')); other strings in scripts aren't.
+func TestHandlerLinks(t *testing.T) {
+	base, _ := url.Parse("http://x.test/vulnerabilities/sqli_blind/")
+	body := `<a href="#" onclick="javascript:popUp('cookie-input.php');return false;">here to change your ID</a>
+<button onclick="window.open('/help?topic=ids')">Help</button>
+<div onmouseover="show('tooltip text'); track('click', 'x.y')">hover</div>
+<input type="button" onclick="location.href='//evil.example/'" value="x">`
+	links, _ := htmlx.ParseLinks(base, []byte(body))
+	var got []string
+	for _, l := range links {
+		got = append(got, l.URL.String()+" | "+l.Text)
+	}
+	// The anchor's own href="#" is the page itself.
+	want := []string{"http://x.test/vulnerabilities/sqli_blind/cookie-input.php | here to change your ID",
+		"http://x.test/vulnerabilities/sqli_blind/ | here to change your ID", "http://x.test/help?topic=ids | Help"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("links:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

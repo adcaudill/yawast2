@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/stack"
@@ -247,6 +248,11 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 			return nil, fmt.Errorf("the target %s is outside --include-url/--exclude-url", target)
 		}
 		hopts.Scope = scope
+	}
+	// Sign-out links are held from the signed-in session whatever the
+	// level (as the safety filter holds them, even with --destructive).
+	hopts.SignsOut = func(method string, u *url.URL) bool {
+		return inject.HazardOf(method, u, inject.Signals{}).SignOut
 	}
 	client, err := httpx.New(hopts)
 	if err != nil {

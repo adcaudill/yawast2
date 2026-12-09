@@ -53,7 +53,10 @@ var (
 //   - CL.TE: Content-Length 4 and a chunked body "1\r\nA\r\nX". A front
 //     end reading Content-Length forwards "1\r\nA"; a back end reading
 //     chunks waits for the next one. A front end reading chunks rejects
-//     the "X" at once.
+//     the "X" at once, or waits for the end of its line, as a server
+//     alone does (Apache): so the same Content-Length with a chunked body
+//     complete to its end ("1\r\nA\r\n0\r\n\r\n") must be slow too, as
+//     it is only when something cut it at four bytes.
 //   - TE.CL: Content-Length 6 and "0\r\n\r\nX". A front end reading chunks
 //     forwards "0\r\n\r\n"; a back end reading Content-Length waits for the
 //     sixth byte. It is sent only after the CL.TE probe answered in time
@@ -298,6 +301,23 @@ func smuggleConfirm(ctx context.Context, env *engine.Env, path string, v smuggle
 			return nil, false
 		}
 	}
+	// CL.TE: a server alone that reads chunks waits on "X" too, for the
+	// end of its line (Apache does). The same Content-Length with a
+	// chunked body complete to its end tells them apart: a server alone
+	// reads it all (or, reading Content-Length, its four bytes) and
+	// answers; only a front end that sent the four bytes on leaves the
+	// server behind it waiting. What it doesn't send stays on this
+	// scan's own connection to it, not on one it shares.
+	var whole smuggleResult
+	if kind == "CL.TE" {
+		whole = smuggleSend(ctx, env, path, v.header, cl, "1\r\nA\r\n0\r\n\r\n")
+		if !whole.slow() {
+			return nil, true
+		}
+		if !smuggleRecover(ctx, env, path) {
+			return nil, false
+		}
+	}
 	recovered := true
 	ex := again.ex
 	if ex == nil {
@@ -321,6 +341,9 @@ func smuggleConfirm(ctx context.Context, env *engine.Env, path string, v smuggle
 			": the server waited for the rest of a body the front end had already sent (" + kind + ")"}
 	if control.ex != nil {
 		ev.Related = []finding.Exchange{control.ex.Exchange("The control: the same headers, a body complete either way")}
+	}
+	if kind == "CL.TE" {
+		ev.Data["whole_chunked_body"] = whole.describe() // cut short by the front end, so slow too
 	}
 	return &finding.Finding{RuleID: ruleSmuggling, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: (&url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: path}).String(), Method: http.MethodPost},

@@ -83,12 +83,11 @@ func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
 	}
 	// signIn signs in as user in a fresh session: the session, or nil.
 	signIn := func(user string) *signedIn {
-		tab, err := pool.NewTab(ctx, nil)
+		tab, err := pool.NewIsolatedTab(ctx, nil)
 		if err != nil {
 			return nil
 		}
 		defer tab.Close()
-		_ = tab.ClearCookies()
 		in, problem := signInAs(ctx, env, tab, user, false)
 		if problem != "" {
 			return nil
