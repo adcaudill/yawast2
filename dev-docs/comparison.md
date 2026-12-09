@@ -170,7 +170,7 @@ privacy cost some users can't accept. Options: a server the user runs
 | Secrets in scripts and pages | ✅ masked | 🟡 scripts, alpha | 🟡 private keys | ✅ 218 token templates | ❌ | ❌ | – |
 | Reverse tabnabbing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
 | Cross-site WebSocket hijacking | ✅ sockets the pages open in the browser, in scripts (socket.io, SignalR, ActionCable, Phoenix, SockJS, STOMP, GraphQL clients), and at usual paths; random, `null`, look-alike, subdomain, and `http://` origins; accepted only when the conversation matches the site's own (a 101 followed by a close or an error isn't), and hijacking only when the answer depends on the cookies, with their SameSite setting the severity; validated on seven frameworks (`test/labs/websocket`) | 🟡 script, alpha: one random origin, and a 101 is enough | ❌ | 🟡 one product's CVE | ❌ | ❌ | – |
-| CSS injection, link and form-action hijacking | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 S: falls out of the XSS contexts |
+| CSS injection, link and form-action hijacking | ✅ style attributes and elements, imported style sheets, links, frames, form actions (high with a password field), and `<base>` (XSS when the page loads a relative script), also behind an http(s)-only check; validated on Jinja2, EJS, PHP, and Go's html/template (`test/labs/ui-injection`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 
 ## Authentication and session findings
 

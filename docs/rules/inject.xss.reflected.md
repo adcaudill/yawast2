@@ -40,12 +40,19 @@ stops most injected scripts from running, as a second layer.
 
 ## How yawast finds it
 
-The [`inject.xss`](/checks/#inject.xss) check (Reflected cross-site scripting): Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding. It runs at the safe level.
+The [`inject.xss`](/checks/#inject.xss) check (Reflected cross-site scripting): Reflects a marker through each parameter, determines the HTML context, and confirms that context-appropriate markup is reflected without encoding; where script can't be injected, confirms control of CSS, a link, a form's action, or the base URL. It runs at the safe level.
 
 ## References
 
 - [OWASP - Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
 - [CWE-79](https://cwe.mitre.org/data/definitions/79.html)
+
+## Related findings
+
+- [CSS Injection (Reflected)](/rules/inject.css.reflected/) (`inject.css.reflected`)
+- [Form Action Hijacking of a Password Form (Reflected)](/rules/inject.form-action.credentials/) (`inject.form-action.credentials`)
+- [Form Action Hijacking (Reflected)](/rules/inject.form-action.reflected/) (`inject.form-action.reflected`)
+- [Link Manipulation (Reflected)](/rules/inject.link.reflected/) (`inject.link.reflected`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

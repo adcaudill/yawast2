@@ -3057,6 +3057,30 @@
     "details": "The application copies the parameter into a response header (a redirect's\n`Location`, a cookie, a language header) without removing line breaks, so a\nCR LF in the value starts a new header. yawast confirms it by adding a header\nof its own and finding it in the response.\n\n## How to fix it\n\nUse the framework's functions to set headers and redirects, which reject or\nstrip line breaks (current versions of most frameworks do), and reject CR and\nLF in values you put into headers yourself. Values that end up in headers\nshould be validated for what they are (a language code, a path) rather than\npassed through."
   },
   {
+    "id": "inject.css.reflected",
+    "name": "CSS Injection (Reflected)",
+    "severity": "medium",
+    "description": "A request parameter controls CSS on the page: declarations in a style attribute, rules in a style element, or the URL of an imported style sheet. HTML encoding doesn't prevent it (semicolons and braces are not HTML), so it is common in templates that stop cross-site scripting. A crafted link can overlay the page with the attacker's content, load images that report the visit, and, with attribute selectors that request a URL for each matching character, read values from the page such as anti-CSRF tokens. The evidence records the context (style-attribute, style-element, stylesheet-import) and the response.",
+    "remediation": "Don't build CSS from input. Where a value must vary, accept it from an allowlist (a color name or hex code, a value from a fixed set), and never take a style sheet's URL from the request. A Content-Security- Policy with a restrictive style-src and img-src limits what injected CSS can load.",
+    "cwe": [
+      74
+    ],
+    "tags": [
+      "injection",
+      "css"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - CSS injection (reflected)",
+        "url": "https://portswigger.net/kb/issues/00501300_css-injection-reflected"
+      },
+      {
+        "title": "OWASP WSTG - Testing for CSS Injection",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/05-Testing_for_CSS_Injection"
+      }
+    ]
+  },
+  {
     "id": "inject.csti",
     "name": "Client-Side Template Injection",
     "severity": "medium",
@@ -3253,6 +3277,42 @@
     ]
   },
   {
+    "id": "inject.form-action.credentials",
+    "name": "Form Action Hijacking of a Password Form (Reflected)",
+    "severity": "high",
+    "description": "A request parameter controls the URL a form with a password field submits to, and another site's URL is accepted: a crafted link makes the site's own sign-in (or password change) form send the password to the attacker, on the real site's page, where users and password managers trust it.",
+    "remediation": "Hard-code form actions. Where a form must continue to a destination from the request, submit to the site itself and carry the destination in a field, accepting only the site's own paths. A Content-Security- Policy form-action directive limits where forms can submit.",
+    "cwe": [
+      601,
+      522
+    ],
+    "tags": [
+      "injection",
+      "forms",
+      "authentication"
+    ]
+  },
+  {
+    "id": "inject.form-action.reflected",
+    "name": "Form Action Hijacking (Reflected)",
+    "severity": "medium",
+    "description": "A request parameter controls the URL a form submits to, and another site's URL is accepted. A crafted link makes the form send what the victim enters, and any anti-CSRF token in it, to the attacker. Browser autofill can fill the form without the victim typing.",
+    "remediation": "Hard-code form actions. Where a form must continue to a destination from the request, submit to the site itself and carry the destination in a field, accepting only the site's own paths. A Content-Security- Policy form-action directive limits where forms can submit.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Form action hijacking (reflected)",
+        "url": "https://portswigger.net/kb/issues/00501500_form-action-hijacking-reflected"
+      }
+    ]
+  },
+  {
     "id": "inject.ldap",
     "name": "LDAP Injection",
     "severity": "high",
@@ -3270,6 +3330,20 @@
         "title": "OWASP LDAP Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html"
       }
+    ]
+  },
+  {
+    "id": "inject.link.reflected",
+    "name": "Link Manipulation (Reflected)",
+    "severity": "low",
+    "description": "A request parameter controls the whole URL of a link or frame on the page, or the document's base URL, and another site's URL is accepted (https://host or //host; refusing javascript: is not enough). A crafted link makes the trusted page send its visitors, or the page's relative links, to the attacker's site, which helps phishing. When the base URL is controlled and the page loads a script by a relative URL, the issue is reported as cross-site scripting instead.",
+    "remediation": "Accept only paths on the site for links built from input (starting with a single /, not // or /\\), or map input to a fixed set of destinations. Never take the base URL from the request.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "redirect"
     ]
   },
   {

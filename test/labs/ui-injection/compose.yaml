@@ -1,0 +1,17 @@
+# CSS injection, link manipulation, and form action hijacking: the same six
+# pages in four template engines, each escaping HTML the default way (see
+# README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/ui-injection/compose.yaml up -d --build
+services:
+  flask:             # Jinja2, autoescape on
+    build: flask
+    ports: ["127.0.0.1:8611:8000"]
+  express:           # EJS, <%= %>
+    build: express
+    ports: ["127.0.0.1:8612:3000"]
+  gotmpl:            # Go html/template: escapes by context, CSS included
+    build: gotmpl
+    ports: ["127.0.0.1:8613:8080"]
+  php:               # htmlspecialchars
+    build: php
+    ports: ["127.0.0.1:8614:80"]

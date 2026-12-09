@@ -31,6 +31,13 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Input HTML encoding doesn't stop: CSS, links, form actions, <base>.
+  - {scenario: css-injection-style-attr, rule: inject.css.reflected, path: /theme, parameter: accent, data: {context: style-attribute}}
+  - {scenario: css-injection-style-block, rule: inject.css.reflected, path: /banner, parameter: bg, data: {context: style-element}}
+  - {scenario: css-injection-import, rule: inject.css.reflected, path: /print, parameter: stylesheet, data: {context: stylesheet-import}}
+  - {scenario: link-manipulation, rule: inject.link.reflected, path: /story, parameter: back, data: {context: url-attribute, element: a}}
+  - {scenario: form-action-hijacking, rule: inject.form-action.credentials, path: /account/sign-in, parameter: continue, data: {password_field: "true"}}
+  - {scenario: base-href-injection, rule: inject.xss.reflected, path: /handbook/, parameter: base, data: {context: base-href, relative_script: js/handbook.js}}
   # Reachable only through the gzip sitemap.
   - {scenario: xss-sitemap-archive, rule: inject.xss.reflected, path: /archive/entry, parameter: title, data: {context: html}}
 
