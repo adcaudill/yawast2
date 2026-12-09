@@ -512,6 +512,50 @@ rules:
     cwe: [693]
     tags: [headers, csp]
 
+  - id: http.jsonp.arbitrary
+    name: JSONP Endpoint Runs Any Script
+    severity: medium
+    description: >-
+      An endpoint on the site wraps its answer in a function named by the
+      request (JSONP) and writes that name back as sent, whatever it
+      holds: the request decides the script the answer is. Any page,
+      anywhere, can load it as a script; and a Content-Security-Policy that
+      trusts the site's own scripts ('self') trusts it too, so markup
+      injected into the site can run any code through it, defeating the
+      policy.
+    remediation: >-
+      Replace JSONP with JSON and CORS. Where it must stay, allow only a
+      function name as the callback (letters, digits, underscores, and
+      dots, matched in full), and serve it as application/javascript with
+      X-Content-Type-Options: nosniff; better, fix the callback's name on
+      the server.
+    cwe: [79, 693]
+    tags: [javascript, csp]
+    references:
+      - title: "CSP Is Dead, Long Live CSP! (Weichselbaum et al., CCS 2016)"
+        url: https://research.google/pubs/csp-is-dead-long-live-csp-on-the-insecurity-of-whitelists-and-the-future-of-content-security-policy/
+      - title: OWASP Content Security Policy Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
+
+  - id: http.jsonp.callback
+    name: JSONP Endpoint
+    severity: low
+    description: >-
+      An endpoint on the site wraps its answer in a function named by the
+      request (JSONP), limited to a function's name. Any page, anywhere,
+      can load it as a script: the answer reaches other sites (with the
+      visitor's cookies, if it depends on them), and the callback can call
+      the site's own functions in pages that trust its scripts (same-origin
+      method execution).
+    remediation: >-
+      Replace JSONP with JSON and CORS, or fix the callback's name on the
+      server.
+    cwe: [693]
+    tags: [javascript, csp]
+    references:
+      - title: OWASP Content Security Policy Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
+
   - id: http.csp.allowlist-bypass
     name: Content-Security-Policy Allowlists Hosts With Known Bypasses
     severity: low

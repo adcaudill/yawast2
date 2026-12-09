@@ -33,6 +33,9 @@ var ObservationKinds = map[string]string{
 		"Subject: the domain; Value: hstspreload.org's status (preloaded, pending, unknown, ...).",
 	"injection.inputs": "Cookies and headers the application reads, found by changing them (discovery.inputs), " +
 		"which the injection checks test. Subject: the site; Items: \"cookie name @ path\" or \"header name @ path\".",
+	"injection.params": "Query parameters and form fields pages read that nothing on the site shows, found by sending " +
+		"names in batches (discovery.params), which the injection checks test. Subject: the site; Items: \"METHOD path " +
+		"name (reflected or changes the page)\".",
 	"http.methods": "HTTP methods the server allows. Subject: the URL; Value: \"advertised\" (its Allow or Public header, to OPTIONS) " +
 		"or \"accepted\" (methods that change nothing, tried by http.methods.probe); Items: the methods. Data: source.",
 	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",

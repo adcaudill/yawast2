@@ -120,6 +120,45 @@ rules:
       - title: OWASP Session Management Cheat Sheet - Renew the session ID after any privilege level change
         url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change
 
+  - id: auth.session.predictable
+    name: Predictable Session Token
+    severity: high
+    description: >-
+      A session or token cookie is made in a way anyone can work out: each
+      value is a counter, the time it was issued, or a hash (MD5, SHA-1,
+      SHA-256) of a counter or of the time. Seeing one value, or none,
+      an attacker can work out the values issued to other people and use
+      them, taking over their sessions without their passwords.
+    remediation: >-
+      Make session IDs and tokens with a cryptographically secure random
+      generator, at least 128 bits (16 random bytes) long, as frameworks'
+      own session handling does (PHP's session_start, random_bytes;
+      Java's SecureRandom; Python's secrets.token_urlsafe). Hashing a
+      predictable value doesn't make it unpredictable.
+    cwe: [330, 341]
+    tags: [auth, session]
+    references:
+      - title: OWASP Session Management Cheat Sheet - Session ID Entropy
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-entropy
+      - title: CWE-330 - Use of Insufficiently Random Values
+        url: https://cwe.mitre.org/data/definitions/330.html
+
+  - id: auth.session.short
+    name: Session Token Too Short to Be Unguessable
+    severity: medium
+    description: >-
+      The part of a session or token cookie that changes from one value to
+      the next holds fewer than 64 bits: few enough that an attacker can
+      try values until one is someone's session.
+    remediation: >-
+      Make session IDs and tokens at least 128 bits (16 random bytes) from a
+      cryptographically secure random generator.
+    cwe: [331]
+    tags: [auth, session]
+    references:
+      - title: OWASP Session Management Cheat Sheet - Session ID Entropy
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-entropy
+
   - id: auth.session.in-url
     name: Session ID in the URL
     severity: medium

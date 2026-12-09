@@ -43,19 +43,17 @@ finding the scan reports; "—" marks a known gap.
 | File upload (`upload`) | anything (found: runs PHP, serves HTML) | `image/png` or `image/jpeg` declared: found (a `.php` sent as `image/png` runs) | extension and `getimagesize`: needs another flaw to run | — |
 | SQL injection (`sqli`) | found | POST, numeric: found | second order (set in `session-input.php`, used on the page): — (`session-input.php` reflects the id: found as XSS) | prepared |
 | Blind SQL injection (`sqli_blind`) | found | POST, numeric: found | the `id` cookie, set by `cookie-input.php`: found (time-based) | prepared |
-| Weak session IDs (`weak_id`) | a counter | `time()` | md5 of a counter | random |
+| Weak session IDs (`weak_id`) | a counter (found) | `time()` (found) | md5 of a counter (found) | random |
 | DOM XSS (`xss_d`) | found (executes in the browser) | `<script` blocked server-side: found (`</select><img>`) | allow-list server-side: found (after `#`) | not decoded |
 | Reflected XSS (`xss_r`) | found | `<script>` stripped: found | `<s.c.r.i.p.t` stripped: found | encoded |
 | Stored XSS (`xss_s`) | both fields: found | the name: found | the name: found | encoded |
-| CSP bypass (`csp`) | the `include` value is a script URL (found as XSS); CSP allow-list bypass (found) | written raw (found as XSS); nonce reused (found) | written raw, but the form has no `include` field: —; JSONP callback on `'self'`: — | — |
+| CSP bypass (`csp`) | the `include` value is a script URL (found as XSS); CSP allow-list bypass (found) | written raw (found as XSS); nonce reused (found) | written raw, though the form has no `include` field (found: the field is guessed, then XSS); a JSONP callback written back whole, under `script-src 'self'` (found) | `include` still written raw, no field (found as XSS; the CSP stops inline script) |
 | Open redirect (`open_redirect`) | found | `http(s)://` refused: found (`//host`) | must contain `info.php`: found | allow-list |
 | API (`api`) | | | `health/connectivity` pings its `target` (blind, time-based: found, every level, via the OpenAPI document whose server is a placeholder) | |
 | CAPTCHA (`captcha`) | needs reCAPTCHA keys; its password change asks for no current password (found) |
 | Authorization bypass, broken access control, JavaScript, cryptography | need a second user, or are client-side puzzles: out of scope | | | |
 
-Known gaps (no check yet): second-order SQL injection (high), weak session
-IDs, a same-origin JSONP endpoint that defeats `script-src 'self'` (CSP,
-high), and a parameter the form doesn't show (CSP, high: `include`).
+Known gap (no check yet): second-order SQL injection (high).
 
 ## What the audit fixed
 
