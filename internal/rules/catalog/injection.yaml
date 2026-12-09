@@ -592,6 +592,51 @@ rules:
       - title: OWASP - Code Injection
         url: https://owasp.org/www-community/attacks/Code_Injection
 
+  - id: inject.ssi
+    name: Server-Side Include (SSI) Injection
+    severity: high
+    description: >-
+      A request parameter reaches a page that the server parses for
+      server-side include directives (Apache httpd's mod_include, nginx's ssi
+      module, IIS): directives in the input run. Where exec is enabled, one
+      runs a command on the server; include reads files and other pages; echo
+      shows server variables. yawast confirmed it with directives that do
+      nothing outside the response: set and echo of a variable of its own,
+      whose joined markers aren't in what was sent, or an unknown directive
+      answered with the server's SSI error text.
+    remediation: >-
+      Encode output for HTML, so `<!--#` can't come from input; turn SSI off
+      where it isn't needed (mod_include's output filter, nginx's ssi), and
+      never parse responses that hold user input. Where SSI must stay, turn
+      exec off (IncludesNOEXEC).
+    cwe: [97]
+    tags: [injection, ssi]
+    references:
+      - title: OWASP - Server-Side Includes (SSI) Injection
+        url: https://owasp.org/www-community/attacks/Server-Side_Includes_(SSI)_Injection
+
+  - id: inject.esi
+    name: Edge Side Include (ESI) Injection
+    severity: high
+    description: >-
+      A request parameter reaches a response that a cache or CDN in front of
+      the application parses for edge side include tags (Varnish, Squid,
+      Fastly, Akamai, and others): tags in the input are processed. An
+      esi:include fetches any URL the cache can reach (server-side request
+      forgery) and inserts it into the page, and on some platforms ESI
+      variables expose cookies, including HttpOnly ones. yawast confirmed it
+      with esi:remove around a marker: the markers on either side were
+      joined.
+    remediation: >-
+      Encode output for HTML so `<esi:` can't come from input, and enable ESI
+      processing only for the responses that need it (Varnish's do_esi), not
+      for pages that hold user input.
+    cwe: [97, 918]
+    tags: [injection, esi]
+    references:
+      - title: GoSecure - Beyond XSS, Edge Side Include Injection
+        url: https://www.gosecure.net/blog/2018/04/03/beyond-xss-edge-side-include-injection/
+
   - id: inject.cmdi
     name: OS Command Injection
     severity: critical

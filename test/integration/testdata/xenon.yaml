@@ -31,6 +31,12 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Includes parsed by a front end (SSI) and a cache (ESI); the unencoded
+  # reflection is cross-site scripting too.
+  - {scenario: ssi-injection, rule: inject.ssi, path: /announce, parameter: msg, data: {technique: set and echo}}
+  - {scenario: ssi-injection, rule: inject.xss.reflected, path: /announce, parameter: msg}
+  - {scenario: esi-injection, rule: inject.esi, path: /offers, parameter: code, data: {technique: remove}}
+  - {scenario: esi-injection, rule: inject.xss.reflected, path: /offers, parameter: code}
   # File uploads: stored and served without signing in; a .php sent as an
   # image runs; HTML is served inline.
   - {scenario: upload-type-check, rule: http.upload.anonymous, path: /profile/photo, parameter: photo}
