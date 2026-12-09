@@ -26,6 +26,13 @@ type LoginFields struct {
 	PassName  string `json:"pass"`      // the password input's name or id
 	Scripted  bool   `json:"-"`         // !Form: submitted by script
 	Container string `json:"container"` // where the inputs are (for diagnostics)
+	// Identifier says a page without a password input asks for a username
+	// or email address alone: the first step of a sign-in that asks for
+	// the password next (MantisBT; identifier-first sign-ins). SignIn says
+	// the page says it signs in (its title, heading, path, form action, or
+	// button), which tells that step from a newsletter's email box.
+	Identifier bool `json:"identifier"`
+	SignIn     bool `json:"signin"`
 }
 
 // findLoginJS marks the credential inputs and submit control with
@@ -40,11 +47,24 @@ const findLoginJS = `(() => {
   const pw = Array.from(document.querySelectorAll('input[type=password]')).filter(vis)[0] || null;
   const texts = Array.from(document.querySelectorAll('input')).filter(e => vis(e) &&
     ['text', 'email', 'tel', ''].includes((e.getAttribute('type') || '').toLowerCase()));
+  const hintOf = e => {
+    const lab = e.labels && e.labels.length ? Array.from(e.labels).map(l => l.textContent).join(' ') : '';
+    return ((e.getAttribute('type') || '') + ' ' + (e.name || '') + ' ' + (e.id || '') + ' ' +
+      (e.getAttribute('placeholder') || '') + ' ' + (e.getAttribute('autocomplete') || '') + ' ' +
+      (e.getAttribute('aria-label') || '') + ' ' + lab).toLowerCase();
+  };
+  const ident = e => /user|login|e-?mail|account|ident|handle/.test(hintOf(e)) && !/search|query|filter/.test(hintOf(e)) &&
+    !['q', 's'].includes((e.name || '').toLowerCase());
   let user = null;
+  let identifier = false;
   if (pw) {
     for (const e of texts) { if (e.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING) user = e; }
-  } else if (texts.length === 1) {
-    user = texts[0];
+  } else {
+    // No password: a username step (the one input that asks for an
+    // account), or a page with one text input (a reset screen).
+    const ids = texts.filter(ident);
+    if (ids.length === 1) { user = ids[0]; identifier = true; }
+    else if (texts.length === 1) { user = texts[0]; identifier = ident(user); }
   }
   if (!user) return JSON.stringify({found: false});
   user.setAttribute('data-yawast', 'user');
@@ -58,11 +78,14 @@ const findLoginJS = `(() => {
   const words = /log ?in|sign ?in|submit|continue|next|reset|send|recover/i;
   const pick = buttons.find(b => words.test((b.textContent || '') + ' ' + (b.value || ''))) || buttons[0];
   if (pick) pick.setAttribute('data-yawast', 'submit');
-  const hint = ((user.getAttribute('type') || '') + ' ' + (user.name || '') + ' ' + (user.id || '') + ' ' +
-    (user.getAttribute('placeholder') || '') + ' ' + (user.getAttribute('autocomplete') || '')).toLowerCase();
+  const hint = hintOf(user);
+  const h1 = document.querySelector('h1, h2');
+  const says = (document.title + ' ' + location.pathname + ' ' + (h1 ? h1.textContent : '') + ' ' +
+    (user.form ? (user.form.getAttribute('action') || '') : '') + ' ' + (pick ? (pick.textContent || '') + ' ' + (pick.value || '') : ''));
   return JSON.stringify({found: true, password: !!pw, form: !!user.form, submit: !!pick,
     email: hint.includes('mail'), user: user.name || user.id || '', pass: pw ? (pw.name || pw.id || '') : '',
-    container: scope ? scope.tagName.toLowerCase() : ''});
+    container: scope ? scope.tagName.toLowerCase() : '', identifier: identifier && !pw,
+    signin: /log ?[io]n|sign ?[io]n|auth/i.test(says)});
 })()`
 
 // FindLogin looks for credential inputs on the current page.
@@ -84,7 +107,65 @@ type LoginAttempt struct {
 	Requests     []Request // the requests the submission made (XHR, fetch, or the form's navigation)
 	PasswordGone bool      // no password input remains on the page
 	Location     string    // the page afterwards
+	// PasswordSent says a password was typed: on the page with the
+	// username, or on the step after it. A username step that never led to
+	// a password input (an unknown user) didn't sign in, whatever the page
+	// shows.
+	PasswordSent bool
+	Steps        int // pages filled in: 1, or 2 for a username step then a password step
+	// Filled are the pages filled in (each step's location): ending on
+	// another says the sign-in went on (to a page that may have password
+	// inputs of its own, as an account page asking for a new password).
+	Filled []string
+	// SignInShown says the page afterwards has exactly one visible
+	// password input, as a sign-in form does (a form asking for a new
+	// password has two or more): a refusal shown at another URL.
+	SignInShown bool
+	// AskedAgain says the page afterwards still asks to sign in (a
+	// username step, or a username and a password): with the browser back
+	// on a page it filled in, a refusal (MantisBT returns a wrong password
+	// to its username page, where no password input is left).
+	AskedAgain bool
 }
+
+// LeftSignIn reports whether the page afterwards is none of those filled
+// in (compared without query or fragment).
+func (a *LoginAttempt) LeftSignIn() bool {
+	strip := func(s string) string {
+		if u, err := url.Parse(s); err == nil {
+			u.RawQuery, u.Fragment = "", ""
+			return u.String()
+		}
+		return s
+	}
+	if a.Location == "" {
+		return false
+	}
+	for _, f := range a.Filled {
+		if strip(f) == strip(a.Location) {
+			return false
+		}
+	}
+	return true
+}
+
+// findPasswordJS marks the visible password input and the submit control
+// near it, for the second step of a sign-in.
+//
+//nolint:gosec // a script that finds a password input, not a credential
+const findPasswordJS = `(() => {
+  const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast]').forEach(e => e.removeAttribute('data-yawast'));
+  const pw = Array.from(document.querySelectorAll('input[type=password]')).filter(vis)[0] || null;
+  if (!pw) return JSON.stringify({found: false});
+  pw.setAttribute('data-yawast', 'pass');
+  let scope = pw.form || pw.parentElement;
+  while (scope && !scope.querySelector('button, input[type=submit], [role=button]')) scope = scope.parentElement;
+  const buttons = scope ? Array.from(scope.querySelectorAll('button, input[type=submit], [role=button]')).filter(vis) : [];
+  const pick = buttons.find(b => /log ?in|sign ?in|submit|continue|next/i.test((b.textContent || '') + ' ' + (b.value || ''))) || buttons[0];
+  if (pick) pick.setAttribute('data-yawast', 'submit');
+  return JSON.stringify({found: true, submit: !!pick});
+})()`
 
 // ErrNoLogin reports a page without credential inputs (see FindLogin).
 var ErrNoLogin = errors.New("browser: no login inputs on the page")
@@ -102,6 +183,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 		return nil, ErrNoLogin
 	}
 	t.Requests() // only what the submission sends
+	first, _ := Evaluate[string](t, "location.href")
 	t.mu.Lock()
 	t.captureDocuments = true
 	t.mu.Unlock()
@@ -139,10 +221,54 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	t.last = time.Now()
 	t.mu.Unlock()
 	t.Settle(ctx)
-	a := &LoginAttempt{Requests: t.Requests()}
-	a.PasswordGone, _ = Evaluate[bool](t, `!Array.from(document.querySelectorAll('input[type=password]')).some(e => e.offsetWidth || e.offsetHeight)`)
+	a := &LoginAttempt{Requests: t.Requests(), PasswordSent: f.Password, Steps: 1, Filled: []string{first}}
+	// A username step: the password is asked for next, on the next page or
+	// shown on this one.
+	if !f.Password && pass != "" {
+		raw, err := Evaluate[string](t, findPasswordJS)
+		var next struct{ Found, Submit bool }
+		if err == nil && json.Unmarshal([]byte(raw), &next) == nil && next.Found {
+			if here, err := Evaluate[string](t, "location.href"); err == nil {
+				a.Filled = append(a.Filled, here)
+			}
+			steps := []chromedp.Action[chromedp.Void]{chromedp.SendKeys(chromedp.CSS(`[data-yawast=pass]`), pass)}
+			if next.Submit {
+				steps = append(steps, chromedp.Click(chromedp.CSS(`[data-yawast=submit]`)))
+			} else {
+				steps = append(steps, chromedp.SendKeys(chromedp.CSS(`[data-yawast=pass]`), "\r"))
+			}
+			t.mu.Lock()
+			t.last = time.Now()
+			t.mu.Unlock()
+			if err := chromedp.Do(t.ctx, steps...); err != nil {
+				return nil, err
+			}
+			t.mu.Lock()
+			t.last = time.Now()
+			t.mu.Unlock()
+			t.Settle(ctx)
+			a.Requests = append(a.Requests, t.Requests()...)
+			a.PasswordSent, a.Steps = true, 2
+		}
+	}
+	visible, _ := Evaluate[int](t, `Array.from(document.querySelectorAll('input[type=password]')).filter(e => e.offsetWidth || e.offsetHeight).length`)
+	a.PasswordGone, a.SignInShown = visible == 0, visible == 1
 	a.Location, _ = Evaluate[string](t, "location.href")
+	if again, err := t.FindLogin(); err == nil && again.Found && (again.Password || again.Identifier) {
+		a.AskedAgain = true
+	}
 	return a, nil
+}
+
+// SignedIn reports whether the attempt signed in, by the page it ended
+// on: no password input left, or another page than those filled in that
+// isn't a sign-in form; and not back on a page it filled in that still
+// asks to sign in.
+func (a *LoginAttempt) SignedIn() bool {
+	if a.AskedAgain && !a.LeftSignIn() {
+		return false
+	}
+	return a.PasswordGone || (a.LeftSignIn() && !a.SignInShown)
 }
 
 // Cookies returns the browser's cookies for u's host, as a Cookie header

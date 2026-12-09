@@ -14,11 +14,6 @@ import argparse, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def mantis_cookie():
-    with open(os.path.join(HERE, "mantis-cookie.txt")) as f:
-        return f.read().strip()
-
-
 # name: (target, extra arguments, environment)
 TARGETS = {
     "app": ("http://127.0.0.1:8661/", ["--checks", "recon.root,discovery.*,inject.xss.stored"], {}),
@@ -28,14 +23,15 @@ TARGETS = {
              {"YAWAST_LOGIN_PASSWORD": "password"}),
     "gogs": ("http://127.0.0.1:8664/", ["--login-user", "labowner", "--login-url", "http://127.0.0.1:8664/user/login"],
              {"YAWAST_LOGIN_PASSWORD": "lab-owner-pass"}),
-    "mantis": ("http://127.0.0.1:8665/", ["--cookie", None], {}),
+    # MantisBT asks for the username, then the password, on two pages.
+    "mantis": ("http://127.0.0.1:8665/", ["--login-user", "administrator", "--login-url", "http://127.0.0.1:8665/login_page.php"],
+               {"YAWAST_LOGIN_PASSWORD": "root"}),
 }
 DEFAULT_CHECKS = "recon.root,auth.login,discovery.crawl,inject.xss.stored"
 
 
 def scan(yawast, name, out):
     target, extra, env = TARGETS[name]
-    extra = [mantis_cookie() if a is None else a for a in extra]
     if "--checks" not in extra:
         extra = extra + ["--checks", DEFAULT_CHECKS]
     subprocess.run([yawast, "scan", target, "--level", "intrusive", *extra, "--format", "json", "-o", out],

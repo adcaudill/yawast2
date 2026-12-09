@@ -295,3 +295,133 @@ func TestPasswordInURL(t *testing.T) {
 		t.Errorf("the password is in the finding: %s", b)
 	}
 }
+
+// twoStepApp asks for the username on one page and the password on the
+// next (MantisBT's sign-in), or on the same page once a script shows the
+// password input (identifier-first sign-ins); its home page has a
+// newsletter box, which isn't a sign-in.
+func twoStepApp(t *testing.T, samePage bool) *httptest.Server {
+	s := &sessions{ids: map[string]bool{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><head><title>News</title></head><body><form action="/subscribe"><input type="email" name="email" placeholder="Your email">`+
+			`<button>Subscribe</button></form><a href="/login">Sign in</a></body></html>`)
+	})
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) {
+		if samePage {
+			fmt.Fprint(w, `<html><head><title>Sign in</title></head><body><form method="post" action="/session">`+
+				`<input name="username" autocomplete="username"><div id="pw" style="display:none"><input type="password" name="password"></div>`+
+				`<button type="button" id="next" onclick="if (document.querySelector('[name=username]').value === 'alice') `+
+				`{ document.getElementById('pw').style.display = 'block'; this.style.display = 'none'; document.getElementById('go').style.display = 'inline'; }">Next</button>`+
+				`<button id="go" style="display:none">Sign in</button></form></body></html>`)
+			return
+		}
+		fmt.Fprint(w, `<html><head><title>Login</title></head><body><form method="post" action="/login_password_page">`+
+			`<label for="u">Username</label><input id="u" name="username"><input type="submit" value="Login"></form></body></html>`)
+	})
+	mux.HandleFunc("POST /login_password_page", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("username") != "alice" {
+			fmt.Fprint(w, `<html><body><p>Unknown user.</p><a href="/login">Try again</a></body></html>`)
+			return
+		}
+		fmt.Fprint(w, `<html><head><title>Login</title></head><body><p>alice</p><form method="post" action="/session">`+
+			`<input type="hidden" name="username" value="alice"><input type="password" name="password"><input type="submit" value="Login"></form></body></html>`)
+	})
+	mux.HandleFunc("POST /session", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("username") != "alice" || r.FormValue("password") != "correct horse" {
+			// Back to the username step, as MantisBT does: no password
+			// input left on the page, and still not signed in.
+			http.Redirect(w, r, "/login?error=1", http.StatusSeeOther)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /account", func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("sid"); err != nil || !s.valid(c.Value) {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		fmt.Fprint(w, `<html><body><h1>Account</h1></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestLoginTwoSteps(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	for _, tt := range []struct {
+		name     string
+		samePage bool
+		loginURL string
+		user     string
+		ok       bool
+	}{
+		{"wrong password, back to the username step", false, "/login", "alice:wrong", false},
+		{"two pages", false, "", "alice", true},
+		{"two pages, --login-url", false, "/login", "alice", true},
+		{"password shown on the same page", true, "", "alice", true},
+		{"unknown user", false, "/login", "mallory", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := twoStepApp(t, tt.samePage)
+			user, pass, wrong := strings.Cut(tt.user, ":")
+			if !wrong {
+				pass = "correct horse"
+			}
+			login := &engine.Login{User: user, Password: pass}
+			if tt.loginURL != "" {
+				login.URL = srv.URL + tt.loginURL
+			}
+			rep := scanSignedIn(t, srv.URL+"/", login)
+			s := enginetest.Observations(rep, "auth.session")
+			if tt.ok && (len(s) != 1 || s[0].Data["cookies"] != "sid" || !strings.HasSuffix(s[0].Subject, "/login")) {
+				t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+			}
+			if !tt.ok && (len(s) != 0 || !strings.Contains(notes(rep), "did not succeed")) {
+				t.Fatalf("signed in as an unknown user: %+v\nnotes: %s", s, notes(rep))
+			}
+		})
+	}
+}
+
+// TestLoginRefusedElsewhere: a wrong password answered with the sign-in
+// form at another URL (POST /session renders it) isn't a sign-in, though
+// the browser left the page it filled in; a page asking for a new
+// password (two inputs) after signing in is.
+func TestLoginRefusedElsewhere(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	for _, tt := range []struct {
+		password string
+		ok       bool
+	}{{"wrong", false}, {"correct horse", true}} {
+		s := &sessions{ids: map[string]bool{}}
+		mux := http.NewServeMux()
+		mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprint(w, `<html><body><form method="post" action="/session"><input name="user"><input type="password" name="pass"><button>Sign in</button></form></body></html>`)
+		})
+		mux.HandleFunc("POST /session", func(w http.ResponseWriter, r *http.Request) {
+			if r.FormValue("pass") != "correct horse" {
+				fmt.Fprint(w, `<html><body><p>Wrong password.</p><form method="post" action="/session"><input name="user"><input type="password" name="pass"><button>Sign in</button></form></body></html>`)
+				return
+			}
+			http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+			http.Redirect(w, r, "/account/password", http.StatusSeeOther)
+		})
+		mux.HandleFunc("GET /account/password", func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprint(w, `<html><body><p>Choose a new password.</p><form method="post"><input type="password" name="new"><input type="password" name="confirm"><button>Save</button></form></body></html>`)
+		})
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<html><body>Home</body></html>`) })
+		srv := httptest.NewServer(mux)
+		rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice", Password: tt.password, URL: srv.URL + "/login"})
+		srv.Close()
+		if got := len(enginetest.Observations(rep, "auth.session")) == 1; got != tt.ok {
+			t.Errorf("password %q: signed in %v, want %v\nnotes: %s", tt.password, got, tt.ok, notes(rep))
+		}
+	}
+}
