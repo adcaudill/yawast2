@@ -831,6 +831,20 @@
     ]
   },
   {
+    "id": "discovery.params",
+    "name": "Hidden parameters",
+    "description": "Finds query parameters and form fields that pages read but nothing on the site shows, by sending common and site-wide names in batches, each with its own value, and makes them injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "injection"
+    ],
+    "observes": [
+      "injection.params"
+    ]
+  },
+  {
     "id": "discovery.path-params",
     "name": "Path parameters",
     "description": "Makes identifiers in the paths of crawled pages (numbers, UUIDs, long hex strings) injection points.",
@@ -1603,6 +1617,21 @@
     ]
   },
   {
+    "id": "auth.session-tokens",
+    "name": "Predictable session tokens",
+    "description": "Collects twenty of each session or token cookie the site issues (to a new visitor, and, at --level intrusive, from forms with nothing to fill in) and reports values that are a counter, the time, a hash of either, or too short to be unguessable.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "rules": [
+      "auth.session.predictable",
+      "auth.session.short"
+    ]
+  },
+  {
     "id": "auth.user-enum",
     "name": "User enumeration",
     "description": "Submits login and password-reset forms with likely and impossible usernames and compares responses and response times.",
@@ -1788,6 +1817,21 @@
     ],
     "rules": [
       "http.host-header.reflected"
+    ]
+  },
+  {
+    "id": "http.jsonp",
+    "name": "JSONP endpoints",
+    "description": "Finds endpoints that wrap their answer in a function the request names (from callback URLs in the pages and scripts, and the site's JSON endpoints), and reports those that write back any script, which a Content-Security-Policy trusting 'self' trusts too.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "javascript",
+      "csp"
+    ],
+    "rules": [
+      "http.jsonp.arbitrary",
+      "http.jsonp.callback"
     ]
   },
   {

@@ -53,6 +53,7 @@ applications, and cuts false positives. It also adds an HTML report.
 * Client side:
   * Client-side template injection (`inject.csti`) in AngularJS and Vue, confirmed in the browser.
   * Client-side prototype pollution (`inject.prototype-pollution`), confirmed in the browser.
+  * JSONP endpoints on the site (`http.jsonp`), found in the pages' and scripts' URLs and by trying a callback on JSON endpoints: one that writes back any callback runs any script, and a Content-Security-Policy that trusts `'self'` trusts it too (DVWA's CSP page, high level).
   * DOM checks cover more sinks (cookies, Web Storage, WebSocket URLs, `document.domain`), and web messages from any origin as a source.
   * CSS injection, link manipulation, and form action hijacking (`inject.xss`): input that HTML encoding doesn't stop, which controls a style attribute or element, an imported style sheet, a link, the URL a form submits to (high when the form has a password field), or the page's base URL (cross-site scripting when the page loads a script by a relative URL), and a script's URL. Validated on Jinja2, EJS, PHP, and Go's html/template.
   * `privacy.leaks` (browser): passwords, session tokens, and personal data that pages send to analytics, session replay, error reporting, and ad pixels. It names the vendor and the field. Your own credentials are never let out of the browser.
@@ -63,6 +64,7 @@ applications, and cuts false positives. It also adds an HTML report.
   * In signed-in scans: session fixation, and sessions that still work after signing out.
   * Password change forms that don't ask for the current password (`auth.password-change`, passive): a new password and its confirmation with no field for the current one, from the forms the scan has seen. Registration, reset links, invitations, and forced updates are left out. Checked against real applications' pages: WordPress's and Joomla's profile editors are found; Gitea, Django allauth, Devise, and Moodle ask for the current password.
   * Passwords and session IDs in URLs, and tokens, API keys, and personal data in URLs (`http.urls`).
+  * Predictable session tokens (`auth.session-tokens`): twenty of each session or token cookie the site issues (to a new visitor, and, at `--level intrusive`, from forms with nothing to fill in, such as a Generate button) are checked for a counter, the time, an MD5, SHA-1, SHA-256, or SHA-512 hash of either, or fewer than 64 bits (DVWA's weak session IDs, at every level).
 * Server and configuration:
   * Unrestricted file upload (`http.upload`, intrusive): upload forms whose files the site serves (to anyone, without signing in), serves inline as HTML or SVG, or runs as PHP, JSP, ASP.NET, or SSI, past filters that check the declared type, the first bytes, a blocklist of extensions, or only the last one (`a.php.gif`). Every file is inert: an image holding a marker, HTML with no script, and server pages holding only a comment, which the server strips when it runs them. The files stay on the server, and the report lists them for removal.
   * CORS: look-alike origins (prefix, suffix, and unanchored subdomain patterns), any subdomain trusted, and `http://` origins trusted.
@@ -86,6 +88,7 @@ applications, and cuts false positives. It also adds an HTML report.
 
 * SOAP services are tested from their WSDL, whether found on the site, requested with `?wsdl`, or given with `--wsdl`.
 * Cookies and headers the application reads are tested for injection. Before, they were sent but never tested.
+* Parameters nothing on the site shows are found (`discovery.params`) and tested: common names and the site's own, sent 40 at a time with a value each, kept when their value comes back or they change the page (on forms at `--level intrusive`). Names the safety filter holds, and password and session names, are never sent (DVWA's CSP page, high level, reads an `include` its form lacks).
 * OpenAPI PUT and PATCH operations are tested at `--level intrusive`.
 * Forms are submitted the way a browser submits them, and every field is tested, including checkboxes, radio buttons, and selects.
 * Open redirects are tested in every parameter.
