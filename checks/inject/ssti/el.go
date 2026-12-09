@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -83,8 +84,21 @@ func (t *elTester) send(ctx context.Context, f elForm, expr string) (*httpx.Exch
 }
 
 type elTester struct {
-	env *engine.Env
-	p   inject.Point
+	env   *engine.Env
+	p     inject.Point
+	probe *facts.Probed
+}
+
+// removed reports whether the input loses a character of f's delimiters
+// (the shared probe showed every reflection without it).
+func (t *elTester) removed(f elForm) bool {
+	d := f.open + f.close
+	for i := 0; i < len(d); i++ {
+		if t.probe.InputRemoved(d[i]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (t *elTester) finding(technique, payload string, conf finding.Confidence, ex *httpx.Exchange, highlight string, data map[string]string) *finding.Finding {
@@ -104,7 +118,7 @@ func (t *elTester) finding(technique, payload string, conf finding.Confidence, e
 // don't find: the whole value evaluated, Struts' %{...}, parse errors, and
 // (intrusive) a delay.
 func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
-	t := &elTester{env: env, p: p}
+	t := &elTester{env: env, p: p, probe: facts.Survival(ctx, env, p)}
 	if f := t.evaluated(ctx); f != nil {
 		return f
 	}
@@ -126,6 +140,9 @@ func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Findi
 func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
 	for _, name := range []string{"whole value", "percent-curly"} {
 		f := formNamed(name)
+		if t.removed(f) {
+			continue
+		}
 		try := func() (*httpx.Exchange, string, string, bool) {
 			a, b := factors()
 			ex, payload, err := t.send(ctx, f, strconv.Itoa(a)+"*"+strconv.Itoa(b))
@@ -165,6 +182,9 @@ func (t *elTester) errorBased(ctx context.Context, base *httpx.Exchange) *findin
 		return nil
 	}
 	for _, f := range elForms {
+		if t.removed(f) {
+			continue
+		}
 		broken := "'"
 		if !f.replace {
 			broken = "'yw"

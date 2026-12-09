@@ -22,6 +22,20 @@ const rule = "inject.ssti"
 // syntax is a template expression form; {e} is the expression.
 type syntax struct{ name, tmpl, engines string }
 
+// removed reports whether the input loses a character s needs (the
+// shared probe showed every reflection without it): its payload can't
+// reach the template. Output encoding doesn't matter here: the template
+// runs on the input before anything is encoded.
+func (s syntax) removed(pr *facts.Probed) bool {
+	t := strings.ReplaceAll(s.tmpl, "{e}", "1*1")
+	for i := 0; i < len(t); i++ {
+		if pr.InputRemoved(t[i]) {
+			return true
+		}
+	}
+	return false
+}
+
 var syntaxes = []syntax{
 	{"double-curly", "{{{e}}}", "Jinja2, Twig, Nunjucks, Liquid, Django (filters)"},
 	{"dollar-curly", "${{e}}", "FreeMarker, Velocity, Thymeleaf, JSP EL, Mako, Groovy"},
@@ -104,7 +118,11 @@ func try(ctx context.Context, env *engine.Env, p inject.Point, s syntax) (*httpx
 }
 
 func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	pr := facts.Survival(ctx, env, p)
 	for _, s := range syntaxes {
+		if s.removed(pr) {
+			continue
+		}
 		ex, payload, product, ok := try(ctx, env, p, s)
 		if !ok {
 			continue

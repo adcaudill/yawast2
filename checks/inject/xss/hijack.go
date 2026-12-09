@@ -35,6 +35,19 @@ var scriptURLAttrs = map[string]bool{
 // loaded from another host: the URL of a link, form, style sheet, script, or
 // the document's base; or CSS declarations and rules.
 func lesser(ctx context.Context, env *engine.Env, p inject.Point, r reflection) *finding.Finding {
+	// What the probe showed rules some out: attributes decode character
+	// references before CSS or a URL is read; a style element doesn't.
+	attrOK := []inject.Treatment{inject.Raw, inject.Entity}
+	if r.surv != nil {
+		switch {
+		case r.kind == ctxURLAttr && !r.surv.Allows("/:", attrOK...):
+			return nil
+		case r.kind == ctxAttr && r.attr == "style" && !r.surv.Allows(";:"+cssQuote(r.pre), attrOK...):
+			return nil
+		case r.kind == ctxRaw && r.tag == "style" && !r.surv.Allows("{};:"+cssQuote(r.pre)):
+			return nil
+		}
+	}
 	switch {
 	case r.kind == ctxURLAttr:
 		return urlControl(ctx, env, p, r)

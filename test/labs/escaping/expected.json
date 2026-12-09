@@ -1,0 +1,16 @@
+{
+  "express": {
+    "/onclick": "inject.xss.reflected (attribute)",
+    "/unquoted": "inject.xss.reflected (attribute)"
+  },
+  "flask": {
+    "/onclick": "inject.xss.reflected (attribute)"
+  },
+  "php": {
+    "/attr-sq.php": "inject.xss.reflected (attribute)",
+    "/js-addslashes.php": "inject.xss.reflected (raw-text)",
+    "/js-quote.php": "inject.xss.reflected (raw-text, backslash)",
+    "/onclick.php": "inject.xss.reflected (attribute)",
+    "/strip-tags-attr.php": "inject.xss.reflected (attribute)"
+  }
+}

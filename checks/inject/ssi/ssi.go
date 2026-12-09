@@ -91,6 +91,11 @@ const unknownDirective = "<!--#ywnodirective -->"
 // test screens the point with one request holding all three, and confirms
 // what it shows with new markers.
 func test(ctx context.Context, env *engine.Env, p inject.Point) []finding.Finding {
+	// SSI and ESI read the page as served: where the shared probe shows
+	// '<' encoded or removed everywhere it lands, no directive can form.
+	if !facts.Survival(ctx, env, p).AnyAllows("<") {
+		return nil
+	}
 	a, b, c, d := token(), token(), token(), token()
 	screen, err := send(ctx, env, p, setEcho(a, b)+esiRemove(c, d)+unknownDirective)
 	if err != nil {

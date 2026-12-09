@@ -31,6 +31,10 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # Filtering the character probe sees through: an encoded quote in an
+  # event handler, and a quote escaped where a backslash isn't.
+  - {scenario: xss-handler-encoded, rule: inject.xss.reflected, path: /vote, parameter: review, data: {context: attribute, attribute: onclick}}
+  - {scenario: xss-script-backslash, rule: inject.xss.reflected, path: /suggest, parameter: term, data: {context: raw-text, technique: backslash}}
   # A password change form that doesn't ask for the current password.
   - {scenario: password-change-no-current, rule: auth.password-change.no-current, path: /account/password, data: {password_fields: "new_password, confirm_password"}}
   # Includes parsed by a front end (SSI) and a cache (ESI); the unencoded

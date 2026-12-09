@@ -156,7 +156,7 @@ privacy cost some users can't accept. Options: a server the user runs
 
 | Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| Reflected XSS | ✅ 8 contexts, confirmed by parsing | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| Reflected XSS | ✅ 8 contexts, confirmed by parsing; a character-survival probe picks the payloads that can work (encoded quotes in handlers, backslash past escaped quotes), validated on PHP, Jinja2, and EJS escaping (`test/labs/escaping`) | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | Stored XSS | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | **P1 M**: markers per input, found again after the crawl |
 | DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
