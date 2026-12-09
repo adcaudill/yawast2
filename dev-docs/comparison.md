@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-09 | 126 checks, 336 rules |
+| **yawast** | main, 2026-12-09 | 127 checks, 338 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -119,7 +119,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | XML injection, XSLT, XInclude | ✅ all three (`test/labs/xml`) | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | – |
 | LDAP injection | ✅ filter errors, true and false conditions, and an RFC 4515 escape with a wildcard, from a value that finds an entry (found by `*` and letters when none is known); signed in, a wildcard in the account's name (`auth.ldap-login`); validated on six LDAP libraries, Moonraker, and Thunderdome (`test/labs/ldap`) | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | – |
 | XPath injection | ✅ error and condition (`count(/*)`), validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
-| Server-side includes | ❌ | ✅ | ✅ | ❌ | ❌ | 🟡 | P3 S |
+| Server-side includes | ✅ SSI by set and echo of its own variable (or the unknown-directive error text), and ESI by esi:remove, joining markers; never exec or include (ZAP sends exec); validated behind Apache httpd, nginx, and Varnish (`test/labs/ssi`) | ✅ | ✅ | ❌ | ❌ | 🟡 | – |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | with OAST |
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |

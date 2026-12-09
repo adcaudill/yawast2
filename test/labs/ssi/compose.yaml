@@ -1,0 +1,22 @@
+# Server-side includes and edge side includes: one application that reflects
+# a parameter, behind Apache httpd (mod_include), nginx (ssi on), and
+# Varnish (ESI), and directly (see README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/ssi/compose.yaml up -d --build
+services:
+  app:
+    build: app
+    ports: ["127.0.0.1:8641:8000"]
+  apache:
+    build: apache
+    depends_on: [app]
+    ports: ["127.0.0.1:8642:80"]
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on: [app]
+    volumes: ["./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:8643:80"]
+  varnish:
+    image: varnish:7.6
+    depends_on: [app]
+    volumes: ["./varnish/default.vcl:/etc/varnish/default.vcl:ro"]
+    ports: ["127.0.0.1:8644:80"]

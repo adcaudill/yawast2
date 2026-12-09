@@ -27,8 +27,30 @@ jobs:
             echo "::error::docs/ data is out of date: run scripts/update-site-data.sh and commit the result"
             exit 1
           }
-      # Includes the xenon integration suite, which runs xenon in-process.
-      - run: go test -race -timeout 20m ./...
+      # Everything but the xenon integration suite (the integration job).
+      - run: go list ./... | grep -v '/test/integration$' | xargs go test -race -timeout 20m
+
+  # The xenon integration suite, which runs xenon in-process: each scheme's
+  # full scan on a runner of its own (on one runner they share its CPU, and
+  # the timing checks its noise), and the suite's other tests. -timeout is
+  # per test binary: a full scan takes about 15 minutes under -race.
+  integration:
+    name: integration (${{ matrix.part.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {name: xenon-http, args: "-run '^TestXenon$/^http$'"}
+          - {name: xenon-https, args: "-run '^TestXenon$/^https$'"}
+          - {name: others, args: "-skip '^TestXenon$'"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -race -timeout 40m ${{ matrix.part.args }} ./test/integration/
 
   lint:
     runs-on: ubuntu-latest

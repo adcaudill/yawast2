@@ -2053,6 +2053,22 @@
     ]
   },
   {
+    "id": "inject.ssi",
+    "name": "Server-side and edge side include injection",
+    "description": "Appends SSI set and echo directives, an unknown SSI directive, and an ESI remove block to each parameter: the markers they join, or SSI's error text, show a server (Apache httpd, nginx) or cache (Varnish, CDNs) processing the input. Nothing is executed or included.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "ssi",
+      "esi"
+    ],
+    "rules": [
+      "inject.ssi",
+      "inject.esi"
+    ]
+  },
+  {
     "id": "inject.ssti",
     "name": "Server-side template injection",
     "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay.",

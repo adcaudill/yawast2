@@ -1,0 +1,18 @@
+{
+  "apache": {
+    "/search": [
+      "inject.ssi (set and echo)"
+    ]
+  },
+  "direct": {},
+  "nginx": {
+    "/search": [
+      "inject.ssi (set and echo)"
+    ]
+  },
+  "varnish": {
+    "/search": [
+      "inject.esi (remove)"
+    ]
+  }
+}
