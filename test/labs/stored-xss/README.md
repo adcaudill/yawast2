@@ -36,9 +36,8 @@ python3 test/labs/stored-xss/probe.py "$(which yawast)"
 
 `probe.py` scans each at `--level intrusive`, signed in where the
 vulnerability needs it (WackoPicko's `scanner1`, DVWA's `admin`, Gogs's
-`labowner`). MantisBT asks for the name and the password on two pages,
-which yawast's browser sign-in doesn't follow yet, so it's scanned with
-the cookie `setup.py` saves (`--cookie`).
+`labowner`, MantisBT's `administrator`, whose sign-in asks for the name and
+the password on two pages).
 
 ## What it showed
 

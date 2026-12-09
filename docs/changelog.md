@@ -128,6 +128,7 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* Sign-ins that ask for the username, then the password (on the next page, or shown once the username is entered), work; a username step that never leads to a password field, or a sign-in that ends back on a page asking for it, is reported as failed, not taken for a session.
 * Session cookies scoped to a path reach it: a signed-in WordPress scan now crawls `/wp-admin/`, whose session cookie is `Path=/wp-admin`.
 * Links with an empty `href` (script controls, such as Gitea's Sign Out) no longer mark the page they're on as signing out, which kept signed-in scans from testing it.
 * Lost sessions are detected and restored automatically. `--logged-out-match`, `--login-check-url`, and `--logged-in-match` tell yawast how your app shows it.

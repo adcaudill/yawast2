@@ -163,7 +163,7 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 		if cfg.URL != "" {
 			where = cfg.URL
 		}
-		return nil, "no sign-in form (a username and a password input) found at " + where + " (set --login-url)"
+		return nil, "no sign-in form (a username and a password input, or a username step) found at " + where + " (set --login-url)"
 	}
 	beforeHeader, _, _ := tab.Cookies(env.Target)
 	attempt, err := tab.SubmitLogin(ctx, user, cfg.Password)
@@ -173,7 +173,15 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 	if record {
 		recordPasswordURLs(env, page, attempt, cfg.Password)
 	}
-	if !attempt.PasswordGone || rejected(attempt.Requests) {
+	if !attempt.PasswordSent && cfg.Password != "" {
+		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the username step didn't lead to " +
+			"a password input); check the username"
+	}
+	// Signed in: the password input is gone, or the browser went on to
+	// another page that isn't a sign-in form again (MantisBT sends an
+	// administrator with the default password to a page asking for a new
+	// one, with two password inputs); and nothing was refused.
+	if !attempt.SignedIn() || rejected(attempt.Requests) {
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
 	}
@@ -281,7 +289,10 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 		if err := tab.Navigate(ctx, u.String()); err != nil {
 			continue
 		}
-		if f, err := tab.FindLogin(); err == nil && f.Found && f.Password {
+		// A username and a password, or a username step: at the page
+		// given, or one that says it signs in (an email box on a home
+		// page is a newsletter).
+		if f, err := tab.FindLogin(); err == nil && f.Found && (f.Password || (f.Identifier && (configured != "" || f.SignIn))) {
 			loc, _ := browser.Evaluate[string](tab, "location.href")
 			if p, err := url.Parse(loc); err == nil {
 				return p, f

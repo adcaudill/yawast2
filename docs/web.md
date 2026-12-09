@@ -46,7 +46,7 @@ To scan what a signed-in user sees:
 YAWAST_LOGIN_PASSWORD='…' yawast scan https://app.example.com --login-user alice@example.com
 ```
 
-yawast signs in through the browser, so HTML forms and script-driven sign-ins both work. It sends the session with every request, and redacts the session and password from the report. `--login-url` names the sign-in page when yawast cannot find it. Passing the password in `YAWAST_LOGIN_PASSWORD` keeps it out of your shell history.
+yawast signs in through the browser, so HTML forms and script-driven sign-ins both work, including those that ask for the username first and the password on the next page (or show the password field once the username is entered). It sends the session with every request, and redacts the session and password from the report. `--login-url` names the sign-in page when yawast cannot find it. Passing the password in `YAWAST_LOGIN_PASSWORD` keeps it out of your shell history.
 
 yawast watches the session for the rest of the scan. When it's lost (it expired, or a request ended it), yawast signs in again and retries the request, and the report says how often that happened. If it can't sign in again, the report is marked incomplete rather than passing for a full scan. It recognizes a lost session by redirects to the sign-in page or 401s from pages that worked before, and by a cleared session cookie. For apps that show it differently, tell it how: `--logged-out-match 'session has expired'`, or a page that needs the session with what it shows when signed in, `--login-check-url /account --logged-in-match 'Sign out'`.
 

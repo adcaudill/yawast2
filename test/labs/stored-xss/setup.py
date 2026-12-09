@@ -81,10 +81,6 @@ def mantis(base="http://127.0.0.1:8665"):
     _, body = s.get(base + "/login_page.php")
     u, _, body = s.post(base + "/login.php", {"username": "administrator", "password": "root"})
     print("mantis:", "ok" if "logout_page.php" in body or "my_view_page" in u else "sign-in failed: " + u)
-    # yawast's browser sign-in needs a username and a password on one page;
-    # MantisBT asks for them on two: scan with this cookie (--cookie).
-    with open(__import__("os").path.join(__import__("os").path.dirname(__file__), "mantis-cookie.txt"), "w") as f:
-        f.write("; ".join(c.name + "=" + c.value for c in s.jar if c.name.startswith("MANTIS")))
 
 
 if __name__ == "__main__":
