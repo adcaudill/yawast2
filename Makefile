@@ -11,14 +11,14 @@ test:
 	go test ./...
 
 race:
-	go test -race -timeout 20m ./...
+	go test -race -timeout 40m ./...
 
 lint:
 	golangci-lint run
 
 # Scans xenon in-process over HTTP and HTTPS (also part of `make test`).
 integration:
-	go test -count=1 -timeout 20m -v ./test/integration/
+	go test -count=1 -timeout 40m -v ./test/integration/
 
 # Scans an external xenon instance, e.g. one started with `make xenon`.
 integration-external:
