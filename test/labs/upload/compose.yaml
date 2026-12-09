@@ -1,0 +1,20 @@
+# Unrestricted file upload: the same PHP upload handlers on three Apache
+# PHP configurations, Express with multer, and a JSP upload on Tomcat (see
+# README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/upload/compose.yaml up -d --build
+services:
+  php-docker:        # the official image: only .php runs
+    build: {context: php, dockerfile: Dockerfile.docker}
+    ports: ["127.0.0.1:8631:80"]
+  php-debian:        # Debian's libapache2-mod-php: .php, .phtml, .phar run
+    build: {context: php, dockerfile: Dockerfile.debian}
+    ports: ["127.0.0.1:8632:80"]
+  php-legacy:        # AddHandler .php (any file with .php in its name), and SSI for .shtml
+    build: {context: php, dockerfile: Dockerfile.legacy}
+    ports: ["127.0.0.1:8633:80"]
+  node:              # Express, multer, express.static
+    build: node
+    ports: ["127.0.0.1:8634:3000"]
+  tomcat:            # a JSP saving uploads in the web application
+    build: tomcat
+    ports: ["127.0.0.1:8635:8080"]

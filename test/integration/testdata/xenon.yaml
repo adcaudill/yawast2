@@ -31,6 +31,13 @@ expected:
   - {scenario: xss-reflected-greet, rule: inject.xss.reflected, path: /greet, parameter: name, data: {context: html}}
   - {scenario: xss-reflected-attr, rule: inject.xss.reflected, path: /card, parameter: color, data: {context: attribute}}
   - {scenario: xss-reflected-script, rule: inject.xss.reflected, path: /welcome, parameter: ref, data: {context: raw-text}}
+  # File uploads: stored and served without signing in; a .php sent as an
+  # image runs; HTML is served inline.
+  - {scenario: upload-type-check, rule: http.upload.anonymous, path: /profile/photo, parameter: photo}
+  - {scenario: upload-type-check, rule: http.upload.executed, path: /profile/photo, parameter: photo, data: {language: PHP, extension: .php}}
+  - {scenario: upload-type-check, rule: http.upload.active-content, path: /profile/photo, parameter: photo, data: {content_type: image/svg+xml}}
+  - {scenario: upload-active-content, rule: http.upload.anonymous, path: /support/attach, parameter: attachment}
+  - {scenario: upload-active-content, rule: http.upload.active-content, path: /support/attach, parameter: attachment, data: {content_type: text/html; charset=utf-8}}
   # Code injection: each language's own expression, its eval errors, and
   # constructs only it parses.
   - {scenario: code-injection-php-calc, rule: inject.code, path: /tools/calc, parameter: expr, data: {language: PHP, technique: evaluation, context: whole value}}

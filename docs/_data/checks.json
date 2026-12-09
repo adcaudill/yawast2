@@ -1836,6 +1836,22 @@
     ]
   },
   {
+    "id": "http.upload",
+    "name": "Unrestricted file upload",
+    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.executed",
+      "http.upload.active-content",
+      "http.upload.anonymous"
+    ]
+  },
+  {
     "id": "http.websocket",
     "name": "Cross-site WebSocket hijacking",
     "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor.",
