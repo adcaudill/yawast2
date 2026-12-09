@@ -83,9 +83,9 @@ func fromExchanges(settings engine.Settings, host string, exs ...*httpx.Exchange
 // cache holds the last profile built for a knowledge base, with the input
 // sizes it was built from.
 type cacheEntry struct {
-	pages, errors int
-	proxy         bool // recon.proxy's result was in
-	p             *Profile
+	pages, errors, links int
+	proxy                bool // recon.proxy's result was in
+	p                    *Profile
 }
 
 var cacheKey = engine.NewKey[*cacheEntry]("stack.profile")
@@ -101,15 +101,17 @@ func Of(env *engine.Env) *Profile {
 		serverErrs = env.HTTP.ServerErrors()
 	}
 	info, proxyKnown := engine.Get(env.KB, facts.Proxy)
-	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) && c.proxy == proxyKnown {
+	links := engine.Slice(env.KB, facts.LinkedPaths)
+	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) && c.links == len(links) && c.proxy == proxyKnown {
 		return c.p
 	}
 	all := append(append(append([]*httpx.Exchange{}, pages...), errs...), serverErrs...)
 	p := fromExchanges(env.Settings, env.Target.Host, all...)
+	p.fromLinks(env.Target, links)
 	if proxyKnown {
 		p.SetTiers(info.Proxied, info.FrontDim, info.Front, info.OriginDim, info.Origin)
 	}
-	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), proxy: proxyKnown, p: p})
+	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), links: len(links), proxy: proxyKnown, p: p})
 	return p
 }
 

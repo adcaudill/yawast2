@@ -183,3 +183,70 @@ func TestApacheModules(t *testing.T) {
 		t.Errorf("findings:\n got %v\nwant %v", got, want)
 	}
 }
+
+// TestApplications: applications that state their versions (Jenkins LTS and
+// weekly, Kibana, Jira, Confluence), each judged by its own data.
+func TestApplications(t *testing.T) {
+	db, err := versions.Parse([]byte(`{"software": {
+		"jenkins": {"latest": "2.580.3", "2.580": "2.580.3"},
+		"jenkins_weekly": {"latest": "2.594"},
+		"kibana": {"latest": "9.5.7", "9.5": "9.5.7", "8.19": "8.19.26"},
+		"jira": {"latest": "11.3.15", "11.3": "11.3.15", "10.7": "10.7.4"},
+		"confluence": {"latest": "11.0.1", "11.0": "11.0.1", "10.2": "10.2.23"}
+	}}`), "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]func(w http.ResponseWriter){
+		"/lts":        func(w http.ResponseWriter) { w.Header().Set("X-Jenkins", "2.580.1") },
+		"/lts-old":    func(w http.ResponseWriter) { w.Header().Set("X-Jenkins", "2.555.3") },
+		"/weekly":     func(w http.ResponseWriter) { w.Header().Set("X-Jenkins", "2.590") },
+		"/weekly-now": func(w http.ResponseWriter) { w.Header().Set("X-Jenkins", "2.594") },
+		"/kibana":     func(w http.ResponseWriter) { w.Header().Set("Kbn-Version", "8.19.20") },
+		"/kibana-eol": func(w http.ResponseWriter) { w.Header().Set("Kbn-Version", "8.18.8") },
+		"/jira": func(w http.ResponseWriter) {
+			fmt.Fprint(w, `<meta name="application-name" content="JIRA"><meta name="ajs-version-number" content="9.12.2">`)
+		},
+		"/wiki/": func(w http.ResponseWriter) {
+			fmt.Fprint(w, `<meta name="confluence-request-time" content="1"><meta name="ajs-version-number" content="10.2.23">`)
+		},
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path == "/" {
+			for p := range pages {
+				fmt.Fprintf(w, `<a href="%s">x</a>`, p)
+			}
+			return
+		}
+		if f, ok := pages[r.URL.Path]; ok {
+			f(w)
+			fmt.Fprint(w, "<p>app</p>")
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Versions: db},
+		recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, software.Outdated{})
+	got := map[string]string{}
+	for _, o := range rep.Observations {
+		if o.Kind == "technology" {
+			got[o.Subject+" "+o.Value] = o.Data["status"]
+		}
+	}
+	for k, want := range map[string]string{
+		"Jenkins 2.580.1":    "outdated",
+		"Jenkins 2.555.3":    "unsupported",
+		"Jenkins 2.590":      "outdated",
+		"Jenkins 2.594":      "current",
+		"Kibana 8.19.20":     "outdated",
+		"Kibana 8.18.8":      "unsupported",
+		"Jira 9.12.2":        "unsupported",
+		"Confluence 10.2.23": "current",
+	} {
+		if got[k] != want {
+			t.Errorf("%s: %q, want %q (all: %v)", k, got[k], want, got)
+		}
+	}
+}

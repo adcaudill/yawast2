@@ -3,6 +3,7 @@ package stack
 import (
 	"bytes"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -323,6 +324,34 @@ func clip(s string) string {
 		return s[:80] + "…"
 	}
 	return s
+}
+
+// fromLinks adds the languages that the extensions of the site's own links
+// and form actions show, fetched or not (a form that only posts, a link
+// past the crawl's limit). A link is a weaker sign than a page that ran
+// (it may be stale), so it is firm at most: it keeps a language in and
+// shows it, and never rules another out. One link per language is cited.
+func (p *Profile) fromLinks(target *url.URL, paths []string) {
+	if p.Disabled {
+		return
+	}
+	seen := map[string]bool{}
+	for _, lp := range paths {
+		langs := ExtensionLanguages(lp)
+		c := Firm
+		if len(langs) > 1 {
+			c = Tentative
+		}
+		for _, l := range langs {
+			if seen[l] {
+				continue
+			}
+			seen[l] = true
+			u := *target
+			u.Path, u.RawQuery, u.Fragment = lp, "", ""
+			p.Add(Language, l, c, Evidence{Signal: "link to " + lp, URL: u.String()})
+		}
+	}
 }
 
 // finish derives what the identified values imply: a framework's language.

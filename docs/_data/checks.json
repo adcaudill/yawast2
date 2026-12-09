@@ -2304,7 +2304,7 @@
   {
     "id": "software.versions",
     "name": "Outdated software",
-    "description": "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress) and reports those behind the current release or on an unsupported release line.",
+    "description": "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line.",
     "phase": "final",
     "intrusiveness": "passive",
     "tags": [

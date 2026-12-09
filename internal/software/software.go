@@ -22,23 +22,35 @@ type Detection struct {
 	Distro string
 }
 
+// DataKey returns the version-data key for a detection: its product,
+// except for products whose releases the data tracks under two keys.
+// Jenkins: weekly releases have two-part versions (2.594), LTS releases
+// three (2.580.3).
+func DataKey(product, version string) string {
+	if product == "jenkins" && strings.Count(version, ".") == 1 {
+		return "jenkins_weekly"
+	}
+	return product
+}
+
 // Names maps version-data keys to display names.
 var Names = map[string]string{
-	"apache_httpd":  "Apache HTTP Server",
-	"nginx":         "nginx",
-	"php":           "PHP",
-	"iis":           "Microsoft IIS",
-	"aspnet":        "ASP.NET",
-	"aspnet_mvc":    "ASP.NET MVC",
-	"apache_tomcat": "Apache Tomcat",
-	"wordpress":     "WordPress",
-	"openssl":       "OpenSSL",
-	"python":        "Python",
-	"perl":          "Perl",
-	"jenkins":       "Jenkins",
-	"kibana":        "Kibana",
-	"jira":          "Jira",
-	"confluence":    "Confluence",
+	"apache_httpd":   "Apache HTTP Server",
+	"nginx":          "nginx",
+	"php":            "PHP",
+	"iis":            "Microsoft IIS",
+	"aspnet":         "ASP.NET",
+	"aspnet_mvc":     "ASP.NET MVC",
+	"apache_tomcat":  "Apache Tomcat",
+	"wordpress":      "WordPress",
+	"openssl":        "OpenSSL",
+	"python":         "Python",
+	"perl":           "Perl",
+	"jenkins":        "Jenkins",
+	"jenkins_weekly": "Jenkins (weekly)",
+	"kibana":         "Kibana",
+	"jira":           "Jira",
+	"confluence":     "Confluence",
 }
 
 // Categories classifies products for inventory (observations).
@@ -48,7 +60,7 @@ var Categories = map[string]string{
 	"aspnet": "framework", "aspnet_mvc": "framework",
 	"wordpress": "cms",
 	"openssl":   "library",
-	"jenkins":   "application", "kibana": "application", "jira": "application", "confluence": "application",
+	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,

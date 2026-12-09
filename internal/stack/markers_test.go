@@ -2,6 +2,7 @@ package stack
 
 import (
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -75,5 +76,26 @@ func TestMarkers(t *testing.T) {
 		if len(ds) != 1 || ds[0].Product != tt.product || ds[0].Version != tt.version {
 			t.Errorf("%s: %+v", tt.product, ds)
 		}
+	}
+}
+
+// TestLinks: a link or form action's extension shows its language, firmly,
+// and never rules another out.
+func TestLinks(t *testing.T) {
+	ex := exchange(t, "https://example.com/", 200, http.Header{"Content-Type": {"text/html"}, "X-Powered-By": {"ASP.NET"}}, "<html></html>")
+	p := fromExchanges(engine.Settings{}, "example.com", ex)
+	target, _ := url.Parse("https://example.com/")
+	p.fromLinks(target, []string{"/about", "/legacy/login.php", "/x/run.cgi"})
+	if v, ok := p.Get(Language, "php"); !ok || v.Confidence != Firm || v.Evidence[0].Signal != "link to /legacy/login.php" {
+		t.Errorf("php: %v %v", v, ok)
+	}
+	if v, _ := p.Get(Language, "perl"); v.Confidence != Tentative {
+		t.Errorf(".cgi: %v, want tentative", v)
+	}
+	if !p.Shows(Language, "php") {
+		t.Error("a .php link doesn't show PHP")
+	}
+	if ex, r := p.ExcludesReq(engine.Requirement{Dimension: Language, Names: []string{"php"}}); ex {
+		t.Errorf("PHP excluded despite the link: %s", r)
 	}
 }

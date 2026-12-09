@@ -195,6 +195,9 @@ var policies = map[string]struct {
 	}},
 	// WordPress backports security fixes to older branches.
 	"wordpress": {older: olderOutdated},
+	// Jenkins weekly releases are a single line (2.594, 2.595, ...): an
+	// older weekly is behind, not on an abandoned line.
+	"jenkins_weekly": {older: olderOutdated},
 }
 
 // sameLine reports whether a data key (a release line, "2.4") names the

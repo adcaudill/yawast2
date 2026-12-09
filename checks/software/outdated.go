@@ -33,7 +33,7 @@ func (Outdated) Meta() engine.Meta {
 		ID:   "software.versions",
 		Name: "Outdated software",
 		Description: "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, " +
-			"WordPress) and reports those behind the current release or on an unsupported release line.",
+			"WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line.",
 		// Final: versions also come from pages later checks fetch
 		// (apps.wordpress's wp-login.php, discovery.phpinfo's pages).
 		Phase:         engine.PhaseFinal,
@@ -70,7 +70,7 @@ func (Outdated) Run(_ context.Context, env *engine.Env) error {
 				continue
 			}
 			seen[key] = true
-			res := db.Check(d.Product, d.Version)
+			res := db.Check(sw.DataKey(d.Product, d.Version), d.Version)
 			env.Log.Debug("version check", "product", d.Product, "version", d.Version, "status", res.Status, "reason", res.Reason)
 			obs := map[string]string{"category": sw.Categories[d.Product], "source": d.Source,
 				"url": ex.Request.URL.String(), "status": res.Status.String()}

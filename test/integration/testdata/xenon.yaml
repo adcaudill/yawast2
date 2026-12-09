@@ -146,6 +146,8 @@ expected:
   - {scenario: php-fpm-cve-2019-11043, rule: http.headers.x-powered-by.disclosure, path: /forum/index.php, key: PHP/7.3.10}
   - {scenario: struts-sample, rule: app.struts.sample, path: /struts2-showcase/showcase.action}
   - {scenario: jira-detected, rule: app.jira.detected, path: /jira/secure/Dashboard.jspa, data: {version: 7.13.0, build: "713000"}}
+  # Its version (ajs-version-number): the 7.13 line is end of life.
+  - {scenario: jira-detected, rule: software.unsupported, path: /jira/secure/Dashboard.jspa, key: jira@7.13.0, data: {source: ajs-version-number meta tag}}
   - {scenario: jira-signup, rule: app.jira.signup, path: '/jira/secure/Signup!default.jspa'}
   - {scenario: aspnet-debug, rule: app.aspnet.debug, path: /legacy/default.aspx, method: DEBUG}
   - {scenario: aspnet-handlers, rule: app.aspnet.handlers, data: {handlers: "aspx, ashx, asmx, soap, rem"}}

@@ -215,7 +215,9 @@ func (p *Profile) addDetection(d software.Detection, url string) {
 	sig := d.Raw
 	switch {
 	case strings.HasSuffix(d.Source, " header"):
-		sig = strings.TrimSuffix(d.Source, " header") + ": " + d.Raw
+		if h := strings.TrimSuffix(d.Source, " header") + ": "; !strings.HasPrefix(d.Raw, h) {
+			sig = h + d.Raw
+		}
 	case d.Source != "":
 		sig += " (" + d.Source + ")"
 	}
