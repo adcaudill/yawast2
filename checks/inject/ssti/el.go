@@ -142,8 +142,16 @@ func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
 		if _, _, _, again := try(); !again {
 			continue
 		}
+		// A calculator multiplies too: the engines also join strings,
+		// which a math parser can't (and OGNL, by default, can't call
+		// String.concat).
+		x, y := strings.ToLower(inject.Letters(6)), strings.ToLower(inject.Letters(6))
+		cex, cpayload, err := t.send(ctx, f, "'"+x+"'+'"+y+"'")
+		if err != nil || !strings.Contains(string(cex.Body), x+y) {
+			continue
+		}
 		return t.finding("evaluation", payload, finding.ConfidenceCertain, ex, product,
-			map[string]string{"form": f.name, "engines": f.engines})
+			map[string]string{"form": f.name, "engines": f.engines, "confirmed_by": cpayload})
 	}
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -19,8 +20,10 @@ func init() { engine.Register(Spring4Shell{}) }
 
 const ruleSpring4Shell = "app.spring.cve-2022-22965"
 
-// maxSpring4ShellEndpoints bounds the endpoints probed.
-const maxSpring4ShellEndpoints = 20
+// maxSpring4ShellEndpoints bounds the endpoints probed. One that isn't
+// vulnerable costs two requests, and the check runs only where something
+// shows Java, so a large site's endpoints are covered.
+const maxSpring4ShellEndpoints = 60
 
 // The parameters the probes add. Each gives a boolean property a value that
 // can't be converted, so binding it fails (a 400) and nothing is set.
@@ -126,7 +129,7 @@ func spring4ShellEndpoints(env *engine.Env) []s4sEndpoint {
 	seen := map[string]bool{}
 	add := func(e s4sEndpoint) {
 		k := e.method + " " + e.url.Scheme + "://" + e.url.Host + e.url.Path
-		if !seen[k] && len(out) < maxSpring4ShellEndpoints && strings.EqualFold(e.url.Host, env.Target.Host) {
+		if !seen[k] && len(out) < maxSpring4ShellEndpoints && strings.EqualFold(e.url.Host, env.Target.Host) && !otherLanguage(e.url.Path) {
 			seen[k] = true
 			out = append(out, e)
 		}
@@ -141,6 +144,13 @@ func spring4ShellEndpoints(env *engine.Env) []s4sEndpoint {
 	}
 	add(s4sEndpoint{method: http.MethodGet, url: env.Target})
 	return out
+}
+
+// otherLanguage reports whether a path's extension belongs to a language
+// other than Java (.php, .aspx): Spring doesn't serve it.
+func otherLanguage(path string) bool {
+	langs := stack.ExtensionLanguages(path)
+	return len(langs) > 0 && !slices.Contains(langs, "java")
 }
 
 func (Spring4Shell) Run(ctx context.Context, env *engine.Env) error {

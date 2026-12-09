@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-08 | 123 checks, 328 rules |
+| **yawast** | main, 2026-12-09 | 125 checks, 333 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -111,7 +111,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | SQL injection, out-of-band and second-order | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | with OAST |
 | NoSQL injection (MongoDB) | ✅ operators (JSON, and `name[$op]` for qs and PHP; login bypass) and `$where` JavaScript, validated on Express, Flask, and PHP (`test/labs/nosqli`) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | OS command injection | ✅ output and time-based | ✅ | ✅ | ✅ | ✅ | 🟡 | blind via OAST |
-| Code injection (PHP, JavaScript, Python, Ruby, Perl) | ❌ | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P2 M: arithmetic markers, like SSTI |
+| Code injection (PHP, JavaScript, Python, Ruby, Perl) | ✅ each, named by an expression only that language computes; as the whole value and in string literals; eval parse errors; blind by constructs only that language parses, then (intrusive) a sleep no other language or SQL runs; validated on the real interpreters (`test/labs/code`) | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | blind via OAST |
 | Server-side template injection | ✅ 8 syntaxes | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | blind via OAST |
 | Expression Language (EL, OGNL, SpEL) | ✅ SpEL, OGNL (and Struts `%{}`), Jakarta EL, MVEL, JEXL: evaluated, by parse exception, or by `Thread.sleep` (`test/labs/el`) | ✅ | ✅ | 🟡 | ❌ | ❌ | – |
 | XXE, in-band | ✅ including JSON switched to XML, validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |

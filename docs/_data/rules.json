@@ -3033,6 +3033,27 @@
     "details": "The application passes the parameter to a shell (`sh -c`, `cmd.exe /c`,\n`system()`, backticks, `exec` with a command string), and shell syntax in the\nvalue (`;`, `|`, `\u0026\u0026`, `$(...)`, backticks) runs commands of the attacker's\nchoice. yawast confirms it by having the shell join a split marker, which\nplain reflection cannot produce, or, for blind injection, with a delay.\n\n## How to fix it\n\nAvoid the shell: call the program directly with an argument list, so the\nvalue is one argument whatever it contains.\n\n```python\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)   # not shell=True\n```\n\n```javascript\nexecFile(\"ping\", [\"-c\", \"1\", host]);                     // not exec(`ping ${host}`)\n```\n\nValidate the value against what it should be (a host name, an IP address)\nbefore using it, and add `--` before user-supplied arguments so they cannot be\nread as options. Better still, use a library for the task (DNS lookups, image\nconversion) instead of a command."
   },
   {
+    "id": "inject.code",
+    "name": "Server-Side Code Injection",
+    "severity": "critical",
+    "description": "A request parameter is evaluated as code by the application's own language: PHP's eval or assert, JavaScript's eval, Function, or vm on Node.js, Python's eval or exec, Ruby's eval or instance_eval, or Perl's eval. An attacker runs any code the application can, which usually means commands on the server, reading its files and secrets, and reaching its databases. The evidence records the language, where the input lands (the whole expression, or inside a string literal), and how it was confirmed: an expression only that language computes (reversing a random string) evaluated in the response, the language's parse error for evaluated code, or a sleep.",
+    "remediation": "Don't evaluate input as code. Parse the values the feature needs (a number, a name from a fixed set) and act on them; a calculator should use a math expression parser, not eval. Where code must be dynamic, choose it from a fixed set by the input rather than building it from the input.",
+    "cwe": [
+      94,
+      95
+    ],
+    "tags": [
+      "injection",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Code Injection",
+        "url": "https://owasp.org/www-community/attacks/Code_Injection"
+      }
+    ]
+  },
+  {
     "id": "inject.crlf",
     "name": "CRLF Injection (HTTP Response Splitting)",
     "severity": "medium",

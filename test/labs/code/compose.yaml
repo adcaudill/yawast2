@@ -1,0 +1,20 @@
+# Server-side code injection: the same six pages in PHP, Python, Ruby, Perl,
+# and Node.js, each passing input to the language's own eval (see
+# README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/code/compose.yaml up -d --build
+services:
+  php:               # eval(), display_errors as PHP ships it
+    build: php
+    ports: ["127.0.0.1:8621:80"]
+  python:            # Flask: eval(), exec()
+    build: python
+    ports: ["127.0.0.1:8622:8000"]
+  ruby:              # Sinatra on Puma: eval
+    build: ruby
+    ports: ["127.0.0.1:8623:4567"]
+  perl:              # Mojolicious (prefork): string eval
+    build: perl
+    ports: ["127.0.0.1:8624:3000"]
+  node:              # Express: eval(), vm.runInNewContext()
+    build: node
+    ports: ["127.0.0.1:8625:3000"]

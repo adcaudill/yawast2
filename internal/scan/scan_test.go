@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -173,6 +174,8 @@ func TestTargetedInjection(t *testing.T) {
 	}
 }
 
+var greet = regexp.MustCompile(`/greet\b`)
+
 // TestURLScope runs a full scan against xenon with parts of the site
 // excluded: no request may reach them, from the crawl or any check.
 func TestURLScope(t *testing.T) {
@@ -181,10 +184,14 @@ func TestURLScope(t *testing.T) {
 	x := xenon.New(xenon.Options{MaxSleep: time.Second})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
-		for _, p := range []string{"/legacy/", "/members/", "/greet"} {
+		for _, p := range []string{"/legacy/", "/members/"} {
 			if strings.HasPrefix(r.URL.Path, p) {
 				hits[p]++
 			}
+		}
+		// As the exclusion matches it: /greet, not /greeting.
+		if greet.MatchString(r.URL.Path) {
+			hits["/greet"]++
 		}
 		mu.Unlock()
 		x.ServeHTTP(w, r)

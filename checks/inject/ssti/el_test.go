@@ -16,7 +16,10 @@ import (
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
-var product = regexp.MustCompile(`^(\d+)\*(\d+)$`)
+var (
+	product = regexp.MustCompile(`^(\d+)\*(\d+)$`)
+	concat  = regexp.MustCompile(`^'([a-z]+)'\+'([a-z]+)'$`)
+)
 
 // elApp simulates a SpEL-style engine evaluating the whole value: /show
 // shows the result, /errors shows only parse errors, /plain shows the input.
@@ -26,6 +29,9 @@ func elApp() *httptest.Server {
 			a, _ := strconv.Atoi(m[1])
 			b, _ := strconv.Atoi(m[2])
 			return strconv.Itoa(a * b), nil
+		}
+		if m := concat.FindStringSubmatch(q); m != nil {
+			return m[1] + m[2], nil
 		}
 		if regexp.MustCompile(`'`).MatchString(q) {
 			return "", fmt.Errorf("org.springframework.expression.spel.SpelParseException: EL1046E: Cannot find terminating ' for string")
@@ -80,5 +86,26 @@ func TestExpressionLanguage(t *testing.T) {
 	}
 	if _, ok := got["/plain"]; ok {
 		t.Errorf("false positive: /plain %s", got["/plain"])
+	}
+}
+
+// TestCalculatorIsNotEL: a calculator multiplies, but it isn't an
+// expression language: it can't call String.concat.
+func TestCalculatorIsNotEL(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Set-Cookie", "JSESSIONID=8E0A0C1D2B3C4D5E6F708192A3B4C5D6; Path=/")
+		if m := product.FindStringSubmatch(r.URL.Query().Get("expr")); m != nil {
+			a, _ := strconv.Atoi(m[1])
+			b, _ := strconv.Atoi(m[2])
+			fmt.Fprintf(w, "<p>%d</p>", a*b)
+			return
+		}
+		fmt.Fprint(w, `<p>invalid expression</p><a href="/calc?expr=6*7">calc</a>`)
+	}))
+	defer srv.Close()
+	pts := []inject.Point{{Method: "GET", URL: mustURL(t, srv.URL+"/calc?expr=6*7"), Name: "expr", Value: "6*7", Location: inject.LocQuery}}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, enginetest.Seed{Points: pts}, ssti.Check{})
+	for _, f := range rep.Findings {
+		t.Errorf("a calculator reported: %s %v", f.RuleID, f.Evidence.Data)
 	}
 }
