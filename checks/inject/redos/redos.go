@@ -20,6 +20,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -356,6 +357,19 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if !env.Allows(engine.Intrusive) {
 		return nil // the probes load the server: never below the intrusive level
 	}
+	// The header probes are for particular frameworks: a form's
+	// Content-Type for python-multipart (FastAPI, Starlette), and
+	// If-None-Match for Rails and Express. They are skipped where the stack
+	// rules out the language.
+	profile := stack.Of(env)
+	noMultipart, whyMP := profile.Excludes(stack.Language, "python")
+	noINM, whyINM := profile.Excludes(stack.Language, "ruby", "node")
+	if noMultipart {
+		env.Note("skipped the Content-Type probe for python-multipart (CVE-2024-24762), which cannot apply to this stack: " + whyMP + "; --stack off sends it")
+	}
+	if noINM {
+		env.Note("skipped the If-None-Match probe for Rails and Express (CVE-2023-22795, CVE-2017-16119), which cannot apply to this stack: " + whyINM + "; --stack off sends it")
+	}
 	posts := map[string]bool{}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
@@ -368,14 +382,14 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 		// A form's Content-Type, once per form.
-		if (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
+		if !noMultipart && (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
 			posts[p.Method+" "+p.URL.String()] = true
 			if f := testContentType(ctx, env, p); f != nil {
 				env.Emit(*f)
 			}
 		}
 	}
-	if ex := etagPage(env); ex != nil {
+	if ex := etagPage(env); ex != nil && !noINM {
 		if f := testIfNoneMatch(ctx, env, ex.Request.URL.String()); f != nil {
 			env.Emit(*f)
 		}

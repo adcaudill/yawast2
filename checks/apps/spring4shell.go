@@ -64,8 +64,12 @@ func (Spring4Shell) Meta() engine.Meta {
 		Description: "Adds parameters that bind, through class.module.classLoader, to Tomcat's access log valve " +
 			"(with values that can't be set), showing whether the path the public exploit uses is open. " +
 			"Changes nothing.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Shows(stack.Language, "java")},
+		// The path the check (and the public exploit) needs runs through
+		// Tomcat's access log valve, which 8.5.78, 9.0.62, and 10.0.20 cut
+		// off; the 10.1 milestones are kept in.
+		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"<=8.5.77", "9.0.0 - 9.0.61", "10.0.0 - 10.0.19", "10.1.0"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "java", "spring", "rce"},
 		Rules:         []string{ruleSpring4Shell},

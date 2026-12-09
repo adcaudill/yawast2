@@ -10,6 +10,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/stack"
 )
 
 func init() { engine.Register(TomcatVersion{}) }
@@ -32,6 +33,7 @@ func (TomcatVersion) Meta() engine.Meta {
 		Description: "Requests that make Apache Tomcat answer with its default error page (unknown verb, " +
 			"unacceptable Accept, missing JSP; a POST at --level intrusive) to read its version.",
 		Phase:         engine.PhaseDiscovery,
+		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "tomcat"},
 		Rules:         []string{ruleErrorVersion},

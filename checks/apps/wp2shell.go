@@ -60,6 +60,7 @@ func (WP2Shell) Meta() engine.Meta {
 			"only selects). Changes nothing.",
 		Phase:         engine.PhaseActive,
 		Requires:      []engine.Requirement{stack.Needs(stack.Language, "php")},
+		Affects:       []engine.Affected{{Product: "wordpress", Versions: []string{"6.9 - 6.9.4", "7.0 - 7.0.1"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "wordpress", "rce", "injection"},
 		Rules:         []string{ruleWP2Shell},

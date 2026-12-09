@@ -3,6 +3,7 @@ package stack
 import (
 	"bytes"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -41,13 +42,6 @@ var edges = []struct {
 		return ""
 	}},
 }
-
-var (
-	tomcatBanner = regexp.MustCompile(`Apache Tomcat/\d+\.\d+`)
-	// tomcatErrorPage is the default error page's title and the style block
-	// it starts with (checks/apps has the same).
-	tomcatErrorPage = regexp.MustCompile(`<title>HTTP Status \d{3} [–-] [^<]*</title>\s*<style type="text/css">(?:body|h1|H1) \{font-family:Tahoma,Arial,sans-serif`)
-)
 
 func present(h http.Header, name string) string {
 	if h.Get(name) != "" {
@@ -108,6 +102,7 @@ var frameworkLanguage = map[string]string{
 	"wordpress": "php", "drupal": "php", "joomla": "php", "laravel": "php", "magento": "php",
 	"rails": "ruby", "django": "python", "flask": "python", "express": "node", "next.js": "node",
 	"spring": "java", "struts": "java", "aspnet-mvc": "aspnet",
+	"jenkins": "java", "jira": "java", "confluence": "java", "kibana": "node", "nuxt": "node", "typo3": "php", "ghost": "node",
 }
 
 // extensionLanguages map page extensions (of HTML responses, so a script
@@ -250,15 +245,13 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 		}
 	}
 
-	// Tomcat sends no Server header by default; its error pages name it,
-	// or (with showServerInfo off) keep its style. Firm, so they exclude
-	// nothing: the page may come from behind another server, or from one
-	// part of a site that mixes languages, and the probes that provoke it
-	// run while the crawl is still collecting what shows the rest.
-	if ex.Response.StatusCode >= 400 && (tomcatBanner.Match(ex.Body) || tomcatErrorPage.Match(ex.Body)) {
-		p.Add(Server, "tomcat", Firm, ev("Tomcat error page"))
-		p.Add(Language, "java", Firm, ev("Tomcat error page"))
+	// Default error pages name the component that answered (Tomcat, which
+	// sends no Server header by default, among them): see errorPages.
+
+	if ex.Response.StatusCode >= 400 {
+		p.fromErrorPage(ex.Body, ev)
 	}
+	p.fromMarkers(ex, ev)
 
 	ct := strings.ToLower(h.Get("Content-Type"))
 	if !strings.Contains(ct, "html") || ex.Response.StatusCode >= 400 {
@@ -296,7 +289,7 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 // generator records a generator (meta tag or X-Generator header).
 func (p *Profile) generator(g string, ev Evidence) {
 	lg := strings.ToLower(g)
-	for _, fw := range []string{"wordpress", "drupal", "joomla", "magento"} {
+	for _, fw := range []string{"wordpress", "drupal", "joomla", "magento", "typo3", "ghost"} {
 		if strings.Contains(lg, fw) {
 			p.Add(Framework, fw, Certain, ev)
 		}
@@ -333,11 +326,43 @@ func clip(s string) string {
 	return s
 }
 
+// fromLinks adds the languages that the extensions of the site's own links
+// and form actions show, fetched or not (a form that only posts, a link
+// past the crawl's limit). A link is a weaker sign than a page that ran
+// (it may be stale), so it is firm at most: it keeps a language in and
+// shows it, and never rules another out. One link per language is cited.
+func (p *Profile) fromLinks(target *url.URL, paths []string) {
+	if p.Disabled {
+		return
+	}
+	seen := map[string]bool{}
+	for _, lp := range paths {
+		langs := ExtensionLanguages(lp)
+		c := Firm
+		if len(langs) > 1 {
+			c = Tentative
+		}
+		for _, l := range langs {
+			if seen[l] {
+				continue
+			}
+			seen[l] = true
+			u := *target
+			u.Path, u.RawQuery, u.Fragment = lp, "", ""
+			p.Add(Language, l, c, Evidence{Signal: "link to " + lp, URL: u.String()})
+		}
+	}
+}
+
 // finish derives what the identified values imply: a framework's language.
 // Any sign of a framework is a sign of its language, which keeps that
 // language from being excluded; it is never certain (a framework's markers
 // can be copied).
 func (p *Profile) finish() {
+	// A CDN or proxy in front: its headers are on the responses.
+	if len(p.values[Edge]) > 0 {
+		p.proxied = true
+	}
 	for _, v := range p.Values(Framework) {
 		if l := frameworkLanguage[v.Name]; l != "" {
 			c := Firm

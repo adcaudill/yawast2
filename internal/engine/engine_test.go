@@ -331,3 +331,40 @@ func TestDangerousLevel(t *testing.T) {
 		t.Errorf("report level: %q %v", rep.Level, err)
 	}
 }
+
+func TestAffectsNotApplicable(t *testing.T) {
+	engine.SetVersionApplicability(func(_ *engine.Env, as []engine.Affected) (bool, string) {
+		return as[0].Product == "fixed", "affects fixed 1.0, and the target's is 2.0 (test)"
+	})
+	defer engine.SetVersionApplicability(nil)
+	ran := map[string]bool{}
+	var mu sync.Mutex
+	check := func(id, product string) fakeCheck {
+		return fakeCheck{
+			meta: engine.Meta{ID: id, Phase: engine.PhaseActive,
+				Affects: []engine.Affected{{Product: product, Versions: []string{"1.0"}}}},
+			run: func(context.Context, *engine.Env) error { mu.Lock(); ran[id] = true; mu.Unlock(); return nil },
+		}
+	}
+	cat, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse("http://example.test/")
+	rep, err := engine.Run(context.Background(), engine.Config{
+		Target: u, Catalog: cat, Level: engine.Safe,
+		Checks:   []engine.Check{check("v.fixed", "fixed"), check("v.unknown", "unknown"), check("v.named", "fixed")},
+		Explicit: map[string]bool{"v.named": true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ran["v.fixed"] || !ran["v.unknown"] || !ran["v.named"] {
+		t.Errorf("ran = %v", ran)
+	}
+	for _, c := range rep.Checks {
+		if c.ID == "v.fixed" && (c.Status != finding.CheckSkipped || c.Reason != "not applicable: affects fixed 1.0, and the target's is 2.0 (test) (--stack off runs it)") {
+			t.Errorf("v.fixed: %s %q", c.Status, c.Reason)
+		}
+	}
+}

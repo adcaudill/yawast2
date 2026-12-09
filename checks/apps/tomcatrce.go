@@ -52,8 +52,12 @@ func (TomcatPUT) Meta() engine.Meta {
 		Name: "Tomcat JSP upload (CVE-2017-12615, CVE-2017-12617)",
 		Description: "On Tomcat sites, uploads a harmless JSP with PUT (trailing slash, space, and ::$DATA " +
 			"variants) and requests it to see whether it runs. Leaves the file as evidence.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Language, "java")},
+		// CVE-2017-12617: 7.0.0-7.0.81, 8.0.0.RC1-8.0.46, 8.5.0-8.5.22,
+		// 9.0.0.M1-9.0.0 (CVE-2017-12615 is within it); older lines aren't
+		// ruled out.
+		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"<=7.0.81", "8.0 - 8.0.46", "8.5.0 - 8.5.22", "9.0.0"}}},
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"apps", "tomcat", "rce"},
 		Rules:         []string{ruleTomcatPUT},
@@ -156,8 +160,11 @@ func (TomcatCGI) Meta() engine.Meta {
 		Name: "Tomcat CGI command injection (CVE-2019-0232)",
 		Description: "On Tomcat sites, requests batch CGI scripts (crawled, or common names under cgi-bin) with " +
 			"\"?&ver\" and looks for the output of the Windows ver command.",
-		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
+		Phase:    engine.PhaseActive,
+		Requires: []engine.Requirement{stack.Needs(stack.Language, "java"), stack.Needs(stack.OS, "windows")},
+		// CVE-2019-0232: 7.0.0-7.0.93, 8.5.0-8.5.39, 9.0.0.M1-9.0.17, on
+		// Windows; 8.0 (end of life) and older lines aren't ruled out.
+		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"<=7.0.93", "8.0 - 8.5.39", "9.0.0 - 9.0.17"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "tomcat", "rce", "injection"},
 		Rules:         []string{ruleTomcatCGI},

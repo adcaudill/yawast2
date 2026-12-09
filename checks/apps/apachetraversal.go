@@ -56,7 +56,8 @@ func (ApacheTraversal) Meta() engine.Meta {
 		Description: "Sends encoded \"../\" from the stock aliases: a POST to /bin/sh that echoes a sum (code " +
 			"execution through mod_cgi), and a GET of /etc/passwd (file read).",
 		Phase:         engine.PhaseActive,
-		Requires:      []engine.Requirement{stack.Needs(stack.Server, "apache")},
+		Requires:      []engine.Requirement{stack.Shows(stack.Server, "apache")},
+		Affects:       []engine.Affected{{Product: "apache_httpd", Versions: []string{"2.4.49 - 2.4.50"}}},
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "apache", "traversal", "rce"},
 		Rules:         []string{ruleApacheTraversal},

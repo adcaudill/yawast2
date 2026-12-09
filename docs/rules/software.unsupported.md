@@ -20,7 +20,7 @@ Upgrade to a supported release line.
 
 ## How yawast finds it
 
-The [`software.versions`](/checks/#software.versions) check (Outdated software): Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress) and reports those behind the current release or on an unsupported release line. It runs at the passive level.
+The [`software.versions`](/checks/#software.versions) check (Outdated software): Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line. It runs at the passive level.
 
 ## References
 

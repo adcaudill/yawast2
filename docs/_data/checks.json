@@ -554,6 +554,14 @@
     ],
     "rules": [
       "http.errors.version-disclosure"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
     ]
   },
   {
@@ -602,6 +610,21 @@
       "http.methods"
     ],
     "opt_in": true
+  },
+  {
+    "id": "recon.proxy",
+    "name": "Reverse proxy",
+    "description": "Compares the answers to a missing page, malformed requests (an invalid percent-encoding, an over-long header) and TRACE with and without Max-Forwards: 0, to find a reverse proxy in front of the target and which servers the tiers are.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "recon",
+      "proxy"
+    ],
+    "observes": [
+      "proxy"
+    ],
+    "required": true
   },
   {
     "id": "tls.alpaca",
@@ -1124,6 +1147,15 @@
         "dimension": "server",
         "names": [
           "apache"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_httpd",
+        "versions": [
+          "\u003c=2.4.48"
         ]
       }
     ]
@@ -1148,6 +1180,15 @@
         "dimension": "server",
         "names": [
           "apache"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_httpd",
+        "versions": [
+          "2.4.49 - 2.4.50"
         ]
       }
     ]
@@ -1194,12 +1235,24 @@
         "dimension": "language",
         "names": [
           "php"
-        ]
+        ],
+        "evidence": true
       },
       {
         "dimension": "server",
         "names": [
           "nginx"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "php",
+        "versions": [
+          "\u003c7.1.33",
+          "7.2 - 7.2.23",
+          "7.3 - 7.3.10"
         ]
       }
     ],
@@ -1273,6 +1326,18 @@
         "dimension": "language",
         "names": [
           "java"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "\u003c=8.5.77",
+          "9.0.0 - 9.0.61",
+          "10.0.0 - 10.0.19",
+          "10.1.0"
         ]
       }
     ]
@@ -1324,6 +1389,22 @@
         "names": [
           "java"
         ]
+      },
+      {
+        "dimension": "os",
+        "names": [
+          "windows"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "\u003c=7.0.93",
+          "8.0 - 8.5.39",
+          "9.0.0 - 9.0.17"
+        ]
       }
     ]
   },
@@ -1372,6 +1453,16 @@
           "java"
         ]
       }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "\u003c=9.0.98",
+          "10.0 - 10.1.34",
+          "11.0.0 - 11.0.2"
+        ]
+      }
     ]
   },
   {
@@ -1395,6 +1486,17 @@
           "java"
         ]
       }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "\u003c=7.0.81",
+          "8.0 - 8.0.46",
+          "8.5.0 - 8.5.22",
+          "9.0.0"
+        ]
+      }
     ]
   },
   {
@@ -1416,6 +1518,18 @@
         "dimension": "language",
         "names": [
           "java"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "8.0",
+          "8.5.6 - 9.0.108",
+          "10.0 - 10.1.44",
+          "11.0.0 - 11.0.10"
         ]
       }
     ]
@@ -1440,6 +1554,15 @@
         "dimension": "language",
         "names": [
           "php"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "wordpress",
+        "versions": [
+          "6.9 - 6.9.4",
+          "7.0 - 7.0.1"
         ]
       }
     ]
@@ -1528,7 +1651,8 @@
         "dimension": "server",
         "names": [
           "nginx"
-        ]
+        ],
+        "evidence": true
       }
     ]
   },
@@ -2180,7 +2304,7 @@
   {
     "id": "software.versions",
     "name": "Outdated software",
-    "description": "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress) and reports those behind the current release or on an unsupported release line.",
+    "description": "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line.",
     "phase": "final",
     "intrusiveness": "passive",
     "tags": [

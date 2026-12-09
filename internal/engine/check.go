@@ -109,6 +109,12 @@ type Meta struct {
 	// run, and the report says why ("not applicable"). Unknown never rules
 	// anything out (see internal/stack).
 	Requires []Requirement `json:"requires,omitempty"`
+	// Affects lists the product versions a check can find something in (a
+	// CVE's affected releases): any of them. When the version of every
+	// product listed is reliably known and outside its ranges, the check
+	// does not run, and the report says why ("not applicable"). An unknown
+	// version never rules anything out (see internal/stack).
+	Affects []Affected `json:"affects,omitempty"`
 	// OptIn marks a check that is off by default because of its cost (for
 	// example, it multiplies the number of requests). It runs only when named
 	// in Selection.Enable, or by its exact ID in Selection.Include.
@@ -126,11 +132,34 @@ type Check interface {
 }
 
 // Requirement is a technology a check needs: any of Names in Dimension
-// (os, server, language, framework; see internal/stack).
+// (os, server, language, framework; see internal/stack). By default the
+// check runs unless the stack rules the technology out; with Evidence, it
+// runs only when something the scan collected shows it, for checks that
+// spend many requests (or could disrupt a server) testing for one product.
 type Requirement struct {
 	Dimension string   `json:"dimension"`
 	Names     []string `json:"names"`
+	Evidence  bool     `json:"evidence,omitempty"`
 }
+
+// Affected is a product, by its software key (apache_httpd, apache_tomcat,
+// php, wordpress, ...; see internal/software), and the versions a check can
+// find something in. Each range is "low - high" (inclusive), "<=high",
+// "<high", or one version or line ("8.0"); a version with fewer components
+// covers its whole line ("10.0" is every 10.0.x), and suffixes such as
+// milestones ("9.0.0.M1", "10.1.0-M1") count as the release they precede.
+type Affected struct {
+	Product  string   `json:"product"`
+	Versions []string `json:"versions"`
+}
+
+// versionApplicability decides whether the known versions rule a check's
+// Affects out; set by internal/stack (SetVersionApplicability).
+var versionApplicability func(env *Env, a []Affected) (bool, string)
+
+// SetVersionApplicability installs the function that decides whether a
+// check's affected versions are ruled out.
+func SetVersionApplicability(f func(env *Env, a []Affected) (bool, string)) { versionApplicability = f }
 
 // applicability decides whether the stack rules a requirement out; set by
 // internal/stack (SetApplicability), which the engine cannot import.

@@ -12,6 +12,17 @@ description: What changed in each version of yawast.
 This release adds many new checks, makes scans safer to run against real
 applications, and cuts false positives. It also adds an HTML report.
 
+**Smarter check selection**
+
+* Checks for vulnerabilities in particular releases (Apache httpd, Tomcat, PHP-FPM, WordPress wp2shell, Spring4Shell's Tomcat path) are skipped when the site shows a version outside them, and the report says which version and where it was seen. A version counts only when every response that shows it agrees, when it is precise enough, and, for WordPress, when the site has one install. `--stack off`, or naming the check, runs it anyway.
+* The Tomcat CGI check needs Windows, and Tomcat's version probes need Java: identified Unix and non-Java sites skip them.
+* The `stack` observation lists the product versions the site showed.
+* `recon.proxy` finds a reverse proxy in front of the site, and which servers the tiers are: it compares what rejects an over-long request (the front end) with what answers a missing page (the origin), and reads the headers a proxy adds from TRACE's echo. Behind a proxy, a server rules others out only when both tiers are known, and a server's version counts only for its own tier: an nginx `Server` header no longer rules out Apache checks when Apache is behind it.
+* More of the stack is recognized: the default error pages of nginx, Apache httpd, IIS, Tomcat, LiteSpeed, ASP.NET, Express, Spring Boot, Werkzeug, Django, and Rails, and proxies and gateways (Envoy, AWS ALB, Azure Application Gateway, Google Cloud, Squid, Apache Traffic Server, Kong, HAProxy, Varnish, any `Via`).
+* Checks that spend many requests testing for one product run only where something shows it: the Apache httpd CVE checks, nginx's alias check, PHP-FPM, Tomcat's RewriteValve, Spring4Shell, and the expression language and Apache Shiro probes. The ReDoS probes for python-multipart, Rails, and Express are skipped where the stack rules their language out.
+* ETag formats identify the server that produced a file, often the origin behind a proxy (Apache httpd, nginx, Tomcat, Express, IIS); Jenkins, Kibana, Jira, Confluence, Magento, Shopify, and Nuxt are recognized; Jenkins (LTS and weekly), Kibana, Jira, and Confluence versions are checked for being outdated or unsupported.
+* Links and form actions show the site's languages too (a form that posts to `login.php` shows PHP), whether or not the scan fetched them.
+
 **Safer scanning**
 
 * A safety filter, at every level, holds back requests that look like they would do real harm: deleting data, signing out, changing a password or email address, paying, sending invitations, or reconfiguring the server. Such links aren't followed, and such forms and API operations aren't submitted. Each one held is listed in a note. `--destructive` turns the filter off, for disposable test systems.

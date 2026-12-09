@@ -11,6 +11,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/errmsg"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/software"
 )
 
 // knownNames map names users give to --assume to dimensions.
@@ -48,11 +49,25 @@ var errRules = sync.OnceValue(errmsg.Default)
 // FromExchanges builds a profile from responses, applying the scan's
 // settings (--stack off, --assume).
 func FromExchanges(settings engine.Settings, exs ...*httpx.Exchange) *Profile {
+	return fromExchanges(settings, "", exs...)
+}
+
+// fromExchanges is FromExchanges, taking versions only from responses of
+// host (any, when ""): another host's server says nothing of the target's.
+func fromExchanges(settings engine.Settings, host string, exs ...*httpx.Exchange) *Profile {
 	p := New()
 	for _, ex := range exs {
 		p.FromExchange(ex)
 		if ex != nil && ex.Response != nil && ex.Response.StatusCode >= 400 {
 			p.FromErrors(ex, errRules())
+		}
+		if ex != nil && ex.Response != nil && ex.Request != nil && (host == "" || strings.EqualFold(ex.Request.URL.Host, host)) {
+			for _, d := range software.Identify(ex) {
+				p.addDetection(d, ex.Request.URL.String())
+			}
+			if strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html") {
+				p.addInstalls(ex.Request.URL.Host, ex.Body)
+			}
 		}
 	}
 	for _, a := range settings.Assume {
@@ -68,8 +83,9 @@ func FromExchanges(settings engine.Settings, exs ...*httpx.Exchange) *Profile {
 // cache holds the last profile built for a knowledge base, with the input
 // sizes it was built from.
 type cacheEntry struct {
-	pages, errors int
-	p             *Profile
+	pages, errors, links int
+	proxy                bool // recon.proxy's result was in
+	p                    *Profile
 }
 
 var cacheKey = engine.NewKey[*cacheEntry]("stack.profile")
@@ -84,12 +100,18 @@ func Of(env *engine.Env) *Profile {
 	if env.HTTP != nil {
 		serverErrs = env.HTTP.ServerErrors()
 	}
-	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) {
+	info, proxyKnown := engine.Get(env.KB, facts.Proxy)
+	links := engine.Slice(env.KB, facts.LinkedPaths)
+	if c, ok := engine.Get(env.KB, cacheKey); ok && c.pages == len(pages) && c.errors == len(errs)+len(serverErrs) && c.links == len(links) && c.proxy == proxyKnown {
 		return c.p
 	}
 	all := append(append(append([]*httpx.Exchange{}, pages...), errs...), serverErrs...)
-	p := FromExchanges(env.Settings, all...)
-	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), p: p})
+	p := fromExchanges(env.Settings, env.Target.Host, all...)
+	p.fromLinks(env.Target, links)
+	if proxyKnown {
+		p.SetTiers(info.Proxied, info.FrontDim, info.Front, info.OriginDim, info.Origin)
+	}
+	engine.Set(env.KB, cacheKey, &cacheEntry{pages: len(pages), errors: len(errs) + len(serverErrs), links: len(links), proxy: proxyKnown, p: p})
 	return p
 }
 
@@ -162,7 +184,14 @@ func init() {
 	})
 }
 
-// Needs builds a check's requirement: any of names in dim.
+// Needs builds a check's requirement: any of names in dim, unless the
+// stack rules them out.
 func Needs(dim string, names ...string) engine.Requirement {
 	return engine.Requirement{Dimension: dim, Names: names}
+}
+
+// Shows builds a check's requirement for evidence: any of names in dim,
+// shown by something the scan collected.
+func Shows(dim string, names ...string) engine.Requirement {
+	return engine.Requirement{Dimension: dim, Names: names, Evidence: true}
 }

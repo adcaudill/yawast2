@@ -235,7 +235,7 @@ func TestPHPFPMDirectoryIndex(t *testing.T) {
 // TestPHPFPMConfiguredPage: --php-page names a script the crawl cannot see,
 // on a site that does not show nginx.
 func TestPHPFPMConfiguredPage(t *testing.T) {
-	srv := httptest.NewServer(fpmScript(false, "/app/run.php", "/about"))
+	srv := httptest.NewServer(fpmScript(true, "/app/run.php", "/about"))
 	t.Cleanup(srv.Close)
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{PHPPage: "/app/run.php"}, recon.Root{}, crawl(), PHPFPM{})
 	if f := enginetest.Find(rep, rulePHPFPM); len(f) != 1 || !strings.Contains(f[0].Location.URL, "/app/run.php") {

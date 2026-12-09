@@ -28,7 +28,7 @@ jobs:
             exit 1
           }
       # Includes the xenon integration suite, which runs xenon in-process.
-      - run: go test -race ./...
+      - run: go test -race -timeout 20m ./...
 
   lint:
     runs-on: ubuntu-latest

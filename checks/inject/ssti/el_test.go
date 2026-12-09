@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/inject/ssti"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -50,7 +51,11 @@ func elApp() *httptest.Server {
 	mux.HandleFunc("/plain", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "<p>You said: "+url.QueryEscape(r.URL.Query().Get("q"))+"</p>")
 	})
-	return httptest.NewServer(mux)
+	// A Java application's session cookie, as the root shows it.
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Set-Cookie", "JSESSIONID=8E0A0C1D2B3C4D5E6F708192A3B4C5D6; Path=/; HttpOnly")
+		mux.ServeHTTP(w, r)
+	}))
 }
 
 func TestExpressionLanguage(t *testing.T) {
@@ -61,7 +66,7 @@ func TestExpressionLanguage(t *testing.T) {
 		u, _ := url.Parse(srv.URL + path + "?q=7")
 		pts = append(pts, inject.Point{Method: "GET", URL: u, Location: inject.LocQuery, Name: "q", Value: "7"})
 	}
-	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, enginetest.Seed{Points: pts}, ssti.Check{})
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, enginetest.Seed{Points: pts}, ssti.Check{})
 	got := map[string]string{}
 	for _, f := range rep.Findings {
 		u, _ := url.Parse(f.Location.URL)

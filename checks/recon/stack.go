@@ -44,6 +44,9 @@ func (Stack) Run(_ context.Context, env *engine.Env) error {
 			data[dim] = strings.Join(names, ", ")
 		}
 	}
+	if vs := p.Versions(); len(vs) > 0 {
+		data["versions"] = strings.Join(vs, "; ")
+	}
 	if p.Disabled {
 		data["filtering"] = "off (--stack off)"
 	}

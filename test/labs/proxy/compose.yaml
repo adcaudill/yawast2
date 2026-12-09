@@ -1,0 +1,81 @@
+# Reverse proxies in front of servers, and the servers alone, for
+# recon.proxy and the stack profile's tiers: see README.md. Bound to
+# 127.0.0.1.
+#   docker compose -f test/labs/proxy/compose.yaml up -d --build
+services:
+  apache:
+    image: httpd:2.4
+  apache2449:
+    image: httpd:2.4.49
+  nginx:
+    image: nginx:1.27-alpine
+  tomcat:
+    image: tomcat:10.1
+  express:
+    build: express
+
+  nginx-apache:      # nginx -> Apache httpd
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "apache:80"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8581:80"]
+  nginx-apache2449:  # nginx -> Apache httpd 2.4.49
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "apache2449:80"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [apache2449]
+    restart: on-failure
+    ports: ["127.0.0.1:8582:80"]
+  haproxy-apache:    # HAProxy -> Apache httpd
+    image: haproxy:3.0
+    volumes: ["./conf/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8583:80"]
+  envoy-nginx:       # Envoy -> nginx
+    image: envoyproxy/envoy:v1.31-latest
+    volumes: ["./conf/envoy.yaml:/etc/envoy/envoy.yaml:ro"]
+    depends_on: [nginx]
+    restart: on-failure
+    ports: ["127.0.0.1:8584:80"]
+  varnish-apache:    # Varnish -> Apache httpd
+    image: varnish:7.6
+    volumes: ["./conf/varnish.vcl:/etc/varnish/default.vcl:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8585:80"]
+  apache-tomcat:     # Apache httpd (mod_proxy) -> Tomcat
+    image: httpd:2.4
+    command: ["sh", "-c", "echo 'Include conf/proxy.conf' >> conf/httpd.conf && httpd-foreground"]
+    volumes: ["./conf/httpd-proxy.conf:/usr/local/apache2/conf/proxy.conf:ro"]
+    depends_on: [tomcat]
+    restart: on-failure
+    ports: ["127.0.0.1:8586:80"]
+  nginx-tomcat:      # nginx -> Tomcat
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "tomcat:8080"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [tomcat]
+    restart: on-failure
+    ports: ["127.0.0.1:8587:80"]
+  squid-apache:      # Squid (accelerator) -> Apache httpd
+    image: ubuntu/squid:latest
+    volumes: ["./conf/squid.conf:/etc/squid/squid.conf:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8588:80"]
+
+  apache-alone:
+    image: httpd:2.4
+    ports: ["127.0.0.1:8589:80"]
+  nginx-alone:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8590:80"]
+  tomcat-alone:
+    image: tomcat:10.1
+    ports: ["127.0.0.1:8591:8080"]
+  express-alone:
+    build: express
+    ports: ["127.0.0.1:8592:8080"]

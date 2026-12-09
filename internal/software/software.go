@@ -22,19 +22,35 @@ type Detection struct {
 	Distro string
 }
 
+// DataKey returns the version-data key for a detection: its product,
+// except for products whose releases the data tracks under two keys.
+// Jenkins: weekly releases have two-part versions (2.594), LTS releases
+// three (2.580.3).
+func DataKey(product, version string) string {
+	if product == "jenkins" && strings.Count(version, ".") == 1 {
+		return "jenkins_weekly"
+	}
+	return product
+}
+
 // Names maps version-data keys to display names.
 var Names = map[string]string{
-	"apache_httpd":  "Apache HTTP Server",
-	"nginx":         "nginx",
-	"php":           "PHP",
-	"iis":           "Microsoft IIS",
-	"aspnet":        "ASP.NET",
-	"aspnet_mvc":    "ASP.NET MVC",
-	"apache_tomcat": "Apache Tomcat",
-	"wordpress":     "WordPress",
-	"openssl":       "OpenSSL",
-	"python":        "Python",
-	"perl":          "Perl",
+	"apache_httpd":   "Apache HTTP Server",
+	"nginx":          "nginx",
+	"php":            "PHP",
+	"iis":            "Microsoft IIS",
+	"aspnet":         "ASP.NET",
+	"aspnet_mvc":     "ASP.NET MVC",
+	"apache_tomcat":  "Apache Tomcat",
+	"wordpress":      "WordPress",
+	"openssl":        "OpenSSL",
+	"python":         "Python",
+	"perl":           "Perl",
+	"jenkins":        "Jenkins",
+	"jenkins_weekly": "Jenkins (weekly)",
+	"kibana":         "Kibana",
+	"jira":           "Jira",
+	"confluence":     "Confluence",
 }
 
 // Categories classifies products for inventory (observations).
@@ -44,6 +60,7 @@ var Categories = map[string]string{
 	"aspnet": "framework", "aspnet_mvc": "framework",
 	"wordpress": "cms",
 	"openssl":   "library",
+	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -78,9 +95,11 @@ var (
 		{"iis", regexp.MustCompile(`(Microsoft-IIS/(\d+\.\d+))`)},
 	}
 
-	wpGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
-	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
-	wpReadme    = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
+	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
+	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
+	wpGenerator    = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
+	wpFeed         = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
+	wpReadme       = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
 )
 
 // Components returns the product/version tokens in a Server or
@@ -118,6 +137,12 @@ func Identify(ex *httpx.Exchange) []Detection {
 			}
 		}
 	}
+	// Applications that state their version in a header.
+	for _, hv := range []struct{ header, product string }{{"X-Jenkins", "jenkins"}, {"Kbn-Version", "kibana"}} {
+		if v := strings.TrimSpace(h.Get(hv.header)); v != "" {
+			out = append(out, Detection{Product: hv.product, Version: v, Source: hv.header + " header", Raw: hv.header + ": " + v})
+		}
+	}
 	if v := strings.TrimSpace(h.Get("X-AspNet-Version")); v != "" {
 		out = append(out, Detection{Product: "aspnet", Version: v, Source: "X-AspNet-Version header", Raw: "X-AspNet-Version: " + v})
 	}
@@ -143,6 +168,14 @@ func Identify(ex *httpx.Exchange) []Detection {
 	ct := strings.ToLower(h.Get("Content-Type"))
 	if ex.Response.StatusCode < 400 {
 		if strings.Contains(ct, "html") {
+			// Atlassian's pages: the version and which product.
+			if m := ajsVersion.FindSubmatch(body); m != nil {
+				product := "jira"
+				if confluencePage.Match(body) {
+					product = "confluence"
+				}
+				out = append(out, Detection{Product: product, Version: string(m[2]), Source: "ajs-version-number meta tag", Raw: string(m[1])})
+			}
 			if m := wpGenerator.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "generator meta tag", Raw: string(m[1])})
 			}

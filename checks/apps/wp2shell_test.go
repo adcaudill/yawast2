@@ -77,7 +77,7 @@ func TestWP2Shell(t *testing.T) {
 	}{
 		{"7.0.1", "7.0.1", true, true, "certain", true},
 		{"7.0.1, version hidden", "", true, true, "certain", true},
-		{"7.0.2", "7.0.2", true, false, "", true},
+		{"7.0.2: not probed (fixed)", "7.0.2", true, false, "", false},
 		{"6.8.3: not probed (it would crash)", "6.8.3", false, false, "", false},
 		{"hidden, no 6.9 namespace: not probed", "", false, false, "", false},
 	} {
@@ -97,6 +97,9 @@ func TestWP2Shell(t *testing.T) {
 			}
 			if !c.probed && c.version == "" && !strings.Contains(fmt.Sprint(rep.Checks), "was not tested") {
 				t.Errorf("no note: %+v", rep.Checks)
+			}
+			if !c.probed && c.version != "" && !strings.Contains(fmt.Sprint(rep.Checks), "not applicable: affects WordPress 6.9 - 6.9.4, 7.0 - 7.0.1, and the target's is "+c.version) {
+				t.Errorf("not skipped as not applicable: %+v", rep.Checks)
 			}
 		})
 	}

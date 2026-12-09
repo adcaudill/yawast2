@@ -19,6 +19,7 @@ func springServer(mode string, posts *atomic.Int32) http.Handler {
 	const loader = "class.module.classLoader."
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
+			w.Header().Add("Set-Cookie", "JSESSIONID=8E0A0C1D2B3C4D5E6F708192A3B4C5D6; Path=/; HttpOnly") // Java's session
 			fmt.Fprint(w, `<a href="/greeting?name=friend">g</a><form method="post" action="/order"><input name="qty" value="1"></form>`)
 			return
 		}

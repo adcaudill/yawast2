@@ -62,12 +62,21 @@ type Value struct {
 	Name       string
 	Confidence Confidence
 	Evidence   []Evidence
+	// beyondHeader is the confidence from evidence other than a Server
+	// header, which, behind a proxy, may be the proxy's.
+	beyondHeader Confidence
 }
 
 // Profile is what the scan knows about the stack.
 type Profile struct {
-	values   map[string]map[string]*Value
-	Disabled bool // --stack off: nothing is excluded
+	// proxied is set when the evidence shows a proxy or CDN in front of the
+	// origin; front and origin are the tiers' values, when identified.
+	proxied       bool
+	front, origin string
+	values        map[string]map[string]*Value
+	versions      map[string]*versionInfo    // by software key (apache_httpd, ...)
+	installs      map[string]map[string]bool // install paths of multi-install applications
+	Disabled      bool                       // --stack off: nothing is excluded
 }
 
 // New returns an empty profile.
@@ -86,6 +95,9 @@ func (p *Profile) Add(dim, name string, c Confidence, ev Evidence) {
 	}
 	if c > v.Confidence {
 		v.Confidence = c
+	}
+	if c > v.beyondHeader && !strings.HasPrefix(ev.Signal, "Server: ") {
+		v.beyondHeader = c
 	}
 	// One example of each signal: the same header on every page adds nothing.
 	if len(v.Evidence) < 5 && !slices.ContainsFunc(v.Evidence, func(e Evidence) bool { return e.Signal == ev.Signal }) {
@@ -121,14 +133,47 @@ func (p *Profile) Values(dim string) []*Value {
 }
 
 // certainOther returns a value of dim, other than the names given, known
-// with certainty.
+// with certainty. Behind a proxy, a Server header doesn't count: it may be
+// the proxy's.
 func (p *Profile) certainOther(dim string, names ...string) *Value {
 	for _, v := range p.Values(dim) {
-		if v.Confidence == Certain && !slices.Contains(names, v.Name) {
+		c := v.Confidence
+		if p.proxied && (dim == Server || dim == OS) {
+			c = v.beyondHeader
+		}
+		if c == Certain && !slices.Contains(names, v.Name) {
 			return v
 		}
 	}
 	return nil
+}
+
+// Proxied reports whether the evidence shows a proxy or CDN in front of the
+// origin, and the front and origin tiers, when identified.
+func (p *Profile) Proxied() (bool, string, string) {
+	if p == nil {
+		return false, "", ""
+	}
+	return p.proxied, p.front, p.origin
+}
+
+// SetTiers records what recon.proxy found: the front end and the origin
+// (values of the Server or Edge dimension; "" when not identified), and
+// whether there's more than one tier.
+func (p *Profile) SetTiers(proxied bool, frontDim, front, originDim, origin string) {
+	// A proxy (an Edge value) answering as the front end is one, whatever
+	// answered the missing page.
+	if proxied || (front != "" && frontDim == Edge) {
+		p.proxied = true
+	}
+	if front != "" {
+		p.front = front
+		p.Add(frontDim, front, Certain, Evidence{Signal: "front end (its answer to a malformed request)"})
+	}
+	if origin != "" {
+		p.origin = origin
+		p.Add(originDim, origin, Certain, Evidence{Signal: "origin (its answer to a missing page)"})
+	}
 }
 
 // Excludes reports whether the profile rules out every one of names in
@@ -153,6 +198,11 @@ func (p *Profile) Excludes(dim string, names ...string) (bool, string) {
 			return false, ""
 		}
 	}
+	// Behind a proxy, a server rules others out only when both tiers are
+	// identified: one tier's server says nothing of the other's.
+	if dim == Server && p.proxied && (p.front == "" || p.origin == "") {
+		return false, ""
+	}
 	switch dim {
 	case OS, Server, Language, Framework:
 		if v := p.certainOther(dim, names...); v != nil {
@@ -165,18 +215,28 @@ func (p *Profile) Excludes(dim string, names ...string) (bool, string) {
 // Summary describes the identified stack in one line, e.g. "nginx, unix,
 // php, wordpress, mysql (behind cloudflare)".
 func (p *Profile) Summary() string {
+	// A server identified as the front end, in front of another, is listed
+	// with the edges: "apache (behind nginx)".
+	frontServer := p.front != "" && p.origin != "" && p.front != p.origin
 	var parts []string
 	for _, dim := range []string{Server, OS, Language, Framework, Database} {
 		for _, v := range p.Values(dim) {
-			if v.Confidence >= Firm {
+			if v.Confidence >= Firm && (dim != Server || !frontServer || v.Name != p.front) {
 				parts = append(parts, v.Name)
 			}
 		}
 	}
 	s := strings.Join(parts, ", ")
 	var edges []string
+	if frontServer {
+		if _, ok := p.Get(Server, p.front); ok {
+			edges = append(edges, p.front)
+		}
+	}
 	for _, v := range p.Values(Edge) {
-		edges = append(edges, v.Name)
+		if !slices.Contains(edges, v.Name) {
+			edges = append(edges, v.Name)
+		}
 	}
 	if len(edges) > 0 {
 		s = strings.TrimSpace(s + " (behind " + strings.Join(edges, ", ") + ")")
@@ -202,7 +262,28 @@ func ParseRequirement(s string) Requirement {
 	return Requirement{Dimension: strings.TrimSpace(dim), Names: strings.Split(strings.TrimSpace(names), "|")}
 }
 
-// ExcludesReq is Excludes for a requirement.
+// ExcludesReq is Excludes for a requirement; for one that needs evidence,
+// it also excludes when nothing shows any of its names.
 func (p *Profile) ExcludesReq(r Requirement) (bool, string) {
-	return p.Excludes(r.Dimension, r.Names...)
+	if ex, why := p.Excludes(r.Dimension, r.Names...); ex {
+		return ex, why
+	}
+	if r.Evidence && !p.Shows(r.Dimension, r.Names...) {
+		return true, "nothing the scan collected shows it"
+	}
+	return false, ""
+}
+
+// Shows reports whether anything the scan collected shows one of names in
+// dim, at any confidence; with --stack off, always.
+func (p *Profile) Shows(dim string, names ...string) bool {
+	if p == nil || p.Disabled {
+		return true
+	}
+	for _, n := range names {
+		if _, ok := p.Get(dim, n); ok {
+			return true
+		}
+	}
+	return false
 }
