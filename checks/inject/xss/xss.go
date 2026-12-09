@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"golang.org/x/net/html"
 
@@ -41,6 +43,7 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	var skipped atomic.Int64
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -48,9 +51,13 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		if f := testPoint(ctx, env, p); f != nil {
+		if f := testPoint(ctx, env, p, &skipped); f != nil {
 			env.Emit(*f)
 		}
+	}
+	if n := skipped.Load(); n > 0 {
+		env.Note(strconv.FormatInt(n, 10) + " payloads weren't sent: the character probe showed the parameter's " +
+			"filtering would stop them (a quote or angle bracket encoded, escaped, or removed where they'd land)")
 	}
 	return nil
 }
@@ -70,6 +77,10 @@ type reflection struct {
 	attr  string
 	quote string // attribute quote character, "" if unquoted
 	pre   string // script text before the marker on the same line; an attribute's value before it
+	// offset is where the marker is in the body; surv, what the probe
+	// showed of each character there (nil: nothing is known).
+	offset int
+	surv   inject.Survival
 }
 
 func send(ctx context.Context, env *engine.Env, p inject.Point, value string) (*httpx.Exchange, error) {
@@ -85,8 +96,7 @@ func isHTML(ex *httpx.Exchange) bool {
 	return ct == "" || strings.Contains(ct, "html")
 }
 
-func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
-	canary := inject.Token(10)
+func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *atomic.Int64) *finding.Finding {
 	seen := map[string]bool{}
 	var refs []reflection
 	add := func(rs []reflection) {
@@ -98,8 +108,22 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Fi
 			}
 		}
 	}
-	if ex, err := send(ctx, env, p, canary); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(canary)) {
-		add(findReflections(ex.Body, canary))
+	// The character-survival probe: where the value lands, and what each
+	// character becomes there, from one request.
+	pr := facts.Survival(ctx, env, p)
+	if pr.Reflected() && pr.Exchange != nil && isHTML(pr.Exchange) {
+		rs := findReflections(pr.Exchange.Body, pr.Probe.Canary)
+		for i := range rs {
+			rs[i].surv = pr.At[rs[i].offset]
+		}
+		add(rs)
+	} else {
+		// Not reflected as sent (refused, or cut at the first special
+		// character): a plain marker, with nothing known of the filtering.
+		canary := inject.Token(10)
+		if ex, err := send(ctx, env, p, canary); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(canary)) {
+			add(findReflections(ex.Body, canary))
+		}
 	}
 	// A parameter that holds a URL or path is often checked for being one
 	// (javascript: refused): the canary as a path finds where it lands.
@@ -117,7 +141,7 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point) *finding.Fi
 		return nil
 	}
 	for _, r := range refs {
-		if f := confirm(ctx, env, p, r); f != nil {
+		if f := confirm(ctx, env, p, r, skipped); f != nil {
 			return f
 		}
 	}
@@ -147,13 +171,27 @@ func findReflections(body []byte, canary string) []reflection {
 	var out []reflection
 	z := html.NewTokenizer(bytes.NewReader(body))
 	rawTag := ""
+	// The tokens' raw bytes are the body, in order: off is where the
+	// current token starts.
+	off, next := 0, 0
 	for {
 		tt := z.Next()
+		off = next
+		next += len(z.Raw())
 		switch tt {
 		case html.ErrorToken:
 			return out
 		case html.StartTagToken, html.SelfClosingTagToken:
 			raw := string(z.Raw())
+			from := 0 // the next occurrence of canary in the tag to place
+			at := func() int {
+				i := strings.Index(raw[from:], canary)
+				if i < 0 {
+					return -1
+				}
+				from += i + len(canary)
+				return off + from - len(canary)
+			}
 			name, hasAttr := z.TagName()
 			tag := string(name)
 			for hasAttr {
@@ -162,9 +200,9 @@ func findReflections(body []byte, canary string) []reflection {
 				key, val := string(k), string(v)
 				switch {
 				case strings.Contains(key, canary):
-					out = append(out, reflection{kind: ctxHTML, tag: tag})
+					out = append(out, reflection{kind: ctxHTML, tag: tag, offset: at()})
 				case strings.Contains(val, canary):
-					r := reflection{kind: ctxAttr, tag: tag, attr: key, quote: attrQuote(raw, key)}
+					r := reflection{kind: ctxAttr, tag: tag, attr: key, quote: attrQuote(raw, key), offset: at()}
 					r.pre, _, _ = strings.Cut(val, canary)
 					if urlAttrs[key] && strings.HasPrefix(val, canary) {
 						r.kind = ctxURLAttr
@@ -188,13 +226,13 @@ func findReflections(body []byte, canary string) []reflection {
 				if j := strings.LastIndexByte(line, '\n'); j >= 0 {
 					line = line[j+1:]
 				}
-				out = append(out, reflection{kind: ctxRaw, tag: rawTag, pre: line})
+				out = append(out, reflection{kind: ctxRaw, tag: rawTag, pre: line, offset: off + i})
 			} else {
-				out = append(out, reflection{kind: ctxHTML})
+				out = append(out, reflection{kind: ctxHTML, offset: off + i})
 			}
 		case html.CommentToken:
-			if bytes.Contains(z.Raw(), []byte(canary)) {
-				out = append(out, reflection{kind: ctxComment})
+			if i := bytes.Index(z.Raw(), []byte(canary)); i >= 0 {
+				out = append(out, reflection{kind: ctxComment, offset: off + i})
 			}
 		}
 	}
@@ -208,53 +246,64 @@ func attrQuote(raw, key string) string {
 	return ""
 }
 
-// confirm sends the payload for r's context and verifies its effect.
-func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection) *finding.Finding {
+// confirm sends the payloads for r's context that its filtering lets
+// through, and verifies their effect.
+func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection, skipped *atomic.Int64) *finding.Finding {
 	marker := inject.Token(10)
 	tag := "yw" + inject.Letters(8)
 
 	var attempts []attempt
-	element := func(payload string) attempt {
-		return attempt{payload, func(ex *httpx.Exchange) (string, bool) { return hasElement(ex.Body, tag) }, finding.ConfidenceCertain}
+	element := func(payload, needs string) attempt {
+		return attempt{payload: payload, verify: func(ex *httpx.Exchange) (string, bool) { return hasElement(ex.Body, tag) },
+			conf: finding.ConfidenceCertain, needs: needs}
 	}
 
 	switch r.kind {
 	case ctxHTML:
-		attempts = append(attempts, element(marker+"<"+tag+">"))
+		attempts = append(attempts, element(marker+"<"+tag+">", "<"))
 	case ctxComment:
-		attempts = append(attempts, element(marker+"--><"+tag+">"))
+		attempts = append(attempts, element(marker+"--><"+tag+">", "<>"))
 	case ctxRaw:
-		attempts = append(attempts, element(marker+"</"+r.tag+"><"+tag+">"))
+		attempts = append(attempts, element(marker+"</"+r.tag+"><"+tag+">", "</>"))
 		if r.tag == "script" {
-			attempts = append(attempts, scriptAttempts(r, marker)...)
+			attempts = append(attempts, scriptAttempts(r, marker, false)...)
 		}
 	case ctxAttr, ctxURLAttr:
 		name := "yw" + inject.Letters(8)
+		sep := r.quote + " ="
 		attempts = append(attempts, attempt{
-			marker + r.quote + " " + name + "=" + r.quote + "1",
-			func(ex *httpx.Exchange) (string, bool) { return hasAttribute(ex.Body, name) },
-			finding.ConfidenceCertain,
+			payload: marker + r.quote + " " + name + "=" + r.quote + "1",
+			verify:  func(ex *httpx.Exchange) (string, bool) { return hasAttribute(ex.Body, name) },
+			conf:    finding.ConfidenceCertain, needs: sep,
 		})
 		if r.quote != "" {
 			// Breaking out of the tag entirely also works when only the
 			// quote and angle brackets survive.
-			attempts = append(attempts, element(marker+r.quote+"><"+tag+">"))
+			attempts = append(attempts, element(marker+r.quote+"><"+tag+">", r.quote+"<>"))
 		}
 		if r.kind == ctxURLAttr && scriptURLAttrs[r.tag+" "+r.attr] {
 			attempts = append(attempts, attempt{
-				"javascript:" + marker,
-				func(ex *httpx.Exchange) (string, bool) { return attrValuePrefix(ex.Body, r.attr, "javascript:"+marker) },
-				finding.ConfidenceFirm,
+				payload: "javascript:" + marker,
+				verify:  func(ex *httpx.Exchange) (string, bool) { return attrValuePrefix(ex.Body, r.attr, "javascript:"+marker) },
+				conf:    finding.ConfidenceFirm,
+				// The browser decodes the attribute's character references
+				// before it reads the URL.
+				needs: ":", ok: []inject.Treatment{inject.Raw, inject.Entity},
 			})
 		}
 		if strings.HasPrefix(strings.ToLower(r.attr), "on") {
-			// Reflection into an event handler executes as script if quotes
-			// within it are not escaped.
-			attempts = append(attempts, scriptAttempts(reflection{kind: ctxRaw, tag: "script", pre: ""}, marker)...)
+			// An event handler is script: a string in it ends at its
+			// quote, encoded or not (the browser decodes the attribute
+			// before it runs the handler).
+			attempts = append(attempts, scriptAttempts(r, marker, true)...)
 		}
 	}
 
 	for _, a := range attempts {
+		if r.surv != nil && !r.surv.Allows(a.needs, a.okOrRaw()...) {
+			skipped.Add(1)
+			continue
+		}
 		ex, err := send(ctx, env, p, a.payload)
 		if err != nil || !isHTML(ex) {
 			continue
@@ -273,6 +322,12 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection)
 		if r.attr != "" {
 			ev.Data["attribute"] = r.attr
 		}
+		if r.surv != nil {
+			ev.Data["characters"] = r.surv.Summary()
+		}
+		if a.technique != "" {
+			ev.Data["technique"] = a.technique
+		}
 		return &finding.Finding{
 			RuleID:     rule,
 			Confidence: a.conf,
@@ -288,32 +343,71 @@ func confirm(ctx context.Context, env *engine.Env, p inject.Point, r reflection)
 	return nil
 }
 
-// attempt is one confirmation payload and how to verify its effect.
+// attempt is one confirmation payload, how to verify its effect, and the
+// characters it needs (in the treatments ok, Raw if none).
 type attempt struct {
-	payload string
-	verify  func(*httpx.Exchange) (string, bool)
-	conf    finding.Confidence
+	payload   string
+	verify    func(*httpx.Exchange) (string, bool)
+	conf      finding.Confidence
+	needs     string
+	ok        []inject.Treatment
+	technique string
 }
 
-// scriptAttempts covers reflections inside JavaScript: breaking out of a
-// string literal, or direct injection into code.
-func scriptAttempts(r reflection, marker string) []attempt {
-	quote := openQuote(r.pre)
-	probe := marker + quote + ";" + marker + "//"
-	want := marker + quote + ";" + marker
-	return []attempt{{
-		probe,
-		func(ex *httpx.Exchange) (string, bool) {
-			body := string(ex.Body)
-			i := strings.Index(body, want)
-			// The quote must not have been escaped with a backslash.
-			if i < 0 || (quote != "" && strings.Contains(body, marker+`\`+quote)) {
-				return "", false
-			}
-			return want, true
-		},
-		finding.ConfidenceFirm,
-	}}
+func (a attempt) okOrRaw() []inject.Treatment {
+	if len(a.ok) == 0 {
+		return []inject.Treatment{inject.Raw}
+	}
+	return a.ok
+}
+
+// scriptAttempts cover reflections inside JavaScript: breaking out of a
+// string literal, or direct injection into code; and, where the string's
+// quote is backslash-escaped but a backslash isn't, sending a backslash
+// first (the application's escape then escapes it, and the quote ends the
+// string). inHandler says the script is an event handler attribute: its
+// value is decoded before it runs, so encoded quotes work, and it's read
+// from the attribute.
+func scriptAttempts(r reflection, marker string, inHandler bool) []attempt {
+	pre := r.pre
+	quote := openQuote(pre)
+	m2 := inject.Token(10)
+	ok := []inject.Treatment{inject.Raw}
+	if inHandler {
+		ok = []inject.Treatment{inject.Raw, inject.Entity}
+	}
+	breakout := func(payload, want, technique string) attempt {
+		return attempt{
+			payload: payload,
+			verify: func(ex *httpx.Exchange) (string, bool) {
+				var code string
+				if inHandler {
+					v, found := attrValueContaining(ex.Body, r.attr, marker)
+					if !found {
+						return "", false
+					}
+					code = v
+				} else {
+					code = string(ex.Body)
+				}
+				i := strings.Index(code, want)
+				// The quote must not have been escaped with a backslash
+				// (an escaped backslash before it, \\, is the bypass).
+				if i < 0 || (quote != "" && technique == "" && strings.Contains(code, marker+`\`+quote)) {
+					return "", false
+				}
+				return want, true
+			},
+			conf: finding.ConfidenceFirm, needs: quote + ";", ok: ok, technique: technique,
+		}
+	}
+	out := []attempt{breakout(marker+quote+";"+m2+"//", marker+quote+";"+m2, "")}
+	if quote != "" && r.surv != nil && r.surv['\\'] == inject.Raw && r.surv[quote[0]] == inject.Escaped {
+		a := breakout(marker+`\`+quote+";"+m2+"//", marker+`\\`+quote+";"+m2, "backslash")
+		a.needs, a.ok = "\\;", []inject.Treatment{inject.Raw}
+		out = append(out, a)
+	}
+	return out
 }
 
 // openQuote returns the JavaScript string delimiter that is open at the end
@@ -390,6 +484,27 @@ func attrValuePrefix(body []byte, attr, prefix string) (string, bool) {
 				k, v, more = z.TagAttr()
 				if string(k) == attr && strings.HasPrefix(strings.ToLower(strings.TrimSpace(string(v))), prefix) {
 					return raw, true
+				}
+			}
+		}
+	}
+}
+
+// attrValueContaining returns the decoded value of the first attr
+// attribute that holds marker.
+func attrValueContaining(body []byte, attr, marker string) (string, bool) {
+	z := html.NewTokenizer(bytes.NewReader(body))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return "", false
+		case html.StartTagToken, html.SelfClosingTagToken:
+			_, more := z.TagName()
+			for more {
+				var k, v []byte
+				k, v, more = z.TagAttr()
+				if string(k) == attr && strings.Contains(string(v), marker) {
+					return string(v), true
 				}
 			}
 		}

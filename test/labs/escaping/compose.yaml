@@ -1,0 +1,14 @@
+# Escaping functions as they're commonly misused: PHP (htmlspecialchars,
+# addslashes, strip_tags, json_encode), Jinja2, and EJS, each page
+# reflecting q in one context (see README.md). Bound to 127.0.0.1.
+#   docker compose -f test/labs/escaping/compose.yaml up -d --build
+services:
+  php:
+    build: php
+    ports: ["127.0.0.1:8651:80"]
+  flask:
+    build: flask
+    ports: ["127.0.0.1:8652:8000"]
+  express:
+    build: express
+    ports: ["127.0.0.1:8653:3000"]

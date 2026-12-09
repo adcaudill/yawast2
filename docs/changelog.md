@@ -87,7 +87,14 @@ applications, and cuts false positives. It also adds an HTML report.
 * SQL injection covers more: time-based on Oracle and SQLite, more query contexts (`LIKE`, `ORDER BY`, `LIMIT`, `INSERT` values), escaped error messages, and errors from more databases.
 * Every WordPress install on a site is checked, not only the first. WordPress users are found from author archives and the sign-in form too.
 
+**Smarter payloads**
+
+* Each parameter is first sent a character-survival probe: one request with the special characters, each between markers, that shows where the value lands and what each character becomes there (as sent, encoded, escaped, or removed). Cross-site scripting then sends only the payloads that can work there, and finds more: an HTML-encoded quote in an event handler (the browser decodes it before running the handler), and a backslash where quotes are escaped but backslashes aren't. Findings list what the probe saw. A page that encodes for HTML costs one request.
+* Template, expression language, and code injection skip the payloads whose characters the input loses; SSI and ESI skip parameters whose `<` never comes back raw. The probe is sent once per parameter and shared.
+
 **Fewer false positives**
+
+* A JavaScript string in an event handler that's correctly escaped isn't reported as cross-site scripting: the handler payload now reads the string's quote from the code before the value.
 
 * A calculator isn't reported as expression language injection: a multiplied result must be confirmed by joining two strings, which a math parser can't do.
 * Spring4Shell probes up to 60 endpoints (was 20), skipping those whose extension belongs to another language, so it isn't crowded out on large sites.

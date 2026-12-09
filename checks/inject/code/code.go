@@ -182,6 +182,7 @@ type tester struct {
 	env   *engine.Env
 	p     inject.Point
 	langs []language
+	probe *facts.Probed
 }
 
 func (t *tester) send(ctx context.Context, payload string, mode inject.Mode) (*httpx.Exchange, error) {
@@ -202,7 +203,15 @@ func wrap(l language, quote, e string) (string, inject.Mode) {
 	return l.concat(quote, e), inject.Append
 }
 
+// quoteRemoved reports whether the input loses a context's quote (the
+// shared probe showed every reflection without it): no string breakout
+// can reach the code.
+func (t *tester) quoteRemoved(quote string) bool {
+	return quote != "" && t.probe.InputRemoved(quote[0])
+}
+
 func (t *tester) run(ctx context.Context) *finding.Finding {
+	t.probe = facts.Survival(ctx, t.env, t.p)
 	if f := t.evaluated(ctx); f != nil {
 		return f
 	}
@@ -259,6 +268,9 @@ func marker() (forward, reversed string) {
 // language evaluating it.
 func (t *tester) evaluated(ctx context.Context) *finding.Finding {
 	for _, c := range contexts {
+		if t.quoteRemoved(c.quote) {
+			continue
+		}
 		for _, l := range t.langs {
 			try := func() (*httpx.Exchange, string, string, bool) {
 				fwd, rev := marker()
@@ -333,6 +345,9 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 // (Atomics.wait) stops the whole server, not one request.
 func (t *tester) delay(ctx context.Context) *finding.Finding {
 	for _, c := range contexts {
+		if t.quoteRemoved(c.quote) {
+			continue
+		}
 		for _, l := range t.langs {
 			if l.sleep == nil {
 				continue
@@ -380,6 +395,9 @@ func (t *tester) syntax(ctx context.Context, base *httpx.Exchange) *finding.Find
 		return nil // the page changes by itself
 	}
 	for _, c := range contexts[1:] {
+		if t.quoteRemoved(c.quote) {
+			continue
+		}
 		broken, err := t.send(ctx, c.quote, inject.Append)
 		if err != nil || cmp.Same(broken, base, c.quote) {
 			continue // a quote changes nothing here

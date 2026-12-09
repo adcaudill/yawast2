@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -39,20 +40,33 @@ var handlers = map[string]func(q string) string{
 	"/script-safe":    func(q string) string { return "<script>var q = '" + jsFull.Replace(q) + "';</script>" },
 	"/handler":        func(q string) string { return `<button onclick="track('` + anglesOnly.Replace(q) + `')">go</button>` },
 	"/encoded-angles": func(q string) string { return "<p>" + anglesOnly.Replace(q) + "</p>" },
+	// Encoded for HTML, inside an event handler: the browser decodes the
+	// attribute before it runs it, so &#39; ends the string.
+	"/onclick-entity": func(q string) string {
+		return `<button onclick="track('` + html.EscapeString(q) + `')">go</button>`
+	},
+	// Quotes and angle brackets escaped, backslashes not: \' ends the string.
+	"/js-quote-only": func(q string) string {
+		return "<script>var q = '" + quoteAngles.Replace(q) + "';</script>"
+	},
 }
 
+var quoteAngles = strings.NewReplacer(`'`, `\'`, `"`, `\"`, "<", `\x3c`, ">", `\x3e`)
+
 var vulnerable = map[string]string{
-	"/text":          "html",
-	"/attr-dq":       "attribute",
-	"/attr-sq":       "attribute",
-	"/attr-unquoted": "attribute",
-	"/href":          "url-attribute",
-	"/textarea":      "raw-text",
-	"/title":         "raw-text",
-	"/comment":       "comment",
-	"/script-close":  "raw-text",
-	"/script-string": "raw-text",
-	"/handler":       "attribute",
+	"/text":           "html",
+	"/attr-dq":        "attribute",
+	"/attr-sq":        "attribute",
+	"/attr-unquoted":  "attribute",
+	"/href":           "url-attribute",
+	"/textarea":       "raw-text",
+	"/title":          "raw-text",
+	"/comment":        "comment",
+	"/script-close":   "raw-text",
+	"/script-string":  "raw-text",
+	"/handler":        "attribute",
+	"/onclick-entity": "attribute",
+	"/js-quote-only":  "raw-text",
 }
 
 func newApp() *httptest.Server {
@@ -100,5 +114,33 @@ func TestContexts(t *testing.T) {
 		if _, ok := vulnerable[path]; !ok {
 			t.Errorf("false positive: %s (%s)", path, got[path])
 		}
+	}
+}
+
+// TestProbeSavesRequests: on a page that encodes for HTML, the probe shows
+// no payload can work, and none is sent.
+func TestProbeSavesRequests(t *testing.T) {
+	var mu sync.Mutex
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			fmt.Fprint(w, `<a href="/s?q=hello">x</a>`)
+			return
+		}
+		mu.Lock()
+		hits++
+		mu.Unlock()
+		fmt.Fprint(w, "<html><body><p>Results for "+html.EscapeString(r.URL.Query().Get("q"))+"</p></body></html>")
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 2}, xss.Check{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", rep.Findings)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// The crawl's visit and the probe.
+	if hits != 2 {
+		t.Errorf("%d requests to the page, want 2 (the crawl's and the probe)", hits)
 	}
 }

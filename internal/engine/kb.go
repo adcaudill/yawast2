@@ -52,3 +52,17 @@ func Slice[T any](kb *KB, k Key[[]T]) []T {
 	cur, _ := kb.vals[k.name].([]T)
 	return append([]T(nil), cur...)
 }
+
+// GetOrInit returns the value under k, storing init() there first if there
+// is none. init runs under the knowledge base's lock: keep it cheap (make
+// a container, not do the work).
+func GetOrInit[T any](kb *KB, k Key[T], init func() T) T {
+	kb.mu.Lock()
+	defer kb.mu.Unlock()
+	if v, ok := kb.vals[k.name].(T); ok {
+		return v
+	}
+	v := init()
+	kb.vals[k.name] = v
+	return v
+}
