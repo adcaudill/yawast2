@@ -176,7 +176,11 @@ func TestXenon(t *testing.T) {
 	}
 
 	// Short delays keep the suite fast; timing checks must still tell them apart.
-	h := xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second})
+	// 300ms: under -race on a shared CI runner, with the whole scan's
+	// requests in flight, a control request can take 100ms longer than the
+	// rest, and the timing check (rightly) needs every known-user sample
+	// slower than every control.
+	h := xenon.New(xenon.Options{TimingDelay: 300 * time.Millisecond, MaxSleep: 5 * time.Second})
 	t.Run("http", func(t *testing.T) {
 		t.Parallel()
 		// The request smuggling scenario plays a front end on the raw
