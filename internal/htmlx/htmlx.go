@@ -14,6 +14,9 @@ type Field struct {
 	Name  string
 	Type  string // input type, or "textarea"/"select"
 	Value string // the value submitted: a textarea's text, a select's selected (or first) option
+	// Accept is a file input's accept attribute: the types it asks for
+	// (image/*, .pdf), which the server may also be checking.
+	Accept string
 	// Checked says a checkbox or radio button is checked: only checked
 	// ones are submitted.
 	Checked bool
@@ -172,7 +175,8 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					}
 					_, checked := attr(n, "checked")
 					if name, ok := attr(n, "name"); ok && name != "" {
-						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked})
+						accept, _ := attr(n, "accept")
+						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept})
 					}
 				}
 			}

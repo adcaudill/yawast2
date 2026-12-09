@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-09 | 125 checks, 333 rules |
+| **yawast** | main, 2026-12-09 | 126 checks, 336 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -45,7 +45,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering, OpenAPI, GraphQL, SOAP, path IDs, cookies and headers | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login, session recovery | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
-| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software | ZAP, Burp | Level on the common classes; further on deserialization and expression language, and only yawast tests ReDoS; behind on code injection, file upload, and anything blind |
+| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; behind on anything that needs out-of-band callbacks |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | None | Burp, ZAP, Nuclei | **Behind: the largest gap** |
 | [XSS and client-side](#xss-and-client-side) | Reflected, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level, except stored XSS; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT, session fixation and sign-out, password policy | Burp | Ahead: sign-out and password policy are yawast's alone; behind only on default credentials |
@@ -124,7 +124,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | with OAST |
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
-| Unrestricted file upload | ❌ | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | P2 M: intrusive, opt-in |
+| Unrestricted file upload | ✅ intrusive: uploads found where they're served, anonymous uploads, HTML and SVG served inline (unless a CSP runs no script), and server pages that run (PHP, JSP, ASP.NET, SSI), past type, magic-byte, blocklist, and last-extension filters; proved inert, by a comment-only page losing its comment; validated on three Apache PHP setups, Express, and Tomcat (`test/labs/upload`) | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | – |
 | Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | – |
 | Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
 | HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
@@ -454,8 +454,8 @@ What would make it a better partner:
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), ~~CSWSH~~ (done), cloud metadata.
-8. **Larger, lower priority** (M): code injection, ~~request
-   smuggling~~ (HTTP/1.1 done; HTTP/2 downgrade next), file upload, click-through
+8. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request
+   smuggling~~ (HTTP/1.1 done; HTTP/2 downgrade next), ~~file upload~~ (done), click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).
 
 Keep this file current as these land, as with `parity.md`.

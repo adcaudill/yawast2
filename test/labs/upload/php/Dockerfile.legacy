@@ -1,0 +1,8 @@
+FROM php:8.3-apache
+# As old guides configure it: AddHandler runs .php anywhere in a file's
+# name (a.php.gif), and SSI is on for .shtml.
+RUN rm /etc/apache2/conf-enabled/docker-php.conf \
+ && printf 'AddHandler application/x-httpd-php .php\nDirectoryIndex index.php index.html\n<Directory /var/www/>\n  Options +Includes -Indexes\n  AddType text/html .shtml\n  AddOutputFilter INCLUDES .shtml\n</Directory>\n' > /etc/apache2/conf-enabled/legacy.conf \
+ && a2enmod include >/dev/null
+COPY app/ /var/www/html/
+RUN mkdir -p /var/www/html/uploads && chown www-data /var/www/html/uploads

@@ -1,0 +1,88 @@
+{
+  "node": {
+    "/avatar": [
+      "active-content (text/html)",
+      "anonymous"
+    ]
+  },
+  "php-debian": {
+    "/blocklist.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (PHP .phtml)"
+    ],
+    "/imagecheck.php": [
+      "anonymous"
+    ],
+    "/nophp.php": [
+      "active-content (text/html)",
+      "anonymous"
+    ],
+    "/open.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (PHP .php)"
+    ],
+    "/typecheck.php": [
+      "active-content (image/svg+xml)",
+      "anonymous",
+      "executed (PHP .php)"
+    ]
+  },
+  "php-docker": {
+    "/blocklist.php": [
+      "active-content (text/html)",
+      "anonymous"
+    ],
+    "/imagecheck.php": [
+      "anonymous"
+    ],
+    "/nophp.php": [
+      "active-content (text/html)",
+      "anonymous"
+    ],
+    "/open.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (PHP .php)"
+    ],
+    "/typecheck.php": [
+      "active-content (image/svg+xml)",
+      "anonymous",
+      "executed (PHP .php)"
+    ]
+  },
+  "php-legacy": {
+    "/blocklist.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (PHP .php.gif)"
+    ],
+    "/imagecheck.php": [
+      "anonymous",
+      "executed (PHP .php.gif)"
+    ],
+    "/nophp.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (SSI .shtml)"
+    ],
+    "/open.php": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (PHP .php)"
+    ],
+    "/typecheck.php": [
+      "active-content (image/svg+xml)",
+      "anonymous",
+      "executed (PHP .php)"
+    ]
+  },
+  "tomcat": {
+    "/upload": [
+      "active-content (text/html)",
+      "anonymous",
+      "executed (JSP .jsp)"
+    ]
+  }
+}

@@ -856,6 +856,65 @@ rules:
         url: https://portswigger.net/web-security/cors
 
   # WebSockets.
+  - id: http.upload.executed
+    name: File Upload Runs Server Code
+    severity: critical
+    description: >-
+      An upload form stores a file under a server page's extension (PHP, JSP,
+      ASP.NET, or SSI) where the site serves it, and the server runs it: an
+      attacker uploads a web shell and runs commands on the server. yawast
+      proved it without running anything: the uploaded page's only
+      server-side content is a comment, and the server stripped it. Filters
+      that check the content type or a file's first bytes (sent as a GIF), a
+      blocklist of extensions (.phtml, .php5, .phar, mixed case), or only the
+      last extension (file.php.gif, which Apache's AddHandler runs) let it
+      through. The test files stay on the server: their URLs are in the
+      evidence and in the check's notes; remove them.
+    remediation: >-
+      Store uploads outside the web root, or where the server runs nothing
+      (no PHP, JSP, or SSI handler for that directory), and serve them
+      through code that sets their type. Give stored files names of your own
+      choosing, with an extension from an allowlist; don't trust the
+      submitted type or the file's first bytes.
+    cwe: [434]
+    tags: [upload, rce]
+    references:
+      - title: OWASP - Unrestricted File Upload
+        url: https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload
+      - title: OWASP - File Upload Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+
+  - id: http.upload.active-content
+    name: Uploaded HTML or SVG Served From the Site
+    severity: medium
+    description: >-
+      An upload form stores HTML or SVG files and the site serves them inline,
+      as HTML or SVG, from its own origin. A file an attacker uploads with
+      script in it runs in the site's origin for anyone who opens its link:
+      stored cross-site scripting, with the site's cookies and pages within
+      reach. yawast's files held only a marker, no script.
+    remediation: >-
+      Accept only the types the feature needs, by an allowlist of extensions
+      and a check of the content. Serve uploads from a separate domain, or
+      with Content-Disposition: attachment and X-Content-Type-Options:
+      nosniff, and a restrictive Content-Security-Policy.
+    cwe: [434, 79]
+    tags: [upload, xss]
+
+  - id: http.upload.anonymous
+    name: Anonymous File Upload Served by the Site
+    severity: low
+    description: >-
+      An upload form accepts files without signing in, and the site serves
+      what it stores. Anyone can host files on the site's domain: malware,
+      phishing pages, or content the site's owner will be held to. yawast
+      uploaded a small image holding a random marker and fetched it back.
+    remediation: >-
+      Require an account to upload, or keep anonymous uploads private until
+      someone reviews them; limit their types and sizes.
+    cwe: [434]
+    tags: [upload]
+
   - id: http.websocket.cswsh
     name: Cross-Site WebSocket Hijacking
     severity: high
