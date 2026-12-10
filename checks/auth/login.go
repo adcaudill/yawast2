@@ -328,8 +328,11 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 	headers := http.Header{}
 	_ = tab.Navigate(ctx, env.Target.String())
 	after := tab.Requests()
+	// The app's GETs: those the sign-in's own page made once signed in
+	// (Ghost's admin, at /ghost/, asks for users/me there; the site's root
+	// is its public pages), then the root's.
 	var gets []string
-	for _, req := range after {
+	for _, req := range append(slices.Clone(attempt.Requests), after...) {
 		if u, err := url.Parse(req.URL); err == nil && req.Method == http.MethodGet && strings.EqualFold(u.Host, env.Target.Host) &&
 			path.Ext(u.Path) == "" && len(gets) < 12 {
 			gets = append(gets, req.URL)
