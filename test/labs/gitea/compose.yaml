@@ -1,0 +1,21 @@
+# Gitea 1.21 (Go; pages rendered on the server, CSRF tokens in its forms, a
+# REST API described by OpenAPI at /swagger.v1.json), on SQLite, for an
+# authenticated scan. See README.md.
+services:
+  gitea:
+    image: gitea/gitea:1.21.0
+    environment:
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://127.0.0.1:8997/
+      GITEA__server__HTTP_PORT: "3000"
+      GITEA__server__DISABLE_SSH: "true"
+      GITEA__service__DISABLE_REGISTRATION: "false"
+      GITEA__mailer__ENABLED: "false"
+      GITEA__webhook__ALLOWED_HOST_LIST: "external" # no requests to the lab's own network
+      GITEA__migrations__ALLOW_LOCALNETWORKS: "false"
+    volumes: ["data:/data"]
+    ports: ["127.0.0.1:8997:3000"]
+
+volumes:
+  data:

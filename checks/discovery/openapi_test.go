@@ -26,3 +26,17 @@ func TestEmbeddedSpec(t *testing.T) {
 		t.Error("no embedded document")
 	}
 }
+
+// TestSwaggerURL: the document a Swagger UI page names, in its config or
+// in its mount element's attribute (Gitea's /api/swagger).
+func TestSwaggerURL(t *testing.T) {
+	for page, want := range map[string]string{
+		`<div id="swagger-ui" data-source="/swagger.v1.json"></div>`:      "/swagger.v1.json",
+		`SwaggerUIBundle({ url: "/v3/api-docs", dom_id: '#swagger-ui' })`: "/v3/api-docs",
+	} {
+		m := swaggerURL.FindSubmatch([]byte(page))
+		if m == nil || string(m[1])+string(m[2]) != want {
+			t.Errorf("%s: %q", page, m)
+		}
+	}
+}

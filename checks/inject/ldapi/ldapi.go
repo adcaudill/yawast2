@@ -283,8 +283,15 @@ func (s *session) condition(ctx context.Context) *finding.Finding {
 	tp := v + ")(objectClass=*"
 	fp := v + ")(!(objectClass=*)"
 	var te, fe *httpx.Exchange
-	for range 2 {
-		te, fe = s.t.send(ctx, tp), s.t.send(ctx, fp)
+	for round := range 2 {
+		// The second time false first: a page whose answer alternates
+		// with the requests answers by turn, not by condition.
+		if round == 0 {
+			te, fe = s.t.send(ctx, tp), s.t.send(ctx, fp)
+		} else {
+			fe = s.t.send(ctx, fp)
+			te = s.t.send(ctx, tp)
+		}
 		if te == nil || fe == nil || ldapErrors.MatchString(text(te)) || ldapErrors.MatchString(text(fe)) || s.same(te, fe) {
 			return nil
 		}

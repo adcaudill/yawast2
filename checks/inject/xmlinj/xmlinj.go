@@ -342,8 +342,17 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 			}
 			tp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)=1")
 			fp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)="+strconv.Itoa(inject.Number(2, 99)))
-			te, err1 := t.send(ctx, tp, inject.Append, false)
-			fe, err2 := t.send(ctx, fp, inject.Append, false)
+			// Odd rounds false first: a page whose answer alternates with
+			// the requests answers by turn, not by condition.
+			var te, fe *httpx.Exchange
+			var err1, err2 error
+			if round%2 == 0 {
+				te, err1 = t.send(ctx, tp, inject.Append, false)
+				fe, err2 = t.send(ctx, fp, inject.Append, false)
+			} else {
+				fe, err2 = t.send(ctx, fp, inject.Append, false)
+				te, err1 = t.send(ctx, tp, inject.Append, false)
+			}
 			if err1 != nil || err2 != nil {
 				return nil
 			}

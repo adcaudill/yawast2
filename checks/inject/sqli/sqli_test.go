@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -227,5 +228,34 @@ func TestIdentifierErrors(t *testing.T) {
 	}
 	if fmt.Sprint(got) != "[title]" {
 		t.Errorf("findings at %v, want [title]", got)
+	}
+}
+
+// TestAlternatingPage: a form whose answer alternates with the requests,
+// whatever is sent (it saves, then has nothing to save: Gitea's file
+// editor), isn't injectable by turn.
+func TestAlternatingPage(t *testing.T) {
+	var mu sync.Mutex
+	n := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /edit", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		n++
+		saved := n%2 == 1
+		mu.Unlock()
+		if saved {
+			fmt.Fprint(w, "<html><p>Saved.</p></html>")
+			return
+		}
+		fmt.Fprint(w, "<html><p>No changes to save.</p></html>")
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<form method="post" action="/edit"><input name="message" value="Update README"><button>Commit</button></form>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+	if f := enginetest.Find(rep, "inject.sqli"); len(f) != 0 {
+		t.Errorf("findings: %+v", f[0].Evidence.Data)
 	}
 }

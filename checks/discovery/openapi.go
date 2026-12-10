@@ -113,7 +113,7 @@ const maxSwaggerFetches = 8
 
 var (
 	swaggerUI      = regexp.MustCompile(`swagger-ui`)
-	swaggerURL     = regexp.MustCompile(`\burl\s*:\s*["']([^"']+)["']`)
+	swaggerURL     = regexp.MustCompile(`\burl\s*:\s*["']([^"']+)["']|\bdata-(?:source|url|spec-?url)=["']([^"']+)["']`) // config, or the mount element's attribute (Gitea's data-source)
 	swaggerConfig  = regexp.MustCompile(`\bconfigUrl\s*:\s*["']([^"']+)["']`)
 	swaggerInitJS  = regexp.MustCompile(`src=["']([^"']*swagger-(?:initializer|ui-init)\.js)["']`)
 	swaggerDefault = "/v3/api-docs/swagger-config" // springdoc
@@ -148,7 +148,7 @@ func swaggerUISpecs(ctx context.Context, env *engine.Env, pages []*httpx.Exchang
 	var specs []*httpx.Exchange
 	addSpecs := func(base *url.URL, body []byte) {
 		for _, m := range swaggerURL.FindAllSubmatch(body, 10) {
-			if ex := get(resolve(base, string(m[1]))); ex != nil && openAPIMarker.Match(ex.Body) {
+			if ex := get(resolve(base, string(m[1])+string(m[2]))); ex != nil && openAPIMarker.Match(ex.Body) {
 				specs = append(specs, ex)
 			}
 		}

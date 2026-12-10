@@ -25,6 +25,7 @@ var knownNames = map[string][2]string{
 	"postgresql": {Database, "postgresql"}, "postgres": {Database, "postgresql"}, "oracle": {Database, "oracle"},
 	"sqlite": {Database, "sqlite"}, "wordpress": {Framework, "wordpress"}, "drupal": {Framework, "drupal"},
 	"rails": {Framework, "rails"}, "django": {Framework, "django"}, "laravel": {Framework, "laravel"},
+	"go": {Language, "go"}, "golang": {Language, "go"}, "gitea": {Framework, "gitea"},
 }
 
 // ParseAssumption reads a --assume value: a known name ("php", "linux"),

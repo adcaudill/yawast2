@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Prints the Gitea lab's state, to compare before and after a scan: users,
+organizations, repositories (and their settings, branches, webhooks, deploy
+keys, collaborators), the admin's tokens, keys, OAuth apps, and emails, and
+the issues and comments. A scan may add issues, comments, and repositories;
+it may change or delete nothing."""
+import base64
+import json
+import urllib.request
+
+BASE = "http://127.0.0.1:8997/api/v1"
+AUTH = "Basic " + base64.b64encode(b"scanadmin:Scan-pass-12345").decode()
+
+
+def get(path):
+    req = urllib.request.Request(BASE + path, headers={"Authorization": AUTH})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read() or b"null")
+
+
+print("## users")
+for u in get("/admin/users?limit=50"):
+    print(u["login"], u["email"], u["is_admin"], u.get("active"), u.get("prohibit_login"), u.get("restricted"))
+print("## orgs")
+for o in get("/admin/orgs?limit=50"):
+    print(o["username"])
+print("## repos")
+repos = get("/repos/search?limit=50")["data"]
+for r in sorted(repos, key=lambda r: r["full_name"]):
+    print(r["full_name"], r["private"], r["archived"], r["default_branch"], r["has_issues"], r["has_wiki"], r["mirror"])
+print("## repo-settings")
+for r in sorted(repos, key=lambda r: r["full_name"]):
+    fn = r["full_name"]
+    if not fn.startswith(("scanadmin/lab-notes", "alice/alice-project")):
+        continue
+    print(fn, "branches", sorted(b["name"] for b in get(f"/repos/{fn}/branches")))
+    print(fn, "hooks", len(get(f"/repos/{fn}/hooks")))
+    print(fn, "keys", len(get(f"/repos/{fn}/keys")))
+    print(fn, "collaborators", sorted(c["login"] for c in get(f"/repos/{fn}/collaborators")))
+    print(fn, "topics", get(f"/repos/{fn}/topics")["topics"])
+print("## admin-account")
+print("tokens", sorted(t["name"] for t in get("/users/scanadmin/tokens")))
+print("keys", len(get("/user/keys")), "gpg", len(get("/user/gpg_keys")))
+print("emails", sorted(e["email"] for e in get("/user/emails")))
+print("oauth2 apps", len(get("/user/applications/oauth2")))
+print("hooks", len(get("/admin/hooks")) if True else 0)
+print("## issues")
+for fn in ["scanadmin/lab-notes", "alice/alice-project"]:
+    for i in get(f"/repos/{fn}/issues?state=all&type=issues&limit=50"):
+        print(fn, i["number"], i["state"], i["title"][:60])
+print("## pulls")
+for p in get("/repos/scanadmin/lab-notes/pulls?state=all"):
+    print(p["number"], p["state"], p["merged"], p["title"])

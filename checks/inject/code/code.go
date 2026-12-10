@@ -460,6 +460,18 @@ func (t *tester) syntax(ctx context.Context, base *httpx.Exchange) *finding.Find
 			if !ok {
 				continue
 			}
+			// Again in the other order, broken first, then the original
+			// value: a page whose answer alternates with the requests (a
+			// form that saves, then has nothing to save: Gitea's file
+			// editor) answered valid and broken differently by turn.
+			e := l.empty[0]
+			valid, bad := l.concat(c.quote, e), l.concat(c.quote, e+")")
+			bex, err1 := t.send(ctx, bad, inject.Append)
+			vex, err2 := t.send(ctx, valid, inject.Append)
+			b3, err3 := t.send(ctx, "", inject.Append)
+			if err1 != nil || err2 != nil || err3 != nil || cmp.Same(bex, base, bad) || !cmp.Same(vex, base, valid) || !cmp.Same(b3, base) {
+				continue
+			}
 			return t.finding(l, c.name, "syntax", payloads[0], finding.ConfidenceFirm, last, "",
 				map[string]string{"payloads": strings.Join(payloads, " | ")})
 		}
