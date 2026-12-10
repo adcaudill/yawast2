@@ -154,6 +154,16 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	enqueue(root, 0, false)
+	// Where signing in led (the app's start page: WebGoat's start.mvc,
+	// when its root is a 404 once signed in), crawled as the target is.
+	if s, ok := engine.Get(env.KB, facts.Session); ok && s.Landing != nil && facts.UnderTarget(env, s.Landing) {
+		u := *s.Landing
+		u.Fragment, u.RawFragment = "", ""
+		if k := normalize(&u); !visited[k] {
+			visited[k] = true
+			queue = append([]item{{u: &u, depth: 0}}, queue...)
+		}
+	}
 	queue = seed(env, queue, visited, points, maxPages)
 	for len(queue) > 0 && len(pages) < maxPages {
 		// Fetch the next batch concurrently, then process it in queue order.

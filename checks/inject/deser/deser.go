@@ -93,6 +93,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	} else if f := shiro(ctx, env); f != nil {
 		env.Emit(*f)
 	}
+	confirmedAt := map[string]bool{}
 	for _, c := range carriers(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -101,12 +102,23 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			if f.Evidence.Data["technique"] != techLookup {
 				lookupNamed(ctx, c, f)
 			}
+			confirmedAt[c.loc.URL+" "+c.loc.Parameter] = true
 			env.Emit(*f)
 			continue
 		}
 		if c.v.format != fmtJSON && !viewState(c.loc.Parameter) {
 			env.Emit(patternFinding(c))
 		}
+	}
+	// Parameters named for objects that hold none yet (see javaprobe.go).
+	done := map[string]bool{}
+	for _, p := range facts.InjectionPoints(env) {
+		if confirmedAt[p.URL.String()+" "+p.Name] {
+			done[p.Key()] = true
+		}
+	}
+	for _, f := range javaParams(ctx, env, done) {
+		env.Emit(f)
 	}
 	return nil
 }

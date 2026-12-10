@@ -144,3 +144,57 @@ func TestProbeSavesRequests(t *testing.T) {
 		t.Errorf("%d requests to the page, want 2 (the crawl's and the probe)", hits)
 	}
 }
+
+// TestJSONHTML: an API answering with HTML its page writes (WebGoat's
+// lessons: "output": "...charged credit card: <input>"): the field with
+// the server's markup and the value unescaped is XSS; a data field holding
+// the value as is, or the HTML field with it escaped, isn't.
+func TestJSONHTML(t *testing.T) {
+	answer := func(w http.ResponseWriter, v map[string]string) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/shop?card=4111">shop</a> <a href="/data?card=4111">data</a> <a href="/safe?card=4111">safe</a>`)
+	})
+	mux.HandleFunc("/shop", func(w http.ResponseWriter, r *http.Request) {
+		answer(w, map[string]string{"feedback": "Try again.",
+			"output": "Thank you for shopping.<br />We have charged credit card: " + r.URL.Query().Get("card") + "<hr />"})
+	})
+	mux.HandleFunc("/data", func(w http.ResponseWriter, r *http.Request) {
+		answer(w, map[string]string{"card": r.URL.Query().Get("card"), "status": "charged"})
+	})
+	mux.HandleFunc("/safe", func(w http.ResponseWriter, r *http.Request) {
+		answer(w, map[string]string{"output": "We have charged credit card: " + html.EscapeString(r.URL.Query().Get("card")) + "<hr />"})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10}, xss.Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		path, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+		got = append(got, path+" "+f.RuleID+" "+f.Evidence.Data["json_field"])
+	}
+	if fmt.Sprint(got) != "[/shop inject.xss.reflected output]" {
+		t.Errorf("findings: %v", got)
+	}
+}
+
+// TestJSONStackTrace: a JSON error's stack trace (<init> frames) isn't
+// the server's HTML.
+func TestJSONStackTrace(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/servers?column=id">s</a>`) })
+	mux.HandleFunc("/servers", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Internal Server Error",
+			"trace": "java.sql.SQLSyntaxErrorException: unexpected token: " + r.URL.Query().Get("column") + "\n\tat org.hsqldb.jdbc.JDBCStatement.<init>(Unknown Source)"})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}

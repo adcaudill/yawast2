@@ -188,6 +188,29 @@ func (s *session) like(ctx context.Context, value string, ref *httpx.Exchange) (
 	return ex, again != nil && s.same(again, ref)
 }
 
+// holds sends the values again, after a fresh random value: those that
+// found an entry still do (unlike the random value, which still finds
+// nothing), and those that found nothing still don't. A server whose
+// answers change for reasons of its own (its state, under the scan's other
+// requests) fails it.
+func (s *session) holds(ctx context.Context, hits, misses []string) bool {
+	random := s.t.send(ctx, "yw"+strings.ToLower(inject.Letters(10)))
+	if random == nil || !s.same(random, s.miss.ex) {
+		return false
+	}
+	for _, v := range hits {
+		if ex := s.t.send(ctx, v); ex == nil || s.same(ex, random) {
+			return false
+		}
+	}
+	for _, v := range misses {
+		if ex := s.t.send(ctx, v); ex == nil || !s.same(ex, random) {
+			return false
+		}
+	}
+	return true
+}
+
 // userish names fields that hold an account name.
 var userish = regexp.MustCompile(`(?i)user|login|uid|e?mail|account|member|^cn$|^name$|^sAMAccountName$`)
 
@@ -314,6 +337,9 @@ func (s *session) escapeAndWildcard(ctx context.Context) *finding.Finding {
 	if _, ok := s.like(ctx, wild, s.hit.ex); !ok {
 		return nil
 	}
+	if !s.holds(ctx, []string{hex, wild}, []string{escape(w) + v[1:]}) {
+		return nil
+	}
 	return s.t.finding("escape and wildcard", hex+"  /  "+wild, hexEx, "", map[string]string{
 		"escape_payload": hex, "wildcard_payload": wild,
 		"shown": fmt.Sprintf("%q (an RFC 4515 escape of %q) finds what %q does while %q finds nothing, and %q finds it too: "+
@@ -354,6 +380,9 @@ func (s *session) prefixes(ctx context.Context) *finding.Finding {
 		return nil
 	}
 	if _, ok := s.like(ctx, escape(miss)+"*", s.miss.ex); !ok {
+		return nil
+	}
+	if !s.holds(ctx, []string{string(hit) + "*", hex}, []string{string(miss) + "*", escape(miss) + "*"}) {
 		return nil
 	}
 	return s.t.finding("escape and wildcard", hex, hexEx, "", map[string]string{

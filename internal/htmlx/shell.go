@@ -2,6 +2,7 @@ package htmlx
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -25,6 +26,10 @@ var mountIDs = map[string]string{
 var mountAttrs = map[string]string{"ng-version": "Angular", "ng-app": "AngularJS", "data-reactroot": "React",
 	"data-v-app": "Vue", "data-ng-app": "AngularJS"}
 
+// hashRoute is a link to a client-side route: #/contact, #!/about,
+// start.mvc#lesson/Intro.lesson (a word, a slash, more).
+var hashRoute = regexp.MustCompile(`#!?/?[A-Za-z][\w.-]*/[\w./-]+`)
+
 // ClientRendered reports whether body is an application shell: it has
 // scripts, almost no text or links, and an empty framework mount element or
 // a <noscript> asking for JavaScript. Pages rendered on the server (whose
@@ -34,6 +39,7 @@ func ClientRendered(body []byte) Shell {
 	z := html.NewTokenizer(bytes.NewReader(body))
 	var (
 		scripts, links, forms int
+		routeLinks            int // links to client-side routes (#/contact, #lesson/x)
 		text                  strings.Builder
 		skip                  string // inside script/style/template/noscript
 		noscriptText          strings.Builder
@@ -63,6 +69,9 @@ func ClientRendered(body []byte) Shell {
 			case "a":
 				if attrs["href"] != "" && !strings.HasPrefix(attrs["href"], "#") {
 					links++
+				}
+				if hashRoute.MatchString(attrs["href"]) {
+					routeLinks++
 				}
 			case "form":
 				forms++
@@ -122,6 +131,14 @@ done:
 	if ns := strings.ToLower(noscriptText.String()); strings.Contains(ns, "javascript") {
 		s.Signals = append(s.Signals, "<noscript> asks for JavaScript")
 	}
+	// Links into client-side routes say the page's script draws the rest,
+	// however much the page shows itself (WebGoat's start page: a header,
+	// and a lesson menu its script loads).
+	if routeLinks > 0 {
+		s.Signals = append(s.Signals, "links to client-side routes")
+		s.Needed = true
+		return s
+	}
 	if len(s.Signals) == 0 || textLen > 400 || links > 3 || forms > 0 {
 		s.Signals = nil
 		return s
@@ -129,3 +146,7 @@ done:
 	s.Needed = true
 	return s
 }
+
+// HashRoute reports whether a URL (or href) is a client-side route in its
+// fragment: #/contact, #!/about, #lesson/Intro.lesson.
+func HashRoute(u string) bool { return hashRoute.MatchString(u) }

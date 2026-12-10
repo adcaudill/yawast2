@@ -106,6 +106,10 @@ applications, and cuts false positives. It also adds an HTML report.
 * Swagger UI pages that embed their document (swagger-ui-express) are read for the API's operations; `/api-docs/` and Prometheus `/metrics` are checked.
 * JSONP is tried on the API requests the site's scripts made, and JWT forgery replays API requests before static files, and only counts those where the token decides the answer.
 * A username and a password assigned one after the other in a script are reported as credentials.
+* Validated on OWASP WebGoat: the crawl also starts from the page signing in led to (WebGoat's root is a 404 once signed in); a page linking to client-side routes (`start.mvc#lesson/SqlInjection.lesson`) is rendered, and routes written without a leading slash are followed as written; forms on a page the app isn't showing (a lesson's other pages) are filled in and submitted (held) too, so the requests the lessons' scripts build (XML for XXE) become injection points.
+* SQL injection recognizes Java's embedded databases' errors: HSQLDB, H2, and Apache Derby.
+* Reflected XSS is found in a JSON answer's field that is HTML the server built (with markup of its own), which the page writes as HTML, carrying the input unescaped.
+* Java deserialization is found in a parameter named for an object or a token that a form leaves empty: a harmless serialized object is answered differently from a broken stream, which is answered as plain text is.
 
 **Smarter payloads**
 
@@ -123,6 +127,8 @@ applications, and cuts false positives. It also adds an HTML report.
 * Command injection must compute a value, so pages that echo the input back aren't reported. PowerShell is tested too.
 * A time-based finding needs a delay that grows with the delay asked for. The delay is measured over the endpoint's own time, so a slow endpoint (DVWA's API pings a host for three seconds) is still tested, and time-based confirmations run one at a time: a server that handles a session's requests in turn (PHP) made one check's sleep look like another's.
 * Request smuggling (CL.TE) isn't reported against a server alone that reads chunked bodies (Apache): the same request with a complete chunked body must be slow too.
+* Conditions compared (SQL injection's boolean, XPath's, NoSQL's JavaScript conditions, LDAP's escapes and wildcards, fastjson's type lookup) must hold with the original value sent again between rounds, answered as before; a false condition answered with a server error needs two more rounds. A server whose answers change with its own state (WebGoat's lessons, under the scan's other requests) no longer looks injectable.
+* The proxy check's probe of an invalid percent-encoding was reported at "http:/yw%zz": its URL keeps the host now.
 * A CSRF token check that rejects a stale token by redirecting, and says so on the page it leads to (DVWA), isn't reported as accepting an altered token.
 * DOM XSS in a query parameter the app reads on every route is reported once, on its route, listing the others; a route's payload without slashes or quotes, and short, reaches a server that puts it in a path or a query of its own.
 * Requests that fail in transport are retried, and the report counts the ones that still fail. A failed soft-404 check no longer makes every file in a directory look "found".

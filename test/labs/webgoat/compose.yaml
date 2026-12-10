@@ -1,0 +1,10 @@
+# OWASP WebGoat (and WebWolf, its attacker's server), for auditing what
+# yawast finds (see README.md). Bound to 127.0.0.1. Its data is in an
+# in-memory database: recreating the container resets it.
+#   docker compose -f test/labs/webgoat/compose.yaml up -d
+#   python3 test/labs/webgoat/setup.py && python3 test/labs/webgoat/probe.py path/to/yawast
+services:
+  webgoat:
+    image: webgoat/webgoat:v2026.5
+    environment: {TZ: UTC}
+    ports: ["127.0.0.1:8691:8080", "127.0.0.1:9691:9090"]

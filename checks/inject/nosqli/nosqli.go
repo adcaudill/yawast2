@@ -281,7 +281,17 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 		ok := true
 		var payloads []string
 		var falseEx *httpx.Exchange
-		for range 2 {
+		var falses []*httpx.Exchange
+		// Two rounds; four when the false condition is a server error, which
+		// a server's own trouble also answers (see sqli's errorsHold).
+		for round := 0; round < 2 || (round < 4 && falseEx.Response.StatusCode >= 500); round++ {
+			// The original value, answered as before (see sqli's boolean).
+			if round > 0 {
+				if b, err := t.append(ctx, ""); err != nil || !cmp.Same(b, base) {
+					ok = false
+					break
+				}
+			}
 			a := inject.Number(10, 9000)
 			tp, fp := fill(tmpl, a, a), fill(tmpl, a, a+inject.Number(1, 50))
 			te, err1 := t.append(ctx, tp)
@@ -295,8 +305,10 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 				break
 			}
 			payloads, falseEx = append(payloads, tp, fp), fe
+			falses = append(falses, fe)
 		}
-		if !ok {
+		// The false conditions agree: the difference is the condition.
+		if !ok || !cmp.Same(falses[0], falses[1], payloads...) {
 			continue
 		}
 		return t.finding("javascript condition", payloads[0]+"  /  "+payloads[1], finding.ConfidenceFirm, falseEx,

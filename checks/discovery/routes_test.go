@@ -31,7 +31,11 @@ func TestRoutes(t *testing.T) {
 	if fmt.Sprint(pairs) != "map[track-result:[id]]" || fmt.Sprint(names) != "[id q ref]" {
 		t.Errorf("params: %v %v", pairs, names)
 	}
-	if got := fmt.Sprint(domRoutes(`<a href="#/contact">c</a><a href="#!/about?x=1">a</a><a routerlink="/login">l</a><a href="/x">x</a>`)); got != "[contact about login]" {
+	if got := fmt.Sprint(domRoutes(`<a href="#/contact">c</a><a href="#!/about?x=1">a</a><a routerlink="/login">l</a><a href="/x">x</a><a href="#top">t</a>`)); got != "[/contact !/about /login]" {
 		t.Errorf("dom: %s", got)
+	}
+	// WebGoat's lesson menu: routes without a leading slash.
+	if got := fmt.Sprint(domRoutes(`<a href="#lesson/SqlInjection.lesson">s</a><a href="/WebGoat/start.mvc?lang=de#lesson/WebGoatIntroduction.lesson">de</a><a href="#reportCard">r</a>`)); got != "[lesson/SqlInjection.lesson lesson/WebGoatIntroduction.lesson]" {
+		t.Errorf("webgoat: %s", got)
 	}
 }

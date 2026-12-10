@@ -22,6 +22,12 @@ var dbErrors = []struct {
 	{"Informix", regexp.MustCompile(`(?i)\bInformix ODBC Driver\b|com\.informix\.jdbc|\bISAM error\b`)},
 	{"Firebird", regexp.MustCompile(`(?i)Dynamic SQL Error.{0,40}SQL error code|org\.firebirdsql\.jdbc`)},
 	{"Microsoft Access", regexp.MustCompile(`(?i)Microsoft (?:Access|JET Database Engine) (?:Driver|database engine)|\[Microsoft\]\[ODBC Microsoft Access Driver\]|Syntax error (?:\(missing operator\) )?in query expression`)},
+	// Java's embedded databases. HSQLDB's messages are lowercase
+	// (WebGoat's lessons: "malformed string: 'x''", "unexpected token: 3"),
+	// unlike JavaScript's "Unexpected token".
+	{"HSQLDB", regexp.MustCompile(`malformed string: '|unexpected token: \S|unexpected end of statement|user lacks privilege or object not found: |org\.hsqldb\.`)},
+	{"H2", regexp.MustCompile(`(?i)Syntax error in SQL statement "|org\.h2\.jdbc\.|JdbcSQLSyntaxErrorException`)},
+	{"Apache Derby", regexp.MustCompile(`org\.apache\.derby\.|(?i)Lexical error at line \d+, column \d+`)},
 	{"Generic", regexp.MustCompile(`(?i)SQLSTATE\[\w+\]|\bODBC (?:SQL Server )?Driver\b|java\.sql\.SQLException|PDOException`)},
 }
 

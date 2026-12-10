@@ -215,6 +215,10 @@ var fastjsonBypass = []string{
 	"java.util.concurrent.atomic.LongAdder", "java.util.concurrent.atomic.DoubleAdder",
 }
 
+// typeNotFound is a deserializer saying it couldn't find a type the client
+// named.
+var typeNotFound = regexp.MustCompile(`(?i)autotype|ClassNotFoundException|class ?not ?found|type not match|can ?not resolve|InvalidTypeIdException|could not resolve type id`)
+
 // fastjson sends {"@type": "java.util.zip.CRC32"} in a field. Created, where
 // a random type that doesn't exist isn't, it shows autoType on: fastjson
 // creates the classes clients name (1.2.24 and earlier, or turned on).
@@ -281,6 +285,15 @@ func fastjson(env *engine.Env, c carrier, send func([]byte) *httpx.Exchange, doc
 			_, bogus := with(field, "yw."+strings.ToLower(inject.Letters(10)), false)
 			if bogus == nil || bogus.Response.StatusCode < 400 && (!created(ex, fastjsonControl) || created(bogus, "yw.")) {
 				continue
+			}
+			// Without the class shown as created, a random type refused only
+			// counts when the refusal says it looked the type up, twice: a
+			// server error now and then under load says nothing.
+			if !created(ex, fastjsonControl) {
+				_, bogus2 := with(field, "yw."+strings.ToLower(inject.Letters(10)), false)
+				if !typeNotFound.MatchString(text(bogus)) || bogus2 == nil || !typeNotFound.MatchString(text(bogus2)) {
+					continue
+				}
 			}
 			if _, again := with(field, fastjsonControl, false); !works(again) {
 				continue
