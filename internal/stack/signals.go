@@ -95,6 +95,8 @@ var cookieSignals = []struct {
 	{"wp-settings-", Framework, "wordpress", Certain},
 	{"csrftoken", Framework, "django", Firm},
 	{"django_language", Framework, "django", Certain},
+	{"i_like_gitea", Framework, "gitea", Certain},
+	{"i_like_gogs", Framework, "gogs", Certain},
 }
 
 // frameworkLanguage gives the language a framework runs on.
@@ -103,6 +105,7 @@ var frameworkLanguage = map[string]string{
 	"rails": "ruby", "django": "python", "flask": "python", "express": "node", "next.js": "node",
 	"spring": "java", "struts": "java", "aspnet-mvc": "aspnet",
 	"jenkins": "java", "jira": "java", "confluence": "java", "kibana": "node", "nuxt": "node", "typo3": "php", "ghost": "node",
+	"gitea": "go", "gogs": "go",
 }
 
 // extensionLanguages map page extensions (of HTML responses, so a script

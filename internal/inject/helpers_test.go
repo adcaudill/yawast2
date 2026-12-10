@@ -136,3 +136,20 @@ func TestConfirmDelay(t *testing.T) {
 		t.Errorf("err = %v after %d calls", err, calls)
 	}
 }
+
+// TestComparerIgnoresDurations: a page's own render time (Gitea's footer)
+// isn't a difference.
+func TestComparerIgnoresDurations(t *testing.T) {
+	page := func(ms string) *httpx.Exchange {
+		return &httpx.Exchange{Response: &http.Response{StatusCode: 200},
+			Body: []byte("<html><body><p>Pull requests</p><footer>Page: <strong>12ms</strong> Template: <strong>" + ms + "</strong></footer></body></html>")}
+	}
+	c := inject.NewComparer(page("0ms"), page("0ms"))
+	if !c.Same(page("0ms"), page("1ms")) || !c.Same(page("3ms"), page("1.5s")) {
+		t.Error("render times differed")
+	}
+	other := &httpx.Exchange{Response: &http.Response{StatusCode: 200}, Body: []byte("<html><body><p>No results</p><footer>Page: <strong>12ms</strong></footer></body></html>")}
+	if c.Same(page("0ms"), other) {
+		t.Error("a different page was the same")
+	}
+}

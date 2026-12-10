@@ -133,7 +133,15 @@ var submitWords = map[string]string{
 	"send invitation": whatMessages, "mass mail": whatMessages, "newsletter": whatMessages, "notify all": whatMessages,
 	"send sms": whatMessages, "sms": whatMessages,
 	// Administering the server.
-	"deploy": whatAdmin, "migrate": whatAdmin, "install": whatAdmin, "options": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
+	"deploy": whatAdmin, "migrate": whatAdmin, "install": whatAdmin, "options": whatAdmin,
+	// Changing what's set up rather than adding content (Gitea): webhooks
+	// (which then send requests wherever they point), OAuth applications,
+	// and the state of what exists (closing, merging, transferring,
+	// forking). Settings and admin setters: see resourceSettings.
+	"hook": whatAdmin, "hooks": whatAdmin, "webhook": whatAdmin, "webhooks": whatAdmin,
+	"oauth": whatAccount, "oauth2": whatAccount,
+	"archive": whatAdmin, "unarchive": whatAdmin, "close": whatAdmin, "reopen": whatAdmin, "merge": whatAdmin,
+	"fork": whatAdmin, "mirror": whatAdmin, "initialize": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
 	// Resetting: a page about it is fine to view (/password/reset shows a
 	// form); submitting resets.
 	"reset": whatReset, "resetpassword": whatAccount, "changepassword": whatAccount,
@@ -156,6 +164,10 @@ var nameWords = map[string]string{
 	"password new": whatAccount, "password current": whatAccount, "password old": whatAccount,
 	"email new":   whatAccount,
 	"card number": whatMoney, "cc number": whatMoney, "cvv": whatMoney, "cvc": whatMoney,
+	// A resource's state, not its content (Gitea's PATCH /repos/{owner}/{repo}
+	// archives it with archived): a request that sets one changes more than
+	// a marker can show.
+	"archived": whatAdmin, "visibility": whatAdmin, "is admin": whatAccount, "prohibit login": whatAccount,
 }
 
 // prefixes are actions matched at the start of a word too, as in old
@@ -193,6 +205,9 @@ var actionValueWords = map[string]string{
 	"spam": whatAdmin, "unspam": whatAdmin, "untrash": whatAdmin, "restore": whatAdmin, "save": whatAdmin,
 	"apply": whatAdmin, "toggle": whatAdmin, "switch": whatAdmin, "lock": whatAdmin, "unlock": whatAdmin,
 	"run": whatAdmin, "execute": whatAdmin, "sync": whatAdmin, "rebuild": whatAdmin, "reindex": whatAdmin,
+	"archive": whatAdmin, "unarchive": whatAdmin, "close": whatAdmin, "reopen": whatAdmin, "merge": whatAdmin,
+	"transfer": whatAdmin, "convert": whatAdmin, "fork": whatAdmin, "mirror": whatAdmin,
+	"initialize": whatAdmin, "init": whatAdmin,
 	"send": whatMessages, "resend": whatMessages,
 }
 
@@ -233,6 +248,55 @@ var siteFields = map[string]bool{
 	// WordPress's Settings API: every settings page's form (core's and
 	// plugins') posts its option group in option_page.
 	"option_page": true,
+}
+
+// settingsWords name a settings page.
+var settingsWords = map[string]bool{"settings": true, "setting": true, "preferences": true, "prefs": true, "config": true,
+	"configuration": true}
+
+// adminSetters end an admin area's path that changes a setting.
+var adminSetters = map[string]bool{"set": true, "save": true, "update": true, "apply": true, "toggle": true}
+
+// accountSegments say whose settings: the signed-in account's own.
+var accountSegments = map[string]bool{"user": true, "users": true, "account": true, "accounts": true, "profile": true,
+	"me": true, "my": true, "self": true, "settings": true, "api": true}
+
+// apiVersion is an API's version segment (/api/v1/...).
+var apiVersion = regexp.MustCompile(`^v\d+(?:\.\d+)*$`)
+
+// resourceSettings names the settings a path saves when they're an admin
+// area's or a resource's (Gitea's /owner/repo/settings, which also
+// archives the repository; /admin/config) rather than the account's own
+// (/user/settings, /prefs/email: a profile, as testable as any form).
+func resourceSettings(p string) string {
+	var segs []string
+	for _, s := range strings.Split(p, "/") {
+		if s != "" {
+			segs = append(segs, strings.ToLower(s))
+		}
+	}
+	// An admin area's setter (Gitea's /admin/monitor/queue/1/set).
+	if n := len(segs); n > 1 && adminSetters[segs[n-1]] && slices.Contains(segs[:n-1], "admin") {
+		return "the admin area's " + segs[n-1]
+	}
+	for i, s := range segs {
+		if !settingsWords[s] {
+			continue
+		}
+		owners := 0
+		for _, before := range segs[:i] {
+			if before == "admin" || before == "administration" {
+				return "the admin area's " + s
+			}
+			if !accountSegments[before] && !apiVersion.MatchString(before) {
+				owners++
+			}
+		}
+		if owners >= 2 {
+			return "a resource's " + s
+		}
+	}
+	return ""
 }
 
 // synonyms normalizes words before matching.
@@ -391,6 +455,7 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	if method == http.MethodDelete {
 		return hazard(whatDeletes, "the DELETE method")
 	}
+
 	lookup := forAll
 	if method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions {
 		lookup = forSubmit
@@ -498,6 +563,11 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		// to a form, "Delete" deletes.
 		if what, w := match(ws, lookup, true); what != "" {
 			return hazard(what, w)
+		}
+	}
+	if method != http.MethodGet && method != http.MethodHead && u != nil {
+		if w := resourceSettings(u.Path); w != "" {
+			return hazard(whatAdmin, w)
 		}
 	}
 	if op := strings.TrimSpace(s.GraphQL); strings.HasPrefix(op, "mutation") {

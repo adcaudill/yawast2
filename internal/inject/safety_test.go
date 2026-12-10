@@ -269,3 +269,38 @@ func TestIndexedFieldsOnePoint(t *testing.T) {
 		t.Errorf("keys: %s %s %s", a.Key(), b.Key(), c.Key())
 	}
 }
+
+// TestGiteaChanges: Gitea's forms that changed a lab's setup in a scan
+// (a repository archived, a pull request closed, webhooks and OAuth apps
+// added, the admin's queues reset), and those that add content, allowed.
+func TestGiteaChanges(t *testing.T) {
+	const g = "http://gitea.test/"
+	for _, c := range []struct {
+		name, method, url string
+		s                 Signals
+		held              bool
+	}{
+		{"repository settings", "POST", g + "alice/project/settings", Signals{Names: []string{"_csrf", "action", "repo_name"}, Values: map[string]string{"action": "update"}}, true},
+		{"archive", "POST", g + "alice/project/settings", Signals{Values: map[string]string{"action": "archive"}}, true},
+		{"admin queue", "POST", g + "admin/monitor/queue/3/set", Signals{Names: []string{"_csrf", "max-number"}}, true},
+		{"a webhook", "POST", g + "alice/project/settings/hooks/gitea/new", Signals{Names: []string{"payload_url", "events"}}, true},
+		{"a system hook", "POST", g + "admin/system-hooks/slack/new", Signals{Names: []string{"payload_url"}}, true},
+		{"an OAuth app", "POST", g + "user/settings/applications/oauth2", Signals{Names: []string{"application_name", "redirect_uris"}}, true},
+		{"close with comment", "POST", g + "alice/project/issues/3/comments", Signals{Names: []string{"content", "status"}, Labels: []string{"Close with Comment"}}, true},
+		{"labels initialized", "POST", g + "alice/project/labels/initialize", Signals{}, true},
+		{"a fork", "POST", g + "repo/fork/2", Signals{Names: []string{"repo_name"}}, true},
+		{"an API's PATCH that archives", "PATCH", g + "api/v1/repos/alice/project", Signals{Names: []string{"archived", "description"}}, true},
+		{"an API's PATCH of an issue", "PATCH", g + "api/v1/repos/alice/project/issues/1", Signals{Names: []string{"title", "body"}}, false},
+		{"edit a file", "POST", g + "alice/project/_edit/main/README.md", Signals{Names: []string{"content", "commit_summary"}}, false},
+
+		{"a comment", "POST", g + "alice/project/issues/3/comments", Signals{Names: []string{"content"}, Labels: []string{"Comment"}}, false},
+		{"a new issue", "POST", g + "alice/project/issues/new", Signals{Names: []string{"title", "content"}, Labels: []string{"Create Issue"}}, false},
+		{"settings page", "GET", g + "alice/project/settings", Signals{}, false},
+		{"a closed issues list", "GET", g + "alice/project/issues?state=closed", Signals{}, false},
+		{"an edit page", "GET", g + "alice/project/_edit/main/README.md", Signals{}, false},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))
+		}
+	}
+}

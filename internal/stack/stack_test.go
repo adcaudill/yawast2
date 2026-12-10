@@ -148,3 +148,13 @@ func TestTomcatErrorPage(t *testing.T) {
 		t.Errorf("style only: %s", p.Summary())
 	}
 }
+
+// TestGitea: Gitea's session cookie names it, and says Go (firm, as a
+// framework's language is: its markers can be copied).
+func TestGitea(t *testing.T) {
+	p := FromExchanges(engine.Settings{}, page("/", 200, "<p>Gitea: Git with a cup of tea</p>",
+		"Set-Cookie", "i_like_gitea=abc; Path=/; HttpOnly", "Set-Cookie", "_csrf=x; Path=/"))
+	if !p.Has(Framework, "gitea", Certain) || !p.Has(Language, "go", Firm) {
+		t.Fatalf("profile: %s", p.Summary())
+	}
+}

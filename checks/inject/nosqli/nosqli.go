@@ -294,8 +294,16 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 			}
 			a := inject.Number(10, 9000)
 			tp, fp := fill(tmpl, a, a), fill(tmpl, a, a+inject.Number(1, 50))
-			te, err1 := t.append(ctx, tp)
-			fe, err2 := t.append(ctx, fp)
+			// Odd rounds false first (see sqli's boolean).
+			var te, fe *httpx.Exchange
+			var err1, err2 error
+			if round%2 == 0 {
+				te, err1 = t.append(ctx, tp)
+				fe, err2 = t.append(ctx, fp)
+			} else {
+				fe, err2 = t.append(ctx, fp)
+				te, err1 = t.append(ctx, tp)
+			}
 			if err1 != nil || err2 != nil {
 				return nil
 			}

@@ -3,6 +3,7 @@ package inject
 import (
 	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -146,6 +147,10 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 			body = strings.ReplaceAll(body, enc, "")
 		}
 	}
+	// How long the server took, which most pages that show it (Gitea's
+	// footer: "Page: 12ms Template: 1ms") vary at random, too briefly to
+	// become a template.
+	body = duration.ReplaceAllString(body, "${1}#")
 	var out []string
 	for _, line := range strings.FieldsFunc(body, func(r rune) bool { return r == '\n' || r == '>' }) {
 		if line = strings.TrimSpace(line); line != "" {
@@ -154,3 +159,6 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 	}
 	return out
 }
+
+// duration is a time a page reports it took: 12ms, 0.3s, 340µs.
+var duration = regexp.MustCompile(`(^|[^\w.])\d+(?:\.\d+)?\s?(?:ms|µs|us|ns|s)\b`)

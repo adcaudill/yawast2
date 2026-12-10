@@ -272,8 +272,18 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 			}
 			a := inject.Number(10, 9000)
 			tp, fp := fill(bt.tmpl, a, a), fill(bt.tmpl, a, a+inject.Number(1, 50))
-			te, err1 := t.send(ctx, tp)
-			fe, err2 := t.send(ctx, fp)
+			// The second round false first: a page whose answer
+			// alternates with the requests (a form that saves, then has
+			// nothing to save) answers by turn, not by condition.
+			var te, fe *httpx.Exchange
+			var err1, err2 error
+			if round == 0 {
+				te, err1 = t.send(ctx, tp)
+				fe, err2 = t.send(ctx, fp)
+			} else {
+				fe, err2 = t.send(ctx, fp)
+				te, err1 = t.send(ctx, tp)
+			}
 			if err1 != nil || err2 != nil {
 				ok = false
 				break
