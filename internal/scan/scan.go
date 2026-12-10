@@ -254,6 +254,13 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	hopts.SignsOut = func(method string, u *url.URL) bool {
 		return inject.HazardOf(method, u, inject.Signals{}).SignOut
 	}
+	// The backstop for links that change the site (deleting, deactivating,
+	// installing), whichever check follows one: a GET's URL alone says so.
+	if !v.Bool("destructive") {
+		hopts.Harmful = func(method string, u *url.URL) bool {
+			return (method == http.MethodGet || method == http.MethodHead) && inject.HazardOf(method, u, inject.Signals{}).Found()
+		}
+	}
 	client, err := httpx.New(hopts)
 	if err != nil {
 		return nil, err

@@ -702,7 +702,10 @@ func (st *storedRun) findSinks(ctx context.Context, seeds []*seed, followUps []*
 	// don't crowd out the pages the submissions made.
 	newCount := 0
 	add := func(u *url.URL) {
-		if u == nil || !strings.EqualFold(u.Host, st.env.Target.Host) {
+		// Not a link that changes the site: the pages a submission led to
+		// list actions (wp-admin's plugin list, its Deactivate links).
+		if u == nil || !strings.EqualFold(u.Host, st.env.Target.Host) ||
+			(!st.env.Settings.Destructive && inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found()) {
 			return
 		}
 		if from == "" && len(urls)-newCount >= maxStoredPages {

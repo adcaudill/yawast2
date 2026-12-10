@@ -1,0 +1,44 @@
+# An old WordPress (5.4.2) with plugins at releases with known
+# vulnerabilities, for an authenticated scan. See README.md.
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+  WORDPRESS_DB_NAME: wp
+
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp-lab-only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+
+  wordpress:
+    image: wordpress:5.4.2-php7.4-apache
+    environment:
+      <<: *db
+      # Nothing updates itself: the old releases are the point.
+      WORDPRESS_CONFIG_EXTRA: |
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+        define('WP_AUTO_UPDATE_CORE', false);
+    volumes: ["site:/var/www/html"]
+    ports: ["127.0.0.1:8981:80"]
+    depends_on: {db: {condition: service_healthy}}
+
+  # Installs the site, its plugins, and its content once (wp-cli), then exits.
+  setup:
+    image: wordpress:cli-2.6-php7.4
+    user: "33:33"
+    environment: {<<: *db}
+    volumes: ["site:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    entrypoint: ["sh", "/setup.sh"]
+    depends_on: [wordpress]
+
+volumes:
+  site:

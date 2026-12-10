@@ -308,14 +308,19 @@ func smuggleConfirm(ctx context.Context, env *engine.Env, path string, v smuggle
 	// answers; only a front end that sent the four bytes on leaves the
 	// server behind it waiting. What it doesn't send stays on this
 	// scan's own connection to it, not on one it shares.
+	// Twice: right after a probe that waited, a server alone can be slow
+	// to answer the next request too (Apache, behind nothing, took five
+	// seconds once and none the second time).
 	var whole smuggleResult
 	if kind == "CL.TE" {
-		whole = smuggleSend(ctx, env, path, v.header, cl, "1\r\nA\r\n0\r\n\r\n")
-		if !whole.slow() {
-			return nil, true
-		}
-		if !smuggleRecover(ctx, env, path) {
-			return nil, false
+		for range 2 {
+			whole = smuggleSend(ctx, env, path, v.header, cl, "1\r\nA\r\n0\r\n\r\n")
+			if !whole.slow() {
+				return nil, smuggleRecover(ctx, env, path)
+			}
+			if !smuggleRecover(ctx, env, path) {
+				return nil, false
+			}
 		}
 	}
 	recovered := true

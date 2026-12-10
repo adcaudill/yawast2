@@ -26,3 +26,24 @@ func TestTimeTemplateOrder(t *testing.T) {
 		t.Errorf("templates dropped: %d of %d", n, len(timeTemplates))
 	}
 }
+
+// TestFrameworkDatabases: WordPress runs on MySQL (or SQLite): the other
+// databases' templates are left out, MySQL's first.
+func TestFrameworkDatabases(t *testing.T) {
+	p := stack.New()
+	p.Add(stack.Framework, "wordpress", stack.Firm, stack.Evidence{Signal: "wp-content links"})
+	got := orderedTimeTemplates(p)
+	if got[0].dbms != "MySQL" {
+		t.Errorf("first: %s", got[0].dbms)
+	}
+	for _, tt := range got {
+		if tt.dbms != "MySQL" && tt.dbms != "SQLite" {
+			t.Errorf("sent to WordPress: %s %q", tt.dbms, tt.tmpl)
+		}
+	}
+	p = stack.New()
+	p.Add(stack.Framework, "wordpress", stack.Tentative, stack.Evidence{Signal: "a guess"})
+	if n := len(orderedTimeTemplates(p)); n != len(timeTemplates) {
+		t.Errorf("a tentative framework dropped templates: %d of %d", n, len(timeTemplates))
+	}
+}

@@ -848,7 +848,8 @@
       "injection.params"
     ],
     "after": [
-      "discovery.render"
+      "discovery.render",
+      "discovery.wp-rest"
     ]
   },
   {
@@ -893,6 +894,21 @@
       "api.requests"
     ],
     "leads": true
+  },
+  {
+    "id": "discovery.wp-rest",
+    "name": "WordPress REST routes",
+    "description": "Reads a WordPress site's REST API index and fetches its plugins' GET routes, making them pages and their declared parameters injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "api",
+      "wordpress"
+    ],
+    "observes": [
+      "wordpress.rest"
+    ]
   },
   {
     "id": "discovery.wsdl",

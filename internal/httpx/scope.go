@@ -19,6 +19,10 @@ var ErrOutOfScope = errors.New("outside the scan's URL scope (--include-url, --e
 // (Options.SignsOut); it is never sent.
 var ErrSignsOut = errors.New("held: it would end the scan's session")
 
+// ErrHarmful is returned for a request that would change the site
+// (Options.Harmful); it is never sent.
+var ErrHarmful = errors.New("held: it looks like it would change the site (--destructive sends it)")
+
 // Scope limits which URLs on the target's site may be requested: a URL on
 // the target's registrable domain must match an Include pattern (when there
 // are any) and no Exclude pattern. Other hosts (a certificate authority's

@@ -217,3 +217,53 @@ func TestFillSafeButton(t *testing.T) {
 		t.Errorf("buttons: %v", v)
 	}
 }
+
+// TestWordPressAdmin: wp-admin's links and forms that changed a lab site
+// in a signed-in scan (plugins installed, activated, updated, deleted; the
+// site's address set to a probe), and its pages that only show something.
+func TestWordPressAdmin(t *testing.T) {
+	const wp = "http://wp.test/wp-admin/"
+	for _, c := range []struct {
+		name, method, url string
+		s                 Signals
+		held              bool
+	}{
+		{"install plugin", "GET", wp + "update.php?action=install-plugin&plugin=classic-editor&_wpnonce=1a2b3c", Signals{}, true},
+		{"update plugin", "GET", wp + "update.php?action=upgrade-plugin&plugin=photo-gallery%2Fphoto-gallery.php&_wpnonce=1a2b3c", Signals{}, true},
+		{"activate plugin", "GET", wp + "plugins.php?action=activate&plugin=hello.php&plugin_status=all&_wpnonce=1a2b3c", Signals{}, true},
+		{"activate without a nonce", "GET", wp + "plugins.php?action=activate&plugin=hello.php", Signals{}, true},
+		{"approve comment", "GET", wp + "comment.php?c=1&action=approvecomment&_wpnonce=1a2b3c", Signals{}, true},
+		{"nonce and action", "GET", wp + "post.php?post=1&action=lock&_wpnonce=1a2b3c", Signals{}, true},
+		{"bulk action2", "POST", wp + "plugins.php", Signals{Names: []string{"action", "action2", "checked[]"},
+			Values: map[string]string{"action": "-1", "action2": "delete-selected"}}, true},
+		{"general settings", "POST", wp + "options.php", Signals{Names: []string{"option_page", "blogname", "siteurl", "home"}}, true},
+		{"plugin settings", "POST", wp + "admin.php?page=wpgmza-menu-settings", Signals{Names: []string{"option_page", "wpgmza_settings_map_width"}}, true},
+		{"site address field", "POST", "http://x.test/admin/config", Signals{Names: []string{"base_url", "title"}}, true},
+		{"ajax install", "POST", wp + "admin-ajax.php", Signals{Names: []string{"action", "slug"}, Values: map[string]string{"action": "install-plugin"}}, true},
+
+		{"dashboard", "GET", wp, Signals{}, false},
+		{"plugin list", "GET", wp + "plugins.php?plugin_status=active", Signals{}, false},
+		{"edit post", "GET", wp + "post.php?post=1&action=edit", Signals{}, false},
+		{"plugin information", "GET", wp + "plugin-install.php?tab=plugin-information&plugin=akismet", Signals{}, false},
+		{"list filter", "GET", wp + "upload.php?mode=list&action=-1&_wpnonce=1a2b3c&s=x", Signals{}, false},
+		{"wp-statistics page", "GET", wp + "admin.php?page=wps_pages_page&ID=1&type=home", Signals{}, false},
+		{"comment form", "POST", "http://wp.test/wp-comments-post.php", Signals{Names: []string{"comment", "author", "email", "url", "comment_post_ID"}}, false},
+		{"search", "GET", "http://wp.test/?s=update+my+plugin", Signals{}, false},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))
+		}
+	}
+}
+
+// TestIndexedFieldsOnePoint: an array field repeated with indexes (a menu
+// editor's items) is one point.
+func TestIndexedFieldsOnePoint(t *testing.T) {
+	u := mustParse(t, "http://wp.test/wp-admin/nav-menus.php")
+	a := Point{Method: "POST", URL: u, Location: LocForm, Name: "menu-item-title[12]"}
+	b := Point{Method: "POST", URL: u, Location: LocForm, Name: "menu-item-title[13]"}
+	c := Point{Method: "POST", URL: u, Location: LocForm, Name: "menu-item-url[12]"}
+	if a.Key() != b.Key() || a.Key() == c.Key() {
+		t.Errorf("keys: %s %s %s", a.Key(), b.Key(), c.Key())
+	}
+}

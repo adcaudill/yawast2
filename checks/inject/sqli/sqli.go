@@ -373,6 +373,12 @@ var profileDBMS = map[string]string{"MySQL": "mysql", "PostgreSQL": "postgresql"
 // database a language is most often paired with.
 var languageDBMS = map[string]string{"php": "MySQL", "aspnet": "Microsoft SQL Server", "asp": "Microsoft SQL Server"}
 
+// frameworkDBMS are the only databases a framework runs on: WordPress on
+// MySQL (MariaDB), or SQLite with its plugin; Magento on MySQL. A
+// framework identified (firm) leaves the other databases' templates out;
+// --stack off sends them.
+var frameworkDBMS = map[string][]string{"wordpress": {"MySQL", "SQLite"}, "magento": {"MySQL"}}
+
 // orderedTimeTemplates puts the templates for the database the stack
 // profile identified (or, failing that, the one its language usually
 // pairs with) first. Nothing is dropped: an error message from one backend
@@ -391,6 +397,12 @@ func orderedTimeTemplates(p *stack.Profile) []timeTemplate {
 		return 2
 	}
 	out := slices.Clone(timeTemplates)
+	for fw, dbs := range frameworkDBMS {
+		if p.Has(stack.Framework, fw, stack.Firm) {
+			out = slices.DeleteFunc(out, func(tt timeTemplate) bool { return !slices.Contains(dbs, tt.dbms) })
+			break
+		}
+	}
 	slices.SortStableFunc(out, func(a, b timeTemplate) int { return rank(a.dbms) - rank(b.dbms) })
 	return out
 }

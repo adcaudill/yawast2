@@ -22,8 +22,8 @@ type DelayResult struct {
 // ConfirmDelay decides whether response time follows the requested delay.
 //
 // A single probe of d seconds must take at least ~d; only then is the
-// expensive confirmation run: a zero-delay control, a 2d probe, and another
-// control. Each probe must exceed the controls by most of its requested
+// expensive confirmation run: a zero-delay control, a 2d probe, another
+// control, the d probe again, and a third control. Each probe must exceed the controls by most of its requested
 // delay, twice the delay must take about a delay longer, and the two
 // controls must agree. The delay is measured over the controls, not from
 // zero: an endpoint that is slow by its own work (DVWA's API pings a host
@@ -75,6 +75,24 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 	// The controls agree: the endpoint's own time is steady, so what the
 	// probes add over it is the delay.
 	if diff := c2 - c1; diff > want(secs)/3 || -diff > want(secs)/3 {
+		return nil, false, nil
+	}
+	// Again: the first delay, then a control. A sleep takes the same time
+	// twice; an endpoint that is slow at random (WordPress's update check,
+	// which waits on wordpress.org) matched the four timings above by
+	// chance once, and doesn't match them again.
+	t3, err := measure(secs)
+	if err != nil || t3-c1 < want(secs)*8/10 {
+		return nil, false, err
+	}
+	if diff := t3 - t1; diff > want(secs)/3 || -diff > want(secs)/3 {
+		return nil, false, nil
+	}
+	c3, err := measure(0)
+	if err != nil {
+		return nil, false, err
+	}
+	if diff := c3 - c1; diff > want(secs)/3 || -diff > want(secs)/3 {
 		return nil, false, nil
 	}
 	return res, true, nil

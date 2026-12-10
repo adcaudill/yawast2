@@ -54,7 +54,7 @@ func (Params) Meta() engine.Meta {
 		// Analysis: after the crawl, before the injection checks.
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Safe,
-		After:         []string{"discovery.render"}, // its routes, forms, and API requests
+		After:         []string{"discovery.render", "discovery.wp-rest"}, // their routes, forms, and API requests
 		Tags:          []string{"discovery", "injection"},
 		Observes:      []string{"injection.params"},
 	}
@@ -142,7 +142,9 @@ func paramTargets(env *engine.Env) []paramTarget {
 	for _, ex := range facts.SortedPages(env.KB) {
 		u := ex.Request.URL
 		ct := strings.ToLower(ex.Response.Header.Get("Content-Type"))
-		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode != http.StatusOK || !strings.Contains(ct, "html") ||
+		// HTML pages, and JSON ones (an API's routes, discovery.wp-rest's).
+		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode != http.StatusOK ||
+			(!strings.Contains(ct, "html") && !strings.Contains(ct, "json")) ||
 			!strings.EqualFold(u.Host, env.Target.Host) || !facts.UnderTarget(env, u) || seen["GET "+u.Path] {
 			continue
 		}

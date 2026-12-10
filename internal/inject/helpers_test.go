@@ -104,6 +104,19 @@ func TestConfirmDelay(t *testing.T) {
 	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, slowBase(false)); ok {
 		t.Error("a slow endpoint alone should not confirm")
 	}
+	// An endpoint slow at random whose first four timings happened to
+	// look like a delay (WordPress's update-core.php?force-check, waiting
+	// on wordpress.org: 5.2s, 0.16s, 10.1s, 0.22s for delays of 3, 0, 6,
+	// 0), then don't.
+	k := 0
+	chance := func(_ context.Context, _ int) (time.Duration, error) {
+		k++
+		return []time.Duration{5167 * time.Millisecond, 164 * time.Millisecond, 10081 * time.Millisecond,
+			218 * time.Millisecond, 881 * time.Millisecond, 6470 * time.Millisecond}[(k-1)%6], nil
+	}
+	if _, ok, _ := inject.ConfirmDelay(ctx, 3*time.Second, chance); ok {
+		t.Error("timings that matched by chance once should not confirm")
+	}
 	// Wandering timing: the controls disagree.
 	n := 0
 	wander := func(_ context.Context, secs int) (time.Duration, error) {

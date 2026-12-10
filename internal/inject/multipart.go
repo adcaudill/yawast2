@@ -6,15 +6,17 @@ import (
 	"io"
 	"mime"
 	"mime/multipart"
+	"net/textproto"
 	"net/url"
 	"sort"
+	"strings"
 )
 
-// fileContent is what a file input sends: a small text file.
-const fileContent = "test\n"
-
-// multipartBody encodes fields (sorted, for deterministic requests) and a
-// test.txt file for each file input as multipart/form-data.
+// multipartBody encodes fields (sorted, for deterministic requests) as
+// multipart/form-data, with an empty file part for each file input, as a
+// browser sends one with no file chosen: the fields reach the handler,
+// and a server that stores what's uploaded (WordPress's media-new.php, one
+// file per request) has nothing to store. http.upload tests uploads.
 func multipartBody(fields url.Values, files []string) (string, string, error) {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
@@ -31,11 +33,10 @@ func multipartBody(fields url.Values, files []string) (string, string, error) {
 		}
 	}
 	for _, f := range files {
-		part, err := w.CreateFormFile(f, "test.txt")
-		if err != nil {
-			return "", "", err
-		}
-		if _, err := io.WriteString(part, fileContent); err != nil {
+		h := textproto.MIMEHeader{}
+		h.Set("Content-Disposition", `form-data; name="`+partNameEscaper.Replace(f)+`"; filename=""`)
+		h.Set("Content-Type", "application/octet-stream")
+		if _, err := w.CreatePart(h); err != nil {
 			return "", "", err
 		}
 	}
@@ -44,6 +45,8 @@ func multipartBody(fields url.Values, files []string) (string, string, error) {
 	}
 	return buf.String(), w.FormDataContentType(), nil
 }
+
+var partNameEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 
 // parseMultipart reads a multipart/form-data body into its fields and the
 // names of its file parts.
@@ -63,9 +66,13 @@ func parseMultipart(contentType, body string) (url.Values, []string, bool) {
 		if err != nil {
 			return nil, nil, false
 		}
-		if part.FileName() != "" {
-			files = append(files, part.FormName())
-			continue
+		// A file part, chosen or not: its disposition names a filename,
+		// empty when no file was chosen.
+		if _, dp, err := mime.ParseMediaType(part.Header.Get("Content-Disposition")); err == nil {
+			if _, ok := dp["filename"]; ok {
+				files = append(files, part.FormName())
+				continue
+			}
 		}
 		b, err := io.ReadAll(io.LimitReader(part, 1<<16))
 		if err != nil {
