@@ -46,6 +46,7 @@ func ClientRendered(body []byte) Shell {
 		openMount             string // a mount element just opened
 		mountEmpty            bool
 		mountName             string
+		emberConfig           bool // ember-cli's <meta name="app/config/environment">
 	)
 	for {
 		tt := z.Next()
@@ -75,6 +76,10 @@ func ClientRendered(body []byte) Shell {
 				}
 			case "form":
 				forms++
+			case "meta":
+				if strings.HasSuffix(attrs["name"], "/config/environment") {
+					emberConfig = true
+				}
 			}
 			if openMount != "" {
 				mountEmpty = false // the mount element has children
@@ -130,6 +135,16 @@ done:
 	}
 	if ns := strings.ToLower(noscriptText.String()); strings.Contains(ns, "javascript") {
 		s.Signals = append(s.Signals, "<noscript> asks for JavaScript")
+	}
+	// An Ember app draws into <body> itself, with no mount element:
+	// ember-cli's configuration in a <meta> says so (Ghost's admin).
+	if emberConfig {
+		s.Signals = append(s.Signals, "an Ember app's configuration")
+	}
+	// Nothing to show but its scripts: no links, no forms, next to no
+	// text (a loading indicator).
+	if textLen < 40 && links == 0 && forms == 0 {
+		s.Signals = append(s.Signals, "nothing but scripts")
 	}
 	// Links into client-side routes say the page's script draws the rest,
 	// however much the page shows itself (WebGoat's start page: a header,

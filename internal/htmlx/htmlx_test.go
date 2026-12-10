@@ -85,6 +85,13 @@ func TestClientRendered(t *testing.T) {
 		{"links to client-side routes", `<html><body><h1>WebGoat</h1><p>` + strings.Repeat("Text. ", 100) +
 			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a>` +
 			`<a href="/WebGoat/start.mvc?lang=en#lesson/WebGoatIntroduction.lesson">en</a><script src="js/libs/require.min.js"></script></body></html>`, true},
+		// Ghost's admin: an Ember app that draws into <body>, which holds a
+		// loading indicator and scripts.
+		{"Ember app", `<html><head><title>Ghost Admin</title><meta name="ghost-admin/config/environment" content="%7B%7D" /></head>` +
+			`<body><div class="ember-load-indicator"><video><source src="loader.mp4"></video></div><div id="ember-basic-dropdown-wormhole"></div>` +
+			`<script src="assets/vendor.js"></script><script src="assets/ghost.js"></script></body></html>`, true},
+		{"nothing but scripts", `<html><body><div class="spinner"></div><script src="/bundle.js"></script></body></html>`, true},
+		{"a short page of text", `<html><body><p>Thanks!</p><a href="/">Home</a><script src="/analytics.js"></script></body></html>`, false},
 		{"anchors on the page", `<html><body><p>` + strings.Repeat("Text. ", 100) + `</p><a href="#top">top</a><a href="#section-2">s</a><script src="/x.js"></script></body></html>`, false},
 		{"a custom element with content", `<html><body><site-header><h1>Shop</h1></site-header><p>` + strings.Repeat("Real content here. ", 40) +
 			`</p><script src="/app.js"></script></body></html>`, false},

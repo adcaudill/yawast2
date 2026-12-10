@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/auth"
@@ -130,5 +131,63 @@ func TestRenderServerRendered(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, discovery.Render{})
 	if len(enginetest.Observations(rep, "crawl.render")) != 0 {
 		t.Error("a server-rendered page needs no rendering")
+	}
+}
+
+// TestRenderTwoApps: a blog's theme links to its own hash routes (a
+// members' portal) and its admin is a second app at /admin/ (Ghost's at
+// /ghost/), an Ember-like shell with nothing but scripts, whose routes are
+// in the links it draws. Each app's routes are found and rendered, and
+// the admin's own API requests become points.
+func TestRenderTwoApps(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	var mu sync.Mutex
+	asked := map[string]bool{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/theme.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, `document.getElementById("portal").innerHTML = '<a href="#/portal/signup">Sign up</a>';`)
+	})
+	mux.HandleFunc("/admin/admin.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, `(function () {
+  function draw() {
+    var r = location.hash.replace(/^#\//, "").replace(/\/$/, "") || "dashboard";
+    document.body.innerHTML = '<nav><a href="#/posts/">Posts</a> <a href="#/tags/">Tags</a></nav><h1>' + r + '</h1>';
+    fetch("/admin/api/" + r + "/?limit=15");
+  }
+  window.addEventListener("hashchange", draw);
+  draw();
+})();`)
+	})
+	mux.HandleFunc("/admin/api/", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked[r.URL.Path] = true
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{}`)
+	})
+	mux.HandleFunc("/admin/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<!doctype html><html><head><title>Admin</title><meta name="admin/config/environment" content="%7B%7D"></head>`+
+			`<body><div class="loading"></div><script src="/admin/admin.js"></script></body></html>`)
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><h1>Blog</h1><p>`+strings.Repeat("A post. ", 80)+`</p><a href="/admin/">Admin</a>`+
+			`<a href="#/portal/account">Account</a><div id="portal"></div><script src="/theme.js"></script></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, discovery.Render{})
+	if !browserAvailable(rep) {
+		t.Skip("no browser")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for _, p := range []string{"/admin/api/dashboard/", "/admin/api/posts/", "/admin/api/tags/"} {
+		if !asked[p] {
+			t.Errorf("the admin's route for %s wasn't rendered: %v", p, asked)
+		}
 	}
 }

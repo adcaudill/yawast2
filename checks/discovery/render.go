@@ -127,7 +127,7 @@ func (Render) Run(ctx context.Context, env *engine.Env) error {
 	site := registrable(env.Target.Hostname())
 	tab.SetScope(func(host string) bool { return registrable(host) == site })
 
-	r := &renderRun{env: env, tab: tab, points: newPointSet(env), linked: map[string]bool{}, visited: map[string]bool{},
+	r := &renderRun{env: env, tab: tab, points: newPointSet(env), linked: map[string]bool{}, visited: map[string]bool{}, routesDone: map[string]bool{},
 		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}, capturedPages: map[string]bool{},
 		shellBody: map[string][]byte{}, submitted: map[string]bool{}}
 	if env.Allows(engine.Intrusive) {
@@ -192,10 +192,11 @@ type renderRun struct {
 	visited    map[string]bool
 	shellPages map[string]bool // crawled pages that are shells
 	crawled    map[string]bool // every crawled HTML page
-	// The app's own routes: found once, from the first shell's scripts and
-	// the links it draws; hash says it routes by the fragment.
-	routesDone bool
-	hash       bool
+	// The apps' own routes: found once per app (a site can have two: a
+	// blog's theme and its admin, Ghost's /ghost/), from the first shell's
+	// scripts and the links it draws. An app is the scripts its shell
+	// loads (appKey).
+	routesDone map[string]bool
 	routes     []facts.ClientRoute
 	shellBody  map[string][]byte // crawled shells' HTML, by normalized URL
 	// Forms submitted with their requests held (intrusive): see submit.go.
@@ -266,8 +267,11 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		r.visited[k] = true
 		next = append(next, renderItem{u: u, depth: it.depth + 1})
 	}
-	if !r.routesDone && r.shellPages[normalize(it.u)] {
-		next = append(next, r.findRoutes(ctx, it, html, loc)...)
+	if k := normalize(it.u); r.shellPages[k] {
+		if app := appKey(it.u, r.shellBody[k]); !r.routesDone[app] {
+			r.routesDone[app] = true
+			next = append(next, r.findRoutes(ctx, it, html, loc)...)
+		}
 	}
 	if r.tap != nil {
 		if held := r.submitForms(ctx, r.tap, r.hold, base, html); len(held) > 0 {
@@ -465,7 +469,6 @@ func describeURL(raw string) string {
 // else /route. The query parameters the code reads go with them, for the
 // DOM checks.
 func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc string) []renderItem {
-	r.routesDone = true
 	var scripts [][]byte
 	body := r.shellBody[normalize(it.u)]
 	for _, src := range shellScripts(it.u, body) {
@@ -480,7 +483,7 @@ func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc str
 		}
 	}
 	dom := domRoutes(html)
-	r.hash = htmlx.HashRoute(loc) || len(dom) > 0
+	hash := htmlx.HashRoute(loc) || len(dom) > 0 // the app routes by the fragment
 	// The router table's routes (no leading slash), then the fragments the
 	// page links to, as written.
 	type route struct{ name, fragment string }
@@ -502,7 +505,7 @@ func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc str
 		seen[rt.name] = true
 		u := *it.u
 		u.RawQuery = ""
-		if r.hash {
+		if hash {
 			u.Fragment = rt.fragment
 		} else {
 			u.Path, u.Fragment = "/"+rt.name, ""
@@ -521,9 +524,20 @@ func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc str
 		next = append(next, renderItem{u: &u, depth: it.depth + 1})
 	}
 	if len(routes) > 0 {
-		r.env.Log.Debug("client routes", "count", len(seen), "hash", r.hash, "params", strings.Join(names, ","))
+		r.env.Log.Debug("client routes", "app", it.u.Path, "count", len(seen), "hash", hash, "params", strings.Join(names, ","))
 	}
 	return next
+}
+
+// appKey names the app a shell is: the paths of the scripts it loads (a
+// theme's pages share theirs; an admin app has its own).
+func appKey(page *url.URL, body []byte) string {
+	var paths []string
+	for _, u := range shellScripts(page, body) {
+		paths = append(paths, u.Path)
+	}
+	sort.Strings(paths)
+	return strings.Join(paths, " ")
 }
 
 // scriptSrc matches the scripts (and preloaded modules) a page loads.

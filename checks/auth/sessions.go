@@ -127,6 +127,9 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 			candidates = append(candidates, u.String())
 		}
 		candidates = append(candidates, env.Target.String())
+		// The app's own requests once signed in (a single-page app's API,
+		// whose pages anyone may load: Ghost's users/me).
+		candidates = append(candidates, in.gets...)
 	}
 	seen := map[string]bool{}
 	for _, c := range candidates {

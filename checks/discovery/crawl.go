@@ -156,6 +156,9 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	enqueue(root, 0, false)
 	// Where signing in led (the app's start page: WebGoat's start.mvc,
 	// when its root is a 404 once signed in), crawled as the target is.
+	if s, ok := engine.Get(env.KB, facts.Session); ok && s.Landing != nil {
+		env.Log.Debug("crawling from where signing in led", "url", s.Landing.String(), "under_target", facts.UnderTarget(env, s.Landing))
+	}
 	if s, ok := engine.Get(env.KB, facts.Session); ok && s.Landing != nil && facts.UnderTarget(env, s.Landing) {
 		u := *s.Landing
 		u.Fragment, u.RawFragment = "", ""
