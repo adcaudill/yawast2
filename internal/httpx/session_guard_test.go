@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sync"
 	"testing"
+	"time"
 )
 
 // sessionApp issues a session at /login that expires after `life`
@@ -147,5 +148,79 @@ func TestSessionGuardCheckURLAndFailure(t *testing.T) {
 	st, _ := c.SessionStats()
 	if st.Restored != 1 || !st.Failed || st.Err != "the sign-in failed: the account is locked" || st.FailedAt == "" {
 		t.Errorf("stats: %+v", st)
+	}
+}
+
+// TestSessionGuardBearerExpiry: a single-page app's API, signed with a
+// bearer token that expires (Directus's): its paths answered the browser,
+// never this client, before the token expired, so a 401 anywhere is
+// checked at CheckURL, and the session restored, as often as it expires.
+func TestSessionGuardBearerExpiry(t *testing.T) {
+	var mu sync.Mutex
+	token, uses := "", 0
+	issue := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		token, uses = fmt.Sprintf("tok-%d", time.Now().UnixNano()), 0
+		return token
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		ok := r.Header.Get("Authorization") == "Bearer "+token && uses < 4
+		uses++
+		mu.Unlock()
+		if !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprint(w, `{"data":{}}`)
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := func() *Session { return &Session{Headers: http.Header{"Authorization": {"Bearer " + issue()}}} }
+	c.SetSession(session())
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/admin/login", CheckURL: srv.URL + "/users/me",
+		Restore: func(context.Context) (*Session, error) { return session(), nil }})
+	ctx := context.Background()
+	for i := range 12 {
+		// Each path new to this client.
+		ex, err := c.Get(ctx, fmt.Sprintf("%s/items/a%d?sort[]=title", srv.URL, i))
+		if err != nil || ex.Response.StatusCode != 200 {
+			t.Fatalf("request %d: %v %d", i, err, ex.Response.StatusCode)
+		}
+	}
+	if st, _ := c.SessionStats(); st.Restored < 2 || st.Failed {
+		t.Errorf("stats: %+v", st)
+	}
+}
+
+// TestSessionBearerReplacesCaptured: a request carrying a bearer token
+// captured from the app's browser earlier gets the session's current one;
+// another scheme (an API key) is kept.
+func TestSessionBearerReplacesCaptured(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("Authorization"))
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetSession(&Session{Headers: http.Header{"Authorization": {"Bearer fresh"}}})
+	for _, h := range []string{"Bearer captured-long-ago", "ApiKey k-123", ""} {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
+		if h != "" {
+			req.Header.Set("Authorization", h)
+		}
+		if _, err := c.Do(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if fmt.Sprint(got) != "[Bearer fresh ApiKey k-123 Bearer fresh]" {
+		t.Errorf("sent %q", got)
 	}
 }

@@ -3,6 +3,7 @@ package httpx
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -20,7 +21,11 @@ import (
 //     CookieNames); or
 //   - it redirects to the sign-in page (LoginPath), or is a 401, for a
 //     method and path that answered 2xx earlier in the session (not the
-//     sign-in page itself, where a failed sign-in is a 401).
+//     sign-in page itself, where a failed sign-in is a 401); or
+//   - with CheckURL, it is a 401 anywhere but the sign-in page: a
+//     single-page app's API paths answered the browser, not this client,
+//     so none had answered 2xx here when its bearer token expired
+//     (Directus's, every 15 minutes).
 //
 // With CheckURL, a suspicion is confirmed by requesting it: the session is
 // lost when it redirects to the sign-in page, is a 401 or 403, matches
@@ -34,7 +39,10 @@ type SessionGuard struct {
 	LoggedIn    *regexp.Regexp
 	// Restore signs in again, returning the new session.
 	Restore func(context.Context) (*Session, error)
-	// MaxRestores bounds the sign-ins (default 10).
+	// MaxRestores bounds the sign-ins in a minute (default 10): more says
+	// signing in doesn't keep the session. A scan may sign in again any
+	// number of times further apart (a token that expires every few
+	// minutes).
 	MaxRestores int
 }
 
@@ -56,6 +64,7 @@ type guardState struct {
 	stats    SessionStats
 	checked  time.Time // the last CheckURL confirmation that the session was fine
 	disabled bool
+	restored []time.Time // when the session was restored, within the last minute
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -160,6 +169,10 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
 		(gs.toLogin(ex) || ex.Response.StatusCode == http.StatusUnauthorized) {
 		return true, false
 	}
+	// A 401 anywhere, confirmed (and cached) with CheckURL.
+	if g.CheckURL != "" && !gs.loginPage(ex.Request.URL) && ex.Response.StatusCode == http.StatusUnauthorized {
+		return true, false
+	}
 	return false, false
 }
 
@@ -184,8 +197,15 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 		}
 	}
 	gs.stats.Lost++
-	if gs.stats.Restored >= gs.g.MaxRestores {
-		gs.fail(at, "signed in again too many times")
+	recent := gs.restored[:0]
+	for _, t := range gs.restored {
+		if time.Since(t) < time.Minute {
+			recent = append(recent, t)
+		}
+	}
+	gs.restored = recent
+	if len(gs.restored) >= gs.g.MaxRestores {
+		gs.fail(at, fmt.Sprintf("signed in again %d times in a minute: signing in doesn't keep the session", len(gs.restored)))
 		return false
 	}
 	s, err := gs.g.Restore(context.WithValue(ctx, guardCtxKey{}, true))
@@ -200,6 +220,7 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 	c.SetSession(s)
 	gs.gen++
 	gs.stats.Restored++
+	gs.restored = append(gs.restored, time.Now())
 	return true
 }
 

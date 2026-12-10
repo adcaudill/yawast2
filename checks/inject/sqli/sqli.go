@@ -3,6 +3,7 @@ package sqli
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -139,10 +140,33 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 		conf := finding.ConfidenceFirm
 		if ok, _ := t.balancedIsClean(ctx, payload, h.dbms); ok {
 			conf = finding.ConfidenceCertain
+		} else if identifierError.Match(ex.Body) && t.plainErrs(ctx, h.dbms) {
+			// An unknown column, which letters alone are too: the value is
+			// a column name (ORDER BY name' and namexyz, both unknown),
+			// quoted as one, not SQL. http.errors reports the error shown.
+			engine.Append(t.env.KB, facts.NotInjectionErrors, ex)
+			return nil
 		}
 		return t.finding("error-based", payload, conf, ex, map[string]string{"dbms": h.dbms, "error": h.text})
 	}
 	return nil
+}
+
+// identifierError is a database's "no such column" (or table): the value
+// named something that isn't there, rather than breaking the statement.
+var identifierError = regexp.MustCompile(`(?i)no such (?:column|table)|unknown column|column "?[^"\s]*"? does not exist|invalid column name|ORA-00904`)
+
+// plainErrs reports whether the value with letters added (nothing SQL
+// treats specially) gets dbms's unknown-identifier error too. Letters that
+// break the statement instead (1yw in a numeric context: a syntax error)
+// are injection's sign, not this.
+func (t *tester) plainErrs(ctx context.Context, dbms string) bool {
+	ex, err := t.send(ctx, "yw"+strings.ToLower(inject.Letters(6)))
+	if err != nil {
+		return false
+	}
+	h := match(ex.Body)
+	return h != nil && h.dbms == dbms && identifierError.Match(ex.Body)
 }
 
 // balancedIsClean sends the payload doubled (e.g. ” which SQL treats as an

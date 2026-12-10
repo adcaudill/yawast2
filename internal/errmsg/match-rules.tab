@@ -92,6 +92,7 @@ System.Data.SQLite.SQLiteException	0	SQLite	Low	Certain	0
 Warning.*sqlite_.*	0	SQLite	Low	Certain	0
 Warning.*SQLite3::	0	SQLite	Low	Certain	0
 \[SQLITE_ERROR\]	0	SQLite	Low	Certain	0
+SQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE): 	0	SQLite	Low	Certain	0
 (?i)Warning.*sybase.*	0	Sybase	Low	Certain	0
 Sybase message	0	Sybase	Low	Certain	0
 Sybase.*Server message.*	0	Sybase	Low	Certain	0

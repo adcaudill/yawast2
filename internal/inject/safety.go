@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -486,6 +487,12 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		ws := words(l)
 		if len(ws) > maxLabelWords || (len(ws) == 1 && commonButtons[ws[0]]) {
 			continue
+		}
+		// A link's Cancel, Back, Clear, or Reset goes somewhere (Directus's
+		// "Cancel" back to its roles list, its label with an icon's name,
+		// arrow_back): its URL says what it does, and is judged above.
+		if method == http.MethodGet || method == http.MethodHead {
+			ws = slices.DeleteFunc(ws, func(w string) bool { return commonButtons[w] })
 		}
 		// A link's text is judged like its URL: "Forgot password" leads
 		// to a form, "Delete" deletes.

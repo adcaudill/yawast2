@@ -56,15 +56,18 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 	type source struct {
 		ex    *httpx.Exchange
 		probe bool
+		// notInjection: a database error SQL injection ruled out (an
+		// unknown column name: Directus's sort), reported as shown.
+		notInjection bool
 	}
 	var sources []source
 	collected := map[*httpx.Exchange]bool{}
 	for _, ex := range facts.SortedPages(env.KB) {
-		sources = append(sources, source{ex, false})
+		sources = append(sources, source{ex, false, false})
 		collected[ex] = true
 	}
 	for _, ex := range engine.Slice(env.KB, facts.ErrorPages) {
-		sources = append(sources, source{ex, false})
+		sources = append(sources, source{ex, false, false})
 		collected[ex] = true
 	}
 	pagePaths := map[string]bool{}
@@ -83,7 +86,10 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 		return probes[i].Request.URL.String() < probes[j].Request.URL.String()
 	})
 	for _, ex := range probes {
-		sources = append(sources, source{ex, true})
+		sources = append(sources, source{ex, true, false})
+	}
+	for _, ex := range engine.Slice(env.KB, facts.NotInjectionErrors) {
+		sources = append(sources, source{ex, true, true})
 	}
 
 	type report struct {
@@ -100,7 +106,7 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 			continue
 		}
 		for _, m := range errmsg.Find(rules, s.ex.Body, s.ex.Response.Header.Get("Content-Type")) {
-			if s.probe && m.Rule.Database() {
+			if s.probe && m.Rule.Database() && !s.notInjection {
 				continue // the SQL injection check owns these
 			}
 			key := m.Rule.Platform + ": " + m.Text

@@ -47,6 +47,10 @@ var (
 	// to fingerprint servers from their default error pages. Appended in
 	// PhaseDiscovery.
 	ErrorPages = engine.NewKey[[]*httpx.Exchange]("http.error-pages")
+	// NotInjectionErrors are database errors SQL injection's probes caused
+	// that it ruled out as injection (an unknown column name, which letters
+	// get as well): http.errors reports them as errors shown.
+	NotInjectionErrors = engine.NewKey[[]*httpx.Exchange]("sqli.not-injection-errors")
 
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
 	// ClientRoutes are a single-page application's own pages, from its

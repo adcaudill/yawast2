@@ -438,7 +438,7 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 			req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), s.Cookie))
 		}
 		for k, vs := range s.Headers {
-			if req.Header.Get(k) == "" {
+			if req.Header.Get(k) == "" || staleAuthorization(k, req.Header.Get(k), vs) {
 				req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 			}
 		}
@@ -556,4 +556,17 @@ func (c *Client) recordServerError(ex *Exchange) {
 	if st < 500 && len(c.clientErrors) < maxClientErrors {
 		c.clientErrors = append(c.clientErrors, ex)
 	}
+}
+
+// staleAuthorization reports whether a request's Authorization is the
+// app's own session token of the session's scheme (Bearer), captured from
+// its browser earlier (a single-page app's API request, made a point): the
+// session's current token replaces it, as the captured one expires
+// (Directus's, in minutes). Another scheme (an API key) is the request's.
+func staleAuthorization(name, have string, session []string) bool {
+	if !strings.EqualFold(name, "Authorization") || len(session) == 0 || have == session[0] {
+		return false
+	}
+	scheme := func(v string) string { s, _, _ := strings.Cut(strings.TrimSpace(v), " "); return strings.ToLower(s) }
+	return scheme(have) == scheme(session[0])
 }
