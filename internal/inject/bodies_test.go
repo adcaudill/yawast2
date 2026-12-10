@@ -76,3 +76,23 @@ func TestXMLPoints(t *testing.T) {
 		t.Errorf("unchanged body: %s", b)
 	}
 }
+
+// TestAntiForgeryNotAPoint: a form's hidden anti-forgery token is sent as
+// given, not injected into.
+func TestAntiForgeryNotAPoint(t *testing.T) {
+	action, _ := url.Parse("https://example.com/repo/issues/new")
+	f := htmlx.Form{Action: action, Method: "POST", Fields: []htmlx.Field{
+		{Name: "_csrf", Type: "hidden", Value: "tok"}, {Name: "title", Type: "text"}, {Name: "repo_id", Type: "hidden", Value: "2"},
+		{Name: "__RequestVerificationToken", Type: "hidden", Value: "t2"}, {Name: "csrf_note", Type: "text"},
+	}}
+	var names []string
+	for _, p := range FromForm(f, "test") {
+		names = append(names, p.Name)
+		if p.Body.Get("_csrf") != "tok" {
+			t.Errorf("%s: token not sent: %v", p.Name, p.Body)
+		}
+	}
+	if strings.Join(names, ",") != "title,repo_id,csrf_note" {
+		t.Errorf("points: %v", names)
+	}
+}
