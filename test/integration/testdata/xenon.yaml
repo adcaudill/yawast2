@@ -429,6 +429,11 @@ expected:
   - {scenario: jsonp-function-name, rule: http.jsonp.callback, path: /weather/quote, parameter: cb}
   # A field the form doesn't show, found by trying names.
   - {scenario: hidden-param-xss, rule: inject.xss.reflected, path: /notice/, method: POST, parameter: note}
+  # WebGoat-style lessons: HTML an API answers with, HSQLDB's errors, and a
+  # token a form leaves empty that the server deserializes.
+  - {scenario: goat-json-html-xss, rule: inject.xss.reflected, path: /lessons/charge, parameter: card, data: {json_field: output}}
+  - {scenario: goat-hsqldb-sqli, rule: inject.sqli, path: /lessons/employees, parameter: last_name, data: {dbms: HSQLDB}}
+  - {scenario: goat-java-deserialization, rule: inject.deserialization, path: /lessons/task, method: POST, parameter: token}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}

@@ -80,6 +80,12 @@ func TestClientRendered(t *testing.T) {
 		{"Angular shell as served", `<html><body class="theme">
   <app-root></app-root>
 <script src="polyfills.js" type="module"></script><script src="main.js" type="module"></script></body></html>`, true},
+		// WebGoat's start page: a header, menus, and links to its lessons'
+		// routes, which its script draws.
+		{"links to client-side routes", `<html><body><h1>WebGoat</h1><p>` + strings.Repeat("Text. ", 100) +
+			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a>` +
+			`<a href="/WebGoat/start.mvc?lang=en#lesson/WebGoatIntroduction.lesson">en</a><script src="js/libs/require.min.js"></script></body></html>`, true},
+		{"anchors on the page", `<html><body><p>` + strings.Repeat("Text. ", 100) + `</p><a href="#top">top</a><a href="#section-2">s</a><script src="/x.js"></script></body></html>`, false},
 		{"a custom element with content", `<html><body><site-header><h1>Shop</h1></site-header><p>` + strings.Repeat("Real content here. ", 40) +
 			`</p><script src="/app.js"></script></body></html>`, false},
 		{"noscript", `<html><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="mount"></div><script src="/static/js/main.js"></script></body></html>`, true},

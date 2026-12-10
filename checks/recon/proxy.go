@@ -84,7 +84,9 @@ func (Proxy) Run(ctx context.Context, env *engine.Env) error {
 		b.WriteString("Connection: close\r\n\r\n")
 		method, rest, _ := strings.Cut(line, " ")
 		path, _, _ := strings.Cut(rest, " ")
-		u := &url.URL{Scheme: t.Scheme, Host: t.Host, Opaque: path}
+		// Opaque, so a path that doesn't parse (/yw%zz) is kept as sent; with
+		// the host in it, as a URL without one prints as "http:/yw%zz".
+		u := &url.URL{Scheme: t.Scheme, Host: t.Host, Opaque: "//" + t.Host + path}
 		req := &http.Request{Method: method, URL: u, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1, Header: http.Header{}}
 		ex, err := env.HTTP.SendRaw(httpx.Anonymous(ctx), t, []byte(b.String()), req)
 		a := proxyAnswer{probe: probe}

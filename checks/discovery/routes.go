@@ -14,9 +14,10 @@ var (
 	// routePath is a route in a router's table: path: "x", path: 'x/:id',
 	// path: `x` (minified Angular), or a JSX path="/x".
 	routePath = regexp.MustCompile("(?:\\bpath\\s*:\\s*|\\bpath=)[\"'`](/?[A-Za-z0-9_-]+(?:/[A-Za-z0-9_:-]+)*/?)[\"'`]")
-	// domRoute is a hash route in the rendered page: href="#/contact",
-	// href="#!/contact", routerlink="/contact".
-	domRoute = regexp.MustCompile(`(?i)(?:href="#!?(/[^"#?]*)(?:\?[^"]*)?"|routerlink="(/[^"]*)")`)
+	// domRoute is a hash route in the rendered page, as a fragment:
+	// href="#/contact", href="#!/contact", href="start.mvc#lesson/Intro.lesson"
+	// (WebGoat's), or Angular's routerlink="/contact".
+	domRoute = regexp.MustCompile(`(?i)(?:href="[^"#]*#(!?/?[A-Za-z][\w.-]*(?:/[\w.-]*)*|!?/[^"#?]*)(?:\?[^"]*)?"|routerlink="(/[^"]*)")`)
 	// navigatePair is a navigation with query parameters: Angular's
 	// navigate([`/track-result`],{queryParams:{id:t}}).
 	navigatePair = regexp.MustCompile("navigate(?:ByUrl)?\\(\\[\\s*[\"'`](/?[A-Za-z0-9/_-]+)[\"'`][^\\]]*\\][^)]{0,80}?queryParams\\s*:\\s*\\{([^}]{1,120})\\}")
@@ -93,8 +94,9 @@ func clientParams(scripts [][]byte) (map[string][]string, []string) {
 	return pairs, names
 }
 
-// domRoutes returns the hash routes (and router links) the rendered page
-// links to, without a leading slash.
+// domRoutes returns the fragments of the hash routes (and router links)
+// the rendered page links to, as the app writes them: /contact,
+// !/about, lesson/Intro.lesson.
 func domRoutes(html string) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -103,7 +105,9 @@ func domRoutes(html string) []string {
 		if r == "" {
 			r = m[2]
 		}
-		r = strings.Trim(r, "/")
+		if strings.Trim(r, "/!") == "" || !strings.Contains(strings.TrimLeft(r, "!/"), "/") && !strings.HasPrefix(r, "/") && !strings.HasPrefix(r, "!/") {
+			continue // the page itself, or an anchor (#top)
+		}
 		if !seen[r] {
 			seen[r] = true
 			out = append(out, r)

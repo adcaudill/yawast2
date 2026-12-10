@@ -195,6 +195,27 @@ func fill(tmpl string, a, b int) string {
 	return strings.NewReplacer("{a}", strconv.Itoa(a), "{b}", strconv.Itoa(b)).Replace(tmpl)
 }
 
+// errorsHold repeats a boolean template twice more, each time with the
+// original value too: the original and the true condition must answer as
+// before, and the false condition with a server error again.
+func (t *tester) errorsHold(ctx context.Context, cmp *inject.Comparer, b1 *httpx.Exchange, tmpl string) bool {
+	for range 2 {
+		a := inject.Number(10, 9000)
+		tp, fp := fill(tmpl, a, a), fill(tmpl, a, a+inject.Number(1, 50))
+		base, err := t.baseline(ctx)
+		if err != nil || !cmp.Same(base, b1) {
+			return false
+		}
+		te, err1 := t.send(ctx, tp)
+		fe, err2 := t.send(ctx, fp)
+		strip := []string{t.p.Value + tp, t.p.Value + fp, tp, fp}
+		if err1 != nil || err2 != nil || !cmp.Same(te, b1, strip...) || fe.Response.StatusCode < 500 {
+			return false
+		}
+	}
+	return true
+}
+
 // booleanBased looks for a condition that, when true, leaves the page
 // unchanged and, when false, changes it, consistently across two rounds with
 // different numbers.
@@ -216,6 +237,15 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 		var payloads []string
 		ok := true
 		for round := 0; round < 2 && ok; round++ {
+			// The original value first, answered as before: a server whose
+			// answers change with its own state (another request completed
+			// something) isn't comparing conditions.
+			if round > 0 {
+				if b, err := t.baseline(ctx); err != nil || !cmp.Same(b, b1) {
+					ok = false
+					break
+				}
+			}
 			a := inject.Number(10, 9000)
 			tp, fp := fill(bt.tmpl, a, a), fill(bt.tmpl, a, a+inject.Number(1, 50))
 			te, err1 := t.send(ctx, tp)
@@ -238,6 +268,13 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 		// False responses must agree with each other, so the difference is
 		// the condition and not random content.
 		if !cmp.Same(falseEx[0], falseEx[1], payloads...) {
+			continue
+		}
+		// A false condition answered with a server error can be the app
+		// failing on an empty result, or a server failing now and then under
+		// load (WebGoat's quiz, with the scan's other requests at once): two
+		// more rounds, each with the original value answered as before.
+		if falseEx[0].Response.StatusCode >= 500 && !t.errorsHold(ctx, cmp, b1, bt.tmpl) {
 			continue
 		}
 		// The evidence shows all three: the false condition's response (which

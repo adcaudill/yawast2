@@ -83,8 +83,16 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	env.HTTP.SetSession(in.session)
-	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie,
-		SameSite: in.sameSite})
+	info := facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie, SameSite: in.sameSite}
+	if u, err := url.Parse(in.landing); err == nil && in.landing != "" && strings.EqualFold(u.Host, env.Target.Host) {
+		// Without a query that holds the password (a sign-in sent by GET
+		// lands on its own URL): crawled, it would sign in again.
+		if cfg.Password != "" && (strings.Contains(u.RawQuery, cfg.Password) || strings.Contains(u.RawQuery, url.QueryEscape(cfg.Password))) {
+			u.RawQuery = ""
+		}
+		info.Landing = u
+	}
+	engine.Set(env.KB, facts.Session, info)
 
 	// Watch the session, and sign in again when it is lost.
 	guard := &httpx.SessionGuard{LoginPath: in.page.Path, CookieNames: in.cookies, LoggedIn: cfg.LoggedIn, LoggedOut: cfg.LoggedOut,

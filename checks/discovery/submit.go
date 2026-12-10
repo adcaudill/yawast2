@@ -24,7 +24,7 @@ import (
 // password), aren't submitted.
 
 // maxHeldForms bounds the forms submitted.
-const maxHeldForms = 40
+const maxHeldForms = 150
 
 // fillFormJS fills the visible fields of the index'th form (as a person
 // would, firing the events frameworks listen for) and presses its submit
@@ -32,7 +32,11 @@ const maxHeldForms = 40
 const fillFormJS = `((i) => {
   const f = document.querySelectorAll('form')[i];
   if (!f) return '';
-  const vis = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const shown = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  // A form on a page the app isn't showing (WebGoat shows a lesson a page
+  // at a time) is filled in all the same: only fields hidden in a form
+  // that's shown are left out.
+  const vis = shown(f) ? shown : (e) => (e.type || '').toLowerCase() !== 'hidden';
   const set = (e, v) => {
     const proto = e.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     const d = Object.getOwnPropertyDescriptor(proto, 'value');

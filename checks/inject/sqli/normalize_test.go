@@ -22,3 +22,24 @@ func TestMatchEscaped(t *testing.T) {
 		t.Errorf("false match: %+v", h)
 	}
 }
+
+// TestJavaEmbeddedErrors: HSQLDB's errors as WebGoat shows them (in a JSON
+// field, HTML in it escaped), H2's and Derby's; JavaScript's "Unexpected
+// token" isn't SQL.
+func TestJavaEmbeddedErrors(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"output" : "malformed string: 'Smith'  '<br> Your query was: SELECT * FROM user_data"}`:                  "HSQLDB",
+		`{"output" : "<br><span class='feedback-negative'>unexpected token: 3<\/span>"}`:                           "HSQLDB",
+		`Syntax error in SQL statement "SELECT * FROM USERS WHERE NAME = 'X''[*]"; SQL statement: ... [42000-224]`: "H2",
+		`java.sql.SQLSyntaxErrorException: Lexical error at line 1, column 42.`:                                    "Apache Derby",
+		`SyntaxError: Unexpected token '<'`:                                                                        "",
+	} {
+		got := ""
+		if h := match([]byte(body)); h != nil {
+			got = h.dbms
+		}
+		if got != want {
+			t.Errorf("%q, want %q: %s", got, want, body)
+		}
+	}
+}

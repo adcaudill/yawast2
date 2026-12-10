@@ -27,7 +27,7 @@ func init() { engine.Register(Render{}) }
 
 // Budgets for rendering.
 var (
-	maxRenderPages = 80
+	maxRenderPages = 150
 	// maxRouteScripts bounds the scripts read for a router's table.
 	maxRouteScripts = 12
 	maxRenderDepth  = 3
@@ -480,26 +480,34 @@ func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc str
 		}
 	}
 	dom := domRoutes(html)
-	r.hash = strings.Contains(loc, "#/") || strings.Contains(loc, "#!/") || strings.Contains(html, `href="#/`)
-	routes := routeTable(scripts)
-	routes = append(routes, dom...)
+	r.hash = htmlx.HashRoute(loc) || len(dom) > 0
+	// The router table's routes (no leading slash), then the fragments the
+	// page links to, as written.
+	type route struct{ name, fragment string }
+	var routes []route
+	for _, t := range routeTable(scripts) {
+		routes = append(routes, route{t, "/" + t})
+	}
+	for _, d := range dom {
+		routes = append(routes, route{strings.TrimLeft(d, "!/"), d})
+	}
 	pairs, names := clientParams(scripts)
 	r.fetchScriptPaths(ctx, it.u, scriptPaths(scripts))
 	var next []renderItem
 	seen := map[string]bool{}
-	for _, route := range routes {
-		if seen[route] {
+	for _, rt := range routes {
+		if seen[rt.name] {
 			continue
 		}
-		seen[route] = true
+		seen[rt.name] = true
 		u := *it.u
 		u.RawQuery = ""
 		if r.hash {
-			u.Fragment = "/" + route
+			u.Fragment = rt.fragment
 		} else {
-			u.Path, u.Fragment = "/"+route, ""
+			u.Path, u.Fragment = "/"+rt.name, ""
 		}
-		params := pairs[route]
+		params := pairs[rt.name]
 		if len(params) == 0 {
 			params = names
 		}

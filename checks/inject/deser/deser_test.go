@@ -375,3 +375,46 @@ func TestFastjson(t *testing.T) {
 		}
 	}
 }
+
+// TestJavaParam: a token field that's empty in its form but deserialized
+// (WebGoat's insecure deserialization lesson): a harmless object is
+// answered differently from a broken stream, which is answered as plain
+// text is. A server that only base64-decodes, or checks the first bytes,
+// isn't reported.
+func TestJavaParam(t *testing.T) {
+	javaStream := func(b []byte) (valid, magic bool) {
+		magic = len(b) >= 4 && b[0] == 0xac && b[1] == 0xed
+		return magic && bytes.Contains(b, []byte("java.lang.")), magic
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /deserializing/task", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := base64.StdEncoding.DecodeString(r.PostFormValue("token"))
+		if valid, _ := javaStream(b); valid {
+			fmt.Fprint(w, `{"feedback":"That is not the VulnerableTaskHolder object."}`)
+			return
+		}
+		fmt.Fprint(w, `{"feedback":"The serialization id does not match."}`)
+	})
+	mux.HandleFunc("POST /magic/task", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := base64.StdEncoding.DecodeString(r.PostFormValue("token"))
+		if _, magic := javaStream(b); magic {
+			fmt.Fprint(w, `{"feedback":"looks serialized"}`)
+			return
+		}
+		fmt.Fprint(w, `{"feedback":"no"}`)
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><form method="post" action="/deserializing/task"><input name="token"><input type="submit"></form>
+<form method="post" action="/magic/task"><input name="token"><input type="submit"></form></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		got = append(got, strings.TrimPrefix(f.Location.URL, srv.URL)+" "+f.Location.Parameter+" "+f.RuleID)
+	}
+	if fmt.Sprint(got) != "[/deserializing/task token inject.deserialization]" {
+		t.Errorf("findings: %v", got)
+	}
+}

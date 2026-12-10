@@ -156,3 +156,37 @@ func TestIntrusiveLevel(t *testing.T) {
 		}
 	}
 }
+
+// TestBooleanServerErrors: a false condition answered with a server error
+// counts only while it keeps being one, with the original value answered
+// as before (a server that errors now and then under load, WebGoat's quiz,
+// isn't SQL injection); one that errors on it every time is.
+func TestBooleanServerErrors(t *testing.T) {
+	cond := regexp.MustCompile(`' AND '(\d+)'='(\d+)$`)
+	for _, tc := range []struct {
+		name     string
+		failures int // false conditions answered with a 500, then 200s
+		want     int
+	}{{"now and then", 2, 0}, {"every time", 1000, 1}} {
+		var n int
+		mux := http.NewServeMux()
+		mux.HandleFunc("/item", func(w http.ResponseWriter, r *http.Request) {
+			v := r.URL.Query().Get("name")
+			if m := cond.FindStringSubmatch(v); m != nil && m[1] != m[2] {
+				if n < tc.failures {
+					n++
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+			}
+			fmt.Fprint(w, "<html><p>Widget</p></html>")
+		})
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/item?name=widget">w</a>`) })
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+		if got := len(enginetest.Find(rep, "inject.sqli")); got != tc.want {
+			t.Errorf("%s: %d findings, want %d", tc.name, got, tc.want)
+		}
+		srv.Close()
+	}
+}

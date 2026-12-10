@@ -325,7 +325,21 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 		ok := true
 		var tp, fp string
 		var falseEx *httpx.Exchange
-		for range 2 {
+		var falses []*httpx.Exchange
+		var payloads []string
+		// Twice; four times when the false condition is a server error
+		// (which a server also gives now and then under load), each round
+		// with the original value answered as before.
+		for round := 0; round < 4 && ok; round++ {
+			if round == 2 && falseEx.Response.StatusCode < 500 {
+				break
+			}
+			if round >= 1 {
+				if b, err := t.send(ctx, "", inject.Append, false); err != nil || !cmp.Same(b, base) {
+					ok = false
+					break
+				}
+			}
 			tp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)=1")
 			fp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)="+strconv.Itoa(inject.Number(2, 99)))
 			te, err1 := t.send(ctx, tp, inject.Append, false)
@@ -339,6 +353,13 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 				break
 			}
 			falseEx = fe
+			falses = append(falses, fe)
+			payloads = append(payloads, t.p.Value+fp, fp)
+		}
+		// The false conditions agree with each other: the difference is the
+		// condition, not content that changes from one answer to the next.
+		if ok && len(falses) >= 2 && !cmp.Same(falses[0], falses[1], payloads...) {
+			ok = false
 		}
 		if ok {
 			return t.finding(ruleXPath, "condition", tp+"  /  "+fp, finding.ConfidenceFirm, falseEx, "",

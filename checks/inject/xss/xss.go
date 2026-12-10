@@ -111,13 +111,27 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	// The character-survival probe: where the value lands, and what each
 	// character becomes there, from one request.
 	pr := facts.Survival(ctx, env, p)
-	if pr.Reflected() && pr.Exchange != nil && isHTML(pr.Exchange) {
+	// JSON whose fields the page writes as HTML (see jsonhtml.go): the
+	// fields that hold the value, read as a page.
+	var jsonFields []string
+	reflected := pr.Reflected() && pr.Exchange != nil
+	switch {
+	case reflected && isJSON(pr.Exchange):
+		if page, names := asHTML(pr.Exchange, pr.Probe.Canary); page != nil {
+			jsonFields = names
+			rs := findReflections(page.Body, pr.Probe.Canary)
+			for i := range rs {
+				rs[i].surv = pr.Probe.Read(page.Body, rs[i].offset)
+			}
+			add(rs)
+		}
+	case reflected && isHTML(pr.Exchange):
 		rs := findReflections(pr.Exchange.Body, pr.Probe.Canary)
 		for i := range rs {
 			rs[i].surv = pr.At[rs[i].offset]
 		}
 		add(rs)
-	} else {
+	default:
 		// Not reflected as sent (refused, or cut at the first special
 		// character): a plain marker, with nothing known of the filtering.
 		canary := inject.Token(10)
@@ -140,9 +154,27 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	if len(refs) == 0 {
 		return nil
 	}
-	reflected := sender{do: func(payload string) (*httpx.Exchange, error) { return send(ctx, env, p, payload) }}
+	var raw *httpx.Exchange // the JSON answer, for the evidence
+	sendReflected := sender{do: func(payload string) (*httpx.Exchange, error) {
+		ex, err := send(ctx, env, p, payload)
+		if err != nil || len(jsonFields) == 0 {
+			return ex, err
+		}
+		raw = ex
+		if page := fieldsAt(ex, jsonFields); page != nil {
+			return page, nil
+		}
+		return ex, nil
+	}}
 	for _, r := range refs {
-		if f := confirm(p, r, skipped, reflected); f != nil {
+		if f := confirm(p, r, skipped, sendReflected); f != nil {
+			if len(jsonFields) > 0 && raw != nil {
+				ev := raw.Evidence()
+				f.Evidence.Request, f.Evidence.Response = ev.Request, ev.Response
+				f.Evidence.Data["json_field"] = strings.Join(jsonFields, ", ")
+				f.Evidence.Data["shown"] = "the JSON answer's " + strings.Join(jsonFields, ", ") +
+					" is HTML the server built (with markup of its own), which the page writes as HTML; the value is in it, unescaped"
+			}
 			return f
 		}
 	}
