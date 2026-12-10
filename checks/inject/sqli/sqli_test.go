@@ -190,3 +190,42 @@ func TestBooleanServerErrors(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// TestIdentifierErrors: a value used as a column name, quoted as an
+// identifier (Directus's sort, through Knex): any unknown name errors,
+// quoted or not, and isn't injection. A value quoted as a string, whose
+// quote breaks the statement, is.
+func TestIdentifierErrors(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/folders", func(w http.ResponseWriter, r *http.Request) {
+		col := r.URL.Query().Get("sort")
+		if col != "name" && col != "id" {
+			w.WriteHeader(500)
+			fmt.Fprintf(w, `{"errors":[{"message":"select * from folders order by %s asc - SQLITE_ERROR: no such column: folders.%s"}]}`, //nolint:gosec // a test server echoing its input
+				"`folders`.`"+strings.ReplaceAll(col, "`", "``")+"`", col)
+			return
+		}
+		fmt.Fprint(w, `{"data":[]}`)
+	})
+	mux.HandleFunc("/items", func(w http.ResponseWriter, r *http.Request) {
+		if q := r.URL.Query().Get("title"); strings.Count(q, "'")%2 == 1 {
+			w.WriteHeader(500)
+			fmt.Fprint(w, `{"errors":[{"message":"SQLITE_ERROR: unrecognized token: \"'`+q+`'\""}]}`) //nolint:gosec // a test server echoing its input
+			return
+		}
+		fmt.Fprint(w, `{"data":[]}`)
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/folders?sort=name">f</a> <a href="/items?title=notes">i</a>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+	var got []string
+	for _, f := range enginetest.Find(rep, "inject.sqli") {
+		got = append(got, f.Location.Parameter)
+	}
+	if fmt.Sprint(got) != "[title]" {
+		t.Errorf("findings at %v, want [title]", got)
+	}
+}

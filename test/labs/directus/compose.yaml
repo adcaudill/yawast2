@@ -1,0 +1,24 @@
+# Directus 10.8 (Node.js; its admin a Vue single-page app at /admin/ that
+# signs requests with a short-lived bearer token), on SQLite, for an
+# authenticated scan. See README.md.
+services:
+  directus:
+    image: directus/directus:10.8.3
+    environment:
+      KEY: lab-only-key-0b8f0c4e
+      SECRET: lab-only-secret-6d2a91f3
+      DB_CLIENT: sqlite3
+      DB_FILENAME: /directus/database/data.db
+      ADMIN_EMAIL: scan@example.com
+      ADMIN_PASSWORD: Scan-pass-12345
+      PUBLIC_URL: http://127.0.0.1:8995
+      TELEMETRY: "false"
+      # Bearer tokens that expire every two minutes (15 by default): a scan
+      # must notice and sign in again, many times.
+      ACCESS_TOKEN_TTL: 2m
+    volumes: ["db:/directus/database", "uploads:/directus/uploads"]
+    ports: ["127.0.0.1:8995:8055"]
+
+volumes:
+  db:
+  uploads:

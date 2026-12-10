@@ -249,6 +249,8 @@ func TestWordPressAdmin(t *testing.T) {
 		{"wp-statistics page", "GET", wp + "admin.php?page=wps_pages_page&ID=1&type=home", Signals{}, false},
 		{"comment form", "POST", "http://wp.test/wp-comments-post.php", Signals{Names: []string{"comment", "author", "email", "url", "comment_post_ID"}}, false},
 		{"search", "GET", "http://wp.test/?s=update+my+plugin", Signals{}, false},
+		{"a Cancel link back to a list", "GET", "http://dx.test/admin/settings/roles", Signals{Labels: []string{"arrow_back Cancel"}}, false},
+		{"a Cancel button submitting", "POST", "http://x.test/billing/subscription", Signals{Labels: []string{"Cancel subscription"}}, true},
 	} {
 		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
 			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))

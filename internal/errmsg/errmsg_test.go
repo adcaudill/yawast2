@@ -85,3 +85,12 @@ func TestJavaFramesAreNotDotNet(t *testing.T) {
 		t.Error(".NET frame after Java ones not found")
 	}
 }
+
+// TestNodeSQLite: Node's sqlite3 driver's errors (Directus's, through Knex).
+func TestNodeSQLite(t *testing.T) {
+	body := `{"errors":[{"message":"select * from folders order by name' asc - SQLITE_ERROR: no such column: folders.name'"}]}`
+	got := Find(Default(), []byte(body), "application/json")
+	if len(got) != 1 || got[0].Rule.Platform != "SQLite" {
+		t.Errorf("got %+v", got)
+	}
+}
