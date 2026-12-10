@@ -51,6 +51,11 @@ var patterns = []pattern{
 	{typ: "Anthropic API key", re: regexp.MustCompile(`\bsk-ant-(?:api|admin)[0-9]{2}-[A-Za-z0-9_-]{80,}\b`)},
 	{typ: "Google OAuth client secret", re: regexp.MustCompile(`\bGOCSPX-[A-Za-z0-9_-]{28}\b`)},
 	{typ: "Azure storage account key", re: regexp.MustCompile(`AccountKey=([A-Za-z0-9+/]{86}==)`), group: 1},
+	// A username and a password assigned one after the other in a script
+	// (Juice Shop's testingUsername=`testing@juice-sh.op`;
+	// testingPassword=`IamUsedForTesting`): a pair is far more specific
+	// than a password alone, which labels and field names say everywhere.
+	{typ: "username and password in code", re: regexp.MustCompile("(?i)\\b\\w*(?:user(?:name)?|login|email)\\s*[:=]\\s*[\"'`][^\"'`\\s]{3,64}[\"'`]\\s*[,;]\\s*(?:(?:this|self)\\.)?\\w*pass(?:word|wd)?\\s*[:=]\\s*[\"'`]([^\"'`\\s]{6,64})[\"'`]"), group: 1},
 	{typ: "connection string with a password", re: regexp.MustCompile(`\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?)://[^:@/\s"'<>]{1,64}:([^@/\s"'<>]{3,128})@[A-Za-z0-9.-]+`), group: 1},
 	{typ: "Google API key", kind: Key, re: regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`)},
 	{typ: "AWS access key ID", kind: Key, re: regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`)},

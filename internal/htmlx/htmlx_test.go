@@ -76,6 +76,12 @@ func TestClientRendered(t *testing.T) {
 	}{
 		{"React shell", `<html><head><title>App</title><script type="module" src="/assets/index-abc.js"></script></head><body><div id="root"></div></body></html>`, true},
 		{"Angular shell", `<html><body><app-root ng-version="17.0.0"></app-root><script src="main.js"></script></body></html>`, true},
+		// As served (ng-version is added once it runs): Juice Shop.
+		{"Angular shell as served", `<html><body class="theme">
+  <app-root></app-root>
+<script src="polyfills.js" type="module"></script><script src="main.js" type="module"></script></body></html>`, true},
+		{"a custom element with content", `<html><body><site-header><h1>Shop</h1></site-header><p>` + strings.Repeat("Real content here. ", 40) +
+			`</p><script src="/app.js"></script></body></html>`, false},
 		{"noscript", `<html><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="mount"></div><script src="/static/js/main.js"></script></body></html>`, true},
 		{"server-rendered Next.js", `<html><body><div id="__next"><h1>Welcome</h1><p>` + strings.Repeat("Real content here. ", 40) +
 			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a></div><script src="/_next/main.js"></script></body></html>`, false},

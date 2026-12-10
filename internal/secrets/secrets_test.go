@@ -56,3 +56,22 @@ func TestMask(t *testing.T) {
 		t.Errorf("Mask = %q", got)
 	}
 }
+
+func TestCredentialPair(t *testing.T) {
+	for body, want := range map[string]bool{
+		"redirectUri=``;testingUsername=`testing@juice-sh.op`;testingPassword=`IamUsedForTesting`;ngOnInit(){": true,
+		`const cfg = {user: "svc_report", password: "R3port!ng-2026"}`:                                         true,
+		`{username: "", password: ""}`:                            false,
+		`labels = {email: "Email address", password: "Password"}`: false,
+		`login = "admin"; password = "changeme"`:                  false,
+		`var password = "Tr0ub4dor&3"`:                            false, // a password alone
+	} {
+		got := false
+		for _, m := range Find([]byte(body)) {
+			got = got || m.Type == "username and password in code"
+		}
+		if got != want {
+			t.Errorf("%v, want %v: %s", got, want, body)
+		}
+	}
+}

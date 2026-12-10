@@ -14,6 +14,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 )
 
 func TestCookiePrefixAndDomain(t *testing.T) {
@@ -65,6 +66,27 @@ func TestCSRF(t *testing.T) {
 		rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, web.CSRF{})
 		f := enginetest.Find(rep, "http.csrf.missing-token")
 		if len(f) != tc.want || (len(f) == 1 && (!strings.HasSuffix(f[0].Location.URL, "/profile") || f[0].Evidence.Data["forms"] != "1")) {
+			t.Errorf("SameSite %q: %v", tc.sameSite, enginetest.RuleIDs(rep))
+		}
+		srv.Close()
+	}
+}
+
+// TestCSRFScriptCookie: a session cookie a script set (Juice Shop's token:
+// no Set-Cookie shows it), without SameSite as the browser holds it.
+func TestCSRFScriptCookie(t *testing.T) {
+	for _, tc := range []struct {
+		sameSite string
+		want     int
+	}{{"", 1}, {"Strict", 0}} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprint(w, `<html><form method="post" action="/profile"><input name="username"><button>Save</button></form></html>`)
+		})
+		srv := httptest.NewServer(mux)
+		seed := enginetest.Seed{Session: &facts.SessionInfo{User: "u", SameSite: map[string]string{"token": tc.sameSite}}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, seed, web.CSRF{})
+		if f := enginetest.Find(rep, "http.csrf.missing-token"); len(f) != tc.want {
 			t.Errorf("SameSite %q: %v", tc.sameSite, enginetest.RuleIDs(rep))
 		}
 		srv.Close()

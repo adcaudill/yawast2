@@ -13,7 +13,9 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 
@@ -37,7 +39,8 @@ const (
 // Bounds on the work per scan.
 const (
 	maxForgeTokens    = 3  // distinct tokens tested
-	maxForgeEndpoints = 10 // endpoints per token
+	maxForgeEndpoints = 10 // endpoints per token where the token decides the response
+	maxForgeTries     = 40 // endpoints per token tried to find them
 )
 
 // JWTForgery sends altered JSON Web Tokens where the site's own requests
@@ -86,11 +89,21 @@ func (JWTForgery) Run(ctx context.Context, env *engine.Env) error {
 		if f == nil {
 			continue
 		}
-		for _, req := range u.reqs[:min(len(u.reqs), maxForgeEndpoints)] {
+		// API endpoints first: a single-page app sends its token with every
+		// request, its static files' too, where the token decides nothing.
+		reqs := slices.Clone(u.reqs)
+		sort.SliceStable(reqs, func(i, j int) bool { return !hasExt(reqs[i].url) && hasExt(reqs[j].url) })
+		mattered := 0
+		for _, req := range reqs[:min(len(reqs), maxForgeTries)] {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			testEndpoint(ctx, env, u, req, f, reported)
+			if mattered >= maxForgeEndpoints {
+				break
+			}
+			if testEndpoint(ctx, env, u, req, f, reported) {
+				mattered++
+			}
 		}
 	}
 	return nil
@@ -183,16 +196,25 @@ func send(ctx context.Context, env *engine.Env, u *tokenUse, req carried, token 
 // malformed replaces the token to see the endpoint's response without it.
 const malformed = "yawast-not-a-token"
 
-func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) {
+// hasExt reports a URL whose path ends in a file's extension (a static
+// file, most likely).
+func hasExt(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && path.Ext(u.Path) != ""
+}
+
+// testEndpoint tries the forgeries on req; it reports whether the token
+// decides the response there.
+func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) bool {
 	v1, err1 := send(ctx, env, u, req, u.token)
 	v2, err2 := send(ctx, env, u, req, u.token)
 	bad, err3 := send(ctx, env, u, req, malformed)
 	if err1 != nil || err2 != nil || err3 != nil {
-		return
+		return false
 	}
 	cmp := inject.NewComparer(v1, v2, u.token)
 	if !cmp.Same(v1, v2) || cmp.Same(v1, bad) {
-		return // the token doesn't decide this response
+		return false // the token doesn't decide this response
 	}
 	accepted := func(token string) (*httpx.Exchange, bool) {
 		ex, err := send(ctx, env, u, req, token)
@@ -220,7 +242,7 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 	if t, h := f.wrongSignature(); t != "" {
 		if ex, ok := accepted(t); ok {
 			emit(ruleJWTUnverified, ex, h)
-			return
+			return true
 		}
 	}
 	for _, alg := range []string{"none", "None", "NONE", "nOnE"} {
@@ -239,6 +261,7 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 	if ex, ok := accepted(t); ok {
 		emit(ruleJWTKidPath, ex, h)
 	}
+	return true
 }
 
 // forger builds altered versions of a token, with the same claims.

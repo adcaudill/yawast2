@@ -74,6 +74,11 @@ func ClientRendered(body []byte) Shell {
 			if fw, ok := mountIDs[attrs["id"]]; ok && mountName == "" {
 				openMount, mountEmpty, mountName = tag, true, fw+" mount element #"+attrs["id"]
 			}
+			// A custom element the page's script defines and fills: Angular's
+			// <app-root>, a web component's root.
+			if strings.Contains(tag, "-") && mountName == "" {
+				openMount, mountEmpty, mountName = tag, true, "custom element <"+tag+">"
+			}
 			for a, fw := range mountAttrs {
 				if _, ok := attrs[a]; ok && mountName == "" {
 					openMount, mountEmpty, mountName = tag, true, fw+" root ("+a+")"

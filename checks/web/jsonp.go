@@ -156,6 +156,15 @@ func jsonpCandidates(env *engine.Env) []jsonpCandidate {
 			add(ex.Request.URL, "callback", nil)
 		}
 	}
+	// The API requests the site's scripts made (a single-page app's data):
+	// JSON, most of them.
+	for _, req := range engine.Slice(env.KB, facts.APIRequests) {
+		if req.Method == http.MethodGet {
+			if u, err := url.Parse(req.URL); err == nil {
+				add(u, "callback", nil)
+			}
+		}
+	}
 	return out
 }
 

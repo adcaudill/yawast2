@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -81,7 +83,8 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	env.HTTP.SetSession(in.session)
-	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie})
+	engine.Set(env.KB, facts.Session, facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie,
+		SameSite: in.sameSite})
 
 	// Watch the session, and sign in again when it is lost.
 	guard := &httpx.SessionGuard{LoginPath: in.page.Path, CookieNames: in.cookies, LoggedIn: cfg.LoggedIn, LoggedOut: cfg.LoggedOut,
@@ -100,6 +103,7 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		}
 	} else {
 		guard.CheckURL = inferCheckURL(ctx, env, in)
+		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
 	env.HTTP.SetSessionGuard(guard)
 
@@ -115,12 +119,24 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 // inferCheckURL returns a page that shows whether the session is still
 // good, for the session guard to confirm a suspected loss with (a 401 from
 // an API that checks a token of its own, DVWA's check_token, isn't the
-// scan's session ending): the page signing in led to, if it answers with
-// the session and, without it, sends the browser to sign in (or is a 401
-// or 403). A page anyone may see says nothing, and "" is returned.
+// scan's session ending): the page signing in led to, or one of the API
+// requests the app made once signed in (a single-page app lands on a page
+// anyone may see), that answers with the session and, without it, sends
+// the browser to sign in (or is a 401 or 403). "" when none does.
 func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) string {
-	u, err := url.Parse(in.landing)
-	if err != nil || in.landing == "" || !strings.EqualFold(u.Host, env.Target.Host) || u.Path == in.page.Path {
+	for _, raw := range append([]string{in.landing}, in.gets...) {
+		if u := checkCandidate(ctx, env, in, raw); u != "" {
+			return u
+		}
+	}
+	return ""
+}
+
+// checkCandidate returns raw if it answers 200 with the session and,
+// without it, sends the browser to sign in or is a 401 or 403.
+func checkCandidate(ctx context.Context, env *engine.Env, in *signedIn, raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || raw == "" || !strings.EqualFold(u.Host, env.Target.Host) || u.Path == in.page.Path {
 		return ""
 	}
 	get := func(ctx context.Context) *httpx.Exchange {
@@ -163,6 +179,11 @@ type signedIn struct {
 	// in (name to value), and landing the page signing in led to.
 	before  map[string]string
 	landing string
+	// gets are the GET requests the app's scripts made once signed in (a
+	// single-page app's API), for a page that shows the session is good.
+	gets []string
+	// sameSite is the session cookies' SameSite attributes.
+	sameSite map[string]string
 	// request is the request signing in sent the password in, if any.
 	request *browser.Request
 }
@@ -288,9 +309,25 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 	if err != nil {
 		env.Log.Debug("reading cookies", "err", err)
 	}
+	sameSite := map[string]string{}
+	if all, err := tab.ExportCookies(); err == nil {
+		for _, c := range all {
+			if slices.Contains(names, c.Name) {
+				sameSite[c.Name] = string(c.SameSite)
+			}
+		}
+	}
 	headers := http.Header{}
 	_ = tab.Navigate(ctx, env.Target.String())
-	for _, req := range append(attempt.Requests, tab.Requests()...) {
+	after := tab.Requests()
+	var gets []string
+	for _, req := range after {
+		if u, err := url.Parse(req.URL); err == nil && req.Method == http.MethodGet && strings.EqualFold(u.Host, env.Target.Host) &&
+			path.Ext(u.Path) == "" && len(gets) < 12 {
+			gets = append(gets, req.URL)
+		}
+	}
+	for _, req := range append(attempt.Requests, after...) {
 		for k, v := range req.Headers {
 			if strings.EqualFold(k, "Authorization") && v != "" {
 				headers.Set("Authorization", v)
@@ -311,7 +348,7 @@ func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user strin
 		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
 	in := &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
-		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location}
+		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
 			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {

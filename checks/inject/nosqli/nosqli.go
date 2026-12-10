@@ -123,7 +123,8 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 			return f
 		}
 	case inject.LocPath:
-		return nil
+		// No operator objects in a path, but JavaScript can be: Juice Shop's
+		// /rest/track-order/:id is $where: "this.orderId === '" + id + "'".
 	}
 	base, err := t.append(ctx, "")
 	if err != nil {

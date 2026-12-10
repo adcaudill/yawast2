@@ -60,6 +60,15 @@ func (CSRF) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 	}
+	// The signed-in session's cookies, as the browser holds them (one a
+	// script set has no Set-Cookie to read).
+	if s, ok := engine.Get(env.KB, facts.Session); ok {
+		for name, ss := range s.SameSite {
+			if ss != "Lax" && ss != "Strict" && sessionCookie.MatchString(name) {
+				unprotected[name] = true
+			}
+		}
+	}
 	if len(unprotected) == 0 {
 		return nil
 	}

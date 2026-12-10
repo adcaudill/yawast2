@@ -77,6 +77,8 @@ func TestHazardOf(t *testing.T) {
 		// The session.
 		{name: "logout", method: "GET", url: "https://x.test/logout", want: whatSignOut, signOut: true},
 		{name: "logout.php", method: "GET", url: "https://x.test/logout.php", want: whatSignOut, signOut: true},
+		{name: "data erasure", method: "POST", url: "https://x.test/dataerasure", want: whatDeletes},
+		{name: "erasure request", method: "POST", url: "https://x.test/privacy/erasure-request", want: whatDeletes},
 		{name: "logout text", method: "GET", url: "https://x.test/session/end-now", s: Signals{Labels: []string{"Log out"}}, want: whatSignOut, signOut: true},
 		{name: "sign_out", method: "GET", url: "https://x.test/users/sign_out", want: whatSignOut, signOut: true},
 

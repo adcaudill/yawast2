@@ -17,9 +17,13 @@ import (
 
 // LoginFields describes the credential inputs on the current page.
 type LoginFields struct {
-	Found     bool   `json:"found"`     // a username (or email) input
-	Password  bool   `json:"password"`  // a password input after it
-	Form      bool   `json:"form"`      // inside an HTML <form>
+	Found    bool `json:"found"`    // a username (or email) input
+	Password bool `json:"password"` // a password input after it
+	// Form says the inputs are in an HTML <form> the browser sends (one
+	// with an action or a method): a form with neither is a script's
+	// (Angular's, React's), which would otherwise send a password in the
+	// page's own URL.
+	Form      bool   `json:"form"`
 	Submit    bool   `json:"submit"`    // a submit control was found
 	Email     bool   `json:"email"`     // the username input takes an email address
 	UserName  string `json:"user"`      // the input's name or id
@@ -82,7 +86,7 @@ const findLoginJS = `(() => {
   const h1 = document.querySelector('h1, h2');
   const says = (document.title + ' ' + location.pathname + ' ' + (h1 ? h1.textContent : '') + ' ' +
     (user.form ? (user.form.getAttribute('action') || '') : '') + ' ' + (pick ? (pick.textContent || '') + ' ' + (pick.value || '') : ''));
-  return JSON.stringify({found: true, password: !!pw, form: !!user.form, submit: !!pick,
+  return JSON.stringify({found: true, password: !!pw, form: !!user.form && (user.form.hasAttribute('action') || user.form.hasAttribute('method')), submit: !!pick,
     email: hint.includes('mail'), user: user.name || user.id || '', pass: pw ? (pw.name || pw.id || '') : '',
     container: scope ? scope.tagName.toLowerCase() : '', identifier: identifier && !pw,
     signin: /log ?[io]n|sign ?[io]n|auth/i.test(says)});
@@ -221,7 +225,21 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	t.last = time.Now()
 	t.mu.Unlock()
 	t.Settle(ctx)
-	a := &LoginAttempt{Requests: t.Requests(), PasswordSent: f.Password, Steps: 1, Filled: []string{first}}
+	sent := t.Requests()
+	// Nothing sent and still here: the click landed on something over the
+	// button (a welcome dialog, a cookie banner: Juice Shop shows both).
+	// Pressed from the page's own script, the button is pressed whatever
+	// covers it.
+	if here, _ := Evaluate[string](t, "location.href"); len(sent) == 0 && here == first && f.Submit {
+		if _, err := Evaluate[bool](t, `(() => { const b = document.querySelector('[data-yawast=submit]'); if (b) b.click(); return !!b; })()`); err == nil {
+			t.mu.Lock()
+			t.last = time.Now()
+			t.mu.Unlock()
+			t.Settle(ctx)
+			sent = t.Requests()
+		}
+	}
+	a := &LoginAttempt{Requests: sent, PasswordSent: f.Password, Steps: 1, Filled: []string{first}}
 	// A username step: the password is asked for next, on the next page or
 	// shown on this one.
 	if !f.Password && pass != "" {

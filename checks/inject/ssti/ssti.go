@@ -114,7 +114,25 @@ func try(ctx context.Context, env *engine.Env, p inject.Point, s syntax) (*httpx
 		return nil, "", "", false
 	}
 	product := strconv.Itoa(a * b)
-	return ex, payload, product, strings.Contains(string(ex.Body), product)
+	shown := inject.Landing(ctx, env.HTTP, ex)
+	// A value saved and shown on the next page (a profile's name) can be
+	// replaced by another request between saving and showing it: the
+	// scan's other checks send the same form. Saved again, up to twice.
+	for range 2 {
+		if shown == ex || strings.Contains(string(shown.Body), product) {
+			break
+		}
+		req, err := p.Build(ctx, payload, inject.Append)
+		if err != nil {
+			break
+		}
+		again, err := env.HTTP.Do(req)
+		if err != nil {
+			break
+		}
+		ex, shown = again, inject.Landing(ctx, env.HTTP, again)
+	}
+	return shown, payload, product, strings.Contains(string(shown.Body), product)
 }
 
 func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {

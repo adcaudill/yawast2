@@ -101,8 +101,13 @@ var languages = []language{
 		// The stack names the evaluated code before (vm) or after (eval)
 		// the error.
 		empty: [2]string{"(()=>'')()", "[].map(x=>x).join('')"},
+		// Or a JavaScript parser a sandbox evaluates with (esprima's "Line 1:
+		// Unexpected token", acorn's "(1:0)") in a stack naming the sandbox:
+		// notevil (Juice Shop's B2B orders), static-eval, safe-eval, vm2.
 		errors: regexp.MustCompile(`(?:evalmachine\.<anonymous>:\d+[\s\S]{0,400}?SyntaxError: ` + nodeSyntax + `)|` +
-			`(?:SyntaxError: ` + nodeSyntax + `[\s\S]{0,400}?(?:evalmachine\.<anonymous>|at eval \(|at new Function|<anonymous>:\d+:\d+))`),
+			`(?:SyntaxError: ` + nodeSyntax + `[\s\S]{0,400}?(?:evalmachine\.<anonymous>|at eval \(|at new Function|<anonymous>:\d+:\d+))|` +
+			`(?:(?:Error: Line \d+: Unexpected (?:token|end of input|string)|SyntaxError: (?:Unterminated string constant|Unexpected token) \(\d+:\d+\))` +
+			`[\s\S]{0,400}?node_modules/(?:notevil|static-eval|safe-eval|vm2|esprima|acorn)/)`),
 	},
 }
 
@@ -193,6 +198,18 @@ func (t *tester) send(ctx context.Context, payload string, mode inject.Mode) (*h
 	return t.env.HTTP.Do(req)
 }
 
+// sendShown is send, judged on the page a form's redirect leads to (see
+// inject.Landing): for techniques that look for a value (an evaluated
+// result, an error), not those that compare two answers (after a
+// redirect, the page shows whatever was saved last).
+func (t *tester) sendShown(ctx context.Context, payload string, mode inject.Mode) (*httpx.Exchange, error) {
+	ex, err := t.send(ctx, payload, mode)
+	if err != nil {
+		return nil, err
+	}
+	return inject.Landing(ctx, t.env.HTTP, ex), nil
+}
+
 // wrap places expression e in context c of language l: the payload and how
 // it's sent (the whole value replaces the parameter; a string breakout is
 // appended to its value, so the literal keeps it).
@@ -275,7 +292,7 @@ func (t *tester) evaluated(ctx context.Context) *finding.Finding {
 			try := func() (*httpx.Exchange, string, string, bool) {
 				fwd, rev := marker()
 				payload, mode := wrap(l, c.quote, l.reverse(rev))
-				ex, err := t.send(ctx, payload, mode)
+				ex, err := t.sendShown(ctx, payload, mode)
 				if err != nil {
 					return nil, "", "", false
 				}
@@ -314,7 +331,7 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 		return nil // the page shows such an error anyway
 	}
 	for _, q := range []string{"'", `"`} {
-		ex, err := t.send(ctx, q, inject.Append)
+		ex, err := t.sendShown(ctx, q, inject.Append)
 		if err != nil {
 			continue
 		}
@@ -324,7 +341,7 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 		}
 		// The same value with the quote closed, joined to an empty string
 		// in the language's own syntax ('.'' in PHP), parses.
-		ctl, err := t.send(ctx, l.concat(q, q+q), inject.Append)
+		ctl, err := t.sendShown(ctx, l.concat(q, q+q), inject.Append)
 		if err != nil {
 			continue
 		}
@@ -336,6 +353,27 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 			ctxName = "double-quoted string"
 		}
 		return t.finding(l, ctxName, "error", q, finding.ConfidenceFirm, ex, m, map[string]string{"error": m})
+	}
+	// The whole value evaluated (Juice Shop's B2B orderLinesData, a JSON
+	// array given to a sandbox): a lone quote is the error, and an empty
+	// string literal in its place parses.
+	for _, q := range []string{"'", `"`} {
+		ex, err := t.sendShown(ctx, q, inject.Replace)
+		if err != nil {
+			continue
+		}
+		l, m := match(text(ex))
+		if m == "" {
+			continue
+		}
+		ctl, err := t.sendShown(ctx, q+q, inject.Replace)
+		if err != nil {
+			continue
+		}
+		if _, cm := match(text(ctl)); cm != "" || ctl.Response.StatusCode >= 500 {
+			continue
+		}
+		return t.finding(l, "whole value", "error", q, finding.ConfidenceFirm, ex, m, map[string]string{"error": m})
 	}
 	return nil
 }
