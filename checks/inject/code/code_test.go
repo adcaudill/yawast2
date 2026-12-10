@@ -188,7 +188,7 @@ func TestSyntaxNotInferredOnAnotherLanguage(t *testing.T) {
 			fmt.Fprint(w, "<html><p>Branch ready.</p></html>")
 		})
 		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
-			http.SetCookie(w, &http.Cookie{Name: tc.cookie, Value: "abc", Path: "/", HttpOnly: true})
+			http.SetCookie(w, &http.Cookie{Name: tc.cookie, Value: "abc", Path: "/", HttpOnly: true}) //nolint:gosec // a test app
 			fmt.Fprint(w, `<a href="/branch?name=feature">b</a>`)
 		})
 		srv := httptest.NewServer(mux)
