@@ -36,6 +36,10 @@ github.com/adcaudill/xenon v0.74.0 h1:2e1E9siAS4pwS8p+zwG3DC5wHodNkiS5xtIk9y5hYo
 github.com/adcaudill/xenon v0.74.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
 github.com/adcaudill/xenon v0.75.0 h1:CXU33QtZomXNj3Ian9jXbAdHZy5nW4AS66pD9B8QNWU=
 github.com/adcaudill/xenon v0.75.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
+github.com/adcaudill/xenon v0.76.0 h1:gtkso7dmz+fQm6qLmSQ5Phby4boiybDDdne8AX0sCGY=
+github.com/adcaudill/xenon v0.76.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
+github.com/adcaudill/xenon v0.77.0 h1:+yEvHxrpWLcFSyM23kd1MrFcLOofnUU1Fj7q5w/wnNk=
+github.com/adcaudill/xenon v0.77.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
 github.com/chromedp/cdproto v0.160.12 h1:fwTiBVrjGGVAUo2YDqdbfwYnKqpGcUXvy6e2aMfWwHQ=
 github.com/chromedp/cdproto v0.160.12/go.mod h1:h68JaIuFr9o3yiayxEYhBdvaxgYO3shDrPSYhNlyfu0=
 github.com/chromedp/chromedp v0.24.3 h1:smQ7CE5N8XWZoj7YqRsZ+5fl0NoEImcwOuPi5Y5VkVQ=

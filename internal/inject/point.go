@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -96,9 +97,14 @@ func (p Point) Key() string {
 		strings.ToUpper(p.Method),
 		p.URL.Scheme + "://" + p.URL.Host + path,
 		string(p.Location),
-		p.Name,
+		indexedName.ReplaceAllString(p.Name, "[]"),
 	}, "|")
 }
+
+// indexedName is an array field's index: menu-item-title[12] and
+// menu-item-title[13] (WordPress's menu editor, one per item) are one
+// field, repeated, and one point.
+var indexedName = regexp.MustCompile(`\[\d+\]`)
 
 // Idempotent reports whether sending payloads to this point should be free of
 // side effects according to HTTP semantics (or because the point is marked

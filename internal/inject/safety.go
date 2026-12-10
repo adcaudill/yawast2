@@ -132,7 +132,7 @@ var submitWords = map[string]string{
 	"send invitation": whatMessages, "mass mail": whatMessages, "newsletter": whatMessages, "notify all": whatMessages,
 	"send sms": whatMessages, "sms": whatMessages,
 	// Administering the server.
-	"deploy": whatAdmin, "migrate": whatAdmin, "install": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
+	"deploy": whatAdmin, "migrate": whatAdmin, "install": whatAdmin, "options": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
 	// Resetting: a page about it is fine to view (/password/reset shows a
 	// form); submitting resets.
 	"reset": whatReset, "resetpassword": whatAccount, "changepassword": whatAccount,
@@ -174,6 +174,64 @@ var actionParams = map[string]bool{
 	"action": true, "act": true, "op": true, "operation": true, "cmd": true, "command": true, "do": true,
 	"task": true, "mode": true, "method": true, "_method": true, "func": true, "function": true, "event": true,
 	"intent": true, "_action": true, "verb": true,
+}
+
+// isActionParam reports a parameter whose value names the action, with
+// numbered ones (WordPress's bulk-action menus: action and action2).
+func isActionParam(k string) bool {
+	return actionParams[strings.ToLower(strings.TrimRight(k, "0123456789"))]
+}
+
+// actionValueWords are actions named in an action parameter's value
+// (action=install-plugin, action=activate), whatever the method: an admin
+// area's links change what's installed, enabled, or published. They're
+// matched only there: a page named /upgrade or /import shows a form.
+var actionValueWords = map[string]string{
+	"install": whatAdmin, "activate": whatAdmin, "enable": whatAdmin, "upgrade": whatAdmin, "update": whatAdmin,
+	"import": whatAdmin, "publish": whatAdmin, "unpublish": whatAdmin, "approve": whatAdmin, "unapprove": whatAdmin,
+	"spam": whatAdmin, "unspam": whatAdmin, "untrash": whatAdmin, "restore": whatAdmin, "save": whatAdmin,
+	"apply": whatAdmin, "toggle": whatAdmin, "switch": whatAdmin, "lock": whatAdmin, "unlock": whatAdmin,
+	"run": whatAdmin, "execute": whatAdmin, "sync": whatAdmin, "rebuild": whatAdmin, "reindex": whatAdmin,
+	"send": whatMessages, "resend": whatMessages,
+}
+
+// forActionValue looks a word up as forAll or forSubmit does, then in
+// actionValueWords.
+func forActionValue(lookup func(string) (string, bool)) func(string) (string, bool) {
+	return func(w string) (string, bool) {
+		if what, ok := lookup(w); ok {
+			return what, true
+		}
+		what, ok := actionValueWords[w]
+		return what, ok
+	}
+}
+
+// nonceParams carry a CSRF token: in a link (GET), with an action, they
+// mark one that changes something (WordPress's _wpnonce on its plugin,
+// comment, and post action links).
+var nonceParams = map[string]bool{
+	"_wpnonce": true, "nonce": true, "_nonce": true, "csrf": true, "_csrf": true, "csrf_token": true,
+	"csrftoken": true, "authenticity_token": true, "_token": true, "token_csrf": true, "xsrf": true, "_xsrf": true,
+}
+
+// viewActions only show something: a list filter's mode=list, an editor's
+// action=edit.
+var viewActions = map[string]bool{
+	"list": true, "grid": true, "view": true, "show": true, "edit": true, "search": true, "filter": true,
+	"preview": true, "excerpt": true, "detail": true, "details": true, "read": true, "get": true,
+}
+
+// siteFields are fields holding the site's own address or identity: a
+// form with one sets how the whole site works (WordPress's General
+// Settings: siteurl, home), and a value sent there breaks the site.
+var siteFields = map[string]bool{
+	"siteurl": true, "site_url": true, "home": true, "home_url": true, "base_url": true, "baseurl": true,
+	"app_url": true, "site_address": true, "wordpress_address": true, "blog_url": true, "admin_email": true,
+	"blogname": true, "site_name": true, "sitename": true, "permalink_structure": true,
+	// WordPress's Settings API: every settings page's form (core's and
+	// plugins') posts its option group in option_page.
+	"option_page": true,
 }
 
 // synonyms normalizes words before matching.
@@ -360,10 +418,23 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			if what, w := match(words(k), forNames, false); what != "" {
 				return hazard(what, w)
 			}
-			if actionParams[strings.ToLower(k)] {
-				if what, w := match(words(q.Get(k)), lookup, true); what != "" {
+			if isActionParam(k) {
+				if what, w := match(words(q.Get(k)), forActionValue(lookup), true); what != "" {
 					return hazard(what, w)
 				}
+			}
+		}
+		// A link that carries a CSRF token and an action.
+		if method == http.MethodGet || method == http.MethodHead {
+			nonce, action := false, false
+			for _, k := range names {
+				nonce = nonce || nonceParams[strings.ToLower(k)]
+				if v := strings.ToLower(q.Get(k)); isActionParam(k) && v != "" && v != "-1" && !viewActions[v] {
+					action = true
+				}
+			}
+			if nonce && action {
+				return hazard(whatAdmin, "an action link with a CSRF token")
 			}
 		}
 	}
@@ -397,9 +468,17 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		if actionParams[strings.ToLower(k)] {
-			if what, w := match(words(s.Values[k]), lookup, true); what != "" {
+		if isActionParam(k) {
+			if what, w := match(words(s.Values[k]), forActionValue(lookup), true); what != "" {
 				return hazard(what, w)
+			}
+		}
+	}
+	// Site-wide settings: a form with the site's address or name.
+	if method != http.MethodGet && method != http.MethodHead {
+		for _, n := range s.Names {
+			if siteFields[strings.ToLower(n)] {
+				return hazard(whatAdmin, "the site's settings ("+n+")")
 			}
 		}
 	}
@@ -430,7 +509,7 @@ func (p Point) Hazard() Hazard {
 	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{}}
 	for k, vs := range p.Body {
 		s.Names = append(s.Names, k)
-		if len(vs) > 0 && actionParams[strings.ToLower(k)] {
+		if len(vs) > 0 && isActionParam(k) {
 			s.Values[k] = vs[0]
 		}
 	}
@@ -451,7 +530,7 @@ func RequestHazard(method string, u *url.URL, contentType, body string, header h
 		if form, err := url.ParseQuery(body); err == nil {
 			for k, vs := range form {
 				s.Names = append(s.Names, k)
-				if len(vs) > 0 && actionParams[strings.ToLower(k)] {
+				if len(vs) > 0 && isActionParam(k) {
 					s.Values[k] = vs[0]
 				}
 			}
@@ -481,7 +560,7 @@ func jsonSignals(body []byte, s *Signals) {
 	}
 	for k, v := range obj {
 		s.Names = append(s.Names, k)
-		if str, ok := v.(string); ok && actionParams[strings.ToLower(k)] {
+		if str, ok := v.(string); ok && isActionParam(k) {
 			s.Values[k] = str
 		}
 	}
@@ -512,7 +591,7 @@ func FormHazard(f htmlx.Form) Hazard {
 			continue // their names and values are in the labels
 		}
 		s.Names = append(s.Names, fld.Name)
-		if actionParams[strings.ToLower(fld.Name)] {
+		if isActionParam(fld.Name) {
 			s.Values[fld.Name] = fld.Value
 		}
 	}

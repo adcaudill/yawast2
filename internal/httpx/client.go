@@ -55,6 +55,12 @@ type Options struct {
 	// mistake; requests with a session of their own (WithSession,
 	// Anonymous) are sent.
 	SignsOut func(method string, u *url.URL) bool
+	// Harmful, if set, says a request would change the site by its method
+	// and URL alone (a link that deletes, deactivates, installs): it fails
+	// with ErrHarmful and is never sent, whichever check sends it. Checks
+	// hold such requests themselves (the safety filter); this is the
+	// backstop for a link one of them follows without asking.
+	Harmful func(method string, u *url.URL) bool
 }
 
 // DefaultOptions returns sensible defaults.
@@ -82,6 +88,8 @@ type Client struct {
 	count   atomic.Int64
 	// outOfScope counts requests the scope refused.
 	outOfScope atomic.Int64
+	// harmful counts requests Options.Harmful held.
+	harmful atomic.Int64
 	// failed counts requests that got no response, after retries.
 	failed atomic.Int64
 	// resolved caches host names' addresses for direct connections.
@@ -288,6 +296,9 @@ func (c *Client) Account(ctx context.Context) error {
 // OutOfScopeCount returns how many requests the URL scope refused.
 func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
 
+// HarmfulCount returns how many requests Options.Harmful held.
+func (c *Client) HarmfulCount() int64 { return c.harmful.Load() }
+
 // FailedCount returns the number of requests that got no response (a
 // connection error or timeout), after retries.
 func (c *Client) FailedCount() int64 { return c.failed.Load() }
@@ -305,7 +316,8 @@ const maxRetries = 2
 // reset, a dropped connection); for others, only when the connection was
 // never made, so the request can't have reached the server.
 func retryable(req *http.Request, err error) bool {
-	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) || errors.Is(err, ErrSignsOut) {
+	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) || errors.Is(err, ErrSignsOut) ||
+		errors.Is(err, ErrHarmful) {
 		return false
 	}
 	var ne net.Error
@@ -366,6 +378,10 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if c.opts.SignsOut != nil && c.session.Load() != nil && ctx.Value(sessionCtxKey{}) == nil &&
 		ctx.Value(anonymousCtxKey{}) == nil && c.opts.SignsOut(req.Method, req.URL) {
 		return nil, ErrSignsOut
+	}
+	if c.opts.Harmful != nil && c.opts.Harmful(req.Method, req.URL) {
+		c.harmful.Add(1)
+		return nil, ErrHarmful
 	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {

@@ -45,6 +45,10 @@ type Stats struct {
 	// OutOfScope counts requests not sent because the scan's URL scope
 	// excluded them (--include-url, --exclude-url). Added in schema 1.5.0.
 	OutOfScope int64 `json:"out_of_scope_requests,omitempty"`
+	// Held counts requests not sent because they looked like they'd
+	// change the site (a link that deletes, deactivates, or installs),
+	// caught by the HTTP client's backstop after a check asked for them.
+	Held int64 `json:"held_requests,omitempty"`
 	// Failed counts requests that got no response (a connection error or
 	// a timeout), after retries: results a check didn't get. Added in
 	// schema 1.6.0.

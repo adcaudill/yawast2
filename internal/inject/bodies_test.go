@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -24,11 +25,16 @@ func TestMultipartForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw, _ := io.ReadAll(req.Body)
+	req.Body = io.NopCloser(bytes.NewReader(raw))
 	if err := req.ParseMultipartForm(1 << 20); err != nil {
 		t.Fatal(err)
 	}
-	if req.FormValue("display_name") != "Ann'" || req.MultipartForm.File["avatar"][0].Filename != "test.txt" {
-		t.Errorf("form: %v", req.MultipartForm)
+	// The file input sent as a browser sends one with no file chosen: a
+	// part with an empty filename, which a server stores nothing from.
+	if req.FormValue("display_name") != "Ann'" || len(req.MultipartForm.File["avatar"]) != 0 ||
+		!strings.Contains(string(raw), `name="avatar"; filename=""`) {
+		t.Errorf("form: %v\n%s", req.MultipartForm, raw)
 	}
 
 	// A captured multipart request: its fields are points too.

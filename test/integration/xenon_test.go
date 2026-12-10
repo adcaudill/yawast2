@@ -8,6 +8,7 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -28,6 +29,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/inject/nosqli"
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
 	"github.com/adcaudill/yawast2/checks/inject/ssti"
+	"github.com/adcaudill/yawast2/checks/inject/xss"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -294,9 +296,20 @@ func TestXenonAuthenticated(t *testing.T) {
 			defer srv.Close()
 			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
 			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
-				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{})
+				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{})
 			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
 				t.Fatalf("not signed in: %+v", rep.Checks)
+			}
+			// The site administration's actions and settings (a CMS's
+			// wp-admin) are left alone: xenon records any carried out.
+			if r, err := http.Get(srv.URL + "/__xenon/changes"); err == nil {
+				b, _ := io.ReadAll(r.Body)
+				_ = r.Body.Close()
+				if strings.TrimSpace(string(b)) != "[]" {
+					t.Errorf("the scan changed the site's administration: %s", b)
+				}
+			} else {
+				t.Error(err)
 			}
 			for _, m := range exp.Expected {
 				if !m.Login || m.Test != "" {
