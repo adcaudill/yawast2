@@ -168,6 +168,19 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if len(langs) == 0 {
 		return nil
 	}
+	// The syntax test infers code from a page that changes when a ")"
+	// breaks an expression, which an input's validator does as well
+	// (Gitea's branch names): it's tried only in a language the stack
+	// doesn't firmly show to be another (Gitea is Go).
+	inferable := map[string]bool{}
+	for _, l := range langs {
+		inferable[l.name] = true
+		for _, v := range profile.Values(stack.Language) {
+			if v.Confidence >= stack.Firm && v.Name != l.stack && !profile.Has(stack.Language, l.stack, stack.Tentative) {
+				inferable[l.name] = false
+			}
+		}
+	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -175,7 +188,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p, langs: langs}
+		t := &tester{env: env, p: p, langs: langs, inferable: inferable}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -188,6 +201,8 @@ type tester struct {
 	p     inject.Point
 	langs []language
 	probe *facts.Probed
+	// inferable: the languages the syntax test may infer (see Run).
+	inferable map[string]bool
 }
 
 func (t *tester) send(ctx context.Context, payload string, mode inject.Mode) (*httpx.Exchange, error) {
@@ -441,6 +456,9 @@ func (t *tester) syntax(ctx context.Context, base *httpx.Exchange) *finding.Find
 			continue // a quote changes nothing here
 		}
 		for _, l := range t.langs {
+			if t.inferable != nil && !t.inferable[l.name] {
+				continue
+			}
 			var ok bool
 			var payloads []string
 			var last *httpx.Exchange
