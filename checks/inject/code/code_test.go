@@ -37,6 +37,18 @@ func rest(r *http.Request) string {
 
 func newApp() *httptest.Server {
 	mux := http.NewServeMux()
+	// A JavaScript sandbox evaluating the whole value, its result unseen
+	// (Juice Shop's B2B orderLinesData with notevil): only its parser's
+	// errors show. A value that's a JSON array or an empty string parses.
+	mux.HandleFunc("/sandbox", func(w http.ResponseWriter, r *http.Request) {
+		// What parses: a JSON array of numbers, or an empty string.
+		s := r.URL.Query().Get("lines")
+		if !regexp.MustCompile(`^(?:\[[0-9,]*\]|''|"")$`).MatchString(s) {
+			http.Error(w, "Error: Line 1: Unexpected token ILLEGAL\n    at throwError (/app/node_modules/notevil/node_modules/esprima/esprima.js:1161:21)", http.StatusInternalServerError)
+			return
+		}
+		fmt.Fprint(w, `{"orderNo":"42"}`)
+	})
 	// PHP: eval('$m = \'Hello, ' . $name . '\';'), output shown.
 	mux.HandleFunc("/php", func(w http.ResponseWriter, r *http.Request) {
 		s := rest(r)
@@ -92,7 +104,7 @@ func newApp() *httptest.Server {
 		for _, p := range []string{"/php", "/python-errors", "/node-blind", "/sql", "/echo"} {
 			fmt.Fprintf(w, `<a href="%s?name=friend">x</a>`, p)
 		}
-		fmt.Fprint(w, `<a href="/calc?expr=6*7">calc</a>`)
+		fmt.Fprint(w, `<a href="/calc?expr=6*7">calc</a><a href="/sandbox?lines=[1,2]">sandbox</a>`)
 	})
 	return httptest.NewServer(mux)
 }
@@ -111,6 +123,7 @@ func TestCodeInjection(t *testing.T) {
 		"/php":           "PHP: evaluation (single-quoted string)",
 		"/python-errors": "Python: error (single-quoted string)",
 		"/node-blind":    "JavaScript (Node.js): syntax (single-quoted string)",
+		"/sandbox":       "JavaScript (Node.js): error (whole value)",
 	}
 	for p, w := range want {
 		if got[p] != w {

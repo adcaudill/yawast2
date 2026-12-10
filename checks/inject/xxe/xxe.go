@@ -83,6 +83,18 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 	}
+	// XML files uploaded, where uploads are taken (intrusive: a file is
+	// sent).
+	if env.Allows(engine.Intrusive) {
+		for _, u := range uploads(env) {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if f := testUpload(ctx, env, u, targets); f != nil {
+				env.Emit(*f)
+			}
+		}
+	}
 	return nil
 }
 

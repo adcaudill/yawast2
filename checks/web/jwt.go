@@ -13,6 +13,7 @@ import (
 	"hash"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -96,7 +97,11 @@ func (JWT) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 	}
-	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+	// API requests before static files, so a token a single-page app sends
+	// with every request is reported where it's used.
+	reqs := slices.Clone(engine.Slice(env.KB, facts.APIRequests))
+	sort.SliceStable(reqs, func(i, j int) bool { return !hasExt(reqs[i].URL) && hasExt(reqs[j].URL) })
+	for _, r := range reqs {
 		names := make([]string, 0, len(r.Headers))
 		for k := range r.Headers {
 			names = append(names, k)

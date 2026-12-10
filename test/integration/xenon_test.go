@@ -23,7 +23,11 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/all"
 	"github.com/adcaudill/yawast2/checks/auth"
 	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/code"
+	"github.com/adcaudill/yawast2/checks/inject/dom"
+	"github.com/adcaudill/yawast2/checks/inject/nosqli"
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/inject/ssti"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -358,6 +362,35 @@ func TestXenonSPAUserEnum(t *testing.T) {
 	for _, f := range rep.Findings {
 		if strings.Contains(f.Location.URL, "/safe/") {
 			t.Errorf("false positive on a safe twin: %s %s", f.RuleID, f.Location.URL)
+		}
+	}
+}
+
+// TestXenonMarket scans Xenon Market, a single-page app routed by the
+// fragment (modeled on Juice Shop): its routes come from its script's
+// router table, its forms' JSON requests from submitting them with the
+// requests held, and its account page from the paths its script names.
+func TestXenonMarket(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	pool := browser.NewPool(browser.Config{})
+	t.Cleanup(pool.Close)
+	if !pool.Available() {
+		t.Skip("rendering the app needs Chrome or Chromium")
+	}
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond}))
+	defer srv.Close()
+	rep := enginetest.RunWith(t, srv.URL+"/market/", engine.Intrusive, engine.Settings{Browsers: pool, Render: "always", TimeDelay: time.Second},
+		recon.Root{}, discovery.Crawl{}, discovery.Render{}, discovery.PathParams{},
+		sqli.Check{}, nosqli.Check{}, code.Check{}, ssti.Check{}, dom.Browser{})
+	for _, m := range expectedFor(load(t), "TestXenonMarket") {
+		found := false
+		for _, f := range rep.Findings {
+			found = found || m.matches(f)
+		}
+		if !found {
+			t.Errorf("missing expected result: %s", m)
 		}
 	}
 }

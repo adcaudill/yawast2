@@ -119,6 +119,14 @@ type Meta struct {
 	// example, it multiplies the number of requests). It runs only when named
 	// in Selection.Enable, or by its exact ID in Selection.Include.
 	OptIn bool `json:"opt_in,omitempty"`
+	// After lists checks of the same phase this one waits for (it reads
+	// what they find): discovery.render's routes and API requests, for
+	// the analysis checks that make injection points of them. Checks of
+	// other phases, or not in the scan, are ignored.
+	After []string `json:"after,omitempty"`
+	// Leads marks a check the rest of its phase waits for: it adds what
+	// they read (discovery.render's pages, forms, and requests).
+	Leads bool `json:"leads,omitempty"`
 }
 
 // Check is a unit of scanning work.

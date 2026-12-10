@@ -13,6 +13,8 @@ import (
 type Seed struct {
 	Points []inject.Point
 	Forms  []facts.Form
+	// Session, if set, is the signed-in session (facts.Session).
+	Session *facts.SessionInfo
 }
 
 func (Seed) Meta() engine.Meta {
@@ -22,5 +24,8 @@ func (Seed) Meta() engine.Meta {
 func (s Seed) Run(_ context.Context, env *engine.Env) error {
 	engine.Append(env.KB, facts.Points, s.Points...)
 	engine.Append(env.KB, facts.Forms, s.Forms...)
+	if s.Session != nil {
+		engine.Set(env.KB, facts.Session, *s.Session)
+	}
 	return nil
 }

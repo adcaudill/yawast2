@@ -12,7 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/inject/xxe"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -112,5 +114,38 @@ func TestXXEErrorBased(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Points: pts}, xxe.Check{})
 	if f := enginetest.Find(rep, "inject.xxe"); len(f) != 1 || f[0].Evidence.Data["technique"] != "error" {
 		t.Errorf("findings: %+v", f)
+	}
+}
+
+// TestXXEUpload: an uploaded XML file parsed with external entities (Juice
+// Shop's /file-upload), found from a multipart form with a file input.
+func TestXXEUpload(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><form method="post" action="/complaint" enctype="multipart/form-data">
+<input name="subject" value="late order"><input type="file" name="file"><input type="submit" value="Send"></form></html>`)
+	})
+	mux.HandleFunc("POST /complaint", func(w http.ResponseWriter, r *http.Request) {
+		f, h, err := r.FormFile("file")
+		if err != nil {
+			http.Error(w, "no file", http.StatusBadRequest)
+			return
+		}
+		b, _ := io.ReadAll(f)
+		if !strings.HasSuffix(h.Filename, ".xml") {
+			fmt.Fprint(w, "thanks")
+			return
+		}
+		http.Error(w, "XML complaints are deprecated: "+expand(string(b)), http.StatusGone)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, xxe.Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		got = append(got, strings.TrimPrefix(f.Location.URL, srv.URL)+" "+f.Location.Parameter+" "+f.Evidence.Data["technique"])
+	}
+	if fmt.Sprint(got) != "[/complaint file xml-upload]" {
+		t.Errorf("findings: %v", got)
 	}
 }

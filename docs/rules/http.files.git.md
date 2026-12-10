@@ -70,6 +70,7 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [ELMAH Error Log Exposed](/rules/http.files.elmah/) (`http.files.elmah`)
 - [Environment File Exposed](/rules/http.files.env/) (`http.files.env`)
 - [Mercurial Repository Exposed](/rules/http.files.hg/) (`http.files.hg`)
+- [Monitoring Metrics Exposed](/rules/http.files.metrics/) (`http.files.metrics`)
 - [nginx Status Page Exposed](/rules/http.files.nginx-status/) (`http.files.nginx-status`)
 - [phpinfo() Page Exposed](/rules/http.files.phpinfo/) (`http.files.phpinfo`)
 - [Server Status Page Exposed](/rules/http.files.server-status/) (`http.files.server-status`)

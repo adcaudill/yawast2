@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -135,6 +136,9 @@ type test struct {
 	// messages are the message test's payloads, sent from origin.
 	messages []string
 	origin   string
+	// subs are tests the same load also makes: a client-side route's query
+	// parameters, each with its own payload (one load for them all).
+	subs []test
 }
 
 func payload(kind, mark, host string) string {
@@ -147,6 +151,15 @@ func payload(kind, mark, host string) string {
 		// <select><option>: DVWA's DOM XSS); an end tag for an element that
 		// isn't open is ignored.
 		return mark + "</select></textarea></title></style></noscript><img/src/onerror=__yawastExec('" + mark + "')>"
+	case "html-noslash":
+		// For a value the app sends on in a URL's path (Juice Shop's
+		// track-result id, to /rest/track-order/<id>), where a slash would
+		// make another segment: spaces instead (a route's query, which the
+		// app decodes).
+		// No quotes either: the server may put it in a query of its own
+		// (Juice Shop's $where), which a quote would break first. And short
+		// (47 characters): Juice Shop cuts the id at 60.
+		return "<img src=x onerror=__yawastExec(id) id=" + mark + ">"
 	case "script":
 		return "__yawastExec('" + mark + "')//"
 	}
@@ -155,7 +168,36 @@ func payload(kind, mark, host string) string {
 
 // tests returns the page loads for a page: each payload kind in the
 // fragment, and the HTML payload in each query parameter.
-func tests(page *url.URL, host string) []test {
+func tests(page *url.URL, host string, routeParams map[string][]string) []test {
+	// A client-side route in the fragment (#/search): its query parameters,
+	// in the fragment, all in one load.
+	if params, ok := routeParams[page.String()]; ok {
+		if len(params) == 0 {
+			return nil
+		}
+		path, _, _ := strings.Cut(page.Fragment, "?")
+		var out []test
+		for _, kind := range []string{"html", "html-noslash"} {
+			var subs []test
+			var q []string
+			for _, name := range params {
+				mark := markPrefix + strings.ToLower(inject.Letters(8))
+				p := payload(kind, mark, host)
+				q = append(q, url.QueryEscape(name)+"="+url.QueryEscape(p))
+				subs = append(subs, test{page: page, mark: mark, payload: p, param: "#" + path + "?" + name, kind: "html"})
+			}
+			base := *page
+			base.Fragment, base.RawFragment = "", ""
+			u := base.String() + "#" + path + "?" + strings.Join(q, "&")
+			for i := range subs {
+				subs[i].url = u
+			}
+			first := subs[0]
+			first.subs = subs[1:]
+			out = append(out, first)
+		}
+		return out
+	}
 	var out []test
 	base := *page
 	base.Fragment, base.RawFragment = "", ""
@@ -225,6 +267,15 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	pages := browserPages(env)
+	// A single-page application's routes in the fragment, with the query
+	// parameters its code reads: one load each.
+	routeParams := map[string][]string{}
+	for _, r := range engine.Slice(env.KB, facts.ClientRoutes) {
+		if r.URL.Fragment != "" && len(r.Params) > 0 && routeParams[r.URL.String()] == nil {
+			routeParams[r.URL.String()] = r.Params
+			pages = append(pages, r.URL)
+		}
+	}
 	if len(pages) == 0 {
 		return nil
 	}
@@ -303,7 +354,7 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 		best := map[string]*finding.Finding{}
 		var order []string
 		var out []finding.Finding
-		for _, t := range tests(pg, host) {
+		for _, t := range tests(pg, host, routeParams) {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -314,36 +365,53 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 				return err
 			}
 			load(bctx, t)
-			f, others := judge(obs, t)
-			delivery := ""
-			if t.kind == "message" {
-				// Another site needs a window to send messages to.
-				if delivery = messageDelivery(byURL[t.page.String()]); delivery == "" {
+			// A route the app sends elsewhere (Juice Shop's change-password,
+			// signed out or not, to its search results) is that route's.
+			landed := ""
+			if len(t.subs) > 0 {
+				if hash, err := chromedp.Run(bctx, chromedp.Evaluate[string](`location.hash`)); err == nil {
+					landed, _, _ = strings.Cut(strings.TrimPrefix(hash, "#"), "?")
+				}
+			}
+			for _, t := range append([]test{t}, t.subs...) {
+				if landed != "" && strings.HasPrefix(t.param, "#/") {
+					_, name, _ := strings.Cut(t.param, "?")
+					t.param = "#" + landed + "?" + name
+					pg := *t.page
+					pg.Fragment, pg.RawFragment = landed, ""
+					t.page = &pg
+				}
+				f, others := judge(obs, t)
+				delivery := ""
+				if t.kind == "message" {
+					// Another site needs a window to send messages to.
+					if delivery = messageDelivery(byURL[t.page.String()]); delivery == "" {
+						continue
+					}
+					if f != nil {
+						f.Evidence.Data["delivery"] = delivery
+					}
+				}
+				mu.Lock()
+				for _, o := range others {
+					if k := o.RuleID + "|" + t.page.Path + "|" + t.param; !emitted[k] {
+						emitted[k] = true
+						if delivery != "" {
+							o.Evidence.Data["delivery"] = delivery
+						}
+						out = append(out, o)
+					}
+				}
+				mu.Unlock()
+				if f == nil {
 					continue
 				}
-				if f != nil {
-					f.Evidence.Data["delivery"] = delivery
+				if prev, ok := best[t.param]; !ok {
+					order = append(order, t.param)
+					best[t.param] = f
+				} else if prev.Confidence != finding.ConfidenceCertain && f.Confidence == finding.ConfidenceCertain {
+					best[t.param] = f
 				}
-			}
-			mu.Lock()
-			for _, o := range others {
-				if k := o.RuleID + "|" + t.page.Path + "|" + t.param; !emitted[k] {
-					emitted[k] = true
-					if delivery != "" {
-						o.Evidence.Data["delivery"] = delivery
-					}
-					out = append(out, o)
-				}
-			}
-			mu.Unlock()
-			if f == nil {
-				continue
-			}
-			if prev, ok := best[t.param]; !ok {
-				order = append(order, t.param)
-				best[t.param] = f
-			} else if prev.Confidence != finding.ConfidenceCertain && f.Confidence == finding.ConfidenceCertain {
-				best[t.param] = f
 			}
 		}
 		for _, param := range order {
@@ -378,10 +446,44 @@ func (Browser) Run(ctx context.Context, env *engine.Env) error {
 	close(next)
 	wg.Wait()
 	// Findings in the order of the pages, as when tested one at a time.
+	// A route's query parameter that the app reads on every route (Juice
+	// Shop shows its search results wherever q is): one finding, on the
+	// shortest route, listing the others.
+	type group struct {
+		best   *finding.Finding
+		routes []string
+	}
+	groups := map[string]*group{}
+	var order []string
 	for _, fs := range results {
-		for _, f := range fs {
-			env.Emit(f)
+		for i := range fs {
+			f := &fs[i]
+			p := f.Location.Parameter
+			if !strings.HasPrefix(p, "#/") {
+				env.Emit(*f)
+				continue
+			}
+			route, name, _ := strings.Cut(p, "?")
+			k := f.RuleID + "|" + name + "|" + f.Evidence.Data["sink"]
+			g := groups[k]
+			if g == nil {
+				g = &group{}
+				groups[k] = g
+				order = append(order, k)
+			}
+			g.routes = append(g.routes, route)
+			if g.best == nil || len(route) < len(strings.SplitN(g.best.Location.Parameter, "?", 2)[0]) {
+				g.best = f
+			}
 		}
+	}
+	for _, k := range order {
+		g := groups[k]
+		if len(g.routes) > 1 {
+			sort.Strings(g.routes)
+			g.best.Evidence.Data["routes"] = strings.Join(g.routes, ", ")
+		}
+		env.Emit(*g.best)
 	}
 	return firstErr
 }

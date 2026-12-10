@@ -55,3 +55,29 @@ func TestSSTI(t *testing.T) {
 		t.Errorf("findings: %v", got)
 	}
 }
+
+// TestSSTIAfterRedirect: a form that saves a value and redirects to the
+// page that shows it, evaluating #{...} there (Juice Shop's /profile).
+func TestSSTIAfterRedirect(t *testing.T) {
+	pug := render(regexp.MustCompile(`#\{\s*(\d+)\s*\*\s*(\d+)\s*\}`))
+	var saved string
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /profile", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><p>`+pug(html.EscapeString(saved))+`</p><form method="post" action="/profile"><input name="username"><input type="submit"></form></html>`)
+	})
+	mux.HandleFunc("POST /profile", func(w http.ResponseWriter, r *http.Request) {
+		saved = r.PostFormValue("username")
+		http.Redirect(w, r, "/profile", http.StatusFound)
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/profile">profile</a>`) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, ssti.Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		got = append(got, f.Location.Parameter+" "+f.Evidence.Data["syntax"])
+	}
+	if fmt.Sprint(got) != "[username hash-curly]" {
+		t.Errorf("findings: %v", got)
+	}
+}

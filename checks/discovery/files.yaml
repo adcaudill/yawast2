@@ -114,6 +114,12 @@ probes:
   - {path: /swagger-ui.html, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
   - {path: /swagger-ui/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
   - {path: /swagger/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js'}
+  # swagger-ui-express's default mount (Juice Shop's /api-docs/).
+  - {path: /api-docs/, rule: http.files.api-description, match: '<title>Swagger UI</title>|swagger-ui-bundle\.js|swagger-ui-init\.js'}
+  # Prometheus metrics: request counts and paths, versions, users, and
+  # the runtime's internals, for anyone.
+  - {path: /metrics, rule: http.files.metrics, match: '(?m)^# (?:HELP|TYPE) [a-zA-Z_:][a-zA-Z0-9_:]*', not_html: true}
+  - {path: /actuator/prometheus, rule: http.files.metrics, match: '(?m)^# (?:HELP|TYPE) [a-zA-Z_:][a-zA-Z0-9_:]*', not_html: true, tech: java}
   # Administration consoles: reachable login pages, and consoles open without one.
   - {path: /phpmyadmin/, rule: app.admin-panel, match: '(?i)<title>[^<]*phpMyAdmin', tech: php, each: true, extract: {product: '(phpMyAdmin)'}}
   - {path: /phpMyAdmin/, rule: app.admin-panel, match: '(?i)<title>[^<]*phpMyAdmin', tech: php, each: true, extract: {product: '(phpMyAdmin)'}}

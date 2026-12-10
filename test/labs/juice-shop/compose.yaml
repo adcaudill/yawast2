@@ -1,0 +1,11 @@
+# OWASP Juice Shop, with every challenge enabled (NODE_ENV=unsafe: in a
+# container it otherwise turns off those it calls potentially harmful), for
+# auditing what yawast finds (see README.md). Bound to 127.0.0.1. Its data
+# is in memory: recreating the container resets it.
+#   docker compose -f test/labs/juice-shop/compose.yaml up -d
+#   python3 test/labs/juice-shop/setup.py && python3 test/labs/juice-shop/probe.py path/to/yawast
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    environment: {NODE_ENV: unsafe}
+    ports: ["127.0.0.1:8681:3000"]

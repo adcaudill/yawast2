@@ -53,6 +53,7 @@ func (Inputs) Meta() engine.Meta {
 		// Analysis: after the crawl and rendering, before the injection checks.
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Safe,
+		After:         []string{"discovery.render"}, // its routes, forms, and API requests
 		Tags:          []string{"discovery", "injection"},
 		Observes:      []string{"injection.inputs"},
 	}

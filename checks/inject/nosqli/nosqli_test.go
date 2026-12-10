@@ -95,3 +95,23 @@ func TestNoSQLInjection(t *testing.T) {
 		}
 	}
 }
+
+// TestNoSQLPath: $where built from a path segment (Juice Shop's
+// /rest/track-order/:id): no operators there, but the JavaScript tests.
+func TestNoSQLPath(t *testing.T) {
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, _ := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), "/track-order/"))
+		if strings.Count(strings.ReplaceAll(id, `\'`, ""), "'")%2 == 1 {
+			http.Error(w, "SyntaxError: Invalid or unexpected token", http.StatusInternalServerError)
+			return
+		}
+		fmt.Fprint(w, `{"status":"success","data":[]}`)
+	}))
+	defer app.Close()
+	u, _ := url.Parse(app.URL + "/track-order/1")
+	seed := enginetest.Seed{Points: []inject.Point{{Method: "GET", URL: u, Location: inject.LocPath, Segment: 2, Name: "path[track-order/{}]", Value: "1"}}}
+	rep := enginetest.RunWith(t, app.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, nosqli.Check{})
+	if len(rep.Findings) != 1 || rep.Findings[0].Evidence.Data["technique"] != "javascript error" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}

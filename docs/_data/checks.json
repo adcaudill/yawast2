@@ -522,6 +522,7 @@
       "app.symfony.profiler",
       "app.laravel.ignition",
       "http.files.api-description",
+      "http.files.metrics",
       "app.admin-panel",
       "app.jenkins.script-console",
       "app.solr.admin-unauthenticated",
@@ -814,6 +815,9 @@
     ],
     "observes": [
       "injection.inputs"
+    ],
+    "after": [
+      "discovery.render"
     ]
   },
   {
@@ -842,6 +846,9 @@
     ],
     "observes": [
       "injection.params"
+    ],
+    "after": [
+      "discovery.render"
     ]
   },
   {
@@ -852,6 +859,9 @@
     "intrusiveness": "passive",
     "tags": [
       "discovery"
+    ],
+    "after": [
+      "discovery.render"
     ]
   },
   {
@@ -881,7 +891,8 @@
     "observes": [
       "crawl.render",
       "api.requests"
-    ]
+    ],
+    "leads": true
   },
   {
     "id": "discovery.wsdl",

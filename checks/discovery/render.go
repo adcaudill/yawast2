@@ -1,12 +1,16 @@
 package discovery
 
 import (
+	"bytes"
 	"context"
+	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"golang.org/x/net/publicsuffix"
 
@@ -23,9 +27,11 @@ func init() { engine.Register(Render{}) }
 
 // Budgets for rendering.
 var (
-	maxRenderPages = 50
-	maxRenderDepth = 3
-	maxAPIItems    = 200
+	maxRenderPages = 80
+	// maxRouteScripts bounds the scripts read for a router's table.
+	maxRouteScripts = 12
+	maxRenderDepth  = 3
+	maxAPIItems     = 200
 )
 
 // resetPath marks password-reset and recovery screens.
@@ -51,6 +57,7 @@ func (Render) Meta() engine.Meta {
 		Description: "Detects JavaScript application shells and renders them in headless Chrome to find their links, " +
 			"forms, parameters, and API requests (--render).",
 		Phase:         engine.PhaseAnalysis, // after the HTML crawl; before the active checks that use what it finds
+		Leads:         true,                 // and before the analysis checks that read its pages, forms, and requests
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"discovery", "browser"},
 		Observes:      []string{"crawl.render", "api.requests"},
@@ -121,7 +128,22 @@ func (Render) Run(ctx context.Context, env *engine.Env) error {
 	tab.SetScope(func(host string) bool { return registrable(host) == site })
 
 	r := &renderRun{env: env, tab: tab, points: newPointSet(env), linked: map[string]bool{}, visited: map[string]bool{},
-		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}, capturedPages: map[string]bool{}}
+		knownForms: map[string]bool{}, shellPages: shellPages, crawled: map[string]bool{}, capturedPages: map[string]bool{},
+		shellBody: map[string][]byte{}, submitted: map[string]bool{}}
+	if env.Allows(engine.Intrusive) {
+		hold := &atomic.Bool{}
+		if tap, err := tab.StartTap(func(o browser.Outbound) bool {
+			return hold.Load() && o.Method != "GET" && o.Method != "HEAD" && o.Method != "OPTIONS"
+		}); err == nil {
+			r.tap, r.hold = tap, hold
+			defer tap.Stop()
+		}
+	}
+	for _, ex := range htmlPages {
+		if shellPages[normalize(ex.Request.URL)] {
+			r.shellBody[normalize(ex.Request.URL)] = ex.Body
+		}
+	}
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		r.knownForms[formKey(f.Form)] = true
 	}
@@ -161,15 +183,26 @@ type renderItem struct {
 }
 
 type renderRun struct {
-	env           *engine.Env
-	tab           *browser.Tab
-	points        *pointSet
-	forms         []facts.Form
-	knownForms    map[string]bool
-	linked        map[string]bool
-	visited       map[string]bool
-	shellPages    map[string]bool // crawled pages that are shells
-	crawled       map[string]bool // every crawled HTML page
+	env        *engine.Env
+	tab        *browser.Tab
+	points     *pointSet
+	forms      []facts.Form
+	knownForms map[string]bool
+	linked     map[string]bool
+	visited    map[string]bool
+	shellPages map[string]bool // crawled pages that are shells
+	crawled    map[string]bool // every crawled HTML page
+	// The app's own routes: found once, from the first shell's scripts and
+	// the links it draws; hash says it routes by the fragment.
+	routesDone bool
+	hash       bool
+	routes     []facts.ClientRoute
+	shellBody  map[string][]byte // crawled shells' HTML, by normalized URL
+	// Forms submitted with their requests held (intrusive): see submit.go.
+	tap           *browser.Tap
+	hold          *atomic.Bool
+	submitted     map[string]bool
+	heldForms     int
 	requests      []browser.Request
 	seenReq       map[string]bool
 	captured      []facts.CapturedLogin
@@ -181,6 +214,11 @@ type renderRun struct {
 // client-side pages to render next.
 func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bool) {
 	env := r.env
+	if it.u.Fragment != "" {
+		// A route in the fragment: from a blank page, so the app starts
+		// on it (a change of fragment alone fires no load).
+		_ = r.tab.Navigate(ctx, "about:blank")
+	}
 	if err := r.tab.Navigate(ctx, it.u.String()); err != nil && ctx.Err() != nil {
 		return nil, false
 	}
@@ -190,8 +228,12 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		return nil, false
 	}
 	base, err := url.Parse(loc)
-	if err != nil || !sameOrigin(env.Target, base) {
+	if err != nil {
 		base = it.u
+	} else if !sameOrigin(env.Target, base) {
+		// It went to another site (a redirect link): its links are that
+		// site's, not this one's.
+		return nil, false
 	}
 	r.collectRequests()
 
@@ -224,6 +266,15 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 		r.visited[k] = true
 		next = append(next, renderItem{u: u, depth: it.depth + 1})
 	}
+	if !r.routesDone && r.shellPages[normalize(it.u)] {
+		next = append(next, r.findRoutes(ctx, it, html, loc)...)
+	}
+	if r.tap != nil {
+		if held := r.submitForms(ctx, r.tap, r.hold, base, html); len(held) > 0 {
+			env.Log.Debug("forms submitted, held", "page", base.String(), "requests", heldRequests(held))
+			r.requests = append(r.requests, held...)
+		}
+	}
 	// Last, as it changes the page: a credential screen without an HTML
 	// form is submitted once, to capture the request its script sends.
 	if f, err := r.tab.FindLogin(); err == nil && f.Scripted && (f.Password || resetPath.MatchString(base.Path)) {
@@ -235,10 +286,13 @@ func (r *renderRun) render(ctx context.Context, it renderItem) ([]renderItem, bo
 // capture submits a scripted credential screen with a username that cannot
 // exist and a random password, and records the request carrying them.
 func (r *renderRun) capture(ctx context.Context, page *url.URL, f browser.LoginFields) {
-	if len(r.captured) >= maxCaptures || r.capturedPages[page.Path] {
+	// A client-side route's screen is its own (#/login and #/register share
+	// the path /).
+	key := page.Path + "#" + page.Fragment
+	if len(r.captured) >= maxCaptures || r.capturedPages[key] {
 		return
 	}
-	r.capturedPages[page.Path] = true
+	r.capturedPages[key] = true
 	user := "yw" + strings.ToLower(inject.Letters(10))
 	if f.Email {
 		user += "@example.com"
@@ -335,6 +389,7 @@ func (r *renderRun) save(rendered int) {
 	r.points.held.Note(env, "were not followed or tested")
 	engine.Append(env.KB, facts.APIRequests, r.requests...)
 	engine.Append(env.KB, facts.CapturedLogins, r.captured...)
+	engine.Append(env.KB, facts.ClientRoutes, r.routes...)
 
 	data := map[string]string{"rendered": strconv.Itoa(rendered), "forms": strconv.Itoa(len(r.forms)),
 		"points": strconv.Itoa(len(r.points.list)), "api_requests": strconv.Itoa(len(r.requests)),
@@ -402,4 +457,152 @@ func describeURL(raw string) string {
 		return u.String()
 	}
 	return u.String() + " ?" + strings.Join(names, "&")
+}
+
+// findRoutes reads the app's routes once, from the shell's scripts (its
+// router's table) and the hash routes the rendered page links to, and
+// returns them to render: as #/route where the app routes by the fragment,
+// else /route. The query parameters the code reads go with them, for the
+// DOM checks.
+func (r *renderRun) findRoutes(ctx context.Context, it renderItem, html, loc string) []renderItem {
+	r.routesDone = true
+	var scripts [][]byte
+	body := r.shellBody[normalize(it.u)]
+	for _, src := range shellScripts(it.u, body) {
+		if len(scripts) >= maxRouteScripts || ctx.Err() != nil {
+			break
+		}
+		if !sameOrigin(r.env.Target, src) {
+			continue
+		}
+		if ex, err := r.env.HTTP.Get(ctx, src.String()); err == nil && ex.Response.StatusCode == 200 {
+			scripts = append(scripts, ex.Body)
+		}
+	}
+	dom := domRoutes(html)
+	r.hash = strings.Contains(loc, "#/") || strings.Contains(loc, "#!/") || strings.Contains(html, `href="#/`)
+	routes := routeTable(scripts)
+	routes = append(routes, dom...)
+	pairs, names := clientParams(scripts)
+	r.fetchScriptPaths(ctx, it.u, scriptPaths(scripts))
+	var next []renderItem
+	seen := map[string]bool{}
+	for _, route := range routes {
+		if seen[route] {
+			continue
+		}
+		seen[route] = true
+		u := *it.u
+		u.RawQuery = ""
+		if r.hash {
+			u.Fragment = "/" + route
+		} else {
+			u.Path, u.Fragment = "/"+route, ""
+		}
+		params := pairs[route]
+		if len(params) == 0 {
+			params = names
+		}
+		cr := facts.ClientRoute{URL: &u, Params: params}
+		r.routes = append(r.routes, cr)
+		k := normalize(&u) + "#" + u.Fragment
+		if r.visited[k] {
+			continue
+		}
+		r.visited[k] = true
+		next = append(next, renderItem{u: &u, depth: it.depth + 1})
+	}
+	if len(routes) > 0 {
+		r.env.Log.Debug("client routes", "count", len(seen), "hash", r.hash, "params", strings.Join(names, ","))
+	}
+	return next
+}
+
+// scriptSrc matches the scripts (and preloaded modules) a page loads.
+var scriptSrc = regexp.MustCompile(`(?i)<(?:script[^>]+src|link[^>]+rel="?modulepreload"?[^>]+href)\s*=\s*["']([^"']+)["']`)
+
+// shellScripts returns the URLs of the scripts a shell loads.
+func shellScripts(page *url.URL, body []byte) []*url.URL {
+	var out []*url.URL
+	for _, m := range scriptSrc.FindAllSubmatch(body, -1) {
+		if u, err := page.Parse(string(m[1])); err == nil {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// maxScriptPaths bounds the paths named in scripts that are fetched.
+const maxScriptPaths = 120
+
+// apiPrefix marks paths under an API, fetched after the pages.
+var apiPrefix = regexp.MustCompile(`(?i)^/(?:api|rest|graphql|v\d+)(?:/|$)`)
+
+// fetchScriptPaths fetches, with GET, the paths the app's scripts name
+// that the crawl didn't reach, and keeps what they show: each is a page
+// the checks can see, and an HTML page's forms and links are collected as
+// the crawl's are. Static files, and paths the safety filter holds (a
+// sign-out, a password change), aren't fetched.
+func (r *renderRun) fetchScriptPaths(ctx context.Context, page *url.URL, paths []string) {
+	env := r.env
+	known := map[string]bool{}
+	for _, ex := range facts.SortedPages(env.KB) {
+		known[ex.Request.URL.Path] = true
+	}
+	var pages []*httpx.Exchange
+	fetched := 0
+	// Server pages first (/profile), then API paths.
+	paths = slices.Clone(paths)
+	sort.SliceStable(paths, func(i, j int) bool { return !apiPrefix.MatchString(paths[i]) && apiPrefix.MatchString(paths[j]) })
+	for _, p := range paths {
+		if fetched >= maxScriptPaths || ctx.Err() != nil {
+			break
+		}
+		u, err := page.Parse(p)
+		if err != nil || known[u.Path] || staticExt.MatchString(u.Path) || !facts.UnderTarget(env, u) {
+			continue
+		}
+		known[u.Path] = true
+		if inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() {
+			continue
+		}
+		fetched++
+		ex, err := env.HTTP.Get(ctx, u.String())
+		if err == nil {
+			env.Log.Debug("path named in a script", "url", u.String(), "status", ex.Response.StatusCode)
+		}
+		if err != nil || ex.Response.StatusCode >= 400 {
+			continue
+		}
+		// The app's own route, answered with its shell (a single-page
+		// app serves it for any path): not a page of its own.
+		if shell := r.shellBody[normalize(page)]; shell != nil && bytes.Equal(ex.Body, shell) {
+			continue
+		}
+		pages = append(pages, ex)
+		r.linked[u.Path] = true
+		if isHTML(ex) {
+			links, forms := htmlx.ParseLinks(u, ex.Body)
+			for _, f := range forms {
+				if !sameOrigin(env.Target, f.Action) {
+					continue
+				}
+				r.linked[f.Action.Path] = true
+				r.points.add(inject.FromForm(f, "script-path@"+u.String())...)
+				if k := formKey(f); !r.knownForms[k] {
+					r.knownForms[k] = true
+					r.forms = append(r.forms, facts.Form{Page: u, Form: f})
+				}
+			}
+			for _, l := range links {
+				if facts.UnderTarget(env, l.URL) && r.points.follow(l) {
+					r.points.add(inject.FromURL(l.URL, "script-path@"+u.String())...)
+				}
+			}
+		}
+	}
+	if len(pages) > 0 {
+		engine.Append(env.KB, facts.Pages, pages...)
+		env.Log.Debug("paths named in scripts", "fetched", fetched, "pages", len(pages))
+	}
 }

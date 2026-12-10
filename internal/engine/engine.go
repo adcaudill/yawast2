@@ -399,6 +399,48 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 }
 
 func (r *runner) runPhase(ctx context.Context, batch []Check) {
+	// Waves: the checks whose After are done (or not in this phase), then
+	// those that waited for them.
+	inBatch := map[string]bool{}
+	var leads []string
+	for _, c := range batch {
+		inBatch[c.Meta().ID] = true
+		if c.Meta().Leads {
+			leads = append(leads, c.Meta().ID)
+		}
+	}
+	done := map[string]bool{}
+	for len(batch) > 0 && ctx.Err() == nil {
+		var wave, rest []Check
+		for _, c := range batch {
+			ready := true
+			after := c.Meta().After
+			if !c.Meta().Leads {
+				after = append(slices.Clone(after), leads...)
+			}
+			for _, id := range after {
+				if inBatch[id] && !done[id] {
+					ready = false
+				}
+			}
+			if ready {
+				wave = append(wave, c)
+			} else {
+				rest = append(rest, c)
+			}
+		}
+		if len(wave) == 0 { // a cycle: run what's left together
+			wave, rest = rest, nil
+		}
+		r.runWave(ctx, wave)
+		for _, c := range wave {
+			done[c.Meta().ID] = true
+		}
+		batch = rest
+	}
+}
+
+func (r *runner) runWave(ctx context.Context, batch []Check) {
 	sem := make(chan struct{}, r.cfg.Concurrency)
 	var wg sync.WaitGroup
 	for _, c := range batch {

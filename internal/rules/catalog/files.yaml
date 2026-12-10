@@ -65,6 +65,25 @@ rules:
     cwe: [538, 522]
     tags: [files, disclosure, credentials]
 
+  - id: http.files.metrics
+    name: Monitoring Metrics Exposed
+    severity: low
+    description: >-
+      The site serves its Prometheus metrics to anyone: request counts by
+      path and status (which map the application, including paths nothing
+      links to), the versions of its runtime and libraries, and figures
+      about its users and data that are the business's own. Metrics are
+      meant for the monitoring system that scrapes them.
+    remediation: >-
+      Serve metrics on a separate port or path that only the monitoring
+      system can reach (a firewall, a network policy, or authentication on
+      the endpoint), not on the public site.
+    cwe: [200]
+    tags: [files, disclosure]
+    references:
+      - title: Prometheus security model
+        url: https://prometheus.io/docs/operating/security/
+
   - id: http.files.api-description
     name: API Description Published
     severity: info

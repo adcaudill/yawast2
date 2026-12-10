@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -35,6 +36,7 @@ func (PathParams) Meta() engine.Meta {
 			"injection points.",
 		Phase:         engine.PhaseAnalysis, // after the crawl; before the injection checks
 		Intrusiveness: engine.Passive,
+		After:         []string{"discovery.render"}, // its routes, forms, and API requests
 		Tags:          []string{"discovery"},
 	}
 }
@@ -42,11 +44,9 @@ func (PathParams) Meta() engine.Meta {
 func (PathParams) Run(_ context.Context, env *engine.Env) error {
 	seen := map[string]bool{}
 	var pts []inject.Point
-	for _, ex := range facts.SortedPages(env.KB) {
-		u := ex.Request.URL
-		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode >= 400 || staticExt.MatchString(u.Path) || strings.HasSuffix(strings.ToLower(u.Path), ".js") ||
-			!strings.EqualFold(u.Host, env.Target.Host) {
-			continue
+	add := func(u *url.URL, header http.Header, source string) {
+		if staticExt.MatchString(u.Path) || strings.HasSuffix(strings.ToLower(u.Path), ".js") || !strings.EqualFold(u.Host, env.Target.Host) {
+			return
 		}
 		segs := strings.Split(u.EscapedPath(), "/")
 		for i, seg := range segs {
@@ -54,12 +54,36 @@ func (PathParams) Run(_ context.Context, env *engine.Env) error {
 				continue
 			}
 			p := inject.Point{Method: http.MethodGet, URL: u, Location: inject.LocPath, Segment: i, Value: seg,
-				Name: "path[" + strings.Join(segs[1:i], "/") + "/{}]", Source: "path@" + u.String()}
+				Name: "path[" + strings.Join(segs[1:i], "/") + "/{}]", Source: source + "@" + u.String(), Header: header}
 			if k := p.Key(); !seen[k] && len(pts) < maxPathPoints {
 				seen[k] = true
 				pts = append(pts, p)
 			}
 		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		if ex.Request.Method == http.MethodGet && ex.Response.StatusCode < 400 {
+			add(ex.Request.URL, nil, "path")
+		}
+	}
+	// A single-page app's API requests (/rest/track-order/1), with the
+	// headers its scripts sent (not the cookies: the scan's session is
+	// sent anyway).
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		if r.Method != http.MethodGet {
+			continue
+		}
+		u, err := url.Parse(r.URL)
+		if err != nil {
+			continue
+		}
+		h := http.Header{}
+		for k, v := range r.Headers {
+			if !strings.EqualFold(k, "Cookie") && !strings.EqualFold(k, "Authorization") {
+				h.Set(k, v)
+			}
+		}
+		add(u, h, "api-path")
 	}
 	facts.AddPoints(env, pts...)
 	return nil

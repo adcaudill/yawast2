@@ -55,6 +55,7 @@ The [`discovery.phpinfo`](/checks/#discovery.phpinfo) check (phpinfo() pages (cr
 - [Environment File Exposed](/rules/http.files.env/) (`http.files.env`)
 - [Git Repository Exposed](/rules/http.files.git/) (`http.files.git`)
 - [Mercurial Repository Exposed](/rules/http.files.hg/) (`http.files.hg`)
+- [Monitoring Metrics Exposed](/rules/http.files.metrics/) (`http.files.metrics`)
 - [nginx Status Page Exposed](/rules/http.files.nginx-status/) (`http.files.nginx-status`)
 - [Server Status Page Exposed](/rules/http.files.server-status/) (`http.files.server-status`)
 - [Subversion Metadata Exposed](/rules/http.files.svn/) (`http.files.svn`)

@@ -62,6 +62,9 @@ var actionWords = map[string]string{
 	"clear": whatDeletes, "trash": whatDeletes, "discard": whatDeletes, "unlink": whatDeletes, "detach": whatDeletes,
 	"revert": whatDeletes, "rollback": whatDeletes, "flush": whatDeletes, "prune": whatDeletes,
 	"expunge": whatDeletes, "shred": whatDeletes, "nuke": whatDeletes, "obliterate": whatDeletes,
+	// A data erasure (GDPR) request deletes the account's data: Juice
+	// Shop's /dataerasure, run together.
+	"erasure": whatDeletes, "dataerasure": whatDeletes,
 	"empty trash": whatDeletes, "empty cart": whatDeletes, "empty bin": whatDeletes,
 	// Other languages' common words for deleting.
 	"eliminar": whatDeletes, "borrar": whatDeletes, "supprimer": whatDeletes, "effacer": whatDeletes,

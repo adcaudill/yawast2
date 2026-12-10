@@ -440,6 +440,14 @@ expected:
   - {scenario: jwt-kid-traversal, rule: http.jwt.kid-path-traversal, path: /xenon-jwt/api/files, key: Authorization, test: TestXenonJWT}
   # The form exists only once the app is rendered (discovery.render).
   - {scenario: spa-user-enum, rule: auth.user-enum.response, path: /spa/session, parameter: username, test: TestXenonSPAUserEnum}
+  # Xenon Market, routed by the fragment: its routes from the script's
+  # router table, its forms' JSON from submitting them (held), its account
+  # page from the paths the script names.
+  - {scenario: market-dom-xss, rule: inject.xss.dom, path: /market/, parameter: "#/lookup?ref", test: TestXenonMarket}
+  - {scenario: market-feedback-sqli, rule: inject.sqli, path: /market/api/feedback, parameter: comment, test: TestXenonMarket}
+  - {scenario: market-order-nosqli, rule: inject.nosqli, path: /market/api/orders/1, parameter: "path[market/api/orders/{}]", test: TestXenonMarket}
+  - {scenario: market-sandbox-code, rule: inject.code, path: /market/api/bulk, parameter: lines, data: {context: whole value}, test: TestXenonMarket}
+  - {scenario: market-account-ssti, rule: inject.ssti, path: /market/account, parameter: name, test: TestXenonMarket}
   # API requests the app's script makes (captured while rendering).
   - {scenario: spa-sqli-api-query, rule: inject.sqli, path: /spa/api/products, parameter: category, browser: true}
   - {scenario: spa-sqli-api-json, rule: inject.sqli, path: /spa/api/featured, parameter: filter.limit, browser: true}

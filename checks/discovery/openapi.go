@@ -115,7 +115,7 @@ var (
 	swaggerUI      = regexp.MustCompile(`swagger-ui`)
 	swaggerURL     = regexp.MustCompile(`\burl\s*:\s*["']([^"']+)["']`)
 	swaggerConfig  = regexp.MustCompile(`\bconfigUrl\s*:\s*["']([^"']+)["']`)
-	swaggerInitJS  = regexp.MustCompile(`src=["']([^"']*swagger-initializer\.js)["']`)
+	swaggerInitJS  = regexp.MustCompile(`src=["']([^"']*swagger-(?:initializer|ui-init)\.js)["']`)
 	swaggerDefault = "/v3/api-docs/swagger-config" // springdoc
 )
 
@@ -162,6 +162,13 @@ func swaggerUISpecs(ctx context.Context, env *engine.Env, pages []*httpx.Exchang
 		if m := swaggerInitJS.FindSubmatch(page.Body); m != nil {
 			if js := get(resolve(base, string(m[1]))); js != nil {
 				addSpecs(js.Request.URL, js.Body)
+				// swagger-ui-express puts the document itself in the
+				// script ("swaggerDoc": {...}).
+				if doc := embeddedSpec(js.Body); doc != nil {
+					c := *js
+					c.Body = doc
+					specs = append(specs, &c)
+				}
 			}
 		}
 		cfg := swaggerDefault
@@ -177,4 +184,43 @@ func swaggerUISpecs(ctx context.Context, env *engine.Env, pages []*httpx.Exchang
 
 func isHTMLPage(ex *httpx.Exchange) bool {
 	return strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html")
+}
+
+// embeddedSpec returns the JSON object after "swaggerDoc": in a Swagger UI
+// init script, or nil.
+func embeddedSpec(js []byte) []byte {
+	i := bytes.Index(js, []byte(`"swaggerDoc"`))
+	if i < 0 {
+		return nil
+	}
+	start := bytes.IndexByte(js[i:], '{')
+	if start < 0 {
+		return nil
+	}
+	start += i
+	depth, inString, escaped := 0, false, false
+	for j := start; j < len(js); j++ {
+		c := js[j]
+		switch {
+		case escaped:
+			escaped = false
+		case c == '\\' && inString:
+			escaped = true
+		case c == '"':
+			inString = !inString
+		case inString:
+		case c == '{':
+			depth++
+		case c == '}':
+			depth--
+			if depth == 0 {
+				doc := js[start : j+1]
+				if openAPIMarker.Match(doc) {
+					return doc
+				}
+				return nil
+			}
+		}
+	}
+	return nil
 }

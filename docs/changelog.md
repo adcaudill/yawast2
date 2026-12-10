@@ -101,6 +101,15 @@ applications, and cuts false positives. It also adds an HTML report.
 * Open redirects behind a check that the target merely contains a value (DVWA's "info.php") are found: the marker host carries the original value in its query.
 * File uploads send the form's submit button (servers often act only when it's there), try a PNG and a JPEG when a GIF is refused, and find the stored file's path in the page's text.
 * A password change form whose fields are named `password_new` and `password_conf` is recognized.
+* Single-page applications (validated on OWASP Juice Shop): an app whose shell is an empty custom element (Angular's `<app-root>`) is rendered; its routes are read from its script's router table and from the hash links it draws, and rendered one by one (`#/search`, or `/search` for an app routed by its path); the query parameters its code reads go to the DOM checks, one load per route; the paths its scripts name (`/profile`, the API) are fetched, and the server pages among them crawled; and, at `--level intrusive`, each rendered form is filled in and submitted with every request but GETs held in the browser, so the JSON a form's script would send becomes an injection point without being sent. Files are attached to file inputs, so an upload library's request is held too. A page that sends the browser to another site isn't read as this one's.
+* A sign-in form that its script submits (a `<form>` with neither action nor method) is captured like one drawn without a form, so its API becomes an injection point; a click covered by a dialog or a cookie banner is made from the page's own script.
+* Path parameters are taken from the API requests the site's scripts make, with the headers they sent (`/rest/track-order/1`), and NoSQL injection tests them with JavaScript (`$where`).
+* XXE is tested in uploaded XML files, through the site's upload forms and the multipart requests its scripts send.
+* Template and code injection look at the page a form's redirect leads to (post, redirect, get), where a saved value is shown; template injection saves again (twice at most) when another request replaced the value before it was shown.
+* Code injection recognizes JavaScript sandboxes' parser errors (esprima, acorn, notevil, static-eval, safe-eval, vm2) and input evaluated as a whole value.
+* Swagger UI pages that embed their document (swagger-ui-express) are read for the API's operations; `/api-docs/` and Prometheus `/metrics` are checked.
+* JSONP is tried on the API requests the site's scripts made, and JWT forgery replays API requests before static files, and only counts those where the token decides the answer.
+* A username and a password assigned one after the other in a script are reported as credentials.
 
 **Smarter payloads**
 
@@ -119,6 +128,7 @@ applications, and cuts false positives. It also adds an HTML report.
 * A time-based finding needs a delay that grows with the delay asked for. The delay is measured over the endpoint's own time, so a slow endpoint (DVWA's API pings a host for three seconds) is still tested, and time-based confirmations run one at a time: a server that handles a session's requests in turn (PHP) made one check's sleep look like another's.
 * Request smuggling (CL.TE) isn't reported against a server alone that reads chunked bodies (Apache): the same request with a complete chunked body must be slow too.
 * A CSRF token check that rejects a stale token by redirecting, and says so on the page it leads to (DVWA), isn't reported as accepting an altered token.
+* DOM XSS in a query parameter the app reads on every route is reported once, on its route, listing the others; a route's payload without slashes or quotes, and short, reaches a server that puts it in a path or a query of its own.
 * Requests that fail in transport are retried, and the report counts the ones that still fail. A failed soft-404 check no longer makes every file in a directory look "found".
 * Soft-404 pages that change with the URL are recognized.
 * Version banners that hide the patch level (`Apache/2.4`) aren't reported as outdated unless the whole line is end of life.
@@ -146,6 +156,9 @@ applications, and cuts false positives. It also adds an HTML report.
 * The session and LDAP sign-in checks sign in from browser contexts of their own. Before, they cleared the shared browser's cookies, signing the other browser checks out.
 * A request to a sign-out link is never sent with the scan's session, whatever check makes it. A check that requested the site's PHP pages fetched DVWA's `logout.php` and signed the scan out mid-way, and the stored cross-site scripting check, running at that moment, was signed out.
 * A redirect to the sign-in page from a page that answered while signed in is always confirmed afresh. Before, a check that the session was fine stood for five seconds, and a session lost within them went unnoticed.
+* For a single-page app, a lost session is confirmed at one of the API requests it made once signed in that needs the session, and the CSRF check reads the SameSite of the session's cookies as the browser holds them (a cookie a script set has no Set-Cookie header).
+* Analysis checks that read what rendering finds wait for it: checks of the same phase used to run at once.
+* A data erasure request (`/dataerasure`, erasure) is held as deleting data.
 * Sign-ins that ask for the username, then the password (on the next page, or shown once the username is entered), work; a username step that never leads to a password field, or a sign-in that ends back on a page asking for it, is reported as failed, not taken for a session.
 * Session cookies scoped to a path reach it: a signed-in WordPress scan now crawls `/wp-admin/`, whose session cookie is `Path=/wp-admin`.
 * Links with an empty `href` (script controls, such as Gitea's Sign Out) no longer mark the page they're on as signing out, which kept signed-in scans from testing it.

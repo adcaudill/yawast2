@@ -49,6 +49,12 @@ var (
 	ErrorPages = engine.NewKey[[]*httpx.Exchange]("http.error-pages")
 
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
+	// ClientRoutes are a single-page application's own pages, from its
+	// router's table and the links it draws (with the fragment, for an app
+	// routed by it: /#/search), and the query parameters its code reads.
+	// Appended by discovery.render.
+	ClientRoutes = engine.NewKey[[]ClientRoute]("spa.routes")
+
 	Forms = engine.NewKey[[]Form]("html.forms")
 
 	// SitemapURLs are in-scope page URLs listed in the target's sitemaps, in
@@ -184,6 +190,14 @@ type Form struct {
 	Rendered bool
 }
 
+// ClientRoute is a page a single-page application draws: its URL (the
+// route in the fragment, for a hash-routed app), and the query parameters
+// its code reads (on this route if known, else anywhere in the app).
+type ClientRoute struct {
+	URL    *url.URL
+	Params []string
+}
+
 // SessionInfo describes the scan's signed-in session.
 type SessionInfo struct {
 	LoginURL *url.URL
@@ -191,6 +205,10 @@ type SessionInfo struct {
 	// Cookie is the session's cookies after signing in, as a Cookie header
 	// value (secrets: for checks that inspect them, never for reports).
 	Cookie string
+	// SameSite is each session cookie's SameSite attribute, as the browser
+	// holds it ("" when the cookie has none: a script's document.cookie
+	// sets none, and no Set-Cookie header shows it).
+	SameSite map[string]string
 }
 
 // CapturedLogin is a credential request captured from a scripted screen:
