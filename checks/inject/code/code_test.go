@@ -166,3 +166,42 @@ func TestStackRulesOut(t *testing.T) {
 		t.Error("no note of the skipped languages")
 	}
 }
+
+// TestSyntaxNotInferredOnAnotherLanguage: a branch name's validator that
+// rejects ")" looks like a broken expression; on a site whose stack firmly
+// shows Go (Gitea's cookie), the syntax test doesn't infer Perl from it.
+// Without that, it still would: the test applies where the stack is unknown.
+func TestSyntaxNotInferredOnAnotherLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		cookie string
+		want   int
+	}{{"i_like_gitea", 0}, {"session", 1}} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/branch", func(w http.ResponseWriter, r *http.Request) {
+			// Unbalanced quotes or parentheses: what Gitea answered as a
+			// broken expression would be.
+			if n := r.URL.Query().Get("name"); strings.Count(n, `"`)%2 == 1 || strings.Count(n, "'")%2 == 1 ||
+				strings.Count(n, "(") != strings.Count(n, ")") {
+				fmt.Fprint(w, "<html><p>Invalid branch name.</p></html>")
+				return
+			}
+			fmt.Fprint(w, "<html><p>Branch ready.</p></html>")
+		})
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+			http.SetCookie(w, &http.Cookie{Name: tc.cookie, Value: "abc", Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+			fmt.Fprint(w, `<a href="/branch?name=feature">b</a>`)
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, code.Check{})
+		var got int
+		for _, f := range enginetest.Find(rep, "inject.code") {
+			if f.Evidence.Data["technique"] == "syntax" {
+				got++
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s: %d syntax findings, want %d", tc.cookie, got, tc.want)
+		}
+		srv.Close()
+	}
+}

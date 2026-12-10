@@ -2,6 +2,7 @@ package inject
 
 import (
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -15,6 +16,12 @@ import (
 // reach the server like any other), and date, range, and color inputs
 // (browsers constrain them; servers needn't).
 var notInjectable = map[string]bool{"submit": true, "image": true, "reset": true, "button": true, "file": true}
+
+// antiForgery names a form's anti-forgery token: sent as the page gave it,
+// never injected into, as anything else is rejected before the form's
+// handler runs (Gitea's _csrf: a 303 back home, thousands of times a scan).
+// The CSRF checks test whether it's validated.
+var antiForgery = regexp.MustCompile(`(?i)^(?:_?csrf(?:_?token)?|csrfmiddlewaretoken|authenticity_token|__requestverificationtoken|_token|_?xsrf(?:_?token)?|token_csrf|_wpnonce|_?nonce|form_key|formkey|form_token|_form_token)$`)
 
 // excludedTypes are never sent: they need user interaction or file content.
 var excludedTypes = map[string]bool{"file": true, "image": true, "reset": true, "button": true}
@@ -124,7 +131,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	var pts []Point
 	seen := map[string]bool{}
 	for _, fld := range f.Fields {
-		if notInjectable[fld.Type] || seen[fld.Name] {
+		if notInjectable[fld.Type] || seen[fld.Name] || (fld.Type == "hidden" && antiForgery.MatchString(fld.Name)) {
 			continue
 		}
 		seen[fld.Name] = true // one point per name (radio groups, repeated names)

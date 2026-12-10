@@ -48,8 +48,9 @@ func TestFromFormPOST(t *testing.T) {
 		t.Fatalf("forms = %d", len(forms))
 	}
 	pts := inject.FromForm(forms[0], "test")
-	// The checkbox is tested too, but not sent when unchecked.
-	if len(pts) != 3 || pts[0].Name != "q" || pts[1].Name != "csrf" || pts[2].Name != "all" || pts[0].Body.Has("all") {
+	// The checkbox is tested too, but not sent when unchecked; the
+	// anti-forgery token is sent as given, not tested.
+	if len(pts) != 2 || pts[0].Name != "q" || pts[1].Name != "all" || pts[0].Body.Has("all") || pts[0].Body.Get("csrf") != "t" {
 		t.Fatalf("points = %+v", pts)
 	}
 	p := pts[0]
