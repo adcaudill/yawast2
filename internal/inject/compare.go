@@ -22,7 +22,16 @@ type Comparer struct {
 	exact     map[string]bool
 	templates []template
 	strip     []string
+	// regions are the stretches that differed between the baselines, by
+	// the stable segments around them: whatever is between those (a
+	// shop's "also viewed" products, four of forty at random) is left out.
+	regions []region
 }
+
+// region is a stretch of a page between two runs of stable segments
+// (before and after, each unique in the baselines; empty for the page's
+// start or end).
+type region struct{ before, after []string }
 
 type template struct{ prefix, suffix string }
 
@@ -39,6 +48,13 @@ const minTemplate = 4
 func NewComparer(a, b *httpx.Exchange, strip ...string) *Comparer {
 	c := &Comparer{exact: map[string]bool{}, strip: strip}
 	sa, sb := c.ordered(a, nil), c.ordered(b, nil)
+	c.regions = changedRegions(sa, sb)
+	// A section of a page, not the page: what's left must be a page.
+	if ma, mb := c.mask(sa), c.mask(sb); len(c.regions) > 0 &&
+		(min(len(ma), len(mb)) < minStableSegments || float64(len(ma)) < minStableShare*float64(len(sa))) {
+		c.regions = nil
+	}
+	sa, sb = c.mask(sa), c.mask(sb)
 	onlyA, onlyB := difference(sa, sb), difference(sb, sa)
 	for i := 0; i < len(onlyA) || i < len(onlyB); i++ {
 		switch {
@@ -113,7 +129,7 @@ func (c *Comparer) dynamic(s string) bool {
 
 // Stable reports whether the baselines were identical; boolean inference is
 // least reliable on pages with many dynamic segments.
-func (c *Comparer) Stable() bool { return len(c.exact) == 0 }
+func (c *Comparer) Stable() bool { return len(c.exact) == 0 && len(c.regions) == 0 }
 
 // Same reports whether x and y have the same status and the same static
 // content. extra lists additional injected values to strip.
@@ -122,12 +138,12 @@ func (c *Comparer) Same(x, y *httpx.Exchange, extra ...string) bool {
 		return false
 	}
 	var sx, sy []string
-	for _, s := range c.ordered(x, extra) {
+	for _, s := range c.mask(c.ordered(x, extra)) {
 		if !c.dynamic(s) {
 			sx = append(sx, s)
 		}
 	}
-	for _, s := range c.ordered(y, extra) {
+	for _, s := range c.mask(c.ordered(y, extra)) {
 		if !c.dynamic(s) {
 			sy = append(sy, s)
 		}
@@ -162,3 +178,307 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 
 // duration is a time a page reports it took: 12ms, 0.3s, 340µs.
 var duration = regexp.MustCompile(`(^|[^\w.])\d+(?:\.\d+)?\s?(?:ms|µs|us|ns|s)\b`)
+
+// maxDiffCells bounds the work of aligning two baselines (their middle,
+// after the common start and end); larger pages keep segment templates
+// alone.
+const maxDiffCells = 4_000_000
+
+// minStableSegments and minStableShare are what's left of a page with its
+// changing regions left out, at least: a page that is random throughout
+// (a soft 404 with tokens) has no regions, and differs as it did.
+const (
+	minStableSegments = 4
+	minStableShare    = 0.25
+)
+
+// maxRegionShare is how much of a page a changing region may be: more is
+// a page that changes throughout, not a section of it.
+const maxRegionShare = 0.75
+
+// changedRegions aligns two baselines' segments and returns, for each
+// stretch where they differ, the stable segments before and after it.
+func changedRegions(a, b []string) []region {
+	pre := 0
+	for pre < len(a) && pre < len(b) && a[pre] == b[pre] {
+		pre++
+	}
+	suf := 0
+	for suf < len(a)-pre && suf < len(b)-pre && a[len(a)-1-suf] == b[len(b)-1-suf] {
+		suf++
+	}
+	ma, mb := a[pre:len(a)-suf], b[pre:len(b)-suf]
+	if len(ma) == 0 && len(mb) == 0 {
+		return nil
+	}
+	if len(ma)*len(mb) > maxDiffCells {
+		return nil
+	}
+	// Longest common subsequence of the middles.
+	n, m := len(ma), len(mb)
+	lcs := make([][]int32, n+1)
+	for i := range lcs {
+		lcs[i] = make([]int32, m+1)
+	}
+	for i := n - 1; i >= 0; i-- {
+		for j := m - 1; j >= 0; j-- {
+			if ma[i] == mb[j] {
+				lcs[i][j] = lcs[i+1][j+1] + 1
+			} else {
+				lcs[i][j] = max(lcs[i+1][j], lcs[i][j+1])
+			}
+		}
+	}
+	// The stretches of a (by index in a) that differ.
+	type span struct{ from, to int }
+	var spans []span
+	i, j, start := 0, 0, -1
+	flush := func(at int) {
+		if start >= 0 {
+			spans = append(spans, span{pre + start, pre + at})
+			start = -1
+		}
+	}
+	for i < n || j < m {
+		switch {
+		case i < n && j < m && ma[i] == mb[j]:
+			flush(i)
+			i++
+			j++
+		case j < m && (i == n || lcs[i][j+1] >= lcs[i+1][j]):
+			if start < 0 {
+				start = i
+			}
+			j++
+		default:
+			if start < 0 {
+				start = i
+			}
+			i++
+		}
+	}
+	flush(n)
+	// Each stretch grows to the contents of the element holding it (the
+	// "also viewed" <section>, not the products that happened to be in
+	// both baselines), then out to segments unique in both: inside
+	// a changing list, the diff pairs its repeated parts (<li>, a price's
+	// <span>) between different items, leaving short stretches between
+	// them that nothing unique bounds. Stretches that then meet are one.
+	level := nesting(a)
+	// Stretches in sibling elements of one parent (a list's items, apart
+	// from one the baselines happened to share) are the parent's contents.
+	for k := range spans {
+		spans[k].from, spans[k].to = enclose(a, level, spans[k].from, spans[k].to)
+	}
+	type parent struct{ from, to int }
+	parents := map[parent]int{}
+	parentOf := make([]parent, len(spans))
+	for k, sp := range spans {
+		f, t := enclose(a, level, max(sp.from-1, 0), min(sp.to+1, len(a)))
+		parentOf[k] = parent{f, t}
+		parents[parentOf[k]]++
+	}
+	for k := range spans {
+		if p := parentOf[k]; parents[p] >= 2 {
+			spans[k].from, spans[k].to = p.from, p.to
+		}
+	}
+	for k := range spans {
+		spans[k].from, spans[k].to = enclose(a, level, spans[k].from, spans[k].to)
+		for spans[k].from > 0 {
+			if _, ok := anchor(a, b, spans[k].from, -1); ok {
+				break
+			}
+			spans[k].from--
+		}
+		for spans[k].to < len(a) {
+			if _, ok := anchor(a, b, spans[k].to, 1); ok {
+				break
+			}
+			spans[k].to++
+		}
+	}
+	var merged []span
+	for _, sp := range spans {
+		if l := len(merged); l > 0 && sp.from <= merged[l-1].to {
+			merged[l-1].to = max(merged[l-1].to, sp.to)
+			continue
+		}
+		merged = append(merged, sp)
+	}
+	var out []region
+	for _, sp := range merged {
+		if float64(sp.to-sp.from) > maxRegionShare*float64(len(a)) {
+			return nil
+		}
+		before, ok1 := anchor(a, b, sp.from, -1)
+		after, ok2 := anchor(a, b, sp.to, 1)
+		if !ok1 || !ok2 {
+			continue
+		}
+		out = append(out, region{before, after})
+	}
+	return out
+}
+
+// anchor is the shortest run of up to three segments next to a stretch
+// (ending before index at, or starting at it) found exactly once in each
+// baseline; nil, true at the page's start or end.
+func anchor(a, b []string, at, dir int) ([]string, bool) {
+	for k := 1; k <= 3; k++ {
+		var run []string
+		if dir < 0 {
+			if at-k < 0 {
+				if at == 0 {
+					return nil, true
+				}
+				break
+			}
+			run = a[at-k : at]
+		} else {
+			if at+k > len(a) {
+				if at == len(a) {
+					return nil, true
+				}
+				break
+			}
+			run = a[at : at+k]
+		}
+		if count(a, run) == 1 && count(b, run) == 1 {
+			return run, true
+		}
+	}
+	return nil, false
+}
+
+// index is where run starts in s at or after from, or -1.
+func index(s, run []string, from int) int {
+	for i := from; i+len(run) <= len(s); i++ {
+		match := true
+		for k := range run {
+			if s[i+k] != run[k] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return i
+		}
+	}
+	return -1
+}
+
+func count(s, run []string) int {
+	n := 0
+	for i := index(s, run, 0); i >= 0; i = index(s, run, i+1) {
+		n++
+	}
+	return n
+}
+
+// mask leaves out what's between each region's anchors, where s has them
+// (a page without them, an error page, is compared whole).
+func (c *Comparer) mask(s []string) []string {
+	for _, r := range c.regions {
+		from := 0
+		if r.before != nil {
+			i := index(s, r.before, 0)
+			if i < 0 {
+				continue
+			}
+			from = i + len(r.before)
+		}
+		to := len(s)
+		if r.after != nil {
+			j := index(s, r.after, from)
+			if j < 0 {
+				continue
+			}
+			to = j
+		}
+		s = append(s[:from:from], s[to:]...)
+	}
+	return s
+}
+
+// voidTags have no closing tag.
+var voidTags = map[string]bool{"br": true, "img": true, "input": true, "meta": true, "link": true, "hr": true, "area": true,
+	"base": true, "col": true, "embed": true, "source": true, "track": true, "wbr": true, "param": true}
+
+// nesting is each segment's depth in the page's elements: an element's
+// opening and closing tags at its parent's depth, its contents one deeper.
+func nesting(s []string) []int {
+	level := make([]int, len(s))
+	depth := 0
+	for i, seg := range s {
+		switch {
+		case strings.HasPrefix(seg, "</"):
+			depth = max(depth-1, 0)
+			level[i] = depth
+		case isClosing(seg):
+			// Text, then its element's end: the text is inside it.
+			level[i] = depth
+			depth = max(depth-1, 0)
+		case strings.HasPrefix(seg, "<") && !strings.HasPrefix(seg, "<!") && !strings.HasPrefix(seg, "<?") && !strings.HasSuffix(seg, "/"):
+			level[i] = depth
+			if !voidTags[tagName(seg)] {
+				depth++
+			}
+		default:
+			level[i] = depth
+		}
+	}
+	return level
+}
+
+// enclose widens a stretch [from, to) to the contents of the smallest
+// element holding all of it.
+func enclose(s []string, level []int, from, to int) (int, int) {
+	if from >= to || to > len(s) {
+		return from, to
+	}
+	m := level[from]
+	for _, l := range level[from:to] {
+		m = min(m, l)
+	}
+	if m == 0 {
+		return from, to
+	}
+	open := -1
+	for i := from - 1; i >= 0; i-- {
+		if level[i] < m {
+			if level[i] == m-1 && strings.HasPrefix(s[i], "<") && !isClosing(s[i]) {
+				open = i
+			}
+			break
+		}
+	}
+	closeAt := -1
+	for j := to; j < len(s); j++ {
+		if level[j] < m {
+			if level[j] == m-1 && isClosing(s[j]) {
+				closeAt = j
+			}
+			break
+		}
+	}
+	if open < 0 || closeAt < 0 {
+		return from, to
+	}
+	return open + 1, closeAt
+}
+
+// tagName is a tag segment's element name, lower-cased ("<li class=x" is li).
+func tagName(seg string) string {
+	end := 1
+	for end < len(seg) && seg[end] != ' ' && seg[end] != '\t' && seg[end] != '\n' && seg[end] != '/' {
+		end++
+	}
+	return strings.ToLower(seg[1:end])
+}
+
+// isClosing reports whether a segment ends an element: "</li", or text
+// and its element's end together ("Lamp</a": segments split at ">").
+func isClosing(seg string) bool {
+	return strings.HasPrefix(seg, "</") || (!strings.HasPrefix(seg, "<") && strings.Contains(seg, "</"))
+}
