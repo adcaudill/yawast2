@@ -615,6 +615,62 @@
     "details": "Vite's dev server serves `__vite-browser-external:\u003cid\u003e` and\n`__vite-optional-peer-dep:\u003cid\u003e` virtual modules for imports that can't run in\na browser. Vulnerable versions write the id, taken from the request's URL,\ninto the module's JavaScript without escaping it, inside a template literal.\nA backtick in the URL ends the literal, and the rest is code in a module\nVite trusts: what it imports passes the `server.fs` allow list, so files\noutside the project are served, and Vite evaluates parts of a module on the\nserver (to read `new Worker` and `import.meta.glob` arguments), which the\nadvisory turns into code execution. Only servers started with `--host` or\n`server.host` are reachable.\n\nyawast confirms the injection without reading a file or evaluating\nanything. On a site whose pages load `\u003cbase\u003e@vite/client`, it checks that\nscript is Vite's, then fetches\n``\u003cbase\u003e@id/__vite-browser-external:\u003ca\u003e`\u003cb\u003e`` twice, with new random names.\nA vulnerable server answers with ``Module \"\u003ca\u003e`\u003cb\u003e\" has been\nexternalized...``: the backtick sits in the code unescaped. A fixed one\nwrites the id as an escaped string (`const path = \"\u003ca\u003e`\u003cb\u003e\"`) and refers to\n`${path}`. The module is only returned to yawast, never run.\n\nOn Vite 8 the flaw is in Rolldown, and Vite 8.3.6 accepts the fixed Rolldown\n1.2.19: a version number alone doesn't say whether a server is vulnerable."
   },
   {
+    "id": "app.vite.cve-2026-39363",
+    "name": "Vite Dev Server File Read over WebSocket (CVE-2026-39363)",
+    "severity": "high",
+    "description": "A Vite development server is reachable over the network, and its HMR WebSocket runs fetchModule (the vite:invoke event) with no server.fs check, for a client that sends no Origin header and so needs no token: anyone who can reach it can read any file the server can, such as ~/.ssh keys and cloud credentials. yawast confirmed it with a file that doesn't exist, without reading one.",
+    "remediation": "Don't expose the dev server to the network (drop --host and server.host); serve a production build instead. Update Vite to 6.4.2, 7.3.2, 8.0.5, or later (vite-plus 0.1.16), or set server.ws to false.",
+    "cwe": [
+      200,
+      306
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "Vite - GHSA-p9ff-h696-f583",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-p9ff-h696-f583"
+      },
+      {
+        "title": "CVE-2026-39363",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-39363"
+      }
+    ],
+    "impact": "Anyone who can reach the dev server can read any file it can: SSH keys, cloud and registry credentials, other projects' source, without signing in.",
+    "details": "Vite's dev server lets HMR clients call server functions over its\nWebSocket with a `vite:invoke` event. Vulnerable versions run `fetchModule`\nthere without the `server.fs` allow list the HTTP routes enforce, so\n`file:///home/user/.ssh/id_ed25519?raw` comes back as a JavaScript string.\nSince Vite 6.0.9 a browser needs a token to connect, but a client that sends\nno `Origin` header (any script outside a browser) doesn't.\n\nyawast confirms it without reading a file. On a site whose pages load\n`\u003cbase\u003e@vite/client`, it connects to the WebSocket with the `vite-hmr`\nsubprotocol and no `Origin`, and asks `fetchModule` for\n`file:///yw\u003crandom\u003e?raw`, a path that doesn't exist, outside the project. A\nvulnerable server tries to read it and answers `ENOENT: no such file or\ndirectory, open 'file:///yw\u003crandom\u003e'`; a fixed one answers `fetchModule is\ndisabled in this environment`."
+  },
+  {
+    "id": "app.vite.cve-2026-39364",
+    "name": "Vite Dev Server server.fs.deny Bypass (CVE-2026-39364)",
+    "severity": "high",
+    "description": "A Vite development server is reachable over the network, and serves the files server.fs.deny protects (here, an .env file at the project's root, which holds secrets) when the request adds a query such as ?raw or ?import\u0026raw. yawast confirmed it with HEAD requests, which return no contents.",
+    "remediation": "Don't expose the dev server to the network (drop --host and server.host); serve a production build instead. Update Vite to 7.3.2, 8.0.5, or later (vite-plus 0.1.16). Rotate the secrets in the project's .env files if the server was reachable while vulnerable.",
+    "cwe": [
+      180,
+      284
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "Vite - GHSA-v2wj-q39q-566r",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-v2wj-q39q-566r"
+      },
+      {
+        "title": "CVE-2026-39364",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-39364"
+      }
+    ],
+    "impact": "Anyone who can reach the dev server can read the project's .env files and certificates' keys: API keys, database passwords, signing secrets.",
+    "details": "`server.fs.deny` keeps files such as `.env`, `.env.*`, and `*.{crt,pem}` from\nbeing served, even inside the project. Vulnerable versions check it before\nreading the request's query, so `/.env?raw` (or `?import\u0026raw`, or\n`?import\u0026url\u0026inline`) is served as a JavaScript module holding the file,\nwhile `/.env` is refused.\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD /.env?raw` and `HEAD /.env?import\u0026raw` answered 200\nwith a JavaScript Content-Type. Fixed versions refuse all three."
+  },
+  {
     "id": "app.werkzeug.console",
     "name": "Werkzeug Debugger Console Exposed",
     "severity": "high",

@@ -1605,6 +1605,22 @@
     ]
   },
   {
+    "id": "apps.vite-files",
+    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364)",
+    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, and sends HEAD requests for denied .env files with ?raw: whether the server.fs restrictions are skipped, without reading a file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "rules": [
+      "app.vite.cve-2026-39363",
+      "app.vite.cve-2026-39364"
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",

@@ -1,6 +1,7 @@
 package apps
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/httpx/httpxtest"
 )
 
 // viteApp serves a dev server's page and client, and the virtual module as
@@ -72,5 +74,77 @@ func TestViteNotProbedElsewhere(t *testing.T) {
 	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, ViteExternal{})
 	if probes != 0 {
 		t.Errorf("%d Vite probes on a plain site", probes)
+	}
+}
+
+// viteFilesApp serves a dev server's page and client, its HMR WebSocket's
+// fetchModule, and a denied /.env, as Vite 7.3.1 (vulnerable) or 7.3.2
+// (fixed) answers them.
+func viteFilesApp(vulnerable bool) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Header.Get("Upgrade") == "websocket":
+			if r.Header.Get("Origin") != "" {
+				http.Error(w, "token required", http.StatusUnauthorized)
+				return
+			}
+			c := httpxtest.WSUpgrade(w, r, "vite-hmr")
+			if c == nil {
+				return
+			}
+			_ = c.Send(`{"type":"connected"}`)
+			msg, err := c.Read()
+			if err != nil {
+				return
+			}
+			var in struct {
+				Data struct {
+					ID   string `json:"id"`
+					Data []any  `json:"data"`
+				} `json:"data"`
+			}
+			_ = json.Unmarshal([]byte(msg), &in)
+			reply := "response:" + strings.TrimPrefix(in.Data.ID, "send:")
+			errMsg := "fetchModule is disabled in this environment"
+			if vulnerable && len(in.Data.Data) > 0 {
+				p, _ := in.Data.Data[0].(string)
+				errMsg = "ENOENT: no such file or directory, open '" + strings.TrimSuffix(p, "?raw") + "'"
+			}
+			out, _ := json.Marshal(map[string]any{"type": "custom", "event": "vite:invoke",
+				"data": map[string]any{"name": "fetchModule", "id": reply, "data": map[string]any{"error": map[string]string{"message": errMsg}}}})
+			_ = c.Send(string(out))
+			_, _ = c.Read()
+		case r.URL.Path == "/":
+			fmt.Fprint(w, `<html><head><script type="module" src="/@vite/client"></script></head><body>app</body></html>`)
+		case r.URL.Path == "/@vite/client":
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, `console.debug("[vite] connecting..."); export const createHotContext = () => {};`)
+		case r.URL.Path == "/.env":
+			if vulnerable && r.URL.RawQuery != "" {
+				w.Header().Set("Content-Type", "text/javascript")
+				if r.Method != http.MethodHead {
+					fmt.Fprint(w, `export default "LAB=1\n"`)
+				}
+				return
+			}
+			http.Error(w, "403 Restricted", http.StatusForbidden)
+		default:
+			fmt.Fprint(w, `<html><head><script type="module" src="/@vite/client"></script></head><body>app</body></html>`)
+		}
+	}))
+}
+
+func TestViteFiles(t *testing.T) {
+	for _, vulnerable := range []bool{true, false} {
+		srv := viteFilesApp(vulnerable)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, ViteFiles{})
+		ws, deny := enginetest.Find(rep, ruleViteWSRead), enginetest.Find(rep, ruleViteDenyRead)
+		if vulnerable != (len(ws) == 1) || vulnerable != (len(deny) == 1) {
+			t.Errorf("vulnerable %v: findings %v", vulnerable, enginetest.RuleIDs(rep))
+		}
+		if len(deny) == 1 && (deny[0].Location.Method != http.MethodHead || strings.Contains(deny[0].Evidence.Response.Body, "LAB=1")) {
+			t.Errorf("the .env's contents were fetched: %+v", deny[0].Evidence.Response)
+		}
+		srv.Close()
 	}
 }
