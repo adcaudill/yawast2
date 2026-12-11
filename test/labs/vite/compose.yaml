@@ -1,0 +1,45 @@
+# Vite dev servers exposed to the network (--host), for CVE-2026-140097
+# (GHSA-p4f5-76q4-ffq7): the last vulnerable and the first fixed release of
+# Vite 6 and Vite 8 (8.3.6 with Rolldown 1.2.16: the flaw is in Rolldown,
+# and 8.3.6 accepts the fixed 1.2.19). See README.md.
+x-vite: &vite
+  image: node:22-alpine
+  working_dir: /srv
+  volumes: ["./app:/app:ro"]
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null"]
+    interval: 3s
+    retries: 100
+services:
+  vite6-vulnerable:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@6.4.5 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9101:5173"]
+  vite6-fixed:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@6.4.6 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9102:5173"]
+  vite8-vulnerable:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@8.3.6 rolldown@1.2.16 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9103:5173"]
+  vite8-fixed:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@8.3.7 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9104:5173"]
+  vite7-files-vulnerable:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@7.3.1 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9105:5173"]
+  vite7-files-fixed:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@7.3.2 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9106:5173"]
+  vite6-ws-vulnerable:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@6.4.1 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9107:5173"]
+  vite6-ws-fixed:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@6.4.2 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9108:5173"]

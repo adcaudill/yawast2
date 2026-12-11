@@ -322,6 +322,76 @@ rules:
       - title: CVE-2025-55182
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-55182
 
+  # Vite.
+  - id: app.vite.cve-2026-140097
+    name: Vite Dev Server Code Injection (CVE-2026-140097)
+    severity: critical
+    description: >-
+      A Vite development server is reachable over the network, and its
+      __vite-browser-external virtual module writes the module id from the
+      URL into its code without escaping it: a request writes code into a
+      module Vite trusts. Published exploits use it to read any file the
+      server can (past the server.fs allow list) and to run code on the
+      server, without signing in. yawast confirmed the injection without
+      reading a file or running anything.
+    remediation: >-
+      Don't expose the dev server to the network (drop --host and
+      server.host); serve a production build instead. Update Vite to 6.4.6,
+      7.3.8, 8.1.7, 8.2.5, 8.3.7, or later (vite-plus 1.5.1), and on Vite 8
+      Rolldown to 1.1.7 or 1.2.17 or later. Rotate secrets the server could
+      read if it was reachable while vulnerable.
+    cwe: [116, 94]
+    tags: [apps, node, rce]
+    references:
+      - title: Vite - GHSA-p4f5-76q4-ffq7
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+      - title: CVE-2026-140097
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-140097
+
+  - id: app.vite.cve-2026-39363
+    name: Vite Dev Server File Read over WebSocket (CVE-2026-39363)
+    severity: high
+    description: >-
+      A Vite development server is reachable over the network, and its HMR
+      WebSocket runs fetchModule (the vite:invoke event) with no server.fs
+      check, for a client that sends no Origin header and so needs no token:
+      anyone who can reach it can read any file the server can, such as
+      ~/.ssh keys and cloud credentials. yawast confirmed it with a file that
+      doesn't exist, without reading one.
+    remediation: >-
+      Don't expose the dev server to the network (drop --host and
+      server.host); serve a production build instead. Update Vite to 6.4.2,
+      7.3.2, 8.0.5, or later (vite-plus 0.1.16), or set server.ws to false.
+    cwe: [200, 306]
+    tags: [apps, node, files]
+    references:
+      - title: Vite - GHSA-p9ff-h696-f583
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-p9ff-h696-f583
+      - title: CVE-2026-39363
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-39363
+
+  - id: app.vite.cve-2026-39364
+    name: Vite Dev Server server.fs.deny Bypass (CVE-2026-39364)
+    severity: high
+    description: >-
+      A Vite development server is reachable over the network, and serves
+      the files server.fs.deny protects (here, an .env file at the project's
+      root, which holds secrets) when the request adds a query such as ?raw
+      or ?import&raw. yawast confirmed it with HEAD requests, which return no
+      contents.
+    remediation: >-
+      Don't expose the dev server to the network (drop --host and
+      server.host); serve a production build instead. Update Vite to 7.3.2,
+      8.0.5, or later (vite-plus 0.1.16). Rotate the secrets in the project's
+      .env files if the server was reachable while vulnerable.
+    cwe: [180, 284]
+    tags: [apps, node, files]
+    references:
+      - title: Vite - GHSA-v2wj-q39q-566r
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-v2wj-q39q-566r
+      - title: CVE-2026-39364
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-39364
+
   # Spring Framework.
   - id: app.spring.cve-2022-22965
     name: Spring Framework Remote Code Execution (Spring4Shell, CVE-2022-22965)
