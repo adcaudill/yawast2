@@ -59,8 +59,9 @@ func (ViteExternal) Meta() engine.Meta {
 }
 
 // viteClient matches a page's reference to Vite's dev client, and its
-// base: <script type="module" src="/base/@vite/client">.
-var viteClient = regexp.MustCompile(`src=["']([^"']*/)@vite/client["']`)
+// base: <script type="module" src="/base/@vite/client">, or an import of
+// it.
+var viteClient = regexp.MustCompile(`["']([^"'\s]*/)@vite/client["']`)
 
 func (ViteExternal) Run(ctx context.Context, env *engine.Env) error {
 	for _, base := range viteBases(env) {
@@ -84,7 +85,9 @@ func viteBases(env *engine.Env) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, ex := range facts.SortedPages(env.KB) {
-		for _, m := range viteClient.FindAllSubmatch(ex.Body, 4) {
+		// A plugin-rsc page loads its browser entry, which loads the
+		// client.
+		for _, m := range append(viteClient.FindAllSubmatch(ex.Body, 4), rscEntry.FindAllSubmatch(ex.Body, 1)...) {
 			u, err := ex.Request.URL.Parse(string(m[1]))
 			if err != nil || !strings.EqualFold(u.Host, env.Target.Host) {
 				continue

@@ -1,0 +1,17 @@
+# @vitejs/plugin-rsc's starter on Vite's dev server, exposed to the network
+# (--host), for CVE-2025-67489 (GHSA-j76j-5p5g-9wfr): 0.5.5 (vulnerable) and
+# 0.5.6 (fixed), with Vite 7.2.7 and plugin-react 5.1.2 (December 2025). See
+# README.md.
+x-rsc: &rsc
+  image: node:22-alpine
+  working_dir: /srv
+  volumes: ["./app:/app:ro"]
+services:
+  rsc-vulnerable:
+    <<: *rsc
+    command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9111:5173"]
+  rsc-fixed:
+    <<: *rsc
+    command: ["sh", "-c", "cp -r /app/. /srv && npm pkg set devDependencies.@vitejs/plugin-rsc=0.5.6 && npm i --no-audit --no-fund >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9112:5173"]

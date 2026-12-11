@@ -1621,6 +1621,21 @@
     ]
   },
   {
+    "id": "apps.vite-rsc",
+    "name": "Vite RSC plugin server function import (CVE-2025-67489)",
+    "description": "On Vite dev servers running @vitejs/plugin-rsc, calls two server functions no app has (a missing module, and node:path's sep, which isn't a function): whether the id is imported as given. Nothing is run.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.vite.cve-2025-67489"
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",

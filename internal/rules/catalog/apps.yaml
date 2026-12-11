@@ -392,6 +392,27 @@ rules:
       - title: CVE-2026-39364
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-39364
 
+  - id: app.vite.cve-2025-67489
+    name: Vite RSC Plugin Server Function Import (CVE-2025-67489)
+    severity: critical
+    description: >-
+      A Vite development server running @vitejs/plugin-rsc imports the server
+      function a request names, as given: a request can name any module, and
+      the advisory's exploit names a data: URL holding its own code, run on
+      the server without signing in. yawast confirmed it by naming a module
+      Node already has (node:path), without running anything.
+    remediation: >-
+      Update @vitejs/plugin-rsc to 0.5.6 or later. Don't expose the dev
+      server to the network (drop --host and server.host); serve a
+      production build instead.
+    cwe: [94]
+    tags: [apps, node, rce]
+    references:
+      - title: vite-plugin-react - GHSA-j76j-5p5g-9wfr
+        url: https://github.com/vitejs/vite-plugin-react/security/advisories/GHSA-j76j-5p5g-9wfr
+      - title: CVE-2025-67489
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-67489
+
   # Spring Framework.
   - id: app.spring.cve-2022-22965
     name: Spring Framework Remote Code Execution (Spring4Shell, CVE-2022-22965)
