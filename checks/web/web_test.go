@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -78,10 +79,9 @@ func TestCookies(t *testing.T) {
 // TestXRuntimeOnce: Rails' X-Runtime (the request's time, different on
 // every response) is one finding, not one per page.
 func TestXRuntimeOnce(t *testing.T) {
-	n := 0
+	var n atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		n++
-		w.Header().Set("X-Runtime", fmt.Sprintf("0.0%d", 10+n))
+		w.Header().Set("X-Runtime", fmt.Sprintf("0.0%d", 10+n.Add(1)))
 		if r.URL.Path == "/" {
 			fmt.Fprint(w, `<a href="/a">a</a><a href="/b">b</a><a href="/c">c</a>`)
 		}
