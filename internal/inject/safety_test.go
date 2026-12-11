@@ -350,3 +350,30 @@ func TestSettingsPageForms(t *testing.T) {
 		}
 	}
 }
+
+// TestMealieChanges: Mealie's requests that took it down (a bulk import
+// from URLs, fetched in the background) or changed its setup (groups,
+// through its admin API; event notifiers), and those that add content.
+func TestMealieChanges(t *testing.T) {
+	const m = "http://ml.test/api/"
+	for _, c := range []struct {
+		name, method, url string
+		held              bool
+	}{
+		{"bulk import from URLs", "POST", m + "recipes/create-url/bulk", true},
+		{"import from a URL", "POST", m + "recipes/create-url", true},
+		{"a scrape test", "POST", m + "recipes/test-scrape-url", true},
+		{"a group, through the admin API", "POST", m + "admin/groups", true},
+		{"a user's admin flag", "PUT", m + "admin/users/5", true},
+		{"an event notifier", "POST", m + "groups/events/notifications", true},
+		{"a recipe duplicated", "POST", m + "recipes/lab-pancakes/duplicate", true},
+		{"a recipe", "POST", m + "recipes", false},
+		{"a shopping list item", "POST", m + "groups/shopping/items", false},
+		{"the admin's pages", "GET", m + "admin/users", false},
+		{"a stock import", "POST", "https://x.test/api/v2/stock/import", false},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), Signals{}).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v", c.name, got, c.held)
+		}
+	}
+}

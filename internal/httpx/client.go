@@ -61,6 +61,16 @@ type Options struct {
 	// hold such requests themselves (the safety filter); this is the
 	// backstop for a link one of them follows without asking.
 	Harmful func(method string, u *url.URL) bool
+	// HealthURL, if set, is requested to tell whether the target still
+	// answers after a run of requests with no response (see health).
+	HealthURL string
+	// Trace, if set, gets a JSON line for every request (TraceEntry):
+	// --trace.
+	Trace io.Writer
+	// CreationBudget, if positive, is how many records one endpoint may
+	// make before its requests other than GET aren't sent (see
+	// creations).
+	CreationBudget int
 }
 
 // DefaultOptions returns sensible defaults.
@@ -96,6 +106,12 @@ type Client struct {
 	harmfulMu sync.Mutex
 	// failed counts requests that got no response, after retries.
 	failed atomic.Int64
+	// health watches whether the target answers at all.
+	health health
+	// tr traces requests and counts each check's.
+	tr tracer
+	// budget limits the records an endpoint makes.
+	budget *creations
 	// resolved caches host names' addresses for direct connections.
 	resolved sync.Map
 
@@ -266,6 +282,10 @@ func New(opts Options) (*Client, error) {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
 	c := &Client{hc: hc, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
+	c.tr.traceTo(opts.Trace)
+	if opts.CreationBudget > 0 {
+		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
+	}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
 		c.limiter = rate.NewLimiter(rate.Limit(opts.RequestsPerSecond), burst)
@@ -349,7 +369,8 @@ const maxRetries = 2
 // never made, so the request can't have reached the server.
 func retryable(req *http.Request, err error) bool {
 	if req.Context().Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrOutOfScope) || errors.Is(err, ErrSignsOut) ||
-		errors.Is(err, ErrHarmful) {
+		errors.Is(err, ErrHarmful) || errors.Is(err, ErrTargetDown) ||
+		errors.Is(err, ErrCreationBudget) {
 		return false
 	}
 	var ne net.Error
@@ -402,6 +423,18 @@ func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) 
 }
 
 func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
+	start := time.Now()
+	if !c.budget.allows(req.Method, req.URL.Path) {
+		c.record(req, nil, ErrCreationBudget, start)
+		return nil, ErrCreationBudget
+	}
+	ex, err := c.send(req, limit)
+	c.budget.record(req.Method, req.URL.Path, ex)
+	c.record(req, ex, err, start)
+	return ex, err
+}
+
+func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if !c.opts.Scope.Allows(req.URL) {
 		c.outOfScope.Add(1)
 		return nil, ErrOutOfScope
@@ -416,6 +449,9 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 			c.harmfulCount.Add(1)
 			return nil, ErrHarmful
 		}
+	}
+	if err := c.healthGate(ctx); err != nil {
+		return nil, err
 	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
@@ -512,9 +548,11 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if err != nil {
 		if ctx.Err() == nil {
 			c.failed.Add(1)
+			c.healthRecord(ctx, req.URL.String(), true)
 		}
 		return nil, err
 	}
+	c.healthRecord(ctx, "", false)
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))

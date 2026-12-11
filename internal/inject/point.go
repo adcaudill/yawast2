@@ -16,6 +16,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 // Location is where in a request a point lives.
@@ -124,6 +126,7 @@ func (p Point) Idempotent() bool {
 
 // Build creates a request with payload placed at this point.
 func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
+	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name) // for the trace
 	val := payload
 	if mode == Append {
 		val = p.Value + payload
