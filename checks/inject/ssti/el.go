@@ -119,6 +119,8 @@ func (t *elTester) finding(technique, payload string, conf finding.Confidence, e
 // (intrusive) a delay.
 func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
 	t := &elTester{env: env, p: p, probe: facts.Survival(ctx, env, p)}
+	// Not gated on the value being shown: the whole value evaluated shows
+	// only its result.
 	if f := t.evaluated(ctx); f != nil {
 		return f
 	}

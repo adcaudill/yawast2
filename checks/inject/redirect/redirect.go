@@ -114,7 +114,14 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 	if !all {
 		list = list[:1]
 	}
-	for _, payload := range list {
+	for i, payload := range list {
+		// After the plain URL: the evasions only where the value is a
+		// redirect's target (a same-site value, the original with a token,
+		// sent the browser there), which validation's own checks (the
+		// site's origin, a page it must contain) let through.
+		if i == 1 && !isSink(ctx, env, p) {
+			return nil
+		}
 		req, err := p.Build(ctx, payload, inject.Replace)
 		if err != nil {
 			return nil
@@ -214,3 +221,48 @@ func redirectsTo(ex *httpx.Exchange, host string) (how, highlight string, conf f
 		}
 	}
 }
+
+// isSink reports whether p's value is where the response sends the browser:
+// the original value (or "/") with a token added, same-site, comes back in
+// the Location header of a redirect, a meta refresh, or a script's
+// redirect.
+func isSink(ctx context.Context, env *engine.Env, p inject.Point) bool {
+	token := "yw" + strings.ToLower(inject.Letters(8))
+	v := p.Value
+	switch {
+	case v == "":
+		v = "/" + token
+	case strings.Contains(v, "?"):
+		v += "&yw=" + token
+	case strings.HasPrefix(v, "/") || strings.HasPrefix(strings.ToLower(v), "http"):
+		v += "?yw=" + token
+	default:
+		v += token
+	}
+	req, err := p.Build(ctx, v, inject.Replace)
+	if err != nil {
+		return true
+	}
+	ex, err := env.HTTP.Do(req)
+	if err != nil {
+		return true // nothing known: try them
+	}
+	if s := ex.Response.StatusCode; s >= 300 && s < 400 && strings.Contains(ex.Response.Header.Get("Location"), token) {
+		return true
+	}
+	body := string(ex.Body)
+	for _, m := range metaRefreshTag.FindAllString(body, -1) {
+		if strings.Contains(m, token) {
+			return true
+		}
+	}
+	for _, m := range scriptRedirect.FindAllStringSubmatch(body, -1) {
+		if strings.Contains(m[1]+m[2], token) {
+			return true
+		}
+	}
+	return false
+}
+
+// metaRefreshTag is a meta refresh element.
+var metaRefreshTag = regexp.MustCompile(`(?is)<meta[^>]+http-equiv\s*=\s*["']?refresh[^>]*>`)

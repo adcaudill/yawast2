@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -117,5 +118,43 @@ func TestOpenRedirect(t *testing.T) {
 		if _, ok := want[path]; !ok {
 			t.Errorf("false positive: %s", path)
 		}
+	}
+}
+
+// TestNotASinkNotEvaded: a parameter named like a redirect's that the page
+// never redirects to gets the plain URL and the same-site probe, not the
+// evasions; one that is a sink still gets them, and is found through one.
+func TestNotASinkNotEvaded(t *testing.T) {
+	var mu sync.Mutex
+	sent := map[string]int{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/done", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		sent["/done"]++
+		mu.Unlock()
+		fmt.Fprint(w, "<p>Thanks.</p>")
+	})
+	// Redirects only to targets starting with the site's origin: the plain
+	// URL fails, origin@host gets through.
+	mux.HandleFunc("/go", func(w http.ResponseWriter, r *http.Request) {
+		if v := r.URL.Query().Get("next"); strings.HasPrefix(v, "http://"+r.Host) {
+			http.Redirect(w, r, v, http.StatusFound) //nolint:gosec // a test app: the redirect under test
+			return
+		}
+		fmt.Fprint(w, "<p>Not allowed.</p>")
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `<a href="/done?next=/home">d</a><a href="/go?next=http://%s/home">g</a>`, r.Host) //nolint:gosec // a test app
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+	mu.Lock()
+	defer mu.Unlock()
+	if sent["/done"] > 3 { // crawled once, the plain URL, the probe
+		t.Errorf("%d requests to a parameter that is no redirect's target", sent["/done"])
+	}
+	if f := enginetest.Find(rep, "inject.redirect.open"); len(f) != 1 || !strings.Contains(f[0].Location.URL, "/go") {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }
