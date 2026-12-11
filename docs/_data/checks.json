@@ -1590,6 +1590,21 @@
     ]
   },
   {
+    "id": "apps.vite-external",
+    "name": "Vite dev server code injection (CVE-2026-140097)",
+    "description": "On Vite dev servers, fetches the __vite-browser-external virtual module with a backtick in its id and checks whether the id is written into the module's code unescaped: the flaw behind CVE-2026-140097's file disclosure and code execution. Nothing is evaluated or read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.vite.cve-2026-140097"
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",

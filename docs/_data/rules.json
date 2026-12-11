@@ -587,6 +587,34 @@
     ]
   },
   {
+    "id": "app.vite.cve-2026-140097",
+    "name": "Vite Dev Server Code Injection (CVE-2026-140097)",
+    "severity": "critical",
+    "description": "A Vite development server is reachable over the network, and its __vite-browser-external virtual module writes the module id from the URL into its code without escaping it: a request writes code into a module Vite trusts. Published exploits use it to read any file the server can (past the server.fs allow list) and to run code on the server, without signing in. yawast confirmed the injection without reading a file or running anything.",
+    "remediation": "Don't expose the dev server to the network (drop --host and server.host); serve a production build instead. Update Vite to 6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7, or later (vite-plus 1.5.1), and on Vite 8 Rolldown to 1.1.7 or 1.2.17 or later. Rotate secrets the server could read if it was reachable while vulnerable.",
+    "cwe": [
+      116,
+      94
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Vite - GHSA-p4f5-76q4-ffq7",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7"
+      },
+      {
+        "title": "CVE-2026-140097",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140097"
+      }
+    ],
+    "impact": "Anyone who can reach the dev server can read any file it can (source, environment files, SSH keys, cloud credentials) and run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
+    "details": "Vite's dev server serves `__vite-browser-external:\u003cid\u003e` and\n`__vite-optional-peer-dep:\u003cid\u003e` virtual modules for imports that can't run in\na browser. Vulnerable versions write the id, taken from the request's URL,\ninto the module's JavaScript without escaping it, inside a template literal.\nA backtick in the URL ends the literal, and the rest is code in a module\nVite trusts: what it imports passes the `server.fs` allow list, so files\noutside the project are served, and Vite evaluates parts of a module on the\nserver (to read `new Worker` and `import.meta.glob` arguments), which the\nadvisory turns into code execution. Only servers started with `--host` or\n`server.host` are reachable.\n\nyawast confirms the injection without reading a file or evaluating\nanything. On a site whose pages load `\u003cbase\u003e@vite/client`, it checks that\nscript is Vite's, then fetches\n``\u003cbase\u003e@id/__vite-browser-external:\u003ca\u003e`\u003cb\u003e`` twice, with new random names.\nA vulnerable server answers with ``Module \"\u003ca\u003e`\u003cb\u003e\" has been\nexternalized...``: the backtick sits in the code unescaped. A fixed one\nwrites the id as an escaped string (`const path = \"\u003ca\u003e`\u003cb\u003e\"`) and refers to\n`${path}`. The module is only returned to yawast, never run.\n\nOn Vite 8 the flaw is in Rolldown, and Vite 8.3.6 accepts the fixed Rolldown\n1.2.19: a version number alone doesn't say whether a server is vulnerable."
+  },
+  {
     "id": "app.werkzeug.console",
     "name": "Werkzeug Debugger Console Exposed",
     "severity": "high",
