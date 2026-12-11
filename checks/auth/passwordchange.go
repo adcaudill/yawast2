@@ -92,6 +92,8 @@ func (PasswordChange) Run(_ context.Context, env *engine.Env) error {
 }
 
 var (
+	// explicitlyNew names or labels a field for the new password as such.
+	explicitlyNew = regexp.MustCompile(`(?i)(?:^|[^a-z])new|new(?:[^a-z]|$)`)
 	// currentPassword names or labels a field for the current password.
 	currentPassword = regexp.MustCompile(`(?i)current|(?:^|[^a-z])old|existing|present|(?:^|[^a-z])curr(?:[^a-z]|$)`)
 	// newPassword names or labels a field for the new one, or for
@@ -160,6 +162,20 @@ func classifyPasswordForm(page *url.URL, form htmlx.Form) passwordClass {
 	// settings too.
 	if len(pws) < 2 || len(pws) > 3 || newCount < 2 || !slices.ContainsFunc(pws, isConfirm) {
 		return passwordClass{}
+	}
+	// Three fields, one named new and one confirming: the third, neither,
+	// is the current password, however plainly named (Redmine's password,
+	// new_password, new_password_confirmation).
+	if len(pws) == 3 && slices.ContainsFunc(pws, func(f htmlx.Field) bool { return explicitlyNew.MatchString(fieldText(f)) && !isConfirm(f) }) {
+		others := 0
+		for _, f := range pws {
+			if !isConfirm(f) && !explicitlyNew.MatchString(fieldText(f)) && !strings.Contains(f.Autocomplete, "new-password") {
+				others++
+			}
+		}
+		if others == 1 {
+			return passwordClass{}
+		}
 	}
 
 	// Registration: text says so, or an empty field asks who the account

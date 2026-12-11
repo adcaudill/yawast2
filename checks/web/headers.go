@@ -226,7 +226,13 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		h := ex.Response.Header
 		for _, d := range disclosure {
 			for _, v := range h.Values(d.header) {
-				if d.match(v) && once(d.rule, v) {
+				// X-Runtime is how long the request took: a value per
+				// response (Redmine's 528 pages, 528 findings), one finding.
+				key := v
+				if d.header == "X-Runtime" {
+					key = ""
+				}
+				if d.match(v) && once(d.rule, key) {
 					var data map[string]string
 					// Apache lists its modules and runtimes after the server.
 					if c := software.Components(v); len(c) > 1 {

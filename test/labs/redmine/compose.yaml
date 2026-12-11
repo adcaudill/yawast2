@@ -1,0 +1,15 @@
+# Redmine 5.0 (Ruby on Rails; pages rendered on the server, Rails' links
+# that delete with data-method, _method overrides, authenticity tokens, an
+# admin area, and a REST API), on SQLite, for an authenticated scan. See
+# README.md.
+services:
+  redmine:
+    image: redmine:5.0.5
+    environment:
+      REDMINE_SECRET_KEY_BASE: lab-only-secret-key-base-8f3a0c1e5b7d9f2a4c6e8b0d2f4a6c8e
+    volumes: ["files:/usr/src/redmine/files", "sqlite:/usr/src/redmine/sqlite", "./seed.rb:/seed.rb:ro", "./snapshot.rb:/snapshot.rb:ro"]
+    ports: ["127.0.0.1:8999:3000"]
+
+volumes:
+  files:
+  sqlite:

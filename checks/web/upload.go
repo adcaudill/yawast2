@@ -91,7 +91,7 @@ func (Upload) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		seen[key] = true
-		if held.Hold(env, form.Method, form.Action.Path, inject.FormHazard(form)) {
+		if held.Hold(env, form.Method, form.Action.Path, inject.PageFormHazard(f.Page, form)) {
 			continue
 		}
 		if len(forms) < maxUploadForms {

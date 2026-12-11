@@ -88,8 +88,12 @@ type Client struct {
 	count   atomic.Int64
 	// outOfScope counts requests the scope refused.
 	outOfScope atomic.Int64
-	// harmful counts requests Options.Harmful held.
-	harmful atomic.Int64
+	// harmfulCount counts requests Options.Harmful (or AddHarmful's rules)
+	// held.
+	harmfulCount atomic.Int64
+	// harmful are rules added once the scan knows more (AddHarmful).
+	harmful   atomic.Pointer[[]func(method string, u *url.URL) bool]
+	harmfulMu sync.Mutex
 	// failed counts requests that got no response, after retries.
 	failed atomic.Int64
 	// resolved caches host names' addresses for direct connections.
@@ -297,7 +301,35 @@ func (c *Client) Account(ctx context.Context) error {
 func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
 
 // HarmfulCount returns how many requests Options.Harmful held.
-func (c *Client) HarmfulCount() int64 { return c.harmful.Load() }
+func (c *Client) HarmfulCount() int64 { return c.harmfulCount.Load() }
+
+// AddHarmful adds a rule to Options.Harmful's: a request it names fails
+// with ErrHarmful and is never sent (the administration area's forms, once
+// the scan is signed in and has found it).
+func (c *Client) AddHarmful(f func(method string, u *url.URL) bool) {
+	c.harmfulMu.Lock()
+	defer c.harmfulMu.Unlock()
+	var list []func(string, *url.URL) bool
+	if p := c.harmful.Load(); p != nil {
+		list = append(list, *p...)
+	}
+	list = append(list, f)
+	c.harmful.Store(&list)
+}
+
+func (c *Client) isHarmful(method string, u *url.URL) bool {
+	if c.opts.Harmful != nil && c.opts.Harmful(method, u) {
+		return true
+	}
+	if p := c.harmful.Load(); p != nil {
+		for _, f := range *p {
+			if f(method, u) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // FailedCount returns the number of requests that got no response (a
 // connection error or timeout), after retries.
@@ -379,9 +411,11 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		ctx.Value(anonymousCtxKey{}) == nil && c.opts.SignsOut(req.Method, req.URL) {
 		return nil, ErrSignsOut
 	}
-	if c.opts.Harmful != nil && c.opts.Harmful(req.Method, req.URL) {
-		c.harmful.Add(1)
-		return nil, ErrHarmful
+	if c.harmful.Load() != nil || c.opts.Harmful != nil {
+		if c.isHarmful(req.Method, req.URL) {
+			c.harmfulCount.Add(1)
+			return nil, ErrHarmful
+		}
 	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
