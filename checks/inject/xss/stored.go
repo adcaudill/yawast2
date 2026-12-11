@@ -220,7 +220,7 @@ func buttonFormPoints(ctx context.Context, env *engine.Env) []inject.Point {
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		form := f.Form
 		if form.Method != http.MethodPost || form.Action == nil || !strings.EqualFold(form.Action.Host, env.Target.Host) ||
-			crawled[form.Action.Path] || fetched[form.Action.Path] || inject.FormHazard(form).Found() {
+			crawled[form.Action.Path] || fetched[form.Action.Path] || inject.PageFormHazard(f.Page, form).Found() {
 			continue
 		}
 		fillable := false

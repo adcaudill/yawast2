@@ -35,6 +35,8 @@ func TestPasswordChangeFixtures(t *testing.T) {
 		{"django-password-change", "http://127.0.0.1:8903/accounts/password/change/", nil},
 		{"devise-edit", "http://127.0.0.1:8904/users/edit", nil},
 		{"moodle-change-password", "http://127.0.0.1:8906/login/change_password.php", nil},
+		// The current one named plainly: password, new_password, new_password_confirmation.
+		{"redmine-my-password", "http://127.0.0.1:8999/my/password", nil},
 		// One-time flows.
 		{"devise-reset", "http://127.0.0.1:8904/users/password/edit?reset_password_token=abcdef0123456789", nil},
 		{"keycloak-update-password", "http://127.0.0.1:8902/realms/default/login-actions/required-action?execution=UPDATE_PASSWORD&client_id=account-console", nil},

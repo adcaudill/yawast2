@@ -114,6 +114,14 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
 	env.HTTP.SetSessionGuard(guard)
+	// Signed in, perhaps as an administrator: the administration area's
+	// forms aren't sent (see facts.AdminArea), whichever check asks.
+	if !env.Settings.Destructive {
+		env.HTTP.AddHarmful(func(method string, u *url.URL) bool {
+			_, in := facts.InAdminArea(env, method, u)
+			return in
+		})
+	}
 
 	data := map[string]string{"user": cfg.User, "cookies": strings.Join(in.cookies, ", "), "scripted": boolString(in.scripted)}
 	if a := in.session.Headers.Get("Authorization"); a != "" {

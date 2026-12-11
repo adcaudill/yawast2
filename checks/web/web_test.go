@@ -1,10 +1,12 @@
 package web_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -70,5 +72,23 @@ func TestCookies(t *testing.T) {
 		if len(fs) != 1 || fs[0].Key != "bare" {
 			t.Errorf("%s: want one finding for cookie 'bare', got %+v", id, fs)
 		}
+	}
+}
+
+// TestXRuntimeOnce: Rails' X-Runtime (the request's time, different on
+// every response) is one finding, not one per page.
+func TestXRuntimeOnce(t *testing.T) {
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n++
+		w.Header().Set("X-Runtime", fmt.Sprintf("0.0%d", 10+n))
+		if r.URL.Path == "/" {
+			fmt.Fprint(w, `<a href="/a">a</a><a href="/b">b</a><a href="/c">c</a>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 10}, web.Headers{})
+	if got := len(enginetest.Find(rep, "http.headers.x-runtime.disclosure")); got != 1 {
+		t.Errorf("%d X-Runtime findings", got)
 	}
 }

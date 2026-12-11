@@ -140,6 +140,9 @@ var submitWords = map[string]string{
 	// forking). Settings and admin setters: see resourceSettings.
 	"hook": whatAdmin, "hooks": whatAdmin, "webhook": whatAdmin, "webhooks": whatAdmin,
 	"oauth": whatAccount, "oauth2": whatAccount,
+	// Who belongs where (Redmine's POST /projects/lab/memberships, whose
+	// roles' checkboxes, unchecked, aren't sent).
+	"membership": whatAccount, "memberships": whatAccount,
 	"archive": whatAdmin, "unarchive": whatAdmin, "close": whatAdmin, "reopen": whatAdmin, "merge": whatAdmin,
 	"fork": whatAdmin, "mirror": whatAdmin, "initialize": whatAdmin, "restore": whatAdmin, "maintenance": whatAdmin,
 	// Resetting: a page about it is fine to view (/password/reset shows a
@@ -168,6 +171,9 @@ var nameWords = map[string]string{
 	// archives it with archived): a request that sets one changes more than
 	// a marker can show.
 	"archived": whatAdmin, "visibility": whatAdmin, "is admin": whatAccount, "prohibit login": whatAccount,
+	// Who may see and do what (Redmine's project settings, is_public and
+	// its modules; memberships' roles).
+	"is public": whatAdmin, "enabled module names": whatAdmin, "role ids": whatAccount, "role id": whatAccount,
 }
 
 // prefixes are actions matched at the start of a word too, as in old
@@ -594,7 +600,16 @@ func (p Point) Hazard() Hazard {
 	if len(p.JSON) > 0 {
 		jsonSignals(p.JSON, &s)
 	}
-	return HazardOf(p.Method, p.URL, s)
+	if h := HazardOf(p.Method, p.URL, s); h.Found() {
+		return h
+	}
+	// A form's point: the page it's on (see PageFormHazard).
+	if kind, raw, ok := strings.Cut(p.Source, "@"); ok && (kind == "form" || kind == "rendered-form" || kind == "script-path") {
+		if page, err := url.Parse(raw); err == nil {
+			return onSettingsPage(p.Method, page)
+		}
+	}
+	return Hazard{}
 }
 
 // RequestHazard assesses a request captured as sent: its method, URL,
@@ -673,6 +688,29 @@ func FormHazard(f htmlx.Form) Hazard {
 		}
 	}
 	return HazardOf(f.Method, f.Action, s)
+}
+
+// PageFormHazard is FormHazard for a form on page: a form on a resource's
+// settings page is the resource's settings, whatever it posts to (Redmine's
+// /projects/lab/settings, whose forms PATCH /projects/lab: its modules,
+// trackers, and members).
+func PageFormHazard(page *url.URL, f htmlx.Form) Hazard {
+	if h := FormHazard(f); h.Found() {
+		return h
+	}
+	return onSettingsPage(f.Method, page)
+}
+
+// onSettingsPage holds a request other than GET made from a resource's or
+// the admin area's settings page.
+func onSettingsPage(method string, page *url.URL) Hazard {
+	if page == nil || method == "" || strings.EqualFold(method, http.MethodGet) || strings.EqualFold(method, http.MethodHead) {
+		return Hazard{}
+	}
+	if w := resourceSettings(page.Path); w != "" {
+		return hazard(whatAdmin, "a form on "+w+" page")
+	}
+	return Hazard{}
 }
 
 // HeaderOf converts a captured request's headers.

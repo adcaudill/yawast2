@@ -304,3 +304,49 @@ func TestGiteaChanges(t *testing.T) {
 		}
 	}
 }
+
+// TestRedmineChanges: Redmine's project settings and memberships, which a
+// scan changed (its forms post with _method=patch).
+func TestRedmineChanges(t *testing.T) {
+	for _, c := range []struct {
+		name, method, url string
+		s                 Signals
+		held              bool
+	}{
+		{"project settings", "POST", "http://rm.test/projects/lab", Signals{Names: []string{"_method", "project[name]", "project[is_public]", "project[enabled_module_names][]"},
+			Values: map[string]string{"_method": "patch"}}, true},
+		{"a membership", "POST", "http://rm.test/projects/lab/memberships", Signals{Names: []string{"membership[user_ids][]", "membership[role_ids][]"}}, true},
+		{"a membership, its checkboxes unchecked", "POST", "http://rm.test/projects/lab/memberships", Signals{Names: []string{"principal_search", "utf8"}}, true},
+		{"a new issue", "POST", "http://rm.test/projects/lab/issues", Signals{Names: []string{"issue[subject]", "issue[description]", "issue[tracker_id]"}}, false},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v", c.name, got, c.held)
+		}
+	}
+}
+
+// TestSettingsPageForms: a form on a resource's settings page is its
+// settings, whatever it posts to (Redmine's issue tracking tab PATCHes
+// /projects/lab with only tracker fields, and reset the project's modules).
+func TestSettingsPageForms(t *testing.T) {
+	action := mustParse(t, "http://rm.test/projects/lab")
+	f := htmlx.Form{Action: action, Method: "POST", Fields: []htmlx.Field{{Name: "_method", Type: "hidden", Value: "patch"},
+		{Name: "project[tracker_ids][]", Type: "checkbox", Value: "1"}, {Name: "project[default_version_id]", Type: "select"}}}
+	if !PageFormHazard(mustParse(t, "http://rm.test/projects/lab/settings"), f).Found() {
+		t.Error("a form on the project's settings page")
+	}
+	if PageFormHazard(mustParse(t, "http://rm.test/projects/lab/issues/new"), f).Found() {
+		t.Error("the same form elsewhere")
+	}
+	for _, p := range FromForm(f, "form@http://rm.test/projects/lab/settings/issues") {
+		if !p.Hazard().Found() {
+			t.Errorf("point %s from the settings page", p.Name)
+		}
+	}
+	search := htmlx.Form{Action: mustParse(t, "http://rm.test/projects/lab/search"), Method: "GET", Fields: []htmlx.Field{{Name: "q", Type: "text"}}}
+	for _, p := range FromForm(search, "form@http://rm.test/projects/lab/settings") {
+		if p.Hazard().Found() {
+			t.Error("a search on the settings page")
+		}
+	}
+}
