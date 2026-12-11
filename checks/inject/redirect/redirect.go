@@ -19,7 +19,12 @@ import (
 
 func init() { engine.Register(Check{}) }
 
-const rule = "inject.redirect.open"
+const (
+	rule = "inject.redirect.open"
+	// ruleForm is a redirect only a form with an anti-forgery token
+	// reaches: another site can't start it.
+	ruleForm = "inject.redirect.open.form"
+)
 
 // Check sends a URL on a marker host through parameters that look like
 // redirect targets, and confirms a redirect to that host: by the Location
@@ -37,7 +42,7 @@ func (Check) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"injection", "redirect"},
-		Rules:         []string{rule},
+		Rules:         []string{rule, ruleForm},
 	}
 }
 
@@ -138,8 +143,13 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 		ev.Payload = payload
 		ev.Highlight = highlight
 		ev.Data = map[string]string{"redirect": how}
+		id := rule
+		if inject.GuardedByToken(p) {
+			id = ruleForm
+			ev.Data["guarded_by"] = "the form's anti-forgery token: another site can't make a visitor's browser submit it"
+		}
 		return &finding.Finding{
-			RuleID:     rule,
+			RuleID:     id,
 			Confidence: conf,
 			Location:   finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
 			Evidence:   ev,

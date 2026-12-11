@@ -70,6 +70,10 @@ func (PasswordChange) Run(_ context.Context, env *engine.Env) error {
 		if !c.flag {
 			continue
 		}
+		// The administration's forms set other accounts' passwords.
+		if _, ok := facts.InAdminArea(env, "POST", f.Page); ok {
+			continue
+		}
 		seen[key] = true
 		var ev finding.Evidence
 		if ex := pages[f.Page.String()]; ex != nil {
@@ -113,6 +117,14 @@ var (
 	// identityField is a field for who the account is (not a person's
 	// name: a profile's empty first name says nothing).
 	identityField = regexp.MustCompile(`(?i)user|email|e-mail|login`)
+	// oneUser is a path to one account in a collection of them
+	// (/settings/users/3, /admin/users/5/edit, /people/alice), not the
+	// signed-in account's own (/users/edit, /account/password).
+	oneUser    = regexp.MustCompile(`(?i)/(?:users?|members?|accounts?|people|staff|employees)/(?:[^/]+/)*?([^/]+)(?:/(?:edit|update|change))?/?$`)
+	ownAccount = regexp.MustCompile(`(?i)^(?:edit|update|me|self|my|current|profile|account|settings|password|security|new|create|add)$`)
+	// managementField sets what only an administrator sets for an account:
+	// its roles, groups, permissions, or status.
+	managementField = regexp.MustCompile(`(?i)\brole|roles?\[|^roles?$|group|permission|is[-_]?admin|^admin$|\[admin\]|status|active|locked|suspend|ban`)
 	// decoy fields keep browsers from autofilling the real ones (Gitea's
 	// _autofill_dummy_password).
 	decoyField = regexp.MustCompile(`(?i)dummy|decoy|honeypot|fake`)
@@ -176,6 +188,14 @@ func classifyPasswordForm(page *url.URL, form htmlx.Form) passwordClass {
 		if others == 1 {
 			return passwordClass{}
 		}
+	}
+
+	// Another account's form: an administrator setting a user's password
+	// (BookStack's /settings/users/3, with its roles) needn't know it. A
+	// path to one account of many, and fields only an administrator sets.
+	if m := oneUser.FindStringSubmatch(page.Path); m != nil && !ownAccount.MatchString(m[1]) &&
+		slices.ContainsFunc(form.Fields, func(f htmlx.Field) bool { return f.Type != "password" && managementField.MatchString(f.Name) }) {
+		return passwordClass{}
 	}
 
 	// Registration: text says so, or an empty field asks who the account

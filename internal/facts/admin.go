@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -66,7 +67,11 @@ func AdminArea(env *engine.Env) *AdminAreaInfo {
 		return c.area
 	}
 	a := findAdminArea(env)
+	prev, _ := engine.Get(env.KB, adminArea)
 	engine.Set(env.KB, adminArea, adminAreaCache{pages: n, area: a})
+	if env.Log != nil && a != nil && (prev.area == nil || prev.area.Hub != a.Hub || len(prev.area.Paths) != len(a.Paths)) {
+		env.Log.Debug("administration area", "hub", a.Hub, "paths", a.Paths)
+	}
 	return a
 }
 
@@ -78,12 +83,12 @@ func findAdminArea(env *engine.Env) *AdminAreaInfo {
 		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode != http.StatusOK {
 			continue
 		}
-		if b := path.Base(strings.TrimSuffix(ex.Request.URL.Path, "/")); b == "admin" || b == "administration" {
+		if b := path.Base(strings.TrimSuffix(ex.Request.URL.Path, "/")); (b == "admin" || b == "administration") && !recordPath(ex.Request.URL.Path) {
 			hubs[ex.Request.URL.Path] = true
 		}
 		links, _ := htmlx.ParseLinks(ex.Request.URL, ex.Body)
 		for _, l := range links {
-			if l.Anchor && sameHost(l.URL) && isAdminLabel(l.Text) {
+			if l.Anchor && sameHost(l.URL) && isAdminLabel(l.Text) && !recordPath(l.URL.Path) {
 				hubs[l.URL.Path] = true
 			}
 		}
@@ -149,4 +154,29 @@ func InAdminArea(env *engine.Env, method string, u *url.URL) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// recordCollections name collections whose members can be called "Admin":
+// a user, a role, a group, a tag.
+var recordCollections = map[string]bool{"user": true, "users": true, "u": true, "role": true, "roles": true, "group": true,
+	"groups": true, "member": true, "members": true, "profile": true, "profiles": true, "people": true, "person": true,
+	"author": true, "authors": true, "tag": true, "tags": true, "team": true, "teams": true, "account": true, "accounts": true}
+
+// recordID is a segment identifying one record: a number, or a UUID.
+var recordID = regexp.MustCompile(`(?i)^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`)
+
+// recordPath reports whether a path is one record's page, linked as "Admin"
+// because it's named that (BookStack: the user Admin's /user/admin, the
+// role Admin's /settings/roles/1), not the administration: its last
+// segment an ID, or the one before it a collection of users, roles, or
+// the like.
+func recordPath(p string) bool {
+	segs := strings.FieldsFunc(p, func(r rune) bool { return r == '/' })
+	if len(segs) == 0 {
+		return false
+	}
+	if recordID.MatchString(segs[len(segs)-1]) {
+		return true
+	}
+	return len(segs) >= 2 && recordCollections[strings.ToLower(segs[len(segs)-2])]
 }

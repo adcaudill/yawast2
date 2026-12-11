@@ -300,6 +300,16 @@ func (s *session) condition(ctx context.Context) *finding.Finding {
 		if !and && !or {
 			return nil
 		}
+		// In an AND, a condition on an attribute no entry has finds
+		// nothing, unlike objectClass's: text the payloads are only words
+		// in (a full-text search, a page showing what it saved: BookStack's
+		// term and a page's summary) answers it like the true one.
+		if and && round == 0 {
+			cp := v + ")(yw" + strings.ToLower(inject.Letters(8)) + "=*"
+			if ce := s.t.send(ctx, cp); ce == nil || s.same(ce, te) {
+				return nil
+			}
+		}
 	}
 	return s.t.finding("condition", tp+"  /  "+fp, fe, "", map[string]string{
 		"true_payload": tp, "false_payload": fp,

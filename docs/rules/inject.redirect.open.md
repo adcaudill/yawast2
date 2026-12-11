@@ -49,5 +49,9 @@ The [`inject.redirect`](/checks/#inject.redirect) check (Open redirect): Sends a
 - [OWASP - Unvalidated Redirects and Forwards Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html)
 - [CWE-601](https://cwe.mitre.org/data/definitions/601.html)
 
+## Related findings
+
+- [Open Redirect Behind an Anti-Forgery Token](/rules/inject.redirect.open.form/) (`inject.redirect.open.form`)
+
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

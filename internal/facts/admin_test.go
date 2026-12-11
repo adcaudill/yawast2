@@ -54,3 +54,16 @@ func TestAdminArea(t *testing.T) {
 		t.Error("held with --destructive")
 	}
 }
+
+// TestRecordPath: a record named Admin (a user's profile, a role) isn't
+// the administration.
+func TestRecordPath(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/user/admin": true, "/settings/roles/1": true, "/users/admin/": true, "/tags/admin": true,
+		"/admin": false, "/admin/": false, "/wp-admin/": false, "/site/administration": false, "/ghost/#/settings": false,
+	} {
+		if got := recordPath(p); got != want {
+			t.Errorf("recordPath(%q) = %v", p, got)
+		}
+	}
+}

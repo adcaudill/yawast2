@@ -183,7 +183,11 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 		vals            []string
 	}
 	var rounds []round
-	for range 2 {
+	// $ne between the two it's compared with, which must agree: a page
+	// that changes under the scan's other requests (BookStack's not-found
+	// page, listing recent changes while other checks renamed the page)
+	// changes between them too. The second round in reverse.
+	for i := range 2 {
 		r := "yw" + strings.ToLower(inject.Letters(10))
 		sibs := map[string]string{}
 		vals := []string{r}
@@ -191,9 +195,17 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 			v := "yw" + strings.ToLower(inject.Letters(10))
 			sibs[s], vals = v, append(vals, v)
 		}
-		c, err1 := t.object(ctx, "", r, sibs)
-		eq, err2 := t.object(ctx, "$eq", r, sibs)
-		ne, err3 := t.object(ctx, "$ne", r, sibs)
+		var c, eq, ne *httpx.Exchange
+		var err1, err2, err3 error
+		if i == 0 {
+			c, err1 = t.object(ctx, "", r, sibs)
+			ne, err3 = t.object(ctx, "$ne", r, sibs)
+			eq, err2 = t.object(ctx, "$eq", r, sibs)
+		} else {
+			eq, err2 = t.object(ctx, "$eq", r, sibs)
+			ne, err3 = t.object(ctx, "$ne", r, sibs)
+			c, err1 = t.object(ctx, "", r, sibs)
+		}
 		if err1 != nil || err2 != nil || err3 != nil {
 			return nil
 		}

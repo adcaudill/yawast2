@@ -206,3 +206,20 @@ func TestFrameworkSignals(t *testing.T) {
 		t.Errorf("Symfony's profiler: %s", p.Summary())
 	}
 }
+
+// TestLaravelEncryptedCookie: Laravel's encrypted cookie format names it,
+// whatever the cookie is called; other base64 JSON doesn't.
+func TestLaravelEncryptedCookie(t *testing.T) {
+	// {"iv":"AAAA","value":"BBBB","mac":"cccc","tag":""}
+	laravel := "eyJpdiI6IkFBQUEiLCJ2YWx1ZSI6IkJCQkIiLCJtYWMiOiJjY2NjIiwidGFnIjoiIn0%3D; path=/; httponly"
+	for v, want := range map[string]bool{
+		laravel:                true,
+		"eyJpdiI6IkFBQUEifQ==": false, // {"iv":"AAAA"} only
+		"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig": false, // a JWT
+		"abc123": false,
+	} {
+		if got := laravelEncrypted(v); got != want {
+			t.Errorf("laravelEncrypted(%q) = %v", v, got)
+		}
+	}
+}

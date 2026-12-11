@@ -2120,7 +2120,8 @@
       "redirect"
     ],
     "rules": [
-      "inject.redirect.open"
+      "inject.redirect.open",
+      "inject.redirect.open.form"
     ]
   },
   {

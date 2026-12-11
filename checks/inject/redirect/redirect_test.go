@@ -158,3 +158,26 @@ func TestNotASinkNotEvaded(t *testing.T) {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+// TestGuardedRedirect: a redirect through a form with an anti-forgery
+// token is found under the low rule, not the open one.
+func TestGuardedRedirect(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /prefs", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("_token") != "tok" {
+			http.Error(w, "expired", 419)
+			return
+		}
+		http.Redirect(w, r, r.FormValue("_return"), http.StatusFound) //nolint:gosec // a test app: the redirect under test
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<form method="post" action="/prefs"><input type="hidden" name="_token" value="tok">`+
+			`<input type="hidden" name="_return" value="/home"><button>Save</button></form>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+	if f := enginetest.Find(rep, "inject.redirect.open.form"); len(f) != 1 || len(enginetest.Find(rep, "inject.redirect.open")) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}

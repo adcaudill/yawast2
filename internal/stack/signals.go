@@ -2,6 +2,8 @@ package stack
 
 import (
 	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
@@ -257,8 +259,11 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	}
 
 	for _, sc := range h.Values("Set-Cookie") {
-		name, _, _ := strings.Cut(sc, "=")
+		name, value, _ := strings.Cut(sc, "=")
 		name = strings.TrimSpace(name)
+		if laravelEncrypted(value) {
+			p.Add(Framework, "laravel", Certain, ev("cookie "+name+" (Laravel's encrypted format)"))
+		}
 		for _, cs := range cookieSignals {
 			if strings.HasPrefix(name, cs.prefix) {
 				p.Add(cs.dim, cs.name, cs.c, ev("cookie "+name))
@@ -433,4 +438,28 @@ func serverGenerated(v *Value) bool {
 		}
 	}
 	return false
+}
+
+// laravelEncrypted reports whether a cookie's value is Laravel's encrypted
+// payload: base64 of JSON with iv, value, and mac ("eyJpdiI6..."), which
+// Laravel sets whatever an application names its cookies (BookStack's
+// bookstack_session, its XSRF-TOKEN).
+func laravelEncrypted(value string) bool {
+	value, _, _ = strings.Cut(value, ";")
+	if v, err := url.QueryUnescape(strings.TrimSpace(value)); err == nil {
+		value = v
+	}
+	if !strings.HasPrefix(value, "eyJpdiI6") {
+		return false
+	}
+	b, err := base64.StdEncoding.DecodeString(value)
+	if err != nil {
+		return false
+	}
+	var p struct {
+		IV    string `json:"iv"`
+		Value string `json:"value"`
+		MAC   string `json:"mac"`
+	}
+	return json.Unmarshal(b, &p) == nil && p.IV != "" && p.Value != "" && p.MAC != ""
 }
