@@ -587,6 +587,61 @@
     ]
   },
   {
+    "id": "app.vite.cve-2023-34092",
+    "name": "Vite Dev Server server.fs.deny Bypass with a Double Slash (CVE-2023-34092)",
+    "severity": "high",
+    "description": "A Vite development server is reachable over the network, and serves the files server.fs.deny protects (here, an .env file at the project's root, which holds secrets) at a path that starts with a double slash (//.env). yawast confirmed it with HEAD requests, which return no contents.",
+    "remediation": "Update Vite to 4.3.9, 4.2.3, 4.1.5, 4.0.5, 3.2.7, 2.9.16, or later. Don't expose the dev server to the network (drop --host and server.host). Rotate the secrets in the project's .env files if the server was reachable while vulnerable.",
+    "cwe": [
+      200,
+      284
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "Vite - GHSA-353f-5xf4-qw67",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-353f-5xf4-qw67"
+      },
+      {
+        "title": "CVE-2023-34092",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-34092"
+      }
+    ],
+    "impact": "Anyone who can reach the dev server can read the project's .env files: API keys, database passwords, signing secrets.",
+    "details": "`server.fs.deny` keeps files such as `.env` from being served. Vulnerable\nversions compared the request's path to it without normalizing a doubled\nslash, so `/.env` is refused while `//.env` is served as is (only files in\nthe project's root).\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD //.env` answered 200 with something other than HTML\n(the file, not the app's page), and `/.env` refused again after it. Fixed\nversions refuse both."
+  },
+  {
+    "id": "app.vite.cve-2025-67489",
+    "name": "Vite RSC Plugin Server Function Import (CVE-2025-67489)",
+    "severity": "critical",
+    "description": "A Vite development server running @vitejs/plugin-rsc imports the server function a request names, as given: a request can name any module, and the advisory's exploit names a data: URL holding its own code, run on the server without signing in. yawast confirmed it by naming a module Node already has (node:path), without running anything.",
+    "remediation": "Update @vitejs/plugin-rsc to 0.5.6 or later. Don't expose the dev server to the network (drop --host and server.host); serve a production build instead.",
+    "cwe": [
+      94
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "vite-plugin-react - GHSA-j76j-5p5g-9wfr",
+        "url": "https://github.com/vitejs/vite-plugin-react/security/advisories/GHSA-j76j-5p5g-9wfr"
+      },
+      {
+        "title": "CVE-2025-67489",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-67489"
+      }
+    ],
+    "impact": "Anyone who can reach the dev server can run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
+    "details": "`@vitejs/plugin-rsc` loads a server function by its id: in a production\nbuild, from a table of the app's functions; on the dev server, in\nvulnerable versions, with `import(id)`, the id as the request gave it. A\nrequest whose id is a `data:text/javascript,...` URL makes the server import,\nand so run, the code in it.\n\nyawast confirms it without running anything. On a dev server whose pages\nload the plugin's browser entry (`@id/__x00__virtual:vite-rsc/entry-browser`),\nit calls two server functions by the plugin starter's convention\n(`POST \u003cpage\u003e_.rsc`, the id in `x-rsc-action`):\n\n1. `/yw\u003crandom\u003e.js#...`, a module that doesn't exist: the import fails, and\n   the server answers with its plain error;\n2. `node:path#sep`: a module Node already has, whose `sep` is a string. A\n   vulnerable server imports it, then fails to call the string\n   (`TypeError: action.apply is not a function`) and renders its answer (an\n   RSC payload).\n\nA fixed server refuses both alike (`invalid server reference`). Apps that\nroute server functions differently from the starter aren't reached."
+  },
+  {
     "id": "app.vite.cve-2026-140097",
     "name": "Vite Dev Server Code Injection (CVE-2026-140097)",
     "severity": "critical",

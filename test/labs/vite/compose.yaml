@@ -43,3 +43,11 @@ services:
     <<: *vite
     command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@6.4.2 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
     ports: ["127.0.0.1:9108:5173"]
+  vite4-slash-vulnerable:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@4.3.8 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9109:5173"]
+  vite4-slash-fixed:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && mkdir -p /srv/.git && echo ref: refs/heads/main > /srv/.git/HEAD && npm i --no-audit --no-fund vite@4.3.9 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9110:5173"]
