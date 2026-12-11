@@ -128,6 +128,8 @@ var Options = []Option{
 		Usage: "only request URLs on the target's site matching these: path prefixes (/api/) or re:regular expressions matched against the whole URL"},
 	{Name: "exclude-url", Kind: Strings, Modes: webOnly,
 		Usage: "never request URLs on the target's site matching these (path prefixes or re:regular expressions), such as /logout or /admin/delete"},
+	{Name: "trace", Kind: String, Access: CLIOnly,
+		Usage: "write every request the scan makes, and every one it held back, to this file, a JSON object a line: time, check, the input tested, method, URL, status, duration, size, error, and why a request wasn't sent (secrets redacted)"},
 	{Name: "destructive", Kind: Bool, Default: false, Modes: webOnly, Access: Operator,
 		Usage: "also crawl and test requests that look destructive (deleting data, changing passwords, paying, sending invitations, DELETE requests); only for disposable test systems"},
 	{Name: "openapi", Kind: Strings, Modes: webOnly, Access: Operator,

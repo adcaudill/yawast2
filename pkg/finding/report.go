@@ -49,6 +49,9 @@ type Stats struct {
 	// change the site (a link that deletes, deactivates, or installs),
 	// caught by the HTTP client's backstop after a check asked for them.
 	Held int64 `json:"held_requests,omitempty"`
+	// CreationBudgetSpent lists the endpoints (method and path) that made
+	// as many records as a scan may: their other requests weren't sent.
+	CreationBudgetSpent []string `json:"creation_budget_spent,omitempty"`
 	// Failed counts requests that got no response (a connection error or
 	// a timeout), after retries: results a check didn't get. Added in
 	// schema 1.6.0.

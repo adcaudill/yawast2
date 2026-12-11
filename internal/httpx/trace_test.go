@@ -1,0 +1,122 @@
+package httpx
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+// TestTrace: each request is a line naming its check and the input it
+// tests; a request held back is a line too, with why; the session's
+// secrets are redacted; and each check's requests sent are counted.
+func TestTrace(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
+	defer srv.Close()
+	var buf bytes.Buffer
+	c, err := New(Options{Trace: &buf, Harmful: func(_ string, u *url.URL) bool { return strings.Contains(u.Path, "delete") }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetSession(&Session{Cookie: "sid=s3cret-session", Secrets: []string{"s3cret-session"}})
+	ctx := WithPoint(WithCheck(context.Background(), "inject.sqli"), "query:id")
+	if _, err := c.Get(ctx, srv.URL+"/item?id=1&leak=s3cret-session"); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = c.Get(WithCheck(context.Background(), "discovery.crawl"), srv.URL+"/items/5/delete")
+	var lines []TraceEntry
+	for _, l := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		var e TraceEntry
+		if err := json.Unmarshal([]byte(l), &e); err != nil {
+			t.Fatalf("%v: %s", err, l)
+		}
+		lines = append(lines, e)
+	}
+	if len(lines) != 2 {
+		t.Fatalf("lines: %+v", lines)
+	}
+	if e := lines[0]; e.Check != "inject.sqli" || e.Point != "query:id" || e.Status != 204 || strings.Contains(e.URL, "s3cret") ||
+		!strings.Contains(e.URL, "[redacted]") {
+		t.Errorf("sent: %+v", e)
+	}
+	if e := lines[1]; e.Check != "discovery.crawl" || e.Held != "looks destructive" || e.Status != 0 {
+		t.Errorf("held: %+v", e)
+	}
+	if n := c.CheckRequests(); n["inject.sqli"] != 1 || n["discovery.crawl"] != 0 {
+		t.Errorf("counts: %v", n)
+	}
+}
+
+// TestCreationBudget: an endpoint that answers 201, or a new ID, made a
+// record each time; at the budget its writes aren't sent, the other
+// endpoints' and its reads are, and a search answering with the same IDs
+// isn't capped. IDs in the path are one endpoint.
+func TestCreationBudget(t *testing.T) {
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/search":
+			fmt.Fprint(w, `{"items":[{"id":"r1"}]}`)
+		case strings.HasSuffix(r.URL.Path, "/assets"):
+			fmt.Fprint(w, `{"name":"x","fileName":"x.txt"}`)
+		case strings.HasSuffix(r.URL.Path, "/labels"):
+			n++
+			fmt.Fprintf(w, `{"id":"label-%d","name":"x"}`, n)
+		default:
+			w.WriteHeader(http.StatusCreated)
+		}
+	}))
+	defer srv.Close()
+	c, err := New(Options{CreationBudget: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	post := func(path string) error {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+path, strings.NewReader("{}"))
+		_, err := c.Do(req)
+		return err
+	}
+	for i := range 3 {
+		if err := post(fmt.Sprintf("/api/lists/%d/items", i+10)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := post("/api/lists/99/items"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("past the budget: %v", err)
+	}
+	if _, err := c.Get(ctx, srv.URL+"/api/lists/99/items"); err != nil {
+		t.Errorf("a read: %v", err)
+	}
+	for range 4 {
+		if err := post("/api/labels"); err != nil {
+			t.Errorf("labels, within its budget: %v", err)
+			break
+		}
+	}
+	if err := post("/api/labels"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("labels past the budget (new IDs): %v", err)
+	}
+	for range 10 {
+		if err := post("/api/search"); err != nil {
+			t.Fatalf("a search was capped: %v", err)
+		}
+	}
+	// Uploads, answered 200 with no ID, are records too.
+	for i := range 4 {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+"/api/recipes/soup/assets", strings.NewReader("--b\r\n"))
+		req.Header.Set("Content-Type", "multipart/form-data; boundary=b")
+		if _, err := c.Do(req); (i < 3) != (err == nil) {
+			t.Errorf("upload %d: %v", i, err)
+		}
+	}
+	if spent, held := c.CreationBudget(); len(spent) != 3 || held != 3 {
+		t.Errorf("spent %v, held %d", spent, held)
+	}
+}

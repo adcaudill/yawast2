@@ -311,7 +311,10 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 		t.Path = "/"
 		cfg.Target = &t
 	}
-	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}, observed: map[string]bool{}}
+	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}, observed: map[string]bool{},
+		active: map[string]time.Time{}}
+	stopProgress := r.progress(ctx)
+	defer stopProgress()
 	return r.run(ctx)
 }
 
@@ -327,7 +330,8 @@ type runner struct {
 	locations    map[string]bool // locationKey of every finding
 	observations []finding.Observation
 	observed     map[string]bool
-	fatal        error // first failure of a Required check
+	fatal        error                // first failure of a Required check
+	active       map[string]time.Time // checks running, since when
 	data         []finding.DataSource
 }
 
@@ -526,7 +530,9 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 	}
 
 	start := time.Now()
-	err := safeRun(ctx, c, env)
+	r.running(m.ID, true)
+	err := safeRun(httpx.WithCheck(ctx, m.ID), c, env)
+	r.running(m.ID, false)
 	res := finding.CheckResult{ID: m.ID, Target: r.cfg.Label, Status: finding.CheckOK, DurationMS: time.Since(start).Milliseconds()}
 	countMu.Lock()
 	err = errors.Join(err, emitErr)
@@ -647,6 +653,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	rep.Checks = append([]finding.CheckResult{}, r.results...)
 	if r.cfg.HTTP != nil {
 		sessionNotes(rep, r.cfg.HTTP)
+		targetNotes(rep, r.cfg.HTTP)
 	}
 	// Deterministic ordering: kind, subject, value.
 	rep.Observations = append([]finding.Observation{}, r.observations...)
@@ -666,6 +673,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		rep.Stats.Requests = r.cfg.HTTP.RequestCount()
 		rep.Stats.OutOfScope = r.cfg.HTTP.OutOfScopeCount()
 		rep.Stats.Held = r.cfg.HTTP.HarmfulCount()
+		budgetStats(rep, r.cfg.HTTP)
 		rep.Stats.Failed = r.cfg.HTTP.FailedCount()
 	}
 	for _, f := range rep.Findings {
@@ -719,6 +727,32 @@ func (r *runner) notApplicable(env *Env, m Meta) string {
 // auth.login result, how often it was lost and restored; and, when it could
 // not be restored, the report is incomplete, since later requests were not
 // signed in.
+func targetNotes(rep *finding.Report, c *httpx.Client) {
+	h, ok := c.TargetHealth()
+	if !ok {
+		return
+	}
+	msg := fmt.Sprintf("the target stopped responding at %s (the last request without an answer: %s); %d requests weren't sent while it was down",
+		h.Since.UTC().Format(time.RFC3339), h.LastURL, h.Held)
+	if h.Restored > 0 {
+		msg += fmt.Sprintf("; it answered again %d times", h.Restored)
+	}
+	if h.Down {
+		msg += ", and not at the end of the scan"
+	}
+	if rep.Incomplete == "" {
+		rep.Incomplete = msg
+	}
+}
+
+// budgetStats records the endpoints whose creation budget was spent, and
+// counts the requests held for it.
+func budgetStats(rep *finding.Report, c *httpx.Client) {
+	endpoints, held := c.CreationBudget()
+	rep.Stats.CreationBudgetSpent = endpoints
+	rep.Stats.Held += int64(held)
+}
+
 func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	st, ok := c.SessionStats()
 	if !ok || st.Lost == 0 {
@@ -735,5 +769,71 @@ func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	}
 	if i >= 0 {
 		rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
+	}
+}
+
+// running records a check starting or ending, for the progress log.
+func (r *runner) running(id string, on bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if on {
+		r.active[id] = time.Now()
+	} else {
+		delete(r.active, id)
+	}
+}
+
+// progressEvery is how often the progress log is written.
+var progressEvery = time.Minute
+
+// progress logs, every progressEvery at debug level, the checks running
+// (and for how long), each one's requests in that time, and the scan's
+// requests, failures, and requests held: a scan that has stalled, or a
+// check that is slow, shows. It returns a function that stops it.
+func (r *runner) progress(ctx context.Context) func() {
+	if r.cfg.HTTP == nil || !r.cfg.Log.Enabled(ctx, slog.LevelDebug) {
+		return func() {}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t := time.NewTicker(progressEvery)
+		defer t.Stop()
+		last := map[string]int64{}
+		lastTotal := r.cfg.HTTP.RequestCount()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+			r.mu.Lock()
+			var running []string
+			for id, since := range r.active {
+				running = append(running, fmt.Sprintf("%s (%s)", id, time.Since(since).Round(time.Second)))
+			}
+			r.mu.Unlock()
+			sort.Strings(running)
+			counts := r.cfg.HTTP.CheckRequests()
+			var rates []string
+			for id, n := range counts {
+				if d := n - last[id]; d > 0 {
+					rates = append(rates, fmt.Sprintf("%s %d", id, d))
+				}
+			}
+			sort.Strings(rates)
+			last = counts
+			total := r.cfg.HTTP.RequestCount()
+			r.cfg.Log.Debug("progress", "running", strings.Join(running, ", "), "requests_last_interval", total-lastTotal,
+				"by_check", strings.Join(rates, ", "), "requests", total, "failed", r.cfg.HTTP.FailedCount(),
+				"held", r.cfg.HTTP.HarmfulCount())
+			lastTotal = total
+		}
+	}()
+	// Stopped, it has written its last line.
+	return func() {
+		cancel()
+		<-done
 	}
 }

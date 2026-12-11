@@ -49,6 +49,7 @@ const (
 	whatAdmin    = "administers the server"
 	whatConfirm  = "asks for confirmation"
 	whatReset    = "resets data, settings, or a password"
+	whatFetches  = "makes the server fetch, copy, or work in bulk or in the background"
 )
 
 // actionWords name actions that do harm whatever the method: a link to
@@ -140,6 +141,19 @@ var submitWords = map[string]string{
 	// forking). Settings and admin setters: see resourceSettings.
 	"hook": whatAdmin, "hooks": whatAdmin, "webhook": whatAdmin, "webhooks": whatAdmin,
 	"oauth": whatAccount, "oauth2": whatAccount,
+	// Notifiers, which then send messages wherever they point (Mealie's
+	// event notifications, Apprise URLs).
+	"notification": whatMessages, "notifications": whatMessages, "notifier": whatMessages, "notifiers": whatMessages,
+	// The server fetching what it's sent, in the background or in bulk
+	// (Mealie's POST /api/recipes/create-url/bulk: each a job that held a
+	// database connection fetching the scan's values, until the app had
+	// none left and answered nothing).
+	"scrape": whatFetches, "scraper": whatFetches, "create url": whatFetches, "from url": whatFetches,
+	"import url": whatFetches, "url import": whatFetches, "fetch url": whatFetches,
+	// Copies, which multiply what's there (Mealie's POST
+	// /api/recipes/{slug}/duplicate copies a recipe's assets: a scan
+	// left 947,117 of them, and the app at full CPU).
+	"duplicate": whatFetches, "copy": whatFetches, "clone": whatFetches,
 	// Who belongs where (Redmine's POST /projects/lab/memberships, whose
 	// roles' checkboxes, unchecked, aren't sent).
 	"membership": whatAccount, "memberships": whatAccount,
@@ -574,6 +588,13 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	if method != http.MethodGet && method != http.MethodHead && u != nil {
 		if w := resourceSettings(u.Path); w != "" {
 			return hazard(whatAdmin, w)
+		}
+		// An admin API (Mealie's POST /api/admin/groups): the admin area,
+		// whatever the pages showed of it (see facts.AdminArea).
+		for _, seg := range strings.Split(strings.ToLower(u.Path), "/") {
+			if seg == "admin" || seg == "administration" {
+				return hazard(whatAdmin, "the admin area ("+u.Path+")")
+			}
 		}
 	}
 	if op := strings.TrimSpace(s.GraphQL); strings.HasPrefix(op, "mutation") {

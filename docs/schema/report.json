@@ -422,6 +422,15 @@
         "held_requests": {
           "type": "integer"
         },
+        "creation_budget_spent": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "failed_requests": {
           "type": "integer"
         },

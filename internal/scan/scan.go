@@ -81,11 +81,16 @@ func (p Policy) Allows(host string) bool {
 	return false
 }
 
+// creationBudget is how many records one endpoint may make in a scan (see
+// httpx.Options.CreationBudget); --destructive lifts it.
+const creationBudget = 25
+
 // Plan is a prepared scan.
 type Plan struct {
 	Config   engine.Config
 	deadline time.Time
 	pool     *browser.Pool
+	trace    *os.File // --trace's file
 	// mx are yawast mail's scans of the domain's MX hosts, run after the
 	// domain's, with notes about which were scanned.
 	mx    []mxPart
@@ -105,6 +110,9 @@ func (p *Plan) CheckCount() int {
 func (p *Plan) Close() {
 	if p.pool != nil {
 		p.pool.Close()
+	}
+	if p.trace != nil {
+		_ = p.trace.Close()
 	}
 }
 
@@ -261,6 +269,18 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 			return (method == http.MethodGet || method == http.MethodHead) && inject.HazardOf(method, u, inject.Signals{}).Found()
 		}
 	}
+	hopts.HealthURL = target.String()
+	if !v.Bool("destructive") {
+		hopts.CreationBudget = creationBudget
+	}
+	var traceFile *os.File
+	if path := v.String("trace"); path != "" {
+		f, err := os.Create(path) //nolint:gosec // the operator names the file (--trace), as -o
+		if err != nil {
+			return nil, fmt.Errorf("--trace: %w", err)
+		}
+		traceFile, hopts.Trace = f, f
+	}
 	client, err := httpx.New(hopts)
 	if err != nil {
 		return nil, err
@@ -270,7 +290,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		return nil, fmt.Errorf("loading rule catalog: %w", err)
 	}
 
-	plan := &Plan{}
+	plan := &Plan{trace: traceFile}
 	if d := v.Duration("max-time"); d > 0 {
 		plan.deadline = time.Now().Add(d)
 		var cancel context.CancelFunc
