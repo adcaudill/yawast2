@@ -110,7 +110,7 @@ func (c *Client) record(req *http.Request, ex *Exchange, err error, start time.T
 	if s := c.session.Load(); s != nil {
 		secrets = append(secrets, s.Secrets...)
 	}
-	e.URL = redactWith(secrets, req.URL.String())
+	e.URL = redactWith(secrets, ShownURL(req.URL))
 	if ex != nil {
 		e.Status, e.Bytes = ex.Response.StatusCode, len(ex.Body)
 		e.DurationMS = ex.Duration.Milliseconds() // not the waits before it was sent
@@ -180,7 +180,7 @@ func (c *Client) recordRefusal(req *http.Request, resp *http.Response, sent time
 	e := TraceEntry{Time: sent.UTC(), Check: CheckOf(ctx), Point: pointOf(ctx), Method: req.Method, Status: resp.StatusCode,
 		DurationMS: time.Since(sent).Milliseconds(), Throttled: did, Guard: ctx.Value(guardCtxKey{}) != nil,
 		Anonymous: ctx.Value(anonymousCtxKey{}) != nil}
-	e.URL = redactWith(c.secrets, req.URL.String())
+	e.URL = redactWith(c.secrets, ShownURL(req.URL))
 	c.tr.mu.Lock()
 	_ = c.tr.enc.Encode(e)
 	c.tr.mu.Unlock()

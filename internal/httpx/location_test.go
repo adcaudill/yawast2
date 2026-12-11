@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 )
 
@@ -28,5 +29,16 @@ func TestUnparsedLocation(t *testing.T) {
 		if c.FailedCount() != 0 {
 			t.Errorf("follow %v: counted a failure", follow)
 		}
+	}
+}
+
+func TestShownURL(t *testing.T) {
+	u := &url.URL{Scheme: "http", Host: "x.test", Opaque: "/admin/..;/realms", RawQuery: "a=1"}
+	if got := ShownURL(u); got != "http://x.test/admin/..;/realms?a=1" {
+		t.Errorf("opaque: %s", got)
+	}
+	v, _ := url.Parse("http://x.test/p?q=1")
+	if got := ShownURL(v); got != "http://x.test/p?q=1" {
+		t.Errorf("plain: %s", got)
 	}
 }

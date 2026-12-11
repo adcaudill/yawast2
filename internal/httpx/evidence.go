@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -16,7 +17,7 @@ const evidenceBodyLimit = 4 << 10
 func (e *Exchange) Evidence() finding.Evidence {
 	req := &finding.HTTPMessage{
 		Method:  e.Request.Method,
-		URL:     e.redact(e.Request.URL.String()),
+		URL:     e.redact(ShownURL(e.Request.URL)),
 		Headers: cloneHeaders(e.Request.Header),
 	}
 	for k, vs := range req.Headers {
@@ -102,4 +103,18 @@ func toValidUTF8(b []byte) string {
 func (e *Exchange) Exchange(label string) finding.Exchange {
 	ev := e.Evidence()
 	return finding.Exchange{Label: label, Request: ev.Request, Response: ev.Response}
+}
+
+// ShownURL writes u as the request went: a URL whose path is sent as is
+// (Opaque, "/admin/..;/x" that net/url would clean) is written by net/url
+// without its host ("http:/admin/realms"), though the request had one.
+func ShownURL(u *url.URL) string {
+	if u.Opaque != "" && strings.HasPrefix(u.Opaque, "/") && !strings.HasPrefix(u.Opaque, "//") && u.Host != "" {
+		s := u.Scheme + "://" + u.Host + u.Opaque
+		if u.RawQuery != "" {
+			s += "?" + u.RawQuery
+		}
+		return s
+	}
+	return u.String()
 }

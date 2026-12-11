@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 //go:embed match-rules.tab
@@ -114,9 +115,17 @@ func Default() []Rule {
 // Match is a rule that matched a response body.
 type Match struct {
 	Rule    Rule
-	Text    string // the matched text (capture group)
+	Text    string // the matched text (capture group), at most maxText bytes
 	Context string // the match with surrounding text
+	// Offset is where the match starts in the text searched (for HTML,
+	// without its scripts and styles).
+	Offset int
 }
+
+// maxText bounds a match's text: a pattern ending in .* runs to the end of
+// the line, and minified JSON is one line (Keycloak's /admin/serverinfo:
+// a finding of 800 KB).
+const maxText = 300
 
 var (
 	scriptBlock = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>`)
@@ -181,10 +190,17 @@ func Find(rules []Rule, body []byte, contentType string) []Match {
 		if start < 0 {
 			continue
 		}
+		if end-start > maxText {
+			end = start + maxText
+			for end > start && !utf8.RuneStart(text[end]) {
+				end--
+			}
+		}
 		cs, ce := max(0, start-60), min(len(text), end+60)
 		m := Match{
 			Rule:    r,
-			Text:    strings.TrimSpace(whitespace.ReplaceAllString(text[start:end], " ")),
+			Offset:  start,
+			Text:    strings.TrimSpace(whitespace.ReplaceAllString(strings.ToValidUTF8(text[start:end], ""), " ")),
 			Context: strings.TrimSpace(whitespace.ReplaceAllString(strings.ToValidUTF8(text[cs:ce], ""), " ")),
 		}
 		if seen {
