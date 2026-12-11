@@ -34,3 +34,18 @@ func TestShapes(t *testing.T) {
 		}
 	}
 }
+
+func TestWinINI(t *testing.T) {
+	for s, want := range map[string]bool{
+		"; for 16-bit app support\r\n[fonts]\r\n[extensions]\r\n": true,
+		"<pre>[fonts]\n</pre>":                            true,
+		`{"x":"; for 16-bit app support\r\n[fonts]\r\n"}`: true,
+		`<input name="file_push[files][]" type="file">`:   false,
+		`params[:file_push][:files]`:                      false,
+		"<span>Upload [files] here</span>":                false,
+	} {
+		if got := WinINI.MatchString(s); got != want {
+			t.Errorf("WinINI(%q) = %v", s, got)
+		}
+	}
+}

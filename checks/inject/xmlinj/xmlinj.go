@@ -66,7 +66,7 @@ type file struct {
 
 var files = []file{
 	{"unix", "file:///etc/passwd", "/etc/passwd", regexp.MustCompile(`root:[^:\n]*:0:0:`)},
-	{"windows", "file:///c:/windows/win.ini", `C:\Windows\win.ini`, regexp.MustCompile(`(?i)\[(?:fonts|extensions|mci extensions|files)\]`)},
+	{"windows", "file:///c:/windows/win.ini", `C:\Windows\win.ini`, inject.WinINI},
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {

@@ -56,6 +56,12 @@ type Stats struct {
 	// a timeout), after retries: results a check didn't get. Added in
 	// schema 1.6.0.
 	Failed int64 `json:"failed_requests,omitempty"`
+	// Throttled counts answers the target refused as too many requests
+	// (429, or 503 with Retry-After): each was sent again after the scan
+	// slowed down. ThrottledRate is the rate the scan slowed to, in
+	// requests a second. Added in schema 1.6.0.
+	Throttled     int64   `json:"throttled_requests,omitempty"`
+	ThrottledRate float64 `json:"throttled_rate,omitempty"`
 	// Suppressed counts findings an ignore rule matched; Unchanged, those
 	// in the baseline report. Added in schema 1.5.0.
 	Suppressed int `json:"suppressed,omitempty"`

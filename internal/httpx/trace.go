@@ -58,6 +58,9 @@ type TraceEntry struct {
 	Held       string    `json:"held,omitempty"`
 	Guard      bool      `json:"session_guard,omitempty"` // the session guard's own (a check, a retry)
 	Anonymous  bool      `json:"anonymous,omitempty"`     // sent without the scan's session
+	// Throttled is set on a try the target refused as one too many (it
+	// was sent again): the pause it caused, and the rate after it.
+	Throttled string `json:"throttled,omitempty"`
 }
 
 // tracer writes TraceEntry lines and counts each check's requests sent.
@@ -80,6 +83,8 @@ func heldReason(err error) string {
 		return "looks destructive"
 	case errors.Is(err, ErrTargetDown):
 		return "target down"
+	case errors.Is(err, ErrConsumedByViewing):
+		return "used up by viewing"
 	case errors.Is(err, ErrCreationBudget):
 		return "creation budget spent"
 	}
@@ -108,6 +113,7 @@ func (c *Client) record(req *http.Request, ex *Exchange, err error, start time.T
 	e.URL = redactWith(secrets, req.URL.String())
 	if ex != nil {
 		e.Status, e.Bytes = ex.Response.StatusCode, len(ex.Body)
+		e.DurationMS = ex.Duration.Milliseconds() // not the waits before it was sent
 	}
 	if err != nil && held == "" {
 		e.Error = redactWith(secrets, err.Error())
@@ -162,4 +168,20 @@ func (t *tracer) traceTo(w io.Writer) {
 	if w != nil {
 		t.enc = json.NewEncoder(w)
 	}
+}
+
+// recordRefusal traces a try the target refused as one too many, and what
+// the client did about it.
+func (c *Client) recordRefusal(req *http.Request, resp *http.Response, sent time.Time, did string) {
+	if c.tr.enc == nil {
+		return
+	}
+	ctx := req.Context()
+	e := TraceEntry{Time: sent.UTC(), Check: CheckOf(ctx), Point: pointOf(ctx), Method: req.Method, Status: resp.StatusCode,
+		DurationMS: time.Since(sent).Milliseconds(), Throttled: did, Guard: ctx.Value(guardCtxKey{}) != nil,
+		Anonymous: ctx.Value(anonymousCtxKey{}) != nil}
+	e.URL = redactWith(c.secrets, req.URL.String())
+	c.tr.mu.Lock()
+	_ = c.tr.enc.Encode(e)
+	c.tr.mu.Unlock()
 }

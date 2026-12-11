@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/url"
 	"regexp"
 	"runtime/debug"
@@ -654,6 +655,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	if r.cfg.HTTP != nil {
 		sessionNotes(rep, r.cfg.HTTP)
 		targetNotes(rep, r.cfg.HTTP)
+		consumedNotes(rep, r.cfg.HTTP)
 	}
 	// Deterministic ordering: kind, subject, value.
 	rep.Observations = append([]finding.Observation{}, r.observations...)
@@ -675,6 +677,10 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		rep.Stats.Held = r.cfg.HTTP.HarmfulCount()
 		budgetStats(rep, r.cfg.HTTP)
 		rep.Stats.Failed = r.cfg.HTTP.FailedCount()
+		if t, ok := r.cfg.HTTP.Throttled(); ok {
+			rep.Stats.Throttled = t.Refused
+			rep.Stats.ThrottledRate = math.Round(t.Slowest*100) / 100
+		}
 	}
 	for _, f := range rep.Findings {
 		rep.Stats.BySev[f.Severity.String()]++
@@ -728,6 +734,11 @@ func (r *runner) notApplicable(env *Env, m Meta) string {
 // not be restored, the report is incomplete, since later requests were not
 // signed in.
 func targetNotes(rep *finding.Report, c *httpx.Client) {
+	if t, ok := c.Throttled(); ok && t.GaveUp > 0 && rep.Incomplete == "" {
+		rep.Incomplete = fmt.Sprintf("the target limits how many requests it answers: from %s it refused %d as too many, and %d got no other "+
+			"answer after the scan slowed down (to %.2f requests a second) and asked again; --rate below that, or allowing the scanner "+
+			"past the limit, tests them all", t.Since.UTC().Format(time.RFC3339), t.Refused, t.GaveUp, t.Slowest)
+	}
 	h, ok := c.TargetHealth()
 	if !ok {
 		return
@@ -836,4 +847,24 @@ func (r *runner) progress(ctx context.Context) func() {
 		cancel()
 		<-done
 	}
+}
+
+// consumedNotes notes, with the crawl's result, the pages that said each
+// view uses them up: viewed once, not tested.
+func consumedNotes(rep *finding.Report, c *httpx.Client) {
+	pages := c.ConsumedPages()
+	if len(pages) == 0 {
+		return
+	}
+	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "discovery.crawl" })
+	if i < 0 {
+		return
+	}
+	shown := pages[:min(len(pages), 10)]
+	note := fmt.Sprintf("%d pages said each view uses them up (a one-time secret, a link that expires after so many views), "+
+		"so they were viewed once and not again, nor tested (--destructive tests them): %s", len(pages), strings.Join(shown, ", "))
+	if len(pages) > len(shown) {
+		note += fmt.Sprintf(", and %d more", len(pages)-len(shown))
+	}
+	rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
 }

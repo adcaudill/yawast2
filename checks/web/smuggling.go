@@ -283,6 +283,30 @@ func smuggleConfirm(ctx context.Context, env *engine.Env, path string, v smuggle
 	if !smuggleRecover(ctx, env, path) {
 		return nil, false
 	}
+	// CL.TE: a server alone that reads chunks waits on "X" too, for the
+	// end of its line (Apache does). The same Content-Length with a
+	// chunked body complete to its end tells them apart: a server alone
+	// reads it all (or, reading Content-Length, its four bytes) and
+	// answers; only a front end that sent the four bytes on leaves the
+	// server behind it waiting. What it doesn't send stays on this
+	// scan's own connection to it, not on one it shares.
+	// First, before the probe is repeated: a server alone is the common
+	// case, and the probe costs smuggleWait each time.
+	// Twice: right after a probe that waited, a server alone can be slow
+	// to answer the next request too (Apache, behind nothing, took five
+	// seconds once and none the second time).
+	var whole smuggleResult
+	if kind == "CL.TE" {
+		for range 2 {
+			whole = smuggleSend(ctx, env, path, v.header, cl, "1\r\nA\r\n0\r\n\r\n")
+			if !whole.slow() {
+				return nil, smuggleRecover(ctx, env, path)
+			}
+			if !smuggleRecover(ctx, env, path) {
+				return nil, false
+			}
+		}
+	}
 	// Twice more, each after a control that answers in time: one slow
 	// answer can be someone else's load.
 	var control, again smuggleResult
@@ -299,28 +323,6 @@ func smuggleConfirm(ctx context.Context, env *engine.Env, path string, v smuggle
 		repeats = append(repeats, again.describe())
 		if !smuggleRecover(ctx, env, path) {
 			return nil, false
-		}
-	}
-	// CL.TE: a server alone that reads chunks waits on "X" too, for the
-	// end of its line (Apache does). The same Content-Length with a
-	// chunked body complete to its end tells them apart: a server alone
-	// reads it all (or, reading Content-Length, its four bytes) and
-	// answers; only a front end that sent the four bytes on leaves the
-	// server behind it waiting. What it doesn't send stays on this
-	// scan's own connection to it, not on one it shares.
-	// Twice: right after a probe that waited, a server alone can be slow
-	// to answer the next request too (Apache, behind nothing, took five
-	// seconds once and none the second time).
-	var whole smuggleResult
-	if kind == "CL.TE" {
-		for range 2 {
-			whole = smuggleSend(ctx, env, path, v.header, cl, "1\r\nA\r\n0\r\n\r\n")
-			if !whole.slow() {
-				return nil, smuggleRecover(ctx, env, path)
-			}
-			if !smuggleRecover(ctx, env, path) {
-				return nil, false
-			}
 		}
 	}
 	recovered := true

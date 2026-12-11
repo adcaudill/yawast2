@@ -27,7 +27,7 @@ type target struct {
 
 var (
 	passwd = target{"unix", "/etc/passwd", regexp.MustCompile(`root:[^:\n]*:0:0:`)}
-	winini = target{"windows", `C:\Windows\win.ini`, regexp.MustCompile(`(?i)\[(?:fonts|extensions|mci extensions|files)\]`)}
+	winini = target{"windows", `C:\Windows\win.ini`, inject.WinINI}
 	// phpSource is index.php through php://filter, base64-encoded: "<?php".
 	phpSource = target{"php", "index.php", regexp.MustCompile(`PD9waHA`)}
 	// webXML is a Java application's deployment descriptor, which the
