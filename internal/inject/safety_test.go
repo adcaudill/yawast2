@@ -444,3 +444,25 @@ func TestBookStackChanges(t *testing.T) {
 		}
 	}
 }
+
+// TestNopCommerceChanges: a controller's action, however many words run
+// together, is judged (nopCommerce's GET that uninstalls plugins); a slug
+// isn't, nor a link to one whose title holds an action word.
+func TestNopCommerceChanges(t *testing.T) {
+	const n = "http://nop.test/"
+	for _, c := range []struct {
+		name, method, url string
+		s                 Signals
+		held              bool
+	}{
+		{"uninstall plugins", "GET", n + "Admin/Plugin/UninstallAndDeleteUnusedPlugins?names=Tax.Avalara", Signals{}, true},
+		{"a product named Ray-Ban", "GET", n + "ray-ban-aviator-sunglasses", Signals{Labels: []string{"Ray-Ban Aviator Sunglasses"}}, false},
+		{"a blog post's slug", "GET", n + "blog/how-to-delete-your-account", Signals{}, false},
+		{"a delete link under a slug", "GET", n + "blog/how-to-delete-your-account/delete", Signals{Labels: []string{"Delete"}}, true},
+		{"a Ban link", "GET", n + "Admin/Customer/Edit/5", Signals{Labels: []string{"Ban customer"}}, true},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))
+		}
+	}
+}

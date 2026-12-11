@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 
@@ -21,5 +22,19 @@ func TestNotFoundSame(t *testing.T) {
 	}
 	if c.Same(a, mk(200, "<h1>Book</h1>")) {
 		t.Error("a 404 and a 200 are the same")
+	}
+}
+
+// TestHeaderLineBreak: a header point refuses a payload with a line break.
+func TestHeaderLineBreak(t *testing.T) {
+	u := mustParse(t, "http://x.test/")
+	for _, loc := range []Location{LocHeader, LocCookie} {
+		p := Point{Method: "GET", URL: u, Name: "X-Test", Value: "a", Location: loc}
+		if _, err := p.Build(t.Context(), "\nid", Append); !errors.Is(err, ErrUnsendable) {
+			t.Errorf("%s: %v", loc, err)
+		}
+		if _, err := p.Build(t.Context(), ";id", Append); err != nil {
+			t.Errorf("%s: %v", loc, err)
+		}
 	}
 }

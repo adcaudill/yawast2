@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,7 +15,9 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -145,7 +148,52 @@ func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) string {
 			return u
 		}
 	}
+	// A landing page anyone may see (a store's home: nopCommerce): the
+	// account's pages it links to, named like one ("My
+	// account", /customer/info, /Admin), and none that would do harm (Log
+	// out).
+	for _, raw := range accountLinks(ctx, env, in) {
+		if u := checkCandidate(ctx, env, in, raw); u != "" {
+			return u
+		}
+	}
 	return ""
+}
+
+// accountish names a link to the signed-in account's pages.
+var accountish = regexp.MustCompile(`(?i)account|profile|\bmy\b|^my|settings|dashboard|admin|customer|orders|preferences|user`)
+
+// accountLinks returns up to five of the landing page's links that look
+// like the account's pages, most likely first.
+func accountLinks(ctx context.Context, env *engine.Env, in *signedIn) []string {
+	land, err := url.Parse(in.landing)
+	if err != nil || in.landing == "" || !strings.EqualFold(land.Host, env.Target.Host) {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(httpx.Unwatched(ctx), http.MethodGet, land.String(), nil)
+	if err != nil {
+		return nil
+	}
+	ex, err := env.HTTP.Do(req)
+	if err != nil || ex.Response.StatusCode != http.StatusOK {
+		return nil
+	}
+	links, _ := htmlx.ParseLinks(ex.Request.URL, ex.Body)
+	var out []string
+	seen := map[string]bool{land.Path: true, in.page.Path: true}
+	for _, l := range links {
+		if !l.Anchor || !strings.EqualFold(l.URL.Host, env.Target.Host) || seen[l.URL.Path] ||
+			(!accountish.MatchString(l.URL.Path) && !accountish.MatchString(l.Text)) ||
+			inject.HazardOf(http.MethodGet, l.URL, inject.Signals{Labels: []string{l.Text}}).Found() {
+			continue
+		}
+		seen[l.URL.Path] = true
+		out = append(out, l.URL.String())
+		if len(out) == 5 {
+			break
+		}
+	}
+	return out
 }
 
 // checkCandidate returns raw if it answers 200 with the session and,

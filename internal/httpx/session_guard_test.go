@@ -224,3 +224,29 @@ func TestSessionBearerReplacesCaptured(t *testing.T) {
 		t.Errorf("sent %q", got)
 	}
 }
+
+// TestSessionCookieRenewed: a response that clears the session cookie and
+// sets it again (nopCommerce's renewal) isn't a sign-out.
+func TestSessionCookieRenewed(t *testing.T) {
+	c, srv, login := signedIn(t, 1000)
+	var checks int
+	mux := http.NewServeMux()
+	mux.HandleFunc("/renew", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "sid=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/")
+		w.Header().Add("Set-Cookie", "sid=s1; path=/; httponly")
+		fmt.Fprint(w, "ok")
+	})
+	mux.HandleFunc("/check", func(w http.ResponseWriter, _ *http.Request) { checks++; fmt.Fprint(w, "fine") })
+	other := httptest.NewServer(mux)
+	defer other.Close()
+	_ = srv
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CookieNames: []string{"sid"}, CheckURL: other.URL + "/check", Restore: login})
+	for range 5 {
+		if _, err := c.Get(context.Background(), other.URL+"/renew"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if st, _ := c.SessionStats(); st.Lost != 0 || checks != 0 {
+		t.Errorf("a renewed cookie taken for a sign-out: %+v, %d checks", st, checks)
+	}
+}

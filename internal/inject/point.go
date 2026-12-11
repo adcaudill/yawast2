@@ -10,6 +10,7 @@ package inject
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -124,6 +125,10 @@ func (p Point) Idempotent() bool {
 	return false
 }
 
+// ErrUnsendable is returned for a payload the point can't carry: a line
+// break in a header or a cookie.
+var ErrUnsendable = errors.New("inject: a header can't carry a line break")
+
 // Build creates a request with payload placed at this point.
 func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
 	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name) // for the trace
@@ -178,6 +183,12 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
 
+	// Go sends no header with a line break or a NUL in it ("invalid header
+	// field value"): not a request a check can make, nor one that failed
+	// (81 a scan, counted against the target's health).
+	if (p.Location == LocHeader || p.Location == LocCookie) && strings.ContainsAny(val, "\r\n\x00") {
+		return nil, ErrUnsendable
+	}
 	switch p.Location {
 	case LocHeader:
 		req.Header.Set(p.Name, val)

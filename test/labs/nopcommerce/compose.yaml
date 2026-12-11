@@ -1,0 +1,27 @@
+# nopCommerce 4.80 (ASP.NET Core; a store with catalog, cart, checkout,
+# customer accounts, and a large administration) on PostgreSQL, for an
+# authenticated scan. See README.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nop
+      POSTGRES_USER: nop
+      POSTGRES_PASSWORD: lab-only-db
+    # nopCommerce's tables use citext, an extension it only creates in a
+    # database it creates itself.
+    command: ["postgres"]
+    configs:
+      - source: citext
+        target: /docker-entrypoint-initdb.d/citext.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nop"]
+      interval: 3s
+      retries: 60
+  nop:
+    image: nopcommerceteam/nopcommerce:4.80.3
+    depends_on: {postgres: {condition: service_healthy}}
+    ports: ["127.0.0.1:9007:80"]
+configs:
+  citext:
+    content: CREATE EXTENSION IF NOT EXISTS citext;

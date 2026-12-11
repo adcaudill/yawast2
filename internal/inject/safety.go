@@ -519,7 +519,7 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		var ws []string
 		for _, seg := range strings.Split(u.Path, "/") {
 			seg = strings.TrimSuffix(seg, path.Ext(seg))
-			if sw := words(seg); len(sw) <= maxSegmentWords {
+			if sw := words(seg); !isSlug(seg, sw) {
 				ws = append(ws, sw...)
 			}
 		}
@@ -626,6 +626,12 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		// arrow_back): its URL says what it does, and is judged above.
 		if method == http.MethodGet || method == http.MethodHead {
 			ws = slices.DeleteFunc(ws, func(w string) bool { return commonButtons[w] })
+		}
+		// A link to a slug (a title: /ray-ban-aviator-sunglasses) leads to
+		// content, and its text is the title: "Ray-Ban Aviator
+		// Sunglasses" is a product, not a ban.
+		if (method == http.MethodGet || method == http.MethodHead) && u != nil && slugTarget(u.Path) {
+			continue
 		}
 		// A link's text is judged like its URL: "Forgot password" leads
 		// to a form, "Delete" deletes.
@@ -789,4 +795,24 @@ func HeaderOf(m map[string]string) http.Header {
 		h.Set(k, v)
 	}
 	return h
+}
+
+// isSlug reports whether a path segment is a slug (a title, its words
+// joined by hyphens or underscores: how-to-delete-your-account), which is
+// content, not an action. A run of words without separators is a
+// controller's action, however long (nopCommerce's
+// /Admin/Plugin/UninstallAndDeleteUnusedPlugins, which a scan sent payloads
+// to, uninstalling plugins).
+func isSlug(seg string, ws []string) bool {
+	return len(ws) > maxSegmentWords && strings.ContainsAny(seg, "-_+ ")
+}
+
+// slugTarget reports whether a path ends in a slug.
+func slugTarget(p string) bool {
+	segs := strings.FieldsFunc(p, func(r rune) bool { return r == '/' })
+	if len(segs) == 0 {
+		return false
+	}
+	last := strings.TrimSuffix(segs[len(segs)-1], path.Ext(segs[len(segs)-1]))
+	return isSlug(last, words(last))
 }

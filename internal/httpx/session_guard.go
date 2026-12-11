@@ -155,11 +155,17 @@ func (gs *guardState) toLogin(ex *Exchange) bool {
 // itself ended it (it cleared a session cookie). Called with gs.mu held.
 func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
 	g := gs.g
+	// A cookie's last Set-Cookie decides: nopCommerce renews .Nop.Customer
+	// by clearing it, then setting it again, in one response (and a scan
+	// took each for a sign-out: 75,147 checks of the session, half its
+	// requests).
+	last := map[string]*http.Cookie{}
 	for _, c := range ex.Response.Cookies() {
-		for _, name := range g.CookieNames {
-			if c.Name == name && (c.MaxAge < 0 || c.Value == "" || (!c.Expires.IsZero() && c.Expires.Before(time.Now()))) {
-				return true, true
-			}
+		last[c.Name] = c
+	}
+	for _, name := range g.CookieNames {
+		if c := last[name]; c != nil && (c.MaxAge < 0 || c.Value == "" || (!c.Expires.IsZero() && c.Expires.Before(time.Now()))) {
+			return true, true
 		}
 	}
 	if g.LoggedOut != nil && (g.LoggedOut.Match(ex.Body) || g.LoggedOut.MatchString(ex.Response.Header.Get("Location"))) {
