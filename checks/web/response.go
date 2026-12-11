@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -54,8 +56,20 @@ func (Response) Meta() engine.Meta {
 	}
 }
 
+// cookieCacheGroup is the pages setting the same cookies on cacheable
+// responses, for the same reason.
+type cookieCacheGroup struct {
+	ex       *httpx.Exchange
+	reason   string
+	cookies  []string
+	pages    int
+	examples []string
+}
+
 func (Response) Run(_ context.Context, env *engine.Env) error {
 	seen := map[string]bool{}
+	cookieCache := map[string]*cookieCacheGroup{}
+	var cookieOrder []string
 	// In a signed-in scan, pages that show the account's name are personal:
 	// a cache that may store them (yawast-ng checked every response's
 	// Cache-Control) can serve them to someone else.
@@ -111,10 +125,33 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 				} else if cc != "" {
 					reason = "cacheable"
 				}
-				emitHeader(env, ex, ruleCookieCache, "", "Cache-Control: "+strings.Join(h.Values("Cache-Control"), ", "),
-					map[string]string{"cache_control": strings.Join(h.Values("Cache-Control"), ", "), "reason": reason})
+				// One finding for the cookies and the reason, not one a page
+				// (NetBox sets its csrftoken on every page: 452 findings).
+				var names []string
+				for _, c := range ex.Response.Cookies() {
+					names = append(names, c.Name)
+				}
+				sort.Strings(names)
+				k := strings.Join(names, ",") + "|" + reason
+				g, ok := cookieCache[k]
+				if !ok {
+					g = &cookieCacheGroup{ex: ex, reason: reason, cookies: names}
+					cookieCache[k] = g
+					cookieOrder = append(cookieOrder, k)
+				}
+				g.pages++
+				if len(g.examples) < 5 {
+					g.examples = append(g.examples, ex.Request.URL.Path)
+				}
 			}
 		}
+	}
+	for _, k := range cookieOrder {
+		g := cookieCache[k]
+		h := g.ex.Response.Header
+		emitHeader(env, g.ex, ruleCookieCache, strings.Join(g.cookies, ","), "Cache-Control: "+strings.Join(h.Values("Cache-Control"), ", "),
+			map[string]string{"cache_control": strings.Join(h.Values("Cache-Control"), ", "), "reason": g.reason,
+				"cookies": strings.Join(g.cookies, ", "), "pages": strconv.Itoa(g.pages), "examples": strings.Join(g.examples, ", ")})
 	}
 	if personalAt != nil {
 		cc := strings.Join(personalAt.Response.Header.Values("Cache-Control"), ", ")

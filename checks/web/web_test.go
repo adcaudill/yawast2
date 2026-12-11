@@ -92,3 +92,47 @@ func TestXRuntimeOnce(t *testing.T) {
 		t.Errorf("%d X-Runtime findings", got)
 	}
 }
+
+// TestCookieCacheableOnce: the same cookie set on every page, cacheable,
+// is one finding with how many pages (NetBox's csrftoken: 452 findings).
+func TestCookieCacheableOnce(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "csrftoken", Value: "x", Path: "/", HttpOnly: true, Secure: true}) //nolint:gosec // a test app
+		if r.URL.Path == "/" {
+			fmt.Fprint(w, `<a href="/a">a</a><a href="/b">b</a><a href="/c">c</a>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 10}, web.Response{})
+	f := enginetest.Find(rep, "http.headers.cache-control.cookie-cacheable")
+	if len(f) != 1 || f[0].Evidence.Data["pages"] != "4" || f[0].Evidence.Data["cookies"] != "csrftoken" {
+		t.Errorf("findings: %+v", f)
+	}
+}
+
+// TestInternalIPExamples: addresses in a page's code blocks, and in a
+// manual built with a documentation generator, are examples; one in the
+// page's text is reported.
+func TestInternalIPExamples(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a>`)
+		case "/howto":
+			fmt.Fprint(w, `<p>Point it at your server:</p><pre><code>upstream 192.168.48.112:8080</code></pre>`)
+		case "/docs/":
+			fmt.Fprint(w, `<html><head><meta name="generator" content="mkdocs-1.6.1"></head><body><p>For example 10.20.30.40.</p></body></html>`)
+		case "/status":
+			fmt.Fprint(w, `<p>Backend: 172.16.5.9</p>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 10}, web.Content{})
+	var got []string
+	for _, f := range enginetest.Find(rep, "http.content.internal-ip") {
+		got = append(got, f.Key)
+	}
+	if fmt.Sprint(got) != "[172.16.5.9]" {
+		t.Errorf("reported %v", got)
+	}
+}

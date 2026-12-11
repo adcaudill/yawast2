@@ -15,5 +15,9 @@ var productDocsTitle = regexp.MustCompile(`<title>Apache Tomcat \d+(?: Configura
 // whose example errors, addresses, and stack traces are the product's
 // text, not the site's: reporting them would describe the manual.
 func productDocs(ex *httpx.Exchange) bool {
-	return ex.Response.StatusCode == 200 && isHTML(ex) && productDocsTitle.Match(ex.Body)
+	return ex.Response.StatusCode == 200 && isHTML(ex) && (productDocsTitle.Match(ex.Body) || docsGenerator.Match(ex.Body))
 }
+
+// docsGenerator is the generator meta tag of documentation tools (NetBox
+// ships its manual, built with MkDocs, at /static/docs/).
+var docsGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](?:mkdocs|sphinx|docutils|docusaurus|vitepress)`)

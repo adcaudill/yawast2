@@ -141,6 +141,17 @@ var submitWords = map[string]string{
 	// forking). Settings and admin setters: see resourceSettings.
 	"hook": whatAdmin, "hooks": whatAdmin, "webhook": whatAdmin, "webhooks": whatAdmin,
 	"oauth": whatAccount, "oauth2": whatAccount,
+	// Credentials, and what an app runs or applies for everyone (NetBox:
+	// API tokens; configuration revisions, applied as the site's settings;
+	// custom fields and links, export and config templates (Jinja it
+	// renders), event rules, data sources (fetched from Git or a URL), and
+	// scripts (Python it runs)).
+	"token": whatAccount, "tokens": whatAccount, "api tokens": whatAccount,
+	"config revision": whatAdmin, "config revisions": whatAdmin, "configuration": whatAdmin,
+	"custom field": whatAdmin, "custom fields": whatAdmin, "custom link": whatAdmin, "custom links": whatAdmin,
+	"export template": whatAdmin, "export templates": whatAdmin, "config template": whatAdmin, "config templates": whatAdmin,
+	"config context": whatAdmin, "config contexts": whatAdmin, "event rule": whatAdmin, "event rules": whatAdmin,
+	"data source": whatAdmin, "data sources": whatAdmin, "script": whatAdmin, "scripts": whatAdmin,
 	// Notifiers, which then send messages wherever they point (Mealie's
 	// event notifications, Apprise URLs).
 	"notification": whatMessages, "notifications": whatMessages, "notifier": whatMessages, "notifiers": whatMessages,
@@ -181,6 +192,12 @@ var nameWords = map[string]string{
 	"password new": whatAccount, "password current": whatAccount, "password old": whatAccount,
 	"email new":   whatAccount,
 	"card number": whatMoney, "cc number": whatMoney, "cvv": whatMoney, "cvc": whatMoney,
+}
+
+// stateNameWords are field names that set a resource's state or who may
+// do what, matched only in a request that writes: in a GET they filter a
+// list (NetBox's ?role_id=1, a list of archived repositories).
+var stateNameWords = map[string]string{
 	// A resource's state, not its content (Gitea's PATCH /repos/{owner}/{repo}
 	// archives it with archived): a request that sets one changes more than
 	// a marker can show.
@@ -189,6 +206,8 @@ var nameWords = map[string]string{
 	// its modules; memberships' roles).
 	"is public": whatAdmin, "enabled module names": whatAdmin, "role ids": whatAccount, "role id": whatAccount,
 }
+
+func forStateNames(w string) (string, bool) { what, ok := stateNameWords[w]; return what, ok }
 
 // prefixes are actions matched at the start of a word too, as in old
 // PHP pages that run words together (deleteuser.php, logoutnow).
@@ -546,6 +565,19 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	for _, n := range s.Names {
 		if what, w := match(words(n), forNames, false); what != "" {
 			return hazard(what, w)
+		}
+	}
+	if method != http.MethodGet && method != http.MethodHead {
+		names := slices.Clone(s.Names)
+		if u != nil {
+			for k := range u.Query() {
+				names = append(names, k)
+			}
+		}
+		for _, n := range names {
+			if what, w := match(words(n), forStateNames, false); what != "" {
+				return hazard(what, w)
+			}
 		}
 	}
 	keys := make([]string, 0, len(s.Values))
