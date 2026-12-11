@@ -131,6 +131,9 @@ func (c *Client) WebSocket(ctx context.Context, u *url.URL, o WSOptions) (*WebSo
 		c.outOfScope.Add(1)
 		return nil, nil, ErrOutOfScope
 	}
+	if err := c.throttle.wait(ctx); err != nil {
+		return nil, nil, err
+	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return nil, nil, err

@@ -44,3 +44,9 @@ func LooksLikePath(p Point) bool {
 	}
 	return pathName.MatchString(p.Name)
 }
+
+// WinINI matches a section of C:\Windows\win.ini, as a file included,
+// read, or embedded shows it: on a line of its own (after a line break, a
+// tag, a quote, or an escaped "\n"), not inside a name such as a Rails
+// form's file_push[files][].
+var WinINI = regexp.MustCompile(`(?im)(?:^|[\r\n>"]|\\n)[ \t]*\[(?:fonts|extensions|mci extensions|files)\][ \t]*(?:$|[\r\n<"]|\\r|\\n)`)

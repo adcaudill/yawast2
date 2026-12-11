@@ -34,7 +34,7 @@ type file struct {
 
 var files = []file{
 	{"unix", "file:///etc/passwd", "/etc/passwd", regexp.MustCompile(`root:[^:\n]*:0:0:`)},
-	{"windows", "file:///c:/windows/win.ini", `C:\Windows\win.ini`, regexp.MustCompile(`(?i)\[(?:fonts|extensions|mci extensions|files)\]`)},
+	{"windows", "file:///c:/windows/win.ini", `C:\Windows\win.ini`, inject.WinINI},
 }
 
 // Check tests requests with XML bodies for XML external entities: it adds a

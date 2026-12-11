@@ -271,6 +271,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	}
 	hopts.HealthURL = target.String()
 	if !v.Bool("destructive") {
+		hopts.SpareViewLimited = true
 		hopts.CreationBudget = creationBudget
 	}
 	var traceFile *os.File

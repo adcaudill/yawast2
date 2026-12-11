@@ -1,0 +1,186 @@
+package httpx
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// TestThrottleAdapts: a target that answers 20 requests a second, and
+// refuses the rest with a 429 and Retry-After, gets every request answered
+// (none is handed to a check as its 429): the client pauses, slows down,
+// and asks again.
+func TestThrottleAdapts(t *testing.T) {
+	lim := rate.NewLimiter(20, 5)
+	var refused, served atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !lim.Allow() {
+			refused.Add(1)
+			w.Header().Set("Retry-After", "1")
+			http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
+			return
+		}
+		served.Add(1)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	var bad atomic.Int64
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 15 {
+				ex, err := c.Get(context.Background(), srv.URL+"/")
+				if err != nil || ex.Response.StatusCode != http.StatusOK {
+					bad.Add(1)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if bad.Load() != 0 {
+		t.Errorf("%d requests not answered", bad.Load())
+	}
+	th, ok := c.Throttled()
+	if !ok || th.Refused == 0 || th.GaveUp != 0 || th.Slowest <= 0 {
+		t.Errorf("throttling %+v %v (refused by the server: %d)", th, ok, refused.Load())
+	}
+	if served.Load() != 120 {
+		t.Errorf("served %d, want 120", served.Load())
+	}
+}
+
+// TestThrottleGivesUp: a target that refuses everything gets each request
+// a few more times, then the check gets ErrThrottled, not the 429.
+func TestThrottleGivesUp(t *testing.T) {
+	defer func(p time.Duration, r float64) { defaultPause, minRate = p, r }(defaultPause, minRate)
+	defaultPause, minRate = 10*time.Millisecond, 100
+	var reached atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		reached.Add(1)
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Get(context.Background(), srv.URL+"/"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("err %v", err)
+	}
+	if n := reached.Load(); n != int64(throttleRetries+1) {
+		t.Errorf("sent %d times, want %d", n, throttleRetries+1)
+	}
+	if th, _ := c.Throttled(); th.GaveUp != 1 {
+		t.Errorf("gave up %d", th.GaveUp)
+	}
+}
+
+// TestNotThrottled: a 503 without Retry-After is the server's error, not a
+// limit, and is answered as it is.
+func TestNotThrottled(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ex, err := c.Get(context.Background(), srv.URL+"/")
+	if err != nil || ex.Response.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("%v %v", ex, err)
+	}
+	if _, ok := c.Throttled(); ok {
+		t.Error("a 503 without Retry-After counted as a limit")
+	}
+}
+
+func TestRetryAfter(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for v, want := range map[string]time.Duration{
+		"3": 3 * time.Second, " 0 ": 0, "Thu, 01 Jan 2026 00:00:10 GMT": 10 * time.Second, "Wed, 31 Dec 2025 23:00:00 GMT": 0,
+	} {
+		if d, ok := retryAfter(v, now); !ok || d != want {
+			t.Errorf("retryAfter(%q) = %v %v", v, d, ok)
+		}
+	}
+	for _, v := range []string{"", "soon", "-4"} {
+		if _, ok := retryAfter(v, now); ok {
+			t.Errorf("retryAfter(%q) parsed", v)
+		}
+	}
+}
+
+// TestThrottleCutsOncePerBurst: requests in flight when the target first
+// refused one, refused too, drop the rate once; a request sent after the
+// drop, refused, drops it again.
+func TestThrottleCutsOncePerBurst(t *testing.T) {
+	var th throttle
+	sent := time.Now()
+	for range 10 {
+		_ = th.wait(context.Background()) // fills the window: the observed rate
+	}
+	resp := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": {"0"}}}
+	th.mu.Lock()
+	th.until = time.Time{}
+	th.mu.Unlock()
+	for range 10 {
+		th.hit(resp, sent)
+	}
+	first := th.limiter.Limit()
+	if th.cuts != 1 {
+		t.Errorf("a burst of refusals cut the rate %d times", th.cuts)
+	}
+	time.Sleep(10 * time.Millisecond)
+	th.hit(resp, time.Now())
+	if second := th.limiter.Limit(); second != max(first/2, rate.Limit(minRate)) {
+		t.Errorf("rate after a burst %v, after a later refusal %v", first, second)
+	}
+	if th.slowest != th.limiter.Limit() || th.refused.Load() != 11 {
+		t.Errorf("slowest %v refused %d", th.slowest, th.refused.Load())
+	}
+}
+
+// TestThrottleHoldsQueued: requests waiting their turn for the rate when a
+// pause begins aren't released into it.
+func TestThrottleHoldsQueued(t *testing.T) {
+	th := throttle{limiter: rate.NewLimiter(20, 1)}
+	th.lastCut = time.Now()
+	var wg sync.WaitGroup
+	released := make(chan time.Time, 10)
+	for range 10 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = th.wait(context.Background())
+			released <- time.Now()
+		}()
+	}
+	time.Sleep(60 * time.Millisecond) // some through, the rest queued
+	resp := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": {"1"}}}
+	th.hit(resp, time.Now())
+	th.mu.Lock()
+	until := th.until
+	th.mu.Unlock()
+	wg.Wait()
+	close(released)
+	n := 0
+	for at := range released {
+		if at.After(time.Now().Add(-time.Hour)) && at.Before(until) && at.After(until.Add(-time.Second+100*time.Millisecond)) {
+			n++
+		}
+	}
+	if n != 0 {
+		t.Errorf("%d requests released during the pause", n)
+	}
+}

@@ -59,6 +59,9 @@ func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte,
 		c.outOfScope.Add(1)
 		return nil, ErrOutOfScope
 	}
+	if err := c.throttle.wait(ctx); err != nil {
+		return nil, err
+	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return nil, err
@@ -99,6 +102,13 @@ func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte,
 		secrets = append(secrets, s.Secrets...)
 	}
 	ex := &Exchange{secrets: secrets, Request: req, Response: resp, Body: body, Truncated: truncated, Duration: time.Since(start)}
+	if refusedAsTooMany(resp) {
+		// The target's limit, not the probe's answer: every request
+		// waits, and the probe gets none.
+		c.recordRefusal(req, resp, start, c.throttle.hit(resp, start))
+		c.throttle.gaveUp.Add(1)
+		return nil, ErrThrottled
+	}
 	c.recordServerError(ex)
 	return ex, nil
 }

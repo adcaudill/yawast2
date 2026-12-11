@@ -71,6 +71,10 @@ type Options struct {
 	// make before its requests other than GET aren't sent (see
 	// creations).
 	CreationBudget int
+	// SpareViewLimited holds GETs of a page, after the first, that said
+	// each view uses it up (a one-time secret, a link that expires after
+	// so many views): see consumed.
+	SpareViewLimited bool
 }
 
 // DefaultOptions returns sensible defaults.
@@ -95,7 +99,11 @@ type Client struct {
 	opts    Options
 	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
-	count   atomic.Int64
+	// throttle slows the client to what the target accepts.
+	throttle throttle
+	// consumed holds pages each view uses up.
+	consumed consumed
+	count    atomic.Int64
 	// outOfScope counts requests the scope refused.
 	outOfScope atomic.Int64
 	// harmfulCount counts requests Options.Harmful (or AddHarmful's rules)
@@ -289,6 +297,7 @@ func New(opts Options) (*Client, error) {
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
 		c.limiter = rate.NewLimiter(rate.Limit(opts.RequestsPerSecond), burst)
+		c.throttle.cap = rate.Limit(opts.RequestsPerSecond)
 	}
 	return c, nil
 }
@@ -308,6 +317,9 @@ func (c *Client) Cookie() string { return c.opts.Cookie }
 // Account applies rate limiting to, and counts, a request the client does
 // not send itself (a page load in a headless browser).
 func (c *Client) Account(ctx context.Context) error {
+	if err := c.throttle.wait(ctx); err != nil {
+		return err
+	}
 	if c.limiter != nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return err
@@ -450,7 +462,14 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			return nil, ErrHarmful
 		}
 	}
+	if c.isConsumed(req.Method, req.URL.Path) && ctx.Value(guardCtxKey{}) == nil {
+		c.harmfulCount.Add(1)
+		return nil, ErrConsumedByViewing
+	}
 	if err := c.healthGate(ctx); err != nil {
+		return nil, err
+	}
+	if err := c.throttle.wait(ctx); err != nil {
 		return nil, err
 	}
 	if c.limiter != nil {
@@ -527,7 +546,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	c.count.Add(1)
 	start := time.Now()
-	resp, err := c.hc.Do(req) //nolint:gosec // requesting scan URLs is this client's purpose
+	resp, err := c.hc.Do(req) //nolint:gosec,bodyclose // requesting scan URLs is this client's purpose; each body is closed, in the throttle loop or below
 	for attempt := 1; err != nil && attempt <= maxRetries && retryable(req, err); attempt++ {
 		select {
 		case <-ctx.Done():
@@ -543,6 +562,26 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		c.count.Add(1)
 		start = time.Now()
+		resp, err = c.hc.Do(req) //nolint:gosec,bodyclose // as above
+	}
+	// Refused as one too many: wait as the target asks, slower, and ask
+	// again (see throttle).
+	for attempt := 1; err == nil && refusedAsTooMany(resp); attempt++ {
+		c.recordRefusal(req, resp, start, c.throttle.hit(resp, start))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		_ = resp.Body.Close()
+		if attempt > throttleRetries {
+			c.throttle.gaveUp.Add(1)
+			return nil, ErrThrottled
+		}
+		if werr := c.throttle.wait(ctx); werr != nil {
+			return nil, werr
+		}
+		if reqBody != nil {
+			req.Body = io.NopCloser(bytes.NewReader(reqBody))
+		}
+		c.count.Add(1)
+		start = time.Now()
 		resp, err = c.hc.Do(req) //nolint:gosec // as above
 	}
 	if err != nil {
@@ -552,6 +591,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		return nil, err
 	}
+	c.throttle.answered()
 	c.healthRecord(ctx, "", false)
 	defer resp.Body.Close()
 
@@ -573,6 +613,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		Duration:    time.Since(start),
 	}
 	c.recordServerError(ex)
+	c.watchConsumed(ex)
 	if gen >= 0 && c.observe(ctx, ex, gen) {
 		return c.do(retryRequest(req, baseHeader, reqBody), limit)
 	}

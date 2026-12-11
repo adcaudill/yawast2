@@ -434,6 +434,12 @@
         "failed_requests": {
           "type": "integer"
         },
+        "throttled_requests": {
+          "type": "integer"
+        },
+        "throttled_rate": {
+          "type": "number"
+        },
         "suppressed": {
           "type": "integer"
         },
