@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -109,6 +110,9 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 			if s.probe && m.Rule.Database() && !s.notInjection {
 				continue // the SQL injection check owns these
 			}
+			if jsonData(s.ex, m.Offset) {
+				continue
+			}
 			key := m.Rule.Platform + ": " + m.Text
 			if r, ok := reports[key]; ok {
 				r.count++
@@ -166,4 +170,27 @@ func errorLocation(ex *httpx.Exchange, synthetic bool) finding.Location {
 		}
 	}
 	return finding.Location{URL: u.String(), Method: ex.Request.Method}
+}
+
+var (
+	// jsonKeyBefore is the last key before a position in JSON.
+	jsonKeyBefore = regexp.MustCompile(`"([^"\\]{1,64})"\s*:[\s\[{"]*[^"]*$`)
+	// errorKey names a JSON field that carries an error.
+	errorKey = regexp.MustCompile(`(?i)err|exception|message|msg|detail|trace|stack|cause|reason|fault|problem|title`)
+)
+
+// jsonData reports whether a match is data in a successful JSON answer, not
+// an error: a field whose name isn't an error's (Keycloak's
+// /admin/serverinfo names its database driver; its LDAP provider's
+// template shows ou=groups,dc=example). An API that answers an error with
+// 200 still puts it in error, message, or the like.
+func jsonData(ex *httpx.Exchange, offset int) bool {
+	st := ex.Response.StatusCode
+	if st < 200 || st >= 300 || !strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json") ||
+		offset <= 0 || offset > len(ex.Body) {
+		return false
+	}
+	before := string(ex.Body[max(0, offset-2000):offset])
+	m := jsonKeyBefore.FindStringSubmatch(before)
+	return m != nil && !errorKey.MatchString(m[1])
 }

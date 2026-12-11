@@ -1,0 +1,27 @@
+# Keycloak 26.2 (Java, Quarkus; OpenID Connect and SAML sign-in, an
+# administration console that is a single-page app over a REST API) on
+# PostgreSQL, for an authenticated scan of its console. See README.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: lab-only-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 3s
+      retries: 60
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    command: ["start-dev"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: lab-only-db
+      KC_HOSTNAME: http://127.0.0.1:9008
+      KC_BOOTSTRAP_ADMIN_USERNAME: scanadmin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: Scan-pass-12345
+    depends_on: {postgres: {condition: service_healthy}}
+    ports: ["127.0.0.1:9008:8080"]
