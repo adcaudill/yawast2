@@ -102,9 +102,21 @@ func viteBases(env *engine.Env) []string {
 	return out
 }
 
+// viteGet fetches a module as a browser's script would, with Accept: */*:
+// Vite 4's fallback answers a request that accepts text/html (the
+// client's default, a page's) with index.html.
+func viteGet(ctx context.Context, env *engine.Env, u string) (*httpx.Exchange, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "*/*")
+	return env.HTTP.Do(req)
+}
+
 // isViteClient reports whether base serves Vite's dev client.
 func isViteClient(ctx context.Context, env *engine.Env, base string) bool {
-	ex, err := env.HTTP.Get(ctx, base+"@vite/client")
+	ex, err := viteGet(ctx, env, base+"@vite/client")
 	if err != nil || ex.Response.StatusCode != http.StatusOK {
 		return false
 	}
@@ -120,7 +132,7 @@ func probeViteExternal(ctx context.Context, env *engine.Env, base string) *findi
 	var payload string
 	for range 2 {
 		a, b := "yw"+strings.ToLower(inject.Letters(8)), "yw"+strings.ToLower(inject.Letters(8))
-		ex, err := env.HTTP.Get(ctx, base+"@id/__vite-browser-external:"+a+"%60"+b)
+		ex, err := viteGet(ctx, env, base+"@id/__vite-browser-external:"+a+"%60"+b)
 		if err != nil || ex.Response.StatusCode != http.StatusOK || !strings.Contains(string(ex.Body), `Module "`+a+"`"+b) {
 			return nil
 		}
@@ -143,8 +155,9 @@ func probeViteExternal(ctx context.Context, env *engine.Env, base string) *findi
 func init() { engine.Register(ViteFiles{}) }
 
 const (
-	ruleViteWSRead   = "app.vite.cve-2026-39363"
-	ruleViteDenyRead = "app.vite.cve-2026-39364"
+	ruleViteWSRead      = "app.vite.cve-2026-39363"
+	ruleViteDenyRead    = "app.vite.cve-2026-39364"
+	ruleViteDenyDoubled = "app.vite.cve-2023-34092"
 )
 
 // ViteFiles checks Vite dev servers exposed to the network for two ways
@@ -163,22 +176,26 @@ const (
 //     refused (403: it exists, and is denied; a missing one falls through
 //     to the app's page), and both queries answered with a module (200,
 //     JavaScript). Nothing of the file leaves the server.
+//   - CVE-2023-34092 (GHSA-353f-5xf4-qw67): the same files are served at
+//     a path with a double slash (//.env). A HEAD request for it answered
+//     200 with the file's type (not the app's page, which is HTML) where
+//     the plain path is refused.
 //
-// Measured against Vite 7.3.1 (both), 6.4.1 (the WebSocket), and 7.3.2 and
-// 6.4.2 (fixed).
+// Measured against Vite 7.3.1 (39363, 39364), 6.4.1 (39363), 4.3.8
+// (34092), and 7.3.2, 6.4.2, and 4.3.9 (fixed).
 type ViteFiles struct{}
 
 func (ViteFiles) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "apps.vite-files",
-		Name: "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364)",
+		Name: "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092)",
 		Description: "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that " +
-			"doesn't exist, and sends HEAD requests for denied .env files with ?raw: whether the server.fs " +
+			"doesn't exist, and sends HEAD requests for denied .env files with ?raw and at //: whether the server.fs " +
 			"restrictions are skipped, without reading a file.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "node", "files"},
-		Rules:         []string{ruleViteWSRead, ruleViteDenyRead},
+		Rules:         []string{ruleViteWSRead, ruleViteDenyRead, ruleViteDenyDoubled},
 	}
 }
 
@@ -193,8 +210,8 @@ func (ViteFiles) Run(ctx context.Context, env *engine.Env) error {
 		if f := probeViteWS(ctx, env, base); f != nil {
 			env.Emit(*f)
 		}
-		if f := probeViteDeny(ctx, env, base); f != nil {
-			env.Emit(*f)
+		for _, f := range probeViteDeny(ctx, env, base) {
+			env.Emit(f)
 		}
 		return nil
 	}
@@ -251,14 +268,15 @@ func probeViteWS(ctx context.Context, env *engine.Env, base string) *finding.Fin
 // root often holds.
 var viteDenied = []string{".env", ".env.local", ".env.development", ".env.development.local", ".env.production"}
 
-// probeViteDeny sends HEAD requests for denied files, plain and with
-// queries: no body, so nothing of a file is read.
-func probeViteDeny(ctx context.Context, env *engine.Env, base string) *finding.Finding {
+// probeViteDeny sends HEAD requests for a denied file, plain, with
+// queries, and at a doubled slash: no body, so nothing of the file is read.
+func probeViteDeny(ctx context.Context, env *engine.Env, base string) []finding.Finding {
 	head := func(u string) *httpx.Exchange {
 		req, err := http.NewRequestWithContext(ctx, http.MethodHead, u, nil)
 		if err != nil {
 			return nil
 		}
+		req.Header.Set("Accept", "*/*")
 		ex, err := env.HTTP.Do(req)
 		if err != nil {
 			return nil
@@ -269,29 +287,46 @@ func probeViteDeny(ctx context.Context, env *engine.Env, base string) *finding.F
 		return ex != nil && ex.Response.StatusCode == http.StatusOK &&
 			strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "javascript")
 	}
+	// The file itself, not the app's page (which a missing file gets).
+	served := func(ex *httpx.Exchange) bool {
+		return ex != nil && ex.Response.StatusCode == http.StatusOK &&
+			!strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html")
+	}
+	report := func(rule, name, payload string, ex, plain *httpx.Exchange, shown string) finding.Finding {
+		ev := ex.Evidence()
+		ev.Payload = payload
+		ev.Highlight = "200"
+		ev.Related = []finding.Exchange{plain.Exchange("The file at its own path: refused")}
+		ev.Data = map[string]string{"file": name, "shown": shown + ": asked with HEAD, so its contents weren't sent"}
+		return finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: ex.Request.URL.String(), Method: http.MethodHead}, Evidence: ev}
+	}
+	u, err := url.Parse(base)
+	if err != nil {
+		return nil
+	}
 	for _, name := range viteDenied {
 		plain := head(base + name)
 		if plain == nil || plain.Response.StatusCode != http.StatusForbidden {
 			continue // missing (the app's page), or not denied
 		}
-		raw := head(base + name + "?raw")
-		if !module(raw) {
-			return nil
+		var out []finding.Finding
+		if raw := head(base + name + "?raw"); module(raw) && module(head(base+name+"?import&raw")) {
+			out = append(out, report(ruleViteDenyRead, name, name+"?raw", raw, plain,
+				"the file server.fs.deny names is refused (403), but served as a module with ?raw and ?import&raw (200)"))
 		}
-		if !module(head(base + name + "?import&raw")) {
-			return nil
+		// The doubled slash before the file: http://host//.env.
+		doubled := u.Scheme + "://" + u.Host + "/" + u.Path + name
+		// The plain path once more after it, still refused: the server
+		// didn't just stop denying the file.
+		if ex := head(doubled); served(ex) {
+			if again := head(base + name); again == nil || again.Response.StatusCode != http.StatusForbidden {
+				return out
+			}
+			out = append(out, report(ruleViteDenyDoubled, name, "/"+u.Path+name, ex, plain,
+				"the file server.fs.deny names is refused (403), but served at a path with a doubled slash (200)"))
 		}
-		ev := raw.Evidence()
-		ev.Payload = name + "?raw"
-		ev.Highlight = "200"
-		ev.Related = []finding.Exchange{plain.Exchange("The file without a query: refused")}
-		ev.Data = map[string]string{
-			"file": name,
-			"shown": "the file server.fs.deny names is refused (403), but served as a module with ?raw and ?import&raw " +
-				"(200): asked with HEAD, so its contents weren't sent",
-		}
-		return &finding.Finding{RuleID: ruleViteDenyRead, Confidence: finding.ConfidenceCertain,
-			Location: finding.Location{URL: base + name + "?raw", Method: http.MethodHead}, Evidence: ev}
+		return out
 	}
 	return nil
 }

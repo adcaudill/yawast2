@@ -10,21 +10,26 @@ advisories:
   the HMR WebSocket's `fetchModule` reads files with no `server.fs` check
   (`apps.vite-files`);
 - [CVE-2026-39364](https://github.com/vitejs/vite/security/advisories/GHSA-v2wj-q39q-566r):
-  `server.fs.deny` files (`.env`) served with `?raw` (`apps.vite-files`).
+  `server.fs.deny` files (`.env`) served with `?raw` (`apps.vite-files`);
+- [CVE-2023-34092](https://github.com/vitejs/vite/security/advisories/GHSA-353f-5xf4-qw67):
+  the same files served at a doubled slash, `//.env` (`apps.vite-files`).
 
-| Port | Vite | 140097 | 39363 | 39364 |
-|---|---|---|---|---|
-| 9101 | 6.4.5 | vulnerable | | |
-| 9102 | 6.4.6 | | | |
-| 9103 | 8.3.6, Rolldown 1.2.16 | vulnerable | | |
-| 9104 | 8.3.7 | | | |
-| 9105 | 7.3.1 | vulnerable | vulnerable | vulnerable |
-| 9106 | 7.3.2 | vulnerable | | |
-| 9107 | 6.4.1 | vulnerable | vulnerable | |
-| 9108 | 6.4.2 | vulnerable | | |
+| Port | Vite | 140097 | 39363 | 39364 | 34092 |
+|---|---|---|---|---|---|
+| 9101 | 6.4.5 | vulnerable | | | |
+| 9102 | 6.4.6 | | | | |
+| 9103 | 8.3.6, Rolldown 1.2.16 | vulnerable | | | |
+| 9104 | 8.3.7 | | | | |
+| 9105 | 7.3.1 | vulnerable | vulnerable | vulnerable | |
+| 9106 | 7.3.2 | vulnerable | | | |
+| 9107 | 6.4.1 | vulnerable | vulnerable | | |
+| 9108 | 6.4.2 | vulnerable | | | |
+| 9109 | 4.3.8 | vulnerable | | | vulnerable |
+| 9110 | 4.3.9 | vulnerable | | | |
 
-Each project has a `.git/HEAD`; for CVE-2026-39364, put an `.env` in one
-(`docker compose exec vite7-files-vulnerable sh -c 'echo LAB=1 > /srv/.env'`).
+Each project has a `.git/HEAD`; for CVE-2026-39364 and CVE-2023-34092, put
+an `.env` in one (`docker compose exec vite7-files-vulnerable sh -c 'echo
+LAB=1 > /srv/.env'`, likewise `vite4-slash-vulnerable`).
 yawast reports exactly the table's vulnerable cells.
 
 On Vite 8 the flaw is in Rolldown, and 8.3.6 accepts any Rolldown 1.2.x from
@@ -65,4 +70,8 @@ module is only returned to the scanner.
 requests (no body): `/.env` is refused (403), and `/.env?raw` and
 `/.env?import&raw` answered 200 `text/javascript` only where vulnerable.
 Nonexistent files fall through to the app's page, so a missing `.env` is
-skipped, not reported.
+skipped, not reported. For the doubled slash, `HEAD //.env` answered 200
+with something other than HTML (the file, not the app's page) where `/.env`
+is refused. Vite 4 answers a request that accepts `text/html` (a page's
+Accept) with `index.html`, even for `/@vite/client`: the checks fetch
+modules with `Accept: */*`, as a browser's scripts do.

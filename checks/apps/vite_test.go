@@ -148,3 +148,42 @@ func TestViteFiles(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// vite4App answers like Vite 4: a request that accepts text/html gets the
+// app's page (its fallback), and 4.3.8 (vulnerable) serves the denied
+// /.env at //.env.
+func vite4App(vulnerable bool) *httptest.Server {
+	page := `<html><head><script type="module" src="/@vite/client"></script></head><body>app</body></html>`
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/.env":
+			http.Error(w, "403 Restricted", http.StatusForbidden)
+		case r.URL.Path == "//.env" && vulnerable:
+			if r.Method != http.MethodHead {
+				fmt.Fprint(w, "LAB=1\n")
+			}
+		case strings.Contains(r.Header.Get("Accept"), "text/html"):
+			fmt.Fprint(w, page)
+		case r.URL.Path == "/@vite/client":
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, `console.debug("[vite] connecting..."); export const createHotContext = () => {};`)
+		default:
+			fmt.Fprint(w, page)
+		}
+	}))
+}
+
+func TestViteDoubledSlash(t *testing.T) {
+	for _, vulnerable := range []bool{true, false} {
+		srv := vite4App(vulnerable)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, ViteFiles{})
+		f := enginetest.Find(rep, ruleViteDenyDoubled)
+		if vulnerable != (len(f) == 1) {
+			t.Errorf("vulnerable %v: findings %v", vulnerable, enginetest.RuleIDs(rep))
+		}
+		if len(f) == 1 && (!strings.HasSuffix(f[0].Location.URL, "//.env") || strings.Contains(f[0].Evidence.Response.Body, "LAB=1")) {
+			t.Errorf("location %s, body %q", f[0].Location.URL, f[0].Evidence.Response.Body)
+		}
+		srv.Close()
+	}
+}

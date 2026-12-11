@@ -1606,8 +1606,8 @@
   },
   {
     "id": "apps.vite-files",
-    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364)",
-    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, and sends HEAD requests for denied .env files with ?raw: whether the server.fs restrictions are skipped, without reading a file.",
+    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092)",
+    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, and sends HEAD requests for denied .env files with ?raw and at //: whether the server.fs restrictions are skipped, without reading a file.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1617,7 +1617,8 @@
     ],
     "rules": [
       "app.vite.cve-2026-39363",
-      "app.vite.cve-2026-39364"
+      "app.vite.cve-2026-39364",
+      "app.vite.cve-2023-34092"
     ]
   },
   {
