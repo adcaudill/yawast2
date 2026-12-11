@@ -105,7 +105,8 @@ func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte,
 	if refusedAsTooMany(resp) {
 		// The target's limit, not the probe's answer: every request
 		// waits, and the probe gets none.
-		c.recordRefusal(req, resp, start, c.throttle.hit(resp, start))
+		did, _ := c.throttle.hit(resp, start)
+		c.recordRefusal(req, resp, start, did)
 		c.throttle.gaveUp.Add(1)
 		return nil, ErrThrottled
 	}

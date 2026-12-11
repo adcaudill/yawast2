@@ -21,8 +21,12 @@ var ErrThrottled = errors.New("the target refused the request as one too many, a
 
 var (
 	// throttleRetries is how many times a request refused as too many is
-	// sent again, after the pause.
-	throttleRetries = 4
+	// sent again, after the pause, with the rate already as low as it
+	// goes or unchanged: a refusal that lowered the rate (the client still
+	// learning the target's limit, from a fast start) doesn't count.
+	// maxThrottleTries bounds the tries in all.
+	throttleRetries  = 4
+	maxThrottleTries = 12
 	// defaultPause is the wait after a refusal without a Retry-After,
 	// doubled each time in a row.
 	defaultPause = 2 * time.Second
@@ -160,7 +164,10 @@ func retryAfter(v string, now time.Time) (time.Duration, bool) {
 // the old rate: its refusal extends the pause, but doesn't drop the rate
 // again (a burst of requests in flight, all refused, would take it to the
 // floor at once).
-func (t *throttle) hit(resp *http.Response, sent time.Time) (did string) {
+//
+// cut reports whether the rate dropped: a refusal that teaches the client
+// a lower rate isn't held against the request (see throttleRetries).
+func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut bool) {
 	t.refused.Add(1)
 	now := time.Now()
 	t.mu.Lock()
@@ -183,18 +190,21 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string) {
 	}
 	did = "pause " + time.Until(t.until).Round(100*time.Millisecond).String()
 	if !t.lastCut.IsZero() && sent.Before(t.lastCut) {
-		return did + "; sent before the last cut, rate kept"
+		return did + "; sent before the last cut, rate kept", false
 	}
 	// The rate rises again only after it held recoverEvery past the pause.
 	t.lastCut, t.lastChange = now, t.until
 	t.cuts++
-	var r rate.Limit
+	var r, was rate.Limit
 	if t.limiter != nil {
-		r = t.limiter.Limit() / 2
+		was = t.limiter.Limit()
+		r = was / 2
 	} else {
+		was = rate.Inf
 		r = t.observedRate(now) / 2
 	}
 	r = max(r, rate.Limit(minRate))
+	cut = r < was
 	if t.limiter == nil {
 		t.limiter = rate.NewLimiter(r, 1)
 	} else {
@@ -203,7 +213,7 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string) {
 	if t.slowest == 0 || r < t.slowest {
 		t.slowest = r
 	}
-	return did + "; rate " + strconv.FormatFloat(float64(r), 'f', 2, 64) + "/s"
+	return did + "; rate " + strconv.FormatFloat(float64(r), 'f', 2, 64) + "/s", cut
 }
 
 // observedRate is the rate of the recent sends, in requests a second.

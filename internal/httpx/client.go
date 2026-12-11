@@ -566,11 +566,15 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	// Refused as one too many: wait as the target asks, slower, and ask
 	// again (see throttle).
-	for attempt := 1; err == nil && refusedAsTooMany(resp); attempt++ {
-		c.recordRefusal(req, resp, start, c.throttle.hit(resp, start))
+	for tries, strikes := 1, 0; err == nil && refusedAsTooMany(resp); tries++ {
+		did, cut := c.throttle.hit(resp, start)
+		c.recordRefusal(req, resp, start, did)
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		_ = resp.Body.Close()
-		if attempt > throttleRetries {
+		if !cut {
+			strikes++
+		}
+		if strikes > throttleRetries || tries >= maxThrottleTries {
 			c.throttle.gaveUp.Add(1)
 			return nil, ErrThrottled
 		}

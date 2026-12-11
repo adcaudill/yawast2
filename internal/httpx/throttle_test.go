@@ -80,8 +80,9 @@ func TestThrottleGivesUp(t *testing.T) {
 	if _, err := c.Get(context.Background(), srv.URL+"/"); !errors.Is(err, ErrThrottled) {
 		t.Fatalf("err %v", err)
 	}
-	if n := reached.Load(); n != int64(throttleRetries+1) {
-		t.Errorf("sent %d times, want %d", n, throttleRetries+1)
+	// Refusals that lowered the rate don't count; at the floor, each does.
+	if n := reached.Load(); n < int64(throttleRetries+1) || n > int64(maxThrottleTries) {
+		t.Errorf("sent %d times, want %d to %d", n, throttleRetries+1, maxThrottleTries)
 	}
 	if th, _ := c.Throttled(); th.GaveUp != 1 {
 		t.Errorf("gave up %d", th.GaveUp)
