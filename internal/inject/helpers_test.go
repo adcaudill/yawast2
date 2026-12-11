@@ -3,8 +3,11 @@ package inject_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,5 +154,40 @@ func TestComparerIgnoresDurations(t *testing.T) {
 	other := &httpx.Exchange{Response: &http.Response{StatusCode: 200}, Body: []byte("<html><body><p>No results</p><footer>Page: <strong>12ms</strong></footer></body></html>")}
 	if c.Same(page("0ms"), other) {
 		t.Error("a different page was the same")
+	}
+}
+
+// TestComparerChangingSection: a shop's item page with four of forty
+// products at random and a viewer count on every load (xenon's goods
+// store): another load is the same page; an item not found isn't,
+// whatever the section shows. Thirty draws, seeded.
+func TestComparerChangingSection(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // a page that differs, not a secret
+	names := []string{"Argon", "Krypton", "Radon", "Neon", "Helium", "Xenon", "Oganesson", "Nitrogen"}
+	kinds := []string{"Lamp", "Canister", "Sampler", "Detector", "Kit", "Tube", "Sensor", "Bulb", "Valve", "Gauge"}
+	page := func(item string) *httpx.Exchange {
+		var b strings.Builder
+		b.WriteString("<html><body><h1>Item</h1>" + item + `<section class="also-viewed"><h3>Customers also viewed</h3><ul>`)
+		for _, n := range rng.Perm(40)[:4] {
+			fmt.Fprintf(&b, `<li><a href="/goods/item?id=%d">%s %s</a> <span class="price">$%d.%02d</span></li>`,
+				n+1, names[n%len(names)], kinds[(n/len(names)+n)%len(kinds)], 5+n*3, (n*37)%100)
+		}
+		fmt.Fprintf(&b, `</ul><p class="viewing">%d people are viewing this now</p></section><footer>Shop</footer></body></html>`, 2+rng.IntN(60))
+		return ex(200, b.String())
+	}
+	found := `<div class="item"><h2>Radon Lamp</h2><p>Price: $11.74</p></div>`
+	missing := `<p class="not-found">No item matches that ID.</p>`
+	for range 30 {
+		c := inject.NewComparer(page(found), page(found))
+		if !c.Same(page(found), page(found)) {
+			t.Fatal("other products in the section made a difference")
+		}
+		if c.Same(page(found), page(missing)) {
+			t.Fatal("an item not found was the same page")
+		}
+	}
+	c := inject.NewComparer(page(found), page(found))
+	if c.Same(page(found), ex(200, "<html><body><h1>Error</h1></body></html>")) {
+		t.Error("an error page was the same page")
 	}
 }

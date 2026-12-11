@@ -434,6 +434,10 @@ expected:
   - {scenario: goat-json-html-xss, rule: inject.xss.reflected, path: /lessons/charge, parameter: card, data: {json_field: output}}
   - {scenario: goat-hsqldb-sqli, rule: inject.sqli, path: /lessons/employees, parameter: last_name, data: {dbms: HSQLDB}}
   - {scenario: goat-java-deserialization, rule: inject.deserialization, path: /lessons/task, method: POST, parameter: token}
+  # A page with a section that changes on every load (four random "also
+  # viewed" products, a viewer count): blind SQL injection is still found,
+  # and its safe twin and a safe search aren't reported.
+  - {scenario: store-sqli-boolean, rule: inject.sqli, path: /goods/item, parameter: id}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
