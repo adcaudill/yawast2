@@ -23,6 +23,37 @@ var notInjectable = map[string]bool{"submit": true, "image": true, "reset": true
 // The CSRF checks test whether it's validated.
 var antiForgery = regexp.MustCompile(`(?i)^(?:_?csrf(?:_?token)?|csrfmiddlewaretoken|authenticity_token|__requestverificationtoken|_token|_?xsrf(?:_?token)?|token_csrf|_wpnonce|_?nonce|form_key|formkey|form_token|_form_token)$`)
 
+// methodOverride is a hidden field the framework reads to route the form
+// (Laravel's, Rails's, Symfony's, method-override's _method: PUT, PATCH,
+// DELETE), before the application's code sees the request: a payload in
+// it routes the request elsewhere, or nowhere, and reaches no sink
+// (BookStack: 1,749 requests a scan).
+func methodOverride(fld htmlx.Field) bool {
+	if fld.Type != "hidden" || !strings.EqualFold(fld.Name, "_method") {
+		return false
+	}
+	switch strings.ToUpper(fld.Value) {
+	case "PUT", "PATCH", "DELETE", "POST", "GET":
+		return true
+	}
+	return false
+}
+
+// GuardedByToken reports whether a point is sent in a form with an
+// anti-forgery token (a request other than GET, the token in its body):
+// another site can't make a visitor's browser send it.
+func GuardedByToken(p Point) bool {
+	if p.Method == "GET" || p.Method == "HEAD" {
+		return false
+	}
+	for k, vs := range p.Body {
+		if antiForgery.MatchString(k) && len(vs) > 0 && vs[0] != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // excludedTypes are never sent: they need user interaction or file content.
 var excludedTypes = map[string]bool{"file": true, "image": true, "reset": true, "button": true}
 
@@ -131,7 +162,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	var pts []Point
 	seen := map[string]bool{}
 	for _, fld := range f.Fields {
-		if notInjectable[fld.Type] || seen[fld.Name] || (fld.Type == "hidden" && antiForgery.MatchString(fld.Name)) {
+		if notInjectable[fld.Type] || seen[fld.Name] || (fld.Type == "hidden" && antiForgery.MatchString(fld.Name)) || methodOverride(fld) {
 			continue
 		}
 		seen[fld.Name] = true // one point per name (radio groups, repeated names)

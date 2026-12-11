@@ -8,6 +8,7 @@ import (
 	"path"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/adcaudill/xenon"
 
@@ -97,5 +98,34 @@ func TestNotLDAP(t *testing.T) {
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, settings, enginetest.Seed{Points: pts}, Check{})
 	for _, f := range rep.Findings {
 		t.Errorf("found at %s: %v", f.Location.URL, f.Evidence.Data)
+	}
+}
+
+// TestFullTextSearchNotLDAP: a search whose words match by prefix, which
+// "!" excludes from (BookStack's term): ")(objectClass=*" finds what the
+// value does and ")(!(objectClass=*)" nothing, but so does a condition on
+// an attribute no entry has: words, not a filter.
+func TestFullTextSearchNotLDAP(t *testing.T) {
+	entries := []string{"alpha", "apple", "banana"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("term")
+		fmt.Fprint(w, "<ul>")
+		if !strings.Contains(q, "!") {
+			for _, e := range entries {
+				for _, tok := range strings.FieldsFunc(q, func(c rune) bool { return !unicode.IsLetter(c) }) {
+					if strings.HasPrefix(e, strings.ToLower(tok)) {
+						fmt.Fprintf(w, "<li>%s</li>", e)
+						break
+					}
+				}
+			}
+		}
+		fmt.Fprint(w, "</ul>")
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/search?term=alpha")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Points: inject.FromURL(u, "test")}, Check{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }

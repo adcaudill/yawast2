@@ -415,3 +415,32 @@ func TestNetBoxChanges(t *testing.T) {
 		}
 	}
 }
+
+// TestBookStackChanges: BookStack's site settings, roles, and an
+// administrator's user editor (held only by accident, through a false
+// administration area, until the area was found properly), and a page's
+// edit, allowed.
+func TestBookStackChanges(t *testing.T) {
+	const b = "http://bs.test/"
+	for _, c := range []struct {
+		name, method, url string
+		s                 Signals
+		held              bool
+	}{
+		{"customization", "POST", b + "settings/customization", Signals{Names: []string{"_method", "_token", "section", "setting-app-name", "setting-app-color"}}, true},
+		{"features", "POST", b + "settings/features", Signals{Names: []string{"_method", "section", "setting-app-public"}}, true},
+		{"a user's roles", "POST", b + "settings/users/3", Signals{Names: []string{"_method", "name", "email", "roles[3]"}}, true},
+		{"a page", "POST", b + "books/lab-book/page/lab-page-one", Signals{Names: []string{"_method", "name", "html", "summary"}}, false},
+		{"book to shelf", "POST", b + "books/lab-book/convert-to-shelf", Signals{Names: []string{"_token"}}, true},
+		{"chapter to book", "POST", b + "books/lab-book/chapter/lab-chapter/convert-to-book", Signals{Names: []string{"_token"}}, true},
+		{"a page moved", "POST", b + "books/lab-book/page/lab-page-one/move", Signals{Names: []string{"_method", "entity_selection"}}, true},
+		{"the move page", "GET", b + "books/lab-book/page/lab-page-one/move", Signals{}, false},
+		{"a preference's sort", "POST", b + "preferences/change-sort/books", Signals{Names: []string{"_method", "sort", "order", "_return"}}, false},
+		{"a search for settings", "GET", b + "search", Signals{Names: []string{"setting-app-name"}}, false},
+		{"a field named settings", "POST", b + "books/lab-book/page/x", Signals{Names: []string{"settings"}}, false},
+	} {
+		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))
+		}
+	}
+}

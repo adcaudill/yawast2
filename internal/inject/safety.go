@@ -50,6 +50,7 @@ const (
 	whatConfirm  = "asks for confirmation"
 	whatReset    = "resets data, settings, or a password"
 	whatFetches  = "makes the server fetch, copy, or work in bulk or in the background"
+	whatMoves    = "moves, converts, or merges records"
 )
 
 // actionWords name actions that do harm whatever the method: a link to
@@ -123,6 +124,11 @@ var submitWords = map[string]string{
 	"config set": whatAdmin, "set config": whatAdmin, "adm config": whatAdmin, "config update": whatAdmin,
 	"save config": whatAdmin,
 	"role":        whatAccount, "roles": whatAccount, "promote": whatAccount, "grant": whatAccount,
+	// Moving a record elsewhere, or turning it into another kind
+	// (BookStack's /books/{book}/convert-to-shelf, a chapter's
+	// convert-to-book, a page's /move): a scan's payloads move it, and a
+	// marker can't show where.
+	"move": whatMoves, "convert": whatMoves, "reparent": whatMoves, "relocate": whatMoves,
 	// Money.
 	"purchase": whatMoney, "buy": whatMoney, "pay": whatMoney, "payment": whatMoney, "checkout": whatMoney,
 	"charge": whatMoney, "refund": whatMoney, "transfer": whatMoney, "withdraw": whatMoney,
@@ -205,7 +211,14 @@ var stateNameWords = map[string]string{
 	// Who may see and do what (Redmine's project settings, is_public and
 	// its modules; memberships' roles).
 	"is public": whatAdmin, "enabled module names": whatAdmin, "role ids": whatAccount, "role id": whatAccount,
+	// An account's roles (BookStack's user editor, roles[3]).
+	"roles": whatAccount, "role": whatAccount,
 }
+
+// settingFields begin a field's name that sets the site's configuration
+// (BookStack's setting-app-name and setting-app-public, settings[timezone],
+// config_mail_host): matched in a request that writes.
+var settingFields = map[string]bool{"setting": true, "settings": true, "config": true, "configuration": true}
 
 func forStateNames(w string) (string, bool) { what, ok := stateNameWords[w]; return what, ok }
 
@@ -577,6 +590,9 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		for _, n := range names {
 			if what, w := match(words(n), forStateNames, false); what != "" {
 				return hazard(what, w)
+			}
+			if ws := words(n); len(ws) > 1 && settingFields[ws[0]] {
+				return hazard(whatAdmin, n)
 			}
 		}
 	}

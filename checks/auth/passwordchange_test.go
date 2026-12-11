@@ -30,6 +30,10 @@ func TestPasswordChangeFixtures(t *testing.T) {
 		{"joomla-profile-edit", "http://127.0.0.1:8905/index.php?option=com_users&view=profile&layout=edit", []string{"/index.php/component/users/profile"}},
 		// DVWA's CSRF page: a GET of password_new and password_conf.
 		{"dvwa-csrf", "http://127.0.0.1:8671/vulnerabilities/csrf/", []string{"/vulnerabilities/csrf/"}},
+		{"bookstack-my-account-auth", "http://127.0.0.1:9006/my-account/auth", []string{"/my-account/auth/password"}},
+		// An administrator setting another account's password (with its
+		// roles): BookStack's user editor.
+		{"bookstack-admin-user-edit", "http://127.0.0.1:9006/settings/users/3", nil},
 		// Asks for it.
 		{"gitea-account", "http://127.0.0.1:8900/user/settings/account", nil},
 		{"django-password-change", "http://127.0.0.1:8903/accounts/password/change/", nil},

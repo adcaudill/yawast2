@@ -2,6 +2,7 @@ package inject
 
 import (
 	"html"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -136,6 +137,14 @@ func (c *Comparer) Stable() bool { return len(c.exact) == 0 && len(c.regions) ==
 func (c *Comparer) Same(x, y *httpx.Exchange, extra ...string) bool {
 	if x.Response.StatusCode != y.Response.StatusCode {
 		return false
+	}
+	// Not found is not found: what a missing page shows around it says
+	// nothing of the input (BookStack's lists random books, a scan's own
+	// among them: a code injection and two NoSQL injections, all 404s
+	// against a draft already published). A status that changes (404 to
+	// 200) still counts.
+	if s := x.Response.StatusCode; s == http.StatusNotFound || s == http.StatusGone {
+		return true
 	}
 	var sx, sy []string
 	for _, s := range c.mask(c.ordered(x, extra)) {

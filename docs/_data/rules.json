@@ -3687,6 +3687,26 @@
     "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path."
   },
   {
+    "id": "inject.redirect.open.form",
+    "name": "Open Redirect Behind an Anti-Forgery Token",
+    "severity": "low",
+    "description": "A form's field sends the browser to any URL it is given, but the form carries an anti-forgery token: another site can't make a visitor's browser submit it, so a phishing link can't start the redirect. The flaw is real (other paths to the same code may not check the token, and a token leaked or not validated opens it), but it can't be used as it stands.",
+    "remediation": "Redirect only to relative paths or an allowlist of hosts, compared after parsing the URL (not by string prefix); reject protocol-relative (\"//host\") and backslash (\"/\\host\") forms.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "injection",
+      "redirect"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Unvalidated Redirects and Forwards Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
     "id": "inject.redos",
     "name": "Regular Expression Denial of Service (ReDoS)",
     "severity": "medium",

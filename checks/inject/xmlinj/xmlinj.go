@@ -378,6 +378,15 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 		if ok && len(falses) >= 2 && !cmp.Same(falses[0], falses[1], payloads...) {
 			ok = false
 		}
+		// The true condition with a function XPath doesn't have fails (an
+		// error, or false); where the value is only text (a page's markdown,
+		// saved and shown: BookStack), it answers like the true one.
+		if ok {
+			cp := strings.ReplaceAll(c.tmpl, "{c}", "yw"+strings.ToLower(inject.Letters(5))+"(/*)=1")
+			if ce, err := t.send(ctx, cp, inject.Append, false); err != nil || cmp.Same(ce, base, t.p.Value+cp, cp, t.p.Value+tp, tp) {
+				ok = false
+			}
+		}
 		if ok {
 			return t.finding(ruleXPath, "condition", tp+"  /  "+fp, finding.ConfidenceFirm, falseEx, "",
 				map[string]string{"context": c.name, "true_payload": tp, "false_payload": fp})

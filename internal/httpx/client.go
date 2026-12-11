@@ -285,7 +285,7 @@ func New(opts Options) (*Client, error) {
 	}
 	// No cookie jar: requests are independent so checks cannot affect each
 	// other through server-set state. Auth state is supplied via options.
-	hc := &http.Client{Transport: tr, Timeout: opts.Timeout}
+	hc := &http.Client{Transport: keepLocation{tr}, Timeout: opts.Timeout}
 	if !opts.FollowRedirects {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
@@ -591,6 +591,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		return nil, err
 	}
+	restoreLocation(resp)
 	c.throttle.answered()
 	c.healthRecord(ctx, "", false)
 	defer resp.Body.Close()
