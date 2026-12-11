@@ -47,3 +47,29 @@ func TestFrameworkDatabases(t *testing.T) {
 		t.Errorf("a tentative framework dropped templates: %d of %d", n, len(timeTemplates))
 	}
 }
+
+// TestFits: a non-numeric value can't sit unquoted in a numeric context,
+// nor anything but a name or a number in ORDER BY; a number fits
+// everything, as does an empty value.
+func TestFits(t *testing.T) {
+	for _, c := range []struct {
+		context, value string
+		want           bool
+	}{
+		{"numeric", "5", true}, {"numeric", "-1.5", true}, {"numeric", "Smith", false}, {"numeric", "", true},
+		{"arithmetic", "10", true}, {"arithmetic", "abc", false},
+		{"string", "5", true}, {"string", "Smith", true},
+		{"order by", "name", true}, {"order by", "created_at desc", true}, {"order by", "2", true}, {"order by", "a b c", false},
+		{"like", "anything", true},
+	} {
+		if got := fits(c.context, c.value); got != c.want {
+			t.Errorf("fits(%q, %q) = %v", c.context, c.value, got)
+		}
+	}
+	for tmpl, want := range map[string]string{" AND (SELECT 1 FROM (SELECT SLEEP({d}))x)": "numeric", "' AND 1=1-- -": "string",
+		") AND 1=(SELECT 1)": "numeric", ",(SELECT 1 FROM PG_SLEEP({d}))": "order by", "');WAITFOR DELAY '0:0:{d}'-- -": "string"} {
+		if got := templateContext(tmpl); got != want {
+			t.Errorf("templateContext(%q) = %q, want %q", tmpl, got, want)
+		}
+	}
+}

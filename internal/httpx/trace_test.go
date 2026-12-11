@@ -65,8 +65,15 @@ func TestCreationBudget(t *testing.T) {
 			fmt.Fprint(w, `{"items":[{"id":"r1"}]}`)
 		case strings.HasSuffix(r.URL.Path, "/assets"):
 			fmt.Fprint(w, `{"name":"x","fileName":"x.txt"}`)
+		case r.URL.Path == "/dcim/sites/add/":
+			n++
+			http.Redirect(w, r, fmt.Sprintf("/dcim/sites/%d/", n), http.StatusFound)
+		case strings.HasSuffix(r.URL.Path, "/edit"):
+			n++
+			fmt.Fprintf(w, `<html><script>var cfg = {"id": "page-%d"};</script><p>Errors</p></html>`, n)
 		case strings.HasSuffix(r.URL.Path, "/labels"):
 			n++
+			w.Header().Set("Content-Type", "application/json")
 			fmt.Fprintf(w, `{"id":"label-%d","name":"x"}`, n)
 		default:
 			w.WriteHeader(http.StatusCreated)
@@ -107,6 +114,9 @@ func TestCreationBudget(t *testing.T) {
 		if err := post("/api/search"); err != nil {
 			t.Fatalf("a search was capped: %v", err)
 		}
+		if err := post("/dcim/sites/1/edit"); err != nil {
+			t.Fatalf("an edit form answered again was capped: %v", err)
+		}
 	}
 	// Uploads, answered 200 with no ID, are records too.
 	for i := range 4 {
@@ -116,7 +126,13 @@ func TestCreationBudget(t *testing.T) {
 			t.Errorf("upload %d: %v", i, err)
 		}
 	}
-	if spent, held := c.CreationBudget(); len(spent) != 3 || held != 3 {
+	// A form's redirect to each record it made.
+	for i := range 4 {
+		if err := post("/dcim/sites/add/"); (i < 3) != (err == nil) {
+			t.Errorf("site %d: %v", i, err)
+		}
+	}
+	if spent, held := c.CreationBudget(); len(spent) != 4 || held != 4 {
 		t.Errorf("spent %v, held %d", spent, held)
 	}
 }

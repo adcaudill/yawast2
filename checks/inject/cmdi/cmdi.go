@@ -226,8 +226,12 @@ func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells
 			sets = append(sets, set{"powershell", posixShell, powershellWrappers})
 		}
 	}
+	probe := facts.Survival(ctx, env, p)
 	for _, st := range sets {
 		for _, w := range st.wrappers {
+			if separatorRemoved(probe, w.tmpl) {
+				continue
+			}
 			ex, payload, marker, ok := try(w, st.kind)
 			if !ok {
 				continue
@@ -261,8 +265,12 @@ var timeWrappers = []struct {
 }
 
 func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
+	probe := facts.Survival(ctx, env, p)
 	for _, tw := range timeWrappers {
 		if windows := strings.HasPrefix(tw.cmd, "ping -n"); (windows && !sh.windows) || (!windows && !sh.posix) {
+			continue
+		}
+		if separatorRemoved(probe, tw.tmpl) {
 			continue
 		}
 		var first *httpx.Exchange
@@ -293,4 +301,17 @@ func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) 
 		})
 	}
 	return nil
+}
+
+// separatorRemoved reports whether the input loses a character a wrapper
+// needs (its separator, substitution, or quote: the shared probe showed
+// every reflection without it), so its payload can't reach a shell. A
+// character whose fate is unknown doesn't count.
+func separatorRemoved(probe *facts.Probed, tmpl string) bool {
+	for _, c := range []byte(strings.ReplaceAll(tmpl, "{c}", "")) {
+		if probe.InputRemoved(c) {
+			return true
+		}
+	}
+	return false
 }

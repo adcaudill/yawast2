@@ -97,7 +97,21 @@ var cookieSignals = []struct {
 	{"django_language", Framework, "django", Certain},
 	{"i_like_gitea", Framework, "gitea", Certain},
 	{"i_like_gogs", Framework, "gogs", Certain},
+	{"_redmine_session", Framework, "rails", Certain},
+	{"_gitlab_session", Framework, "rails", Certain},
+	{"rack.session", Language, "ruby", Certain},
+	{"directus_", Framework, "directus", Certain},
+	{"ci_session", Framework, "codeigniter", Certain},
+	{"CAKEPHP", Framework, "cakephp", Certain},
+	{"YII_CSRF_TOKEN", Framework, "yii", Certain},
+	{"CGISESSID", Language, "perl", Certain},
+	{"mojolicious", Language, "perl", Certain},
+	{"koa.sess", Language, "node", Certain},
 }
+
+// drupalSession is Drupal's session cookie: SESS (or SSESS, over TLS) and
+// 32 hex digits.
+var drupalSession = regexp.MustCompile(`^S?SESS[0-9a-f]{32}$`)
 
 // frameworkLanguage gives the language a framework runs on.
 var frameworkLanguage = map[string]string{
@@ -105,7 +119,8 @@ var frameworkLanguage = map[string]string{
 	"rails": "ruby", "django": "python", "flask": "python", "express": "node", "next.js": "node",
 	"spring": "java", "struts": "java", "aspnet-mvc": "aspnet",
 	"jenkins": "java", "jira": "java", "confluence": "java", "kibana": "node", "nuxt": "node", "typo3": "php", "ghost": "node",
-	"gitea": "go", "gogs": "go",
+	"gitea": "go", "gogs": "go", "directus": "node", "codeigniter": "php", "cakephp": "php", "yii": "php",
+	"symfony": "php",
 }
 
 // extensionLanguages map page extensions (of HTML responses, so a script
@@ -231,6 +246,9 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	if v := h.Get("X-Runtime"); v != "" {
 		p.Add(Framework, "rails", Firm, ev("X-Runtime: "+v))
 	}
+	if v := h.Get("X-Debug-Token"); v != "" {
+		p.Add(Framework, "symfony", Firm, ev("X-Debug-Token header (Symfony's profiler)"))
+	}
 	if v := h.Get("X-Drupal-Cache") + h.Get("X-Drupal-Dynamic-Cache"); v != "" {
 		p.Add(Framework, "drupal", Certain, ev("X-Drupal-Cache header"))
 	}
@@ -245,6 +263,9 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 			if strings.HasPrefix(name, cs.prefix) {
 				p.Add(cs.dim, cs.name, cs.c, ev("cookie "+name))
 			}
+		}
+		if drupalSession.MatchString(name) {
+			p.Add(Framework, "drupal", Certain, ev("cookie "+name))
 		}
 	}
 
@@ -273,6 +294,16 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	}
 	if bytes.Contains(body, viewState) {
 		p.Add(Language, "aspnet", Certain, ev("__VIEWSTATE field"))
+	}
+	// The CSRF fields frameworks render in their forms.
+	if bytes.Contains(body, djangoCSRF) {
+		p.Add(Framework, "django", Certain, ev("csrfmiddlewaretoken field"))
+	}
+	if bytes.Contains(body, railsAuthenticity) {
+		p.Add(Framework, "rails", Certain, ev("authenticity_token field"))
+	}
+	if bytes.Contains(body, aspnetVerification) {
+		p.Add(Language, "aspnet", Certain, ev("__RequestVerificationToken field"))
 	}
 	if railsCSRF.Match(body) {
 		p.Add(Framework, "rails", Firm, ev("Rails CSRF meta tag"))
@@ -371,8 +402,35 @@ func (p *Profile) finish() {
 			c := Firm
 			if v.Confidence < Certain {
 				c = Tentative
+			} else if serverGenerated(v) {
+				// What the framework's own code sets or renders (its session
+				// cookie, its CSRF field) rather than markup anyone could
+				// copy: its language is certain too, and other languages'
+				// payloads are left out (NetBox: Django's, Python).
+				c = Certain
 			}
 			p.Add(Language, l, c, Evidence{Signal: "runs " + v.Name, URL: v.Evidence[0].URL})
 		}
 	}
+}
+
+// djangoCSRF, railsAuthenticity, and aspnetVerification are the CSRF
+// fields Django's middleware, Rails' form helpers, and ASP.NET's
+// anti-forgery render.
+var (
+	djangoCSRF         = []byte(`name="csrfmiddlewaretoken"`)
+	railsAuthenticity  = []byte(`name="authenticity_token"`)
+	aspnetVerification = []byte(`name="__RequestVerificationToken"`)
+)
+
+// serverGenerated reports whether a value rests, certainly, on what the
+// framework's own code sets or renders: a cookie it names, or a form field
+// it adds.
+func serverGenerated(v *Value) bool {
+	for _, e := range v.Evidence {
+		if strings.HasPrefix(e.Signal, "cookie ") || strings.HasSuffix(e.Signal, " field") {
+			return true
+		}
+	}
+	return false
 }

@@ -244,6 +244,8 @@ func (t *tester) quoteRemoved(quote string) bool {
 
 func (t *tester) run(ctx context.Context) *finding.Finding {
 	t.probe = facts.Survival(ctx, t.env, t.p)
+	// Not gated on the value being shown: code evaluated may show only its
+	// result (a calculator shows 42 for 6*7, never the input).
 	if f := t.evaluated(ctx); f != nil {
 		return f
 	}

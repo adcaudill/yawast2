@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -79,5 +80,30 @@ func TestSSTIAfterRedirect(t *testing.T) {
 	}
 	if fmt.Sprint(got) != "[username hash-curly]" {
 		t.Errorf("findings: %v", got)
+	}
+}
+
+// TestNotShownNotTried: a value that comes back nowhere can't show a
+// template's product: no template payloads are sent to it.
+func TestNotShownNotTried(t *testing.T) {
+	var mu sync.Mutex
+	seen := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("/save", func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.RawQuery, "%7B%7B") || strings.Contains(r.URL.RawQuery, "%24%7B") {
+			mu.Lock()
+			seen++
+			mu.Unlock()
+		}
+		fmt.Fprint(w, "<p>Saved.</p>")
+	})
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/save?note=hello">s</a>`) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, ssti.Check{})
+	mu.Lock()
+	defer mu.Unlock()
+	if seen != 0 {
+		t.Errorf("%d template payloads sent to a value shown nowhere", seen)
 	}
 }

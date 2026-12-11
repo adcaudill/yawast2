@@ -134,7 +134,8 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			continue
 		}
 		text := responseText(ex)
-		for _, ip := range privateIPs(text, targetIP) {
+		// Examples in code (a page's <pre> and <code>) aren't the site's.
+		for _, ip := range privateIPs(codeBlocks.ReplaceAllString(text, " "), targetIP) {
 			if own[ip.String()] {
 				continue
 			}
@@ -145,6 +146,9 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 	}
 	return nil
 }
+
+// codeBlocks are a page's <pre> and <code> elements.
+var codeBlocks = regexp.MustCompile(`(?is)<pre[\s>].*?</pre>|<code[\s>].*?</code>`)
 
 // responseText is a response's headers and body, for searching.
 func responseText(ex *httpx.Exchange) string {

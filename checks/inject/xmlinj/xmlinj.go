@@ -142,7 +142,15 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if err != nil {
 		return nil
 	}
-	for _, step := range []func(context.Context, *httpx.Exchange) *finding.Finding{t.xinclude, t.xslt, t.xmlMarkup, t.xpathError, t.xpathBoolean, t.xmlError} {
+	steps := []func(context.Context, *httpx.Exchange) *finding.Finding{t.xinclude, t.xslt, t.xmlMarkup, t.xpathError, t.xpathBoolean, t.xmlError}
+	// XInclude, XSLT, and markup need "<" to reach the parser: where the
+	// input loses it (the shared probe, every reflection without it), only
+	// XPath and XML errors are left to try. An XML body's markup is its
+	// structure, not its input.
+	if t.p.Location != inject.LocXML && facts.Survival(ctx, t.env, t.p).InputRemoved('<') {
+		steps = []func(context.Context, *httpx.Exchange) *finding.Finding{t.xpathError, t.xpathBoolean, t.xmlError}
+	}
+	for _, step := range steps {
 		if f := step(ctx, base); f != nil {
 			return f
 		}

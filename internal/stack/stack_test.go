@@ -158,3 +158,51 @@ func TestGitea(t *testing.T) {
 		t.Fatalf("profile: %s", p.Summary())
 	}
 }
+
+// TestDjango: Django's CSRF field (and cookie) say Django, certainly, and
+// so Python: other languages' payloads don't apply. A framework known
+// only from markup anyone could copy (wp-content links) keeps its
+// language firm.
+func TestDjango(t *testing.T) {
+	p := FromExchanges(engine.Settings{}, page("/login/", 200,
+		`<form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="x"><input name="username"></form>`,
+		"Server", "Unit/1.33.0", "Set-Cookie", "csrftoken=abc; Path=/; SameSite=Lax"))
+	if !p.Has(Framework, "django", Certain) || !p.Has(Language, "python", Certain) {
+		t.Fatalf("profile: %s", p.Summary())
+	}
+	if ex, _ := p.Excludes(Language, "php", "ruby", "perl", "node"); !ex {
+		t.Error("other languages not excluded on Django")
+	}
+	q := FromExchanges(engine.Settings{}, page("/", 200, `<link href="/wp-content/themes/x/style.css">`))
+	if q.Has(Language, "php", Certain) {
+		t.Errorf("a copied marker made PHP certain: %s", q.Summary())
+	}
+}
+
+// TestFrameworkSignals: what frameworks set or render, and the language
+// each makes certain.
+func TestFrameworkSignals(t *testing.T) {
+	for _, c := range []struct {
+		name, body string
+		hdr        []string
+		dim, value string
+		language   string
+	}{
+		{"Redmine", "", []string{"Set-Cookie", "_redmine_session=abc; path=/"}, Framework, "rails", "ruby"},
+		{"a Rails form", `<form><input type="hidden" name="authenticity_token" value="x"></form>`, nil, Framework, "rails", "ruby"},
+		{"Sinatra", "", []string{"Set-Cookie", "rack.session=abc; path=/"}, Language, "ruby", "ruby"},
+		{"Directus", "", []string{"Set-Cookie", "directus_session_token=abc; path=/"}, Framework, "directus", "node"},
+		{"CodeIgniter", "", []string{"Set-Cookie", "ci_session=abc; path=/"}, Framework, "codeigniter", "php"},
+		{"Drupal", "", []string{"Set-Cookie", "SESS0123456789abcdef0123456789abcdef=abc; path=/"}, Framework, "drupal", "php"},
+		{"an ASP.NET form", `<form><input name="__RequestVerificationToken" type="hidden" value="x"></form>`, nil, Language, "aspnet", "aspnet"},
+		{"Perl CGI::Session", "", []string{"Set-Cookie", "CGISESSID=abc; path=/"}, Language, "perl", "perl"},
+	} {
+		p := FromExchanges(engine.Settings{}, page("/", 200, "<html>"+c.body+"</html>", c.hdr...))
+		if !p.Has(c.dim, c.value, Certain) || !p.Has(Language, c.language, Certain) {
+			t.Errorf("%s: %s", c.name, p.Summary())
+		}
+	}
+	if p := FromExchanges(engine.Settings{}, page("/", 200, "<html></html>", "X-Debug-Token", "abc123")); !p.Has(Framework, "symfony", Firm) {
+		t.Errorf("Symfony's profiler: %s", p.Summary())
+	}
+}

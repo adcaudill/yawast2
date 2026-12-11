@@ -137,6 +137,13 @@ func try(ctx context.Context, env *engine.Env, p inject.Point, s syntax) (*httpx
 
 func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
 	pr := facts.Survival(ctx, env, p)
+	// A template's product is found only where the value comes back: the
+	// payloads are appended to it, and rendered with it, so a point whose
+	// value (or the value with letters added) shows nowhere has nothing to
+	// find.
+	if !pr.Shown() {
+		return nil
+	}
 	for _, s := range syntaxes {
 		if s.removed(pr) {
 			continue

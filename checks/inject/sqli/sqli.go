@@ -257,6 +257,9 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 	}
 
 	for _, bt := range boolTemplates {
+		if !fits(bt.context, t.p.Value) {
+			continue
+		}
 		var trueEx, falseEx []*httpx.Exchange
 		var payloads []string
 		ok := true
@@ -447,6 +450,9 @@ const countedMinGain = 150 * time.Millisecond
 
 func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Finding {
 	for _, tt := range orderedTimeTemplates(stack.Of(t.env)) {
+		if !fits(templateContext(tt.tmpl), t.p.Value) {
+			continue
+		}
 		var last *httpx.Exchange
 		var lastPayload string
 		fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }
@@ -547,4 +553,42 @@ func difference(a, b string, payloads ...string) (string, string) {
 		return frag
 	}
 	return trim(a, ea), trim(b, eb)
+}
+
+var (
+	numericValue    = regexp.MustCompile(`^-?\d+(?:\.\d+)?$`)
+	identifierValue = regexp.MustCompile(`(?i)^[a-z_][\w.]*(?:\s+(?:asc|desc))?$`)
+)
+
+// fits reports whether a template's context can hold the value without
+// the original query failing: a numeric context (WHERE id = 5) holds only
+// numbers, as SQL would read anything else as a name, and an ORDER BY a
+// column's name or number. A number fits a string's quotes too, and an
+// empty value anything: it's sent everything.
+func fits(context, value string) bool {
+	if value == "" {
+		return true
+	}
+	switch context {
+	case "numeric", "arithmetic":
+		return numericValue.MatchString(value)
+	case "order by":
+		return numericValue.MatchString(value) || identifierValue.MatchString(value)
+	}
+	return true
+}
+
+// templateContext is the context a time-based template is written for, by
+// how it begins: a quote's string, a parenthesis or an operator's number,
+// a comma's list (ORDER BY).
+func templateContext(tmpl string) string {
+	switch {
+	case strings.HasPrefix(tmpl, "'"), strings.HasPrefix(tmpl, `"`), strings.HasPrefix(tmpl, "%"):
+		return "string"
+	case strings.HasPrefix(tmpl, ","):
+		return "order by"
+	case strings.HasPrefix(tmpl, ")"), strings.HasPrefix(tmpl, " "):
+		return "numeric"
+	}
+	return ""
 }

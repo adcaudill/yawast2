@@ -377,3 +377,41 @@ func TestMealieChanges(t *testing.T) {
 		}
 	}
 }
+
+// TestFiltersNotState: a list's filter (NetBox's ?role_id=1, ?archived=true)
+// reads a state, and is no change; the same field written is.
+func TestFiltersNotState(t *testing.T) {
+	for _, u := range []string{"http://nb.test/dcim/console-ports/?role_id=1", "http://gt.test/explore/repos?archived=true&is_public=1"} {
+		if h := HazardOf("GET", mustParse(t, u), Signals{}); h.Found() {
+			t.Errorf("%s: %+v", u, h)
+		}
+	}
+	if !HazardOf("POST", mustParse(t, "http://nb.test/users/users/1/edit/"), Signals{Names: []string{"role_id"}}).Found() {
+		t.Error("a role written")
+	}
+}
+
+// TestNetBoxChanges: NetBox's forms that changed its setup in a scan, and
+// one that adds content.
+func TestNetBoxChanges(t *testing.T) {
+	const n = "http://nb.test/"
+	for _, c := range []struct {
+		name, url string
+		held      bool
+	}{
+		{"a configuration revision", n + "core/config-revisions/add/", true},
+		{"an API token", n + "user/api-tokens/add/", true},
+		{"tokens imported", n + "users/tokens/import/", true},
+		{"a custom field", n + "extras/custom-fields/add/", true},
+		{"an export template", n + "extras/export-templates/add/", true},
+		{"a script", n + "extras/scripts/add/", true},
+		{"a data source", n + "core/data-sources/add/", true},
+		{"an event rule", n + "extras/event-rules/add/", true},
+		{"a site", n + "dcim/sites/add/", false},
+		{"a bookmark", n + "extras/bookmarks/add/", false},
+	} {
+		if got := HazardOf("POST", mustParse(t, c.url), Signals{}).Found(); got != c.held {
+			t.Errorf("%s: held %v, want %v", c.name, got, c.held)
+		}
+	}
+}

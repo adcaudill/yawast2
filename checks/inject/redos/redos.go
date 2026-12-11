@@ -370,7 +370,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if noINM {
 		env.Note("skipped the If-None-Match probe for Rails and Express (CVE-2023-22795, CVE-2017-16119), which cannot apply to this stack: " + whyINM + "; --stack off sends it")
 	}
-	posts := map[string]bool{}
+	// Go's regular expressions (RE2) and Rust's run in linear time: no
+	// input backtracks. The per-point probes are left out where the stack
+	// shows either.
+	linear := profile.Has(stack.Language, "go", stack.Certain) || profile.Has(stack.Language, "rust", stack.Certain)
+	if linear {
+		env.Note("skipped the parameter probes: the stack's regular expressions run in linear time (Go's RE2, Rust's), " +
+			"so no input can backtrack; --stack off sends them")
+	}
+	posts, skipped := map[string]bool{}, 0
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -378,8 +386,18 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		if f := testPoint(ctx, env, p); f != nil {
-			env.Emit(*f)
+		// Only inputs an application likely matches against a pattern (an
+		// address, a formatted number, a name, a search): a run of
+		// requests per input, each slower than the last, for nothing
+		// elsewhere (63,000 on NetBox).
+		switch {
+		case linear:
+		case !inject.LooksValidated(p):
+			skipped++
+		default:
+			if f := testPoint(ctx, env, p); f != nil {
+				env.Emit(*f)
+			}
 		}
 		// A form's Content-Type, once per form.
 		if !noMultipart && (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
@@ -388,6 +406,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 				env.Emit(*f)
 			}
 		}
+	}
+	if skipped > 0 {
+		env.Log.Debug("inputs not likely matched against a pattern, not probed", "count", skipped)
 	}
 	if ex := etagPage(env); ex != nil && !noINM {
 		if f := testIfNoneMatch(ctx, env, ex.Request.URL.String()); f != nil {

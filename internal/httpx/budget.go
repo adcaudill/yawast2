@@ -72,17 +72,47 @@ func (b *creations) allows(method, path string) bool {
 
 // record counts a response that made a record.
 func (b *creations) record(method, path string, ex *Exchange) {
-	if b == nil || b.limit <= 0 || !writes(method) || ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 {
+	if b == nil || b.limit <= 0 || !writes(method) || ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 400 {
 		return
 	}
 	k := endpointKey(method, path)
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	// A form's Post/Redirect/Get: a redirect to the record made, whose URL
+	// holds an ID the endpoint hasn't led to before (NetBox's /dcim/sites/add/
+	// to /dcim/sites/12/).
+	if ex.Response.StatusCode >= 300 {
+		loc, err := ex.Request.URL.Parse(ex.Response.Header.Get("Location"))
+		if err != nil || ex.Response.Header.Get("Location") == "" {
+			return
+		}
+		id := ""
+		for _, s := range strings.Split(loc.Path, "/") {
+			if pathID.MatchString(s) {
+				id = s
+			}
+		}
+		if id == "" {
+			return
+		}
+		if b.seenIDs[k] == nil {
+			b.seenIDs[k] = map[string]bool{}
+		}
+		if b.seenIDs[k]["->"+id] {
+			return
+		}
+		b.seenIDs[k]["->"+id] = true
+		b.count(k)
+		return
+	}
 	// Created, or a file uploaded and kept (Mealie's recipe assets: 200,
 	// no ID, and a table that grew with every upload).
 	made := ex.Response.StatusCode == http.StatusCreated ||
 		strings.HasPrefix(strings.ToLower(ex.Request.Header.Get("Content-Type")), "multipart/form-data")
-	if m := responseID.FindSubmatch(ex.Body); m != nil {
+	// An API's answer only: an HTML page's embedded JSON holds IDs of its
+	// own (NetBox's edit forms, answered again with errors, were counted).
+	isJSON := strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json")
+	if m := responseID.FindSubmatch(ex.Body); m != nil && isJSON {
 		id := string(m[1])
 		if b.seenIDs[k] == nil {
 			b.seenIDs[k] = map[string]bool{}
@@ -92,9 +122,13 @@ func (b *creations) record(method, path string, ex *Exchange) {
 			made = made || len(b.seenIDs[k]) > 1 // the first may be what it acts on
 		}
 	}
-	if !made {
-		return
+	if made {
+		b.count(k)
 	}
+}
+
+// count records a record made at endpoint k. Called with b.mu held.
+func (b *creations) count(k string) {
 	b.made[k]++
 	if b.made[k] >= b.limit {
 		b.full[k] = true

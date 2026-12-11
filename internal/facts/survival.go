@@ -3,6 +3,7 @@ package facts
 import (
 	"bytes"
 	"context"
+	"strings"
 	"sync"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -18,7 +19,19 @@ type Probed struct {
 	// At is the survival at each reflection, by the canary's offset in
 	// the body.
 	At map[int]inject.Survival
+	// shown says the value comes back somewhere a check can see it: the
+	// response's body or headers, or the page a form's redirect leads to,
+	// as the probe or, when the probe doesn't (a validator refusing its
+	// characters), as letters added to the value. unknown: the requests
+	// failed.
+	shown, unknown bool
 }
+
+// Shown reports whether the point's value comes back anywhere a check can
+// see it (see shown). A check whose finding needs its output in the
+// response (a template's product, an expression's value) has nothing to
+// find at a point where it doesn't. True when nothing is known.
+func (r *Probed) Shown() bool { return r == nil || r.unknown || r.shown }
 
 // Reflected reports whether the probe came back in the page.
 func (r *Probed) Reflected() bool { return r != nil && len(r.At) > 0 }
@@ -89,9 +102,45 @@ func Survival(ctx context.Context, env *engine.Env, p inject.Point) *Probed {
 						res.At[off] = pr.Read(ex.Body, off)
 					}
 				}
+				res.shown = shownIn(ctx, env, ex, pr.Canary)
+			} else {
+				res.unknown = true
+			}
+		} else {
+			res.unknown = true
+		}
+		// Not shown: perhaps the probe's characters were refused. Letters
+		// added to the value, as payloads are.
+		if !res.shown && !res.unknown {
+			canary := inject.Token(10)
+			if req, err := p.Build(ctx, canary, inject.Append); err == nil {
+				if ex, err := env.HTTP.Do(req); err == nil {
+					res.shown = shownIn(ctx, env, ex, canary)
+				} else {
+					res.unknown = true
+				}
 			}
 		}
 		e.res = res
 	})
 	return e.res
+}
+
+// shownIn reports whether s is in ex's body or headers, or on the page a
+// form's redirect leads to.
+func shownIn(ctx context.Context, env *engine.Env, ex *httpx.Exchange, s string) bool {
+	if bytes.Contains(ex.Body, []byte(s)) {
+		return true
+	}
+	for _, vs := range ex.Response.Header {
+		for _, v := range vs {
+			if strings.Contains(v, s) {
+				return true
+			}
+		}
+	}
+	if l := inject.Landing(ctx, env.HTTP, ex); l != nil && l != ex {
+		return bytes.Contains(l.Body, []byte(s))
+	}
+	return false
 }

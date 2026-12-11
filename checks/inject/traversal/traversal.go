@@ -103,6 +103,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if !profile.Shows(stack.Language, "java") {
 		skip["java"] = true
 	}
+	skipped := 0
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -110,9 +111,19 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
+		// Only an input holding a file or a path, by its value or its name
+		// (?q=lamp or ?id=5 can't be one): ten requests an input elsewhere,
+		// for nothing.
+		if !inject.LooksLikePath(p) {
+			skipped++
+			continue
+		}
 		if f := test(ctx, env, p, skip); f != nil {
 			env.Emit(*f)
 		}
+	}
+	if skipped > 0 {
+		env.Log.Debug("inputs not holding a file or a path, not tested", "count", skipped)
 	}
 	return nil
 }
