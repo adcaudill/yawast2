@@ -425,3 +425,56 @@ func TestLoginRefusedElsewhere(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckURLFromLanding: signing in lands on a page anyone may see (a
+// store's home); the account page it links to is found to confirm a lost
+// session (asked without the session, it sends the browser to sign in),
+// and the Sign out link isn't tried.
+func TestCheckURLFromLanding(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	s := &sessions{ids: map[string]bool{}}
+	var mu sync.Mutex
+	anonAccount, logouts := 0, 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><h1>Shop</h1><a href="/login">Log in</a> <a href="/customer/info">My account</a> <a href="/logout">Log out</a></body></html>`)
+	})
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body><form method="post" action="/login"><input name="email" type="email">`+
+			`<input name="password" type="password"><button>Log in</button></form></body></html>`)
+	})
+	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("password") != "correct horse" {
+			fmt.Fprint(w, `<p>Wrong.</p>`)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /customer/info", func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("sid"); err != nil || !s.valid(c.Value) {
+			mu.Lock()
+			anonAccount++
+			mu.Unlock()
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		fmt.Fprint(w, `<h1>Customer info</h1>`)
+	})
+	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		logouts++
+		mu.Unlock()
+		fmt.Fprint(w, `bye`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "correct horse"})
+	mu.Lock()
+	defer mu.Unlock()
+	if anonAccount == 0 || logouts != 0 {
+		t.Errorf("account page asked without the session %d times, sign-outs %d", anonAccount, logouts)
+	}
+}

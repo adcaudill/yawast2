@@ -265,6 +265,9 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
 		}
+		if ownSignInName(env, p) {
+			continue
+		}
 		if k := p.Key(); !seen[k] {
 			seen[k] = true
 			out = append(out, p)
@@ -300,4 +303,17 @@ func UnderTarget(env *engine.Env, u *url.URL) bool {
 		p = "/"
 	}
 	return dir == "/" || strings.HasPrefix(p, dir) || p+"/" == dir
+}
+
+// ownSignInName reports whether a point that writes holds the scan's own
+// sign-in name (--login-user): its account's email or username, in a form
+// that saves it. A payload there renames the account the scan signs in
+// as (nopCommerce's /customer/info made scan@example.comyw3tqk18), and it
+// can't sign in again. --destructive tests it.
+func ownSignInName(env *engine.Env, p inject.Point) bool {
+	l := env.Settings.Login
+	if l == nil || l.User == "" || env.Settings.Destructive || p.Idempotent() {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(p.Value), strings.TrimSpace(l.User))
 }
