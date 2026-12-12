@@ -296,7 +296,7 @@ func TestXenonAuthenticated(t *testing.T) {
 			defer srv.Close()
 			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
 			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
-				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{})
+				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{}, auth.PasswordReturned{})
 			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
 				t.Fatalf("not signed in: %+v", rep.Checks)
 			}

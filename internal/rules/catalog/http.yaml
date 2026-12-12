@@ -556,6 +556,47 @@ rules:
       - title: OWASP Content Security Policy Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
 
+  - id: http.redirect.page
+    name: Redirect Carries a Page (Execution After Redirect)
+    severity: medium
+    description: >-
+      A redirect's body is a whole page: the application rendered it, then
+      sent a redirect instead of stopping. A browser follows the redirect
+      and never shows the body, but anyone reading the response (a script,
+      a proxy, curl) gets the page. Where the redirect goes to a sign-in
+      page, an access check redirects without stopping the request, and the
+      page it was meant to protect is sent anyway (and any action the
+      request asked for may have been carried out).
+    remediation: >-
+      Stop processing the request once a redirect is sent (return after
+      header("Location: ...") in PHP, after Response.Redirect(url, false),
+      and in custom access checks), so the redirect's body is empty or a
+      short link.
+    cwe: [698]
+    tags: [access-control, disclosure]
+    references:
+      - title: OWASP - Execution After Redirect (EAR)
+        url: https://owasp.org/www-community/attacks/Execution_After_Redirect_(EAR)
+
+  - id: http.sql-statement
+    name: SQL Statement in Request Parameter
+    severity: medium
+    description: >-
+      A request the site has its visitors send (a form's value, a link's
+      query, an API request its scripts make) holds a whole SQL statement.
+      A server that takes SQL from the client runs what it's sent: anyone
+      can change the statement to read or change any data the database
+      account reaches, with no injection needed.
+    remediation: >-
+      Build queries on the server, from parameters the client sends as
+      values (bound parameters), and choose among fixed queries by name
+      rather than accepting SQL.
+    cwe: [89, 602]
+    tags: [injection, sql]
+    references:
+      - title: OWASP - SQL Injection Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+
   - id: http.csp.allowlist-bypass
     name: Content-Security-Policy Allowlists Hosts With Known Bypasses
     severity: low
