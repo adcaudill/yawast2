@@ -62,6 +62,10 @@ const (
 	PhaseDiscovery
 	// PhaseAnalysis evaluates what has been collected (headers, cookies, ...).
 	PhaseAnalysis
+	// PhaseStore stores values and watches the site's other pages for what
+	// they do there (second-order SQL injection), before PhaseActive's
+	// payloads, which forms store too, change those pages.
+	PhaseStore
 	// PhaseActive sends attack payloads to discovered injection points.
 	PhaseActive
 	// PhaseLoad sends probes meant to slow the server (regular expression
@@ -75,7 +79,7 @@ const (
 	PhaseFinal
 )
 
-var phaseNames = [...]string{"recon", "discovery", "analysis", "active", "load", "final"}
+var phaseNames = [...]string{"recon", "discovery", "analysis", "store", "active", "load", "final"}
 
 func (p Phase) String() string {
 	if p < 0 || int(p) >= len(phaseNames) {

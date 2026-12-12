@@ -1,23 +1,49 @@
 # Real database servers behind one deliberately injectable application, for
-# validating inject.sqli: see README.md. Everything binds to 127.0.0.1.
+# validating inject.sqli and inject.sqli.second-order: see README.md.
+# Everything binds to 127.0.0.1.
+#
+# The databases resolve names through an interactsh-server (oast.lab) on
+# the lab's network, for out-of-band SQL injection: yawast reads its API on
+# 127.0.0.1:8640 (--oob http://127.0.0.1:8640 --oob-domain oast.lab
+# --oob-token lab-only-oob-token). Nothing leaves the network.
+networks:
+  lab:
+    ipam:
+      config: [{subnet: 172.31.41.0/24}]
+
 services:
   app:
     build: ./app
     ports: ["127.0.0.1:8601:8000"]
     depends_on: [mysql, mariadb, postgres, mssql, oracle]
     restart: unless-stopped
+    networks: [lab]
+
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.41.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    ports: ["127.0.0.1:8640:80"]
+    networks: {lab: {ipv4_address: 172.31.41.10}}
 
   mysql:
     image: mysql:8.4
     environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}
+    dns: [172.31.41.10]
+    networks: [lab]
 
   mariadb:
     image: mariadb:11.4
     environment: {MARIADB_ROOT_PASSWORD: lab, MARIADB_DATABASE: lab}
+    dns: [172.31.41.10]
+    networks: [lab]
 
+  # dblink installed: it connects to a host by name.
   postgres:
     image: postgres:17
     environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}
+    volumes: ["./init/postgres-dblink.sql:/docker-entrypoint-initdb.d/dblink.sql:ro"]
+    dns: [172.31.41.10]
+    networks: [lab]
 
   # SQL Server has no ARM image; it runs under emulation on ARM hosts
   # (Docker Desktop with Rosetta).
@@ -25,8 +51,14 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     platform: linux/amd64
     environment: {ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "Lab!Passw0rd"}
+    dns: [172.31.41.10]
+    networks: [lab]
 
-  # The application connects as its own account (lab), not SYSTEM.
+  # The application connects as its own account (lab), not SYSTEM; it may
+  # look names up (the resolve ACL).
   oracle:
     image: gvenzl/oracle-free:23-slim-faststart
     environment: {ORACLE_PASSWORD: lab, APP_USER: lab, APP_USER_PASSWORD: lab}
+    volumes: ["./init/oracle-resolve.sql:/container-entrypoint-initdb.d/resolve.sql:ro"]
+    dns: [172.31.41.10]
+    networks: [lab]

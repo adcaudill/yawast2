@@ -22,11 +22,16 @@ func init() { engine.Register(Check{}) }
 const rule = "inject.sqli"
 
 // Check tests each injection point with, in order, error-based, boolean-based,
-// and (at the intrusive level) time-based techniques, stopping at the first
-// confirmed one.
+// out-of-band (with --oob), and (at the intrusive level) time-based
+// techniques, stopping at the first confirmed one (an out-of-band lookup is
+// reported whenever it comes).
 //
 // Payloads only use AND conditions: OR-based payloads can turn a targeted
-// UPDATE or DELETE into one that affects every row.
+// UPDATE or DELETE into one that affects every row. For the same reason,
+// payloads that end the statement early (a comment, -- or #, or a second
+// statement after ;) go only to requests that shouldn't change anything
+// (GET, a GraphQL query): in UPDATE ... SET a = '<value>' WHERE id = 5, a
+// comment after the value drops the WHERE, and every row is updated.
 type Check struct{}
 
 func (Check) Meta() engine.Meta {
@@ -116,6 +121,9 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if f := t.booleanBased(ctx, b1); f != nil {
 		return f
 	}
+	// Out of band (--oob): reported when the database looks the host up,
+	// whenever that is.
+	t.outOfBand(ctx)
 	// Time-based inference needs normal responses well under the delay.
 	if t.env.Allows(engine.Intrusive) && b1.Duration < t.env.Settings.TimeDelay/2 {
 		return t.timeBased(ctx, b1.Duration)
@@ -216,6 +224,13 @@ var boolTemplates = []boolTemplate{
 	{"arithmetic", " -{a}+{b}"},
 }
 
+// truncates reports whether a template ends the statement before the rest
+// of it runs: a comment (-- or #) or a second statement (;). What followed
+// the value, an UPDATE's or a DELETE's WHERE among it, is dropped.
+func truncates(tmpl string) bool {
+	return strings.Contains(tmpl, "--") || strings.HasSuffix(tmpl, "#") || strings.Contains(tmpl, ";")
+}
+
 func fill(tmpl string, a, b int) string {
 	return strings.NewReplacer("{a}", strconv.Itoa(a), "{b}", strconv.Itoa(b)).Replace(tmpl)
 }
@@ -258,7 +273,7 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 	}
 
 	for _, bt := range boolTemplates {
-		if !fits(bt.context, t.p.Value) {
+		if !fits(bt.context, t.p.Value) || (truncates(bt.tmpl) && !t.p.Idempotent()) {
 			continue
 		}
 		var trueEx, falseEx []*httpx.Exchange
@@ -451,7 +466,7 @@ const countedMinGain = 150 * time.Millisecond
 
 func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Finding {
 	for _, tt := range orderedTimeTemplates(stack.Of(t.env)) {
-		if !fits(templateContext(tt.tmpl), t.p.Value) {
+		if !fitsTime(templateContext(tt.tmpl), t.p.Value) || (truncates(tt.tmpl) && !t.p.Idempotent()) {
 			continue
 		}
 		var last *httpx.Exchange
@@ -577,6 +592,14 @@ func fits(context, value string) bool {
 		return numericValue.MatchString(value) || identifierValue.MatchString(value)
 	}
 	return true
+}
+
+// fitsTime is fits for time-based templates: a numeric context's
+// templates (" AND (SELECT ... SLEEP)") follow a column's name too, as in
+// ORDER BY name AND ..., where a bare name is the value; blind ORDER BY
+// clauses are found that way (test/labs/sqli's order/blind).
+func fitsTime(context, value string) bool {
+	return fits(context, value) || (context == "numeric" && identifierValue.MatchString(value))
 }
 
 // templateContext is the context a time-based template is written for, by

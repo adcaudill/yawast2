@@ -31,6 +31,7 @@ applications, and cuts false positives. It also adds an HTML report.
 * A target with a path is scanned as that application: the crawl and file discovery stay under its directory.
 * Password guessing (Tomcat Manager) and user enumeration stay below common lockout limits, and password reset forms are tried only with accounts you give, so no one else gets a reset email.
 * MySQL time-based SQL injection no longer sleeps once per row, which could stall a query for minutes.
+* SQL injection payloads that end the statement early (a comment, `--` or `#`, or a second statement after `;`) go only to requests that shouldn't change anything (GET). In a form that updates a record, a comment after the value drops the rest of the statement, its `WHERE` among it, and every row would be updated.
 * The crawler skips installers, disk images, and archives.
 
 **New checks**
@@ -39,9 +40,11 @@ applications, and cuts false positives. It also adds an HTML report.
   * Blind server-side request forgery (`inject.ssrf`) in inputs that hold a URL or a host.
   * Blind command injection (`inject.cmdi`): `nslookup` after each common separator, in POSIX shells and cmd.exe.
   * Blind XXE (`inject.xxe`): a general entity and an external DTD naming the host.
+  * SQL injection out of band (`inject.sqli`): a name lookup from inside the statement (Oracle's UTL_INADDR and XMLType, PostgreSQL's dblink, SQL Server's extended-events reader and xp_dirtree, MySQL's LOAD_FILE on Windows), in expressions that leave the statement whole. It finds injection that shows nothing and can't be timed, such as a query a queue's worker runs later.
   * Log4Shell (`apps.log4shell`, CVE-2021-44228) in the headers applications log, and in inputs where the stack shows Java. The LDAP request gets an empty answer, so no class is ever loaded.
 * Server-side injection:
   * LDAP injection (`inject.ldap`), including sign-in forms, confirmed by filter syntax only LDAP understands. When signed in, `auth.ldap-login` checks the sign-in itself.
+  * Second-order SQL injection (`inject.sqli.second-order`, intrusive): a value stored safely, then put in SQL unsafely by another page. Each input that stores is sent text with quotes and a marker after each one, and the site's pages are fetched again. A database error that quotes a marker names both the input and the page that uses its value. Forms that edit a record are switched between the quotes and the quotes doubled (valid SQL either way), twice, which confirms a page that changes even when it shows no error, and the fields are put back. Pages that started failing after a comment-style form (one that only creates records) are listed as leads. It runs before the other active checks, which store their own payloads. Validated on MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, and SQLite (`test/labs/sqli`).
   * NoSQL injection (MongoDB) (`inject.nosqli`): query operators, login bypass, and `$where` JavaScript.
   * Expression language injection (`inject.el`): SpEL, OGNL, Jakarta EL, MVEL, and JEXL.
   * Stored cross-site scripting (`inject.xss.stored`, intrusive): every field of every form, query, and JSON body is sent a character probe once, then the site's pages are fetched again to find where each is shown, and what its filtering lets through there; it's confirmed by the probe itself where it can be, and otherwise by markup that does nothing and leaves the page working. It follows a preview's confirmation step and the pages new items get, and reports who sees it (anyone, or signed-in users). Sign-in, registration, password, and fetching forms (a webhook's URL) aren't submitted, nor fields that name things (usernames, ids). What it submits is listed for removal. Validated on WackoPicko, DVWA, Gogs (CVE-2022-31038), and MantisBT (CVE-2018-14504).

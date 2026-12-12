@@ -276,6 +276,92 @@
    "want": [
     "E"
    ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "dquote/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
+   ]
   }
  },
  "mariadb": {
@@ -555,6 +641,92 @@
    "want": [
     "E"
    ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "dquote/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
+   ]
   }
  },
  "postgres": {
@@ -575,6 +747,10 @@
   },
   "int/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -601,6 +777,10 @@
   "str/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "str/safe": {
@@ -625,6 +805,10 @@
   },
   "like/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -651,6 +835,10 @@
   "paren/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "paren/safe": {
@@ -675,6 +863,10 @@
   },
   "func/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -701,6 +893,10 @@
   "in/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "in/safe": {
@@ -725,6 +921,10 @@
   },
   "order/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -751,6 +951,10 @@
   "limit/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "limit/safe": {
@@ -771,10 +975,18 @@
   "insert/generic": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "insert/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -806,6 +1018,113 @@
   "header": {
    "want": [
     "E"
+   ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
    ]
   }
  },
@@ -1061,6 +1380,86 @@
    "want": [
     "E"
    ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
+   ]
   }
  },
  "oracle": {
@@ -1081,6 +1480,10 @@
   },
   "int/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -1107,6 +1510,10 @@
   "str/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "str/safe": {
@@ -1131,6 +1538,10 @@
   },
   "like/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -1157,6 +1568,10 @@
   "paren/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "paren/safe": {
@@ -1181,6 +1596,10 @@
   },
   "func/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -1207,6 +1626,10 @@
   "in/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "in/safe": {
@@ -1231,6 +1654,10 @@
   },
   "order/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -1257,6 +1684,10 @@
   "limit/blind": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "limit/safe": {
@@ -1277,10 +1708,18 @@
   "insert/generic": {
    "want": [
     "T"
+   ],
+   "want_oob": [
+    "O",
+    "T"
    ]
   },
   "insert/blind": {
    "want": [
+    "T"
+   ],
+   "want_oob": [
+    "O",
     "T"
    ]
   },
@@ -1312,6 +1751,113 @@
   "header": {
    "want": [
     "E"
+   ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)",
+   "want_oob": [
+    "O"
+   ]
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
    ]
   }
  },
@@ -1589,6 +2135,92 @@
   "header": {
    "want": [
     "E"
+   ]
+  },
+  "int/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "str/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "dquote/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "like/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "paren/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "func/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "in/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "order/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "limit/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "insert/async": {
+   "want": [
+    "-"
+   ],
+   "gap": "a queue's worker runs the query later: nothing shown, nothing to time; only an out-of-band lookup tells (--oob)"
+  },
+  "2nd:so/profile": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/footer": {
+   "want": [
+    "X"
+   ]
+  },
+  "2nd:so/api/bio": {
+   "want": [
+    "E"
+   ]
+  },
+  "2nd:so/comments": {
+   "want": [
+    "-"
+   ],
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+  },
+  "2nd:so/safe-profile": {
+   "want": [
+    "-"
    ]
   }
  }
