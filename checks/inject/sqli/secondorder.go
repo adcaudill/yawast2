@@ -71,8 +71,11 @@ func (SecondOrder) Meta() engine.Meta {
 			"quotes and the quotes doubled to confirm, and put back.",
 		Phase:         engine.PhaseStore,
 		Intrusiveness: engine.Intrusive,
-		Tags:          []string{"injection", "sqli", "stored"},
-		Rules:         []string{ruleSecondOrder},
+		Escalates: []engine.Escalation{{Level: engine.Dangerous, Adds: "With --oob: SQL that makes the database look up a " +
+			"host, stored through each input and left there, so a use the scan never sees (a nightly job, an admin " +
+			"report) is reported when its lookup comes."}},
+		Tags:  []string{"injection", "sqli", "stored"},
+		Rules: []string{ruleSecondOrder},
 	}
 }
 
@@ -84,6 +87,7 @@ type soSeed struct {
 	value    string // the seed: quotes, each followed by the marker
 	balanced string // each quote doubled
 	original string // the field's value before (edit forms)
+	maxLen   int    // the field's maxlength (0: none)
 }
 
 // soSub is a submission seeded, and whether it edits one record (so it can
@@ -100,6 +104,8 @@ type soRun struct {
 	store *storing.Store
 	subs  []*soSub
 	strip []string // every value stored, to leave out of comparisons
+	// restored says the edit forms were put back (once).
+	restored bool
 }
 
 func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
@@ -193,6 +199,12 @@ func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
 			"not traced to one input (forms that create records can't be switched back to tell): " +
 			strings.Join(us, ", ") + "; worth checking by hand for second-order SQL injection")
 	}
+	r.restore(ctx)
+	// At --level dangerous, with --oob: expressions that look a host up,
+	// stored and left (storedOOB).
+	if env.Allows(engine.Dangerous) && env.Settings.OOB != nil && ctx.Err() == nil {
+		r.storedOOB(ctx, order)
+	}
 	r.store.Notes("second-order SQL injection testing stored text with quotes", "yw")
 	return nil
 }
@@ -223,7 +235,7 @@ func (r *soRun) seed(ctx context.Context, sub *storing.Submission) (*soSub, []*h
 		if sd == nil {
 			continue
 		}
-		sd.sub, sd.point = sub, p
+		sd.sub, sd.point, sd.maxLen = sub, p, f.MaxLength
 		if known {
 			sd.original = f.Value
 		} else {
@@ -325,6 +337,10 @@ func (r *soRun) set(ctx context.Context, ss *soSub, pick func(*soSeed) string) b
 
 // restore puts every edit form's fields back as they were.
 func (r *soRun) restore(ctx context.Context) {
+	if r.restored {
+		return
+	}
+	r.restored = true
 	ctx = context.WithoutCancel(ctx)
 	var failed []string
 	for _, ss := range r.subs {

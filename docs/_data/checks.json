@@ -1226,6 +1226,12 @@
     ],
     "rules": [
       "inject.sqli.second-order"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "With --oob: SQL that makes the database look up a host, stored through each input and left there, so a use the scan never sees (a nightly job, an admin report) is reported when its lookup comes."
+      }
     ]
   },
   {

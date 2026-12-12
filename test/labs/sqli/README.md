@@ -60,7 +60,8 @@ another page.
 | `so/profile` (edit form, display name) | `so/inbox` | the error, 500 | E: the error quotes the marker |
 | `so/footer` (edit form, email footer) | `so/digest` | quietly, "No entries" | X: switched between quotes and doubled quotes |
 | `PUT so/api/bio` (JSON, in the OpenAPI document) | `so/about` (JSON) | the error, in JSON | E |
-| `so/comments` (creates a comment each time) | `so/stats` | a bare 500 | -: noted as a lead (a create form can't be switched back) |
+| `so/comments` (creates a comment each time) | `so/stats` | a bare 500 | -: noted as a lead (a create form can't be switched back); with `--oob` at dangerous, O |
+| `so/suggestions` (creates a suggestion) | a background job, every 3 seconds | nobody sees | -; with `--oob` at dangerous, O: only a stored lookup can tell |
 | `so/safe-profile` (edit form) | `so/safe-inbox` | parameters: never | - |
 
 (A page named for settings is held by the safety filter as configuration,
@@ -84,7 +85,7 @@ counted delays are CPU time).
 docker compose -f test/labs/sqli/compose.yaml up -d --build
 python3 test/labs/sqli/probe.py "$(which yawast)"            # all databases, in parallel
 python3 test/labs/sqli/probe.py "$(which yawast)" --only oracle --out /tmp/sqli
-python3 test/labs/sqli/probe.py "$(which yawast)" --oob        # with the lab's interactsh-server (want_oob)
+python3 test/labs/sqli/probe.py "$(which yawast)" --oob        # at --level dangerous, with the lab's interactsh-server (want_oob)
 docker compose -f test/labs/sqli/compose.yaml down
 ```
 
@@ -158,6 +159,7 @@ With the gaps the lab first found closed (yawast 0.16.0 in development):
 | 2nd:so/footer | X | X | X | X | X | X |
 | 2nd:so/api/bio | E | E | E | E | E | E |
 | 2nd:so/comments | - | - | - | - | - | - |
+| 2nd:so/suggestions | - | - | - | - | - | - |
 | 2nd:so/safe-profile | - | - | - | - | - | - |
 
 Every `safe` twin, and `form-safe`, is clean on every database.
@@ -188,7 +190,9 @@ What it shows:
   the footer, whose page fails quietly ("No entries"), by switching the form
   between quotes and doubled quotes; the comment form, which creates a record
   each time, is noted as a lead for `so/stats` rather than reported. Every
-  edited value is put back.
+  edited value is put back. At `--level dangerous` with `--oob`, the comment
+  form and the suggestions only a background job reads are found too (O) on
+  PostgreSQL and Oracle, by the SQL that looks a host up, stored and left.
 - **Out of band** (`--oob`): every `async` endpoint on PostgreSQL (dblink)
   and Oracle (UTL_INADDR), `ORDER BY` included, where nothing else can tell;
   on the blind rows the lookup may arrive before time-based confirms (T or

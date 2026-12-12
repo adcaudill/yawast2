@@ -24,10 +24,10 @@ import urllib.request
 BASE = "http://127.0.0.1:8601"
 DATABASES = ["mysql", "mariadb", "postgres", "mssql", "oracle", "sqlite"]
 HERE = os.path.dirname(os.path.abspath(__file__))
-LETTER = {"error-based": "E", "boolean-based": "B", "time-based": "T", "out-of-band": "O", "toggled": "X"}
+LETTER = {"error-based": "E", "boolean-based": "B", "time-based": "T", "out-of-band": "O", "out-of-band (stored)": "O", "toggled": "X"}
 OOB_ARGS = ["--oob", "http://127.0.0.1:8640", "--oob-domain", "oast.lab", "--oob-token", "lab-only-oob-token",
             "--oob-wait", "20s"]
-SECOND_ORDER = ["so/profile", "so/footer", "so/api/bio", "so/comments", "so/safe-profile"]
+SECOND_ORDER = ["so/profile", "so/footer", "so/api/bio", "so/comments", "so/suggestions", "so/safe-profile"]
 
 
 def wait_ready(db, timeout=600):
@@ -49,7 +49,9 @@ def scan(yawast, db, out_dir, oob=False):
     # Every scan finds the second-order scenarios' stored values as they
     # began (a scan leaves values it stored behind).
     urllib.request.urlopen(urllib.request.Request(f"{BASE}/{db}/so/reset", method="POST"), timeout=30).read()
-    subprocess.run([yawast, "scan", f"{BASE}/{db}/", "--level", "intrusive", "--time-delay", "2s",
+    # With --oob, at the dangerous level: second-order SQL injection then
+    # stores SQL that looks a host up, and leaves it.
+    subprocess.run([yawast, "scan", f"{BASE}/{db}/", "--level", "dangerous" if oob else "intrusive", "--time-delay", "2s",
                     "--checks", "recon.root,discovery.target,discovery.crawl,discovery.openapi,discovery.inputs,"
                     "inject.sqli,inject.sqli.second-order",
                     "--format", "json", "-o", out] + (OOB_ARGS if oob else []), check=False, capture_output=True)

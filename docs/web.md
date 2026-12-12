@@ -52,6 +52,7 @@ The out-of-band checks run at `--level safe`. As with every check, GET parameter
 - **Blind server-side request forgery** (`inject.ssrf`): inputs that hold a URL or a host are given `http://<host>/`, and the bare host where the value had no scheme.
 - **Blind command injection** (`inject.cmdi`): `nslookup <host>` after each common shell separator, one host per separator, so a hit names the one that worked.
 - **Blind XML external entities** (`inject.xxe`): a general entity, and an external DTD, naming a host.
+- **Second-order SQL injection** (`inject.sqli.second-order`, at `--level dangerous` only): SQL that makes the database look up a host, stored through every form and left there. Whatever puts the stored value in SQL later, a page or a nightly job the scan never sees, is reported when its lookup arrives, naming the field. It stores code on the site, so it's for disposable test systems.
 - **SQL injection** (`inject.sqli`): a name lookup from inside the statement, in each database's way (Oracle's UTL_INADDR, PostgreSQL's dblink, SQL Server's UNC paths, MySQL's LOAD_FILE on Windows). Each needs a privilege or a feature the database may not grant, but where one works it finds injection nothing else can, such as a query a background job runs later.
 - **Log4Shell** (`apps.log4shell`, CVE-2021-44228): `${jndi:ldap://<host>/…}` in the headers applications log, on a few pages, and in each input where the stack shows Java. The LDAP request gets an empty answer, so no class is ever loaded.
 

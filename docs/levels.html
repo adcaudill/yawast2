@@ -61,7 +61,7 @@ lede: "`--level` sets how far a scan may go. Each level runs the checks at or be
 {%- when "intrusive" %}
 <p>Requests that may change state or load the server: forms and API requests that write (POST, PUT, and JSON, XML, and multipart bodies) tested with payloads, time-based payloads that make the server wait (<code>--time-delay</code>), sign-in attempts, registration forms, and probes a server waits on (request smuggling, desync, regular expressions that backtrack). Records may be created, within the creation budget, and edited fields may keep a test marker.</p>
 {%- when "dangerous" %}
-<p>Checks that confirm a flaw by triggering it, or run the application's own code to see what it does. They can crash a worker, leave a service unstable, or affect other users of a shared connection, even with a harmless payload. <strong>Test and lab systems only.</strong> yawast warns when it's used, and the report records it.</p>
+<p>Checks that confirm a flaw by triggering it, run the application's own code to see what it does, or leave code on the site to see what later uses it (stored SQL that looks up an out-of-band host, with <code>--oob</code>). They can crash a worker, leave a service unstable, affect other users of a shared connection, or leave test content behind, even with a harmless payload. Use it for disposable lab machines dedicated to security testing, when the aim is to find everything. yawast warns when it's used, and the report records it.</p>
 {%- endcase %}
 
 <details class="level-list"{% if lvl == "intrusive" or lvl == "dangerous" %} open{% endif %}>
