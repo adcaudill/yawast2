@@ -362,6 +362,12 @@
    "want": [
     "-"
    ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)"
   }
  },
  "mariadb": {
@@ -727,6 +733,12 @@
    "want": [
     "-"
    ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)"
   }
  },
  "postgres": {
@@ -1120,11 +1132,23 @@
    "want": [
     "-"
    ],
-   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead",
+   "want_oob": [
+    "O"
+   ]
   },
   "2nd:so/safe-profile": {
    "want": [
     "-"
+   ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)",
+   "want_oob": [
+    "O"
    ]
   }
  },
@@ -1460,6 +1484,12 @@
    "want": [
     "-"
    ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)"
   }
  },
  "oracle": {
@@ -1853,11 +1883,23 @@
    "want": [
     "-"
    ],
-   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead"
+   "gap": "a form that only creates records can't be switched back; /so/stats's bare 500 is noted as a lead",
+   "want_oob": [
+    "O"
+   ]
   },
   "2nd:so/safe-profile": {
    "want": [
     "-"
+   ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)",
+   "want_oob": [
+    "O"
    ]
   }
  },
@@ -2222,6 +2264,12 @@
    "want": [
     "-"
    ]
+  },
+  "2nd:so/suggestions": {
+   "want": [
+    "-"
+   ],
+   "gap": "only a background job uses the name: found only by stored SQL that looks a host up (--oob, --level dangerous)"
   }
  }
 }

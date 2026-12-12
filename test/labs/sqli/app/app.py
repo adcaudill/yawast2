@@ -90,23 +90,28 @@ SCHEMA = {
     "mysql": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
               "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
               "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
-              "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
+              "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))",
+              "CREATE TABLE IF NOT EXISTS so_suggestions (name VARCHAR(400))"],
     "postgres": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
                  "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
                  "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
-                 "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
+                 "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))",
+              "CREATE TABLE IF NOT EXISTS so_suggestions (name VARCHAR(400))"],
     "sqlite": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
                "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
                "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
-               "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
+               "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))",
+              "CREATE TABLE IF NOT EXISTS so_suggestions (name VARCHAR(400))"],
     "mssql": ["IF OBJECT_ID('items') IS NULL CREATE TABLE items (id INT PRIMARY KEY, name VARCHAR(50))",
               "IF OBJECT_ID('visits') IS NULL CREATE TABLE visits (ref VARCHAR(4000))",
               "IF OBJECT_ID('so_values') IS NULL CREATE TABLE so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
-              "IF OBJECT_ID('so_comments') IS NULL CREATE TABLE so_comments (author VARCHAR(400), body VARCHAR(4000))"],
+              "IF OBJECT_ID('so_comments') IS NULL CREATE TABLE so_comments (author VARCHAR(400), body VARCHAR(4000))",
+              "IF OBJECT_ID('so_suggestions') IS NULL CREATE TABLE so_suggestions (name VARCHAR(400))"],
     "oracle": ["CREATE TABLE items (id NUMBER PRIMARY KEY, name VARCHAR2(50))",
                "CREATE TABLE visits (ref VARCHAR2(4000))",
                "CREATE TABLE so_values (k VARCHAR2(20) PRIMARY KEY, v VARCHAR2(400))",
-               "CREATE TABLE so_comments (author VARCHAR2(400), body VARCHAR2(4000))"],
+               "CREATE TABLE so_comments (author VARCHAR2(400), body VARCHAR2(4000))",
+               "CREATE TABLE so_suggestions (name VARCHAR2(400))"],
 }
 
 # The second-order scenarios' stored values, as each scan finds them.
@@ -289,6 +294,7 @@ def index(db):
 <li><a href="/{db}/so/footer">Email footer</a> <a href="/{db}/so/digest">Digest</a></li>
 <li><a href="/{db}/so/about">About me</a></li>
 <li><a href="/{db}/so/comments">Comments</a> <a href="/{db}/so/stats">Stats</a></li>
+<li><a href="/{db}/so/suggestions">Suggestions</a></li>
 <li><a href="/{db}/so/safe-profile">Profile (safe)</a> <a href="/{db}/so/safe-inbox">Inbox (safe)</a></li></ul>
 </body></html>""", mimetype="text/html")
     resp.set_cookie("sort", "alpha", path=f"/{db}/")
@@ -392,6 +398,7 @@ def openapi(db):
 def so_reset(cur):
     cur.execute("DELETE FROM so_values")
     cur.execute("DELETE FROM so_comments")
+    cur.execute("DELETE FROM so_suggestions")
     for k, v in SO_DEFAULTS.items():
         cur.execute(f"INSERT INTO so_values (k, v) VALUES ('{k}', '{v}')")
 
@@ -511,17 +518,62 @@ def so_comments(db):
 
 @app.route("/<db>/so/stats")
 def so_stats(db):
-    """Each author in SQL; a bare 500 on an error."""
+    """Each author in SQL; a bare 500 if any failed (the others still run)."""
     if db not in DATABASES:
         abort(404)
-    try:
-        authors = run(db, "SELECT author FROM so_comments")
-        total = 0
-        for a in authors:
+    authors = run(db, "SELECT author FROM so_comments")
+    total, failed = 0, False
+    for a in authors:
+        try:
             total += len(run(db, f"SELECT name FROM items WHERE name = '{a}'"))
-    except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
+            failed = True
+    if failed:
         return so_page(db, "Stats", "<p>An error occurred.</p>", 500)
     return so_page(db, "Stats", f"<p>{len(authors)} authors, {total} matches</p>")
+
+
+@app.route("/<db>/so/suggestions", methods=["GET", "POST"])
+def so_suggestions_form(db):
+    """A suggestion is stored (with parameters); no page ever uses it, but
+    the nightly job does (suggestions_job). (A newsletter signup, which
+    sends mail, is held by yawast's safety filter.)"""
+    if db not in DATABASES:
+        abort(404)
+    if request.method == "POST":
+        run(db, f"INSERT INTO so_suggestions (name) VALUES ({PARAM[DATABASES[db]['dialect']]})",
+            [request.form.get("name", "")])
+        suggestions_job(db)
+        return so_page(db, "Suggestions", "<p>Thanks for the suggestion.</p>")
+    return so_page(db, "Suggestions", f"""<form method="post" action="/{db}/so/suggestions">
+<input name="name" placeholder="A product we should stock"><button>Add</button></form>""")
+
+
+_jobs = set()
+_jobs_lock = threading.Lock()
+
+
+def suggestions_job(db):
+    """The "nightly" job (every few seconds here): it puts each suggestion
+    in SQL by concatenation, and nobody sees what happens (only an
+    out-of-band lookup from a stored value can tell)."""
+    with _jobs_lock:
+        if db in _jobs:
+            return
+        _jobs.add(db)
+
+    def loop():
+        while True:
+            time.sleep(3)
+            try:
+                for name in run(db, "SELECT name FROM so_suggestions"):
+                    try:
+                        run(db, f"SELECT name FROM items WHERE name = '{name}'")
+                    except Exception:  # noqa: BLE001 - nobody sees it
+                        pass
+            except Exception:  # noqa: BLE001
+                pass
+    threading.Thread(target=loop, daemon=True).start()
 
 
 @app.route("/<db>/so/safe-inbox")

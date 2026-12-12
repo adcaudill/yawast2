@@ -178,9 +178,9 @@ func (t *tester) plainErrs(ctx context.Context, dbms string) bool {
 	return h != nil && h.dbms == dbms && identifierError.Match(ex.Body)
 }
 
-// balancedIsClean sends the payload doubled (e.g. ” which SQL treats as an
-// escaped quote inside a string) and reports whether the error disappears.
-// Payloads without a balanced form report false.
+// balancedIsClean sends the payload doubled (a quote written twice, which
+// SQL treats as an escaped quote inside a string) and reports whether the
+// error disappears. Payloads without a balanced form report false.
 func (t *tester) balancedIsClean(ctx context.Context, payload, dbms string) (bool, error) {
 	var balanced string
 	switch payload {
