@@ -273,8 +273,8 @@ func testForm(ctx context.Context, env *engine.Env, pool *browser.Pool, entry, p
 func spoiler(env *engine.Env, f form) (filler, bool) {
 	var known []string
 	known = append(known, env.Settings.Usernames...)
-	if l := env.Settings.Login; l != nil && l.User != "" {
-		known = append(known, l.User)
+	if u := env.Settings.Auth.Primary().User(); u != "" {
+		known = append(known, u)
 	}
 	if u, ok := engine.Get(env.KB, facts.Usernames); ok {
 		known = append(known, u...)

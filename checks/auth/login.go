@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -46,11 +47,13 @@ const signInLinks = `(() => {
   return JSON.stringify(out);
 })()`
 
-// Login signs in with the configured account (--login-user, --login-password)
-// before the crawl, through the headless browser, so HTML forms and
-// script-driven sign-ins both work. The session it gets (cookies, and the
-// bearer token the app sends, if any) goes with every later request, and
-// the browser's tabs share it. Secrets are redacted from evidence. When the
+// Login signs in as the scan's account (env.Settings.Auth.Primary()) before
+// the crawl, by its method: through the headless browser for a sign-in form
+// (so HTML forms and script-driven sign-ins both work), or by sending its
+// credentials as they are (HTTP Basic, a bearer token, headers, a cookie).
+// The session it gets (cookies, and the bearer token the app sends, if
+// any) goes with every later request to the account's hosts, and the
+// browser's tabs share it. Secrets are redacted from evidence. When the
 // sign-in fails, the scan continues unauthenticated, with a note. The
 // session is watched for the rest of the scan (httpx.SessionGuard): when it
 // is lost, yawast signs in again and retries the request.
@@ -60,8 +63,9 @@ func (Login) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "auth.login",
 		Name: "Sign in (authenticated scan)",
-		Description: "Signs in with the configured account through the headless browser, and sends the session with " +
-			"every request (--login-user, --login-password, --login-url).",
+		Description: "Signs in as the scan's account (--login-user, or the first account in the configuration's auth " +
+			"section): through the headless browser for a sign-in form, or with HTTP Basic, a token, or headers. The " +
+			"session goes with every request to the target.",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"auth", "browser"},
@@ -70,53 +74,29 @@ func (Login) Meta() engine.Meta {
 }
 
 func (Login) Run(ctx context.Context, env *engine.Env) error {
-	cfg := env.Settings.Login
-	if cfg == nil || cfg.User == "" {
+	acct := env.Settings.Auth.Primary()
+	if acct == nil {
 		return nil
 	}
-	pool, done := env.Browser()
-	defer done()
-	if !pool.Available() {
-		env.Note("signing in needs Chrome or Chromium (set --browser); the scan is unauthenticated")
-		return nil
-	}
-	in, problem := signIn(ctx, env, pool, false)
+	in, problem := signInAccount(ctx, env, acct, signInFirst)
 	if problem != "" {
 		env.Note(problem + "; the scan is unauthenticated")
 		return nil
 	}
 	env.HTTP.SetSession(in.session)
-	info := facts.SessionInfo{LoginURL: in.page, User: cfg.User, Cookie: in.session.Cookie, SameSite: in.sameSite}
+	info := facts.SessionInfo{LoginURL: in.page, User: acct.User(), Cookie: in.session.Cookie, SameSite: in.sameSite}
 	if u, err := url.Parse(in.landing); err == nil && in.landing != "" && strings.EqualFold(u.Host, env.Target.Host) {
 		// Without a query that holds the password (a sign-in sent by GET
 		// lands on its own URL): crawled, it would sign in again.
-		if cfg.Password != "" && (strings.Contains(u.RawQuery, cfg.Password) || strings.Contains(u.RawQuery, url.QueryEscape(cfg.Password))) {
+		if pw := acct.Password(); pw != "" && (strings.Contains(u.RawQuery, pw) || strings.Contains(u.RawQuery, url.QueryEscape(pw))) {
 			u.RawQuery = ""
 		}
 		info.Landing = u
 	}
 	engine.Set(env.KB, facts.Session, info)
-
-	// Watch the session, and sign in again when it is lost.
-	guard := &httpx.SessionGuard{LoginPath: in.page.Path, CookieNames: in.cookies, LoggedIn: cfg.LoggedIn, LoggedOut: cfg.LoggedOut,
-		Restore: func(ctx context.Context) (*httpx.Session, error) {
-			pool, done := env.Browser()
-			defer done()
-			again, problem := signIn(ctx, env, pool, true)
-			if problem != "" {
-				return nil, errors.New(problem)
-			}
-			return again.session, nil
-		}}
-	if cfg.CheckURL != "" {
-		if u, err := env.Target.Parse(cfg.CheckURL); err == nil {
-			guard.CheckURL = u.String()
-		}
-	} else {
-		guard.CheckURL = inferCheckURL(ctx, env, in)
-		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
+	if guard := sessionGuard(ctx, env, acct, in); guard != nil {
+		env.HTTP.SetSessionGuard(guard)
 	}
-	env.HTTP.SetSessionGuard(guard)
 	// Signed in, perhaps as an administrator: the administration area's
 	// forms aren't sent (see facts.AdminArea), whichever check asks.
 	if !env.Settings.Destructive {
@@ -126,13 +106,114 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		})
 	}
 
-	data := map[string]string{"user": cfg.User, "cookies": strings.Join(in.cookies, ", "), "scripted": boolString(in.scripted)}
+	subject := env.Target.String()
+	if in.page != nil {
+		subject = in.page.String()
+	}
+	data := map[string]string{"account": acct.Name, "method": acct.Kind(), "user": acct.User(), "cookies": strings.Join(in.cookies, ", "), "scripted": boolString(in.scripted)}
 	if a := in.session.Headers.Get("Authorization"); a != "" {
 		scheme, _, _ := strings.Cut(a, " ")
 		data["authorization"] = scheme
 	}
-	env.Observe(finding.Observation{Kind: "auth.session", Subject: in.page.String(), Value: "signed in", Data: data})
+	env.Observe(finding.Observation{Kind: "auth.session", Subject: subject, Value: "signed in", Data: data})
 	return nil
+}
+
+// sessionGuard returns the guard that watches acct's session (signed in
+// as in) and signs in again when it is lost, or nil when it can't be
+// watched.
+//
+// A browser sign-in is always watched: a lost session shows as a redirect
+// to its sign-in page, a cleared session cookie, or a 401 where the
+// session was served. Credentials sent as given have no sign-in to
+// return to and can't be renewed, so they are watched only when the
+// account says how to tell (check: url, logged-out), and a confirmed loss
+// marks the scan incomplete.
+func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *signedIn) *httpx.SessionGuard {
+	guard := &httpx.SessionGuard{CookieNames: in.cookies, LoggedIn: acct.Check.LoggedIn.Re(), LoggedOut: acct.Check.LoggedOut.Re(),
+		Restore: func(ctx context.Context) (*httpx.Session, error) {
+			again, problem := signInAccount(ctx, env, acct, signInAgain)
+			if problem != "" {
+				return nil, errors.New(problem)
+			}
+			return again.session, nil
+		}}
+	if in.page != nil {
+		guard.LoginPath = in.page.Path
+	}
+	if !acct.Browser() {
+		if acct.Check.URL == "" && guard.LoggedOut == nil {
+			return nil
+		}
+		guard.Restore = func(context.Context) (*httpx.Session, error) {
+			return nil, errors.New("the account's credentials no longer work, and credentials given as they are can't be renewed")
+		}
+	}
+	if acct.Check.URL != "" {
+		if u, err := env.Target.Parse(acct.Check.URL); err == nil {
+			guard.CheckURL = u.String()
+		}
+	} else if in.page != nil {
+		guard.CheckURL = inferCheckURL(ctx, env, in)
+		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
+	}
+	return guard
+}
+
+// signInMode says where a browser sign-in happens (see signIn).
+type signInMode int
+
+const (
+	signInFirst signInMode = iota // the scan's session, before the crawl
+	signInAgain                   // the scan's session, lost and signed in again
+	signInApart                   // a session of its own, shared with nothing
+)
+
+// signInAccount signs acct in by its method: through the browser (a
+// form), or by sending its credentials as they are.
+func signInAccount(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
+	if !acct.Browser() {
+		return signInDirect(ctx, env, acct)
+	}
+	pool, done := env.Browser()
+	defer done()
+	if !pool.Available() {
+		return nil, "signing in as " + acct.Name + " needs Chrome or Chromium (set --browser)"
+	}
+	return signIn(ctx, env, pool, acct, how)
+}
+
+// signInDirect makes the session of an account whose credentials are sent
+// as they are (HTTP Basic, a bearer token, headers, a cookie). The target
+// page refusing them (401) is a failed sign-in: wrong credentials, or a
+// realm that wants others.
+func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account) (*signedIn, string) {
+	cookie, headers := acct.Static()
+	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: acct.Secrets(), SendsTo: sendsTo(env, acct, nil)}
+	ex, err := env.HTTP.Get(httpx.WithSession(httpx.Unwatched(ctx), session), env.Target.String())
+	if err != nil {
+		return nil, "signing in as " + acct.Name + " failed (" + err.Error() + ")"
+	}
+	if ex.Response.StatusCode == http.StatusUnauthorized {
+		return nil, "the target refused " + acct.Name + "'s " + acct.Kind() + " credentials (401); check them"
+	}
+	var names []string
+	for _, part := range strings.Split(cookie, ";") {
+		if k, _, ok := strings.Cut(strings.TrimSpace(part), "="); ok && k != "" {
+			names = append(names, k)
+		}
+	}
+	return &signedIn{session: session, cookies: names, landing: ex.Request.URL.String()}, ""
+}
+
+// sendsTo returns where acct's session may be sent: the target's host,
+// the hosts the account names, and those the app itself sent its
+// Authorization header to while signing in (an API on another host name).
+func sendsTo(env *engine.Env, acct *auth.Account, seen []string) func(host string) bool {
+	target := env.Target.Hostname()
+	return func(host string) bool {
+		return acct.SendsTo(target, host) || slices.ContainsFunc(seen, func(h string) bool { return strings.EqualFold(h, host) })
+	}
 }
 
 // inferCheckURL returns a page that shows whether the session is still
@@ -255,21 +336,24 @@ type signedIn struct {
 // signIn signs in through the browser, returning the session, or why it
 // failed.
 //
-// fresh signs in from a browser context of its own, then gives the other
-// tabs its cookies. Until the sign-in is done, the scan's requests and
+// As signInFirst, it signs in on the shared browser context, which the
+// browser checks then use. As signInAgain, it signs in from a browser
+// context of its own, then gives the other tabs its cookies. Until the sign-in is done, the scan's requests and
 // the other tabs' page loads are signed out, and on a site that keeps the
 // sign-in form's token in the session and replaces it each time the form
 // is shown (DVWA: a signed-out page load redirects to login.php), any
 // that shared the new session would replace the token between loading the
-// form and sending it.
-func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, fresh bool) (*signedIn, string) {
-	if !fresh {
+// form and sending it. As signInApart, it signs in from a browser context
+// of its own, and shares nothing: another account's session, which the
+// scan's tabs keep out of.
+func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, how signInMode) (*signedIn, string) {
+	if how == signInFirst {
 		tab, err := pool.NewTab(ctx, nil)
 		if err != nil {
 			return nil, "the headless browser could not start (" + err.Error() + ")"
 		}
 		defer tab.Close()
-		return signInTab(ctx, env, tab)
+		return signInTab(ctx, env, tab, acct)
 	}
 	// Up to three attempts, each in a new context: a sign-in that worked
 	// at the start of the scan and fails now was most likely refused for
@@ -284,11 +368,15 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, fresh bool
 		if err != nil {
 			return nil, "the headless browser could not start (" + err.Error() + ")"
 		}
-		in, problem = signInTab(ctx, env, tab)
+		in, problem = signInTab(ctx, env, tab, acct)
 		if problem != "" {
 			tab.Close()
 			env.Log.Debug("signing in again failed", "attempt", attempt+1, "problem", problem)
 			continue
+		}
+		if how == signInApart {
+			tab.Close()
+			return in, ""
 		}
 		// The shared context gets the new session, for the browser checks.
 		if cookies, err := tab.ExportCookies(); err == nil {
@@ -316,22 +404,16 @@ func cookieMap(header string) map[string]string {
 	return m
 }
 
-// signInTab signs in on tab, which stays signed in.
-func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedIn, string) {
-	return signInAs(ctx, env, tab, env.Settings.Login.User, true)
+// signInTab signs acct in on tab, which stays signed in.
+func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account) (*signedIn, string) {
+	return signInWith(ctx, env, tab, acct, acct.User(), acct.Password(), acct == env.Settings.Auth.Primary())
 }
 
-// signInAs signs in on tab with the configured password and the username
-// given; record says to record where the password went (once is enough).
-func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user string, record bool) (*signedIn, string) {
-	return signInWith(ctx, env, tab, user, env.Settings.Login.Password, record)
-}
-
-// signInWith signs in on tab as user with password, at the configured
-// sign-in page (or one found).
-func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, user, password string, record bool) (*signedIn, string) {
-	cfg := *env.Settings.Login
-	cfg.Password = password
+// signInWith signs in on tab at acct's sign-in page (or one found), as
+// user with password (acct's own, or a variation of them); record says to
+// record where the password went (once is enough).
+func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account, user, password string, record bool) (*signedIn, string) {
+	cfg := struct{ URL, Password string }{acct.LoginURL(), password}
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 
@@ -401,14 +483,29 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, user, pa
 			gets = append(gets, req.URL)
 		}
 	}
+	var authHosts []string
 	for _, req := range append(attempt.Requests, after...) {
 		for k, v := range req.Headers {
 			if strings.EqualFold(k, "Authorization") && v != "" {
 				headers.Set("Authorization", v)
+				if u, err := url.Parse(req.URL); err == nil && !slices.Contains(authHosts, u.Hostname()) {
+					authHosts = append(authHosts, u.Hostname())
+				}
 			}
 		}
 	}
-	secrets := []string{cfg.Password}
+	// Credentials the account sends as they are (an API key), besides
+	// what signing in got.
+	staticCookie, staticHeaders := acct.Static()
+	for k, v := range staticHeaders {
+		if headers.Get(k) == "" {
+			headers[k] = v
+		}
+	}
+	if staticCookie != "" {
+		cookie = mergeCookie(cookie, staticCookie)
+	}
+	secrets := append([]string{cfg.Password}, acct.Secrets()...)
 	for _, part := range strings.Split(cookie, ";") {
 		if _, v, ok := strings.Cut(strings.TrimSpace(part), "="); ok && v != "" {
 			secrets = append(secrets, v)
@@ -421,7 +518,8 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, user, pa
 	if cookie == "" && len(headers) == 0 {
 		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
-	in := &signedIn{session: &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets}, page: page, cookies: names,
+	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts)}
+	in := &signedIn{session: session, page: page, cookies: names,
 		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
@@ -431,6 +529,27 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, user, pa
 		}
 	}
 	return in, ""
+}
+
+// mergeCookie adds the cookies in extra to header, where header has none
+// of the name.
+func mergeCookie(header, extra string) string {
+	have := cookieMap(header)
+	for _, part := range strings.Split(extra, ";") {
+		part = strings.TrimSpace(part)
+		k, _, ok := strings.Cut(part, "=")
+		if !ok || k == "" {
+			continue
+		}
+		if _, dup := have[k]; dup {
+			continue
+		}
+		if header != "" {
+			header += "; "
+		}
+		header += part
+	}
+	return header
 }
 
 func boolString(b bool) string {

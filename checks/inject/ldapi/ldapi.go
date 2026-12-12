@@ -62,8 +62,8 @@ func (Check) Meta() engine.Meta {
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	var users []string
 	users = append(users, env.Settings.Usernames...)
-	if l := env.Settings.Login; l != nil && l.User != "" {
-		users = append(users, l.User)
+	if u := env.Settings.Auth.Primary().User(); u != "" {
+		users = append(users, u)
 	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {

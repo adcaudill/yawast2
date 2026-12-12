@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -48,7 +49,7 @@ func TestPasswordReturned(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	settings := engine.Settings{Login: &engine.Login{User: "alice", Password: pw}}
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("alice", pw, ""))}
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Passive, settings,
 		fetchPages{[]string{"/profile", "/api/me", "/safe/profile", "/echo?q=s3cret%26%22pass"}}, PasswordReturned{})
 	got := map[string]string{}

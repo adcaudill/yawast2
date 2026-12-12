@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 
 	"github.com/spf13/cobra"
@@ -67,7 +68,7 @@ func addScanFlags(f *pflag.FlagSet, o *selectionOpts, mode scan.Mode) {
 	f.StringVarP(&o.outFile, "output", "o", "", "write output to a file instead of stdout")
 	f.StringVar(&o.failOn, "fail-on", "none", "exit 1 if any finding is at or above this severity (info, low, medium, high, critical, none); "+
 		"suppressed findings, and those unchanged from --baseline, do not count")
-	f.StringVar(&o.config, "config", "", "read settings from a YAML file: flag names as keys, plus target and ignore (command-line flags win)")
+	f.StringVar(&o.config, "config", "", "read settings from a YAML file: flag names as keys, plus target, ignore, and auth (accounts to sign in as); command-line flags win")
 	f.StringVar(&o.ignoreFile, "ignore-file", "", "YAML file of ignore rules (fingerprint, rule, url; each with a reason and optional expires)")
 	f.StringVar(&o.baseline, "baseline", "", "a previous JSON report: findings in it are marked unchanged, others new, and only new ones fail the build")
 	scan.AddFlags(f, mode, nil)
@@ -77,6 +78,7 @@ func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} 
 
 func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode, args []string) error {
 	var ignores []triage.Ignore
+	var accounts *auth.Config
 	target := ""
 	if len(args) > 0 {
 		target = args[0]
@@ -90,6 +92,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 			target = cfg.target
 		}
 		ignores = cfg.ignores
+		accounts = cfg.auth
 	}
 	if target == "" {
 		return usageErr(errors.New("no target: give one, or set target in --config"))
@@ -127,7 +130,7 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	req := scan.Request{
 		Mode: mode, Target: target,
 		Checks: o.checks, Tags: o.tags, Exclude: o.exclude, Enable: o.enable, Level: o.level,
-		Options: opts, Log: g.logger(cmd.ErrOrStderr()),
+		Options: opts, Auth: accounts, Log: g.logger(cmd.ErrOrStderr()),
 	}
 	if !tri.Empty() {
 		req.Triage = tri.Apply

@@ -65,14 +65,14 @@ func ldapNames(user string) (control, wildcard, escaped string, ok bool) {
 }
 
 func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
-	cfg := env.Settings.Login
-	if cfg == nil || cfg.User == "" {
+	acct := env.Settings.Auth.Primary()
+	if !acct.Browser() {
 		return nil
 	}
 	if _, ok := engine.Get(env.KB, facts.Session); !ok {
 		return nil // signing in failed; auth.login says why
 	}
-	control, wildcard, escaped, ok := ldapNames(cfg.User)
+	control, wildcard, escaped, ok := ldapNames(acct.User())
 	if !ok {
 		return nil
 	}
@@ -88,13 +88,13 @@ func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
 			return nil
 		}
 		defer tab.Close()
-		in, problem := signInAs(ctx, env, tab, user, false)
+		in, problem := signInWith(ctx, env, tab, acct, user, acct.Password(), false)
 		if problem != "" {
 			return nil
 		}
 		return in
 	}
-	in := signIn(cfg.User)
+	in := signIn(acct.User())
 	if in == nil {
 		return nil
 	}
@@ -127,14 +127,14 @@ func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
 	if !esc && in.request != nil {
 		// A browser may refuse the escape (an email input won't take "\"):
 		// the sign-in request, sent again with it.
-		if s := replaySignIn(ctx, env, in.request, cfg.User, escaped); s != nil {
+		if s := replaySignIn(ctx, env, in.request, acct.User(), escaped); s != nil {
 			if ex, err := o.get(ctx, env, s); err == nil && o.isSignedIn(ex) {
 				esc, how = true, "the sign-in request, sent again (the form refuses it)"
 			}
 		}
 	}
 	conf := finding.ConfidenceFirm
-	shown := fmt.Sprintf("signed in as %q with %s's password (twice), and not as %q", wildcard, cfg.User, control)
+	shown := fmt.Sprintf("signed in as %q with %s's password (twice), and not as %q", wildcard, acct.User(), control)
 	if esc {
 		conf = finding.ConfidenceCertain
 		shown += fmt.Sprintf(", and as %q through %s (an RFC 4515 escape, which only an LDAP filter reads as the name)", escaped, how)
@@ -142,7 +142,7 @@ func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
 	ev := ex.Evidence()
 	ev.Payload = wildcard
 	ev.Data = map[string]string{
-		"technique": "sign-in with a wildcard", "user": cfg.User, "wildcard_payload": wildcard, "control": control,
+		"technique": "sign-in with a wildcard", "user": acct.User(), "wildcard_payload": wildcard, "control": control,
 		"escape_payload": escaped, "escape_signed_in": boolString(esc), "checked_at": o.url, "shown": shown,
 	}
 	env.Emit(finding.Finding{RuleID: ldapi.Rule, Confidence: conf,

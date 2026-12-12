@@ -311,9 +311,9 @@ func UnderTarget(env *engine.Env, u *url.URL) bool {
 // as (nopCommerce's /customer/info made scan@example.comyw3tqk18), and it
 // can't sign in again. --destructive tests it.
 func ownSignInName(env *engine.Env, p inject.Point) bool {
-	l := env.Settings.Login
-	if l == nil || l.User == "" || env.Settings.Destructive || p.Idempotent() {
+	l := env.Settings.Auth.Primary()
+	if l.User() == "" || env.Settings.Destructive || p.Idempotent() {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(p.Value), strings.TrimSpace(l.User))
+	return strings.EqualFold(strings.TrimSpace(p.Value), strings.TrimSpace(l.User()))
 }

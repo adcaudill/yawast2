@@ -14,6 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/mcpserver"
 	"github.com/adcaudill/yawast2/internal/scan"
@@ -211,3 +212,64 @@ func TestPolicy(t *testing.T) {
 		t.Errorf("level cap: %q", msg)
 	}
 }
+
+// Agents sign in as the operator's accounts by name, only on the hosts
+// each lists, and never see the credentials.
+func TestAccounts(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer agent-token-xyz" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("<html><body>hello</body></html>"))
+	}))
+	defer target.Close()
+	accounts := authcfg.Accounts(
+		&authcfg.Account{Name: "api", Bearer: ptr(authcfg.NewSecret("agent-token-xyz")), Hosts: []string{"127.0.0.1"}},
+		&authcfg.Account{Name: "prod", Form: &authcfg.Form{User: "admin", Password: authcfg.NewSecret("prod-password-1")}, Hosts: []string{"*.example.com"}},
+	)
+	cs := connect(t, mcpserver.Config{MaxScans: 1, Defaults: scan.Values{"rate": 0.0}, Accounts: accounts})
+
+	tools, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name == "scan" {
+			if b, _ := json.Marshal(tool.InputSchema); !strings.Contains(string(b), `"enum":["api","prod"]`) {
+				t.Errorf("scan schema: %s", b)
+			}
+		}
+	}
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_accounts", Arguments: map[string]any{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(res)
+	if !strings.Contains(string(b), `"name":"prod"`) || !strings.Contains(string(b), `"user":"admin"`) ||
+		strings.Contains(string(b), "prod-password-1") || strings.Contains(string(b), "agent-token-xyz") {
+		t.Errorf("list_accounts: %s", b)
+	}
+
+	var out scanOut
+	if msg := call(t, cs, "scan", map[string]any{"target": target.URL, "accounts": []string{"prod"}}, &out); !strings.Contains(msg, `may not be used on 127.0.0.1`) {
+		t.Errorf("an account on a host it doesn't list: %q", msg)
+	}
+	if msg := call(t, cs, "scan", map[string]any{"target": target.URL, "accounts": []string{"nobody"}}, &out); msg == "" {
+		t.Errorf("unknown account: %q", msg)
+	}
+	if msg := call(t, cs, "scan", map[string]any{"target": target.URL, "accounts": []string{"api"}, "checks": []string{"auth.login"},
+		"wait_seconds": 60}, &out); msg != "" {
+		t.Fatal(msg)
+	}
+	signedIn := false
+	for _, o := range out.Observations {
+		signedIn = signedIn || (o.Kind == "auth.session" && o.Data["account"] == "api")
+	}
+	if !signedIn {
+		t.Errorf("not signed in: %+v", out)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

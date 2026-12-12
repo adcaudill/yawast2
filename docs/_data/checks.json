@@ -2,7 +2,7 @@
   {
     "id": "auth.login",
     "name": "Sign in (authenticated scan)",
-    "description": "Signs in with the configured account through the headless browser, and sends the session with every request (--login-user, --login-password, --login-url).",
+    "description": "Signs in as the scan's account (--login-user, or the first account in the configuration's auth section): through the headless browser for a sign-in form, or with HTTP Basic, a token, or headers. The session goes with every request to the target.",
     "phase": "recon",
     "intrusiveness": "passive",
     "tags": [
@@ -1816,7 +1816,7 @@
   {
     "id": "auth.cross-account",
     "name": "One account's pages reachable by another",
-    "description": "With a second account (--login-user2), finds the pages the site shows only the scan's account, and reports those the second account is served the same. Needs --login-user and --login-user2.",
+    "description": "With a second account (--login-user2, or a second account in the configuration's auth section), finds the pages the site shows only the scan's account, and reports those the second account is served the same.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

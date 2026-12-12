@@ -32,6 +32,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/inject/xss"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/checks/web"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -294,8 +295,7 @@ func TestXenonAuthenticated(t *testing.T) {
 		t.Run(fmt.Sprintf("session-requests=%d", life), func(t *testing.T) {
 			srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second, SessionRequests: life}))
 			defer srv.Close()
-			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"},
-				Login2: &engine.Login{User: "test@example.com", Password: "test"}}
+			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Auth: authcfg.Accounts(authcfg.FormLogin("admin", "admin123", ""), authcfg.FormLogin("test@example.com", "test", ""))}
 			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
 				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{}, auth.PasswordReturned{},
 				auth.CrossAccount{}, auth.AnonymousAccess{})
@@ -441,7 +441,7 @@ func TestXenonSessions(t *testing.T) {
 	defer srv.Close()
 	for _, base := range []string{"/xenon-portal/", "/safe/xenon-portal/"} {
 		t.Run(base, func(t *testing.T) {
-			settings := engine.Settings{Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123", URL: base + "login"}}
+			settings := engine.Settings{Browsers: pool, Auth: authcfg.Accounts(authcfg.FormLogin("admin", "admin123", base+"login"))}
 			rep := enginetest.RunWith(t, srv.URL+base, engine.Safe, settings, recon.Root{}, auth.Login{}, auth.Sessions{})
 			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
 				t.Fatalf("not signed in: %+v", rep.Checks)

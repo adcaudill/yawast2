@@ -68,7 +68,23 @@ Whoever runs `yawast mcp` decides what agents may do:
 | `--max-level` | The highest `--level` agents may use: `passive`, `safe`, or `intrusive` (the default); each scan still defaults to `safe`. `dangerous` is never available to agents. |
 | `--max-scans` | How many scans may run at once (2). |
 | `--proxy`, `--rate`, data and wordlist files, `--browser`, `--trust-store` | Set on the server's command line and applied to every scan. Agents can't change them. |
+| `--config` | A YAML file of these flags, and an `auth` section of accounts agents may sign in as. |
 
-Agents cannot sign in to sites. Credentials would pass through the agent, which could send them to any target it chose.
+Agents sign in only as the accounts you define, by name, and never see their credentials. Each account must list the hosts it may be used on, and a scan of any other target can't use it, so an agent can't send an account's password to a site of its choosing:
+
+```yaml
+# yawast-mcp.yaml
+allow-target: ["*.staging.example.com"]
+auth:
+  accounts:
+    - name: alice
+      hosts: [app.staging.example.com]
+      form: {user: alice@example.com, password: {env: ALICE_PASSWORD}}
+    - name: bob
+      hosts: [app.staging.example.com]
+      form: {user: bob@example.com, password: {env: BOB_PASSWORD}}
+```
+
+The `list_accounts` tool shows agents each account's name, method, user name, and hosts. The scan tool's `accounts` picks them: `["alice"]` for a signed-in scan, `["alice", "bob"]` to also test whether bob reaches alice's pages. The account format is described in [Accounts in a configuration file](/web/#accounts-in-a-configuration-file).
 
 > yawast sends real attack payloads. Give agents an allowlist of systems you're authorized to test, and a level you're comfortable with.

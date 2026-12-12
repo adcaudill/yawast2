@@ -1,0 +1,174 @@
+# Signing in: design and roadmap
+
+How a signed-in scan is set up and carried out, and where each method still
+to come fits. User documentation: `docs/web.md` (Signing in), `docs/ci.md`,
+`docs/mcp.md`.
+
+## The pieces
+
+```
+ --login-* flags ─┐
+ --config  auth:  ├─► auth.Config ─► engine.Settings.Auth ─► auth.login (checks/auth)
+ mcp --config     ┘   (accounts)                             │  signInAccount: by method
+   + scan{accounts}                                          ▼
+                                                httpx.Session{Cookie, Headers,
+                                                  Secrets, SendsTo} + SessionGuard
+```
+
+- **`internal/auth`** is configuration only: `Config` (an ordered list of
+  `Account`s), the methods' settings, `Secret`, and validation. It makes no
+  requests and imports nothing of the engine's, so the CLI, the MCP server,
+  and checks all share it.
+- **Accounts are ordered.** The first is the scan's own: the crawl and every
+  check run as it. The second is the one `auth.cross-account` tries the
+  first's pages as. Checks call `env.Settings.Auth.Primary()` and
+  `Second()`. Both are nil-safe, as are `User()` and `Password()`, which give
+  "" for a method without them.
+- **An account has at most one sign-in method** (`form`, `basic`), and any
+  number of **credentials sent as they are** (`bearer`, `headers`, `cookie`),
+  alone or with the method: a form sign-in that also needs an API key.
+  `Kind()` names the method (`static` when there's none). `Browser()` says
+  whether it signs in through the headless browser, which only browser
+  methods can do: checks that need a sign-in to repeat (session fixation,
+  sign-out, LDAP wildcards) test only those.
+- **`Secret`** never prints: `String`, `%#v`, slog, JSON, and YAML all give
+  `[redacted]`. `Value()` is the only way to read one. In a file, a secret is
+  a string (with `${NAME}` expanded by the config loader), `{env: NAME}`, or
+  `{file: PATH}`. Every account's secrets go into `httpx.Options.Secrets`
+  when the scan starts (redacted from evidence even if never sent), and into
+  the session's `Secrets` once signed in.
+- **`hosts`** bounds where credentials go. The session's `SendsTo` allows
+  the target's host, the hosts the account lists, and the hosts the app
+  itself sent its `Authorization` header to while signing in. The client
+  sends a request to any other host without the session. On the MCP server,
+  an account may be used only on a target its hosts list, so an agent can't
+  point a form's password at a site of its choosing.
+- **`check`** (`url`, `logged-in`, `logged-out`) replaces the global
+  `--login-check-url` and match flags, per account.
+
+### Sources
+
+| Source | Builds | Notes |
+|---|---|---|
+| `--login-user`, `--login-user2`, ... | `auth.Legacy` | Form accounts only; passwords also from `YAWAST_LOGIN_PASSWORD{,2}` |
+| `--config` file, `auth:` key | `auth.ParseValue` | Strict: unknown keys are errors. Can't be combined with `--login-*` |
+| `yawast mcp --config`, `auth:` key | the same | Every account needs `hosts`. Agents pick by name (`accounts`), and `list_accounts` shows summaries |
+
+`scan.Request.Auth` carries file and MCP accounts into `scan.Prepare`, and
+`accountsFrom` picks between them and the flags.
+
+### Signing in (checks/auth)
+
+`signInAccount(ctx, env, acct, mode)` dispatches by method:
+
+- **Browser** (`form`): `signIn`, as before. The mode says where:
+  `signInFirst` uses the shared browser context; `signInAgain` (the guard
+  restoring a lost session) uses a context of its own, then shares the
+  cookies; `signInApart` (another account's session) uses a context of its
+  own and shares nothing.
+- **Direct** (`basic`, and credentials sent as they are): `signInDirect`
+  builds the session from `Account.Static()`. A 401 on the target page is a
+  failed sign-in.
+
+`sessionGuard` sets up `httpx.SessionGuard`. A browser session is always
+watched and restored by signing in again. A direct session can't be renewed,
+so it's watched only when its `check` says how to tell, and a confirmed loss
+fails the guard, marking the report incomplete.
+
+## Adding a sign-in method
+
+1. A settings type in `internal/auth` with its YAML keys, a field on
+   `Account`, and its rules in `validate` (it counts toward "one sign-in
+   method"). Extend `Kind`, `Browser`, `User`/`Password` if it has them,
+   `Secrets` (everything it holds, and the header values made from them), and
+   `Summarize`.
+2. A signer in `checks/auth`, from `signInAccount`: either a browser flow or
+   a direct one that returns a `*signedIn` with an `httpx.Session`. Set
+   `SendsTo: sendsTo(env, acct, extraHosts)`.
+3. A `Restore` in `sessionGuard` if the method can get fresh credentials.
+4. Tests: parsing and validation in `internal/auth`, an end-to-end scan in
+   `checks/auth` against an `httptest` server, and the docs' table in
+   `docs/web.md`.
+
+## Roadmap
+
+Each remaining gap from `comparison.md` ("Signing in and staying signed
+in"), and passkeys, as it fits the pattern above.
+
+### OAuth2 client credentials (P1)
+
+`oauth2: {token-url, client-id, client-secret, scope, audience, client-auth: basic|body}`,
+a direct method. The signer posts the grant, and sends the token as
+`Authorization: Bearer`. `token-url` is checked against the account's hosts
+(the identity provider's host has to be listed). `Restore` fetches a new
+token, and the session is replaced ahead of `expires_in` so most requests
+never see a 401. The guard's 401 rule already applies to APIs (CheckURL is
+optional for a method that can renew).
+
+### Token from a command, refreshed on 401 (P2)
+
+`command: {run: [./get-token.sh, --env, staging], header: Authorization, prefix: "Bearer ", every: 10m}`.
+The command is an argv list run without a shell, with a timeout. Its trimmed
+stdout is the secret, and its stderr is never logged. `Restore` runs it again.
+It's configuration-file only (never a flag an MCP client could set).
+Accounts come only from the operator, so agents can pick one but never define
+one.
+
+### TOTP second factor (P2)
+
+`form: {..., totp: <secret>}`: a base32 secret or an `otpauth://` URI, as a
+`Secret`. `browser.SubmitLogin` gains a code step. After the password, a page
+with a one-time-code input (`autocomplete="one-time-code"`, or a name like
+otp, code, or totp, and nothing else to fill) gets the RFC 6238 code
+generated at that moment. A code already used in this 30-second window is
+never sent twice (sites refuse replays), so signing in again waits for the
+next window. The same step serves recorded logins.
+
+### Recorded or scripted logins (P2)
+
+`script: {file: login.json}` as a browser method. The format to accept first
+is **Chrome DevTools Recorder's JSON export**. Anyone can record it in their
+own Chrome with no tooling, and its steps (navigate, click, change,
+keyDown, waitForElement) carry several selectors each. Values may name the
+account's secrets, `${password}` and `${totp}`, so the recording holds none.
+A YAML list of the same steps (`steps:`) serves hand-written scripts. After
+the script runs, session capture is shared with `form`: cookies, the bearer
+token the app sends, and the landing page.
+
+### HTTP Digest and NTLM (P3)
+
+These are challenge and response, not headers that can be sent as they are,
+so `httpx.Session` gains an optional authenticator that answers a 401's
+`WWW-Authenticate` and retries. NTLM is per connection: it needs connection
+affinity in the transport (`github.com/Azure/go-ntlmssp` wraps a
+RoundTripper). Configuration: `basic: {user, password, scheme: digest|ntlm}`,
+or keys of their own.
+
+### Scan as several users (P2)
+
+Accounts are already a list. Next comes a per-account role that says how
+each account relates to the others: `role: admin|user|guest`, or
+`compare-with`. That generalizes `Primary`/`Second` into crawl sets and
+pairs. `auth.cross-account` then compares each lower account against each
+higher one's pages, and the crawl runs once per account that asks for it
+(`crawl: true`), since what a user sees differs by role.
+
+### Passkeys (WebAuthn)
+
+A browser method: `passkey: {rp-id, credential-id, private-key, user-handle, url}`.
+Chrome's virtual authenticator (CDP `WebAuthn.enable`,
+`addVirtualAuthenticator` with ctap2, internal transport, resident keys and
+user verification, and `addCredential`; `cdproto/webauthn` in chromedp) holds
+the account's credential. The sign-in page's passkey button, or its
+conditional-mediation autofill, calls `navigator.credentials.get`, which the
+virtual authenticator answers. The private key is a `Secret` (PKCS#8, base64
+or a file).
+
+Getting a credential is the hard part for users, so yawast should make one:
+`yawast auth passkey register` signs in with the account's password, adds a
+passkey on the site's settings page through the same virtual authenticator,
+and writes the credential (key, ID, user handle, RP ID) to a file the account
+then names. The same machinery can test passkey handling itself: an assertion
+replayed, a signature counter that doesn't advance, a user-verification flag
+the server ignores, or an origin or RP ID mismatch it accepts. Those are
+findings, not sign-in.

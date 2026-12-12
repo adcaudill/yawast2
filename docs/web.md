@@ -84,6 +84,40 @@ YAWAST_LOGIN_PASSWORD='…' YAWAST_LOGIN_PASSWORD2='…' yawast scan https://app
 
 Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
 
+### Accounts in a configuration file
+
+The `auth` section of a `--config` file describes each account in one place, with its own sign-in method, lost-session hints, and hosts. Use it for anything the flags can't express: HTTP Basic, an API token, a second account that signs in differently, or credentials kept in files. The first account is the scan's own; a second is the one tried on the first's pages.
+
+```yaml
+# yawast.yaml
+target: https://app.example.com
+auth:
+  accounts:
+    - name: alice
+      form:                                  # the site's sign-in form, through the browser
+        user: alice@example.com
+        password: {env: ALICE_PASSWORD}      # or ${ALICE_PASSWORD}, or {file: /run/secrets/alice}
+        url: /login                          # optional: where the form is
+      check:                                 # optional: how to tell the session is lost
+        url: /account
+        logged-in: Sign out
+        logged-out: session has expired
+    - name: bob
+      form: {user: bob@example.com, password: {env: BOB_PASSWORD}}
+```
+
+Each account has one sign-in method, credentials sent with every request, or both:
+
+| Key | Sends |
+|---|---|
+| `form: {user, password, url}` | Signs in on the site's form in the browser, and sends the session it gets |
+| `basic: {user, password}` | HTTP Basic credentials |
+| `bearer: <token>` | `Authorization: Bearer <token>` |
+| `headers: {Name: <value>}` | Headers such as an API key; they can go along with `form` |
+| `cookie: <value>` | A `Cookie` header value |
+
+A secret (a password, token, header value, or cookie) is a string, `{env: NAME}`, or `{file: PATH}`. A file's trailing newline is removed, which suits Docker and Kubernetes secrets. Secrets never appear in reports or the trace file. An account's credentials go only to the target's host and the hosts it lists (`hosts: [api.example.com, "*.example.net"]`), never to another site the scan touches. Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
+
 ## Checks that can't apply
 
 yawast skips work the site's own evidence rules out, and the report lists each check it skipped and why:

@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"math"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -127,13 +127,11 @@ type Settings struct {
 	// PHPPage is a PHP script to test for PHP-FPM CVE-2019-11043 (yawast-ng's
 	// --php_page), in addition to those the crawl finds.
 	PHPPage string
-	// Login2 is a second account (--login-user2), for testing whether one
-	// account reaches another's pages (auth.cross-account). It signs in
-	// where Login does.
-	Login2 *Login
-	// Login, if set, signs in before the crawl (auth.login), so the scan
-	// covers what the account can reach.
-	Login *Login
+	// Auth is the accounts the scan signs in as (auth.login): the first
+	// before the crawl, so the scan covers what it can reach; the second,
+	// if any, for testing whether one account reaches another's pages
+	// (auth.cross-account). nil for an unauthenticated scan.
+	Auth *auth.Config
 	// Destructive lifts the safety filter (--destructive): requests that
 	// look like they delete data, change the account's credentials, spend
 	// money, send messages, or administer the server (inject.Hazard) are
@@ -143,18 +141,6 @@ type Settings struct {
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.
 	MailDomain string
-}
-
-// Login is the account an authenticated scan signs in with.
-type Login struct {
-	URL      string // the sign-in page; "" to look for one
-	User     string
-	Password string
-	// CheckURL, LoggedIn, and LoggedOut help tell a lost session (see
-	// httpx.SessionGuard): a page that needs the session, and patterns
-	// that match signed-in and signed-out pages.
-	CheckURL            string
-	LoggedIn, LoggedOut *regexp.Regexp
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every

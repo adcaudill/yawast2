@@ -74,8 +74,8 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 	// a cache that may store them (yawast-ng checked every response's
 	// Cache-Control) can serve them to someone else.
 	user := ""
-	if _, signedIn := engine.Get(env.KB, facts.Session); signedIn && env.Settings.Login != nil && len(env.Settings.Login.User) >= 3 {
-		user = env.Settings.Login.User
+	if _, signedIn := engine.Get(env.KB, facts.Session); signedIn && len(env.Settings.Auth.Primary().User()) >= 3 {
+		user = env.Settings.Auth.Primary().User()
 	}
 	var personal []string
 	var personalAt *httpx.Exchange

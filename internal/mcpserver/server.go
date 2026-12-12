@@ -7,6 +7,7 @@ package mcpserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -16,6 +17,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/scan"
@@ -31,6 +33,10 @@ type Config struct {
 	Policy   scan.Policy
 	// MaxScans is how many scans may run at once.
 	MaxScans int
+	// Accounts are the accounts agents may sign in as, by name (yawast
+	// mcp --config's auth section). Agents never see their credentials,
+	// and may use one only on a target its hosts list.
+	Accounts *auth.Config
 }
 
 // Server is the MCP server with its running scans.
@@ -59,6 +65,10 @@ Targeted questions:
 - Mail security (MX, SPF, DMARC, DKIM, MTA-STS, DANE, and each MX host's SMTP and TLS): scan {mode: "mail",
   target: "example.com"}; options {dkim-selector: ["s2024"]} adds DKIM selectors to look for. Results for MX
   hosts name the host in the finding URL (smtp://host:25) and in checks[].target.
+
+Signed-in scans: when list_accounts is offered, scan {accounts: ["name"]} signs in as that account first; a
+second name is tried on the first's pages (one account reaching another's). Accounts work only on the hosts
+they list, and their credentials are never shown.
 
 Levels: passive (no requests beyond fetching pages), safe (default), intrusive (time-based payloads,
 non-idempotent requests). list_options describes the options; some are fixed by whoever runs this server.`
@@ -110,9 +120,15 @@ func (s *Server) addTools() error {
 			"description, and whether it can be set per scan (others are fixed by whoever runs this server)."},
 		s.listOptions)
 
-	schema, err := scanSchema()
+	schema, err := scanSchema(s.cfg.Accounts)
 	if err != nil {
 		return err
+	}
+	if !s.cfg.Accounts.Empty() {
+		mcp.AddTool(s.Server, &mcp.Tool{Name: "list_accounts", Annotations: readOnly("List accounts"),
+			Description: "Lists the accounts scans can sign in as (the scan tool's accounts): each one's name, how it signs " +
+				"in, its user name, the hosts it may be used on, and what it sends (never the credentials themselves)."},
+			s.listAccounts)
 	}
 	t, f := true, false
 	mcp.AddTool(s.Server, &mcp.Tool{Name: "scan", InputSchema: schema,
@@ -369,14 +385,27 @@ type scanIn struct {
 	Enable      []string       `json:"enable,omitempty" jsonschema:"opt-in check ID patterns to run as well"`
 	Level       string         `json:"level,omitempty" jsonschema:"maximum intrusiveness: passive, safe (default), or intrusive"`
 	Options     map[string]any `json:"options,omitempty"`
+	Accounts    []string       `json:"accounts,omitempty"`
 	WaitSeconds *int           `json:"wait_seconds,omitempty" jsonschema:"how long to wait for the results before returning the scan_id (default 60, at most 300; 0 returns at once)"`
 }
 
 // scanSchema infers scanIn's schema and fills in options from the table.
-func scanSchema() (*jsonschema.Schema, error) {
+func scanSchema(accounts *auth.Config) (*jsonschema.Schema, error) {
 	s, err := jsonschema.For[scanIn](nil)
 	if err != nil {
 		return nil, err
+	}
+	if accounts.Empty() {
+		delete(s.Properties, "accounts")
+	} else {
+		items := &jsonschema.Schema{Type: "string"}
+		for _, n := range accounts.Names() {
+			items.Enum = append(items.Enum, n)
+		}
+		s.Properties["accounts"] = &jsonschema.Schema{Type: "array", Items: items,
+			Description: "sign in as these accounts (see list_accounts), web mode only: the first is the scan's own, so it " +
+				"covers what that account can reach; a second is tried on the first's pages (access control). " +
+				"Default: none, an unauthenticated scan"}
 	}
 	for _, m := range scan.Modes {
 		s.Properties["mode"].Enum = append(s.Properties["mode"].Enum, string(m))
@@ -447,9 +476,13 @@ func (s *Server) scan(ctx context.Context, req *mcp.CallToolRequest, in scanIn) 
 	if err != nil {
 		return nil, ScanOut{}, err
 	}
+	accounts, err := s.accountsFor(in.Accounts, mode, in.Target)
+	if err != nil {
+		return nil, ScanOut{}, err
+	}
 	r, err := s.m.start(scan.Request{
 		Mode: mode, Target: in.Target, Checks: in.Checks, Tags: in.Tags, Exclude: in.Exclude, Enable: in.Enable,
-		Level: in.Level, Options: opts,
+		Level: in.Level, Options: opts, Auth: accounts,
 	})
 	if err != nil {
 		return nil, ScanOut{}, err
@@ -632,4 +665,44 @@ func (s *Server) cancelScan(_ context.Context, _ *mcp.CallToolRequest, in scanID
 	r.cancel()
 	<-r.done
 	return nil, describe(r), nil
+}
+
+// accountsFor returns the accounts an agent named for a scan of target,
+// each of which must list the target's host.
+func (s *Server) accountsFor(names []string, mode scan.Mode, target string) (*auth.Config, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	if s.cfg.Accounts.Empty() {
+		return nil, errors.New("this server offers no accounts to sign in as")
+	}
+	if mode != scan.Web {
+		return nil, errors.New("accounts are for web scans")
+	}
+	picked, err := s.cfg.Accounts.Pick(names)
+	if err != nil {
+		return nil, err
+	}
+	u, err := scan.ParseTarget(mode, target, "")
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range picked.Accounts {
+		if !a.Lists(u.Hostname()) {
+			return nil, fmt.Errorf("account %q may not be used on %s (its hosts: %s)", a.Name, u.Hostname(), strings.Join(a.Hosts, ", "))
+		}
+	}
+	return picked, nil
+}
+
+type listAccountsOut struct {
+	Accounts []auth.Summary `json:"accounts"`
+}
+
+func (s *Server) listAccounts(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, listAccountsOut, error) {
+	out := listAccountsOut{Accounts: []auth.Summary{}}
+	for _, a := range s.cfg.Accounts.Accounts {
+		out.Accounts = append(out.Accounts, a.Summarize())
+	}
+	return nil, out, nil
 }

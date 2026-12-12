@@ -30,8 +30,12 @@ import (
 // Options configures a Client.
 type Options struct {
 	UserAgent string
-	Proxy     string        // e.g. http://127.0.0.1:8080 for Burp
-	Timeout   time.Duration // per-request timeout
+	// Secrets are credentials to redact from evidence besides those in
+	// Cookie and Headers (the accounts' passwords and tokens), whether or
+	// not they are ever sent.
+	Secrets []string
+	Proxy   string        // e.g. http://127.0.0.1:8080 for Burp
+	Timeout time.Duration // per-request timeout
 	// RequestsPerSecond limits request rate; 0 means unlimited.
 	RequestsPerSecond float64
 	// Headers are added to every request (e.g. Authorization).
@@ -173,6 +177,9 @@ func optionSecrets(opts Options) []string {
 			add(v)
 		}
 	}
+	for _, v := range opts.Secrets {
+		add(v)
+	}
 	for name, vs := range opts.Headers {
 		if !sensitiveHeader.MatchString(name) {
 			continue
@@ -201,6 +208,11 @@ type Session struct {
 	Cookie  string
 	Headers http.Header
 	Secrets []string
+	// SendsTo, if set, says which hosts the session's cookies and headers
+	// may be sent to (the target's, and those its account names): a
+	// request to another host (a script on a CDN, a redirect off the
+	// site) goes without them. Its secrets are redacted either way.
+	SendsTo func(host string) bool
 }
 
 // SetSession sets the session sent with every later request.
@@ -595,6 +607,10 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			secrets = append(secrets, cur.Secrets...) // still redacted, though not sent
 		}
 		s = *override
+	}
+	if s != nil && s.SendsTo != nil && !s.SendsTo(req.URL.Hostname()) {
+		secrets = append(secrets, s.Secrets...)
+		s = nil
 	}
 	if s != nil {
 		if s.Cookie != "" {
