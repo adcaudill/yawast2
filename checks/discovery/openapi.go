@@ -3,6 +3,7 @@ package discovery
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -73,7 +74,18 @@ func (OpenAPI) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		seen[key] = true
-		doc, err := apidesc.ParseOpenAPI(u, ex.Body)
+		body := ex.Body
+		// A documentation page with the document in its script (Stoplight
+		// Elements' apiDescriptionDocument = {"spec": {"openapi": ...}},
+		// Kimai's /api/doc; Redoc's spec): the document alone.
+		if isHTMLPage(ex) {
+			doc := inlineSpec(body)
+			if doc == nil {
+				continue
+			}
+			body = doc
+		}
+		doc, err := apidesc.ParseOpenAPI(u, body)
 		if err != nil {
 			env.Note(fmt.Sprintf("the API description at %s could not be read: %v", u, err))
 			continue
@@ -220,6 +232,59 @@ func embeddedSpec(js []byte) []byte {
 					return doc
 				}
 				return nil
+			}
+		}
+	}
+	return nil
+}
+
+// inlineSpec returns an OpenAPI or Swagger document a page's script holds
+// as a JSON object (one that starts with its "openapi" or "swagger" key and
+// has "paths"), or nil.
+func inlineSpec(page []byte) []byte {
+	for _, key := range []string{`"openapi"`, `"swagger"`} {
+		for from := 0; from < len(page); {
+			i := bytes.Index(page[from:], []byte(key))
+			if i < 0 {
+				break
+			}
+			i += from
+			from = i + len(key)
+			j := i - 1
+			for j >= 0 && (page[j] == ' ' || page[j] == '\t' || page[j] == '\n' || page[j] == '\r') {
+				j--
+			}
+			if j < 0 || page[j] != '{' {
+				continue
+			}
+			if doc := objectAt(page, j); doc != nil && json.Valid(doc) && bytes.Contains(doc, []byte(`"paths"`)) {
+				return doc
+			}
+		}
+	}
+	return nil
+}
+
+// objectAt returns the JSON object that starts at b[start] ('{'), by its
+// braces (outside strings), or nil when it doesn't end.
+func objectAt(b []byte, start int) []byte {
+	depth, inString, escaped := 0, false, false
+	for j := start; j < len(b); j++ {
+		c := b[j]
+		switch {
+		case escaped:
+			escaped = false
+		case c == '\\' && inString:
+			escaped = true
+		case c == '"':
+			inString = !inString
+		case inString:
+		case c == '{':
+			depth++
+		case c == '}':
+			depth--
+			if depth == 0 {
+				return b[start : j+1]
 			}
 		}
 	}

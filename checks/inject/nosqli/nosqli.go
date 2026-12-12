@@ -295,9 +295,9 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 		var payloads []string
 		var falseEx *httpx.Exchange
 		var falses []*httpx.Exchange
-		// Two rounds; four when the false condition is a server error, which
+		// Three rounds; four when the false condition is a server error, which
 		// a server's own trouble also answers (see sqli's errorsHold).
-		for round := 0; round < 2 || (round < 4 && falseEx.Response.StatusCode >= 500); round++ {
+		for round := 0; round < 3 || (round < 4 && falseEx.Response.StatusCode >= 500); round++ {
 			// The original value, answered as before (see sqli's boolean).
 			if round > 0 {
 				if b, err := t.append(ctx, ""); err != nil || !cmp.Same(b, base) {
@@ -305,8 +305,8 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 					break
 				}
 			}
-			a := inject.Number(10, 9000)
-			tp, fp := fill(tmpl, a, a), fill(tmpl, a, a+inject.Number(1, 50))
+			a, b := inject.ConditionNumbers()
+			tp, fp := fill(tmpl, a, a), fill(tmpl, a, b)
 			// Odd rounds false first (see sqli's boolean).
 			var te, fe *httpx.Exchange
 			var err1, err2 error

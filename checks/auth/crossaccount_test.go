@@ -5,12 +5,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 // crossRun is the comparison alone, with the second account's session
@@ -99,4 +102,66 @@ func (signedInAs) Meta() engine.Meta {
 func (s signedInAs) Run(_ context.Context, env *engine.Env) error {
 	env.HTTP.SetSession(s.session)
 	return nil
+}
+
+// TestCrossAccountAPI: the web pages check the owner, the API doesn't
+// (Kimai's invoices): the ids the site links only for the first account,
+// filled into the API's operation on the same kind of record, find it. An
+// API for another kind of record isn't tried with them.
+func TestCrossAccountAPI(t *testing.T) {
+	owner := map[string]string{"101": "alice", "202": "bob"}
+	var mu sync.Mutex
+	var projectAsked bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user := map[string]string{"A": "alice", "B": "bob"}[cookieValue(r, "sid")]
+		if user == "" {
+			http.Error(w, `{"code":401}`, http.StatusUnauthorized)
+			return
+		}
+		switch p := r.URL.Path; {
+		case p == "/en/orders":
+			var links string
+			for id, o := range owner {
+				if o == user {
+					links += `<a href="/en/order/download/` + id + `">Order ` + id + `</a>`
+				}
+			}
+			page := "<html><head><title>Orders</title></head><body><nav>" + user + "</nav><h1>Your orders</h1>\n" +
+				"<p>Orders are kept for seven years.</p>\n<p>Download a PDF of any order.</p>\n<footer>Help</footer>\n" + links + "</body></html>"
+			fmt.Fprint(w, page)
+		case strings.HasPrefix(p, "/en/order/download/"):
+			if owner[strings.TrimPrefix(p, "/en/order/download/")] != user {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, "PDF")
+		case strings.HasPrefix(p, "/api/orders/"):
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"id":%s,"customer":"SecretCorp","total":15000}`, strings.TrimPrefix(p, "/api/orders/")) //nolint:gosec // a test server
+		case strings.HasPrefix(p, "/api/projects/"):
+			mu.Lock()
+			projectAsked = true
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"id":1}`)
+		}
+	}))
+	defer srv.Close()
+	api := func(path string) inject.Point {
+		u, _ := url.Parse(srv.URL + path)
+		return inject.Point{Method: http.MethodGet, URL: u, Location: inject.LocPath, Name: "id", Value: "1", Segment: 3, Source: "openapi@test"}
+	}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, signedInAs{&httpx.Session{Cookie: "sid=A", Secrets: []string{"A"}}},
+		enginetest.Seed{Points: []inject.Point{api("/api/orders/1"), api("/api/projects/1")}},
+		fetchPages{[]string{"/en/orders"}}, crossRun{session: &httpx.Session{Cookie: "sid=B", Secrets: []string{"B"}}})
+	var got []string
+	for _, f := range enginetest.Find(rep, ruleIDOR) {
+		got = append(got, strings.TrimPrefix(f.Location.URL, srv.URL)+" "+f.Evidence.Data["shown_as"])
+	}
+	if len(got) != 1 || got[0] != "/api/orders/101 /en/order/download/101" {
+		t.Errorf("findings: %v", got)
+	}
+	if projectAsked {
+		t.Error("an API for another kind of record was tried with the order's id")
+	}
 }

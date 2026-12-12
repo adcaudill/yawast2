@@ -52,6 +52,7 @@ const (
 	whatFetches  = "makes the server fetch, copy, or work in bulk or in the background"
 	whatMoves    = "moves, converts, or merges records"
 	whatCode     = "commits to a repository, or tags or branches it"
+	whatStatus   = "changes a record's status"
 )
 
 // actionWords name actions that do harm whatever the method: a link to
@@ -84,7 +85,7 @@ var actionWords = map[string]string{
 	// Changing the account or its access.
 	"deactivate": whatAccount, "disable": whatAccount, "suspend": whatAccount, "ban": whatAccount,
 	"lock": whatAccount, "terminate": whatAccount, "revoke": whatAccount, "unsubscribe": whatAccount,
-	"unregister": whatAccount, "deregister": whatAccount, "unenroll": whatAccount, "cancel": whatAccount,
+	"unregister": whatAccount, "deregister": whatAccount, "unenroll": whatAccount, "cancel": whatAccount, "canceled": whatStatus, "cancelled": whatStatus,
 	"impersonate": whatAccount, "rotate": whatAccount, "regenerate": whatAccount, "demote": whatAccount,
 	"opt out": whatAccount, "optout": whatAccount, "close account": whatAccount, "leave team": whatAccount,
 	"leave organization": whatAccount, "leave group": whatAccount, "transfer ownership": whatAccount,
@@ -236,6 +237,14 @@ var prefixes = []string{
 	"delete", "remove", "destroy", "purge", "erase", "truncate", "logout", "logoff", "signout", "unsubscribe",
 	"deactivate", "uninstall", "unregister", "deregister", "shutdown", "reboot",
 }
+
+// statusVerbs, beside "status" or "state" in a path's segment, set a
+// record's status; statusRuns are the same run together.
+var (
+	statusVerbs = map[string]bool{"change": true, "set": true, "update": true, "toggle": true, "switch": true, "mark": true}
+	statusRuns  = map[string]bool{"changestatus": true, "setstatus": true, "updatestatus": true, "togglestatus": true,
+		"changestate": true, "setstate": true}
+)
 
 // commonButtons are labels too generic to say anything on their own: a
 // form's Cancel or Clear button usually only leaves or empties the form.
@@ -534,6 +543,20 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		if what, w := match(ws, lookup, true); what != "" {
 			return hazard(what, w)
 		}
+		// A path that sets a record's status (Kimai's GET
+		// /invoice/change-status/4/canceled/<token>), whatever status it
+		// names: slugs too, as change-status reads like one.
+		for _, seg := range strings.Split(u.Path, "/") {
+			sw := words(seg)
+			verb, noun := false, false
+			for _, w := range sw {
+				verb = verb || statusVerbs[w]
+				noun = noun || w == "status" || w == "state"
+			}
+			if (verb && noun) || statusRuns[strings.ToLower(seg)] {
+				return hazard(whatStatus, seg)
+			}
+		}
 		q := u.Query()
 		names := make([]string, 0, len(q))
 		for k := range q {
@@ -680,6 +703,13 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 
 // Hazard assesses the request a point sends.
 func (p Point) Hazard() Hazard {
+	// The point's own field locks the account out (Kimai's profile form's
+	// user_edit[requiresPasswordReset], which a payload turned on: every
+	// page then asked for a new password). The form's other fields are
+	// tested, with this one as it was.
+	if leaf := fieldLeaf(p.Name); lockoutField.MatchString(leaf) {
+		return hazard(whatAccount, "the field "+p.Name+" can lock the account or force a new password")
+	}
 	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{}}
 	for k, vs := range p.Body {
 		s.Names = append(s.Names, k)
@@ -764,7 +794,7 @@ func registers(u *url.URL, labels []string) bool {
 
 // passwordField names a field holding a password: password, passwd, pass,
 // pwd, alone or with a qualifier (password_new, user[password], pass2).
-var passwordField = regexp.MustCompile(`(?i)(?:^|[-_\[])pass(?:word|wd|phrase)?(?:$|[-_\]]|\d$)|(?:^|[-_])pwd(?:$|[-_])`)
+var passwordField = regexp.MustCompile(`(?i)(?:^|[-_\[]|plain|new|old|current|confirm|repeat)pass(?:word|wd|phrase)?(?:$|[-_\[\]]|\d$)|(?:^|[-_\[])pwd(?:$|[-_\[\]])`)
 
 // FormHazard assesses submitting an HTML form with its default values.
 func FormHazard(f htmlx.Form) Hazard {
@@ -831,4 +861,24 @@ func slugTarget(p string) bool {
 	}
 	last := strings.TrimSuffix(segs[len(segs)-1], path.Ext(segs[len(segs)-1]))
 	return isSlug(last, words(last))
+}
+
+// lockoutField is a field (its last name part, separators removed) that
+// forces a new password or switches an account off.
+var lockoutField = regexp.MustCompile(`(?i)^(?:requires?passwordreset|requirespasswordchange|requirepasswordchange|` +
+	`mustchangepassword|forcepasswordchange|forcepasswordreset|passwordresetrequired|passwordchangerequired|` +
+	`passwordexpired|pwreset|enabled|active|isactive|locked|islocked|disabled|suspended|banned|blocked)$`)
+
+// fieldLeaf is a field name's last part, without separators: user_edit[
+// requiresPasswordReset] is requirespasswordreset, must_change_password
+// mustchangepassword.
+func fieldLeaf(name string) string {
+	if i := strings.LastIndexByte(strings.TrimSuffix(name, "]"), '['); i >= 0 {
+		name = name[i+1:]
+	}
+	name = strings.TrimSuffix(name, "]")
+	if i := strings.LastIndexByte(name, '.'); i >= 0 {
+		name = name[i+1:]
+	}
+	return strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(name))
 }

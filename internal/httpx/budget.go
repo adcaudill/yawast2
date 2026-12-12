@@ -1,8 +1,12 @@
 package httpx
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -168,4 +172,96 @@ func (c *Client) CreationBudget() (endpoints []string, held int) {
 	}
 	sort.Strings(endpoints)
 	return endpoints, b.held
+}
+
+// termField is a field (its last name part) whose every new value makes a
+// term: a tag, a label, a category, a keyword (Kimai's timesheet form's
+// tags[] made a tag of each payload, though the timesheet was refused).
+var termField = regexp.MustCompile(`(?i)^(?:tags?|labels?|categor(?:y|ies)|keywords?|topics?)$`)
+
+// allowsTerms counts each new value a request carries in a term field as a
+// record made through that field (its endpoint and name), and reports
+// whether it's within the budget: past it, a request with a new value
+// there isn't sent. A value sent before (the form's own) doesn't count.
+func (b *creations) allowsTerms(req *http.Request) bool {
+	if b == nil || b.limit <= 0 || !writes(req.Method) || req.Body == nil {
+		return true
+	}
+	ct := strings.ToLower(req.Header.Get("Content-Type"))
+	form, isJSON := strings.HasPrefix(ct, "application/x-www-form-urlencoded"), strings.Contains(ct, "json")
+	if !form && !isJSON {
+		return true
+	}
+	body, err := io.ReadAll(req.Body)
+	_ = req.Body.Close()
+	req.Body = io.NopCloser(bytes.NewReader(body))
+	if err != nil {
+		return true
+	}
+	values := map[string][]string{}
+	if form {
+		q, err := url.ParseQuery(string(body))
+		if err != nil {
+			return true
+		}
+		for k, vs := range q {
+			if termField.MatchString(leafName(k)) {
+				values[leafName(k)] = append(values[leafName(k)], vs...)
+			}
+		}
+	} else {
+		var doc map[string]any
+		if json.Unmarshal(body, &doc) != nil {
+			return true
+		}
+		for k, v := range doc {
+			if !termField.MatchString(k) {
+				continue
+			}
+			switch t := v.(type) {
+			case string:
+				values[k] = append(values[k], t)
+			case []any:
+				for _, e := range t {
+					if s, ok := e.(string); ok {
+						values[k] = append(values[k], s)
+					}
+				}
+			}
+		}
+	}
+	if len(values) == 0 {
+		return true
+	}
+	ep := endpointKey(req.Method, req.URL.Path)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for name, vs := range values {
+		k := ep + " " + strings.ToLower(name)
+		if b.seenIDs[k] == nil {
+			b.seenIDs[k] = map[string]bool{}
+		}
+		for _, v := range vs {
+			if v == "" || b.seenIDs[k][v] {
+				continue
+			}
+			if b.made[k] >= b.limit {
+				b.held++
+				b.full[k] = true
+				return false
+			}
+			b.seenIDs[k][v] = true
+			b.made[k]++
+		}
+	}
+	return true
+}
+
+// leafName is a field name's last part: tags in timesheet_edit_form[tags][].
+func leafName(name string) string {
+	name = strings.TrimSuffix(name, "[]")
+	if i := strings.LastIndexByte(strings.TrimSuffix(name, "]"), '['); i >= 0 {
+		name = name[i+1:]
+	}
+	return strings.TrimSuffix(name, "]")
 }

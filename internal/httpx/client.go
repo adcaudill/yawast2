@@ -510,7 +510,7 @@ func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) 
 
 func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	start := time.Now()
-	if !c.budget.allows(req.Method, req.URL.Path) {
+	if !c.budget.allows(req.Method, req.URL.Path) || !c.budget.allowsTerms(req) {
 		c.record(req, nil, ErrCreationBudget, start)
 		return nil, ErrCreationBudget
 	}

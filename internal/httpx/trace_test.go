@@ -164,3 +164,36 @@ func TestCreationBudget(t *testing.T) {
 		t.Errorf("spent %v, held %d", spent, held)
 	}
 }
+
+// TestTermBudget: each new value in a tags field makes a term (Kimai's
+// timesheet form, refused or not): 3 new values pass at a budget of 3, the
+// fourth is held; a request with the field's value seen before, or a
+// payload in another field, isn't.
+func TestTermBudget(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "form, with errors") }))
+	defer srv.Close()
+	c, err := New(Options{CreationBudget: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(body string) error {
+		req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL+"/en/timesheet/create", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		_, err := c.Do(req)
+		return err
+	}
+	for i := range 3 {
+		if err := post(fmt.Sprintf("timesheet_edit_form%%5Btags%%5D%%5B%%5D=yw%d&timesheet_edit_form%%5Bdescription%%5D=x", i)); err != nil {
+			t.Fatalf("tag %d: %v", i, err)
+		}
+	}
+	if err := post("timesheet_edit_form%5Btags%5D%5B%5D=yw9"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("a fourth new tag: %v", err)
+	}
+	if err := post("timesheet_edit_form%5Btags%5D%5B%5D=yw1&timesheet_edit_form%5Bdescription%5D=payload'"); err != nil {
+		t.Errorf("a tag seen before, a payload elsewhere: %v", err)
+	}
+	if err := post("timesheet_edit_form%5Bdescription%5D=another'"); err != nil {
+		t.Errorf("no tag: %v", err)
+	}
+}
