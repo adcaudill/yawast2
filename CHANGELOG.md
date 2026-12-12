@@ -35,6 +35,11 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **New checks**
 
+* Out-of-band testing, through an [interactsh](https://github.com/projectdiscovery/interactsh) server, for flaws that show nothing in the response. It's off unless `--oob` names a server: `public` for ProjectDiscovery's, or your own interactsh-server's URL (with `--oob-token`, and `--oob-domain` when the API is reached by another name). Each payload has a host of its own, so a hit names its input however late it comes. yawast waits `--oob-wait` after the last check, and the report's `stats.oob` counts the payloads and the hits. A connection (HTTP, LDAP) is certain; a lookup alone is firm.
+  * Blind server-side request forgery (`inject.ssrf`) in inputs that hold a URL or a host.
+  * Blind command injection (`inject.cmdi`): `nslookup` after each common separator, in POSIX shells and cmd.exe.
+  * Blind XXE (`inject.xxe`): a general entity and an external DTD naming the host.
+  * Log4Shell (`apps.log4shell`, CVE-2021-44228) in the headers applications log, and in inputs where the stack shows Java. The LDAP request gets an empty answer, so no class is ever loaded.
 * Server-side injection:
   * LDAP injection (`inject.ldap`), including sign-in forms, confirmed by filter syntax only LDAP understands. When signed in, `auth.ldap-login` checks the sign-in itself.
   * NoSQL injection (MongoDB) (`inject.nosqli`): query operators, login bypass, and `$where` JavaScript.

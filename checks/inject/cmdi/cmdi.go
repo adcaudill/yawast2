@@ -13,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -120,6 +121,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 			continue
 		}
+		// Out of band (--oob): reported when the target looks the host up,
+		// whenever that is.
+		oobBased(ctx, env, p, *sh)
 		if env.Allows(engine.Intrusive) {
 			if f := timeBased(ctx, env, p, *sh); f != nil {
 				env.Emit(*f)
@@ -315,4 +319,60 @@ func separatorRemoved(probe *facts.Probed, tmpl string) bool {
 		}
 	}
 	return false
+}
+
+// oobWrappers are the separators tried out of band, each once: the
+// command (nslookup, then ping) runs in a POSIX shell and in cmd.exe alike,
+// so a separator both shells take (shared) needs one payload, not one a
+// shell.
+var oobWrappers = []struct {
+	wrapper
+	shared bool // cmd.exe takes it too
+}{
+	{wrapper{"pipe", "|{c}"}, true},
+	{wrapper{"and", "&&{c}"}, true},
+	{wrapper{"background", "&{c}"}, true},
+	{wrapper{"semicolon", ";{c}"}, false},
+	{wrapper{"newline", "\n{c}"}, false},
+	{wrapper{"substitution", "$({c})"}, false},
+	{wrapper{"backtick", "`{c}`"}, false},
+	{wrapper{"quote-semicolon", "';{c};'"}, false},
+	{wrapper{"dquote-semicolon", `";{c};"`}, false},
+}
+
+// oobBased runs a lookup of an out-of-band host through each separator,
+// one host a separator: a blind injection (nothing shown, nothing timed)
+// makes the server look it up, and the finding names the separator.
+// Without an out-of-band session, nothing is sent.
+func oobBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) {
+	if env.Settings.OOB == nil {
+		return
+	}
+	probe := facts.Survival(ctx, env, p)
+	for _, w := range oobWrappers {
+		if ctx.Err() != nil || (!w.shared && !sh.posix) || separatorRemoved(probe, w.tmpl) {
+			continue
+		}
+		sent := &inject.OOBProbe{}
+		var payload string
+		shell := "posix"
+		if w.shared {
+			shell = "posix or windows"
+		}
+		name := w.name
+		host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+			return finding.Finding{
+				RuleID: rule, Confidence: inject.OOBConfidence(is),
+				Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+				Evidence: inject.OOBEvidence(sent, payload, is, map[string]string{"separator": name, "shell": shell}),
+			}, true
+		})
+		if !ok {
+			return
+		}
+		payload = strings.ReplaceAll(w.tmpl, "{c}", "nslookup "+host+" || ping -c 1 "+host)
+		if ex, err := send(ctx, env, p, payload); err == nil {
+			sent.Sent(ex)
+		}
+	}
 }

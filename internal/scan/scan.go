@@ -22,6 +22,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/stack"
@@ -499,6 +500,21 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	}
 
 	s.TimeDelay = v.Duration("time-delay")
+	if server := v.String("oob"); server != "" {
+		token := v.String("oob-token")
+		if token == "" {
+			token = os.Getenv("YAWAST_OOB_TOKEN")
+		}
+		client, err := oob.Register(ctx, server, token, nil)
+		if err != nil {
+			return s, hopts, fmt.Errorf("--oob: registering with the interactsh server: %w", err)
+		}
+		if d := v.String("oob-domain"); d != "" {
+			client.SetDomain(d)
+		}
+		s.OOB = oob.NewSession(client, 0)
+		s.OOBWait = v.Duration("oob-wait")
+	}
 	s.Usernames = v.Strings("username")
 	s.Versions = vdb
 	s.MaxPages = v.Int("max-pages")

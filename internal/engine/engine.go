@@ -20,6 +20,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/retire"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/internal/tlsx"
@@ -43,6 +44,13 @@ type Observer interface {
 
 // Settings are scan-wide options that checks may consult.
 type Settings struct {
+	// OOB is the out-of-band session (--oob): payload hosts on an
+	// interactsh server, whose interactions become findings. Nil when the
+	// scan has none: checks then leave out their out-of-band payloads.
+	OOB *oob.Session
+	// OOBWait is how long the scan keeps polling for interactions after its
+	// checks are done (10s when zero).
+	OOBWait time.Duration
 	// TimeDelay is the delay requested by time-based payloads (SLEEP,
 	// sleep, WAITFOR). Longer delays are more reliable on slow or jittery
 	// targets. Default 3s; rounded to whole seconds by most checks.
@@ -207,6 +215,7 @@ type Env struct {
 	note     func(string)
 	reported func(*url.URL) bool
 	observe  func(Meta, finding.Observation)
+	oobHit   func(Meta, finding.Finding)
 }
 
 // Browser returns the scan's shared headless browser and a function to call
@@ -271,6 +280,24 @@ func (e *Env) Note(msg string) {
 // Emitting a rule not declared in the check's Meta marks the check as failed.
 func (e *Env) Emit(f finding.Finding) { e.emit(e.meta, f) }
 
+// OOBHost returns a host for an out-of-band payload, and false when the
+// scan has no out-of-band session (--oob): the check then leaves the
+// payload out. hit makes the finding when the target reaches the host,
+// with what it did (a DNS lookup, an HTTP request): it may be called after
+// the check has returned, as late as the end of the scan, and from another
+// goroutine; returning false reports nothing.
+func (e *Env) OOBHost(hit func([]oob.Interaction) (finding.Finding, bool)) (string, bool) {
+	if e.Settings.OOB == nil || e.oobHit == nil {
+		return "", false
+	}
+	m, report := e.meta, e.oobHit
+	return e.Settings.OOB.Payload(func(is []oob.Interaction) {
+		if f, ok := hit(is); ok {
+			report(m, f)
+		}
+	}), true
+}
+
 // Run executes the configured checks phase by phase and returns the report.
 // Check failures are recorded in the report; Run only returns an error for
 // problems that prevent the scan as a whole (e.g. cancellation).
@@ -334,6 +361,8 @@ type runner struct {
 	fatal        error                // first failure of a Required check
 	active       map[string]time.Time // checks running, since when
 	data         []finding.DataSource
+	late         map[string]int // findings added after their check ended (out of band), by check
+	oobStats     *oob.Stats
 }
 
 func locationKey(u *url.URL) string {
@@ -378,6 +407,9 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		r.observations = append(r.observations, o)
 	}
 
+	if s := r.cfg.Settings.OOB; s != nil {
+		s.Start(ctx)
+	}
 	checks := slices.Clone(r.cfg.Checks)
 	sortChecks(checks)
 	for phase := PhaseRecon; phase <= PhaseFinal; phase++ {
@@ -390,6 +422,7 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		r.runPhase(ctx, batch)
 		if err := ctx.Err(); err != nil {
 			rep.Incomplete = "scan interrupted: " + err.Error()
+			r.finishOOB(ctx, -1)
 			return r.finish(rep), err
 		}
 		r.mu.Lock()
@@ -397,10 +430,33 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		r.mu.Unlock()
 		if fatal != nil {
 			rep.Incomplete = fatal.Error()
+			r.finishOOB(ctx, -1)
 			return r.finish(rep), fatal
 		}
 	}
+	r.finishOOB(ctx, r.cfg.Settings.OOBWait)
 	return r.finish(rep), nil
+}
+
+// finishOOB waits for out-of-band interactions that come late (10s when
+// wait is zero; none when negative, as on an interrupted scan), and ends
+// the session.
+func (r *runner) finishOOB(ctx context.Context, wait time.Duration) {
+	s := r.cfg.Settings.OOB
+	if s == nil {
+		return
+	}
+	switch {
+	case wait < 0 || ctx.Err() != nil:
+		wait = 0
+	case wait == 0:
+		wait = 10 * time.Second
+	}
+	r.cfg.Log.Debug("waiting for out-of-band interactions", "server", s.Server(), "for", wait)
+	st := s.Finish(ctx, wait)
+	r.mu.Lock()
+	r.oobStats = &st
+	r.mu.Unlock()
 }
 
 func (r *runner) runPhase(ctx context.Context, batch []Check) {
@@ -502,6 +558,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		},
 		reported: r.reportedAt,
 		observe:  observe,
+		oobHit:   r.addLateFinding,
 		note: func(msg string) {
 			countMu.Lock()
 			defer countMu.Unlock()
@@ -612,6 +669,24 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 	return true, nil
 }
 
+// addLateFinding adds a finding an out-of-band interaction made, counted
+// for its check, which may have ended already.
+func (r *runner) addLateFinding(m Meta, f finding.Finding) {
+	added, err := r.addFinding(m, f)
+	if err != nil {
+		r.cfg.Log.Warn("out-of-band finding refused", "check", m.ID, "err", err)
+		return
+	}
+	if added {
+		r.mu.Lock()
+		if r.late == nil {
+			r.late = map[string]int{}
+		}
+		r.late[m.ID]++
+		r.mu.Unlock()
+	}
+}
+
 func (r *runner) addObservation(m Meta, o finding.Observation) error {
 	if _, known := finding.ObservationKinds[o.Kind]; !known {
 		return fmt.Errorf("check %s recorded unknown observation kind %q", m.ID, o.Kind)
@@ -649,6 +724,9 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		return a.Fingerprint < b.Fingerprint
 	})
 	sort.Slice(r.results, func(i, j int) bool { return r.results[i].ID < r.results[j].ID })
+	for i := range r.results {
+		r.results[i].Findings += r.late[r.results[i].ID]
+	}
 
 	rep.Findings = append([]finding.Finding{}, r.findings...)
 	rep.Checks = append([]finding.CheckResult{}, r.results...)
@@ -680,6 +758,12 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		if t, ok := r.cfg.HTTP.Throttled(); ok {
 			rep.Stats.Throttled = t.Refused
 			rep.Stats.ThrottledRate = math.Round(t.Slowest*100) / 100
+		}
+	}
+	if st := r.oobStats; st != nil {
+		rep.Stats.OOB = &finding.OOBStats{Server: st.Server, Payloads: st.Payloads, Interactions: st.Interactions, Matched: st.Matched}
+		if st.PollError != nil {
+			rep.Stats.OOB.Error = st.PollError.Error()
 		}
 	}
 	for _, f := range rep.Findings {

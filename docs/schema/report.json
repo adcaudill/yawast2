@@ -434,6 +434,35 @@
         "failed_requests": {
           "type": "integer"
         },
+        "oob": {
+          "type": [
+            "null",
+            "object"
+          ],
+          "properties": {
+            "server": {
+              "type": "string"
+            },
+            "payloads": {
+              "type": "integer"
+            },
+            "interactions": {
+              "type": "integer"
+            },
+            "matched": {
+              "type": "integer"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "server",
+            "payloads",
+            "interactions",
+            "matched"
+          ]
+        },
         "throttled_requests": {
           "type": "integer"
         },

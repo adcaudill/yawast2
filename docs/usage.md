@@ -56,6 +56,8 @@ Each finding names its rule (`inject.sqli`). [`yawast rules list`](/rules/) desc
 yawast scan https://staging.example.com --level intrusive
 ```
 
+Out-of-band checks (blind SSRF, command injection, and XXE, and Log4Shell) also need an interactsh server, which only `--oob` turns on; see [Out-of-band checks](/web/#out-of-band-checks).
+
 Checks above the level are listed in the report as skipped, so a clean result is not mistaken for full coverage. [Levels](/levels/) lists the checks each level runs, and what each adds as the level rises.
 
 ### Requests yawast leaves alone

@@ -56,6 +56,9 @@ type Stats struct {
 	// a timeout), after retries: results a check didn't get. Added in
 	// schema 1.6.0.
 	Failed int64 `json:"failed_requests,omitempty"`
+	// OOB says what the out-of-band session did (--oob), when the scan had
+	// one. Added in schema 1.6.0.
+	OOB *OOBStats `json:"oob,omitempty"`
 	// Throttled counts answers the target refused as too many requests
 	// (429, or 503 with Retry-After): each was sent again after the scan
 	// slowed down. ThrottledRate is the rate the scan slowed to, in
@@ -124,4 +127,17 @@ type Event struct {
 	Finding     *Finding     `json:"finding,omitempty"`
 	Observation *Observation `json:"observation,omitempty"`
 	Stats       *Stats       `json:"stats,omitempty"`
+}
+
+// OOBStats is what a scan's out-of-band session did: the interactsh server,
+// the payload hosts handed out, the interactions the server reported, and
+// how many payloads had one.
+type OOBStats struct {
+	Server       string `json:"server"`
+	Payloads     int    `json:"payloads"`
+	Interactions int    `json:"interactions"`
+	Matched      int    `json:"matched"`
+	// Error is the last poll's error, if it failed: interactions may have
+	// gone unseen.
+	Error string `json:"error,omitempty"`
 }
