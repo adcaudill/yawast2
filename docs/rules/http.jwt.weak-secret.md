@@ -4,7 +4,7 @@ title: "JSON Web Token Signed With a Common Secret"
 permalink: /rules/http.jwt.weak-secret/
 section: reference
 rule: http.jwt.weak-secret
-description: "A JSON Web Token the site issues or uses is signed (HMAC) with a secret from a list of common ones, such as a tutorial's or framework template's default; the evidence names it."
+description: "A JSON Web Token the site issues or uses is signed (HMAC) with a known secret: a tutorial's or framework template's default, or one of about 100,000 secrets found in public code (wallarm/jwt-secrets); the evidence names it."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A JSON Web Token the site issues or uses is signed (HMAC) with a s
 
 ## What it means
 
-A JSON Web Token the site issues or uses is signed (HMAC) with a secret from a list of common ones, such as a tutorial's or framework template's default; the evidence names it. Anyone who knows the secret can forge tokens with any claims, and sign in as any user.
+A JSON Web Token the site issues or uses is signed (HMAC) with a known secret: a tutorial's or framework template's default, or one of about 100,000 secrets found in public code (wallarm/jwt-secrets); the evidence names it. Anyone who knows the secret can forge tokens with any claims, and sign in as any user.
 
 ## Impact
 
@@ -20,10 +20,13 @@ Anyone who knows the secret can sign their own tokens with any claims: sign in a
 
 ## How it works
 
-The site's JSON Web Tokens are signed with HMAC using a secret from a list of
-common defaults (a tutorial's or framework template's value), which yawast
-found by checking the token's signature offline. The finding names the
-secret.
+The site's JSON Web Tokens are signed with HMAC using a known secret, which
+yawast found by checking the token's signature offline, without sending
+anything: yawast's own list of defaults from tutorials and framework
+templates, then the roughly 100,000 secrets of
+[wallarm/jwt-secrets](https://github.com/wallarm/jwt-secrets), collected
+from public code and documentation. The finding names the secret: anyone
+can look it up the same way.
 
 ## How to fix it
 

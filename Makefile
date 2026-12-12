@@ -2,7 +2,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adcaudill/yawast2/internal/version.Version=$(VERSION)
 XENON_URL ?= http://127.0.0.1:5000
 
-.PHONY: build test race lint integration integration-external xenon update-versions update-error-rules update-retire update-asn update-roots update-tls-data update-chrome-ua update-data clean
+.PHONY: build test race lint integration integration-external xenon update-versions update-error-rules update-retire update-asn update-roots update-tls-data update-chrome-ua update-jwt-secrets update-data clean
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/yawast ./cmd/yawast
@@ -34,7 +34,7 @@ xenon:
 update-chrome-ua:
 	./scripts/update-chrome-ua.sh
 
-update-data: update-versions update-error-rules update-retire update-asn update-roots update-tls-data update-chrome-ua
+update-data: update-versions update-error-rules update-retire update-asn update-roots update-tls-data update-chrome-ua update-jwt-secrets
 
 update-versions:
 	./scripts/update-versions.sh
@@ -47,6 +47,9 @@ update-retire:
 
 update-asn:
 	./scripts/update-asn.sh
+
+update-jwt-secrets:
+	./scripts/update-jwt-secrets.sh
 
 update-roots:
 	./scripts/update-roots.sh

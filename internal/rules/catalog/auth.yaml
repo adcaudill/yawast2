@@ -50,9 +50,10 @@ rules:
     name: JSON Web Token Signed With a Common Secret
     severity: high
     description: >-
-      A JSON Web Token the site issues or uses is signed (HMAC) with a secret
-      from a list of common ones, such as a tutorial's or framework
-      template's default; the evidence names it. Anyone who knows the secret
+      A JSON Web Token the site issues or uses is signed (HMAC) with a known
+      secret: a tutorial's or framework template's default, or one of about
+      100,000 secrets found in public code (wallarm/jwt-secrets); the
+      evidence names it. Anyone who knows the secret
       can forge tokens with any claims, and sign in as any user.
     remediation: >-
       Sign tokens with a long random secret (at least 256 bits) kept out of

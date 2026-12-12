@@ -3,6 +3,7 @@ package web
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -11,11 +12,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"hash"
+	"io"
 	"net/http"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -34,17 +37,42 @@ const (
 //go:embed jwt-secrets.txt
 var jwtSecretList []byte
 
-// jwtSecrets are the common HMAC secrets tried, with the empty secret.
-var jwtSecrets = func() []string {
+// jwtSecretsWallarm is wallarm/jwt-secrets (MIT; THIRD_PARTY.md): about
+// 100,000 secrets found in public code and documentation, refreshed by
+// scripts/update-jwt-secrets.sh.
+//
+//go:embed jwt-secrets-wallarm.txt.gz
+var jwtSecretsWallarm []byte
+
+// maxCrackedTokens bounds the HMAC tokens tried against the secrets in a
+// scan (each takes about 40 ms).
+const maxCrackedTokens = 50
+
+// jwtSecrets are the HMAC secrets tried: the empty secret, yawast's own
+// list (common defaults from tutorials and templates), then wallarm's,
+// without repeats. Read when a scan first meets an HMAC token, not on
+// every run.
+var jwtSecrets = sync.OnceValue(func() []string {
 	out := []string{""}
-	sc := bufio.NewScanner(bytes.NewReader(jwtSecretList))
-	for sc.Scan() {
-		if l := sc.Text(); l != "" && !strings.HasPrefix(l, "#") {
+	seen := map[string]bool{"": true}
+	add := func(r io.Reader, comments bool) {
+		sc := bufio.NewScanner(r)
+		sc.Buffer(make([]byte, 64*1024), 1<<20)
+		for sc.Scan() {
+			l := strings.TrimRight(sc.Text(), "\r")
+			if l == "" || seen[l] || (comments && strings.HasPrefix(l, "#")) {
+				continue
+			}
+			seen[l] = true
 			out = append(out, l)
 		}
 	}
+	add(bytes.NewReader(jwtSecretList), true)
+	if zr, err := gzip.NewReader(bytes.NewReader(jwtSecretsWallarm)); err == nil {
+		add(zr, false)
+	}
 	return out
-}()
+})
 
 var jwtPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*`)
 
@@ -115,6 +143,7 @@ func (JWT) Run(ctx context.Context, env *engine.Env) error {
 	}
 
 	reported := map[string]bool{}
+	cracked := 0
 	for _, t := range tokens {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -140,7 +169,8 @@ func (JWT) Run(ctx context.Context, env *engine.Env) error {
 		switch {
 		case strings.EqualFold(alg, "none"):
 			emit(ruleJWTNone, map[string]string{})
-		case strings.HasPrefix(alg, "HS"):
+		case strings.HasPrefix(alg, "HS") && cracked < maxCrackedTokens:
+			cracked++
 			if secret, found := crackHMAC(t.raw, alg, sig); found {
 				shown := secret
 				if shown == "" {
@@ -186,7 +216,7 @@ func crackHMAC(raw, alg string, sig []byte) (string, bool) {
 		return "", false
 	}
 	signed := []byte(raw[:strings.LastIndexByte(raw, '.')])
-	for _, secret := range jwtSecrets {
+	for _, secret := range jwtSecrets() {
 		m := hmac.New(newHash, []byte(secret))
 		m.Write(signed)
 		if hmac.Equal(m.Sum(nil), sig) {
