@@ -75,8 +75,8 @@ func (AnonymousAccess) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	account := ""
-	if env.Settings.Login != nil && len(env.Settings.Login.User) >= 3 {
-		account = env.Settings.Login.User
+	if u := env.Settings.Auth.Primary().User(); len(u) >= 3 {
+		account = u
 	}
 	var pages []*anonPage
 	for _, ex := range accountFirst(facts.SortedPages(env.KB), account) {

@@ -200,6 +200,15 @@ yawast scan --config yawast.yaml
 
 Flags on the command line win over the file. Credentials given with `--header` and `--cookie` (or their keys in the file) are redacted from the report.
 
+To sign in, describe the accounts under `auth:`: a sign-in form, HTTP Basic, a bearer token, or API key headers, each with its secrets taken from the environment (`{env: NAME}`) or a file. See [Accounts in a configuration file](/web/#accounts-in-a-configuration-file).
+
+```yaml
+auth:
+  accounts:
+    - name: ci
+      bearer: {env: STAGING_API_TOKEN}
+```
+
 ## Accepting findings: ignore rules
 
 An ignore rule marks findings you have dealt with: a fingerprint (one finding), a `rule` (a pattern such as `http.headers.*`), a `url` (a path prefix such as `/legacy/`, or a `re:` regular expression), or a combination, each with a required `reason` and an optional `expires` date, after which the rule stops applying (and yawast says so), so accepted risks come back for review. Put them under `ignore:` in the config file, or in a file of their own:

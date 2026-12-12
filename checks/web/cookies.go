@@ -64,8 +64,8 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 	var overHTTP []string
 	var overHTTPAt *httpx.Exchange
 	password := ""
-	if env.Settings.Login != nil && len(env.Settings.Login.Password) >= minPasswordLen {
-		password = env.Settings.Login.Password
+	if pw := env.Settings.Auth.Primary().Password(); len(pw) >= minPasswordLen {
+		password = pw
 	}
 	for _, ex := range pages(env) {
 		https := strings.EqualFold(ex.Request.URL.Scheme, "https")
@@ -169,9 +169,13 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 			if how := passwordInCookie(&http.Cookie{Name: name, Value: value}, password); how != "" { //nolint:gosec // parsed to inspect, not set
 				seen[ruleCookiePassword+"|"+name] = true
+				where := env.Target.String() // credentials sent as they are: no sign-in page
+				if info.LoginURL != nil {
+					where = info.LoginURL.String()
+				}
 				env.Emit(finding.Finding{
 					RuleID: ruleCookiePassword, Confidence: finding.ConfidenceCertain,
-					Location: finding.Location{URL: info.LoginURL.String()}, Key: name,
+					Location: finding.Location{URL: where}, Key: name,
 					Evidence: finding.Evidence{Highlight: name + "=" + maskedValue,
 						Data: map[string]string{"found_by": how, "set_by": "signing in"}},
 				})

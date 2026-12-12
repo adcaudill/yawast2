@@ -53,8 +53,10 @@ func (Sessions) Meta() engine.Meta {
 }
 
 func (Sessions) Run(ctx context.Context, env *engine.Env) error {
-	cfg := env.Settings.Login
-	if cfg == nil || cfg.User == "" {
+	// Fixation and sign-out need a sign-in to repeat and a session to end:
+	// credentials sent as they are have neither.
+	acct := env.Settings.Auth.Primary()
+	if !acct.Browser() {
 		return nil
 	}
 	if _, ok := engine.Get(env.KB, facts.Session); !ok {
@@ -73,7 +75,7 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	defer tab.Close()
-	in, problem := signInTab(ctx, env, tab)
+	in, problem := signInTab(ctx, env, tab, acct)
 	if problem != "" {
 		env.Note("signing in again failed (" + problem + "); session handling not tested")
 		return nil
@@ -116,10 +118,10 @@ func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
 // findOracle finds a page whose response tells whether a request is signed
 // in.
 func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
-	cfg := env.Settings.Login
+	cfg := env.Settings.Auth.Primary().Check
 	var candidates []string
-	if cfg.CheckURL != "" {
-		if u, err := env.Target.Parse(cfg.CheckURL); err == nil {
+	if cfg.URL != "" {
+		if u, err := env.Target.Parse(cfg.URL); err == nil {
 			candidates = append(candidates, u.String())
 		}
 	} else {
@@ -137,7 +139,7 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 			continue
 		}
 		seen[c] = true
-		o := &oracle{url: c, in: cfg.LoggedIn, out: cfg.LoggedOut}
+		o := &oracle{url: c, in: cfg.LoggedIn.Re(), out: cfg.LoggedOut.Re()}
 		a, err1 := o.get(ctx, env, in.session)
 		b, err2 := o.get(ctx, env, in.session)
 		n, err3 := o.get(ctx, env, nil)

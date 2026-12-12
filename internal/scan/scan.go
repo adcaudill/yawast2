@@ -10,12 +10,12 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/asn"
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/datafile"
 	"github.com/adcaudill/yawast2/internal/dnsx"
@@ -43,7 +43,11 @@ type Request struct {
 	Checks, Tags, Exclude, Enable []string
 	Level                         string
 	Options                       Values
-	Log                           *slog.Logger
+	// Auth is the accounts to sign in as, from a configuration file's
+	// auth section or an MCP server's operator; the --login-* options
+	// describe accounts too, and can't be given with it.
+	Auth *auth.Config
+	Log  *slog.Logger
 	// Triage, if set, marks findings as suppressed (ignore rules) or as
 	// new or unchanged (a baseline); see internal/triage.
 	Triage func(*finding.Finding)
@@ -238,7 +242,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		}
 	}
 
-	settings, hopts, err := settingsFrom(ctx, v, mode)
+	settings, hopts, err := settingsFrom(ctx, v, mode, req.Auth)
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +380,7 @@ func matchAny(patterns []string, id string) bool {
 
 // settingsFrom builds the engine settings and HTTP options from the
 // option values. Each option is read here.
-func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, httpx.Options, error) {
+func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) (engine.Settings, httpx.Options, error) {
 	var s engine.Settings
 	hopts := httpx.DefaultOptions()
 	hdrs, err := parseHeaders(v.Strings("header"))
@@ -396,42 +400,15 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	hopts.Headers = hdrs
 	hopts.Cookie = v.String("cookie")
 
-	user, pass, loginURL := v.String("login-user"), v.String("login-password"), v.String("login-url")
-	if pass == "" && user != "" {
-		pass = os.Getenv("YAWAST_LOGIN_PASSWORD")
+	accounts, err := accountsFrom(v, mode, auths)
+	if err != nil {
+		return s, hopts, err
 	}
-	if (user == "") != (pass == "") || (loginURL != "" && user == "") {
-		return s, hopts, errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both")
-	}
-	switch {
-	case user != "":
-		s.Login = &engine.Login{URL: loginURL, User: user, Password: pass, CheckURL: v.String("login-check-url")}
-		for _, m := range []struct {
-			name string
-			dst  **regexp.Regexp
-		}{{"logged-in-match", &s.Login.LoggedIn}, {"logged-out-match", &s.Login.LoggedOut}} {
-			if p := v.String(m.name); p != "" {
-				re, err := regexp.Compile(p)
-				if err != nil {
-					return s, hopts, fmt.Errorf("--%s: %w", m.name, err)
-				}
-				*m.dst = re
-			}
+	s.Auth = accounts
+	if accounts != nil {
+		for _, a := range accounts.Accounts {
+			hopts.Secrets = append(hopts.Secrets, a.Secrets()...)
 		}
-		user2, pass2 := v.String("login-user2"), v.String("login-password2")
-		if pass2 == "" && user2 != "" {
-			pass2 = os.Getenv("YAWAST_LOGIN_PASSWORD2")
-		}
-		if (user2 == "") != (pass2 == "") {
-			return s, hopts, errors.New("--login-user2 needs --login-password2 (or YAWAST_LOGIN_PASSWORD2)")
-		}
-		if user2 != "" {
-			s.Login2 = &engine.Login{URL: loginURL, User: user2, Password: pass2}
-		}
-	case v.String("login-user2") != "":
-		return s, hopts, errors.New("--login-user2 needs --login-user")
-	case v.String("login-check-url") != "" || v.String("logged-in-match") != "" || v.String("logged-out-match") != "":
-		return s, hopts, errors.New("--login-check-url, --logged-in-match, and --logged-out-match need --login-user")
 	}
 	for _, a := range v.Strings("assume") {
 		if _, _, err := stack.ParseAssumption(a); err != nil {
@@ -767,4 +744,40 @@ func parseDomain(raw string) (*url.URL, error) {
 	}
 	// The DNS checks read the host name from the target URL.
 	return &url.URL{Scheme: "https", Host: host, Path: "/"}, nil
+}
+
+// loginOptions are the options that describe accounts (auth.Legacy).
+var loginOptions = []string{"login-user", "login-password", "login-user2", "login-password2", "login-url",
+	"login-check-url", "logged-in-match", "logged-out-match"}
+
+// accountsFrom returns the accounts to sign in as: given (a configuration
+// file's auth section), or described by the --login-* options, whose
+// passwords may come from YAWAST_LOGIN_PASSWORD and YAWAST_LOGIN_PASSWORD2.
+func accountsFrom(v Values, mode Mode, given *auth.Config) (*auth.Config, error) {
+	if !given.Empty() {
+		for _, name := range loginOptions {
+			if v.String(name) != "" {
+				return nil, fmt.Errorf("--%s can't be used with an auth section: give every account there", name)
+			}
+		}
+		if mode != Web {
+			return nil, errors.New("accounts (an auth section) are for website scans")
+		}
+		if err := given.Validate(); err != nil {
+			return nil, err
+		}
+		return given, nil
+	}
+	o := auth.LegacyOptions{
+		User: v.String("login-user"), Password: v.String("login-password"), URL: v.String("login-url"),
+		CheckURL: v.String("login-check-url"), LoggedIn: v.String("logged-in-match"), LoggedOut: v.String("logged-out-match"),
+		User2: v.String("login-user2"), Password2: v.String("login-password2"),
+	}
+	if o.Password == "" && o.User != "" {
+		o.Password = os.Getenv("YAWAST_LOGIN_PASSWORD")
+	}
+	if o.Password2 == "" && o.User2 != "" {
+		o.Password2 = os.Getenv("YAWAST_LOGIN_PASSWORD2")
+	}
+	return auth.Legacy(o)
 }

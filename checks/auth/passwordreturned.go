@@ -47,10 +47,10 @@ func (PasswordReturned) Meta() engine.Meta {
 }
 
 func (PasswordReturned) Run(_ context.Context, env *engine.Env) error {
-	if env.Settings.Login == nil || len(env.Settings.Login.Password) < minReturnedPassword {
+	pw := env.Settings.Auth.Primary().Password()
+	if len(pw) < minReturnedPassword {
 		return nil
 	}
-	pw := env.Settings.Login.Password
 	forms := passwordForms(pw)
 
 	var sources []*httpx.Exchange
@@ -102,7 +102,7 @@ func (PasswordReturned) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 		ev.Highlight = "[redacted]"
-		ev.Data = map[string]string{"found_as": how, "account": env.Settings.Login.User}
+		ev.Data = map[string]string{"found_as": how, "account": env.Settings.Auth.Primary().User()}
 		if inputValue(ex.Body, form) {
 			ev.Data["where"] = "an input's value"
 		}

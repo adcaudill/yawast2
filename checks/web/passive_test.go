@@ -11,6 +11,7 @@ import (
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -309,7 +310,7 @@ func TestDuplicateAndPasswordCookies(t *testing.T) {
 	})
 	srv := httptest.NewServer(h)
 	defer srv.Close()
-	settings := engine.Settings{Login: &engine.Login{User: "guest", Password: "CorrectHorse"}}
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("guest", "CorrectHorse", ""))}
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, recon.Root{}, discovery.Crawl{MaxPages: 1}, Cookies{})
 	got := rules(rep)
 	if d := got[ruleCookieDuplicate]; len(d) != 1 || d[0].Key != "theme" || d[0].Evidence.Data["times"] != "2" {
@@ -426,7 +427,7 @@ func TestPersonalCacheable(t *testing.T) {
 	mux.HandleFunc("/about", page("<p>About us</p>"))
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	settings := engine.Settings{Login: &engine.Login{User: "jsmith", Password: "x"}}
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("jsmith", "x", ""))}
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, signedIn{}, recon.Root{}, discovery.Crawl{MaxPages: 10}, Response{})
 	f := rules(rep)[rulePersonalCache]
 	if len(f) != 1 || f[0].Evidence.Data["pages"] != srv.URL+"/account" {

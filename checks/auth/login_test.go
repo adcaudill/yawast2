@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/checks/web"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -98,7 +99,7 @@ func formApp(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func scanSignedIn(t *testing.T, target string, login *engine.Login, checks ...engine.Check) *finding.Report {
+func scanSignedIn(t *testing.T, target string, login *authcfg.Account, checks ...engine.Check) *finding.Report {
 	t.Helper()
 	pool := browser.NewPool(browser.Config{})
 	t.Cleanup(pool.Close)
@@ -106,7 +107,7 @@ func scanSignedIn(t *testing.T, target string, login *engine.Login, checks ...en
 		t.Skip("no browser")
 	}
 	all := append([]engine.Check{recon.Root{}, auth.Login{}, discovery.Crawl{MaxPages: 20}, discovery.Render{}}, checks...)
-	return enginetest.RunWith(t, target, engine.Safe, engine.Settings{Browsers: pool, Login: login}, all...)
+	return enginetest.RunWith(t, target, engine.Safe, engine.Settings{Browsers: pool, Auth: authcfg.Accounts(login)}, all...)
 }
 
 func notes(rep *finding.Report) string {
@@ -122,7 +123,7 @@ func TestLoginForm(t *testing.T) {
 		t.Skip("starts a browser")
 	}
 	srv := formApp(t)
-	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "correct horse"}, sqli.Check{})
+	rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("alice@example.com", "correct horse", ""), sqli.Check{})
 	s := enginetest.Observations(rep, "auth.session")
 	if len(s) != 1 || s[0].Data["cookies"] != "sid" || !strings.HasSuffix(s[0].Subject, "/login") {
 		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
@@ -143,7 +144,7 @@ func TestLoginWrongPassword(t *testing.T) {
 		t.Skip("starts a browser")
 	}
 	srv := formApp(t)
-	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "wrong"}, sqli.Check{})
+	rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("alice@example.com", "wrong", ""), sqli.Check{})
 	if len(enginetest.Observations(rep, "auth.session")) != 0 || !strings.Contains(notes(rep), "did not succeed") {
 		t.Errorf("notes: %s", notes(rep))
 	}
@@ -209,7 +210,7 @@ func TestLoginToken(t *testing.T) {
 		t.Skip("starts a browser")
 	}
 	srv := tokenApp(t)
-	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "bob", Password: "hunter22"}, sqli.Check{})
+	rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("bob", "hunter22", ""), sqli.Check{})
 	s := enginetest.Observations(rep, "auth.session")
 	if len(s) != 1 || s[0].Data["authorization"] != "Bearer" || s[0].Data["scripted"] != "true" {
 		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
@@ -248,7 +249,7 @@ func TestLoginFollowsSignInLink(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "bob", Password: "hunter22"})
+	rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("bob", "hunter22", ""))
 	if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 || !strings.HasSuffix(s[0].Subject, "/members/enter") {
 		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
 	}
@@ -277,7 +278,7 @@ func TestPasswordInURL(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice", Password: "s3cret-pass", URL: srv.URL + "/login"}, web.URLs{})
+	rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("alice", "s3cret-pass", srv.URL+"/login"), web.URLs{})
 	var got []finding.Finding
 	for _, f := range rep.Findings {
 		if f.RuleID == "auth.password.in-url" {
@@ -372,9 +373,9 @@ func TestLoginTwoSteps(t *testing.T) {
 			if !wrong {
 				pass = "correct horse"
 			}
-			login := &engine.Login{User: user, Password: pass}
+			login := authcfg.FormLogin(user, pass, "")
 			if tt.loginURL != "" {
-				login.URL = srv.URL + tt.loginURL
+				login.Form.URL = srv.URL + tt.loginURL
 			}
 			rep := scanSignedIn(t, srv.URL+"/", login)
 			s := enginetest.Observations(rep, "auth.session")
@@ -418,7 +419,7 @@ func TestLoginRefusedElsewhere(t *testing.T) {
 		})
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<html><body>Home</body></html>`) })
 		srv := httptest.NewServer(mux)
-		rep := scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice", Password: tt.password, URL: srv.URL + "/login"})
+		rep := scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("alice", tt.password, srv.URL+"/login"))
 		srv.Close()
 		if got := len(enginetest.Observations(rep, "auth.session")) == 1; got != tt.ok {
 			t.Errorf("password %q: signed in %v, want %v\nnotes: %s", tt.password, got, tt.ok, notes(rep))
@@ -471,7 +472,7 @@ func TestCheckURLFromLanding(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	scanSignedIn(t, srv.URL+"/", &engine.Login{User: "alice@example.com", Password: "correct horse"})
+	scanSignedIn(t, srv.URL+"/", authcfg.FormLogin("alice@example.com", "correct horse", ""))
 	mu.Lock()
 	defer mu.Unlock()
 	if anonAccount == 0 || logouts != 0 {

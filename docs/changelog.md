@@ -256,6 +256,10 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* Accounts can be described in a configuration file's `auth` section, each with its own sign-in method, lost-session hints, and hosts: a sign-in form, HTTP Basic, a bearer token, API key headers, or a cookie (a form can send headers too). Secrets come from a string, `{env: NAME}`, or `{file: PATH}` (Docker and Kubernetes secrets), and never print. A misspelled key is an error, not ignored. The `--login-*` flags still work and describe the same accounts. Either can supply the second account, which may sign in differently from the first.
+* An account's session and credentials go only to the target's host, the hosts it lists, and those the app sent its token to while signing in. A request to any other host (a script on a CDN) goes without them.
+* `yawast mcp --config` lets agents sign in as accounts the operator defines, by name, without seeing the credentials (`list_accounts`, and the scan tool's `accounts`). Each account lists the hosts it may be used on, and a scan of any other target can't use it.
+* An account with credentials sent as they are (a token) is watched when it says how to tell a lost session (`check`). A confirmed loss marks the report incomplete, since such credentials can't be renewed.
 * Signing in again after the session is lost happens in a browser context of its own (up to three tries), whose session is then given to the other tabs. On a site that keeps the sign-in form's token in the session (DVWA), the signed-out page loads of the browser checks replaced the token before the form was sent, and signing in again failed for the rest of the scan.
 * Without `--login-check-url`, the page signing in led to confirms a suspected loss, if it needs the session (without it, it sends you to sign in). A 401 from an API that checks a token of its own (DVWA's `check_token`) no longer signs the scan in again each time, until it runs out of sign-ins.
 * The session and LDAP sign-in checks sign in from browser contexts of their own. Before, they cleared the shared browser's cookies, signing the other browser checks out.

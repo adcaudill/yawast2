@@ -1,0 +1,457 @@
+// Package auth describes the accounts a scan signs in as: who each is,
+// how it signs in, where its credentials may be sent, and how to tell its
+// session is lost. It is configuration only (no requests): the scan's
+// sign-in (checks/auth) carries each method out.
+//
+// Every way of setting up a signed-in scan builds a Config: the --login-*
+// flags (Legacy), a configuration file's auth section (Parse), and the
+// accounts an MCP server's operator offers its agents (Config.Pick). Checks
+// read the accounts from engine.Settings.Auth.
+//
+// An account has one sign-in method (form, basic), credentials sent as
+// they are (bearer, headers, cookie), or both: a form sign-in that also
+// needs an API key header. Adding a method is a field on Account, its
+// type with Validate, and a signer in checks/auth.
+package auth
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Config is the accounts a scan signs in as. The first is the scan's own
+// (the crawl and every check run as it); the second, if any, is the one
+// access-control checks try the first's pages as (auth.cross-account).
+type Config struct {
+	Accounts []*Account `yaml:"accounts" json:"accounts"`
+}
+
+// Account is one identity on the target.
+type Account struct {
+	// Name labels the account in reports and logs, and is how an MCP
+	// client picks it. Default: its user name, or account-N.
+	Name string `yaml:"name" json:"name"`
+	// Hosts are the hosts besides the target's that its credentials may be
+	// sent to (an API on another host name): host names, or path.Match
+	// patterns such as *.example.com. Credentials are never sent elsewhere.
+	Hosts []string `yaml:"hosts,omitempty" json:"hosts,omitempty"`
+
+	// Sign-in methods; at most one.
+	Form  *Form  `yaml:"form,omitempty" json:"form,omitempty"`
+	Basic *Basic `yaml:"basic,omitempty" json:"basic,omitempty"`
+
+	// Credentials sent as given, alone or with a sign-in method.
+	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
+	Headers map[string]Secret `yaml:"headers,omitempty" json:"headers,omitempty"` // such as X-API-Key
+	Cookie  *Secret           `yaml:"cookie,omitempty" json:"cookie,omitempty"`   // a Cookie header value
+
+	// Check tells a lost session from a page that refuses the account.
+	Check Check `yaml:"check,omitempty" json:"check,omitzero"`
+}
+
+// Form signs in through the headless browser, on the site's own sign-in
+// form: one page, or a username step and then the password.
+type Form struct {
+	User     string `yaml:"user" json:"user"`
+	Password Secret `yaml:"password" json:"password"`
+	// URL is the sign-in page (default: the target page, or a usual
+	// sign-in path).
+	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+}
+
+// Basic sends HTTP Basic credentials with every request.
+type Basic struct {
+	User     string `yaml:"user" json:"user"`
+	Password Secret `yaml:"password" json:"password"`
+}
+
+// Check helps tell a lost session (see httpx.SessionGuard).
+type Check struct {
+	// URL is a page that needs the session, requested to confirm it was
+	// lost.
+	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+	// LoggedIn matches URL while signed in (Sign out); LoggedOut matches
+	// pages or redirects shown when the session is lost (Your session has
+	// expired).
+	LoggedIn  *Pattern `yaml:"logged-in,omitempty" json:"logged_in,omitempty"`
+	LoggedOut *Pattern `yaml:"logged-out,omitempty" json:"logged_out,omitempty"`
+}
+
+// Pattern is a regular expression, written as a string.
+type Pattern struct{ *regexp.Regexp }
+
+// NewPattern compiles expr.
+func NewPattern(expr string) (*Pattern, error) {
+	re, err := regexp.Compile(expr)
+	if err != nil {
+		return nil, err
+	}
+	return &Pattern{re}, nil
+}
+
+func (p *Pattern) UnmarshalYAML(n *yaml.Node) error {
+	re, err := regexp.Compile(n.Value)
+	if err != nil {
+		return err
+	}
+	p.Regexp = re
+	return nil
+}
+
+func (p Pattern) MarshalYAML() (any, error) { return p.String(), nil }
+
+func (p Pattern) MarshalText() ([]byte, error) { return []byte(p.String()), nil }
+
+// Re returns the regular expression, or nil.
+func (p *Pattern) Re() *regexp.Regexp {
+	if p == nil {
+		return nil
+	}
+	return p.Regexp
+}
+
+// Method kinds, as Kind reports them.
+const (
+	KindForm   = "form"
+	KindBasic  = "basic"
+	KindStatic = "static" // only credentials sent as given
+)
+
+// Primary returns the scan's own account, or nil.
+func (c *Config) Primary() *Account { return c.at(0) }
+
+// Second returns the account access-control checks try the first's pages
+// as, or nil.
+func (c *Config) Second() *Account { return c.at(1) }
+
+func (c *Config) at(i int) *Account {
+	if c == nil || i >= len(c.Accounts) {
+		return nil
+	}
+	return c.Accounts[i]
+}
+
+// Empty reports whether there are no accounts.
+func (c *Config) Empty() bool { return c == nil || len(c.Accounts) == 0 }
+
+// Find returns the named account, or nil.
+func (c *Config) Find(name string) *Account {
+	if c == nil {
+		return nil
+	}
+	for _, a := range c.Accounts {
+		if strings.EqualFold(a.Name, name) {
+			return a
+		}
+	}
+	return nil
+}
+
+// Pick returns a Config of the named accounts, in the order given: the
+// first named is the scan's own. Names not in c are an error.
+func (c *Config) Pick(names []string) (*Config, error) {
+	out := &Config{}
+	for _, n := range names {
+		a := c.Find(n)
+		if a == nil {
+			return nil, fmt.Errorf("no account named %q (available: %s)", n, strings.Join(c.Names(), ", "))
+		}
+		if slices.Contains(out.Accounts, a) {
+			return nil, fmt.Errorf("account %q named twice", n)
+		}
+		out.Accounts = append(out.Accounts, a)
+	}
+	return out, nil
+}
+
+// Names returns the accounts' names.
+func (c *Config) Names() []string {
+	if c == nil {
+		return nil
+	}
+	var out []string
+	for _, a := range c.Accounts {
+		out = append(out, a.Name)
+	}
+	return out
+}
+
+// Kind returns the account's sign-in method: KindForm, KindBasic, or
+// KindStatic (only credentials sent as given).
+func (a *Account) Kind() string {
+	switch {
+	case a.Form != nil:
+		return KindForm
+	case a.Basic != nil:
+		return KindBasic
+	}
+	return KindStatic
+}
+
+// Browser reports whether the account signs in through the headless
+// browser (and so has a sign-in page, and a session the browser holds).
+func (a *Account) Browser() bool { return a != nil && a.Form != nil }
+
+// User returns the account's user name, if its method has one.
+func (a *Account) User() string {
+	switch {
+	case a == nil:
+		return ""
+	case a.Form != nil:
+		return a.Form.User
+	case a.Basic != nil:
+		return a.Basic.User
+	}
+	return ""
+}
+
+// Password returns the account's password, if its method has one.
+func (a *Account) Password() string {
+	switch {
+	case a == nil:
+		return ""
+	case a.Form != nil:
+		return a.Form.Password.Value()
+	case a.Basic != nil:
+		return a.Basic.Password.Value()
+	}
+	return ""
+}
+
+// LoginURL returns the configured sign-in page, if any.
+func (a *Account) LoginURL() string {
+	if a == nil || a.Form == nil {
+		return ""
+	}
+	return a.Form.URL
+}
+
+// Static returns the credentials the account sends as given: a Cookie
+// header value and headers (Basic's and Bearer's Authorization among
+// them).
+func (a *Account) Static() (cookie string, headers http.Header) {
+	headers = http.Header{}
+	if a.Basic != nil {
+		req := &http.Request{Header: headers}
+		req.SetBasicAuth(a.Basic.User, a.Basic.Password.Value())
+	}
+	if a.Bearer != nil {
+		headers.Set("Authorization", "Bearer "+a.Bearer.Value())
+	}
+	for _, k := range sortedKeys(a.Headers) {
+		headers.Set(k, a.Headers[k].Value())
+	}
+	if a.Cookie != nil {
+		cookie = a.Cookie.Value()
+	}
+	return cookie, headers
+}
+
+// Secrets returns every secret value the account holds, and the header
+// values made from them, for redaction.
+func (a *Account) Secrets() []string {
+	var out []string
+	add := func(s string) {
+		if s != "" && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	add(a.Password())
+	if a.Bearer != nil {
+		add(a.Bearer.Value())
+	}
+	for _, v := range a.Headers {
+		add(v.Value())
+	}
+	if a.Cookie != nil {
+		add(a.Cookie.Value())
+		for _, part := range strings.Split(a.Cookie.Value(), ";") {
+			if _, v, ok := strings.Cut(strings.TrimSpace(part), "="); ok {
+				add(v)
+			}
+		}
+	}
+	_, h := a.Static()
+	if v := h.Get("Authorization"); v != "" {
+		add(v)
+		if _, cred, ok := strings.Cut(v, " "); ok {
+			add(cred)
+		}
+	}
+	return out
+}
+
+// SendsTo reports whether the account's credentials may be sent to host,
+// on a scan of target (a host name).
+func (a *Account) SendsTo(target, host string) bool {
+	host = normHost(host)
+	return host == normHost(target) || a.Lists(host)
+}
+
+// Lists reports whether the account's hosts name host. An MCP server's
+// agents may use an account only on a target it lists: its credentials
+// (a form's password among them) go nowhere the operator didn't name.
+func (a *Account) Lists(host string) bool {
+	host = normHost(host)
+	for _, p := range a.Hosts {
+		if ok, _ := path.Match(normHost(p), host); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func normHost(h string) string {
+	return strings.ToLower(strings.TrimSuffix(strings.Trim(h, "[]"), "."))
+}
+
+// Validate checks the configuration and fills in defaults (names).
+func (c *Config) Validate() error {
+	if c == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var errs []error
+	for i, a := range c.Accounts {
+		if a == nil {
+			errs = append(errs, fmt.Errorf("account %d is empty", i+1))
+			continue
+		}
+		if a.Name == "" && nameChars.MatchString(a.User()) {
+			a.Name = a.User()
+		}
+		if a.Name == "" {
+			a.Name = fmt.Sprintf("account-%d", i+1)
+		}
+		label := fmt.Sprintf("account %q", a.Name)
+		if seen[strings.ToLower(a.Name)] {
+			errs = append(errs, fmt.Errorf("%s: two accounts have this name", label))
+		}
+		seen[strings.ToLower(a.Name)] = true
+		if err := a.validate(); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", label, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// nameChars are the characters an account name may hold.
+var nameChars = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._@+-]*$`)
+
+// tokenChars is an RFC 9110 token: a header name.
+var tokenChars = regexp.MustCompile("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+
+func (a *Account) validate() error {
+	if !nameChars.MatchString(a.Name) {
+		return errors.New("a name holds letters, digits, and . _ @ + - only")
+	}
+	methods := 0
+	if a.Form != nil {
+		methods++
+		if a.Form.User == "" || !a.Form.Password.IsSet() {
+			return errors.New("form needs user and password")
+		}
+		if a.Form.URL != "" {
+			if _, err := url.Parse(a.Form.URL); err != nil {
+				return fmt.Errorf("form url: %w", err)
+			}
+		}
+	}
+	if a.Basic != nil {
+		methods++
+		if a.Basic.User == "" || strings.Contains(a.Basic.User, ":") {
+			return errors.New("basic needs a user, without a colon")
+		}
+	}
+	if methods > 1 {
+		return errors.New("give one sign-in method (form or basic)")
+	}
+	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
+		return errors.New("no credentials: give a sign-in method (form, basic), or bearer, headers, or cookie")
+	}
+	auths := 0
+	if a.Basic != nil {
+		auths++
+	}
+	if a.Bearer != nil {
+		auths++
+	}
+	for k := range a.Headers {
+		if !tokenChars.MatchString(k) {
+			return fmt.Errorf("headers: %q is not a header name", k)
+		}
+		switch http.CanonicalHeaderKey(k) {
+		case "Authorization":
+			auths++
+		case "Cookie":
+			return errors.New("headers: give cookies as cookie")
+		}
+	}
+	if auths > 1 {
+		return errors.New("basic, bearer, and an Authorization header each set Authorization: give one")
+	}
+	for _, h := range a.Hosts {
+		if _, err := path.Match(h, ""); err != nil || h == "" || strings.ContainsAny(h, "/:") {
+			return fmt.Errorf("hosts: %q is not a host name or pattern", h)
+		}
+	}
+	if a.Check.URL != "" {
+		if _, err := url.Parse(a.Check.URL); err != nil {
+			return fmt.Errorf("check url: %w", err)
+		}
+	}
+	return nil
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// Summary describes an account without its secrets: for MCP clients
+// choosing accounts, and for reports.
+type Summary struct {
+	Name  string   `json:"name"`
+	Kind  string   `json:"kind"`
+	User  string   `json:"user,omitempty"`
+	Hosts []string `json:"hosts,omitempty"`
+	// Sends names the credentials sent as given (bearer, the header names,
+	// cookie), not their values.
+	Sends []string `json:"sends,omitempty"`
+}
+
+// Summarize describes the account.
+func (a *Account) Summarize() Summary {
+	s := Summary{Name: a.Name, Kind: a.Kind(), User: a.User(), Hosts: a.Hosts}
+	if a.Bearer != nil {
+		s.Sends = append(s.Sends, "bearer token")
+	}
+	for _, k := range sortedKeys(a.Headers) {
+		s.Sends = append(s.Sends, http.CanonicalHeaderKey(k)+" header")
+	}
+	if a.Cookie != nil {
+		s.Sends = append(s.Sends, "cookie")
+	}
+	return s
+}
+
+// Accounts returns a Config of the accounts given, the first the scan's
+// own (for tests, and callers that build accounts themselves).
+func Accounts(accounts ...*Account) *Config { return &Config{Accounts: accounts} }
+
+// FormLogin returns an account that signs in on the site's form.
+func FormLogin(user, password, loginURL string) *Account {
+	return &Account{Name: user, Form: &Form{User: user, Password: NewSecret(password), URL: loginURL}}
+}

@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/pflag"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/triage"
 )
 
@@ -20,13 +21,15 @@ var envRef = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 type fileConfig struct {
 	target  string
 	ignores []triage.Ignore
+	auth    *auth.Config // the accounts to sign in as
 }
 
 // applyConfig reads a configuration file (YAML) and sets the flags it
 // names, except those given on the command line, which win. Its keys are
 // the command's flag names ("level", "fail-on", "exclude-url", "header",
-// ...), plus "target" (used when the command line gives none) and
-// "ignore" (ignore rules). ${NAME} in a value is replaced by the
+// ...), plus "target" (used when the command line gives none), "ignore"
+// (ignore rules), and "auth" (the accounts to sign in as; see
+// internal/auth). ${NAME} in a value is replaced by the
 // environment variable NAME, which must be set, so secrets stay out of the
 // file.
 func applyConfig(f *pflag.FlagSet, path string) (*fileConfig, error) {
@@ -65,6 +68,13 @@ func applyConfig(f *pflag.FlagSet, path string) (*fileConfig, error) {
 			if err := yaml.Unmarshal(raw, &cfg.ignores); err != nil {
 				return nil, fmt.Errorf("%s: ignore: %w", path, err)
 			}
+			continue
+		case "auth":
+			a, err := auth.ParseValue(val)
+			if err != nil {
+				return nil, fmt.Errorf("%s: auth: %w", path, err)
+			}
+			cfg.auth = a
 			continue
 		case "config":
 			return nil, fmt.Errorf("%s: a configuration file cannot name another", path)

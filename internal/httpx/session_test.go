@@ -113,3 +113,36 @@ func TestRefusedOwnCredentials(t *testing.T) {
 		t.Errorf("refused: %v", got)
 	}
 }
+
+// A session goes only to the hosts it may: a request elsewhere (a script
+// on a CDN) is sent without it, and its secrets are still redacted.
+func TestSessionSendsTo(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		fmt.Fprintf(w, "cookie=%q auth=%q echo=%s", r.Header.Get("Cookie"), r.Header.Get("Authorization"), r.URL.Query().Get("e")) //nolint:gosec // a test echo server
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := &Session{Cookie: "sid=only-here-secret", Headers: http.Header{"Authorization": {"Bearer only-here-token"}},
+		Secrets: []string{"only-here-secret", "only-here-token"}}
+	for _, tt := range []struct {
+		host string
+		sent bool
+	}{{"127.0.0.1", true}, {"cdn.example.net", false}} {
+		session.SendsTo = func(h string) bool { return h == tt.host }
+		c.SetSession(session)
+		ex, err := c.Get(context.Background(), srv.URL+"/?e=only-here-secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(ex.Body), "Bearer only-here-token"); got != tt.sent {
+			t.Errorf("SendsTo %s: sent = %v: %s", tt.host, got, ex.Body)
+		}
+		if body := ex.Evidence().Response.Body; strings.Contains(body, "only-here-secret") {
+			t.Errorf("SendsTo %s: not redacted: %s", tt.host, body)
+		}
+	}
+}

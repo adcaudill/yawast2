@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -54,8 +55,8 @@ func (CrossAccount) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "auth.cross-account",
 		Name: "One account's pages reachable by another",
-		Description: "With a second account (--login-user2), finds the pages the site shows only the scan's account, " +
-			"and reports those the second account is served the same. Needs --login-user and --login-user2.",
+		Description: "With a second account (--login-user2, or a second account in the configuration's auth section), " +
+			"finds the pages the site shows only the scan's account, and reports those the second account is served the same.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"access-control", "auth", "browser"},
@@ -64,7 +65,7 @@ func (CrossAccount) Meta() engine.Meta {
 }
 
 func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
-	la, lb := env.Settings.Login, env.Settings.Login2
+	la, lb := env.Settings.Auth.Primary(), env.Settings.Auth.Second()
 	if la == nil || lb == nil {
 		return nil
 	}
@@ -72,24 +73,14 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 	if !ok {
 		return nil // signing in failed; auth.login says why
 	}
-	pool, done := env.Browser()
-	defer done()
-	if !pool.Available() {
-		env.Note("signing in as --login-user2 needs a browser; not tested")
-		return nil
-	}
-	tab, err := pool.NewIsolatedTab(ctx, nil)
-	if err != nil {
-		env.Note("the headless browser could not start (" + err.Error() + ")")
-		return nil
-	}
-	in, problem := signInWith(ctx, env, tab, lb.User, lb.Password, false)
-	tab.Close()
+	// A session of its own: a browser sign-in in a browser context of its
+	// own, so the scan's stays signed in.
+	in, problem := signInAccount(ctx, env, lb, signInApart)
 	if problem != "" {
-		env.Note("signing in as --login-user2 failed (" + problem + "); not tested")
+		env.Note("signing in as the second account failed (" + problem + "); not tested")
 		return nil
 	}
-	crossCheck(ctx, env, in.session, la.User, lb.User, info.LoginURL)
+	crossCheck(ctx, env, in.session, accountName(la), accountName(lb), info.LoginURL)
 	return nil
 }
 
@@ -404,4 +395,13 @@ func listsFirst(pages []*httpx.Exchange) []*httpx.Exchange {
 	out := append([]*httpx.Exchange(nil), pages...)
 	sort.SliceStable(out, func(i, j int) bool { return score[out[i]] > score[out[j]] })
 	return out
+}
+
+// accountName is what pages show of an account, to tell its chrome: its
+// user name, or (credentials sent as given) the name it was given.
+func accountName(a *auth.Account) string {
+	if u := a.User(); u != "" {
+		return u
+	}
+	return a.Name
 }

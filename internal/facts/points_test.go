@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"testing"
 
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
@@ -20,7 +21,7 @@ func TestOwnSignInNameNotInjected(t *testing.T) {
 		{Method: "GET", URL: q, Name: "q", Value: "scan@example.com", Location: inject.LocQuery},
 	}
 	for _, destructive := range []bool{false, true} {
-		env := &engine.Env{Target: u, KB: engine.NewKB(), Settings: engine.Settings{Login: &engine.Login{User: "scan@example.com"}, Destructive: destructive}}
+		env := &engine.Env{Target: u, KB: engine.NewKB(), Settings: engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("scan@example.com", "", "")), Destructive: destructive}}
 		engine.Append(env.KB, Points, pts...)
 		var names []string
 		for _, p := range InjectionPoints(env) {

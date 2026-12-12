@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -124,5 +126,44 @@ func TestReportCommand(t *testing.T) {
 	}
 	if code, _, _ := execute("report", writeFile(t, "x.json", `{"a":1}`)); code != ExitFailure {
 		t.Errorf("not a report: code %d", code)
+	}
+}
+
+// The configuration file's auth section names the accounts to sign in as;
+// secrets come from the environment.
+func TestConfigAuth(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-API-Key") != "cfg-key-123456" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("<html><body>hi</body></html>"))
+	}))
+	defer srv.Close()
+	t.Setenv("YAWAST_TEST_KEY", "cfg-key-123456")
+	body := "target: " + srv.URL + "\nchecks: [recon.root, auth.login]\nformat: json\n" +
+		"auth:\n  accounts:\n    - name: ci\n      headers: {X-API-Key: {env: YAWAST_TEST_KEY}}\n"
+	cfg := writeFile(t, "auth.yaml", body)
+	code, out, stderr := execute("scan", "--config", cfg)
+	if code != ExitOK {
+		t.Fatalf("code %d, stderr %s", code, stderr)
+	}
+	if !strings.Contains(out, `"auth.session"`) || !strings.Contains(out, `"account": "ci"`) || strings.Contains(out, "cfg-key-123456") {
+		t.Fatalf("report: %s", out)
+	}
+	// One place for accounts.
+	if code, _, stderr := execute("scan", "--config", cfg, "--login-user", "bob", "--login-password", "x"); code != ExitFailure ||
+		!strings.Contains(stderr, "can't be used with an auth section") {
+		t.Errorf("--login-user with auth: code %d, %s", code, stderr)
+	}
+	for name, auth := range map[string]string{
+		"misspelled key": "auth:\n  accounts:\n    - name: ci\n      header: {X-API-Key: x}\n",
+		"unset variable": "auth:\n  accounts:\n    - bearer: {env: YAWAST_TEST_UNSET_VARIABLE}\n",
+	} {
+		bad := writeFile(t, "bad.yaml", "target: "+srv.URL+"\n"+auth)
+		if code, _, stderr := execute("scan", "--config", bad); code != ExitFailure || !strings.Contains(stderr, "auth") {
+			t.Errorf("%s: code %d, %s", name, code, stderr)
+		}
 	}
 }

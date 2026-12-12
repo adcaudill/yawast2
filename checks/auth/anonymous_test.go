@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -50,7 +51,7 @@ func TestAnonymousAccess(t *testing.T) {
 	defer srv.Close()
 	opts := httpx.DefaultOptions()
 	opts.Cookie = "sid=good"
-	settings := engine.Settings{Login: &engine.Login{User: "alice@example.com"}}
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("alice@example.com", "", ""))}
 	rep := enginetest.RunWithOptions(t, srv.URL+"/", engine.Safe, settings, opts,
 		fetchPages{[]string{"/admin/users", "/admin/settings", "/admin/audit", "/admin/export", "/account", "/about", "/profile/bob", "/login"}},
 		AnonymousAccess{})

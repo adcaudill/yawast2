@@ -279,12 +279,13 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 // session's cookies and tokens.
 func scanSecrets(env *engine.Env) []value {
 	var out []value
-	if l := env.Settings.Login; l != nil && len(l.Password) >= 6 {
-		out = append(out, newValue(kindPassword, "the account's password", l.Password, true))
+	pw := env.Settings.Auth.Primary().Password()
+	if len(pw) >= 6 {
+		out = append(out, newValue(kindPassword, "the account's password", pw, true))
 	}
 	if s := env.HTTP.Session(); s != nil {
 		for _, sec := range s.Secrets {
-			if len(sec) >= 12 && (env.Settings.Login == nil || sec != env.Settings.Login.Password) {
+			if len(sec) >= 12 && sec != pw {
 				out = append(out, newValue(kindSession, "the signed-in session", sec, true))
 			}
 		}

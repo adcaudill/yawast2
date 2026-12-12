@@ -1,0 +1,199 @@
+package auth
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+)
+
+func TestParse(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "bob")
+	if err := os.WriteFile(file, []byte("bob-pass\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ALICE_PW", "alice-pass")
+	t.Setenv("API_TOKEN", "tok-123")
+	c, err := Parse([]byte(`
+accounts:
+  - name: alice
+    form: {user: alice@example.com, password: {env: ALICE_PW}, url: /login}
+    headers: {X-Tenant: acme}
+    check: {url: /account, logged-in: Sign out, logged-out: "session (has )?expired"}
+  - form: {user: bob, password: {file: ` + file + `}}
+  - name: api
+    bearer: {env: API_TOKEN}
+    hosts: [api.example.com, "*.example.net"]
+  - name: ops
+    basic: {user: ops, password: ""}
+  - name: legacy-app
+    cookie: "sid=abc123; theme=dark"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(c.Names(), ","); got != "alice,bob,api,ops,legacy-app" {
+		t.Fatalf("names: %s", got)
+	}
+	alice, bob := c.Primary(), c.Second()
+	if alice.Kind() != KindForm || alice.User() != "alice@example.com" || alice.Password() != "alice-pass" || alice.LoginURL() != "/login" {
+		t.Fatalf("alice: %+v", alice)
+	}
+	if !alice.Check.LoggedIn.MatchString("Sign out") || !alice.Check.LoggedOut.MatchString("session has expired") || alice.Check.URL != "/account" {
+		t.Fatalf("alice's check: %+v", alice.Check)
+	}
+	if _, h := alice.Static(); h.Get("X-Tenant") != "acme" {
+		t.Fatalf("alice's headers: %v", h)
+	}
+	if bob.Password() != "bob-pass" || !bob.Browser() {
+		t.Fatalf("bob: %q", bob.Password())
+	}
+	api := c.Find("API")
+	if _, h := api.Static(); h.Get("Authorization") != "Bearer tok-123" || api.Kind() != KindStatic || api.Browser() {
+		t.Fatalf("api: %v %s", h, api.Kind())
+	}
+	ops := c.Find("ops")
+	if _, h := ops.Static(); h.Get("Authorization") != "Basic b3BzOg==" {
+		t.Fatalf("ops: %v", h)
+	}
+	if cookie, _ := c.Find("legacy-app").Static(); cookie != "sid=abc123; theme=dark" {
+		t.Fatalf("cookie: %q", cookie)
+	}
+	sec := strings.Join(c.Find("legacy-app").Secrets(), "|")
+	if !strings.Contains(sec, "abc123") || !strings.Contains(sec, "dark") {
+		t.Fatalf("cookie secrets: %s", sec)
+	}
+	if sec := strings.Join(api.Secrets(), "|"); !strings.Contains(sec, "tok-123") || !strings.Contains(sec, "Bearer tok-123") {
+		t.Fatalf("api secrets: %s", sec)
+	}
+}
+
+func TestParseErrors(t *testing.T) {
+	for _, tt := range []struct{ doc, want string }{
+		{`accounts: [{name: a, from: {user: a, password: b}}]`, "field from not found"},
+		{`accounts: [{name: a}]`, "no credentials"},
+		{`accounts: [{form: {user: a, password: b}, basic: {user: a, password: b}}]`, "one sign-in method"},
+		{`accounts: [{form: {user: a}}]`, "form needs user and password"},
+		{`accounts: [{basic: {user: "a:b", password: c}}]`, "without a colon"},
+		{`accounts: [{basic: {user: a, password: b}, bearer: t}]`, "each set Authorization"},
+		{`accounts: [{bearer: t, headers: {Authorization: x}}]`, "each set Authorization"},
+		{`accounts: [{headers: {"bad name": x}}]`, "not a header name"},
+		{`accounts: [{headers: {Cookie: x}}]`, "give cookies as cookie"},
+		{`accounts: [{bearer: t, hosts: ["https://api.example.com"]}]`, "not a host name"},
+		{`accounts: [{name: x, bearer: t}, {name: X, bearer: u}]`, "two accounts have this name"},
+		{`accounts: [{name: "a b", bearer: t}]`, "a name holds"},
+		{`accounts: [{bearer: {env: YAWAST_TEST_UNSET_VAR}}]`, "YAWAST_TEST_UNSET_VAR is not set"},
+		{`accounts: [{bearer: {env: A, file: B}}]`, "a secret is a string"},
+		{`accounts: [{bearer: {vault: x}}]`, "not \"vault\""},
+		{`accounts: [{bearer: }]`, "no credentials"},
+		{`accounts: [{bearer: t, check: {logged-in: "("}}]`, "missing closing )"},
+	} {
+		_, err := Parse([]byte(tt.doc))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: got %v, want %q", tt.doc, err, tt.want)
+		}
+	}
+}
+
+// A secret never prints: not with fmt's verbs, nor in JSON, YAML, or logs.
+func TestSecretRedacted(t *testing.T) {
+	const pw = "hunter2-very-secret"
+	c := Accounts(FormLogin("alice", pw, ""), &Account{Name: "api", Bearer: ptr(NewSecret(pw)), Headers: map[string]Secret{"X-Key": NewSecret(pw)}})
+	var out []string
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s"} {
+		out = append(out, fmt.Sprintf(verb, *c.Accounts[0].Form), fmt.Sprintf(verb, c.Accounts[1].Headers))
+	}
+	j, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, err := yaml.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	slog.New(slog.NewTextHandler(&logged, nil)).Info("account", "password", c.Accounts[0].Form.Password, "account", c.Accounts[0])
+	out = append(out, string(j), string(y), logged.String())
+	for _, o := range out {
+		if strings.Contains(o, pw) {
+			t.Fatalf("secret shown: %s", o)
+		}
+	}
+	if !strings.Contains(string(j), redacted) {
+		t.Fatalf("json: %s", j)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func TestHosts(t *testing.T) {
+	a := &Account{Bearer: ptr(NewSecret("t")), Hosts: []string{"api.example.com", "*.cdn.example.net"}}
+	for host, want := range map[string]bool{
+		"app.example.com": true, "APP.example.com.": true, "api.example.com": true, "x.cdn.example.net": true,
+		"cdn.example.net": false, "evil.com": false, "example.com": false,
+	} {
+		if got := a.SendsTo("app.example.com", host); got != want {
+			t.Errorf("SendsTo(%s) = %v", host, got)
+		}
+	}
+	if a.Lists("app.example.com") || !a.Lists("api.example.com") {
+		t.Fatal("Lists counts the target")
+	}
+}
+
+func TestPick(t *testing.T) {
+	c := Accounts(FormLogin("alice", "a", ""), FormLogin("bob", "b", ""), FormLogin("carol", "c", ""))
+	p, err := c.Pick([]string{"carol", "Alice"})
+	if err != nil || p.Primary().Name != "carol" || p.Second().Name != "alice" {
+		t.Fatalf("%v %v", p, err)
+	}
+	if _, err := c.Pick([]string{"dave"}); err == nil || !strings.Contains(err.Error(), "alice, bob, carol") {
+		t.Fatal(err)
+	}
+	if _, err := c.Pick([]string{"bob", "bob"}); err == nil {
+		t.Fatal("named twice")
+	}
+	var none *Config
+	if none.Primary() != nil || !none.Empty() || none.Primary().User() != "" || none.Primary().Password() != "" {
+		t.Fatal("nil config")
+	}
+}
+
+func TestLegacy(t *testing.T) {
+	c, err := Legacy(LegacyOptions{User: "alice", Password: "pw", URL: "/login", CheckURL: "/me", LoggedOut: "expired", User2: "bob", Password2: "pw2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := c.Primary(), c.Second()
+	if a.Name != "alice" || a.LoginURL() != "/login" || a.Check.URL != "/me" || a.Check.LoggedOut.String() != "expired" || a.Check.LoggedIn != nil {
+		t.Fatalf("alice: %+v", a)
+	}
+	if b.Name != "bob" || b.Password() != "pw2" || b.LoginURL() != "/login" {
+		t.Fatalf("bob: %+v", b)
+	}
+	if c, err := Legacy(LegacyOptions{}); c != nil || err != nil {
+		t.Fatal("no flags")
+	}
+	for _, tt := range []struct {
+		o    LegacyOptions
+		want string
+	}{
+		{LegacyOptions{User: "a"}, "needs --login-password"},
+		{LegacyOptions{User2: "b", Password2: "x"}, "--login-user2 needs --login-user"},
+		{LegacyOptions{User: "a", Password: "x", User2: "b"}, "needs --login-password2"},
+		{LegacyOptions{CheckURL: "/x"}, "need --login-user"},
+		{LegacyOptions{URL: "/login"}, "need --login-user"},
+		{LegacyOptions{User: "a", Password: "x", LoggedIn: "("}, "--logged-in-match"},
+	} {
+		if _, err := Legacy(tt.o); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%+v: %v", tt.o, err)
+		}
+	}
+}
