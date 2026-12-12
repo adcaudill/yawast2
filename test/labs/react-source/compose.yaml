@@ -1,0 +1,18 @@
+# A Next.js App Router app with a Server Function that stringifies its
+# argument, for CVE-2025-55183 (GHSA-925w-6v3x-g4j4, Next.js
+# GHSA-w37m-7fhw-fmv9): Next 16.0.8 (vulnerable) and 16.0.9 (fixed). See
+# README.md.
+x-next: &next
+  image: node:22-alpine
+  working_dir: /srv
+  volumes: ["./app:/app:ro"]
+  environment: { NEXT_TELEMETRY_DISABLED: "1" }
+services:
+  next-vulnerable:
+    <<: *next
+    command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund >/dev/null && npx next build >/dev/null && npx next start -H 0.0.0.0 -p 3000"]
+    ports: ["127.0.0.1:9131:3000"]
+  next-fixed:
+    <<: *next
+    command: ["sh", "-c", "cp -r /app/. /srv && npm pkg set dependencies.next=16.0.9 && npm i --no-audit --no-fund >/dev/null && npx next build >/dev/null && npx next start -H 0.0.0.0 -p 3000"]
+    ports: ["127.0.0.1:9132:3000"]
