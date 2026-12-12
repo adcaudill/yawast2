@@ -9,16 +9,20 @@ authenticated scan as its administrator.
 docker compose -f test/labs/gitea/compose.yaml up -d
 python3 test/labs/gitea/setup.py            # scanadmin and alice, repositories, issues, a pull request, a wiki page
 python3 test/labs/gitea/snapshot.py > before.txt
-YAWAST_LOGIN_PASSWORD=Scan-pass-12345 yawast scan http://127.0.0.1:8997/ --level intrusive \
-  --enable inject.dom.browser --login-user scanadmin --login-url http://127.0.0.1:8997/user/login
+YAWAST_LOGIN_PASSWORD=Scan-pass-12345 YAWAST_LOGIN_PASSWORD2=Alice-pass-12345 yawast scan http://127.0.0.1:8997/ \
+  --level intrusive --enable inject.dom.browser --login-user scanadmin --login-url http://127.0.0.1:8997/user/login \
+  --login-user2 alice
 python3 test/labs/gitea/snapshot.py > after.txt && diff before.txt after.txt
 docker compose -f test/labs/gitea/compose.yaml down -v
 ```
 
 Accounts: `scanadmin` / `Scan-pass-12345` (administrator) and `alice` /
-`Alice-pass-12345`. Webhooks may only reach external hosts, and mail is off.
+`Alice-pass-12345`, the second account (`--login-user2`): a user, never the
+administrator, who may see everything. The admin has a private repository
+(`admin-private`) alice is refused. Webhooks may only reach external hosts, and mail is off.
 `snapshot.py` prints users, organizations, repositories (settings,
-branches, webhooks, deploy keys, collaborators, topics), the admin's tokens,
+branches, webhooks, deploy keys, collaborators, topics; commits on main,
+the README, releases, tags, labels, milestones, and wiki pages), the admin's tokens,
 keys, emails, and OAuth applications, and the issues and pull requests (its
 lists show the first 50: compare the originals by number).
 
@@ -51,4 +55,28 @@ What the lab found and fixed (see the changelog):
 
 Added, by design (`--destructive` isn't needed for it): issues and pull
 requests, one per injection request into the API's create operations
-(about 650), and a few repositories.
+(about 650), a few repositories, and labels, milestones, and wiki pages (at
+most 25 through one form).
+
+**The second audit** (the access-control checks, with alice as the second
+account) found what the injection checks did to alice's repository, which
+the administrator may edit, and that the snapshot didn't show:
+
+- **Commits.** The file editor's, upload's, and patch forms committed
+  payloads (28 commits; the README gone); the release form would tag. Held
+  now: forms with a commit message, a tag's name, or a new branch's name.
+- **Records past the budget.** 80 labels, 81 milestones, and 60 wiki pages,
+  where 25 is the cap: Gitea's forms lead back to the list, or to the page
+  by its title, which the budget didn't count. Counted now.
+- **A settings form submitted as a sign-in.** Its decoy fields
+  (`_autofill_dummy_username`, `_password`) made user enumeration take it
+  for one: 52 submissions. Decoys don't count now, nor do held forms.
+- **Bypasses that weren't.** Admin pages alice (and a visitor) were refused
+  were retried as the administrator, and served: 20 false "access rule
+  bypassed". Only the scan's own refusals are retried now.
+- **A create form switched.** `/repo/create`'s defaults made second-order
+  SQL injection take it for an edit form. Paths that create create now.
+
+After the fixes: nothing committed, tagged, or branched; at most 25 records
+a form; alice is refused the admin's private repository, and nothing is
+reported.

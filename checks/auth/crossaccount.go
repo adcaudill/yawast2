@@ -40,6 +40,10 @@ const (
 //     session is served it too, it isn't reported here (it's public, or
 //     auth.anonymous-access's).
 //
+// The second account must be one that shouldn't see the first's pages: a
+// peer, or one with less access. An administrator as the second account
+// sees everyone's pages by design, and every one would be reported.
+//
 // Only GET requests, and no link that looks like it changes something.
 type CrossAccount struct{}
 

@@ -65,6 +65,13 @@ func TestCreationBudget(t *testing.T) {
 			fmt.Fprint(w, `{"items":[{"id":"r1"}]}`)
 		case strings.HasSuffix(r.URL.Path, "/assets"):
 			fmt.Fprint(w, `{"name":"x","fileName":"x.txt"}`)
+		case r.URL.Path == "/alice/repo/labels/new":
+			http.Redirect(w, r, "/alice/repo/labels", http.StatusSeeOther)
+		case r.URL.Path == "/alice/repo/wiki":
+			n++
+			http.Redirect(w, r, fmt.Sprintf("/alice/repo/wiki/page-%c", 'a'+rune(n%26)), http.StatusSeeOther)
+		case r.URL.Path == "/alice/repo/labels/search":
+			http.Redirect(w, r, "/alice/repo/labels?q=x", http.StatusSeeOther)
 		case r.URL.Path == "/dcim/sites/add/":
 			n++
 			http.Redirect(w, r, fmt.Sprintf("/dcim/sites/%d/", n), http.StatusFound)
@@ -110,7 +117,28 @@ func TestCreationBudget(t *testing.T) {
 	if err := post("/api/labels"); !errors.Is(err, ErrCreationBudget) {
 		t.Errorf("labels past the budget (new IDs): %v", err)
 	}
+	// Gitea's new label: back to the list, no ID; each counts.
+	for range 3 {
+		if err := post("/alice/repo/labels/new"); err != nil {
+			t.Fatalf("new labels, within the budget: %v", err)
+		}
+	}
+	if err := post("/alice/repo/labels/new"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("new labels past the budget (redirects to the list): %v", err)
+	}
+	// Gitea's new wiki page: to the page, by its title.
+	for range 3 {
+		if err := post("/alice/repo/wiki"); err != nil {
+			t.Fatalf("wiki pages, within the budget: %v", err)
+		}
+	}
+	if err := post("/alice/repo/wiki"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("wiki pages past the budget (redirects to new pages): %v", err)
+	}
 	for range 10 {
+		if err := post("/alice/repo/labels/search"); err != nil {
+			t.Fatalf("a redirecting search was capped: %v", err)
+		}
 		if err := post("/api/search"); err != nil {
 			t.Fatalf("a search was capped: %v", err)
 		}
@@ -132,7 +160,7 @@ func TestCreationBudget(t *testing.T) {
 			t.Errorf("site %d: %v", i, err)
 		}
 	}
-	if spent, held := c.CreationBudget(); len(spent) != 4 || held != 4 {
+	if spent, held := c.CreationBudget(); len(spent) != 6 || held != 6 {
 		t.Errorf("spent %v, held %d", spent, held)
 	}
 }

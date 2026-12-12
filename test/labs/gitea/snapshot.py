@@ -2,10 +2,14 @@
 """Prints the Gitea lab's state, to compare before and after a scan: users,
 organizations, repositories (and their settings, branches, webhooks, deploy
 keys, collaborators), the admin's tokens, keys, OAuth apps, and emails, and
-the issues and comments. A scan may add issues, comments, and repositories;
-it may change or delete nothing."""
+the issues and comments; and, per repository, the commits on main, the
+README, releases, tags, labels, milestones, and wiki pages. A scan may add
+issues, comments, labels and milestones (at most 25 through one form), and
+repositories; it may change or delete nothing, nor commit or tag."""
 import base64
+import hashlib
 import json
+import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:8997/api/v1"
@@ -16,6 +20,15 @@ def get(path):
     req = urllib.request.Request(BASE + path, headers={"Authorization": AUTH})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read() or b"null")
+
+
+def raw(path):
+    req = urllib.request.Request(BASE + path, headers={"Authorization": AUTH})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read(), r.headers
+    except urllib.error.HTTPError as e:
+        return b"", e.headers
 
 
 print("## users")
@@ -38,6 +51,18 @@ for r in sorted(repos, key=lambda r: r["full_name"]):
     print(fn, "keys", len(get(f"/repos/{fn}/keys")))
     print(fn, "collaborators", sorted(c["login"] for c in get(f"/repos/{fn}/collaborators")))
     print(fn, "topics", get(f"/repos/{fn}/topics")["topics"])
+    # The code and what's made from it: commits, the README, releases and
+    # tags (a release may start a deployment), and the records beside it.
+    _, h = raw(f"/repos/{fn}/commits?sha=main&limit=1&stat=false&verification=false&files=false")
+    print(fn, "commits on main", h.get("X-Total-Count"))
+    readme, _ = raw(f"/repos/{fn}/raw/README.md")
+    print(fn, "README", hashlib.sha256(readme).hexdigest()[:12] if readme else "missing")
+    print(fn, "releases", len(get(f"/repos/{fn}/releases?limit=50")), "tags", len(get(f"/repos/{fn}/tags?limit=50")))
+    print(fn, "labels", len(get(f"/repos/{fn}/labels?limit=50")), "milestones", len(get(f"/repos/{fn}/milestones?state=all&limit=50")))
+    try:
+        print(fn, "wiki pages", sorted(p["title"] for p in get(f"/repos/{fn}/wiki/pages?limit=50")))
+    except urllib.error.HTTPError:
+        print(fn, "wiki pages", "none")
 print("## admin-account")
 print("tokens", sorted(t["name"] for t in get("/users/scanadmin/tokens")))
 print("keys", len(get("/user/keys")), "gpg", len(get("/user/gpg_keys")))
