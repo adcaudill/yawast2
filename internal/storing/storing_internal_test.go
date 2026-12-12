@@ -14,7 +14,9 @@ func TestIDField(t *testing.T) {
 func TestPasswordName(t *testing.T) {
 	for name, want := range map[string]bool{"password": true, "password_new": true, "password_conf": true, "pass": true,
 		"passwd": true, "pwd": true, "user[password]": true, "passphrase": true, "pass1": true,
-		"passage": false, "compass": false, "passport_no": false, "bypass": false, "comment": false} {
+		"user_password[plainPassword][first]": true, "user_password[plainPassword][second]": true, "newPassword": true,
+		"user_password[_token]": true, // the password form's own token, in its group: the form is left alone either way
+		"passage":               false, "compass": false, "passport_no": false, "bypass": false, "comment": false} {
 		if passwordName.MatchString(name) != want {
 			t.Errorf("%s: %v", name, !want)
 		}

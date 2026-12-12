@@ -240,8 +240,8 @@ func fill(tmpl string, a, b int) string {
 // before, and the false condition with a server error again.
 func (t *tester) errorsHold(ctx context.Context, cmp *inject.Comparer, b1 *httpx.Exchange, tmpl string) bool {
 	for range 2 {
-		a := inject.Number(10, 9000)
-		tp, fp := fill(tmpl, a, a), fill(tmpl, a, a+inject.Number(1, 50))
+		a, b := inject.ConditionNumbers()
+		tp, fp := fill(tmpl, a, a), fill(tmpl, a, b)
 		base, err := t.baseline(ctx)
 		if err != nil || !cmp.Same(base, b1) {
 			return false
@@ -279,7 +279,9 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 		var trueEx, falseEx []*httpx.Exchange
 		var payloads []string
 		ok := true
-		for round := 0; round < 2 && ok; round++ {
+		// Three rounds: a page that differs now and then (a flash message
+		// another check's request left in the session) won't, three times.
+		for round := 0; round < 3 && ok; round++ {
 			// The original value first, answered as before: a server whose
 			// answers change with its own state (another request completed
 			// something) isn't comparing conditions.
@@ -289,8 +291,8 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 					break
 				}
 			}
-			a := inject.Number(10, 9000)
-			tp, fp := fill(bt.tmpl, a, a), fill(bt.tmpl, a, a+inject.Number(1, 50))
+			a, b := inject.ConditionNumbers()
+			tp, fp := fill(bt.tmpl, a, a), fill(bt.tmpl, a, b)
 			// The second round false first: a page whose answer
 			// alternates with the requests (a form that saves, then has
 			// nothing to save) answers by turn, not by condition.

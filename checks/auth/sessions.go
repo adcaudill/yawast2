@@ -232,6 +232,25 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 	ev := ex.Evidence()
 	ev.Data = map[string]string{"signed_out_with": so.Control, "sign_out_requests": strings.Join(answered, ", "),
 		"checked_at": o.url, "session": kind}
+	// Which of the session's cookies still sign in alone: the session's own
+	// may have ended while a remember-me cookie hasn't (Kimai's
+	// KIMAI_REMEMBER, which signing out doesn't revoke).
+	if parts := strings.Split(in.session.Cookie, ";"); len(parts) > 1 {
+		var alone []string
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			name, _, ok := strings.Cut(part, "=")
+			if !ok {
+				continue
+			}
+			if one, err := o.get(ctx, env, &httpx.Session{Cookie: part, Secrets: secretsOf(part)}); err == nil && o.isSignedIn(one) {
+				alone = append(alone, name)
+			}
+		}
+		if len(alone) > 0 {
+			ev.Data["still_signed_in_alone"] = strings.Join(alone, ", ")
+		}
+	}
 	// The finding is at the sign-out request: the first that looks like
 	// one, or else the first the click made.
 	at := so.Requests[0]

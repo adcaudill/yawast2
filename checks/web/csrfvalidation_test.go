@@ -104,3 +104,29 @@ func TestCSRFValidation(t *testing.T) {
 		t.Errorf("the delete form was submitted %d times", deletes.Load())
 	}
 }
+
+// TestCSRFValidationRefusedForm: a form whose real token's submission comes
+// back as the form with a field's error (Symfony checks the token with the
+// fields, and Kimai's template shows only the fields' errors) isn't
+// reported: a bad token is answered the same, and says nothing.
+func TestCSRFValidationRefusedForm(t *testing.T) {
+	const form = `<form method="post" action="/invoice/edit/10"><input type="hidden" name="f[_token]" value="tok123456789abcdef">` +
+		`<input name="f[paymentDate]" value=""><button>Save</button></form>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/":
+			fmt.Fprint(w, `<html><body><a href="/invoice/edit/10">Edit</a></body></html>`)
+		case r.Method == http.MethodPost:
+			// Any token: the date isn't one, and only that error is shown.
+			fmt.Fprint(w, `<html><body>`+strings.Replace(form, `name="f[paymentDate]"`, `class="form-control is-invalid" name="f[paymentDate]"`, 1)+
+				`<div class="invalid-feedback">This value is not a valid date.</div></body></html>`)
+		default:
+			fmt.Fprint(w, `<html><body>`+form+`</body></html>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10}, CSRFValidation{})
+	if fs := enginetest.Find(rep, "http.csrf.token-not-validated"); len(fs) != 0 {
+		t.Errorf("a form its own token couldn't submit was reported: %+v", fs[0].Location)
+	}
+}

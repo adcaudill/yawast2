@@ -5,10 +5,13 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/storing"
@@ -22,7 +25,7 @@ const ruleIDOR = "auth.access.idor"
 // Bounds: the pages compared between the accounts, and the pages only the
 // first account is shown that are fetched as the second.
 const (
-	maxCrossPages = 60
+	maxCrossPages = 100
 	maxCrossLinks = 40
 )
 
@@ -101,7 +104,7 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 	seen := map[string]bool{}
 	chrome := map[string]bool{}
 	compared := 0
-	for _, ex := range accountFirst(facts.SortedPages(env.KB), a) {
+	for _, ex := range listsFirst(accountFirst(facts.SortedPages(env.KB), a)) {
 		if compared >= maxCrossPages || len(candidates) >= maxCrossLinks || ctx.Err() != nil {
 			break
 		}
@@ -143,6 +146,18 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 		}
 	}
 
+	// The API's GET operations on the same kind of record, with the ids the
+	// site shows only A (Kimai's /en/invoice/download/4, and its API's
+	// /api/invoices/{id}): an API that checks less than its pages.
+	via := map[string]string{}
+	for _, c := range apiCandidates(env, candidates) {
+		if !seen[c.url] {
+			seen[c.url] = true
+			candidates = append(candidates, c.url)
+			via[c.url] = c.from
+		}
+	}
+
 	// 2. Those, as A and as B.
 	for _, u := range candidates {
 		if ctx.Err() != nil {
@@ -176,6 +191,11 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 			"owner":  a,
 			"reader": b,
 			"why":    "the site links this page for " + a + " but not for " + b + ", and serves " + b + " the same page",
+		}
+		if from := via[u]; from != "" {
+			ev.Data["why"] = "the site links " + from + " for " + a + " but not for " + b + "; the API's operation on that record, " +
+				"with its id, serves " + b + " the same as " + a
+			ev.Data["shown_as"] = from
 		}
 		ev.Related = append(ev.Related, a1.Exchange("As the scan's account ("+a+")"))
 		env.Emit(finding.Finding{
@@ -278,4 +298,110 @@ func samePageForBoth(a, b []byte, names []string) bool {
 		return false
 	}
 	return 1-float64(len(diff))/float64(len(sa)+len(sb)) >= minShared && float64(min(len(sa), len(sb)))/float64(total) >= minShared
+}
+
+// apiCandidate is an API URL for a record the site shows only the first
+// account, and the link it was shown as.
+type apiCandidate struct{ url, from string }
+
+// maxAPICandidates bounds the API URLs made from the first account's ids.
+const maxAPICandidates = 20
+
+// idSegment is a path segment that is a record's id: a number or a UUID.
+var idSegment = regexp.MustCompile(`^(?:\d+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$`)
+
+// apiCandidates fills the ids in links (pages the site shows only the
+// first account) into the API's GET operations with a path parameter whose
+// path names the same kind of record (the words before the id, singular:
+// /en/invoice/download/4 and /api/invoices/{id}).
+func apiCandidates(env *engine.Env, links []string) []apiCandidate {
+	type record struct {
+		id, from string
+		kinds    map[string]bool
+	}
+	var records []record
+	for _, raw := range links {
+		u, err := url.Parse(raw)
+		if err != nil {
+			continue
+		}
+		segs := strings.Split(strings.Trim(u.Path, "/"), "/")
+		for i, seg := range segs {
+			if !idSegment.MatchString(seg) {
+				continue
+			}
+			kinds := map[string]bool{}
+			for _, w := range segs[:i] {
+				kinds[singular(strings.ToLower(w))] = true
+			}
+			records = append(records, record{id: seg, from: u.Path, kinds: kinds})
+		}
+	}
+	if len(records) == 0 {
+		return nil
+	}
+	var out []apiCandidate
+	seen := map[string]bool{}
+	for _, p := range facts.InjectionPoints(env) {
+		if p.Location != inject.LocPath || p.Method != http.MethodGet || !strings.HasPrefix(p.Source, "openapi@") {
+			continue
+		}
+		segs := strings.Split(p.URL.EscapedPath(), "/")
+		if p.Segment <= 1 || p.Segment >= len(segs) {
+			continue
+		}
+		kind := singular(strings.ToLower(segs[p.Segment-1]))
+		for _, r := range records {
+			if !r.kinds[kind] || len(out) >= maxAPICandidates {
+				continue
+			}
+			s := append([]string(nil), segs...)
+			s[p.Segment] = url.PathEscape(r.id)
+			c := *p.URL
+			c.RawQuery = ""
+			if pu, err := url.Parse(c.Scheme + "://" + c.Host + strings.Join(s, "/")); err == nil && !seen[pu.String()] {
+				seen[pu.String()] = true
+				out = append(out, apiCandidate{url: pu.String(), from: r.from})
+			}
+		}
+	}
+	return out
+}
+
+// singular is a word without its plural's s (invoices, invoice; entries,
+// entry).
+func singular(w string) string {
+	switch {
+	case strings.HasSuffix(w, "ies") && len(w) > 4:
+		return strings.TrimSuffix(w, "ies") + "y"
+	case strings.HasSuffix(w, "ses") || strings.HasSuffix(w, "xes"):
+		return strings.TrimSuffix(w, "es")
+	case strings.HasSuffix(w, "s") && !strings.HasSuffix(w, "ss") && len(w) > 3:
+		return strings.TrimSuffix(w, "s")
+	}
+	return w
+}
+
+// listsFirst orders pages by how many records they link to (links whose
+// path holds an id: /invoice/edit/10): the lists a site shows each account
+// its own records in (Kimai's invoice archive, among 500 pages) first.
+func listsFirst(pages []*httpx.Exchange) []*httpx.Exchange {
+	score := map[*httpx.Exchange]int{}
+	for _, ex := range pages {
+		if !htmlPage(ex) {
+			continue
+		}
+		links, _ := htmlx.Parse(ex.Request.URL, ex.Body)
+		for _, l := range links {
+			for _, seg := range strings.Split(l.Path, "/") {
+				if idSegment.MatchString(seg) {
+					score[ex]++
+					break
+				}
+			}
+		}
+	}
+	out := append([]*httpx.Exchange(nil), pages...)
+	sort.SliceStable(out, func(i, j int) bool { return score[out[i]] > score[out[j]] })
+	return out
 }

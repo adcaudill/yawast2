@@ -39,3 +39,12 @@ func Number(lo, hi int) int {
 	j, _ := rand.Int(rand.Reader, big.NewInt(int64(hi-lo)))
 	return lo + int(j.Int64())
 }
+
+// ConditionNumbers returns two different numbers for a true (a = a) and a
+// false (a = b) condition, that nothing else reads as a value of its own:
+// five digits ending in 60 to 99, so no date parser takes them for a time
+// of day (PHP read 2316 after a date as 23:16) or a year.
+func ConditionNumbers() (a, b int) {
+	a = Number(100, 990)*100 + Number(60, 100)
+	return a, a + Number(1, 9)*100
+}

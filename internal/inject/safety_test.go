@@ -69,6 +69,18 @@ func TestHazardOf(t *testing.T) {
 			s: Signals{Names: []string{"tag_name", "tag_target", "title", "content"}}, want: whatCode},
 		{name: "new issue", method: "POST", url: "https://x.test/alice/repo/issues/new", s: Signals{Names: []string{"title", "content"}}},
 
+		// A record's status set by a link (Kimai's invoice list); a status page isn't.
+		{name: "change status", method: "GET", url: "https://x.test/en/invoice/change-status/4/canceled/db7c7", want: whatStatus},
+		{name: "change status pending", method: "GET", url: "https://x.test/en/invoice/change-status/4/pending/db7c7", want: whatStatus},
+		{name: "canceled", method: "GET", url: "https://x.test/orders/5/canceled", want: whatStatus},
+		{name: "status page", method: "GET", url: "https://x.test/status"},
+		{name: "server status", method: "GET", url: "https://x.test/admin/server-status"},
+
+		// A password change with Symfony's nested names (Kimai's profile).
+		{name: "symfony password change", method: "POST", url: "https://x.test/en/profile/alice/password",
+			s:    Signals{Names: []string{"user_password[plainPassword][first]", "user_password[plainPassword][second]", "user_password[_token]"}},
+			want: whatAccount},
+
 		// Deleting.
 		{name: "delete method", method: "DELETE", url: "https://x.test/api/items/5", want: whatDeletes},
 		{name: "delete path", method: "GET", url: "https://x.test/items/5/delete", want: whatDeletes},
@@ -473,6 +485,22 @@ func TestNopCommerceChanges(t *testing.T) {
 	} {
 		if got := HazardOf(c.method, mustParse(t, c.url), c.s).Found(); got != c.held {
 			t.Errorf("%s: held %v, want %v (%+v)", c.name, got, c.held, HazardOf(c.method, mustParse(t, c.url), c.s))
+		}
+	}
+}
+
+// TestLockoutFieldPoints: a field that forces a new password or switches the
+// account off isn't a point to vary; the form's other fields are.
+func TestLockoutFieldPoints(t *testing.T) {
+	u, _ := url.Parse("https://x.test/en/profile/alice/edit")
+	for name, held := range map[string]bool{
+		"user_edit[requiresPasswordReset]": true, "must_change_password": true, "user[enabled]": true, "account.active": true,
+		"user_edit[alias]": false, "user_edit[title]": false, "description": false, "inactive_reason": false,
+	} {
+		p := Point{Method: "POST", URL: u, Location: LocForm, Name: name, Body: url.Values{name: {"0"}, "user_edit[alias]": {"Alice"}},
+			Source: "form@https://x.test/en/profile/alice/edit"}
+		if got := p.Hazard().Found(); got != held {
+			t.Errorf("%s: held %v, want %v", name, got, held)
 		}
 	}
 }

@@ -255,6 +255,13 @@ func testCSRFForm(ctx context.Context, env *engine.Env, f csrfForm) *finding.Fin
 	if !ok1 || !ok2 || rejectedAfter(ctx, env, v1) || rejectedAfter(ctx, env, v2) || !takesPost(v1) {
 		return nil
 	}
+	// The real token's submission didn't go through either (the form again,
+	// with its fields' errors: Kimai's invoice form with a date it couldn't
+	// read): a framework that checks the token with the fields (Symfony),
+	// and doesn't show the form's own error, answers a bad token the same.
+	if refused(v1, f.action) {
+		return nil
+	}
 	cmp := inject.NewComparer(v1, v2, t1, t2)
 	if !cmp.Same(v1, v2, t1, t2) {
 		return nil // the response varies: nothing to compare against
@@ -472,4 +479,23 @@ func headerValue(h map[string]string, name string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// fieldError marks a form's field that failed validation (Bootstrap's,
+// Symfony's, Rails', and Django's classes).
+var fieldError = regexp.MustCompile(`(?i)class="[^"]*\b(?:is-invalid|invalid-feedback|has-error|field_with_errors|errorlist|form-error|help-block-error)\b`)
+
+// refused reports whether a submission's answer is the form again, its
+// fields marked with errors: not accepted, whatever its token.
+func refused(ex *httpx.Exchange, action *url.URL) bool {
+	if ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || !fieldError.Match(ex.Body) {
+		return false
+	}
+	_, forms := htmlx.Parse(ex.Request.URL, ex.Body)
+	for _, f := range forms {
+		if f.Action != nil && action != nil && f.Action.Path == action.Path {
+			return true
+		}
+	}
+	return false
 }

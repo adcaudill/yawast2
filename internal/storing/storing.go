@@ -143,7 +143,7 @@ func Submissions(env *engine.Env, extra []inject.Point) []*Submission {
 var staticAsset = regexp.MustCompile(`(?i)\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|woff2?|ttf|eot)$`)
 
 // passwordName names a field holding a password.
-var passwordName = regexp.MustCompile(`(?i)(?:^|[-_\[])pass(?:word|wd|phrase)?(?:$|[-_\]]|\d$)|(?:^|[-_])pwd(?:$|[-_])`)
+var passwordName = regexp.MustCompile(`(?i)(?:^|[-_\[]|plain|new|old|current|confirm|repeat)pass(?:word|wd|phrase)?(?:$|[-_\[\]]|\d$)|(?:^|[-_\[])pwd(?:$|[-_\[\]])`)
 
 // accountFlow is a form's path or label that signs in, registers, or
 // recovers an account.

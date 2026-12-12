@@ -1,0 +1,33 @@
+# Kimai (Symfony, MySQL) before and after GHSA-v33r-r6h2-8wr7 (CVE-2026-28685):
+# a team lead reads any team's invoice through GET /api/invoices/{id}.
+# See README.md. Everything binds to 127.0.0.1.
+x-kimai: &kimai
+  environment: &env
+    ADMINMAIL: admin@example.com
+    ADMINPASS: Admin-pass-12345
+    TRUSTED_HOSTS: "127.0.0.1|localhost"
+  depends_on: [mysql]
+  restart: unless-stopped
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment: {MYSQL_ROOT_PASSWORD: lab}
+    command: ["--init-file=/init.sql"]
+    volumes: ["./init.sql:/init.sql:ro"]
+
+  kimai-vulnerable:
+    <<: *kimai
+    image: kimai/kimai2:apache-2.50.0
+    environment:
+      <<: *env
+      DATABASE_URL: "mysql://root:lab@mysql/kimai250?charset=utf8mb4&serverVersion=8.4.0"
+    ports: ["127.0.0.1:8681:8001"]
+
+  kimai-fixed:
+    <<: *kimai
+    image: kimai/kimai2:apache-2.51.0
+    environment:
+      <<: *env
+      DATABASE_URL: "mysql://root:lab@mysql/kimai251?charset=utf8mb4&serverVersion=8.4.0"
+    ports: ["127.0.0.1:8682:8001"]

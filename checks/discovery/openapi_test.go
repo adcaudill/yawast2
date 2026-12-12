@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -38,5 +39,21 @@ func TestSwaggerURL(t *testing.T) {
 		if m == nil || string(m[1])+string(m[2]) != want {
 			t.Errorf("%s: %q", page, m)
 		}
+	}
+}
+
+// TestInlineSpec: Stoplight Elements (Kimai's /api/doc) assigns the document
+// in a script; a page that only mentions "openapi" has none.
+func TestInlineSpec(t *testing.T) {
+	page := []byte(`<html><body><elements-api id="docs"/><script defer>
+const docs = document.getElementById('docs');
+docs.apiDescriptionDocument = {"spec":{"openapi":"3.0.0","info":{"title":"Kimai - API","version":"1"},"paths":{"/api/invoices/{id}":{"get":{"responses":{"200":{"description":"ok"}}}}}}};
+</script></body></html>`)
+	doc := inlineSpec(page)
+	if doc == nil || !strings.HasPrefix(string(doc), `{"openapi":"3.0.0"`) || !strings.HasSuffix(string(doc), `"ok"}}}}}}`) {
+		t.Fatalf("inline spec: %s", doc)
+	}
+	if d := inlineSpec([]byte(`<p>We describe our API with "openapi": see the docs.</p>`)); d != nil {
+		t.Errorf("a mention taken for a document: %s", d)
 	}
 }
