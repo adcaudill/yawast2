@@ -11,7 +11,7 @@ yawast leads, where it's level, and where it's behind.
 |---|---|---|
 | **yawast** | main, 2026-12-11 | 140 checks, 355 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
-| **Burp Scanner** | docs, 2026-12-02 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
+| **Burp Scanner** | issue list, 2026-12-12 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
 | **Wapiti** | 3.3.7 (2026-12-11) | The other maintained OSS crawler-and-fuzzer scanner |
 | **Nikto** | 2.6.1 (2026-07-31) | The long-standing server scanner; 7,240 path tests, no crawler |
@@ -124,9 +124,9 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | P3 S, with `--oob` |
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
-| Remote file inclusion | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
+| Remote file inclusion | ❌ | ✅ | 🟡 out-of-band resource load (a URL fetched and processed) | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ✅ intrusive: uploads found where they're served, anonymous uploads, HTML and SVG served inline (unless a CSP runs no script), and server pages that run (PHP, JSP, ASP.NET, SSI), past type, magic-byte, blocklist, and last-extension filters; proved inert, by a comment-only page losing its comment; validated on three Apache PHP setups, Express, and Tomcat (`test/labs/upload`) | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | – |
-| Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | ✅ | ❌ | ❌ | ❌ | – |
+| Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | 🟡 serialized objects flagged, not confirmed; ViewState without a MAC | ❌ | ❌ | ❌ | – |
 | Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
 | HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
 | Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
@@ -262,7 +262,7 @@ response *should* have been allowed needs to know who's asking.
 | PUT and DELETE actually work | ✅ intrusive: a random file PUT, served back, and deleted, in up to 20 directories (`test/labs/put`) | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
-| Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
+| Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 its own issue type, by path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
 | HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | P2 M: HTTP/2 downgrade (H2.CL, H2.TE), timing only |
 | Client-side desync, hidden HTTP/2 | ✅ pause-based desync by the server's answer to a body that never comes (sending nothing else); client-side and pause-based confirmed by a request in the body at `--level dangerous`; HTTP/2 offered, hidden behind ALPN, or h2c; validated on Apache httpd (CVE-2022-22720), Varnish (CVE-2022-23959), nginx, and Envoy (`test/labs/desync`) | ❌ | ✅ | ❌ | ❌ | ❌ | P2 M: HTTP/2 downgrade smuggling (H2.CL, H2.TE) on the HTTP/2 found |
 | Httpoxy, Shellshock, Optionsbleed | ❌ | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | P3 S, as declarative checks |
@@ -439,6 +439,19 @@ What yawast adds to a Burp-led test:
 - **A report to start from**: each finding with its evidence, in the HTML
   report (see the site's Reporting page).
 
+Burp issue types the tables leave out, none of which yawast reports:
+
+- Worth adding (P3 S each): **SQL statement in request parameter** (a query
+  the client sends, passive), **password returned in later response**, and
+  **long redirection response** (a redirect that carries the whole page,
+  often a missing access check after the redirect).
+- Left out: **XML entity expansion** (a denial-of-service probe),
+  **path-relative style sheet import** (needs a browser's quirks mode),
+  **JSON Web Key Set disclosed** (public keys, by design), and the
+  informational input-handling issues (input returned, suspicious input
+  transformation, referer- and user agent-dependent responses), which are
+  leads for manual testing rather than findings.
+
 What would make it a better partner:
 
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
@@ -487,16 +500,19 @@ didn't show any of them.
 The rows added on 2026-12-12 (out of band, hidden parameters, predictable
 session tokens, JSONP, and the Vite, React, and Log4Shell CVEs) were checked
 against the `nuclei-templates` tree at v10.5.4, the `zap-extensions` add-ons,
-Wapiti 3.3.7's modules, and Nikto's plugins. Burp's issue list is now drawn
-in the browser and couldn't be read again, so Burp's cells in those rows
-rest on what Burp ships (Param Miner, Sequencer), not on the list.
+Wapiti 3.3.7's modules, and Nikto's plugins. Burp's issue list is drawn in
+the browser; every Burp cell was checked against it, rendered in headless
+Chrome, on 2026-12-12 (183 issue types). Param Miner and Sequencer, which
+the hidden-parameter and session-token rows name, are an extension and a
+manual tool, not issue types.
 
 - ZAP: <https://www.zaproxy.org/docs/alerts/> and each alert page; the packaged
   scan scripts and `API-Minimal.policy` in `zaproxy/zaproxy/docker`; the
   authentication, OAST, import, and report-generation pages under
   <https://www.zaproxy.org/docs/desktop/addons/>.
 - Burp: <https://portswigger.net/burp/documentation/scanner/vulnerabilities-list>
-  and the issue pages; the scanner, crawling, authenticated scanning, API
+  (rendered in headless Chrome: the table is drawn by script) and the issue
+  pages; the scanner, crawling, authenticated scanning, API
   scanning, Collaborator, BChecks, and DAST CI/CD documentation; Dastardly from
   archived pages (2025).
 - Nuclei: the `nuclei-templates` tree at commit `2f63786` (counts are files in
