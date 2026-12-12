@@ -8,7 +8,7 @@ godebug rsa1024min=0
 
 require (
 	github.com/adcaudill/xenon v0.81.0
-	github.com/chromedp/cdproto v0.160.12
+	github.com/chromedp/cdproto v0.161.4
 	github.com/chromedp/chromedp v0.24.3
 	github.com/google/jsonschema-go v0.4.3
 	github.com/miekg/dns v1.1.74
