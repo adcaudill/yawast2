@@ -59,6 +59,7 @@ func (Render) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis, // after the HTML crawl; before the active checks that use what it finds
 		Leads:         true,                 // and before the analysis checks that read its pages, forms, and requests
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Fills in and submits each rendered form, with every request but GETs held in the browser, to read the requests the page's script would send (they become injection points without being sent)."}},
 		Tags:          []string{"discovery", "browser"},
 		Observes:      []string{"crawl.render", "api.requests"},
 	}

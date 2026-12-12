@@ -41,6 +41,7 @@ func (OpenAPI) Meta() engine.Meta {
 			"(including those Swagger UI pages show) into injection points.",
 		Phase:         engine.PhaseAnalysis, // after the files probes and the crawl; before the injection checks
 		Intrusiveness: engine.Passive,
+		Escalates:     []engine.Escalation{{Level: engine.Safe, Adds: "Follows Swagger UI pages to the API documents they show."}},
 		Tags:          []string{"discovery", "api"},
 		Observes:      []string{"openapi"},
 	}

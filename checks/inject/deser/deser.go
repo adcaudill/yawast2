@@ -71,6 +71,7 @@ func (Check) Meta() engine.Meta {
 			"harmless code run as the object loads, a client-named type looked up, or (intrusive) a delay.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Python pickle payloads that wait."}},
 		Tags:          []string{"injection", "deserialization"},
 		Rules:         []string{ruleInput, ruleConfirmed},
 	}

@@ -41,6 +41,7 @@ func (Check) Meta() engine.Meta {
 			"(Location header, meta refresh, or script).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "redirect"},
 		Rules:         []string{rule, ruleForm},
 	}

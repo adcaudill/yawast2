@@ -47,6 +47,7 @@ func (PHPInfo) Meta() engine.Meta {
 			"pages, and tries phpinfo.php and info.php in crawled directories.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
+		Escalates:     []engine.Escalation{{Level: engine.Safe, Adds: "Requests phpinfo() pages by their common names, in the root and the crawled directories (not where the stack rules PHP out)."}},
 		Tags:          []string{"discovery", "php"},
 		Rules:         []string{rulePHPInfo},
 	}

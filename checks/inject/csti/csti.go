@@ -44,6 +44,7 @@ func (Check) Meta() engine.Meta {
 			"when it's reflected raw, loads the page in a browser to see whether the framework evaluates it.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "xss", "javascript", "browser"},
 		Rules:         []string{rule},
 	}

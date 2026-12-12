@@ -45,6 +45,7 @@ func (Check) Meta() engine.Meta {
 			"(Varnish, CDNs) processing the input. Nothing is executed or included.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "ssi", "esi"},
 		Rules:         []string{ruleSSI, ruleESI},
 	}

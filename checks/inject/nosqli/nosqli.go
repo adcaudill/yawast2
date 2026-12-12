@@ -48,6 +48,7 @@ func (Check) Meta() engine.Meta {
 			"(intrusive) delays.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "JavaScript ($where) payloads that make MongoDB wait, for blind injection."}},
 		Tags:          []string{"injection", "nosqli"},
 		Rules:         []string{rule},
 	}

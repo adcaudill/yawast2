@@ -42,6 +42,7 @@ func (Check) Meta() engine.Meta {
 			"appears if executed, and, at the intrusive level, time delays for blind injection.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Commands that wait (sleep, ping), for blind injection."}},
 		Tags:          []string{"injection", "cmdi"},
 		Rules:         []string{rule},
 	}

@@ -142,6 +142,7 @@ func (Check) Meta() engine.Meta {
 			"errors, and (intrusive) a sleep.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Payloads that make the interpreter wait, for blind injection."}},
 		Tags:          []string{"injection", "code"},
 		Rules:         []string{rule},
 	}

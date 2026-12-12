@@ -1,7 +1,11 @@
 package all_test
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
@@ -59,6 +63,42 @@ func TestObservationKinds(t *testing.T) {
 	for k := range finding.ObservationKinds {
 		if !used[k] {
 			t.Errorf("observation kind %s is not recorded by any check", k)
+		}
+	}
+}
+
+// TestEscalationsDeclared: a check that does more at a higher level says
+// so (Meta.Escalates), for the site's page of what each level runs. A
+// check's own file testing for a level above its own (env.Allows) must
+// declare an escalation at that level, and every escalation is to a level
+// above the check's, with what it adds.
+func TestEscalationsDeclared(t *testing.T) {
+	files := map[string]string{} // check ID -> the file declaring it
+	_ = filepath.WalkDir("..", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
+			return nil
+		}
+		b, _ := os.ReadFile(p) //nolint:gosec // the repository's own source files
+		for _, m := range regexp.MustCompile(`ID:\s+"([a-z0-9.-]+)",`).FindAllSubmatch(b, -1) {
+			files[string(m[1])] = string(b)
+		}
+		return nil
+	})
+	allows := regexp.MustCompile(`Allows\(engine\.(Safe|Intrusive|Dangerous)\)`)
+	for _, c := range engine.Registered() {
+		m := c.Meta()
+		declared := map[engine.Intrusiveness]bool{}
+		for _, e := range m.Escalates {
+			if e.Level <= m.Intrusiveness || strings.TrimSpace(e.Adds) == "" {
+				t.Errorf("%s: escalation to %s from %s: %q", m.ID, e.Level, m.Intrusiveness, e.Adds)
+			}
+			declared[e.Level] = true
+		}
+		for _, a := range allows.FindAllStringSubmatch(files[m.ID], -1) {
+			lvl, _ := engine.ParseIntrusiveness(strings.ToLower(a[1]))
+			if lvl > m.Intrusiveness && !declared[lvl] {
+				t.Errorf("%s (%s) does more at %s but declares no escalation to it", m.ID, m.Intrusiveness, lvl)
+			}
 		}
 	}
 }

@@ -25,6 +25,7 @@ docs:
   - title: Reference
     pages:
       - {title: Checks, url: /checks/}
+      - {title: Levels, url: /levels/}
       - {title: Rules, url: /rules/}
       - {title: Output formats, url: /output/}
       - {title: Reporting, url: /reporting/}

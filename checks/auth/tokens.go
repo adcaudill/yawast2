@@ -59,6 +59,7 @@ func (SessionTokens) Meta() engine.Meta {
 			"a hash of either, or too short to be unguessable.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits forms that have nothing to fill in, to see whether they issue a new session token."}},
 		Tags:          []string{"auth", "session"},
 		Rules:         []string{ruleTokenPredictable, ruleTokenShort},
 	}

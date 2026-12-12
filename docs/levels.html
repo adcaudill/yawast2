@@ -1,0 +1,124 @@
+---
+layout: doc
+title: Levels
+permalink: /levels/
+section: reference
+description: Which checks each --level runs, what each check adds as the level rises, and how to leave out what's too risky for a target.
+lede: "`--level` sets how far a scan may go. Each level runs the checks at or below it, and some checks do more as it rises: pick the lowest level that runs what you need."
+---
+{%- assign checks = site.data.checks | sort: "id" -%}
+{%- assign levels = "passive,safe,intrusive,dangerous" | split: "," -%}
+<p>This page is generated from <code>yawast checks list --json</code> for version {{ site.data.release.version }}. Every check is in the <a href="{{ '/checks/' | relative_url }}">check reference</a>.</p>
+
+<table>
+  <thead>
+    <tr><th>Level</th><th>May</th><th>Use it on</th><th>Checks starting here</th><th>Checks doing more here</th></tr>
+  </thead>
+  <tbody>
+  {%- for lvl in levels %}
+    {%- assign starting = checks | where: "intrusiveness", lvl -%}
+    {%- assign more = 0 -%}
+    {%- for c in checks -%}{%- assign hit = false -%}{%- for e in c.escalates -%}{%- if e.level == lvl -%}{%- assign hit = true -%}{%- endif -%}{%- endfor -%}{%- if hit -%}{%- assign more = more | plus: 1 -%}{%- endif -%}{%- endfor %}
+    <tr>
+      <td><a href="#{{ lvl }}"><code>{{ lvl }}</code></a>{% if lvl == "safe" %} (default){% endif %}</td>
+      <td>
+        {%- case lvl -%}
+        {%- when "passive" -%}Send only what a browser visiting the site would.
+        {%- when "safe" -%}Send unusual but harmless probes: payloads in URLs' parameters, requests for known files and paths.
+        {%- when "intrusive" -%}Send forms and other requests that write, payloads that make the server wait, and probes that load it.
+        {%- when "dangerous" -%}Confirm a flaw by triggering it, which can leave a service unstable even with a harmless payload.
+        {%- endcase -%}
+      </td>
+      <td>
+        {%- case lvl -%}
+        {%- when "passive" -%}Anything you may visit, including production you don't own the change process for.
+        {%- when "safe" -%}Production and staging you're allowed to test.
+        {%- when "intrusive" -%}Staging and test systems; production only with its owner's agreement and a window to watch it.
+        {%- when "dangerous" -%}Test and lab systems only.
+        {%- endcase -%}
+      </td>
+      <td>{{ starting | size }}</td>
+      <td>{{ more }}</td>
+    </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+
+<p>Levels are cumulative: <code>--level intrusive</code> runs the passive, safe, and intrusive checks, with everything each adds up to intrusive. Checks above the level are listed in the report as skipped, so a clean result isn't mistaken for full coverage.</p>
+
+<p class="note"><strong>At every level,</strong> yawast leaves alone requests that look like they do harm beyond the test: deleting data, signing out, changing a password or an email address, paying, sending invitations, reconfiguring the site. That filter is separate from the level: <code>--destructive</code> lifts it, on disposable systems only. See <a href="{{ '/usage/' | relative_url }}#requests-yawast-leaves-alone">requests yawast leaves alone</a>.</p>
+
+{%- for lvl in levels %}
+{%- assign starting = checks | where: "intrusiveness", lvl %}
+
+<h2 id="{{ lvl }}"><code>{{ lvl }}</code></h2>
+{%- case lvl -%}
+{%- when "passive" %}
+<p>Only the requests a browser would make: the pages, their scripts and styles, the redirects, and what the server says about itself on the way (headers, cookies, TLS, DNS). Findings come from reading what's served.</p>
+{%- when "safe" %}
+<p>The default. Probes no ordinary visitor sends, but which change nothing: injection payloads in URLs' query parameters (GET requests, which shouldn't change state), requests for known files and paths, malformed requests a server should refuse. A target sees more requests and errors than a visitor would make.</p>
+{%- when "intrusive" %}
+<p>Requests that may change state or load the server: forms and API requests that write (POST, PUT, and JSON, XML, and multipart bodies) tested with payloads, time-based payloads that make the server wait (<code>--time-delay</code>), sign-in attempts, registration forms, and probes a server waits on (request smuggling, desync, regular expressions that backtrack). Records may be created, within the creation budget, and edited fields may keep a test marker.</p>
+{%- when "dangerous" %}
+<p>Checks that confirm a flaw by triggering it, or run the application's own code to see what it does. They can crash a worker, leave a service unstable, or affect other users of a shared connection, even with a harmless payload. <strong>Test and lab systems only.</strong> yawast warns when it's used, and the report records it.</p>
+{%- endcase %}
+
+<details class="level-list"{% if lvl == "intrusive" or lvl == "dangerous" %} open{% endif %}>
+<summary><h3>Checks that start at <code>{{ lvl }}</code> ({{ starting | size }})</h3></summary>
+<ul class="ref-list">
+{%- for c in starting %}
+  <li class="ref-item">
+    <header>
+      <a class="ref-id" href="{{ '/checks/' | relative_url }}#{{ c.id }}">{{ c.id }}</a>
+      <span class="ref-name">{{ c.name | escape }}</span>
+      <span class="badges">{% if c.opt_in %}<span class="badge optin">opt-in</span>{% endif %}{% for e in c.escalates %}<span class="badge">more at {{ e.level }}</span>{% endfor %}</span>
+    </header>
+    <p>{{ c.description | escape }}</p>
+  </li>
+{%- endfor %}
+</ul>
+</details>
+
+{%- if lvl != "passive" %}
+<h3>Checks that do more at <code>{{ lvl }}</code></h3>
+{%- assign any = false -%}
+<ul class="ref-list">
+{%- for c in checks -%}
+  {%- assign hit = false -%}
+  {%- for e in c.escalates -%}{%- if e.level == lvl -%}{%- assign hit = true -%}{%- endif -%}{%- endfor -%}
+  {%- if hit -%}
+    {%- assign any = true %}
+  <li class="ref-item">
+    <header>
+      <a class="ref-id" href="{{ '/checks/' | relative_url }}#{{ c.id }}">{{ c.id }}</a>
+      <span class="ref-name">{{ c.name | escape }}</span>
+      <span class="badges"><span class="badge">from {{ c.intrusiveness }}</span></span>
+    </header>
+    {%- for e in c.escalates -%}{%- if e.level == lvl %}
+    <p>{{ e.adds | escape }}</p>
+    {%- endif -%}{%- endfor %}
+  </li>
+  {%- endif -%}
+{%- endfor %}
+</ul>
+{%- unless any %}<p>None.</p>{% endunless %}
+{%- endif %}
+{%- endfor %}
+
+<h2 id="tuning">Running what you need, and nothing riskier</h2>
+
+<p>The level is a ceiling. Within it, choose checks by ID pattern or tag, and leave out what a target can't take:</p>
+
+<pre><code># Intrusive, but without the probes that load the server
+yawast scan https://staging.example.com --level intrusive --exclude inject.redos --exclude 'http.smuggling' --exclude 'http.desync'
+
+# Injection only, forms included, on a test system
+yawast scan https://test.example.com --level intrusive --checks 'inject.*'
+
+# Production: the default level, without injection payloads
+yawast scan https://www.example.com --exclude 'inject.*'
+
+# Shorter waits for the time-based payloads (the default is 3 seconds)
+yawast scan https://staging.example.com --level intrusive --time-delay 2</code></pre>
+
+<p>Opt-in checks are off by default whatever the level, usually for the number of requests they send: turn them on with <code>--enable</code>. They're marked <span class="badge optin">opt-in</span> above. <code>--rate</code> caps requests per second at any level (20 by default), and yawast slows down by itself when a site answers 429 Too Many Requests.</p>

@@ -53,6 +53,7 @@ func (Check) Meta() engine.Meta {
 			"an RFC 4515 escape and a wildcard that only an LDAP filter reads, each against a value that finds an entry.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "ldap"},
 		Rules:         []string{Rule},
 	}

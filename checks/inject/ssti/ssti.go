@@ -64,6 +64,7 @@ func (Check) Meta() engine.Meta {
 			"looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Expression language payloads that wait, for blind injection."}},
 		Tags:          []string{"injection", "ssti"},
 		Rules:         []string{rule, ruleEL},
 	}
