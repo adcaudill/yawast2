@@ -1,0 +1,20 @@
+# Keycloak 26.2 as an OAuth2 authorization server (client credentials
+# grant, 20-second access tokens), and a small API that accepts only its
+# tokens, for scanning an API as a service account. See README.md.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: labadmin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: Lab-admin-12345
+      KC_HEALTH_ENABLED: "true"
+    volumes: ["./realm.json:/opt/keycloak/data/import/realm.json:ro"]
+    ports: ["127.0.0.1:9010:8080"]
+  api:
+    image: python:3.12-slim
+    command: ["sh", "-c", "pip install -q flask==3.1.1 'pyjwt[crypto]==2.10.1' && python /app/api.py"]
+    environment:
+      JWKS_URL: http://keycloak:8080/realms/lab/protocol/openid-connect/certs
+    volumes: ["./api.py:/app/api.py:ro"]
+    ports: ["127.0.0.1:9011:8000"]

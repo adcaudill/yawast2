@@ -45,8 +45,9 @@ type Account struct {
 	Hosts []string `yaml:"hosts,omitempty" json:"hosts,omitempty"`
 
 	// Sign-in methods; at most one.
-	Form  *Form  `yaml:"form,omitempty" json:"form,omitempty"`
-	Basic *Basic `yaml:"basic,omitempty" json:"basic,omitempty"`
+	Form   *Form   `yaml:"form,omitempty" json:"form,omitempty"`
+	Basic  *Basic  `yaml:"basic,omitempty" json:"basic,omitempty"`
+	OAuth2 *OAuth2 `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
 
 	// Credentials sent as given, alone or with a sign-in method.
 	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
@@ -72,6 +73,53 @@ type Basic struct {
 	User     string `yaml:"user" json:"user"`
 	Password Secret `yaml:"password" json:"password"`
 }
+
+// OAuth2 gets an access token with the client credentials grant (RFC 6749
+// section 4.4), the usual way a service signs in to an API, and sends it
+// as a bearer token. A new token is fetched before the old one expires,
+// and when a request shows it no longer works.
+type OAuth2 struct {
+	// TokenURL is the authorization server's token endpoint.
+	TokenURL     string `yaml:"token-url" json:"token_url"`
+	ClientID     string `yaml:"client-id" json:"client_id"`
+	ClientSecret Secret `yaml:"client-secret" json:"client_secret"`
+	Scope        Scopes `yaml:"scope,omitempty" json:"scope,omitempty"`
+	// Audience is the API the token is for, for servers that want one
+	// (Auth0, and others that follow RFC 8707's resource indicators use
+	// Params: resource).
+	Audience string `yaml:"audience,omitempty" json:"audience,omitempty"`
+	// Params are further form parameters for the token request.
+	Params map[string]string `yaml:"params,omitempty" json:"params,omitempty"`
+	// ClientAuth is how the client authenticates: basic (HTTP Basic, which
+	// every server must accept), or body (client_id and client_secret in
+	// the form). Default: basic, then body if the server refuses it.
+	ClientAuth string `yaml:"client-auth,omitempty" json:"client_auth,omitempty"`
+}
+
+// Client authentication methods for OAuth2.
+const (
+	ClientAuthBasic = "basic"
+	ClientAuthBody  = "body"
+)
+
+// Scopes are OAuth2 scopes, written as a list or a space-separated string.
+type Scopes []string
+
+func (s *Scopes) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		*s = strings.Fields(n.Value)
+		return nil
+	}
+	var list []string
+	if err := n.Decode(&list); err != nil {
+		return err
+	}
+	*s = list
+	return nil
+}
+
+// String joins the scopes, as the scope parameter wants them.
+func (s Scopes) String() string { return strings.Join(s, " ") }
 
 // Check helps tell a lost session (see httpx.SessionGuard).
 type Check struct {
@@ -122,6 +170,7 @@ func (p *Pattern) Re() *regexp.Regexp {
 const (
 	KindForm   = "form"
 	KindBasic  = "basic"
+	KindOAuth2 = "oauth2"
 	KindStatic = "static" // only credentials sent as given
 )
 
@@ -192,6 +241,8 @@ func (a *Account) Kind() string {
 		return KindForm
 	case a.Basic != nil:
 		return KindBasic
+	case a.OAuth2 != nil:
+		return KindOAuth2
 	}
 	return KindStatic
 }
@@ -265,6 +316,9 @@ func (a *Account) Secrets() []string {
 		}
 	}
 	add(a.Password())
+	if a.OAuth2 != nil {
+		add(a.OAuth2.ClientSecret.Value())
+	}
 	if a.Bearer != nil {
 		add(a.Bearer.Value())
 	}
@@ -371,14 +425,23 @@ func (a *Account) validate() error {
 			return errors.New("basic needs a user, without a colon")
 		}
 	}
+	if a.OAuth2 != nil {
+		methods++
+		if err := a.OAuth2.validate(); err != nil {
+			return fmt.Errorf("oauth2: %w", err)
+		}
+	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form or basic)")
+		return errors.New("give one sign-in method (form, basic, or oauth2)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, basic), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, basic, oauth2), or bearer, headers, or cookie")
 	}
 	auths := 0
 	if a.Basic != nil {
+		auths++
+	}
+	if a.OAuth2 != nil {
 		auths++
 	}
 	if a.Bearer != nil {
@@ -396,7 +459,7 @@ func (a *Account) validate() error {
 		}
 	}
 	if auths > 1 {
-		return errors.New("basic, bearer, and an Authorization header each set Authorization: give one")
+		return errors.New("basic, oauth2, bearer, and an Authorization header each set Authorization: give one")
 	}
 	for _, h := range a.Hosts {
 		if _, err := path.Match(h, ""); err != nil || h == "" || strings.ContainsAny(h, "/:") {
@@ -406,6 +469,32 @@ func (a *Account) validate() error {
 	if a.Check.URL != "" {
 		if _, err := url.Parse(a.Check.URL); err != nil {
 			return fmt.Errorf("check url: %w", err)
+		}
+	}
+	return nil
+}
+
+func (o *OAuth2) validate() error {
+	u, err := url.Parse(o.TokenURL)
+	switch {
+	case o.TokenURL == "":
+		return errors.New("token-url is required")
+	case err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "":
+		return fmt.Errorf("token-url %q is not an http or https URL", o.TokenURL)
+	case o.ClientID == "":
+		return errors.New("client-id is required")
+	case !o.ClientSecret.IsSet():
+		return errors.New("client-secret is required")
+	}
+	switch o.ClientAuth {
+	case "", ClientAuthBasic, ClientAuthBody:
+	default:
+		return fmt.Errorf("client-auth is basic or body, not %q", o.ClientAuth)
+	}
+	for k := range o.Params {
+		switch k {
+		case "grant_type", "client_id", "client_secret", "scope", "audience":
+			return fmt.Errorf("params: give %s with its own key", k)
 		}
 	}
 	return nil
@@ -423,10 +512,12 @@ func sortedKeys[V any](m map[string]V) []string {
 // Summary describes an account without its secrets: for MCP clients
 // choosing accounts, and for reports.
 type Summary struct {
-	Name  string   `json:"name"`
-	Kind  string   `json:"kind"`
-	User  string   `json:"user,omitempty"`
-	Hosts []string `json:"hosts,omitempty"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	User string `json:"user,omitempty"`
+	// Client is an OAuth2 account's client ID.
+	Client string   `json:"client,omitempty"`
+	Hosts  []string `json:"hosts,omitempty"`
 	// Sends names the credentials sent as given (bearer, the header names,
 	// cookie), not their values.
 	Sends []string `json:"sends,omitempty"`
@@ -435,6 +526,9 @@ type Summary struct {
 // Summarize describes the account.
 func (a *Account) Summarize() Summary {
 	s := Summary{Name: a.Name, Kind: a.Kind(), User: a.User(), Hosts: a.Hosts}
+	if a.OAuth2 != nil {
+		s.Client = a.OAuth2.ClientID
+	}
 	if a.Bearer != nil {
 		s.Sends = append(s.Sends, "bearer token")
 	}

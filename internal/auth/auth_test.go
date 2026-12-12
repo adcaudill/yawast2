@@ -75,6 +75,40 @@ accounts:
 	}
 }
 
+func TestParseOAuth2(t *testing.T) {
+	t.Setenv("CLIENT_SECRET", "s3cr3t-value")
+	c, err := Parse([]byte(`
+accounts:
+  - name: svc
+    oauth2:
+      token-url: https://auth.example.com/oauth/token
+      client-id: scanner
+      client-secret: {env: CLIENT_SECRET}
+      scope: read:orders write:orders
+      audience: https://api.example.com
+      params: {resource: https://api.example.com}
+    hosts: [api.example.com]
+  - name: svc2
+    oauth2: {token-url: "http://localhost:8080/token", client-id: b, client-secret: x, scope: [a, b], client-auth: body}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := c.Primary()
+	if svc.Kind() != KindOAuth2 || svc.Browser() || svc.OAuth2.Scope.String() != "read:orders write:orders" || svc.OAuth2.Params["resource"] == "" {
+		t.Fatalf("svc: %+v", svc.OAuth2)
+	}
+	if c.Second().OAuth2.Scope.String() != "a b" || c.Second().OAuth2.ClientAuth != ClientAuthBody {
+		t.Fatalf("svc2: %+v", c.Second().OAuth2)
+	}
+	if !strings.Contains(strings.Join(svc.Secrets(), "|"), "s3cr3t-value") {
+		t.Fatal("client secret not among the secrets")
+	}
+	if sum := svc.Summarize(); sum.Kind != "oauth2" || sum.Client != "scanner" {
+		t.Fatalf("summary: %+v", sum)
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, tt := range []struct{ doc, want string }{
 		{`accounts: [{name: a, from: {user: a, password: b}}]`, "field from not found"},
@@ -94,6 +128,14 @@ func TestParseErrors(t *testing.T) {
 		{`accounts: [{bearer: {vault: x}}]`, "not \"vault\""},
 		{`accounts: [{bearer: }]`, "no credentials"},
 		{`accounts: [{bearer: t, check: {logged-in: "("}}]`, "missing closing )"},
+		{`accounts: [{oauth2: {client-id: a, client-secret: b}}]`, "token-url is required"},
+		{`accounts: [{oauth2: {token-url: "ftp://x/t", client-id: a, client-secret: b}}]`, "not an http or https URL"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-secret: b}}]`, "client-id is required"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a}}]`, "client-secret is required"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b, client-auth: jwt}}]`, "client-auth is basic or body"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b, params: {scope: x}}}]`, "give scope with its own key"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b}, bearer: t}]`, "each set Authorization"},
+		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b}, basic: {user: a, password: b}}]`, "one sign-in method"},
 	} {
 		_, err := Parse([]byte(tt.doc))
 		if err == nil || !strings.Contains(err.Error(), tt.want) {

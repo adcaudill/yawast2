@@ -213,6 +213,10 @@ type Session struct {
 	// request to another host (a script on a CDN, a redirect off the
 	// site) goes without them. Its secrets are redacted either way.
 	SendsTo func(host string) bool
+	// RenewAt, if set, is when the session guard gets a new session
+	// (Restore), before the next request: a token that expires (an OAuth2
+	// access token), renewed before it does.
+	RenewAt time.Time
 }
 
 // SetSession sets the session sent with every later request.
@@ -596,6 +600,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	// others wait while the guard signs in again.
 	gen := -1
 	if gs := c.guardState(); gs != nil && ctx.Value(guardCtxKey{}) == nil {
+		c.renewIfDue(ctx, gs)
 		gs.mu.Lock()
 		gen = gs.gen
 		gs.mu.Unlock()

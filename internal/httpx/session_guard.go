@@ -49,6 +49,8 @@ type SessionGuard struct {
 // SessionStats says what happened to the session.
 type SessionStats struct {
 	Lost, Restored int
+	// Renewed counts sessions replaced before they expired (RenewAt).
+	Renewed int
 	// Failed is set when the session was lost and could not be restored;
 	// FailedAt is the URL that showed it.
 	Failed   bool
@@ -65,6 +67,9 @@ type guardState struct {
 	checked  time.Time // the last CheckURL confirmation that the session was fine
 	disabled bool
 	restored []time.Time // when the session was restored, within the last minute
+	// renewFailed is when renewing the session last failed: the next try
+	// waits a while, and the session in hand serves until then.
+	renewFailed time.Time
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -228,6 +233,32 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 	gs.stats.Restored++
 	gs.restored = append(gs.restored, time.Now())
 	return true
+}
+
+// renewRetry is how long after a failed renewal the next is tried.
+const renewRetry = 30 * time.Second
+
+// renewIfDue replaces the session when its RenewAt has passed. A failed
+// renewal isn't a lost session: the current one serves until it expires,
+// when a request's 401 shows it lost and recover signs in again.
+func (c *Client) renewIfDue(ctx context.Context, gs *guardState) {
+	s := c.session.Load()
+	if s == nil || s.RenewAt.IsZero() || time.Now().Before(s.RenewAt) {
+		return
+	}
+	gs.mu.Lock()
+	defer gs.mu.Unlock()
+	if gs.disabled || c.session.Load() != s || time.Since(gs.renewFailed) < renewRetry {
+		return // another request renewed it, or a renewal just failed
+	}
+	fresh, err := gs.g.Restore(context.WithValue(ctx, guardCtxKey{}, true))
+	if err != nil || fresh == nil {
+		gs.renewFailed = time.Now()
+		return
+	}
+	c.SetSession(fresh)
+	gs.gen++
+	gs.stats.Renewed++
 }
 
 func (gs *guardState) fail(at, msg string) {
