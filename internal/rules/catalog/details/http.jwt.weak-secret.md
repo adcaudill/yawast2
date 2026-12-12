@@ -3,10 +3,13 @@ impact: >-
   Anyone who knows the secret can sign their own tokens with any claims: sign
   in as any user, including administrators, without a password.
 ---
-The site's JSON Web Tokens are signed with HMAC using a secret from a list of
-common defaults (a tutorial's or framework template's value), which yawast
-found by checking the token's signature offline. The finding names the
-secret.
+The site's JSON Web Tokens are signed with HMAC using a known secret, which
+yawast found by checking the token's signature offline, without sending
+anything: yawast's own list of defaults from tutorials and framework
+templates, then the roughly 100,000 secrets of
+[wallarm/jwt-secrets](https://github.com/wallarm/jwt-secrets), collected
+from public code and documentation. The finding names the secret: anyone
+can look it up the same way.
 
 ## How to fix it
 

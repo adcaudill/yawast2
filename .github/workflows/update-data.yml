@@ -33,6 +33,7 @@ jobs:
       - run: ./scripts/update-roots.sh
       - run: ./scripts/update-tls-data.sh
       - run: ./scripts/update-chrome-ua.sh
+      - run: ./scripts/update-jwt-secrets.sh
       - uses: peter-evans/create-pull-request@v8
         with:
           branch: auto/update-data
@@ -47,3 +48,5 @@ jobs:
             internal/tlsprobe/data/
             internal/retire/jsrepository.json
             internal/version/version.go
+            checks/web/jwt-secrets-wallarm.txt.gz
+            checks/web/jwt-secrets-wallarm.LICENSE
