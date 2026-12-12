@@ -2643,6 +2643,20 @@
     ]
   },
   {
+    "id": "auth.password-returned",
+    "name": "Password returned in a later response",
+    "description": "Finds the sign-in password in the pages and API responses of a signed-in scan, where the application shows or fills it in rather than keeping a hash. No requests of its own.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "authentication",
+      "disclosure"
+    ],
+    "rules": [
+      "auth.password-returned"
+    ]
+  },
+  {
     "id": "auth.sessions",
     "name": "Session handling",
     "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation) and that signing out ends the session on the server. Needs --login-user.",
@@ -2715,6 +2729,34 @@
       "http.jwt.alg-none",
       "http.jwt.weak-secret",
       "http.jwt.no-expiry"
+    ]
+  },
+  {
+    "id": "http.redirect-body",
+    "name": "Redirects that carry a page",
+    "description": "Finds redirects whose body is a whole page (execution after redirect): firm where the redirect goes to a sign-in page, as a missing stop after an access check. No requests of its own.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "access-control",
+      "disclosure"
+    ],
+    "rules": [
+      "http.redirect.page"
+    ]
+  },
+  {
+    "id": "http.sql-params",
+    "name": "SQL statements in request parameters",
+    "description": "Finds whole SQL statements in the values the site's own forms, links, and scripts send: a server that takes SQL from the client runs whatever it's sent. No requests of its own.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "injection",
+      "sql"
+    ],
+    "rules": [
+      "http.sql-statement"
     ]
   },
   {

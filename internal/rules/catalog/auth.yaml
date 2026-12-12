@@ -74,6 +74,27 @@ rules:
     cwe: [613]
     tags: [auth, jwt]
 
+  - id: auth.password-returned
+    name: Password Returned in a Later Response
+    severity: medium
+    description: >-
+      The account's password appears in a response after signing in: a
+      page shows it, a form fills it in, or an API returns it. The
+      application keeps passwords where they can be read back, not as
+      one-way hashes, and anyone who sees the response (over a shoulder, in
+      a cache, a proxy's log, or the browser's history) has the password. A
+      breach of the database gives every user's.
+    remediation: >-
+      Store passwords as salted, slow hashes (Argon2id, scrypt, bcrypt), so
+      they can't be shown, and never send a password back to the client:
+      leave password fields empty, and change passwords through a form that
+      asks for the current one.
+    cwe: [200, 256, 257]
+    tags: [auth, disclosure]
+    references:
+      - title: OWASP - Password Storage Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
   - id: auth.password-change.no-current
     name: Password Change Without the Current Password
     severity: medium

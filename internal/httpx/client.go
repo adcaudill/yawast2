@@ -93,6 +93,14 @@ const maxServerErrors = 200
 // maxClientErrors bounds how many 4xx responses a client retains.
 const maxClientErrors = 100
 
+// maxRedirects bounds how many redirects with a body a client retains, and
+// minRedirectBody is the smallest body kept: a redirect's own text
+// ("Redirecting to /login", "Object moved") is shorter.
+const (
+	maxRedirects    = 100
+	minRedirectBody = 1024
+)
+
 // Client is safe for concurrent use.
 type Client struct {
 	hc      *http.Client
@@ -127,6 +135,8 @@ type Client struct {
 	serverErrors []*Exchange
 	clientErrors []*Exchange
 	errorKinds   map[string]bool
+	redirects    []*Exchange
+	redirectSeen map[string]bool
 
 	session atomic.Pointer[Session]
 
@@ -265,6 +275,34 @@ func (c *Client) ServerErrors() []*Exchange {
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
 	return append(append([]*Exchange(nil), c.serverErrors...), c.clientErrors...)
+}
+
+// Redirects returns redirects received during the scan, from every check,
+// whose body is long enough to be more than a redirect's own text: up to
+// 100, one per method and path.
+func (c *Client) Redirects() []*Exchange {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	return append([]*Exchange(nil), c.redirects...)
+}
+
+// recordRedirect keeps a redirect whose body is long (Redirects).
+func (c *Client) recordRedirect(ex *Exchange) {
+	st := ex.Response.StatusCode
+	if st < 300 || st > 399 || st == http.StatusNotModified || len(ex.Body) < minRedirectBody || ex.Response.Header.Get("Location") == "" {
+		return
+	}
+	key := ex.Request.Method + " " + ex.Request.URL.Scheme + "://" + ex.Request.URL.Host + ex.Request.URL.Path
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	if c.redirectSeen == nil {
+		c.redirectSeen = map[string]bool{}
+	}
+	if c.redirectSeen[key] || len(c.redirects) >= maxRedirects {
+		return
+	}
+	c.redirectSeen[key] = true
+	c.redirects = append(c.redirects, ex)
 }
 
 // New creates a Client from options.
@@ -618,6 +656,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		Duration:    time.Since(start),
 	}
 	c.recordServerError(ex)
+	c.recordRedirect(ex)
 	c.watchConsumed(ex)
 	if gen >= 0 && c.observe(ctx, ex, gen) {
 		return c.do(retryRequest(req, baseHeader, reqBody), limit)

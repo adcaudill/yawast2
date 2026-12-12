@@ -427,6 +427,10 @@ expected:
   # JSONP that a page's script loads: any callback, and a function name.
   - {scenario: jsonp-arbitrary, rule: http.jsonp.arbitrary, path: /weather/api, parameter: callback}
   - {scenario: jsonp-function-name, rule: http.jsonp.callback, path: /weather/quote, parameter: cb}
+  # A redirect to sign in that renders the page anyway (execution after
+  # redirect), and a form whose options are SQL statements.
+  - {scenario: redirect-backoffice, rule: http.redirect.page, path: /backoffice/}
+  - {scenario: sql-statement-analytics, rule: http.sql-statement, path: /analytics/run, parameter: query}
   # A field the form doesn't show, found by trying names.
   - {scenario: hidden-param-xss, rule: inject.xss.reflected, path: /notice/, method: POST, parameter: note}
   # WebGoat-style lessons: HTML an API answers with, HSQLDB's errors, and a
@@ -439,6 +443,7 @@ expected:
   # and its safe twin and a safe search aren't reported.
   - {scenario: store-sqli-boolean, rule: inject.sqli, path: /goods/item, parameter: id}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
+  - {scenario: password-returned-account, rule: auth.password-returned, path: /members/account, login: true}
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
   - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}

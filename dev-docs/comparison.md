@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-11 | 140 checks, 355 rules |
+| **yawast** | main, 2026-12-12 | 143 checks, 358 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | issue list, 2026-12-12 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -49,7 +49,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets), session fixation and sign-out, predictable session tokens, password policy | Burp | Ahead: sign-out, password policy, and automatic session token analysis are yawast's alone; behind only on default credentials |
-| [Access control](#access-control) | None | Burp, ZAP (alpha) | Behind, but no tool does this well |
+| [Access control](#access-control) | Redirects that carry the page they guard | Burp, ZAP (alpha) | Behind, but no tool does this well |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard, JSONP | Nuclei, Burp | Level; ahead on JSONP; Nuclei tries more look-alike variants |
@@ -124,6 +124,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | P3 S, with `--oob` |
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
+| SQL statements in request parameters (a query the client sends) | ✅ passive: whole statements in the values the site's forms, links, and scripts send, matched strictly enough that English doesn't | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Remote file inclusion | ❌ | ✅ | 🟡 out-of-band resource load (a URL fetched and processed) | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |
 | Unrestricted file upload | ✅ intrusive: uploads found where they're served, anonymous uploads, HTML and SVG served inline (unless a CSP runs no script), and server pages that run (PHP, JSP, ASP.NET, SSI), past type, magic-byte, blocklist, and last-extension filters; proved inert, by a comment-only page losing its comment; validated on three Apache PHP setups, Express, and Tomcat (`test/labs/upload`) | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | – |
 | Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | 🟡 serialized objects flagged, not confirmed; ViewState without a MAC | ❌ | ❌ | ❌ | – |
@@ -193,6 +194,7 @@ the target's name.
 | JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal (`jku`/`x5u` need OAST) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P3 S: `jku` and `x5u` with `--oob` |
 | Predictable session tokens | ✅ twenty of each session or token cookie (from new visits, and at intrusive from forms with nothing to fill in): counters, the time, a hash of either, or under 64 bits (`auth.session-tokens`) | 🟡 Token Generation and Analysis (beta add-on), run by hand | 🟡 Sequencer, run by hand | ❌ | ❌ | ❌ | – |
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
+| Password returned in a later response | ✅ passive, signed in: the sign-in password in any page, field, or API response, as is or escaped; never shown in the evidence | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
 | SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
 | Password change without the current password | ✅ passive: a new password and its confirmation with no current one, from the forms seen; registration, reset, invitation, and forced-update flows left out; checked against WordPress, Joomla, Gitea, Django allauth, Devise, Moodle, and Keycloak pages | ❌ | ❌ | ❌ | ❌ | ❌ | – |
@@ -207,6 +209,7 @@ response *should* have been allowed needs to know who's asking.
 |---|---|---|---|---|---|---|---|
 | Signed-in pages that work without the session | ❌ | 🟡 alpha add-on, run by hand | 🟡 informational | ❌ | ❌ | ❌ | **P1 S**: replay what the signed-in crawl found, without credentials |
 | One user's pages reachable by another (IDOR) | ❌ | 🟡 alpha add-on | 🟡 | ❌ | ❌ | ❌ | P2 M: needs two accounts |
+| Redirects that carry the page they guard (execution after redirect) | ✅ passive: a redirect whose body is a page (text, forms, links), firm when it goes to sign in | ✅ big redirects (a body larger than the Location needs) | ✅ long redirection response | ❌ | ✅ a link elsewhere or a form in the body | ❌ | – |
 | 403 bypass (path tricks, `X-Original-URL`, methods) | ❌ | ✅ beta | 🟡 URL override | ✅ | ✅ htaccess | ❌ | **P2 S** |
 | Spoofable client IP (`X-Forwarded-For`) | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | P3 S |
 
@@ -441,10 +444,8 @@ What yawast adds to a Burp-led test:
 
 Burp issue types the tables leave out, none of which yawast reports:
 
-- Worth adding (P3 S each): **SQL statement in request parameter** (a query
-  the client sends, passive), **password returned in later response**, and
-  **long redirection response** (a redirect that carries the whole page,
-  often a missing access check after the redirect).
+- ~~Worth adding: SQL statement in request parameter, password returned in
+  later response, and long redirection response~~ (done; in the tables).
 - Left out: **XML entity expansion** (a denial-of-service probe),
   **path-relative style sheet import** (needs a browser's quirks mode),
   **JSON Web Key Set disclosed** (public keys, by design), and the
