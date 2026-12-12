@@ -27,7 +27,7 @@ const (
 	// chromeVersion is the Chrome major version in the User-Agent. The
 	// weekly update-data workflow keeps it current
 	// (scripts/update-chrome-ua.sh).
-	chromeVersion = "159"
+	chromeVersion = "160"
 )
 
 // short is the version without a leading "v".
