@@ -19,8 +19,17 @@ import (
 	"unicode/utf8"
 )
 
+// embeddedRules is upstream's file as published: scripts/update-error-rules.sh
+// replaces it, so yawast's changes never go in it. Changes to upstream's
+// rules go in overrides; yawast's own rules in localRules.
+//
 //go:embed match-rules.tab
 var embeddedRules []byte
+
+// localRules are yawast's own rules, read after upstream's.
+//
+//go:embed match-rules.local.tab
+var localRules []byte
 
 // SourceURL is where the rules are maintained.
 const SourceURL = "https://raw.githubusercontent.com/augustd/burp-suite-error-message-checks/master/src/main/resources/burp/match-rules.tab"
@@ -44,8 +53,14 @@ var databases = map[string]bool{
 }
 
 // overrides adjust upstream patterns that are too broad for a scanner that
-// checks every page. Keys are exact upstream patterns.
+// checks every page. Keys are exact upstream patterns: a test fails when one
+// is no longer in upstream's file (the weekly refresh changed it), so a fix
+// isn't lost unnoticed.
 var overrides = map[string]string{
+	// An ASP.NET stack frame's offset follows on the same line: across a
+	// line break (\s), a Java stack trace's frames matched too (Tomcat's
+	// error pages).
+	`([A-Za-z]{1,32}\.)+[A-Za-z]{0,32}\(([A-Za-z0-9]+\s+[A-Za-z0-9]+[,\s]*)*\)\s+\+{1}\d+`: `([A-Za-z]{1,32}\.)+[A-Za-z]{0,32}\(([A-Za-z0-9]+\s+[A-Za-z0-9]+[,\s]*)*\)[ \t]+\+{1}\d+`,
 	// WebSEAL error codes are 8 hex digits; without boundaries they match
 	// inside hashes and fingerprinted asset names.
 	`132120c8|38ad52fa|38cf013d|38cf0259|38cf025a|38cf025b|38cf025c|38cf025d|38cf025e|38cf025f|38cf0421|38cf0424|38cf0425|38cf0427|38cf0428|38cf0432|38cf0434|38cf0437|38cf0439|38cf0442|38cf07aa|38cf08cc|38cf04d7|38cf04c6|websealerror`: `\b(?:132120c8|38ad52fa|38cf013d|38cf0259|38cf025a|38cf025b|38cf025c|38cf025d|38cf025e|38cf025f|38cf0421|38cf0424|38cf0425|38cf0427|38cf0428|38cf0432|38cf0434|38cf0437|38cf0439|38cf0442|38cf07aa|38cf08cc|38cf04d7|38cf04c6|websealerror)\b`,
@@ -103,13 +118,18 @@ func Parse(data []byte) (rules []Rule, skipped []string, err error) {
 	return rules, skipped, nil
 }
 
-// Default returns the embedded rules.
+// Default returns the embedded rules: upstream's (with overrides), then
+// yawast's own.
 func Default() []Rule {
 	rules, _, err := Parse(embeddedRules)
 	if err != nil {
 		panic("errmsg: embedded rules: " + err.Error())
 	}
-	return rules
+	local, _, err := Parse(localRules)
+	if err != nil {
+		panic("errmsg: local rules: " + err.Error())
+	}
+	return append(rules, local...)
 }
 
 // Match is a rule that matched a response body.

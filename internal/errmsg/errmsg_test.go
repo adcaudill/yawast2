@@ -94,3 +94,42 @@ func TestNodeSQLite(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// TestOverridesMatchUpstream: every override's key is a pattern in the
+// embedded upstream file. When the weekly refresh changes one, this fails,
+// and the override (a fix of yawast's) is looked at rather than silently
+// dropped.
+func TestOverridesMatchUpstream(t *testing.T) {
+	patterns := map[string]bool{}
+	for _, l := range strings.Split(string(embeddedRules), "\n") {
+		if f := strings.Split(strings.TrimRight(l, "\r"), "\t"); len(f) >= 5 {
+			patterns[f[0]] = true
+		}
+	}
+	for k := range overrides {
+		if !patterns[k] {
+			t.Errorf("override for a pattern upstream no longer has (update or drop it): %.80s", k)
+		}
+	}
+}
+
+// TestLocalRules: yawast's own rules are read, after upstream's, and
+// upstream's ASP.NET stack frame (overridden) keeps its offset on its own
+// line: a frame-shaped line followed by one starting "+42" isn't one.
+func TestLocalRules(t *testing.T) {
+	rules := Default()
+	if m := Find(rules, []byte("SQLITE_ERROR: no such column: yw"), "text/plain"); len(m) == 0 || m[0].Rule.Platform != "SQLite" {
+		t.Errorf("Node sqlite3 error not matched: %v", m)
+	}
+	split := "Example.Thing.Run(String name)\n+42 more"
+	aspnet := "Example.Web.Controllers.HomeController.Index(Int32 id) +42"
+	for text, want := range map[string]bool{aspnet: true, split: false} {
+		got := false
+		for _, m := range Find(rules, []byte(text), "text/plain") {
+			got = got || m.Rule.Platform == "ASP.Net"
+		}
+		if got != want {
+			t.Errorf("ASP.Net rule on %q: %v, want %v", text, got, want)
+		}
+	}
+}

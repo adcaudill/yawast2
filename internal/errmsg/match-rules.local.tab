@@ -1,0 +1,7 @@
+# yawast's own error-message rules, read after upstream's match-rules.tab
+# (which is kept identical to upstream: scripts/update-error-rules.sh
+# replaces it). Same format: pattern, group, platform, severity, confidence,
+# tab-separated. Changes to upstream's rules go in overrides (errmsg.go).
+#
+# Node's sqlite3 error codes (Directus: SQLITE_ERROR: no such column).
+SQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE): 	0	SQLite	Low	Certain	0

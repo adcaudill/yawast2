@@ -1,6 +1,6 @@
 AH[0-9]{5}:	0	Apache Server	Low	Firm
 mod_[\w]+:	0	Apache Server	Low	Firm
-([A-Za-z]{1,32}\.)+[A-Za-z]{0,32}\(([A-Za-z0-9]+\s+[A-Za-z0-9]+[,\s]*)*\)[ \t]+\+{1}\d+	0	ASP.Net	Low	Certain	3
+([A-Za-z]{1,32}\.)+[A-Za-z]{0,32}\(([A-Za-z0-9]+\s+[A-Za-z0-9]+[,\s]*)*\)\s+\+{1}\d+	0	ASP.Net	Low	Certain	3
 "Message":"Invalid web service call	0	ASP.Net	Low	Certain
 Exception of type	0	ASP.Net	Low	Certain
 --- End of inner exception stack trace ---	0	ASP.Net	Low	Certain
@@ -92,7 +92,6 @@ System.Data.SQLite.SQLiteException	0	SQLite	Low	Certain	0
 Warning.*sqlite_.*	0	SQLite	Low	Certain	0
 Warning.*SQLite3::	0	SQLite	Low	Certain	0
 \[SQLITE_ERROR\]	0	SQLite	Low	Certain	0
-SQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE): 	0	SQLite	Low	Certain	0
 (?i)Warning.*sybase.*	0	Sybase	Low	Certain	0
 Sybase message	0	Sybase	Low	Certain	0
 Sybase.*Server message.*	0	Sybase	Low	Certain	0
