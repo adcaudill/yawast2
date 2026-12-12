@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -82,7 +83,11 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		done[shape] = true
 		if f := test(ctx, env, p, targets); f != nil {
 			env.Emit(*f)
+			continue
 		}
+		// Out of band (--oob): a parser that resolves entities without
+		// showing them or erring fetches the host.
+		oobEntities(ctx, env, p)
 	}
 	// XML files uploaded, where uploads are taken (intrusive: a file is
 	// sent).
@@ -283,4 +288,47 @@ func writeElement(b *strings.Builder, name string, v any, path, target []any) {
 func jsonString(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// oobEntities sends two documents naming out-of-band hosts: one with a
+// general external entity in the point's element, one with an external
+// parameter entity (a DTD fetched by parsers that load DTDs but don't
+// expand entities in the document). Each is reported when the parser
+// fetches or looks up its host. Without an out-of-band session, nothing is
+// sent.
+func oobEntities(ctx context.Context, env *engine.Env, p inject.Point) {
+	for _, kind := range []string{"general entity", "parameter entity"} {
+		sent := &inject.OOBProbe{}
+		var body string
+		technique := map[bool]string{true: "xml-body", false: "content-type-switch"}[p.Location == inject.LocXML]
+		host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+			return finding.Finding{
+				RuleID: rule, Confidence: inject.OOBConfidence(is),
+				Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+				Evidence: inject.OOBEvidence(sent, body, is, map[string]string{"entity": kind, "body": technique}),
+			}, true
+		})
+		if !ok {
+			return
+		}
+		uri := "http://" + host + "/"
+		if p.Location == inject.LocXML {
+			body = withEntity(p, uri)
+		} else {
+			body = jsonAsXML(p, uri)
+		}
+		if body == "" {
+			return
+		}
+		if kind == "parameter entity" {
+			// The general entity's declaration, as a parameter entity
+			// referenced in the DTD itself.
+			body = strings.Replace(body, `<!ENTITY `+entity+` SYSTEM "`+uri+`">]>`,
+				`<!ENTITY % `+entity+` SYSTEM "`+uri+`"> %`+entity+`;]>`, 1)
+			body = strings.Replace(body, "&"+entity+";", "", 1)
+		}
+		if ex, err := send(ctx, env, p, body); err == nil {
+			sent.Sent(ex)
+		}
+	}
 }

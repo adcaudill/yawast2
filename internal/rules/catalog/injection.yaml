@@ -793,6 +793,29 @@ rules:
       - title: OWASP - CRLF Injection
         url: https://owasp.org/www-community/vulnerabilities/CRLF_Injection
 
+  - id: inject.ssrf
+    name: Server-Side Request Forgery (Blind, Out of Band)
+    severity: high
+    description: >-
+      An input that holds a URL or a host makes the server fetch it, or look
+      it up: given an out-of-band host, the server looked it up, and, when
+      confirmed, connected to it. Anyone can then make the server send
+      requests on their behalf, to internal services, cloud metadata
+      endpoints (credentials), or other sites, past the firewall that keeps
+      them out. A lookup alone (firm) may be a validator resolving names it
+      never fetches, or egress blocked after the lookup.
+    remediation: >-
+      Fetch only URLs on an allowlist of hosts, compared after parsing and
+      resolving the URL (and the address it resolves to: no private,
+      loopback, link-local, or metadata ranges), with redirects checked the
+      same way; better, don't take URLs from users at all. Block the server's
+      egress to anything it doesn't need.
+    cwe: [918]
+    tags: [injection, ssrf, oob]
+    references:
+      - title: OWASP - Server-Side Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+
   - id: inject.xxe
     name: XML External Entity Injection
     severity: high

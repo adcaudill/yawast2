@@ -196,6 +196,33 @@
     ]
   },
   {
+    "id": "app.log4j.cve-2021-44228",
+    "name": "Log4j Message Lookups (Log4Shell, CVE-2021-44228)",
+    "severity": "critical",
+    "description": "A value the server logs with Log4j 2 (a header, an input) is read for lookups: ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} made it look up an out-of-band host, and, when confirmed, connect to it. Public exploits answer that connection with a class the server loads and runs, without signing in. yawast's server answers with nothing to load. A lookup alone (firm) may be a resolver along the way; a connection (certain) is the lookup at work.",
+    "remediation": "Update Log4j to 2.17.1 or later (2.12.4 for Java 7, 2.3.2 for Java 6), in every application and dependency that bundles it. Until then, remove the JndiLookup class from log4j-core's JAR; the formatMsgNoLookups setting doesn't cover every path (CVE-2021-45046).",
+    "cwe": [
+      917,
+      502
+    ],
+    "tags": [
+      "apps",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Apache Log4j - Security Vulnerabilities",
+        "url": "https://logging.apache.org/log4j/2.x/security.html"
+      },
+      {
+        "title": "CVE-2021-44228",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228"
+      }
+    ]
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",
@@ -3966,6 +3993,27 @@
       {
         "title": "OWASP - Server-Side Includes (SSI) Injection",
         "url": "https://owasp.org/www-community/attacks/Server-Side_Includes_(SSI)_Injection"
+      }
+    ]
+  },
+  {
+    "id": "inject.ssrf",
+    "name": "Server-Side Request Forgery (Blind, Out of Band)",
+    "severity": "high",
+    "description": "An input that holds a URL or a host makes the server fetch it, or look it up: given an out-of-band host, the server looked it up, and, when confirmed, connected to it. Anyone can then make the server send requests on their behalf, to internal services, cloud metadata endpoints (credentials), or other sites, past the firewall that keeps them out. A lookup alone (firm) may be a validator resolving names it never fetches, or egress blocked after the lookup.",
+    "remediation": "Fetch only URLs on an allowlist of hosts, compared after parsing and resolving the URL (and the address it resolves to: no private, loopback, link-local, or metadata ranges), with redirects checked the same way; better, don't take URLs from users at all. Block the server's egress to anything it doesn't need.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "injection",
+      "ssrf",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Server-Side Request Forgery Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
       }
     ]
   },

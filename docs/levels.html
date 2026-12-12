@@ -57,6 +57,7 @@ lede: "`--level` sets how far a scan may go. Each level runs the checks at or be
 <p>Only the requests a browser would make: the pages, their scripts and styles, the redirects, and what the server says about itself on the way (headers, cookies, TLS, DNS). Findings come from reading what's served.</p>
 {%- when "safe" %}
 <p>The default. Probes no ordinary visitor sends, but which change nothing: injection payloads in URLs' query parameters (GET requests, which shouldn't change state), requests for known files and paths, malformed requests a server should refuse. A target sees more requests and errors than a visitor would make.</p>
+<p>The out-of-band checks start here too, but send nothing unless <code>--oob</code> names an interactsh server for their payloads (<a href="{{ '/web/' | relative_url }}#out-of-band-checks">Out-of-band checks</a>).</p>
 {%- when "intrusive" %}
 <p>Requests that may change state or load the server: forms and API requests that write (POST, PUT, and JSON, XML, and multipart bodies) tested with payloads, time-based payloads that make the server wait (<code>--time-delay</code>), sign-in attempts, registration forms, and probes a server waits on (request smuggling, desync, regular expressions that backtrack). Records may be created, within the creation budget, and edited fields may keep a test marker.</p>
 {%- when "dangerous" %}

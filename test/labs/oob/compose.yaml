@@ -1,0 +1,33 @@
+# yawast's out-of-band checks against a self-hosted interactsh-server: the
+# targets resolve *.oast.lab through it, and yawast reads interactions from
+# its API on 127.0.0.1:9140. See README.md.
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.40.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.40.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.40.10}}
+    ports: ["127.0.0.1:9140:80"]
+  app:
+    # Built (with the usual DNS) so the container's DNS can be the lab's.
+    build: ./app
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.20}}
+    ports: ["127.0.0.1:9141:8000"]
+    depends_on: [interactsh]
+  log4shell:
+    image: ghcr.io/christophetd/log4shell-vulnerable-app:latest
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.30}}
+    ports: ["127.0.0.1:9142:8080"]
+    depends_on: [interactsh]
+  log4shell-fixed:
+    image: ghcr.io/christophetd/log4shell-vulnerable-app:latest
+    environment: {LOG4J_FORMAT_MSG_NO_LOOKUPS: "true"}
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.31}}
+    ports: ["127.0.0.1:9143:8080"]
+    depends_on: [interactsh]

@@ -1302,6 +1302,36 @@
     ]
   },
   {
+    "id": "apps.log4shell",
+    "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
+    "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "rules": [
+      "app.log4j.cve-2021-44228"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
     "id": "apps.php-fpm",
     "name": "PHP-FPM remote code execution (CVE-2019-11043)",
     "description": "On nginx + PHP sites, sends the public PoC's detection requests (newline in PATH_INFO, query strings of 1500-1950 bytes), which crash vulnerable PHP-FPM workers. Off by default.",
@@ -2375,6 +2405,27 @@
     "rules": [
       "inject.ssi",
       "inject.esi"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
+    "id": "inject.ssrf",
+    "name": "Blind server-side request forgery (out of band)",
+    "description": "Gives inputs that hold a URL or a host an out-of-band host, and reports the server looking it up or fetching it (needs --oob).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "ssrf",
+      "oob"
+    ],
+    "rules": [
+      "inject.ssrf"
     ],
     "escalates": [
       {
