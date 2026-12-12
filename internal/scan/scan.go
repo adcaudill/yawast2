@@ -403,7 +403,8 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 	if (user == "") != (pass == "") || (loginURL != "" && user == "") {
 		return s, hopts, errors.New("--login-user needs --login-password (or YAWAST_LOGIN_PASSWORD), and --login-url needs both")
 	}
-	if user != "" {
+	switch {
+	case user != "":
 		s.Login = &engine.Login{URL: loginURL, User: user, Password: pass, CheckURL: v.String("login-check-url")}
 		for _, m := range []struct {
 			name string
@@ -417,7 +418,19 @@ func settingsFrom(ctx context.Context, v Values, mode Mode) (engine.Settings, ht
 				*m.dst = re
 			}
 		}
-	} else if v.String("login-check-url") != "" || v.String("logged-in-match") != "" || v.String("logged-out-match") != "" {
+		user2, pass2 := v.String("login-user2"), v.String("login-password2")
+		if pass2 == "" && user2 != "" {
+			pass2 = os.Getenv("YAWAST_LOGIN_PASSWORD2")
+		}
+		if (user2 == "") != (pass2 == "") {
+			return s, hopts, errors.New("--login-user2 needs --login-password2 (or YAWAST_LOGIN_PASSWORD2)")
+		}
+		if user2 != "" {
+			s.Login2 = &engine.Login{URL: loginURL, User: user2, Password: pass2}
+		}
+	case v.String("login-user2") != "":
+		return s, hopts, errors.New("--login-user2 needs --login-user")
+	case v.String("login-check-url") != "" || v.String("logged-in-match") != "" || v.String("logged-out-match") != "":
 		return s, hopts, errors.New("--login-check-url, --logged-in-match, and --logged-out-match need --login-user")
 	}
 	for _, a := range v.Strings("assume") {

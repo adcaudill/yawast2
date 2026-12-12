@@ -127,6 +127,10 @@ type Settings struct {
 	// PHPPage is a PHP script to test for PHP-FPM CVE-2019-11043 (yawast-ng's
 	// --php_page), in addition to those the crawl finds.
 	PHPPage string
+	// Login2 is a second account (--login-user2), for testing whether one
+	// account reaches another's pages (auth.cross-account). It signs in
+	// where Login does.
+	Login2 *Login
 	// Login, if set, signs in before the crawl (auth.login), so the scan
 	// covers what the account can reach.
 	Login *Login

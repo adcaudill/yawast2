@@ -137,6 +137,8 @@ type Client struct {
 	errorKinds   map[string]bool
 	redirects    []*Exchange
 	redirectSeen map[string]bool
+	refused      []*Exchange
+	refusedSeen  map[string]bool
 
 	session atomic.Pointer[Session]
 
@@ -284,6 +286,36 @@ func (c *Client) Redirects() []*Exchange {
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
 	return append([]*Exchange(nil), c.redirects...)
+}
+
+// maxRefused bounds the refusals (401, 403) a client retains.
+const maxRefused = 100
+
+// Refused returns GET requests the site refused (401, 403) during the
+// scan, from every check: up to 100, one per path.
+func (c *Client) Refused() []*Exchange {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	return append([]*Exchange(nil), c.refused...)
+}
+
+// recordRefused keeps a GET the site refused (Refused).
+func (c *Client) recordRefused(ex *Exchange) {
+	st := ex.Response.StatusCode
+	if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet {
+		return
+	}
+	key := ex.Request.URL.Scheme + "://" + ex.Request.URL.Host + ex.Request.URL.Path
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	if c.refusedSeen == nil {
+		c.refusedSeen = map[string]bool{}
+	}
+	if c.refusedSeen[key] || len(c.refused) >= maxRefused {
+		return
+	}
+	c.refusedSeen[key] = true
+	c.refused = append(c.refused, ex)
 }
 
 // recordRedirect keeps a redirect whose body is long (Redirects).
@@ -657,6 +689,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	c.recordServerError(ex)
 	c.recordRedirect(ex)
+	c.recordRefused(ex)
 	c.watchConsumed(ex)
 	if gen >= 0 && c.observe(ctx, ex, gen) {
 		return c.do(retryRequest(req, baseHeader, reqBody), limit)

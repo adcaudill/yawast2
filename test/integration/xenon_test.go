@@ -294,9 +294,11 @@ func TestXenonAuthenticated(t *testing.T) {
 		t.Run(fmt.Sprintf("session-requests=%d", life), func(t *testing.T) {
 			srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 100 * time.Millisecond, MaxSleep: 5 * time.Second, SessionRequests: life}))
 			defer srv.Close()
-			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"}}
+			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Login: &engine.Login{User: "admin", Password: "admin123"},
+				Login2: &engine.Login{User: "test@example.com", Password: "test"}}
 			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
-				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{}, auth.PasswordReturned{})
+				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{}, auth.PasswordReturned{},
+				auth.CrossAccount{}, auth.AnonymousAccess{})
 			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
 				t.Fatalf("not signed in: %+v", rep.Checks)
 			}

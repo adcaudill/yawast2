@@ -1799,6 +1799,36 @@
     ]
   },
   {
+    "id": "auth.anonymous-access",
+    "name": "Signed-in pages served without the session",
+    "description": "In a signed-in scan, fetches the pages the crawl reached again without any credentials, and reports those served the same, where pages beside them refuse a visitor without the session or the page shows the scan's account.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "access-control",
+      "auth",
+      "session"
+    ],
+    "rules": [
+      "auth.access.unauthenticated"
+    ]
+  },
+  {
+    "id": "auth.cross-account",
+    "name": "One account's pages reachable by another",
+    "description": "With a second account (--login-user2), finds the pages the site shows only the scan's account, and reports those the second account is served the same. Needs --login-user and --login-user2.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "access-control",
+      "auth",
+      "browser"
+    ],
+    "rules": [
+      "auth.access.idor"
+    ]
+  },
+  {
     "id": "auth.password-policy",
     "name": "Password rules (NIST SP 800-63B)",
     "description": "Tries passwords on registration and password change forms in the headless browser (and, for registration at --level intrusive, on the server, without making an account) and reports rules NIST SP 800-63B-4 forbids: composition rules, short minimum or maximum lengths, refused characters, blocked paste, and security questions.",
@@ -1944,6 +1974,20 @@
     ]
   },
   {
+    "id": "http.client-ip",
+    "name": "Client address taken from a header",
+    "description": "Asks pages that show an address again with a made-up address in each header proxies pass the client's address in (X-Forwarded-For, X-Real-IP, ...), and reports one that shows it.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "access-control",
+      "headers"
+    ],
+    "rules": [
+      "http.client-ip.spoofable"
+    ]
+  },
+  {
     "id": "http.cors",
     "name": "CORS policy",
     "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
@@ -2024,6 +2068,19 @@
     ],
     "rules": [
       "http.files.directory-listing"
+    ]
+  },
+  {
+    "id": "http.forbidden-bypass",
+    "name": "Access rules bypassed (401, 403)",
+    "description": "Requests URLs the site refused (401, 403) with the path written other ways, a front end's rewrite headers, and loopback client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "access-control"
+    ],
+    "rules": [
+      "http.forbidden.bypass"
     ]
   },
   {

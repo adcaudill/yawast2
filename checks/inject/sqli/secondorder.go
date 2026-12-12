@@ -218,10 +218,14 @@ func (r *soRun) seed(ctx context.Context, sub *storing.Submission) (*soSub, []*h
 	ss := &soSub{sub: sub, edit: editing(sub, fields)}
 	values := map[string]string{}
 	for _, p := range sub.Points {
-		if storing.Leave(p, fields) {
+		f, known := fields[p.Name]
+		// An id is a reference, left as it is; but an empty text field named
+		// like one (DVWA's session-input.php asks for an id to look up) is
+		// what the visitor types, and SQL may use it later.
+		typedID := known && storing.TextTypes[f.Type] && f.Type != "" && f.Value == "" && storing.IDField.MatchString(p.Name)
+		if storing.Leave(p, fields) && !typedID {
 			continue
 		}
-		f, known := fields[p.Name]
 		kind := "text"
 		switch {
 		case sub.Kind == "form" && known && f.Type == "email":

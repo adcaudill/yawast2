@@ -893,6 +893,52 @@
     ]
   },
   {
+    "id": "auth.access.idor",
+    "name": "One Account Reaches Pages the Site Shows Only Another",
+    "severity": "high",
+    "description": "A page the site shows only one account (it links it for that account and not for another: that account's record, or a feature of its role) is served the same to a second account that asks for it by its address. The server checks that a visitor is signed in, but not that the record is theirs (an insecure direct object reference) or that their role allows it (privilege escalation). Anyone with an account can read other accounts' records, often by counting through ids, or use features meant for administrators.",
+    "remediation": "Check, on every request for a record, that the signed-in account may see it (owner or role), in the query itself (WHERE owner_id = ?) or in one authorization layer every route uses; prefer unguessable ids as defense in depth, never as the control.",
+    "cwe": [
+      639,
+      862
+    ],
+    "tags": [
+      "auth",
+      "access-control"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Insecure Direct Object Reference Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.access.unauthenticated",
+    "name": "Signed-In Page Served Without the Session",
+    "severity": "high",
+    "description": "A page the scan reached signed in is served the same to a visitor with no session at all. The evidence says why it's meant to be private: the pages beside it turn a visitor without the session away (an access check forgotten on this route), or it shows the signed-in account. Anyone can read it, or call it, without an account.",
+    "remediation": "Check the session (and what the account may do) on every request, in one place every route goes through (a middleware, a base controller, a route group), rather than route by route; deny by default.",
+    "cwe": [
+      306,
+      862
+    ],
+    "tags": [
+      "auth",
+      "access-control"
+    ],
+    "references": [
+      {
+        "title": "OWASP Top 10 - Broken Access Control",
+        "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+      },
+      {
+        "title": "OWASP - Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
     "id": "auth.password-change.no-current",
     "name": "Password Change Without the Current Password",
     "severity": "medium",
@@ -1366,6 +1412,27 @@
       {
         "title": "PortSwigger - Web cache poisoning",
         "url": "https://portswigger.net/web-security/web-cache-poisoning"
+      }
+    ]
+  },
+  {
+    "id": "http.client-ip.spoofable",
+    "name": "Client Address Taken From a Header",
+    "severity": "low",
+    "description": "The application takes the client's address from a header the client sends (X-Forwarded-For, X-Real-IP, ...): a page showed the made-up address sent in it. Anyone can then set the address it logs, rate-limits sign-in attempts by, or allows by (an admin area open to an office's or localhost's address).",
+    "remediation": "Take the client's address from the connection, or from a header only when the request came through a proxy you run (and then from the entry your proxy added, the last one), as a framework's trusted-proxy setting does.",
+    "cwe": [
+      290,
+      348
+    ],
+    "tags": [
+      "access-control",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "MDN - X-Forwarded-For (security and privacy concerns)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns"
       }
     ]
   },
@@ -2395,6 +2462,26 @@
     "tags": [
       "files",
       "disclosure"
+    ]
+  },
+  {
+    "id": "http.forbidden.bypass",
+    "name": "Access Rule Bypassed",
+    "severity": "medium",
+    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
+    "remediation": "Enforce access in the application, on the path it actually serves, not (only) in a front end matching URLs as written. Normalize paths before matching rules; don't honour X-Original-URL or X-Rewrite-URL from clients; take the client's address only from proxies you run.",
+    "cwe": [
+      284,
+      863
+    ],
+    "tags": [
+      "access-control"
+    ],
+    "references": [
+      {
+        "title": "OWASP WSTG - Testing for Bypassing Authorization Schema",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+      }
     ]
   },
   {

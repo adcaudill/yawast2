@@ -41,7 +41,7 @@ finding the scan reports; "—" marks a known gap.
 | File inclusion (`fi`) | found | `../` and `http://` stripped once: found | `file*` allowed: found (`file:///…`) | allow-list |
 | File inclusion's `file3.php` | the User-Agent, Referer, and X-Forwarded-For shown unescaped (reflected XSS: found, every level) |
 | File upload (`upload`) | anything (found: runs PHP, serves HTML) | `image/png` or `image/jpeg` declared: found (a `.php` sent as `image/png` runs) | extension and `getimagesize`: needs another flaw to run | — |
-| SQL injection (`sqli`) | found | POST, numeric: found | second order (set in `session-input.php`, used on the page): — (`session-input.php` reflects the id: found as XSS) | prepared |
+| SQL injection (`sqli`) | found | POST, numeric: found | second order (set in `session-input.php`, used on the page): found (`inject.sqli.second-order`, the MySQL error quoting the marker; `session-input.php` also reflects the id: found as XSS) | prepared |
 | Blind SQL injection (`sqli_blind`) | found | POST, numeric: found | the `id` cookie, set by `cookie-input.php`: found (time-based) | prepared |
 | Weak session IDs (`weak_id`) | a counter (found) | `time()` (found) | md5 of a counter (found) | random |
 | DOM XSS (`xss_d`) | found (executes in the browser) | `<script` blocked server-side: found (`</select><img>`) | allow-list server-side: found (after `#`) | not decoded |
@@ -51,9 +51,12 @@ finding the scan reports; "—" marks a known gap.
 | Open redirect (`open_redirect`) | found | `http(s)://` refused: found (`//host`) | must contain `info.php`: found | allow-list |
 | API (`api`) | | | `health/connectivity` pings its `target` (blind, time-based: found, every level, via the OpenAPI document whose server is a placeholder) | |
 | CAPTCHA (`captcha`) | needs reCAPTCHA keys; its password change asks for no current password (found) |
-| Authorization bypass, broken access control, JavaScript, cryptography | need a second user, or are client-side puzzles: out of scope | | | |
+| Authorization bypass (`authbypass`) | the admin-only page served to any user: found with a second account (`--login-user2 gordonb`, `auth.access.idor`) | | the page refuses other users: not reported | |
+| Broken access control, JavaScript, cryptography | client-side puzzles, or need more than a second user: out of scope | | | |
 
-Known gap (no check yet): second-order SQL injection (high).
+Second-order SQL injection (high) was the known gap; `inject.sqli.second-order`
+finds it. The authorization bypass needs a second account: add
+`--login-user2 gordonb --login-password2 abc123` to the scan.
 
 ## What the audit fixed
 
