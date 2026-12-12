@@ -1357,6 +1357,24 @@
     ]
   },
   {
+    "id": "apps.react-source",
+    "name": "React Server Functions source exposure (CVE-2025-55183)",
+    "description": "Reports affected Next.js and React versions from the client code (tentative), and, at the dangerous level, passes a Server Function that echoes its argument a reference to itself: whether its source comes back.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "disclosure"
+    ],
+    "rules": [
+      "app.react.cve-2025-55183"
+    ],
+    "after": [
+      "js.libraries"
+    ]
+  },
+  {
     "id": "apps.react2shell",
     "name": "React Server Components RCE (React2Shell, CVE-2025-55182)",
     "description": "On Next.js App Router pages, sends Server Action requests whose Flight references show whether the server resolves properties through the prototype (to Function, never called): the flaw behind CVE-2025-55182.",
