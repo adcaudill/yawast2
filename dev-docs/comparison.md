@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-12 | 144 checks, 359 rules |
+| **yawast** | main, 2026-12-12 | 148 checks, 363 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | issue list, 2026-12-12 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -49,7 +49,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets), session fixation and sign-out, predictable session tokens, password policy | Burp | Ahead: sign-out, password policy, and automatic session token analysis are yawast's alone; behind only on default credentials |
-| [Access control](#access-control) | Redirects that carry the page they guard | Burp, ZAP (alpha) | Behind, but no tool does this well |
+| [Access control](#access-control) | Pages served without the session, one account's pages reached by another (a second account), 403 bypasses, spoofable client addresses, redirects that carry the page they guard | Burp, ZAP (alpha) | Ahead: the site's own links decide whose a page is, so shared pages aren't reported |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard, JSONP | Nuclei, Burp | Level; ahead on JSONP; Nuclei tries more look-alike variants |
@@ -208,11 +208,11 @@ response *should* have been allowed needs to know who's asking.
 
 | Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| Signed-in pages that work without the session | ❌ | 🟡 alpha add-on, run by hand | 🟡 informational | ❌ | ❌ | ❌ | **P1 S**: replay what the signed-in crawl found, without credentials |
-| One user's pages reachable by another (IDOR) | ❌ | 🟡 alpha add-on | 🟡 | ❌ | ❌ | ❌ | P2 M: needs two accounts |
+| Signed-in pages that work without the session | ✅ every page the signed-in crawl reached, fetched without credentials; reported where most pages beside it refuse such a visitor, or it shows the account | 🟡 alpha add-on, run by hand | 🟡 informational | ❌ | ❌ | ❌ | – |
+| One user's pages reachable by another (IDOR, and features of another role) | ✅ with `--login-user2`: links the site shows one account and not the other, served the same to the other (names and role menus aside); DVWA's authorization bypass found at low, not at high | 🟡 alpha add-on | 🟡 | ❌ | ❌ | ❌ | – |
 | Redirects that carry the page they guard (execution after redirect) | ✅ passive: a redirect whose body is a page (text, forms, links), firm when it goes to sign in | ✅ big redirects (a body larger than the Location needs) | ✅ long redirection response | ❌ | ✅ a link elsewhere or a form in the body | ❌ | – |
-| 403 bypass (path tricks, `X-Original-URL`, methods) | ❌ | ✅ beta | 🟡 URL override | ✅ | ✅ htaccess | ❌ | **P2 S** |
-| Spoofable client IP (`X-Forwarded-For`) | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | P3 S |
+| 403 bypass (path tricks, `X-Original-URL`, methods) | ✅ path variants (trailing slash, `..;/`, `%2e`, case), rewrite headers, loopback client addresses; confirmed against the same trick on a path that doesn't exist; no method tricks (they'd write) | ✅ beta | 🟡 URL override | ✅ | ✅ htaccess | ❌ | – |
+| Spoofable client IP (`X-Forwarded-For`) | ✅ a made-up address in each such header, shown back by a page (header dumps left out) | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 
 ## Security headers
 
@@ -464,14 +464,13 @@ What would make it a better partner:
   already explored, signed in.
 - **More out-of-band classes**: Collaborator still covers more (email
   headers, payloads in every header).
-- **HTTP/2 request smuggling and access control**, which Burp checks and
-  yawast doesn't.
+- **HTTP/2 request smuggling**, which Burp checks and yawast doesn't.
 
 ## The backlog, in order
 
 1. **Signed-in testing**, building on the login support (all S): ~~session
-   fixation, session valid after sign-out~~ (done), signed-in pages that work
-   without the session, ~~cacheable signed-in pages~~ (done), ~~cache deception~~ (done).
+   fixation, session valid after sign-out~~ (done), ~~signed-in pages that work
+   without the session~~ (done), ~~cacheable signed-in pages~~ (done), ~~cache deception~~ (done).
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
@@ -486,7 +485,7 @@ What would make it a better partner:
 6. ~~**Stored XSS** (M)~~ (done).
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
-   (done), 403 bypasses, ~~sensitive data in URLs~~ (done), ~~generic
+   (done), ~~403 bypasses~~ (done), ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), ~~CSWSH~~ (done), ~~predictable session tokens, JSONP,
    hidden parameters~~ (done), cloud metadata.
 8. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request

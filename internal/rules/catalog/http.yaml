@@ -556,6 +556,49 @@ rules:
       - title: OWASP Content Security Policy Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
 
+  - id: http.forbidden.bypass
+    name: Access Rule Bypassed
+    severity: medium
+    description: >-
+      A URL the site refuses (401, 403) is served another way: with its path
+      written differently (a trailing slash, a matrix parameter such as ..;/
+      that Tomcat and Spring drop, %2e, upper case), through a front end's
+      rewrite header (X-Original-URL), or with the client's address claimed
+      as loopback in a header anyone can send. The rule refusing it matches
+      the request as written, or trusts the header, while the application
+      serves what it maps the request to. The evidence names the way, and
+      the same way for a path that doesn't exist got nothing.
+    remediation: >-
+      Enforce access in the application, on the path it actually serves,
+      not (only) in a front end matching URLs as written. Normalize paths
+      before matching rules; don't honour X-Original-URL or X-Rewrite-URL
+      from clients; take the client's address only from proxies you run.
+    cwe: [284, 863]
+    tags: [access-control]
+    references:
+      - title: OWASP WSTG - Testing for Bypassing Authorization Schema
+        url: https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema
+
+  - id: http.client-ip.spoofable
+    name: Client Address Taken From a Header
+    severity: low
+    description: >-
+      The application takes the client's address from a header the client
+      sends (X-Forwarded-For, X-Real-IP, ...): a page showed the made-up
+      address sent in it. Anyone can then set the address it logs,
+      rate-limits sign-in attempts by, or allows by (an admin area open to
+      an office's or localhost's address).
+    remediation: >-
+      Take the client's address from the connection, or from a header only
+      when the request came through a proxy you run (and then from the
+      entry your proxy added, the last one), as a framework's trusted-proxy
+      setting does.
+    cwe: [290, 348]
+    tags: [access-control, headers]
+    references:
+      - title: MDN - X-Forwarded-For (security and privacy concerns)
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns
+
   - id: http.redirect.page
     name: Redirect Carries a Page (Execution After Redirect)
     severity: medium

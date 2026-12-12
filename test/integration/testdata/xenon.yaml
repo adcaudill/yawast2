@@ -436,6 +436,10 @@ expected:
   # and HTTPS scans of one xenon change the profile at once, by switching
   # it).
   - {scenario: sqli-second-order-penpal, rule: inject.sqli.second-order, path: /penpal/profile, parameter: display_name}
+  # Access control: a rule matching /crew only as written, and the client's
+  # address taken from X-Forwarded-For.
+  - {scenario: forbidden-bypass-crew, rule: http.forbidden.bypass, path: /crew}
+  - {scenario: client-ip-spoofable, rule: http.client-ip.spoofable, path: /whoami, parameter: X-Forwarded-For}
   # A field the form doesn't show, found by trying names.
   - {scenario: hidden-param-xss, rule: inject.xss.reflected, path: /notice/, method: POST, parameter: note}
   # WebGoat-style lessons: HTML an API answers with, HSQLDB's errors, and a
@@ -449,6 +453,10 @@ expected:
   - {scenario: store-sqli-boolean, rule: inject.sqli, path: /goods/item, parameter: id}
   - {scenario: members-sqli, rule: inject.sqli, path: /members/invoice, parameter: id, login: true}
   - {scenario: password-returned-account, rule: auth.password-returned, path: /members/account, login: true}
+  # Access control, signed in: another member's order (a second account,
+  # test@example.com), and the members page that forgot its check.
+  - {scenario: idor-member-orders, rule: auth.access.idor, path: /members/orders/1001, login: true}
+  - {scenario: anonymous-members-export, rule: auth.access.unauthenticated, path: /members/export, login: true}
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
   - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}

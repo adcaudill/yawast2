@@ -1,0 +1,232 @@
+package web
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/htmlx"
+	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+func init() { engine.Register(Forbidden{}) }
+
+const ruleForbiddenBypass = "http.forbidden.bypass"
+
+// maxForbiddenTargets bounds the refused URLs tried.
+const maxForbiddenTargets = 20
+
+// Forbidden tries to reach what the site refuses (401, 403) another way,
+// as the rules in front of an application often match a path as written
+// while the application reads it differently, or trust headers anyone can
+// send:
+//
+//   - the path written another way: a trailing / or /., a leading //, a
+//     matrix parameter (..;/ and ;/, which Tomcat and Spring drop), %2e
+//     segments, a URL-encoded space or tab, upper case, a .json suffix;
+//   - a front end's rewrite headers (X-Original-URL, X-Rewrite-URL) naming
+//     the path, on a request for /;
+//   - the client's address as loopback, in the headers proxies set
+//     (X-Forwarded-For, X-Real-IP, X-Client-IP, X-Custom-IP-Authorization,
+//     Forwarded), for rules that allow localhost.
+//
+// A way that gets a page (2xx) counts when the page isn't the refusal, nor
+// the home page, nor what the same way gets for a path that doesn't exist
+// (a catch-all route, a single-page app's shell). Only GET requests; the
+// refusals are those the scan saw for plain URLs (crawled pages, files it
+// asked for), not for its payloads (a firewall's block).
+type Forbidden struct{}
+
+func (Forbidden) Meta() engine.Meta {
+	return engine.Meta{
+		ID:   "http.forbidden-bypass",
+		Name: "Access rules bypassed (401, 403)",
+		Description: "Requests URLs the site refused (401, 403) with the path written other ways, a front end's " +
+			"rewrite headers, and loopback client-address headers, and reports a page that comes back where a path " +
+			"that doesn't exist doesn't.",
+		Phase:         engine.PhaseActive,
+		Intrusiveness: engine.Safe,
+		Tags:          []string{"access-control"},
+		Rules:         []string{ruleForbiddenBypass},
+	}
+}
+
+// bypass is one way of asking for a path: a URL (from the path) and
+// headers.
+type bypass struct {
+	name    string
+	path    func(p string) string // the request's path (escaped)
+	headers func(p string) map[string]string
+}
+
+var bypasses = []bypass{
+	{name: "trailing slash", path: func(p string) string { return strings.TrimSuffix(p, "/") + "/" }},
+	{name: "trailing /.", path: func(p string) string { return strings.TrimSuffix(p, "/") + "/." }},
+	{name: "leading //", path: func(p string) string { return "/" + p }},
+	{name: "matrix ..;/", path: func(p string) string { return withLast(p, func(last string) string { return "..;/" + last }) }},
+	{name: "matrix ;/", path: func(p string) string { return withLast(p, func(last string) string { return ";/" + last }) }},
+	{name: "%2e segment", path: func(p string) string { return withLast(p, func(last string) string { return "%2e/" + last }) }},
+	{name: "encoded space", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%20" }},
+	{name: "encoded tab", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%09" }},
+	{name: "upper case", path: func(p string) string { return withLast(p, strings.ToUpper) }},
+	{name: ".json suffix", path: func(p string) string { return strings.TrimSuffix(p, "/") + ".json" }},
+	{name: "X-Original-URL", path: func(string) string { return "/" },
+		headers: func(p string) map[string]string { return map[string]string{"X-Original-URL": p} }},
+	{name: "X-Rewrite-URL", path: func(string) string { return "/" },
+		headers: func(p string) map[string]string { return map[string]string{"X-Rewrite-URL": p} }},
+	{name: "loopback client address", path: func(p string) string { return p },
+		headers: func(string) map[string]string {
+			return map[string]string{"X-Forwarded-For": "127.0.0.1", "X-Real-IP": "127.0.0.1", "X-Client-IP": "127.0.0.1",
+				"X-Custom-IP-Authorization": "127.0.0.1", "X-Originating-IP": "127.0.0.1", "Forwarded": "for=127.0.0.1"}
+		}},
+}
+
+// withLast applies f to a path's last segment (/a/b becomes /a/f(b)).
+func withLast(p string, f func(string) string) string {
+	p = strings.TrimSuffix(p, "/")
+	i := strings.LastIndexByte(p, '/')
+	return p[:i+1] + f(p[i+1:])
+}
+
+// plainPath is a path the scan asked for as is: letters, digits, and the
+// usual punctuation; nothing a payload carries.
+var plainPath = regexp.MustCompile(`^/[\w\-./~]*$`)
+
+func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
+	targets := refusedURLs(env)
+	if len(targets) == 0 {
+		return nil
+	}
+	base := *env.Target
+	base.Path, base.RawPath, base.RawQuery, base.Fragment = "/", "", "", ""
+	var homeCmp *inject.Comparer
+	home, err1 := env.HTTP.Get(ctx, base.String())
+	home2, err2 := env.HTTP.Get(ctx, base.String())
+	if err1 == nil && err2 == nil {
+		homeCmp = inject.NewComparer(home, home2)
+	}
+	for _, t := range targets {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		p := t.Request.URL.Path
+		// A sibling that doesn't exist, for the control.
+		missing := strings.TrimSuffix(p[:strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')+1], "/") + "/yw" + strings.ToLower(inject.Letters(8))
+		for _, b := range bypasses {
+			ex := tryBypass(ctx, env, t.Request.URL, b, p)
+			if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || len(ex.Body) == 0 {
+				continue
+			}
+			if string(ex.Body) == string(t.Body) || (homeCmp != nil && homeCmp.Same(ex, home)) {
+				continue
+			}
+			ctl := tryBypass(ctx, env, t.Request.URL, b, missing)
+			if ctl != nil && ctl.Response.StatusCode >= 200 && ctl.Response.StatusCode < 300 {
+				ctl2 := tryBypass(ctx, env, t.Request.URL, b, missing)
+				if string(ex.Body) == string(ctl.Body) || (ctl2 != nil && inject.NewComparer(ctl, ctl2).Same(ex, ctl)) {
+					continue // the way gets this page for anything
+				}
+			}
+			ev := ex.Evidence()
+			ev.Label = "With the " + b.name
+			ev.Data = map[string]string{"technique": b.name, "refused_status": strconv.Itoa(t.Response.StatusCode),
+				"status": strconv.Itoa(ex.Response.StatusCode), "request": ex.Request.URL.RequestURI()}
+			if b.headers != nil {
+				var hs []string
+				for k, v := range b.headers(p) {
+					hs = append(hs, k+": "+v)
+				}
+				sort.Strings(hs)
+				ev.Data["headers"] = strings.Join(hs, "; ")
+			}
+			ev.Related = append(ev.Related, t.Exchange("The refusal"))
+			env.Emit(finding.Finding{
+				RuleID: ruleForbiddenBypass, Confidence: finding.ConfidenceFirm,
+				Location: finding.Location{URL: t.Request.URL.String(), Method: http.MethodGet},
+				Evidence: ev,
+			})
+			break
+		}
+	}
+	return nil
+}
+
+// tryBypass requests path p of u's site in way b.
+func tryBypass(ctx context.Context, env *engine.Env, u *url.URL, b bypass, p string) *httpx.Exchange {
+	raw := b.path(p)
+	target := u.Scheme + "://" + u.Host + raw
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil
+	}
+	// The path as written: %2e and %20 kept, // not cleaned. A path that
+	// starts with // can only be sent in absolute form (GET
+	// http://host//admin), which servers must accept.
+	if strings.HasPrefix(raw, "//") {
+		req.URL.Opaque = "//" + u.Host + raw
+	} else {
+		req.URL.Opaque = raw
+	}
+	if b.headers != nil {
+		for k, v := range b.headers(p) {
+			req.Header.Set(k, v)
+		}
+	}
+	ex, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil
+	}
+	return ex
+}
+
+// refusedURLs are the plain GET URLs the site refused (401, 403): crawled
+// pages and the refusals the scan received, one per path, the target's site
+// only, nothing that looks destructive; those the site links to first.
+func refusedURLs(env *engine.Env) []*httpx.Exchange {
+	var all []*httpx.Exchange
+	all = append(all, facts.SortedPages(env.KB)...)
+	all = append(all, env.HTTP.Refused()...)
+	seen := map[string]bool{}
+	var out []*httpx.Exchange
+	for _, ex := range all {
+		u := ex.Request.URL
+		st := ex.Response.StatusCode
+		if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet ||
+			u.RawQuery != "" || !plainPath.MatchString(u.Path) || u.Path == "/" || !strings.EqualFold(u.Host, env.Target.Host) ||
+			seen[u.Path] || inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() {
+			continue
+		}
+		seen[u.Path] = true
+		out = append(out, ex)
+	}
+	// Paths the site's own pages link to first (its pages, refused), then
+	// those the scan guessed (files it asked for); each by path.
+	linked := map[string]bool{}
+	for _, ex := range facts.SortedPages(env.KB) {
+		links, _ := htmlx.Parse(ex.Request.URL, ex.Body)
+		for _, l := range links {
+			if strings.EqualFold(l.Host, env.Target.Host) {
+				linked[l.Path] = true
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		li, lj := linked[out[i].Request.URL.Path], linked[out[j].Request.URL.Path]
+		if li != lj {
+			return li
+		}
+		return out[i].Request.URL.Path < out[j].Request.URL.Path
+	})
+	if len(out) > maxForbiddenTargets {
+		out = out[:maxForbiddenTargets]
+	}
+	return out
+}

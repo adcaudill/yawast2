@@ -324,7 +324,14 @@ func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab) (*signedI
 // signInAs signs in on tab with the configured password and the username
 // given; record says to record where the password went (once is enough).
 func signInAs(ctx context.Context, env *engine.Env, tab *browser.Tab, user string, record bool) (*signedIn, string) {
-	cfg := env.Settings.Login
+	return signInWith(ctx, env, tab, user, env.Settings.Login.Password, record)
+}
+
+// signInWith signs in on tab as user with password, at the configured
+// sign-in page (or one found).
+func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, user, password string, record bool) (*signedIn, string) {
+	cfg := *env.Settings.Login
+	cfg.Password = password
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 

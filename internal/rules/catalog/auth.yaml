@@ -74,6 +74,50 @@ rules:
     cwe: [613]
     tags: [auth, jwt]
 
+  - id: auth.access.idor
+    name: One Account Reaches Pages the Site Shows Only Another
+    severity: high
+    description: >-
+      A page the site shows only one account (it links it for that account
+      and not for another: that account's record, or a feature of its role)
+      is served the same to a second account that asks for it by its
+      address. The server checks that a visitor is signed in, but not that
+      the record is theirs (an insecure direct object reference) or that
+      their role allows it (privilege escalation). Anyone with an account
+      can read other accounts' records, often by counting through ids, or
+      use features meant for administrators.
+    remediation: >-
+      Check, on every request for a record, that the signed-in account may
+      see it (owner or role), in the query itself (WHERE owner_id = ?) or
+      in one authorization layer every route uses; prefer unguessable ids
+      as defense in depth, never as the control.
+    cwe: [639, 862]
+    tags: [auth, access-control]
+    references:
+      - title: OWASP - Insecure Direct Object Reference Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html
+
+  - id: auth.access.unauthenticated
+    name: Signed-In Page Served Without the Session
+    severity: high
+    description: >-
+      A page the scan reached signed in is served the same to a visitor
+      with no session at all. The evidence says why it's meant to be
+      private: the pages beside it turn a visitor without the session away
+      (an access check forgotten on this route), or it shows the signed-in
+      account. Anyone can read it, or call it, without an account.
+    remediation: >-
+      Check the session (and what the account may do) on every request, in
+      one place every route goes through (a middleware, a base controller,
+      a route group), rather than route by route; deny by default.
+    cwe: [306, 862]
+    tags: [auth, access-control]
+    references:
+      - title: OWASP Top 10 - Broken Access Control
+        url: https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+      - title: OWASP - Authorization Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+
   - id: auth.password-returned
     name: Password Returned in a Later Response
     severity: medium
