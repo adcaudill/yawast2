@@ -1214,6 +1214,21 @@
     ]
   },
   {
+    "id": "inject.sqli.second-order",
+    "name": "Second-order SQL injection",
+    "description": "Stores text with quotes and a marker through each input that stores, then fetches the site's pages again for database errors naming the marker; forms that edit a record are switched between the quotes and the quotes doubled to confirm, and put back.",
+    "phase": "store",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "sqli",
+      "stored"
+    ],
+    "rules": [
+      "inject.sqli.second-order"
+    ]
+  },
+  {
     "id": "apps.apache.proxy-ssrf",
     "name": "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
     "description": "On pages that may be reverse-proxied, sends \"?unix:\" with a long socket path and another page of the site after \"|\", and reports pages that answer with that other page.",

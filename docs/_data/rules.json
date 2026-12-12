@@ -4040,6 +4040,31 @@
     "details": "The application builds a SQL query by inserting the parameter's value into the\nquery text, so characters in the value (a quote, a comment, `OR 1=1`) change\nthe query itself. yawast confirms it in one of three ways, named in the\nfinding's `technique`: a database error caused by a quote (error-based),\nresponses that follow true and false conditions (boolean-based), or a delay\nthe database was told to make (time-based).\n\n## How to fix it\n\nUse parameterized queries (prepared statements) everywhere input reaches SQL;\nthe database then treats the value as data, never as SQL.\n\n```python\n# Python (DB-API)\ncursor.execute(\"SELECT * FROM products WHERE id = %s\", (product_id,))\n```\n\n```javascript\n// Node.js (pg)\nawait client.query(\"SELECT * FROM products WHERE id = $1\", [productId]);\n```\n\n```java\n// Java (JDBC)\nPreparedStatement ps = conn.prepareStatement(\"SELECT * FROM products WHERE id = ?\");\nps.setInt(1, productId);\n```\n\nORMs are safe when used as intended, but not their raw-SQL escape hatches\n(string-built `whereRaw`, `.raw()`, `execute()`): pass values as parameters\nthere too. Identifiers (table and column names, `ORDER BY` columns) cannot be\nparameters, so map them from an allowlist. Run the application's database\naccount with the least privilege it needs."
   },
   {
+    "id": "inject.sqli.second-order",
+    "name": "SQL Injection (Second-Order)",
+    "severity": "high",
+    "description": "A value the application stores safely is read back later and put into SQL unsafely, by another page or request: text with a quote stored through one input breaks the query of the page named in the evidence. The page that stores shows nothing wrong, so testing one request at a time misses it. Anyone who can store a value there (a display name, an address, a comment) can change that later query: read or change any data the database account can reach, often as whoever views the page (an administrator's report). The evidence names the input that stores, the page that uses the value, and how it was confirmed: a database error quoting the marker stored (certain), or the page changing with the quotes stored and coming back with them doubled, twice.",
+    "remediation": "Use parameterized queries for every query, including those built from values the application read from its own database: stored data is still input. Don't escape values on the way in instead; escape-on-input is undone the moment the value is read back.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "injection",
+      "sqli",
+      "stored"
+    ],
+    "references": [
+      {
+        "title": "OWASP - SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      },
+      {
+        "title": "PortSwigger - SQL injection (second order)",
+        "url": "https://portswigger.net/kb/issues/00100210_sql-injection-second-order"
+      }
+    ]
+  },
+  {
     "id": "inject.ssi",
     "name": "Server-Side Include (SSI) Injection",
     "severity": "high",

@@ -43,6 +43,7 @@ from `/<db>/`.
 | `json` | the rows, as JSON | the error, in a JSON field |
 | `generic` | the rows | 500, "An error occurred" |
 | `blind` | "Thank you" | "Thank you" (only timing can tell) |
+| `async` | "Queued", at once | nothing: a worker thread runs the query half a second later (only an out-of-band lookup can tell); at `/<db>/async/<context>`, linked from `/<db>/async/` |
 | `safe` | parameterized (or allow-listed) twin | never reported |
 
 **Locations**, for the `str` context with errors shown: a POST form (`/form`, and
@@ -50,20 +51,51 @@ from `/<db>/`.
 cookie (`/cookie`, the `sort` cookie the index sets), and a header
 (`/header`, `X-Region`, which the response names in `Vary`).
 
+**Second order** (`/<db>/so/...`), for `inject.sqli.second-order`: values
+stored with parameters, then read back and put in SQL by concatenation on
+another page.
+
+| Stores | Uses it | When the value breaks the SQL | Expected |
+|---|---|---|---|
+| `so/profile` (edit form, display name) | `so/inbox` | the error, 500 | E: the error quotes the marker |
+| `so/footer` (edit form, email footer) | `so/digest` | quietly, "No entries" | X: switched between quotes and doubled quotes |
+| `PUT so/api/bio` (JSON, in the OpenAPI document) | `so/about` (JSON) | the error, in JSON | E |
+| `so/comments` (creates a comment each time) | `so/stats` | a bare 500 | -: noted as a lead (a create form can't be switched back) |
+| `so/safe-profile` (edit form) | `so/safe-inbox` | parameters: never | - |
+
+(A page named for settings is held by the safety filter as configuration,
+hence the footer.) `probe.py` resets the stored values (`POST
+/<db>/so/reset`) before each scan, since a scan leaves what other checks
+stored behind.
+
+**Out of band**: the databases resolve names through an interactsh-server
+(`oast.lab`) on the lab's network. PostgreSQL has dblink installed
+(`init/postgres-dblink.sql`), and Oracle's `lab` account may look names up
+(`init/oracle-resolve.sql`, the resolve ACL). MySQL's and MariaDB's
+`LOAD_FILE` and SQL Server's UNC paths only reach the network on Windows,
+so on these Linux servers they make no lookup: the lab can't show them. With `--oob`, `probe.py` scans
+`/<db>/async/` on its own as well: the probes a worker runs later would
+load the database while the time-based rows of `/<db>/` are timed (Oracle's
+counted delays are CPU time).
+
 ## Running it
 
 ```sh
 docker compose -f test/labs/sqli/compose.yaml up -d --build
 python3 test/labs/sqli/probe.py "$(which yawast)"            # all databases, in parallel
 python3 test/labs/sqli/probe.py "$(which yawast)" --only oracle --out /tmp/sqli
+python3 test/labs/sqli/probe.py "$(which yawast)" --oob        # with the lab's interactsh-server (want_oob)
 docker compose -f test/labs/sqli/compose.yaml down
 ```
 
 The first start takes a few minutes (Oracle and SQL Server initialize their
 databases); `probe.py` waits for each database's `/<db>/ready`. It scans each
 database's part of the app on its own (crawl, OpenAPI, `inject.sqli`,
-`discovery.inputs`, `--level intrusive`, `--time-delay 2s`), prints the matrix (E error-based,
-B boolean-based, T time-based, - not found), and compares it with
+`inject.sqli.second-order`, `discovery.inputs`, `--level intrusive`,
+`--time-delay 2s`), prints the matrix (E error-based, B boolean-based, T
+time-based, O out of band, X second-order confirmed by switching, - not
+found; second-order rows start `2nd:`, by the input that stores), and
+compares it with
 `expected.json`, exiting non-zero on any difference: a regression, or a gap
 that a change closed. Update `expected.json` when a gap closes; every gap in
 it has a `gap` note saying why it's one. Six scans at once load one machine
@@ -122,6 +154,11 @@ With the gaps the lab first found closed (yawast 0.16.0 in development):
 | api/search | E | E | E | E | E | E |
 | cookie | E | E | E | E | E | E |
 | header | E | E | E | E | E | E |
+| 2nd:so/profile | E | E | E | E | E | E |
+| 2nd:so/footer | X | X | X | X | X | X |
+| 2nd:so/api/bio | E | E | E | E | E | E |
+| 2nd:so/comments | - | - | - | - | - | - |
+| 2nd:so/safe-profile | - | - | - | - | - | - |
 
 Every `safe` twin, and `form-safe`, is clean on every database.
 
@@ -146,6 +183,20 @@ What it shows:
 - **What's left** is `LIMIT` with errors hidden on MySQL, MariaDB, and SQL
   Server, where it takes only a constant (`TOP 2` without parentheses):
   injection there shows only as errors.
+- **Second order** is found on every database: the profile and the JSON
+  bio by the error at the page that uses them (it quotes the marker stored);
+  the footer, whose page fails quietly ("No entries"), by switching the form
+  between quotes and doubled quotes; the comment form, which creates a record
+  each time, is noted as a lead for `so/stats` rather than reported. Every
+  edited value is put back.
+- **Out of band** (`--oob`): every `async` endpoint on PostgreSQL (dblink)
+  and Oracle (UTL_INADDR), `ORDER BY` included, where nothing else can tell;
+  on the blind rows the lookup may arrive before time-based confirms (T or
+  O). MySQL, MariaDB, and SQL Server need Windows for theirs, and SQLite has
+  none.
+- **Oracle's timing** varies on a loaded machine: its delays are counted
+  CPU time, and a blind row or two may be missed in one run and found in
+  the next (scanning it alone with `--only oracle` helps).
 
 ## Lab notes
 

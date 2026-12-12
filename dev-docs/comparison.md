@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-12 | 143 checks, 358 rules |
+| **yawast** | main, 2026-12-12 | 144 checks, 359 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | issue list, 2026-12-12 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -45,7 +45,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering (router tables, forms submitted in the browser), OpenAPI, GraphQL, SOAP, path IDs, cookies and headers, hidden parameters | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps), session recovery, bearer tokens kept current | Burp, ZAP | Behind: no recorded logins, TOTP, OAuth2, or HTTP auth |
-| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; blind command injection and XXE out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; behind on out-of-band SQL injection, SSTI, code injection, and email headers |
+| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; ahead on second-order SQL injection (found where the value is used, even without an error); behind on blind SSTI and code injection out of band, and email headers |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets), session fixation and sign-out, predictable session tokens, password policy | Burp | Ahead: sign-out, password policy, and automatic session token analysis are yawast's alone; behind only on default credentials |
@@ -109,7 +109,8 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | SQL injection, error-based | ✅ every context and location in `test/labs/sqli`, on six databases | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | SQL injection, boolean-based | ✅ WHERE contexts (LIKE too), ORDER BY, and computed numbers (LIMIT), on six databases (`test/labs/sqli`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | SQL injection, time-based | ✅ MySQL, MariaDB, PostgreSQL, SQL Server, Oracle and SQLite (calibrated counting queries), in every context the lab has, INSERT values included (`test/labs/sqli`) | ✅ adds HSQLDB | ✅ | ✅ | ✅ | ❌ | – |
-| SQL injection, out-of-band and second-order | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | P3 M: out of band, now that `--oob` exists |
+| SQL injection, out of band | ✅ a name lookup from inside the statement, each database's way (Oracle's UTL_INADDR and XMLType, PostgreSQL's dblink, SQL Server's UNC paths and xp_dirtree, MySQL's LOAD_FILE), in expressions that keep the statement whole; finds a query a queue's worker runs later (`--oob`, `test/labs/sqli`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
+| SQL injection, second-order | ✅ intrusive: text with quotes and a marker after each one, stored through every input, then the site's pages fetched again. A database error quoting the marker names the input and the page that uses it (certain). Edit forms are switched between the quotes and the quotes doubled, twice, which confirms pages that show no error (an empty list, a 500), and are put back. Leads are noted where only a create form could explain a failure. Six databases (`test/labs/sqli`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | NoSQL injection (MongoDB) | ✅ operators (JSON, and `name[$op]` for qs and PHP; login bypass) and `$where` JavaScript, validated on Express, Flask, and PHP (`test/labs/nosqli`) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | OS command injection | ✅ output, time-based, and out of band (`nslookup` after each separator, one host each, in POSIX shells and cmd.exe; `--oob`) | ✅ | ✅ | ✅ | ✅ | 🟡 | – |
 | Code injection (PHP, JavaScript, Python, Ruby, Perl) | ✅ each, named by an expression only that language computes; as the whole value and in string literals; eval parse errors; blind by constructs only that language parses, then (intrusive) a sleep no other language or SQL runs; validated on the real interpreters (`test/labs/code`) | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | P3 S: blind via `--oob` |
@@ -404,6 +405,10 @@ No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
 
 - **TLS, DNS, and mail**: nothing here comes close. A pentester gets an SSL Labs
   grade's worth of detail, plus the domain's mail posture, in the same run.
+- **Second-order SQL injection**: found at the page that uses the stored
+  value, named by a marker the database's error quotes, or confirmed by
+  switching an edit form between quotes and doubled quotes (no error
+  message needed), with the record put back.
 - **Precision**: injection findings are confirmed before they're reported
   (split markers, repeated boolean rounds, escalating delays, parsed XSS
   contexts), and exposed-file findings are checked against soft-404 pages.
@@ -457,8 +462,8 @@ What would make it a better partner:
 
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
   already explored, signed in.
-- **More out-of-band classes**: Collaborator still covers more (SQL
-  injection, email headers, payloads in every header).
+- **More out-of-band classes**: Collaborator still covers more (email
+  headers, payloads in every header).
 - **HTTP/2 request smuggling and access control**, which Burp checks and
   yawast doesn't.
 
@@ -477,7 +482,7 @@ What would make it a better partner:
 5. ~~**Out-of-band testing** (L): SSRF, blind XXE, blind command injection,
    Log4Shell~~ (done, with `--oob`). Next on it (S each): Text4Shell, blind
    SSTI and code injection, email headers, `jku` and `x5u`, SSRF payloads in
-   headers; then SQL injection out of band (M).
+   headers. ~~SQL injection out of band, and second-order~~ (done).
 6. ~~**Stored XSS** (M)~~ (done).
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~

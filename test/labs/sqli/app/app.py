@@ -11,8 +11,10 @@ import json
 import os
 import sqlite3
 import threading
+import time
 
-from flask import Flask, Response, abort, jsonify, render_template_string, request
+from flask import Flask, Response, abort, jsonify, redirect, render_template_string, request
+from markupsafe import escape
 
 app = Flask(__name__)
 
@@ -86,16 +88,29 @@ PARAM = {"mysql": "%s", "postgres": "%s", "mssql": "%s", "oracle": ":1", "sqlite
 
 SCHEMA = {
     "mysql": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
-              "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))"],
+              "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
+              "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
+              "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
     "postgres": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
-                 "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))"],
+                 "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
+                 "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
+                 "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
     "sqlite": ["CREATE TABLE IF NOT EXISTS items (id INT PRIMARY KEY, name VARCHAR(50))",
-               "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))"],
+               "CREATE TABLE IF NOT EXISTS visits (ref VARCHAR(4000))",
+               "CREATE TABLE IF NOT EXISTS so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
+               "CREATE TABLE IF NOT EXISTS so_comments (author VARCHAR(400), body VARCHAR(4000))"],
     "mssql": ["IF OBJECT_ID('items') IS NULL CREATE TABLE items (id INT PRIMARY KEY, name VARCHAR(50))",
-              "IF OBJECT_ID('visits') IS NULL CREATE TABLE visits (ref VARCHAR(4000))"],
+              "IF OBJECT_ID('visits') IS NULL CREATE TABLE visits (ref VARCHAR(4000))",
+              "IF OBJECT_ID('so_values') IS NULL CREATE TABLE so_values (k VARCHAR(20) PRIMARY KEY, v VARCHAR(400))",
+              "IF OBJECT_ID('so_comments') IS NULL CREATE TABLE so_comments (author VARCHAR(400), body VARCHAR(4000))"],
     "oracle": ["CREATE TABLE items (id NUMBER PRIMARY KEY, name VARCHAR2(50))",
-               "CREATE TABLE visits (ref VARCHAR2(4000))"],
+               "CREATE TABLE visits (ref VARCHAR2(4000))",
+               "CREATE TABLE so_values (k VARCHAR2(20) PRIMARY KEY, v VARCHAR2(400))",
+               "CREATE TABLE so_comments (author VARCHAR2(400), body VARCHAR2(4000))"],
 }
+
+# The second-order scenarios' stored values, as each scan finds them.
+SO_DEFAULTS = {"display": "Alice Smith", "signature": "Cheers", "bio": "Gardener", "nickname": "Al"}
 
 _ready = {}
 _ready_lock = threading.Lock()
@@ -117,6 +132,7 @@ def ready(db):
         cur.execute("DELETE FROM items")
         for i, n in ROWS:
             cur.execute(f"INSERT INTO items (id, name) VALUES ({i}, '{n}')")
+        so_reset(cur)
         if dialect == "oracle":
             conn.commit()
         conn.close()
@@ -193,7 +209,7 @@ CONTEXTS = {
                "safe": lambda d, v: (f"INSERT INTO visits (ref) VALUES ({PARAM[d]})", [v])},
 }
 
-MODES = ["error", "json", "generic", "blind", "safe"]
+MODES = ["error", "json", "generic", "blind", "async", "safe"]
 
 
 def contexts_for(db):
@@ -215,6 +231,19 @@ def respond(db, ctx, mode, value):
     dialect = DATABASES[db]["dialect"]
     spec = CONTEXTS[ctx]
     title = f"{DATABASES[db]['name']}: {ctx} ({mode})"
+    if mode == "async":
+        # A worker runs the query later: nothing shown, nothing to time
+        # (only an out-of-band lookup tells). At /<db>/async/<ctx>, so a
+        # scan of /<db>/ (whose time-based rows a busy database would
+        # disturb) doesn't send them its probes.
+        def later(sql=spec["sql"](dialect, value)):
+            time.sleep(0.5)
+            try:
+                run(db, sql)
+            except Exception:  # noqa: BLE001 - nobody sees it
+                pass
+        threading.Thread(target=later, daemon=True).start()
+        return render_template_string(PAGE, title=title, error=None, rows=None, message="Queued. Thank you."), 200
     try:
         if mode == "safe":
             sql, params = spec["safe"](dialect, value)
@@ -246,6 +275,8 @@ def index(db):
     links = []
     for ctx in contexts_for(db):
         for mode in MODES:
+            if mode == "async":
+                continue  # /<db>/async/
             sample = CONTEXTS[ctx]["sample"]
             links.append(f'<li><a href="/{db}/{ctx}/{mode}?q={sample}">{ctx} / {mode}</a></li>')
     resp = Response(f"""<!doctype html><html><head><title>{DATABASES[db]['name']}</title></head><body>
@@ -253,9 +284,33 @@ def index(db):
 <form method="post" action="/{db}/form"><input name="name" value="alpha"><button>Search</button></form>
 <form method="post" action="/{db}/form-safe"><input name="name" value="alpha"><button>Search</button></form>
 <p><a href="/{db}/openapi.json">API</a> <a href="/{db}/cookie">Preferences</a> <a href="/{db}/header">Region</a></p>
+<h2>Second order</h2><ul>
+<li><a href="/{db}/so/profile">Profile</a> <a href="/{db}/so/inbox">Inbox</a></li>
+<li><a href="/{db}/so/footer">Email footer</a> <a href="/{db}/so/digest">Digest</a></li>
+<li><a href="/{db}/so/about">About me</a></li>
+<li><a href="/{db}/so/comments">Comments</a> <a href="/{db}/so/stats">Stats</a></li>
+<li><a href="/{db}/so/safe-profile">Profile (safe)</a> <a href="/{db}/so/safe-inbox">Inbox (safe)</a></li></ul>
 </body></html>""", mimetype="text/html")
     resp.set_cookie("sort", "alpha", path=f"/{db}/")
     return resp
+
+
+@app.route("/<db>/async/")
+def async_index(db):
+    """The async mode's endpoints, scanned on their own (probe.py --oob)."""
+    if db not in DATABASES:
+        abort(404)
+    links = "".join(f'<li><a href="/{db}/async/{ctx}?q={CONTEXTS[ctx]["sample"]}">{ctx} / async</a></li>'
+                    for ctx in contexts_for(db))
+    return f"<!doctype html><html><head><title>{DATABASES[db]['name']}: async</title></head><body><ul>{links}</ul></body></html>"
+
+
+@app.route("/<db>/async/<ctx>")
+def async_endpoint(db, ctx):
+    """The async mode, under /<db>/async/ (a scan of it stays there)."""
+    if db not in DATABASES or ctx not in contexts_for(db):
+        abort(404)
+    return respond(db, ctx, "async", request.args.get("q", ""))
 
 
 @app.route("/<db>/<ctx>/<mode>")
@@ -318,9 +373,179 @@ def openapi(db):
             "operationId": "search", "summary": "Search items",
             "requestBody": {"required": True, "content": {"application/json": {"schema": {
                 "type": "object", "properties": {"name": {"type": "string", "example": "alpha"}}}}}},
-            "responses": {"200": {"description": "Items"}}}}},
+            "responses": {"200": {"description": "Items"}}}},
+            "/so/api/bio": {"put": {
+                "operationId": "setBio", "summary": "Update your bio",
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {
+                    "type": "object", "properties": {"bio": {"type": "string", "example": "Gardener"}}}}}},
+                "responses": {"200": {"description": "Saved"}}}}},
     }
     return Response(json.dumps(doc), mimetype="application/json")
+
+
+# --- Second order ----------------------------------------------------------
+#
+# Values stored safely (parameters), then read back and put in SQL by
+# concatenation on another page: the classic second-order flaw. The pages
+# that store show nothing wrong.
+
+def so_reset(cur):
+    cur.execute("DELETE FROM so_values")
+    cur.execute("DELETE FROM so_comments")
+    for k, v in SO_DEFAULTS.items():
+        cur.execute(f"INSERT INTO so_values (k, v) VALUES ('{k}', '{v}')")
+
+
+def so_get(db, k):
+    rows = run(db, f"SELECT v FROM so_values WHERE k = {PARAM[DATABASES[db]['dialect']]}", [k])
+    return rows[0] if rows else ""
+
+
+def so_set(db, k, v):
+    run(db, f"UPDATE so_values SET v = {PARAM[DATABASES[db]['dialect']]} WHERE k = '{k}'", [v])
+
+
+def so_page(db, title, body, status=200):
+    return Response(f"""<!doctype html><html><head><title>{title}</title></head><body>
+<p><a href="/{db}/">{DATABASES[db]['name']}</a></p><h1>{title}</h1>{body}</body></html>""", status=status, mimetype="text/html")
+
+
+def so_edit(db, key, field, path, label):
+    """An edit form for one stored value (it shows the value as it is)."""
+    if request.method == "POST":
+        so_set(db, key, request.form.get(field, ""))
+        return redirect(f"/{db}/so/{path}", code=303)
+    v = so_get(db, key)
+    return so_page(db, label, f"""<form method="post" action="/{db}/so/{path}">
+<label>{label} <input name="{field}" value="{escape(v)}"></label><button>Save</button></form>""")
+
+
+@app.route("/<db>/so/profile", methods=["GET", "POST"])
+def so_profile(db):
+    if db not in DATABASES:
+        abort(404)
+    return so_edit(db, "display", "display_name", "profile", "Display name")
+
+
+@app.route("/<db>/so/footer", methods=["GET", "POST"])
+def so_footer(db):
+    """The email footer (a page named for settings is held by yawast's safety filter as configuration)."""
+    if db not in DATABASES:
+        abort(404)
+    return so_edit(db, "signature", "signature", "footer", "Email footer")
+
+
+@app.route("/<db>/so/safe-profile", methods=["GET", "POST"])
+def so_safe_profile(db):
+    if db not in DATABASES:
+        abort(404)
+    return so_edit(db, "nickname", "nickname", "safe-profile", "Nickname")
+
+
+@app.route("/<db>/so/inbox")
+def so_inbox(db):
+    """The display name in SQL; the error shown."""
+    if db not in DATABASES:
+        abort(404)
+    name = so_get(db, "display")
+    try:
+        rows = run(db, f"SELECT name FROM items WHERE name = '{name}'")
+    except Exception as e:  # noqa: BLE001
+        return so_page(db, "Inbox", f"<p class='error'>Database error: {escape(str(e))}</p>", 500)
+    return so_page(db, "Inbox", f"<p>Messages for {escape(name)}: {len(rows)}</p>")
+
+
+@app.route("/<db>/so/digest")
+def so_digest(db):
+    """The signature in SQL; an error quietly shows nothing."""
+    if db not in DATABASES:
+        abort(404)
+    sig = so_get(db, "signature")
+    try:
+        rows = run(db, f"SELECT name FROM items WHERE name <> '{sig}' ORDER BY id")
+    except Exception:  # noqa: BLE001
+        rows = []
+    if not rows:
+        return so_page(db, "Digest", "<p>No entries.</p>")
+    return so_page(db, "Digest", "<ul>" + "".join(f"<li>{escape(r)}</li>" for r in rows) + "</ul>")
+
+
+@app.route("/<db>/so/api/bio", methods=["GET", "PUT"])
+def so_api_bio(db):
+    if db not in DATABASES:
+        abort(404)
+    if request.method == "PUT":
+        body = request.get_json(silent=True) or {}
+        so_set(db, "bio", str(body.get("bio", "")))
+        return jsonify({"status": "saved"})
+    return jsonify({"bio": so_get(db, "bio")})
+
+
+@app.route("/<db>/so/about")
+def so_about(db):
+    """The bio in SQL, as JSON; the error in it."""
+    if db not in DATABASES:
+        abort(404)
+    bio = so_get(db, "bio")
+    try:
+        rows = run(db, f"SELECT name FROM items WHERE name = '{bio}'")
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": str(e)}), 500
+    return jsonify({"bio": bio, "matches": len(rows)})
+
+
+@app.route("/<db>/so/comments", methods=["GET", "POST"])
+def so_comments(db):
+    """Each post creates a comment (stored with parameters)."""
+    if db not in DATABASES:
+        abort(404)
+    p = PARAM[DATABASES[db]["dialect"]]
+    if request.method == "POST":
+        run(db, f"INSERT INTO so_comments (author, body) VALUES ({p}, {p})",
+            [request.form.get("author", ""), request.form.get("body", "")])
+        return redirect(f"/{db}/so/comments", code=303)
+    n = run(db, "SELECT COUNT(*) FROM so_comments")
+    return so_page(db, "Comments", f"""<p>{n[0] if n else 0} comments</p><form method="post" action="/{db}/so/comments">
+<input name="author" placeholder="Your name"><textarea name="body"></textarea><button>Post</button></form>""")
+
+
+@app.route("/<db>/so/stats")
+def so_stats(db):
+    """Each author in SQL; a bare 500 on an error."""
+    if db not in DATABASES:
+        abort(404)
+    try:
+        authors = run(db, "SELECT author FROM so_comments")
+        total = 0
+        for a in authors:
+            total += len(run(db, f"SELECT name FROM items WHERE name = '{a}'"))
+    except Exception:  # noqa: BLE001
+        return so_page(db, "Stats", "<p>An error occurred.</p>", 500)
+    return so_page(db, "Stats", f"<p>{len(authors)} authors, {total} matches</p>")
+
+
+@app.route("/<db>/so/safe-inbox")
+def so_safe_inbox(db):
+    if db not in DATABASES:
+        abort(404)
+    name = so_get(db, "nickname")
+    rows = run(db, f"SELECT name FROM items WHERE name = {PARAM[DATABASES[db]['dialect']]}", [name])
+    return so_page(db, "Inbox", f"<p>Messages for {escape(name)}: {len(rows)}</p>")
+
+
+@app.route("/<db>/so/reset", methods=["POST"])
+def so_reset_route(db):
+    """For probe.py: every scan finds the stored values as they began."""
+    if db not in DATABASES:
+        abort(404)
+    ready(db)
+    conn = DATABASES[db]["connect"]()
+    cur = conn.cursor()
+    so_reset(cur)
+    if DATABASES[db]["dialect"] == "oracle":
+        conn.commit()
+    conn.close()
+    return "reset"
 
 
 @app.route("/")
