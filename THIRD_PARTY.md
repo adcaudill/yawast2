@@ -19,6 +19,12 @@ Retire.js patterns that Go's regular expressions cannot express (lookbehind,
 backreferences) are skipped at load time; repeat counts above RE2's limit of
 1000 are widened (`{m,n}` becomes `{m,}`), which keeps every original match.
 
-Local adjustments to the error message signatures (for example, word
-boundaries on WebSEAL error codes) are applied at load time in
-`internal/errmsg/errmsg.go`; the embedded file is kept identical to upstream.
+The embedded error message signatures are kept identical to upstream, so the
+weekly refresh never undoes a local change. yawast's changes live elsewhere:
+changes to upstream's rules (word boundaries on WebSEAL error codes, an ASP.NET
+stack frame kept to one line) are applied at load time from `overrides` in
+`internal/errmsg/errmsg.go`, keyed by the exact upstream pattern, and a test
+fails when upstream changes one of those patterns, so the override is
+reviewed rather than lost; yawast's own rules (Node's sqlite3 errors) are in
+`internal/errmsg/match-rules.local.tab`, read after upstream's. These local
+rules are yawast's, under its MIT license.
