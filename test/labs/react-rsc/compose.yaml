@@ -1,0 +1,19 @@
+# A Next.js App Router page whose RSC payload carries two typed arrays on one
+# buffer and a value from the request, for CVE-2026-126187
+# (GHSA-xqc2-xf4c-x3h3): Next 16.4.0 (vulnerable) and 16.4.1 (fixed), both
+# with React 19.3.0-canary-278794d7-20261002: Next patched its copy in place.
+# See README.md.
+x-next: &next
+  image: node:22-alpine
+  working_dir: /srv
+  volumes: ["./app:/app:ro"]
+  environment: { NEXT_TELEMETRY_DISABLED: "1" }
+services:
+  next-vulnerable:
+    <<: *next
+    command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund >/dev/null && npx next build >/dev/null && npx next start -H 0.0.0.0 -p 3000"]
+    ports: ["127.0.0.1:9121:3000"]
+  next-fixed:
+    <<: *next
+    command: ["sh", "-c", "cp -r /app/. /srv && npm pkg set dependencies.next=16.4.1 dependencies.react=19.2.9 dependencies.react-dom=19.2.9 && npm i --no-audit --no-fund >/dev/null && npx next build >/dev/null && npx next start -H 0.0.0.0 -p 3000"]
+    ports: ["127.0.0.1:9122:3000"]

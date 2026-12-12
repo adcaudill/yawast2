@@ -289,6 +289,33 @@
     "details": "React Server Components send Server Action arguments in React's \"Flight\"\nformat, where a value can refer to part of another, such as `\"$1:user:name\"`.\nVulnerable versions resolve such paths by reading each property in turn, with\nno check that the property belongs to the object itself, so a path can walk\ninto an object's prototype: `\"$1:constructor:constructor\"` reaches\n`Function`, which the public exploit then calls with code of its choosing.\nNext.js decodes the request before it checks the action exists, so any App\nRouter page is reachable, with any action ID.\n\nyawast confirms the flaw without running anything. It sends four Server\nAction requests with a random action ID:\n\n1. a path through a missing property, `[\"$1:x:y\"]`, which fails while\n   decoding on a vulnerable server (a 500 with a Flight error chunk,\n   `E{\"digest\":...}`);\n2. a control, `[\"$1:x\"]`, which doesn't (the usual \"Server action not\n   found\");\n3. `[\"$1:constructor:constructor:name:length\"]`, which on a vulnerable\n   server resolves to the length of `Function`'s name, so it answers like\n   the control: the prototype is reachable, and nothing is called;\n4. the first request again, with new names, which must fail the same way.\n\nFixed versions answer all four alike. The evidence holds each request and\nresponse.\n\n## How to fix it\n\nUpdate Next.js within your release line:\n\n| Line | Fixed in |\n|---|---|\n| 15.0 | 15.0.5 |\n| 15.1 | 15.1.9 |\n| 15.2 | 15.2.6 |\n| 15.3 | 15.3.6 |\n| 15.4 | 15.4.8 |\n| 15.5 | 15.5.7 |\n| 16.0 | 16.0.7 |\n\n```sh\nnpm install next@15.5.7   # or the fixed release for your line\n```\n\nNext.js includes its own copy of React's server code, so updating `react`\nalone is not enough. For other frameworks (React Router, Waku, the Parcel\nand Vite RSC plugins), update `react-server-dom-webpack`, `-parcel`, or\n`-turbopack` to 19.0.1, 19.1.2, 19.2.1, or later.\n\nIf the site was reachable while vulnerable, treat the server as possibly\ncompromised: rotate the secrets it holds (environment variables, API keys,\ndatabase passwords) and look for unexpected processes and files."
   },
   {
+    "id": "app.react.cve-2026-126187",
+    "name": "React Server Components Typed Array Misframing (CVE-2026-126187)",
+    "severity": "critical",
+    "description": "The site renders with React Server Components on a version that writes a typed array sharing its buffer with another as an empty row that still declares its length: the reader takes the rows that follow for its data, and a value from the request in those rows is read as Flight rows of its own, which the advisory turns into running code on the server. Confirmed findings saw the misframed row (and whether this request's input fell in it); tentative ones rest on the version in the client code, and apply only where a response carries several typed arrays on one buffer and a value from the request.",
+    "remediation": "Update Next.js to 15.5.28, 16.4.1, or later, or, for other frameworks, react-server-dom-webpack, -parcel, or -turbopack to 19.0.9, 19.1.10, 19.2.9, 19.3.1, or later. Until then, copy typed arrays before rendering them (view.slice()).",
+    "cwe": [
+      94
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "React - GHSA-xqc2-xf4c-x3h3",
+        "url": "https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3"
+      },
+      {
+        "title": "CVE-2026-126187",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-126187"
+      }
+    ],
+    "impact": "Where a response carries several typed arrays on one buffer and a value from the request, anyone can make the server read their input as React Flight rows, which the advisory turns into running code on the server, without signing in.",
+    "details": "A Flight response writes a typed array as a row that declares its byte\nlength, then the bytes. React hands a byte stream the whole buffer of an\narray larger than 2 KB, which detaches it: a second array on the same buffer\nis then written with no bytes, though its row still declares them, and the\nreader (the framework's server render, then the browser) takes the rows that\nfollow for its data. A value from the request in those rows is no longer\nread as data but as rows of the attacker's own.\n\nyawast reports it two ways, injecting nothing:\n\n- **Observed (certain).** It fetches App Router pages' RSC payloads as\n  Next's client router does (`RSC: 1`), with a random marker in each query\n  parameter, and finds a binary row (`15:o1000,`) whose declared bytes begin\n  with the next row (`8:[\"$\",\"main\",...`). The evidence says whether the\n  marker fell in the bytes the reader misreads.\n- **Version (tentative).** Next.js 15.0.0 to 15.5.27 or 16.0.0 to 16.4.0 on\n  the App Router (`window.next={version:\"16.4.0\",appDir:!0}` in its client\n  code), or, for other RSC frameworks, React DOM 19.0.0 to 19.0.8, 19.1.0\n  to 19.1.9, 19.2.0 to 19.2.8, or 19.3.0. Next patched its copy of React in\n  place, so on Next its own version is what counts.\n\nNext's Node runtime wrote these rows correctly in yawast's lab; its edge\nruntime didn't, before the fix."
+  },
+  {
     "id": "app.solr.admin-unauthenticated",
     "name": "Solr Admin API Open",
     "severity": "high",
