@@ -175,7 +175,7 @@ func (t *tester) form(op string) string {
 var passwordField = regexp.MustCompile(`(?i)pass|pwd`)
 
 // operatorBoolean compares $ne and $eq on a random value with the plain
-// random value: $eq must match it, $ne must not, twice. A login's password
+// random value: $eq must match it, $ne must not, three times. A login's password
 // field gets the same operator.
 func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 	sibNames := t.p.Siblings(passwordField.MatchString)
@@ -187,8 +187,11 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 	// $ne between the two it's compared with, which must agree: a page
 	// that changes under the scan's other requests (BookStack's not-found
 	// page, listing recent changes while other checks renamed the page)
-	// changes between them too. The second round in reverse.
-	for i := range 2 {
+	// changes between them too. The second round in reverse, the third
+	// $ne first: a page that answers at random from a few (xenon's search,
+	// a quip a request) lines up by chance twice now and then, three times
+	// hardly.
+	for i := range 3 {
 		r := "yw" + strings.ToLower(inject.Letters(10))
 		sibs := map[string]string{}
 		vals := []string{r}
@@ -198,11 +201,16 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 		}
 		var c, eq, ne *httpx.Exchange
 		var err1, err2, err3 error
-		if i == 0 {
+		switch i {
+		case 0:
 			c, err1 = t.object(ctx, "", r, sibs)
 			ne, err3 = t.object(ctx, "$ne", r, sibs)
 			eq, err2 = t.object(ctx, "$eq", r, sibs)
-		} else {
+		case 2:
+			ne, err3 = t.object(ctx, "$ne", r, sibs)
+			c, err1 = t.object(ctx, "", r, sibs)
+			eq, err2 = t.object(ctx, "$eq", r, sibs)
+		default:
 			eq, err2 = t.object(ctx, "$eq", r, sibs)
 			ne, err3 = t.object(ctx, "$ne", r, sibs)
 			c, err1 = t.object(ctx, "", r, sibs)
@@ -212,9 +220,12 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 		}
 		rounds = append(rounds, round{c, eq, ne, vals})
 	}
-	strip := append(append([]string{}, rounds[0].vals...), rounds[1].vals...)
+	var strip []string
+	for _, r := range rounds {
+		strip = append(strip, r.vals...)
+	}
 	cmp := inject.NewComparer(rounds[0].control, rounds[1].control, strip...)
-	if !cmp.Same(rounds[0].control, rounds[1].control, strip...) {
+	if !cmp.Same(rounds[0].control, rounds[1].control, strip...) || !cmp.Same(rounds[0].control, rounds[2].control, strip...) {
 		return nil // the page changes by itself
 	}
 	for _, r := range rounds {
@@ -222,7 +233,7 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 			return nil
 		}
 	}
-	if !cmp.Same(rounds[0].ne, rounds[1].ne, strip...) {
+	if !cmp.Same(rounds[0].ne, rounds[1].ne, strip...) || !cmp.Same(rounds[0].ne, rounds[2].ne, strip...) {
 		return nil
 	}
 	data := map[string]string{"dbms": "MongoDB", "form": t.form("$ne"),
