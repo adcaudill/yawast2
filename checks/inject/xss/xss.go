@@ -37,6 +37,7 @@ func (Check) Meta() engine.Meta {
 			"be injected, confirms control of CSS, a link, a form's action, or the base URL.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "xss"},
 		Rules:         []string{rule, ruleCSS, ruleLink, ruleFormAction, ruleFormActionCred},
 	}

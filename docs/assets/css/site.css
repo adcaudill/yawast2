@@ -635,3 +635,8 @@ a.card:hover { border-color: var(--border-strong); transform: translateY(-2px); 
 .prose .rule-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 1.5rem; }
 .prose .rule-meta code { font-size: .9rem; }
 .prose .rule-meta a.badge { text-decoration: none; }
+
+/* Levels: each level's list of checks, collapsible. */
+.level-list > summary { cursor: pointer; list-style: revert; }
+.level-list > summary h3 { display: inline; }
+.level-list > .ref-list { margin-top: 12px; }

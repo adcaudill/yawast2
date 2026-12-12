@@ -54,6 +54,7 @@ func (Params) Meta() engine.Meta {
 		// Analysis: after the crawl, before the injection checks.
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Tries hidden field names in forms too, which means sending the forms."}},
 		After:         []string{"discovery.render", "discovery.wp-rest"}, // their routes, forms, and API requests
 		Tags:          []string{"discovery", "injection"},
 		Observes:      []string{"injection.params"},

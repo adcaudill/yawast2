@@ -127,7 +127,22 @@ type Meta struct {
 	// Leads marks a check the rest of its phase waits for: it adds what
 	// they read (discovery.render's pages, forms, and requests).
 	Leads bool `json:"leads,omitempty"`
+	// Escalates says what the check adds above its own level, at each
+	// level that allows more (an injection check's forms and time delays
+	// at intrusive), so a user choosing --level knows what each brings.
+	Escalates []Escalation `json:"escalates,omitempty"`
 }
+
+// Escalation is what a check adds at a level above its own.
+type Escalation struct {
+	Level Intrusiveness `json:"level"`
+	Adds  string        `json:"adds"`
+}
+
+// FormsEscalation is what an injection check adds at the intrusive level:
+// the points that send data (see Env.AllowsPoint).
+var FormsEscalation = Escalation{Level: Intrusive,
+	Adds: "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."}
 
 // Check is a unit of scanning work.
 //

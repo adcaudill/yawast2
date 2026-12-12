@@ -54,6 +54,7 @@ func (Check) Meta() engine.Meta {
 			"that change the response.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "xml"},
 		Rules:         []string{ruleXInclude, ruleXSLT, ruleXML, ruleXPath},
 	}

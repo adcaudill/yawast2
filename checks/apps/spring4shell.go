@@ -74,6 +74,7 @@ func (Spring4Shell) Meta() engine.Meta {
 		// off; the 10.1 milestones are kept in.
 		Affects:       []engine.Affected{{Product: "apache_tomcat", Versions: []string{"<=8.5.77", "9.0.0 - 9.0.61", "10.0.0 - 10.0.19", "10.1.0"}}},
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Probes forms that send data, not only GET parameters."}},
 		Tags:          []string{"apps", "java", "spring", "rce"},
 		Rules:         []string{ruleSpring4Shell},
 	}

@@ -58,6 +58,7 @@ func (ReactSource) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		After:         []string{"js.libraries"},
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Dangerous, Adds: "Calls the Server Functions the client code names with a marker, and passes one that echoes it a reference to itself, to see whether it returns its source (kept only by length)."}},
 		Tags:          []string{"apps", "node", "disclosure"},
 		Rules:         []string{ruleReactSource},
 	}

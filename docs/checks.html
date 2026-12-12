@@ -9,7 +9,7 @@ lede: Each check tests one thing and reports findings under the rules it lists. 
 {%- assign checks = site.data.checks | sort: "id" -%}
 {%- assign families = "" | split: "" -%}
 {%- for c in checks -%}{%- assign f = c.id | split: "." | first -%}{%- unless families contains f -%}{%- assign families = families | push: f -%}{%- endunless -%}{%- endfor -%}
-<p>This list is generated from <code>yawast checks list --json</code> for version {{ site.data.release.version }}.</p>
+<p>This list is generated from <code>yawast checks list --json</code> for version {{ site.data.release.version }}. Which checks each <code>--level</code> runs, and what they add as it rises: <a href="{{ '/levels/' | relative_url }}">Levels</a>.</p>
 
 <div class="filter-bar" data-filter="check-list">
   <label class="visually-hidden" for="check-q">Search checks</label>
@@ -43,10 +43,12 @@ lede: Each check tests one thing and reports findings under the rules it lists. 
       <span class="badges">
         <span class="badge">{{ c.intrusiveness }}</span>
         {%- if c.opt_in %}<span class="badge optin">opt-in</span>{% endif %}
+        {%- for e in c.escalates %}<span class="badge">more at {{ e.level }}</span>{% endfor %}
         {%- for t in c.tags %}<span class="badge">{{ t }}</span>{% endfor %}
       </span>
     </header>
     <p>{{ c.description | escape }}</p>
+    {%- for e in c.escalates %}<p><strong>At {{ e.level }}:</strong> {{ e.adds | escape }}</p>{% endfor %}
     {%- if c.rules or c.requires %}
     <details>
       <summary>{% if c.rules %}{{ c.rules | size }} rule{% if c.rules.size != 1 %}s{% endif %}{% endif %}{% if c.requires %}{% if c.rules %} · {% endif %}needs {% for r in c.requires %}{{ r.dimension }} {{ r.names | join: " or " }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</summary>

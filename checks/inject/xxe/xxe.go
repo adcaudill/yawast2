@@ -53,6 +53,7 @@ func (Check) Meta() engine.Meta {
 			"system file, and reports requests whose responses contain the file.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "XML files uploaded where the site takes uploads."}},
 		Tags:          []string{"injection", "xxe", "xml"},
 		Rules:         []string{rule},
 	}

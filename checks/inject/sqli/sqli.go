@@ -37,6 +37,7 @@ func (Check) Meta() engine.Meta {
 			"(true/false) response differences, and, at the intrusive level, time delays.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Time-based payloads that make the database wait (--time-delay), for blind injection."}},
 		Tags:          []string{"injection", "sqli"},
 		Rules:         []string{rule},
 	}

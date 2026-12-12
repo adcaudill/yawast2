@@ -35,6 +35,7 @@ func (TomcatVersion) Meta() engine.Meta {
 		Phase:         engine.PhaseDiscovery,
 		Requires:      []engine.Requirement{stack.Needs(stack.Language, "java")},
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Sends a POST to the root, whose error page can name the version."}},
 		Tags:          []string{"apps", "tomcat"},
 		Rules:         []string{ruleErrorVersion},
 	}

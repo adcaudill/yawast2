@@ -44,6 +44,7 @@ func (Check) Meta() engine.Meta {
 			"and reports those where the header appears (HTTP response splitting).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "crlf", "headers"},
 		Rules:         []string{rule},
 	}

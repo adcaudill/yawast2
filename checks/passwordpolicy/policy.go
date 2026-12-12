@@ -72,6 +72,7 @@ func (Check) Meta() engine.Meta {
 			"and security questions.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits the registration form, with one field spoiled so no account is made, to see which passwords the server itself refuses."}},
 		Tags:          []string{"auth", "browser", "passwords"},
 		Rules: []string{ruleComposition, ruleMinLength, ruleMinSingle, ruleMaxLength, ruleCharacters, ruleManagers,
 			ruleKBA},

@@ -75,6 +75,7 @@ func (Desync) Meta() engine.Meta {
 			"so a body sent later would be read as a new request.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
+		Escalates:     []engine.Escalation{{Level: engine.Dangerous, Adds: "Gives way to http.desync.confirm, which runs the same probes and confirms what they find."}},
 		Tags:          []string{"smuggling", "desync", "deployment"},
 		Rules:         []string{ruleDesyncPause},
 	}

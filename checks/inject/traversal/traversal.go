@@ -82,6 +82,7 @@ func (Check) Meta() engine.Meta {
 			"php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
+		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "traversal"},
 		Rules:         []string{rule},
 	}

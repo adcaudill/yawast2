@@ -563,6 +563,12 @@
           "java"
         ]
       }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Sends a POST to the root, whose error page can name the version."
+      }
     ]
   },
   {
@@ -832,6 +838,12 @@
     ],
     "observes": [
       "openapi"
+    ],
+    "escalates": [
+      {
+        "level": "safe",
+        "adds": "Follows Swagger UI pages to the API documents they show."
+      }
     ]
   },
   {
@@ -850,6 +862,12 @@
     "after": [
       "discovery.render",
       "discovery.wp-rest"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tries hidden field names in forms too, which means sending the forms."
+      }
     ]
   },
   {
@@ -877,6 +895,12 @@
     ],
     "rules": [
       "http.files.phpinfo"
+    ],
+    "escalates": [
+      {
+        "level": "safe",
+        "adds": "Requests phpinfo() pages by their common names, in the root and the crawled directories (not where the stack rules PHP out)."
+      }
     ]
   },
   {
@@ -893,7 +917,13 @@
       "crawl.render",
       "api.requests"
     ],
-    "leads": true
+    "leads": true,
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Fills in and submits each rendered form, with every request but GETs held in the browser, to read the requests the page's script would send (they become injection points without being sent)."
+      }
+    ]
   },
   {
     "id": "discovery.wp-rest",
@@ -1372,6 +1402,12 @@
     ],
     "after": [
       "js.libraries"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Calls the Server Functions the client code names with a marker, and passes one that echoes it a reference to itself, to see whether it returns its source (kept only by length)."
+      }
     ]
   },
   {
@@ -1430,6 +1466,12 @@
           "10.0.0 - 10.0.19",
           "10.1.0"
         ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Probes forms that send data, not only GET parameters."
       }
     ]
   },
@@ -1724,6 +1766,12 @@
       "auth.password-policy.characters",
       "auth.password-policy.password-managers",
       "auth.password-policy.kba"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Submits the registration form, with one field spoiled so no account is made, to see which passwords the server itself refuses."
+      }
     ]
   },
   {
@@ -1739,6 +1787,12 @@
     "rules": [
       "auth.session.predictable",
       "auth.session.short"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Submits forms that have nothing to fill in, to see whether they issue a new session token."
+      }
     ]
   },
   {
@@ -1883,6 +1937,12 @@
     ],
     "rules": [
       "http.desync.pause"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Gives way to http.desync.confirm, which runs the same probes and confirms what they find."
+      }
     ]
   },
   {
@@ -2051,6 +2111,16 @@
     ],
     "rules": [
       "inject.cmdi"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Commands that wait (sleep, ping), for blind injection."
+      }
     ]
   },
   {
@@ -2065,6 +2135,16 @@
     ],
     "rules": [
       "inject.code"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Payloads that make the interpreter wait, for blind injection."
+      }
     ]
   },
   {
@@ -2080,6 +2160,12 @@
     ],
     "rules": [
       "inject.crlf"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2096,6 +2182,12 @@
     ],
     "rules": [
       "inject.csti"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2111,6 +2203,16 @@
     "rules": [
       "inject.deserialization.input",
       "inject.deserialization"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Python pickle payloads that wait."
+      }
     ]
   },
   {
@@ -2147,6 +2249,12 @@
     ],
     "rules": [
       "inject.ldap"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2161,6 +2269,16 @@
     ],
     "rules": [
       "inject.nosqli"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "JavaScript ($where) payloads that make MongoDB wait, for blind injection."
+      }
     ]
   },
   {
@@ -2175,6 +2293,12 @@
     ],
     "rules": [
       "inject.path-traversal"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2205,6 +2329,12 @@
     "rules": [
       "inject.redirect.open",
       "inject.redirect.open.form"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2219,6 +2349,16 @@
     ],
     "rules": [
       "inject.sqli"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Time-based payloads that make the database wait (--time-delay), for blind injection."
+      }
     ]
   },
   {
@@ -2235,6 +2375,12 @@
     "rules": [
       "inject.ssi",
       "inject.esi"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2250,6 +2396,16 @@
     "rules": [
       "inject.ssti",
       "inject.el"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Expression language payloads that wait, for blind injection."
+      }
     ]
   },
   {
@@ -2267,6 +2423,12 @@
       "inject.xslt",
       "inject.xml",
       "inject.xpath"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2285,6 +2447,12 @@
       "inject.link.reflected",
       "inject.form-action.reflected",
       "inject.form-action.credentials"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
     ]
   },
   {
@@ -2315,6 +2483,16 @@
     ],
     "rules": [
       "inject.xxe"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "XML files uploaded where the site takes uploads."
+      }
     ]
   },
   {
