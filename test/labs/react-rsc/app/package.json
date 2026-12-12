@@ -1,0 +1,6 @@
+{
+  "name": "react-rsc-lab",
+  "private": true,
+  "scripts": { "build": "next build", "start": "next start -H 0.0.0.0 -p 3000" },
+  "dependencies": { "next": "16.4.0", "react": "19.2.8", "react-dom": "19.2.8" }
+}

@@ -1339,6 +1339,24 @@
     ]
   },
   {
+    "id": "apps.react-rsc-transport",
+    "name": "React Server Components typed array transport (CVE-2026-126187)",
+    "description": "On React Server Components sites, fetches App Router pages' RSC payloads as the client router does and checks binary rows for the misframing behind CVE-2026-126187, and reports affected Next.js and React versions from the client code (tentative). Nothing is injected.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.react.cve-2026-126187"
+    ],
+    "after": [
+      "js.libraries"
+    ]
+  },
+  {
     "id": "apps.react2shell",
     "name": "React Server Components RCE (React2Shell, CVE-2025-55182)",
     "description": "On Next.js App Router pages, sends Server Action requests whose Flight references show whether the server resolves properties through the prototype (to Function, never called): the flaw behind CVE-2025-55182.",

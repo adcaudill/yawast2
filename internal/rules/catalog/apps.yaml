@@ -435,6 +435,32 @@ rules:
       - title: CVE-2023-34092
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-34092
 
+  - id: app.react.cve-2026-126187
+    name: React Server Components Typed Array Misframing (CVE-2026-126187)
+    severity: critical
+    description: >-
+      The site renders with React Server Components on a version that
+      writes a typed array sharing its buffer with another as an empty row
+      that still declares its length: the reader takes the rows that follow
+      for its data, and a value from the request in those rows is read as
+      Flight rows of its own, which the advisory turns into running code on
+      the server. Confirmed findings saw the misframed row (and whether this
+      request's input fell in it); tentative ones rest on the version in the
+      client code, and apply only where a response carries several typed
+      arrays on one buffer and a value from the request.
+    remediation: >-
+      Update Next.js to 15.5.28, 16.4.1, or later, or, for other frameworks,
+      react-server-dom-webpack, -parcel, or -turbopack to 19.0.9, 19.1.10,
+      19.2.9, 19.3.1, or later. Until then, copy typed arrays before
+      rendering them (view.slice()).
+    cwe: [94]
+    tags: [apps, node, rce]
+    references:
+      - title: React - GHSA-xqc2-xf4c-x3h3
+        url: https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3
+      - title: CVE-2026-126187
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-126187
+
   # Spring Framework.
   - id: app.spring.cve-2022-22965
     name: Spring Framework Remote Code Execution (Spring4Shell, CVE-2022-22965)
