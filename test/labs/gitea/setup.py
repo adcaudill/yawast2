@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sets up the Gitea lab: the admin (scanadmin / Scan-pass-12345), a user
-(alice / Alice-pass-12345), repositories with issues, a pull request
+(alice / Alice-pass-12345), repositories with issues (one of the admin's
+private), a pull request
 branch, and a wiki page. Idempotent."""
 import base64
 import json
@@ -47,5 +48,10 @@ call("POST", "/repos/scanadmin/lab-notes/branches", {"new_branch_name": "feature
 call("POST", "/repos/scanadmin/lab-notes/contents/notes.md", {"content": base64.b64encode(b"# Notes\n").decode(),
                                                                "message": "Add notes", "branch": "feature"})
 call("POST", "/repos/scanadmin/lab-notes/pulls", {"title": "Add notes", "head": "feature", "base": "main"})
+# A private repository only the admin may see (alice is refused), for
+# auth.cross-account: its links are shown the admin and not alice.
+call("POST", "/user/repos", {"name": "admin-private", "private": True, "auto_init": True, "readme": "Default",
+                             "description": "Private lab repository"})
+call("POST", "/repos/scanadmin/admin-private/issues", {"title": "Private issue", "body": "Only the admin sees this."})
 call("POST", "/repos/scanadmin/lab-notes/wiki/new", {"title": "Home", "content_base64": base64.b64encode(b"Lab wiki.").decode()})
 print("set up: sign in at http://127.0.0.1:8997/user/login as scanadmin")

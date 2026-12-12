@@ -51,6 +51,7 @@ const (
 	whatReset    = "resets data, settings, or a password"
 	whatFetches  = "makes the server fetch, copy, or work in bulk or in the background"
 	whatMoves    = "moves, converts, or merges records"
+	whatCode     = "commits to a repository, or tags or branches it"
 )
 
 // actionWords name actions that do harm whatever the method: a link to
@@ -214,6 +215,13 @@ var stateNameWords = map[string]string{
 	// An account's roles (BookStack's user editor, roles[3]).
 	"roles": whatAccount, "role": whatAccount,
 }
+
+// repoWriteFields name a form's fields that commit to a code repository,
+// tag it, or branch it (Gitea's, Forgejo's, and GitLab's file editor,
+// upload, patch, release, and new-branch forms): a push, which often starts
+// a CI pipeline.
+var repoWriteFields = map[string]bool{"commit_message": true, "commit_summary": true, "commit_msg": true,
+	"commit_choice": true, "tag_name": true, "tag_target": true, "new_branch_name": true}
 
 // settingFields begin a field's name that sets the site's configuration
 // (BookStack's setting-app-name and setting-app-public, settings[timezone],
@@ -613,6 +621,14 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		for _, n := range s.Names {
 			if siteFields[strings.ToLower(n)] {
 				return hazard(whatAdmin, "the site's settings ("+n+")")
+			}
+		}
+		// A code host's file editor, upload, and patch forms commit (their
+		// commit message), its release form makes a tag: the code changes,
+		// and a tag may start a release's deployment.
+		for _, n := range s.Names {
+			if repoWriteFields[strings.ToLower(n)] {
+				return hazard(whatCode, n)
 			}
 		}
 	}

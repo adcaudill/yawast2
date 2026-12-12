@@ -13,6 +13,9 @@ import (
 // endpoint that has already made CreationBudget records.
 var ErrCreationBudget = errors.New("held: the endpoint has made as many records as a scan may (--destructive sends it)")
 
+// createSegment is a path's last segment that says its form creates.
+var createSegment = map[string]bool{"new": true, "create": true, "add": true}
+
 // creations limits how many records a scan makes through one endpoint.
 // Every injection request to a form or API that creates something makes a
 // record: a scan of Ghost left 929 collections, of Gitea 658 issues and
@@ -93,7 +96,23 @@ func (b *creations) record(method, path string, ex *Exchange) {
 			}
 		}
 		if id == "" {
-			return
+			to, from := strings.TrimSuffix(loc.Path, "/"), strings.TrimSuffix(ex.Request.URL.Path, "/")
+			if to == from {
+				return // the form again (an error), not a record
+			}
+			segs := strings.Split(from, "/")
+			if createSegment[strings.ToLower(segs[len(segs)-1])] {
+				// A form whose path says it creates (.../labels/new, .../add),
+				// sent on to another page (Gitea's new label, back to the
+				// list): a record made, with no ID to tell it from the last,
+				// so each counts.
+				b.count(k)
+				return
+			}
+			// A page the endpoint hasn't led to before, by any name (Gitea's
+			// new wiki page, at /wiki/<its title>): a record made. An edit
+			// form that always leads back to its record counts once.
+			id = to
 		}
 		if b.seenIDs[k] == nil {
 			b.seenIDs[k] = map[string]bool{}

@@ -203,11 +203,15 @@ func replays(ctx context.Context, env *engine.Env, c facts.CapturedLogin) bool {
 }
 
 // classify identifies login forms (a username and a password field) and
-// reset forms (a single username field on a reset/forgot page).
+// reset forms (a single username field on a reset/forgot page). Decoy
+// fields don't count.
 func classify(f facts.Form) (target, bool) {
 	var userField string
 	passwords, visible := 0, 0
 	for _, fld := range f.Form.Fields {
+		if decoyField.MatchString(fld.Name) {
+			continue // Gitea's _autofill_dummy_username and _password (passwordchange.go)
+		}
 		switch fld.Type {
 		case "password":
 			passwords++
@@ -223,7 +227,9 @@ func classify(f facts.Form) (target, bool) {
 	}
 	kind := ""
 	switch {
-	case passwords == 1:
+	case passwords == 1 && !inject.PageFormHazard(f.Page, f.Form).Found():
+		// Not a form the safety filter holds (a resource's settings with a
+		// mirror's password).
 		kind = "login"
 	case passwords == 0 && visible == 1 && (resetPattern.MatchString(f.Form.Action.Path) || resetPattern.MatchString(f.Page.Path)):
 		kind = "reset"

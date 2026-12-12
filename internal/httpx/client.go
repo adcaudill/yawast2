@@ -292,7 +292,10 @@ func (c *Client) Redirects() []*Exchange {
 const maxRefused = 100
 
 // Refused returns GET requests the site refused (401, 403) during the
-// scan, from every check: up to 100, one per path.
+// scan, from every check, with the scan's own credentials: up to 100, one
+// per path. Requests sent with another session, or none (WithSession,
+// Anonymous: what another account, or a visitor, is refused), aren't
+// kept: asked for again as the scan, they'd be served.
 func (c *Client) Refused() []*Exchange {
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
@@ -302,7 +305,8 @@ func (c *Client) Refused() []*Exchange {
 // recordRefused keeps a GET the site refused (Refused).
 func (c *Client) recordRefused(ex *Exchange) {
 	st := ex.Response.StatusCode
-	if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet {
+	if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet ||
+		ex.Request.Context().Value(sessionCtxKey{}) != nil {
 		return
 	}
 	key := ex.Request.URL.Scheme + "://" + ex.Request.URL.Host + ex.Request.URL.Path

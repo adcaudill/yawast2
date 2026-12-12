@@ -82,3 +82,34 @@ func TestAnonymous(t *testing.T) {
 		t.Errorf("headers %v", got)
 	}
 }
+
+// TestRefusedOwnCredentials: a refusal of a request sent with another
+// session, or none, isn't kept; the scan's own is.
+func TestRefusedOwnCredentials(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "sid=admin" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/locked" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+		}
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetSession(&Session{Cookie: "sid=admin"})
+	ctx := context.Background()
+	_, _ = c.Get(WithSession(ctx, &Session{Cookie: "sid=user"}), srv.URL+"/admin")
+	_, _ = c.Get(Anonymous(ctx), srv.URL+"/admin2")
+	_, _ = c.Get(ctx, srv.URL+"/locked")
+	var got []string
+	for _, ex := range c.Refused() {
+		got = append(got, ex.Request.URL.Path)
+	}
+	if len(got) != 1 || got[0] != "/locked" {
+		t.Errorf("refused: %v", got)
+	}
+}

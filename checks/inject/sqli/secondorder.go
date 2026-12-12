@@ -301,12 +301,19 @@ func newSeed(kind string, maxLen int) *soSeed {
 // editing reports whether a submission edits one record, which can be set
 // again and put back: a form with a field already filled in (a profile, a
 // setting), or an API request that replaces (PUT, PATCH). A form whose
-// fields are empty creates a record each time (a comment).
+// fields are empty creates a record each time (a comment), as does one
+// whose path says it creates (.../new, /create, /add), defaults or not.
 func editing(sub *storing.Submission, fields map[string]htmlx.Field) bool {
 	switch sub.Kind {
 	case "json":
 		return sub.Method == http.MethodPut || sub.Method == http.MethodPatch
 	case "form":
+		// A form whose path says it creates (/repo/create, /labels/new)
+		// creates, whatever defaults it shows.
+		segs := strings.Split(strings.TrimSuffix(strings.ToLower(sub.Action.Path), "/"), "/")
+		if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
+			return false
+		}
 		for _, f := range fields {
 			switch f.Type {
 			case "hidden", "submit", "button", "image", "checkbox", "radio", "file", "password", "select", "select-one", "select-multiple":

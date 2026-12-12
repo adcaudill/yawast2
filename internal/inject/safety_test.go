@@ -61,6 +61,14 @@ func TestHazardOf(t *testing.T) {
 		{name: "long label", method: "POST", url: "https://x.test/contact",
 			s: Signals{Labels: []string{"Send us a message and we will remove you from the list within a day"}}},
 
+		// A code host's commits and tags (Gitea's file editor and release form);
+		// an issue in the same repository isn't one.
+		{name: "commit a file", method: "POST", url: "https://x.test/alice/repo/_edit/main/README.md",
+			s: Signals{Names: []string{"tree_path", "content", "commit_summary", "commit_message", "commit_choice"}}, want: whatCode},
+		{name: "new release", method: "POST", url: "https://x.test/alice/repo/releases/new",
+			s: Signals{Names: []string{"tag_name", "tag_target", "title", "content"}}, want: whatCode},
+		{name: "new issue", method: "POST", url: "https://x.test/alice/repo/issues/new", s: Signals{Names: []string{"title", "content"}}},
+
 		// Deleting.
 		{name: "delete method", method: "DELETE", url: "https://x.test/api/items/5", want: whatDeletes},
 		{name: "delete path", method: "GET", url: "https://x.test/items/5/delete", want: whatDeletes},
@@ -291,7 +299,9 @@ func TestGiteaChanges(t *testing.T) {
 		{"a fork", "POST", g + "repo/fork/2", Signals{Names: []string{"repo_name"}}, true},
 		{"an API's PATCH that archives", "PATCH", g + "api/v1/repos/alice/project", Signals{Names: []string{"archived", "description"}}, true},
 		{"an API's PATCH of an issue", "PATCH", g + "api/v1/repos/alice/project/issues/1", Signals{Names: []string{"title", "body"}}, false},
-		{"edit a file", "POST", g + "alice/project/_edit/main/README.md", Signals{Names: []string{"content", "commit_summary"}}, false},
+		// A commit changes the code (and often starts CI): a second Gitea audit
+		// found 28 commits of payloads, and a repository's README gone.
+		{"edit a file", "POST", g + "alice/project/_edit/main/README.md", Signals{Names: []string{"content", "commit_summary"}}, true},
 
 		{"a comment", "POST", g + "alice/project/issues/3/comments", Signals{Names: []string{"content"}, Labels: []string{"Comment"}}, false},
 		{"a new issue", "POST", g + "alice/project/issues/new", Signals{Names: []string{"title", "content"}, Labels: []string{"Create Issue"}}, false},

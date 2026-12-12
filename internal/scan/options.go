@@ -169,7 +169,7 @@ var Options = []Option{
 	{Name: "login-password", Kind: String, Modes: webOnly, Access: CLIOnly,
 		Usage: "the password for --login-user (or set YAWAST_LOGIN_PASSWORD, which keeps it out of shell history)"},
 	{Name: "login-user2", Kind: String, Modes: webOnly, Access: CLIOnly,
-		Usage: "a second account, to test whether it can reach the pages --login-user's account sees as its own"},
+		Usage: "a second account, to test whether it can reach the pages --login-user's account sees as its own: a peer, or one with less access, never an administrator (who may see everything)"},
 	{Name: "login-password2", Kind: String, Modes: webOnly, Access: CLIOnly,
 		Usage: "the password for --login-user2 (or set YAWAST_LOGIN_PASSWORD2)"},
 	{Name: "login-url", Kind: String, Modes: webOnly, Access: CLIOnly,
