@@ -130,6 +130,12 @@ type LoginAttempt struct {
 	// on a page it filled in, a refusal (MantisBT returns a wrong password
 	// to its username page, where no password input is left).
 	AskedAgain bool
+	// FormAgain says the page afterwards has a whole sign-in form (a form
+	// with one password input, and a username input or two): a refusal,
+	// wherever it's shown and however many password inputs the page has
+	// (Joomla shows a wrong password on its sign-in page, beside a sign-in
+	// module). A form asking for a new password has two.
+	FormAgain bool
 	// CodeAsked says the page afterwards asks for a one-time code (a
 	// second factor); CodeSent, that one was entered (SubmitCode). A page
 	// asking for a code hasn't signed in, whatever else it shows.
@@ -301,19 +307,24 @@ func (t *Tab) observeEnd(a *LoginAttempt) {
 	a.Location, _ = Evaluate[string](t, "location.href")
 	again, err := t.FindLogin()
 	a.AskedAgain = err == nil && again.Found && (again.Password || again.Identifier)
+	a.FormAgain, _ = Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  return Array.from(document.querySelectorAll('form')).some(f => {
+    const p = Array.from(f.querySelectorAll('input[type=password]')).filter(vis);
+    const t = Array.from(f.querySelectorAll('input')).filter(e => vis(e) && ['text', 'email', ''].includes((e.getAttribute('type') || '').toLowerCase()));
+    return p.length === 1 && t.length >= 1 && t.length <= 2; }); })()`)
 	a.CodeAsked = t.AsksForCode()
 	a.KeyAsked = t.keyAsked()
 }
 
 // SignedIn reports whether the attempt signed in, by the page it ended
 // on: no password input left, or another page than those filled in that
-// isn't a sign-in form; and not back on a page it filled in that still
+// shows no sign-in form; and not back on a page it filled in that still
 // asks to sign in, nor on one asking for a one-time code.
 func (a *LoginAttempt) SignedIn() bool {
 	if a.CodeAsked || a.KeyAsked || (a.AskedAgain && !a.LeftSignIn()) {
 		return false
 	}
-	return a.PasswordGone || (a.LeftSignIn() && !a.SignInShown)
+	return a.PasswordGone || (a.LeftSignIn() && !a.SignInShown && !a.FormAgain)
 }
 
 // Cookies returns the browser's cookies for u's host, as a Cookie header

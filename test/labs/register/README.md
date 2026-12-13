@@ -62,3 +62,25 @@ Rules no app here has, such as a short maximum length, no symbols, or an
 alphanumeric pattern, are covered by `TestRegisterOdd` in
 `checks/auth/register_odd_test.go`. That test also covers two-step forms,
 a terms page, a code instead of a link, and passwordless sign-up.
+
+## Password reset
+
+The same lab tests `auth.password-reset` on the accounts the scan registers:
+
+```sh
+yawast scan --config register.yaml --checks 'auth.login,auth.password-reset' --level intrusive
+```
+
+| App | Found | Notes |
+|---|---|---|
+| Joomla 5.3 | `poisoned` (Host) | With no `live_site` in `configuration.php` (the default), Joomla builds the reset link from the Host header. |
+| Gitea 1.24 | `token-not-revoked`, `sessions-kept` | Gitea's reset codes are derived from the account, not stored, so an older code works until the password changes. Gitea sends at most one email per account every three minutes, saying nothing when it holds one back. Within the check's ten minutes of waiting, some variants (and, in some runs, the older-link test) go untested, and the report says so. |
+| BookStack 24.12 | `sessions-kept` | Laravel's reset throttle (a minute per address) answers just as a sent email does. The check waits it out. |
+| Redmine 6.0 | nothing | Older links are revoked, a used link fails, and other sessions end. |
+| WordPress 6.8 | nothing | WordPress revokes reset keys when the account signs in, so the check signs in before asking for the links it uses. |
+
+Things the apps needed:
+- BookStack's reset page asks for the address with the new password.
+- Joomla asks for the username before showing the password form, and has a sign-in module on every page that mustn't be filled instead.
+- Redmine's header has a search box beside its reset form.
+- Testing Joomla also turned up a sign-in bug: a wrong password was taken for a sign-in, because the page it ends on has two password inputs (the sign-in form and the module).

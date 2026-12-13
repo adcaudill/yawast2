@@ -17,6 +17,7 @@ type SignupField struct {
 	Name     string   `json:"name"`
 	Required bool     `json:"required"`
 	Options  []string `json:"options,omitempty"` // a select's values
+	Value    string   `json:"value,omitempty"`   // a select's value as the page set it
 }
 
 // PasswordRules are what a sign-up form says of its password: its input's
@@ -125,7 +126,7 @@ const findSignupJS = `(() => {
       if (!role) return;
       e.setAttribute('data-yawast-su', String(i));
       const field = {i: i, role: role, name: e.name || e.id || '', required: !!e.required || !!e.closest('.required')};
-      if (role === 'select') field.options = Array.from(e.options).map(o => o.value).filter(v => v !== '');
+      if (role === 'select') { field.options = Array.from(e.options).map(o => o.value).filter(v => v !== ''); field.value = e.value || ''; }
       fields.push(field);
     });
     const btns = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis);
@@ -287,26 +288,101 @@ func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) 
 	return a, nil
 }
 
+// Identity is who an account is, for pages that ask again (a reset page
+// that wants the address with the new password, or the username first).
+type Identity struct{ Email, Username string }
+
+// fillIdentityJS fills the page's empty visible address and username
+// inputs (with real values set and input events sent), returning how many.
+const fillIdentityJS = `((email, user, scope) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  let n = 0;
+  const pwForm = document.querySelector('[data-yawast=pwform]');
+  for (const e of document.querySelectorAll('input')) {
+    if (!vis(e) || e.value || e.readOnly || e.disabled || !['text', 'email', ''].includes(e.type)) continue;
+    if (scope === 'form' && !(pwForm && pwForm.contains(e))) continue;
+    if (scope === 'nopw' && e.form && Array.from(e.form.querySelectorAll('input[type=password]')).some(vis)) continue;
+    const h = ((e.type || '') + ' ' + (e.name || '') + ' ' + (e.id || '') + ' ' + (e.getAttribute('placeholder') || '') + ' ' +
+      (e.getAttribute('autocomplete') || '') + ' ' + (e.labels ? Array.from(e.labels).map(l => l.textContent).join(' ') : '')).toLowerCase();
+    let v = '';
+    if (e.type === 'email' || /e-?mail/.test(h)) v = email;
+    else if (/user|login/.test(h)) v = user || email;
+    if (!v) continue;
+    e.focus(); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); n++;
+  }
+  return n; })`
+
 // SetPassword fills every visible password input on the page (and a text
 // input for a new password, as a page showing a suggested one has),
-// replacing what it holds, with password (a page that sets the password from an emailed link, or asks
-// for it again to activate the account) and submits; false when the page
-// has none.
-func (t *Tab) SetPassword(ctx context.Context, password string) (bool, error) {
-	n, err := Evaluate[int](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+// replacing what it holds, with password, and the address or username
+// the page asks for with it, and submits; false when the page has none.
+// A page that asks only who the account is (the username, beside a code
+// the link filled in) is filled and submitted first.
+func (t *Tab) SetPassword(ctx context.Context, password string, id Identity) (bool, error) {
+	for step := 0; step < 2; step++ {
+		n, err := t.markPasswords()
+		if err != nil {
+			return false, err
+		}
+		if n > 0 {
+			return t.fillPasswords(ctx, n, password, id)
+		}
+		if step > 0 || id.Email == "" && id.Username == "" {
+			return false, nil
+		}
+		// No password: a page that asks who the account is first.
+		js, _ := json.Marshal([]string{id.Email, id.Username})
+		filled, err := Evaluate[int](t, fillIdentityJS+`(...`+string(js)+`, 'nopw')`)
+		if err != nil || filled == 0 {
+			return false, err
+		}
+		if ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const e = Array.from(document.querySelectorAll('input')).find(x => vis(x) && x.value && ['text', 'email', ''].includes(x.type) &&
+    !(x.form && Array.from(x.form.querySelectorAll('input[type=password]')).some(vis)));
+  const f = e && e.form; if (!f) return false;
+  const b = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis)[0];
+  if (b) b.click(); else f.requestSubmit ? f.requestSubmit() : f.submit(); return true; })()`); !ok {
+			return false, nil
+		}
+		t.mu.Lock()
+		t.last = time.Now()
+		t.mu.Unlock()
+		t.Settle(ctx)
+	}
+	return false, nil
+}
+
+func (t *Tab) markPasswords() (int, error) {
+	return Evaluate[int](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast-pw]').forEach(e => e.removeAttribute('data-yawast-pw'));
-  document.querySelectorAll('[data-yawast=pwsubmit]').forEach(e => e.removeAttribute('data-yawast'));
-  const ps = Array.from(document.querySelectorAll('input')).filter(e => vis(e) && !e.readOnly && !e.disabled &&
+  document.querySelectorAll('[data-yawast=pwsubmit], [data-yawast=pwform]').forEach(e => e.removeAttribute('data-yawast'));
+  const all = Array.from(document.querySelectorAll('input')).filter(e => vis(e) && !e.readOnly && !e.disabled &&
     (e.type === 'password' || (e.type === 'text' && ((e.getAttribute('autocomplete') || '') === 'new-password' || /^pass(word)?[_-]?\d?$|new[_-]?pass/i.test(e.name || e.id || '')))));
+  // By form; not a sign-in form (one password, a username, a button that
+  // signs in: a sign-in module beside the page's own form); the form with
+  // the most password inputs.
+  const groups = new Map();
+  for (const e of all) { const k = e.form || document.body; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+  const signIn = (f, ps) => {
+    if (ps.length !== 1 || f === document.body) return false;
+    const user = Array.from(f.querySelectorAll('input')).some(e => vis(e) && ['text', 'email', ''].includes(e.type) && /user|login|e-?mail/i.test((e.name || '') + ' ' + (e.id || '')));
+    const btn = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis).some(b => /log ?in|sign ?in/i.test((b.textContent || '') + ' ' + (b.value || '')));
+    return user && btn;
+  };
+  let scope = null, ps = [];
+  for (const [f, g] of groups) { if (!signIn(f, g) && g.length > ps.length) { scope = f; ps = g; } }
   ps.forEach((p, i) => p.setAttribute('data-yawast-pw', String(i)));
   if (!ps.length) return 0;
-  const scope = ps[0].form || document.body;
+  if (scope !== document.body) scope.setAttribute('data-yawast', 'pwform');
   const btns = Array.from(scope.querySelectorAll('button, input[type=submit]')).filter(vis);
   const b = btns.find(x => /save|set|change|update|continue|activate|confirm|submit|reset|log ?in|sign ?in/i.test((x.textContent || '') + ' ' + (x.value || ''))) || btns[0];
   if (b) b.setAttribute('data-yawast', 'pwsubmit');
   return ps.length; })()`)
-	if err != nil || n == 0 {
-		return false, err
+}
+
+func (t *Tab) fillPasswords(ctx context.Context, n int, password string, id Identity) (bool, error) {
+	if id.Email != "" || id.Username != "" {
+		js, _ := json.Marshal([]string{id.Email, id.Username})
+		_, _ = Evaluate[int](t, fillIdentityJS+`(...`+string(js)+`, 'form')`)
 	}
 	for i := range n {
 		sel := fmt.Sprintf(`[data-yawast-pw="%d"]`, i)

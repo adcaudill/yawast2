@@ -630,6 +630,8 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			"or the server refused it); check the credentials"
 	}
 
+	env.Log.Debug("signed in", "page", page.String(), "location", attempt.Location, "password_gone", attempt.PasswordGone,
+		"sign_in_shown", attempt.SignInShown, "form_again", attempt.FormAgain, "filled", strings.Join(attempt.Filled, " "))
 	// The session: the browser's cookies for the target, and the bearer
 	// token the app's own requests carry (single-page apps keep it in
 	// storage, not cookies).

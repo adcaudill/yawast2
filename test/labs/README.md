@@ -39,7 +39,7 @@ expose them.
 | [http-auth](http-auth/) | `auth.login` (Basic, Digest, and NTLM accounts) | Apache httpd 2.4 with Digest and Basic in front of a page with a reflected parameter, and the same page doing NTLM with pyspnego as the acceptor, one handshake per connection, as IIS does |
 | [passkey](passkey/) | `auth.login` (passkey accounts), `yawast auth passkey register` | Gitea 1.24 with passkey sign-in and security keys, at localhost |
 | [inbox](inbox/) | `auth.login` (emailed codes; the inbox over IMAP and POP3) | GreenMail as the mailbox, and Ghost 6 emailing its staff sign-in verification code |
-| [register](register/) | `auth.login` (registering accounts) | Gitea, BookStack, Redmine, WordPress, and Joomla with sign-up, email confirmation, and strict password rules, their mail read over POP3 from Mailpit's catch-all |
+| [register](register/) | `auth.login` (registering accounts), `auth.password-reset` | Gitea, BookStack, Redmine, WordPress, and Joomla with sign-up, email confirmation, and strict password rules, their mail read over POP3 from Mailpit's catch-all |
 | [oauth2](oauth2/) | `auth.login` (OAuth2 accounts) | Keycloak 26.2 issuing 20-second client credentials tokens, and a Flask API that accepts only its scanner client's, checked against Keycloak's JWKS: signing in, renewal before expiry, client authentication, refusals |
 | [nosqli](nosqli/) | `inject.nosqli` | MongoDB 8.0 behind Express (qs), Flask, and PHP, with lookup, login, and `$where` queries in four response styles, from query strings, forms, and JSON bodies, and safe twins |
 | [prototype-pollution](prototype-pollution/) | `inject.prototype-pollution` | jquery-deparam 0.5.1 (CVE-2021-20087, vulnerable) and 0.5.3, URLSearchParams, and a page with no parser |

@@ -153,7 +153,7 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 					s.confirmed = true
 					tab.PressOnly(ctx)
 					if lf, err := tab.FindLogin(); err == nil && (!lf.Found || !lf.Identifier) {
-						if set, _ := tab.SetPassword(ctx, s.password); set {
+						if set, _ := tab.SetPassword(ctx, s.password, browser.Identity{Email: s.email, Username: s.username}); set {
 							s.passwordSet = true
 						}
 					}
@@ -164,7 +164,7 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 	env.Log.Debug("signed up", "page", page.String(), "email", s.email, "confirmed", s.confirmed, "passwordless", s.passwordless,
 		"text", truncate(s.said, 300))
 
-	acct := &auth.Account{Name: fmt.Sprintf("registered-%d", i), Email: s.email, Role: auth.RoleUser}
+	acct := &auth.Account{Name: fmt.Sprintf("registered-%d", i), Email: s.email, Role: auth.RoleUser, Registered: true, Username: s.username}
 	if s.passwordless && !s.passwordSet {
 		acct.MagicLink = &auth.MagicLink{Email: s.email}
 	} else {
@@ -327,6 +327,11 @@ func (s *signup) value(f browser.SignupField) string {
 	case "terms", "radio":
 		return "on"
 	case "select":
+		// The page's choice, if it made one (a language, a time zone):
+		// the first option may be any of them.
+		if f.Value != "" {
+			return ""
+		}
 		if len(f.Options) > 0 {
 			return f.Options[0]
 		}
