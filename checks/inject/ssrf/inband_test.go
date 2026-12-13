@@ -33,7 +33,17 @@ func TestInBandSSRF(t *testing.T) {
 		if strings.HasPrefix(u, "http://169.254.") || strings.HasPrefix(u, "http://100.100.") || strings.HasPrefix(u, "http://example.com") {
 			return "", fmt.Errorf("timeout")
 		}
-		resp, err := client.Get(u) //nolint:noctx // a test
+		// The other ways of writing 127.0.0.1, resolved as a C library's
+		// resolver does (Go's own resolver takes none of them, macOS's
+		// takes 127.1): the same result on every system.
+		if pu, err := url.Parse(u); err == nil {
+			switch pu.Hostname() {
+			case "127.1", "2130706433", "0x7f000001", "0":
+				pu.Host = "127.0.0.1:" + pu.Port()
+				u = pu.String()
+			}
+		}
+		resp, err := client.Get(u)
 		if err != nil {
 			return "", err
 		}
@@ -89,17 +99,11 @@ func TestInBandSSRF(t *testing.T) {
 	var got []string
 	for _, f := range rep.Findings {
 		u, _ := url.Parse(f.Location.URL)
-		tech := f.Evidence.Data["technique"]
-		// Which other way of writing 127.0.0.1 gets through depends on the
-		// system's resolver (127.1 on macOS, 0 everywhere).
-		if strings.HasPrefix(tech, "loopback (") {
-			tech = "loopback (another form)"
-		}
-		got = append(got, u.Path+" "+f.RuleID+" "+tech+f.Evidence.Data["provider"]+" "+f.Confidence.String())
+		got = append(got, u.Path+" "+f.RuleID+" "+f.Evidence.Data["technique"]+f.Evidence.Data["provider"]+" "+f.Confidence.String())
 	}
 	sort.Strings(got)
 	want := []string{
-		"/filtered inject.ssrf loopback (another form) certain",
+		"/filtered inject.ssrf loopback (short) certain",
 		"/filtered inject.ssrf.cloud-metadata address written decimalAWS (IMDSv1) certain",
 		"/preview inject.ssrf the target's own page certain",
 		"/preview inject.ssrf.cloud-metadata AWS (IMDSv1) certain",
