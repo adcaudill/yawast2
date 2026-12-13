@@ -117,6 +117,12 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		// Asked for again as it was: a page served now isn't refused (it
+		// was fetched before signing in, or refused for the moment), and
+		// no way of asking for it bypasses anything.
+		if again, err := env.HTTP.Get(ctx, t.Request.URL.String()); err == nil && again.Response.StatusCode >= 200 && again.Response.StatusCode < 300 {
+			continue
+		}
 		p := t.Request.URL.Path
 		// A sibling that doesn't exist, for the control.
 		missing := strings.TrimSuffix(p[:strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')+1], "/") + "/yw" + strings.ToLower(inject.Letters(8))

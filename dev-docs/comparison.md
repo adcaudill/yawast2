@@ -44,7 +44,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | Topic | yawast | Strongest other | Where yawast stands |
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering (router tables, forms submitted in the browser), OpenAPI, GraphQL, SOAP, path IDs, cookies and headers, hidden parameters | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
-| [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps), HTTP Basic, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Behind: no recorded logins, TOTP, Digest or NTLM |
+| [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps), HTTP Basic, Digest, and NTLM, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Behind: no recorded logins or TOTP |
 | [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; ahead on second-order SQL injection (found where the value is used, even without an error); behind on blind SSTI and code injection out of band, and email headers |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
@@ -90,7 +90,7 @@ check.
 |---|---|---|---|---|---|---|---|
 | Cookie or header given | ✅ redacted from reports; per account (bearer, headers, cookie), secrets from the environment or files, sent only to the account's hosts | ✅ | ✅ | ✅ secret file | ✅ | 🟡 | – |
 | Login form (found automatically) | ✅ browser, including script-driven forms and two-step sign-ins (username, then password on the next page or once it's entered) | ✅ | ✅ | 🟡 login templates | ✅ | ❌ | – |
-| HTTP Basic, Digest, NTLM | 🟡 Basic (an account in `auth`) | ✅ | ✅ | ✅ Basic | ✅ | ✅ | P3 S: Digest and NTLM (a challenge-response in the client) |
+| HTTP Basic, Digest, NTLM | ✅ each an account in `auth`; Digest's challenge remembered, NTLM's connection kept authenticated (`test/labs/http-auth`: Apache, pyspnego) | ✅ | ✅ | ✅ Basic | ✅ | ✅ | – |
 | Recorded or scripted multi-step logins (SSO, extra fields) | ❌ | ✅ | ✅ | 🟡 | ✅ Selenium IDE | ❌ | P2 M: replay a Playwright or recorded script |
 | TOTP second factor | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: `--login-totp-secret` |
 | OAuth2 client credentials (APIs) | ✅ an `oauth2` account: scope, audience, Basic or form client authentication; the token renewed before it expires and when it's refused (`test/labs/oauth2`, Keycloak) | ✅ | ❌ | ❌ | ❌ | ❌ | – |

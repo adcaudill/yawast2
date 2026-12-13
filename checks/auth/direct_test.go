@@ -170,3 +170,37 @@ func TestLoginStaticLoggedOut(t *testing.T) {
 		t.Errorf("incomplete: %q\nnotes: %s", rep.Incomplete, notes(rep))
 	}
 }
+
+// HTTP Digest: the credentials answer the server's challenge, so what's
+// behind it is crawled and tested. (The response's hash is checked in
+// internal/httpx; here, that the account signs in by Digest.)
+func TestLoginDigest(t *testing.T) {
+	var basic atomic.Bool
+	srv := guardedApp(t, func(r *http.Request) bool {
+		a := r.Header.Get("Authorization")
+		if strings.HasPrefix(a, "Basic ") {
+			basic.Store(true)
+		}
+		return strings.HasPrefix(a, "Digest ") && strings.Contains(a, `username="ops"`)
+	})
+	digestFirst := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "Digest ") {
+			w.Header().Set("WWW-Authenticate", `Digest realm="lab", qop="auth", nonce="abc123", algorithm=MD5`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		srv.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer digestFirst.Close()
+	rep := scanAs(t, digestFirst.URL+"/", &authcfg.Account{Name: "ops", Digest: &authcfg.Basic{User: "ops", Password: authcfg.NewSecret("digest-pass-1")}})
+	s := enginetest.Observations(rep, "auth.session")
+	if len(s) != 1 || s[0].Data["method"] != "digest" {
+		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+	if len(enginetest.Find(rep, "inject.sqli")) != 1 {
+		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
+	}
+	if basic.Load() {
+		t.Error("the password went as Basic")
+	}
+}

@@ -144,14 +144,23 @@ A YAML list of the same steps (`steps:`) serves hand-written scripts. After
 the script runs, session capture is shared with `form`: cookies, the bearer
 token the app sends, and the landing page.
 
-### HTTP Digest and NTLM (P3)
+### HTTP Digest and NTLM (done)
 
-These are challenge and response, not headers that can be sent as they are,
-so `httpx.Session` gains an optional authenticator that answers a 401's
-`WWW-Authenticate` and retries. NTLM is per connection: it needs connection
-affinity in the transport (`github.com/Azure/go-ntlmssp` wraps a
-RoundTripper). Configuration: `basic: {user, password, scheme: digest|ntlm}`,
-or keys of their own.
+`digest:` and `ntlm:` accounts (both `{user, password}`). `httpx.Session`
+carries a `Challenge`, which `do` puts on the request's context. The client's
+transport (`challengeTransport`) answers 401s for such requests, and only on
+the hosts the account's `SendsTo` allows, which redirects included. Digest
+uses `github.com/icholy/digest`, which remembers the challenge per host.
+NTLM uses `github.com/Azure/go-ntlmssp`'s message functions in a loop of
+yawast's own (`ntlmRoundTripper`). An account's requests go one at a time,
+over a transport limited to one HTTP/1.1 connection per host, and every
+response is read before the next request goes out, so a handshake's three
+requests share the connection they authenticate. A request is first sent
+without credentials; on an authenticated connection that's all it takes.
+go-ntlmssp's own Negotiator didn't work here: it keeps the first 401's body
+unread while handshaking, which deadlocks with one connection per host. Both
+are validated in `test/labs/http-auth`: Apache's `mod_auth_digest`, and
+pyspnego as an NTLM acceptor.
 
 ### Scan as several users (P2)
 

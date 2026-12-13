@@ -135,6 +135,33 @@ accounts:
 	}
 }
 
+func TestParseChallenge(t *testing.T) {
+	c, err := Parse([]byte(`
+accounts:
+  - name: d
+    digest: {user: ops, password: dp}
+  - name: n
+    ntlm: {user: 'CORP\alice', password: np}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, n := c.Find("d"), c.Find("n")
+	if d.Kind() != KindDigest || d.Challenge() != KindDigest || d.User() != "ops" || d.Password() != "dp" || d.Renewable() {
+		t.Fatalf("digest: %+v", d)
+	}
+	if n.Kind() != KindNTLM || n.Challenge() != KindNTLM || n.User() != `CORP\alice` {
+		t.Fatalf("ntlm: %q", n.User())
+	}
+	// Answered by challenge, never sent ahead as a header.
+	if _, h := d.Static(); h.Get("Authorization") != "" {
+		t.Fatalf("digest sent as a header: %v", h)
+	}
+	if !strings.Contains(strings.Join(n.Secrets(), "|"), "np") {
+		t.Fatal("ntlm password not among the secrets")
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, tt := range []struct{ doc, want string }{
 		{`accounts: [{name: a, from: {user: a, password: b}}]`, "field from not found"},
@@ -162,6 +189,10 @@ func TestParseErrors(t *testing.T) {
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b, params: {scope: x}}}]`, "give scope with its own key"},
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b}, bearer: t}]`, "each set Authorization"},
 		{`accounts: [{command: {run: []}}]`, "run is the program"},
+		{`accounts: [{digest: {password: x}}]`, "digest needs a user"},
+		{`accounts: [{ntlm: {user: "a:b", password: x}}]`, "ntlm needs a user, without a colon"},
+		{`accounts: [{digest: {user: a, password: b}, ntlm: {user: a, password: b}}]`, "one sign-in method"},
+		{`accounts: [{ntlm: {user: a, password: b}, bearer: t}]`, "each set Authorization"},
 		{`accounts: [{command: {run: "get-token --env prod"}}]`, "cannot unmarshal"},
 		{`accounts: [{command: {run: [x], every: 2s}}]`, "every is at least 10s"},
 		{`accounts: [{command: {run: [x], header: Cookie}}]`, "can't be Cookie"},

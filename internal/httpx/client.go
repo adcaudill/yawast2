@@ -141,7 +141,7 @@ type Client struct {
 	errorKinds   map[string]bool
 	redirects    []*Exchange
 	redirectSeen map[string]bool
-	refused      []*Exchange
+	refused      []refusal
 	refusedSeen  map[string]bool
 
 	session atomic.Pointer[Session]
@@ -217,6 +217,10 @@ type Session struct {
 	// (Restore), before the next request: a token that expires (an OAuth2
 	// access token), renewed before it does.
 	RenewAt time.Time
+	// Challenge, if set, answers the server's 401 with credentials for a
+	// challenge and response scheme (Digest, NTLM), on the hosts SendsTo
+	// allows.
+	Challenge *Challenge
 }
 
 // SetSession sets the session sent with every later request.
@@ -311,21 +315,40 @@ const maxRefused = 100
 // scan, from every check, with the scan's own credentials: up to 100, one
 // per path. Requests sent with another session, or none (WithSession,
 // Anonymous: what another account, or a visitor, is refused), aren't
-// kept: asked for again as the scan, they'd be served.
+// kept: asked for again as the scan, they'd be served. Nor, once the scan
+// has a session, are those sent before it had one (fetching the target
+// before signing in): its credentials weren't what was refused.
 func (c *Client) Refused() []*Exchange {
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
-	return append([]*Exchange(nil), c.refused...)
+	signedIn := c.session.Load() != nil
+	var out []*Exchange
+	for _, r := range c.refused {
+		if r.signed || !signedIn {
+			out = append(out, r.ex)
+		}
+	}
+	return out
 }
 
-// recordRefused keeps a GET the site refused (Refused).
-func (c *Client) recordRefused(ex *Exchange) {
+// refusal is a refused GET, and whether it carried the scan's session.
+type refusal struct {
+	ex     *Exchange
+	signed bool
+}
+
+// recordRefused keeps a GET the site refused (Refused); signed says it
+// carried the scan's session.
+func (c *Client) recordRefused(ex *Exchange, signed bool) {
 	st := ex.Response.StatusCode
 	if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet ||
 		ex.Request.Context().Value(sessionCtxKey{}) != nil {
 		return
 	}
 	key := ex.Request.URL.Scheme + "://" + ex.Request.URL.Host + ex.Request.URL.Path
+	if signed {
+		key += " signed"
+	}
 	c.errMu.Lock()
 	defer c.errMu.Unlock()
 	if c.refusedSeen == nil {
@@ -335,7 +358,7 @@ func (c *Client) recordRefused(ex *Exchange) {
 		return
 	}
 	c.refusedSeen[key] = true
-	c.refused = append(c.refused, ex)
+	c.refused = append(c.refused, refusal{ex: ex, signed: signed})
 }
 
 // recordRedirect keeps a redirect whose body is long (Redirects).
@@ -375,7 +398,7 @@ func New(opts Options) (*Client, error) {
 	}
 	// No cookie jar: requests are independent so checks cannot affect each
 	// other through server-set state. Auth state is supplied via options.
-	hc := &http.Client{Transport: keepLocation{tr}, Timeout: opts.Timeout}
+	hc := &http.Client{Transport: keepLocation{challengeTransport{base: tr, limit: opts.MaxBodyBytes}}, Timeout: opts.Timeout}
 	if !opts.FollowRedirects {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
@@ -627,6 +650,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			}
 		}
 		secrets = append(secrets, s.Secrets...)
+		if s.Challenge != nil {
+			req = req.WithContext(withChallenge(req.Context(), s.Challenge))
+		}
 	}
 
 	// A browser's Accept headers, unless the check, --header, or the session
@@ -714,7 +740,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	c.recordServerError(ex)
 	c.recordRedirect(ex)
-	c.recordRefused(ex)
+	c.recordRefused(ex, s != nil)
 	c.watchConsumed(ex)
 	if gen >= 0 && c.observe(ctx, ex, gen) {
 		return c.do(retryRequest(req, baseHeader, reqBody), limit)

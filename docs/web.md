@@ -112,6 +112,8 @@ Each account has one sign-in method, credentials sent with every request, or bot
 |---|---|
 | `form: {user, password, url}` | Signs in on the site's form in the browser, and sends the session it gets |
 | `basic: {user, password}` | HTTP Basic credentials |
+| `digest: {user, password}` | HTTP Digest credentials, given when the server asks for them (MD5 or SHA-256) |
+| `ntlm: {user, password}` | NTLM credentials (`user` may be `DOMAIN\user`), given when the server asks, also when it offers Negotiate, as IIS does |
 | `oauth2: {token-url, client-id, client-secret, scope, audience}` | An access token from the client credentials grant, renewed before it expires |
 | `command: {run, header, prefix, every, timeout}` | A token a program prints, such as a cloud CLI or your own script, fetched again when it stops working |
 | `bearer: <token>` | `Authorization: Bearer <token>` |
