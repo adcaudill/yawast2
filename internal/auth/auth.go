@@ -15,6 +15,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -78,6 +79,12 @@ type Form struct {
 	// holds): when the site asks for a one-time code after the password,
 	// the current one is entered.
 	TOTP *Secret `yaml:"totp,omitempty" json:"totp,omitempty"`
+	// OnePassword is a 1Password item the user, password, and TOTP secret
+	// come from (those given here win).
+	OnePassword *OnePassword `yaml:"1password,omitempty" json:"1password,omitempty"`
+
+	itemURL  string // the 1Password item's website
+	resolved bool   // OnePassword has been read
 }
 
 // TOTPKey returns the account's authenticator key, if it has one.
@@ -89,10 +96,15 @@ func (a *Account) TOTPKey() (totp.Key, bool) {
 	return k, err == nil
 }
 
-// Basic sends HTTP Basic credentials with every request.
+// Basic sends HTTP Basic credentials with every request (and holds
+// Digest's and NTLM's).
 type Basic struct {
 	User     string `yaml:"user" json:"user"`
 	Password Secret `yaml:"password" json:"password"`
+	// OnePassword is a 1Password item the user and password come from.
+	OnePassword *OnePassword `yaml:"1password,omitempty" json:"1password,omitempty"`
+
+	resolved bool
 }
 
 // OAuth2 gets an access token with the client credentials grant (RFC 6749
@@ -405,6 +417,15 @@ func (a *Account) Challenge() string {
 	return ""
 }
 
+// ItemURL returns the website of the account's 1Password item, if any: the
+// sign-in page, when it's on the target's host and none is configured.
+func (a *Account) ItemURL() string {
+	if a == nil || a.Form == nil {
+		return ""
+	}
+	return a.Form.itemURL
+}
+
 // LoginURL returns the configured sign-in page, if any.
 func (a *Account) LoginURL() string {
 	if a == nil || a.Form == nil {
@@ -510,6 +531,10 @@ func (c *Config) Validate() error {
 			errs = append(errs, fmt.Errorf("account %d is empty", i+1))
 			continue
 		}
+		if err := a.resolveOnePassword(context.Background()); err != nil {
+			errs = append(errs, fmt.Errorf("account %d: %w", i+1, err))
+			continue
+		}
 		if a.Name == "" && nameChars.MatchString(a.User()) {
 			a.Name = a.User()
 		}
@@ -542,6 +567,9 @@ func (a *Account) validate() error {
 	if a.Form != nil {
 		methods++
 		if a.Form.User == "" || !a.Form.Password.IsSet() {
+			if a.Form.OnePassword != nil {
+				return fmt.Errorf("the 1Password item %s has no username or password", a.Form.OnePassword)
+			}
 			return errors.New("form needs user and password")
 		}
 		if a.Form.URL != "" {
@@ -563,6 +591,9 @@ func (a *Account) validate() error {
 			continue
 		}
 		methods++
+		if m.b.User == "" && m.b.OnePassword != nil {
+			return fmt.Errorf("the 1Password item %s has no username", m.b.OnePassword)
+		}
 		if m.b.User == "" || strings.Contains(m.b.User, ":") {
 			return fmt.Errorf("%s needs a user, without a colon", m.key)
 		}

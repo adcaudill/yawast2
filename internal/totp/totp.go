@@ -61,6 +61,9 @@ func Parse(s string) (Key, error) {
 			k.Period = time.Duration(n) * time.Second
 		}
 	}
+	if len(s) >= 6 && len(s) <= 8 && strings.Trim(s, "0123456789") == "" {
+		return Key{}, errors.New("that's a one-time code, not the secret that makes them (in 1Password, op://vault/item/one-time password without ?attribute=otp)")
+	}
 	clean := strings.ToUpper(strings.NewReplacer(" ", "", "-", "", "=", "").Replace(s))
 	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(clean)
 	switch {

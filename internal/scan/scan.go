@@ -748,7 +748,7 @@ func parseDomain(raw string) (*url.URL, error) {
 
 // loginOptions are the options that describe accounts (auth.Legacy).
 var loginOptions = []string{"login-user", "login-password", "login-user2", "login-password2", "login-url",
-	"login-check-url", "logged-in-match", "logged-out-match"}
+	"login-check-url", "logged-in-match", "logged-out-match", "login-1password", "login-1password2"}
 
 // accountsFrom returns the accounts to sign in as: given (a configuration
 // file's auth section), or described by the --login-* options, whose
@@ -772,11 +772,12 @@ func accountsFrom(v Values, mode Mode, given *auth.Config) (*auth.Config, error)
 		User: v.String("login-user"), Password: v.String("login-password"), URL: v.String("login-url"),
 		CheckURL: v.String("login-check-url"), LoggedIn: v.String("logged-in-match"), LoggedOut: v.String("logged-out-match"),
 		User2: v.String("login-user2"), Password2: v.String("login-password2"),
+		OnePassword: v.String("login-1password"), OnePassword2: v.String("login-1password2"),
 	}
-	if o.Password == "" && o.User != "" {
+	if o.Password == "" && o.User != "" && o.OnePassword == "" {
 		o.Password = os.Getenv("YAWAST_LOGIN_PASSWORD")
 	}
-	if o.Password2 == "" && o.User2 != "" {
+	if o.Password2 == "" && o.User2 != "" && o.OnePassword2 == "" {
 		o.Password2 = os.Getenv("YAWAST_LOGIN_PASSWORD2")
 	}
 	return auth.Legacy(o)

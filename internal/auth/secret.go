@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +25,7 @@ const redacted = "[redacted]"
 //
 //	password: {env: ALICE_PASSWORD}
 //	password: {file: /run/secrets/alice}   # Docker and Kubernetes secrets
+//	password: {op: "op://Work/Gitea admin/password"}   # 1Password (op read)
 //
 // A file's trailing newline is removed.
 type Secret struct {
@@ -66,18 +68,31 @@ func (s *Secret) UnmarshalYAML(n *yaml.Node) error {
 		var src struct {
 			Env  string `yaml:"env"`
 			File string `yaml:"file"`
+			Op   string `yaml:"op"`
 		}
 		if err := n.Decode(&src); err != nil {
 			return err
 		}
 		for i := 0; i+1 < len(n.Content); i += 2 {
-			if k := n.Content[i].Value; k != "env" && k != "file" {
-				return fmt.Errorf("a secret is a string, {env: NAME}, or {file: PATH}, not %q", k)
+			if k := n.Content[i].Value; k != "env" && k != "file" && k != "op" {
+				return fmt.Errorf("a secret is a string, {env: NAME}, {file: PATH}, or {op: op://vault/item/field}, not %q", k)
+			}
+		}
+		given := 0
+		for _, v := range []string{src.Env, src.File, src.Op} {
+			if v != "" {
+				given++
 			}
 		}
 		switch {
-		case (src.Env == "") == (src.File == ""):
-			return errors.New("a secret is a string, {env: NAME}, or {file: PATH}")
+		case given != 1:
+			return errors.New("a secret is a string, {env: NAME}, {file: PATH}, or {op: op://vault/item/field}")
+		case src.Op != "":
+			v, err := readOp(context.Background(), src.Op)
+			if err != nil {
+				return fmt.Errorf("1Password secret %s: %w", src.Op, err)
+			}
+			*s = NewSecret(v)
 		case src.Env != "":
 			v, ok := os.LookupEnv(src.Env)
 			if !ok {

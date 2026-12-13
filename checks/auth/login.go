@@ -463,6 +463,10 @@ func signInTab(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *aut
 // record where the password went (once is enough).
 func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account, user, password string, record bool) (*signedIn, string) {
 	cfg := struct{ URL, Password string }{acct.LoginURL(), password}
+	// The 1Password item's website, when it's this site's.
+	if u, err := url.Parse(acct.ItemURL()); cfg.URL == "" && err == nil && acct.ItemURL() != "" && strings.EqualFold(u.Host, env.Target.Host) {
+		cfg.URL = u.String()
+	}
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 
