@@ -75,6 +75,8 @@ type Account struct {
 	// Recovery are the recovery codes the site showed when the scan set up
 	// the account's authenticator app (register.totp).
 	Recovery []string `yaml:"-" json:"-"`
+	// TOTPEnrollment is what setting up the authenticator app showed.
+	TOTPEnrollment *TOTPEnrollment `yaml:"-" json:"-"`
 
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`
@@ -959,4 +961,13 @@ func Accounts(accounts ...*Account) *Config { return &Config{Accounts: accounts}
 // FormLogin returns an account that signs in on the site's form.
 func FormLogin(user, password, loginURL string) *Account {
 	return &Account{Name: user, Form: &Form{User: user, Password: NewSecret(password), URL: loginURL}}
+}
+
+// TOTPEnrollment is what setting up an account's authenticator app showed:
+// the page it was set up on, the other sites the page sent its secret to,
+// and the page that showed the secret again afterwards, if any.
+type TOTPEnrollment struct {
+	Page       string
+	SentTo     []string
+	ShownAgain string
 }

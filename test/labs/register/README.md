@@ -108,3 +108,38 @@ Things the apps needed:
 - WordPress's code field sits inside its profile form. That made the profile page look like a code prompt at sign-in, and its First Name like a name for the app. The plugin's sign-in also submits by itself on the last digit.
 - Keycloak draws its account console after its API calls, so the page is read again after a moment. Its sign-up action URL once read as a passwordless sign-up, because of a token in its query.
 - Running all six at once against one POP3 mailbox showed that a failed read has to be retried, since POP3 allows one session at a time.
+
+### Two-factor checks
+
+```sh
+yawast scan --config register.yaml --checks 'auth.login,auth.totp' --level intrusive   # register: {count: 1, totp: true}
+```
+
+| App | Found | Notes |
+|---|---|---|
+| Gitea 1.24 | `no-lockout` | Thirty wrong codes, then the right one signed in. |
+| BookStack 24.12 | `code-reuse`, `no-lockout`, `weak-secret` | An 80-bit secret, and no record of codes used. |
+| Redmine 6.0 | `no-lockout` | |
+| WordPress 6.8, Two Factor 0.14.1 | `window` | Codes two minutes ahead are accepted (the plugin allows four steps either way). Older ones are refused, since it remembers the last code used. It slows down wrong codes, so after thirty the account no longer signs in. |
+| Joomla 5.3 | `code-reuse`, `weak-secret` | An 80-bit secret. It limits wrong codes. |
+| Keycloak 26.4 | `no-lockout` | Its brute-force detection is off by default. |
+
+No app let the session after the password reach signed-in pages
+(`bypass`). On WordPress that couldn't be judged: its admin pages differ
+in each session (nonces), so no page tells signed in from not across
+sessions.
+
+Turning the app off: Gitea and Redmine asked for something first. On
+BookStack and Keycloak the scan found no control for it. On WordPress and
+Joomla the account was locked out by then.
+
+No app's recovery codes were kept at setup: Gitea's scratch code,
+BookStack's backup codes (a page of their own), and Joomla's (shown
+later) aren't read yet. So the recovery code test didn't run here.
+`TestTOTPChecks` covers it.
+
+Joomla, after a wrong code, leaves the browser on its "choose a method"
+page, which has nothing to fill in. A sign-in with a chosen code that
+looks done is therefore confirmed on the page that tells signed in from
+not. That page first learns what differs between two sessions (each page
+has its own tokens).

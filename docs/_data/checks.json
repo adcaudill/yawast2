@@ -2789,6 +2789,29 @@
     ]
   },
   {
+    "id": "auth.totp",
+    "name": "Two-factor authentication (TOTP)",
+    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice; and checks the secret and turning the app off. Needs register: {totp: true}.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "browser",
+      "2fa"
+    ],
+    "rules": [
+      "auth.totp.bypass",
+      "auth.totp.code-reuse",
+      "auth.totp.window",
+      "auth.totp.no-lockout",
+      "auth.totp.weak-secret",
+      "auth.totp.secret-leaked",
+      "auth.totp.recovery-reuse",
+      "auth.totp.disable-without-reauth",
+      "auth.totp.secret-shown-again"
+    ]
+  },
+  {
     "id": "content.secrets",
     "name": "Secrets in responses",
     "description": "Finds credentials in collected pages and scripts: private keys, cloud and SaaS API tokens, webhooks, and connection strings with passwords.",

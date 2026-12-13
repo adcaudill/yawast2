@@ -39,6 +39,17 @@ type enrollOpts struct {
 	checkbox bool // a checkbox turns it on, and the setup shows below
 	recovery bool // shows recovery codes once the code is confirmed
 	sha256   bool // the otpauth URI asks for SHA256 and 8 digits
+
+	// Flaws, for the second factor's checks (the defaults are sound).
+	bypass      bool // a session after the password reaches the account page
+	reuse       bool // a code signs in again within its step
+	wide        bool // codes six minutes away sign in
+	noLockout   bool // wrong codes never lock the account (sound: five do)
+	reRecovery  bool // a recovery code signs in again
+	easyDisable bool // the app is turned off with a button (sound: the password)
+	weak        bool // an 80-bit secret
+	leakQR      bool // the QR code is drawn by another site, from the secret in its URL
+	showAgain   bool // the security page shows the secret once it's set up
 }
 
 type enrollUser struct {
@@ -46,6 +57,9 @@ type enrollUser struct {
 	active          bool
 	secret          []byte // the authenticator's secret, once confirmed
 	pending         []byte // shown, not yet confirmed
+	lastStep        int64  // the last step whose code signed in
+	wrong           int    // wrong codes in a row
+	recovery        map[string]bool
 }
 
 // qrPNG draws an otpauth URI as a QR code, as a data URI.
@@ -86,6 +100,15 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		w.Header().Set("Content-Type", "text/html")
 		fmt.Fprint(w, "<html><head><title>Vault</title></head><body>"+body+"</body></html>")
 	}
+	qrService := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		uri := r.URL.Query().Get("data")
+		data := qrPNG(t, uri)
+		b, _ := base64.StdEncoding.DecodeString(strings.TrimPrefix(data, "data:image/png;base64,"))
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(qrService.Close)
+	qrHost := strings.Replace(qrService.URL, "127.0.0.1", "localhost", 1)
 	key := func(u *enrollUser) totp.Key {
 		k := totp.Key{Secret: u.secret, Digits: 6, Period: 30 * time.Second, Algo: "SHA1"}
 		if o.sha256 {
@@ -102,6 +125,33 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		}
 		return false
 	}
+	// loginCode checks a code at sign-in (mu held): a recovery code, or the
+	// app's code, as the flaws say.
+	loginCode := func(u *enrollUser, code string) bool {
+		if !o.noLockout && u.wrong >= 5 {
+			return false
+		}
+		if used, ok := u.recovery[code]; ok && (!used || o.reRecovery) {
+			u.recovery[code] = true
+			u.wrong = 0
+			return true
+		}
+		k := key(u)
+		now := k.Step(time.Now())
+		span := int64(1)
+		if o.wide {
+			span = 12
+		}
+		for d := -span; d <= span; d++ {
+			if k.Code(now+d) == code && (o.reuse || now+d > u.lastStep) {
+				u.lastStep = max(u.lastStep, now+d)
+				u.wrong = 0
+				return true
+			}
+		}
+		u.wrong++
+		return false
+	}
 	signedIn := func(r *http.Request) (*enrollUser, string) {
 		c, err := r.Cookie("sid")
 		if err != nil {
@@ -109,6 +159,9 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		}
 		mu.Lock()
 		defer mu.Unlock()
+		if u := half[c.Value]; u != nil && o.bypass {
+			return u, c.Value
+		}
 		return sids[c.Value], c.Value
 	}
 	mux := http.NewServeMux()
@@ -172,7 +225,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		if err == nil {
 			u = half[c.Value]
 		}
-		ok := u != nil && valid(key(u), r.FormValue("code"))
+		ok := u != nil && loginCode(u, r.FormValue("code"))
 		if ok {
 			sids[c.Value] = u
 			delete(half, c.Value)
@@ -195,7 +248,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 	setup := func(u *enrollUser) string {
 		mu.Lock()
 		if u.pending == nil {
-			u.pending = make([]byte, 20)
+			u.pending = make([]byte, map[bool]int{true: 10, false: 20}[o.weak])
 			_, _ = rand.Read(u.pending)
 		}
 		secret := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u.pending)
@@ -205,6 +258,12 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			uri += "&algorithm=SHA256&digits=8"
 		}
 		grouped := strings.TrimSpace(regroup(secret))
+		qrSrc := func(uri string) string {
+			if o.leakQR {
+				return qrHost + "/qr?data=" + url.QueryEscape(uri)
+			}
+			return qrPNG(t, uri)
+		}
 		manual := `<p>Can't scan it? Enter this key in your app: <code>` + grouped + `</code></p>`
 		if o.hidden {
 			manual = `<p><a href="#" id="cant" onclick="document.getElementById('key').hidden = false; return false;">Can't scan it?</a></p>` +
@@ -214,7 +273,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			manual = ""
 		}
 		return `<h2>Set up your authenticator app</h2><p>Scan this QR code with your authenticator app.</p>` +
-			`<img src="` + qrPNG(t, uri) + `" width="200" height="200" alt="QR code">` + manual +
+			`<img src="` + qrSrc(uri) + `" width="200" height="200" alt="QR code">` + manual +
 			`<form method="post" action="/account/security/totp"><label>Code from the app <input name="otp" inputmode="numeric" maxlength="8"></label>` +
 			`<button>Verify and enable</button></form>`
 	}
@@ -225,7 +284,16 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			return
 		}
 		if u.secret != nil {
-			page(w, `<h1>Security</h1><p>Two-factor authentication is on.</p>`)
+			body := `<h1>Security</h1><p>Two-factor authentication is on.</p>`
+			if o.showAgain {
+				body += `<p>Your key: <code>` + regroup(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u.secret)) + `</code></p>`
+			}
+			pw := `<label>Password <input type="password" name="password"></label>`
+			if o.easyDisable {
+				pw = ""
+			}
+			body += `<form method="post" action="/account/security/disable">` + pw + `<button>Disable two-factor authentication</button></form>`
+			page(w, body)
 			return
 		}
 		switch {
@@ -236,6 +304,25 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			page(w, `<h1>Security</h1><p>Two-factor authentication is off.</p><form method="post" action="/account/security/start"><button>Enable two-factor authentication</button></form>`)
 		}
 		_ = sid
+	})
+	mux.HandleFunc("POST /account/security/disable", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		_ = r.ParseForm()
+		mu.Lock()
+		ok := o.easyDisable || r.PostForm.Get("password") == u.password
+		if ok {
+			u.secret = nil
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, `<p>Wrong password.</p>`)
+			return
+		}
+		page(w, `<h1>Security</h1><p>Two-factor authentication is off.</p>`)
 	})
 	mux.HandleFunc("POST /account/security/start", func(w http.ResponseWriter, r *http.Request) {
 		u, sid := signedIn(r)
@@ -265,8 +352,16 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		mu.Lock()
 		ok := u.pending != nil && valid(totp.Key{Secret: u.pending, Digits: map[bool]int{true: 8, false: 6}[o.sha256], Period: 30 * time.Second,
 			Algo: map[bool]string{true: "SHA256", false: "SHA1"}[o.sha256]}, r.FormValue("otp"))
+		var codes []string
 		if ok {
 			u.secret, u.pending = u.pending, nil
+			u.lastStep = time.Now().Unix() / 30
+			u.recovery = map[string]bool{}
+			for range 8 {
+				c := sessionID()[:5] + "-" + sessionID()[:5]
+				u.recovery[c] = false
+				codes = append(codes, c)
+			}
 		}
 		mu.Unlock()
 		if !ok {
@@ -276,8 +371,8 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		body := `<h1>Security</h1><p>Two-factor authentication is enabled.</p>`
 		if o.recovery {
 			body += `<h2>Recovery codes</h2><p>Keep these somewhere safe. Each works once.</p><ul>`
-			for range 8 {
-				body += "<li>" + sessionID()[:5] + "-" + sessionID()[:5] + "</li>"
+			for _, c := range codes {
+				body += "<li>" + c + "</li>"
 			}
 			body += "</ul>"
 		}
@@ -308,6 +403,7 @@ func regroup(s string) string {
 }
 
 func TestEnrollTOTP(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -361,5 +457,51 @@ func mailTo(t *testing.T, box *imapmemserver.User, to, subject, body string) {
 		"\r\nContent-Type: text/html\r\n\r\n" + body + "\r\n"
 	if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
 		t.Error(err)
+	}
+}
+
+var totpRules = []string{"auth.totp.bypass", "auth.totp.code-reuse", "auth.totp.window", "auth.totp.no-lockout", "auth.totp.weak-secret",
+	"auth.totp.secret-leaked", "auth.totp.recovery-reuse", "auth.totp.disable-without-reauth", "auth.totp.secret-shown-again"}
+
+func TestTOTPChecks(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	auth.SetMaxWrongCodes(t, 6) // the sound app locks after five
+	all := enrollOpts{recovery: true, bypass: true, reuse: true, wide: true, noLockout: true, reRecovery: true, easyDisable: true,
+		weak: true, leakQR: true, showAgain: true}
+	for _, tt := range []struct {
+		name string
+		o    enrollOpts
+		want []string
+	}{
+		{"a sound second factor", enrollOpts{recovery: true}, nil},
+		{"every flaw", all, totpRules},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			box, port := mailLab(t)
+			srv, _ := enrollApp(t, box, tt.o)
+			cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 10 * time.Second,
+				IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
+			in, err := inbox.New(cfg, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(in.Close)
+			accounts := &authcfg.Config{Inbox: cfg, Register: &authcfg.Register{TOTP: true}}
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, Inbox: in},
+				recon.Root{}, auth.Login{}, auth.TOTPChecks{})
+			var got []string
+			for _, r := range totpRules {
+				if len(enginetest.Find(rep, r)) > 0 {
+					got = append(got, r)
+				}
+			}
+			if strings.Join(got, ",") != strings.Join(tt.want, ",") {
+				t.Errorf("findings %v\nwant %v\nnotes: %s", got, tt.want, notes(rep))
+			}
+		})
 	}
 }
