@@ -263,12 +263,18 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 	if t.p.Value == "" {
 		return nil // appended conditions cannot change an empty match
 	}
+	// Three loads of the original value, to learn what varies by itself:
+	// two of a page that varies at random agree on part of it now and then.
 	b2, err := t.baseline(ctx)
 	if err != nil {
 		return nil
 	}
-	cmp := inject.NewComparer(b1, b2)
-	if !cmp.Same(b1, b2) {
+	b3, err := t.baseline(ctx)
+	if err != nil {
+		return nil
+	}
+	cmp := inject.NewComparer(b1, b2).Learn(b1, b3)
+	if !cmp.Same(b1, b2) || !cmp.Same(b1, b3) {
 		return nil
 	}
 
