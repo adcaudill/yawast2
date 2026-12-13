@@ -1816,7 +1816,7 @@
   {
     "id": "auth.cross-account",
     "name": "One account's pages reachable by another",
-    "description": "With a second account (--login-user2, or a second account in the configuration's auth section), finds the pages the site shows only the scan's account, and reports those the second account is served the same.",
+    "description": "With two or more accounts (--login-user2, or the configuration's auth section, each with a role), finds the pages the site shows only one account, and reports those another account with no more access is served the same.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

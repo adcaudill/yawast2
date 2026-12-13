@@ -44,7 +44,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | Topic | yawast | Strongest other | Where yawast stands |
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering (router tables, forms submitted in the browser), OpenAPI, GraphQL, SOAP, path IDs, cookies and headers, hidden parameters | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
-| [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps, TOTP, passkeys, recorded scripts), HTTP Basic, Digest, and NTLM, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Behind: not yet scanning as several users |
+| [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps, TOTP, passkeys, recorded scripts, several accounts with roles), HTTP Basic, Digest, and NTLM, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Level: every gap in signing in closed; behind only on running all checks as each account |
 | [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; ahead on second-order SQL injection (found where the value is used, even without an error); behind on blind SSTI and code injection out of band, and email headers |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
@@ -96,7 +96,7 @@ check.
 | OAuth2 client credentials (APIs) | ✅ an `oauth2` account: scope, audience, Basic or form client authentication; the token renewed before it expires and when it's refused (`test/labs/oauth2`, Keycloak) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | Token from a command, refreshed on 401 | ✅ a `command` account: plain or JSON output, any header; run again on a lost token, before `expires_in`, and every `every` (`test/labs/oauth2`) | ✅ script | ❌ | ❌ | ❌ | ❌ | – |
 | Detect a lost session and sign in again | ✅ including a single-page app's short-lived bearer token, replaced in captured requests by the current one | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Scan as several users | ❌ | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P2 M: needed for access control testing |
+| Scan as several users | ✅ any number of accounts with roles (admin, user, guest): each account's pages, crawled as it, tried as every account with no more access, peers both ways, users on admin pages (vertical); the scan's other checks run as the first (validated on Kimai: CVE-2026-28685 both ways) | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P3: run every check as each account, not only access control |
 
 ## Server-side injection
 

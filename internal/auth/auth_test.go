@@ -302,3 +302,29 @@ func TestLegacy(t *testing.T) {
 		}
 	}
 }
+
+func TestPairs(t *testing.T) {
+	names := func(ps []Pair) string {
+		var out []string
+		for _, p := range ps {
+			out = append(out, p.Owner.Name+">"+p.Reader.Name)
+		}
+		return strings.Join(out, " ")
+	}
+	acct := func(name, role string) *Account { return &Account{Name: name, Role: role} }
+	// Without roles: the first account's pages as each other account.
+	if got := names(Accounts(acct("admin", ""), acct("alice", ""), acct("bob", "")).Pairs()); got != "admin>alice admin>bob" {
+		t.Errorf("no roles: %s", got)
+	}
+	// With roles: by access, peers both ways, never an administrator as a reader.
+	got := names(Accounts(acct("alice", RoleUser), acct("bob", RoleUser), acct("carol", RoleGuest), acct("root", RoleAdmin)).Pairs())
+	if got != "alice>bob alice>carol bob>alice bob>carol root>alice root>bob root>carol" {
+		t.Errorf("roles: %s", got)
+	}
+	if Accounts(acct("a", "")).Pairs() != nil {
+		t.Error("one account has no pairs")
+	}
+	if _, err := Parse([]byte(`accounts: [{bearer: t, role: superuser}]`)); err == nil || !strings.Contains(err.Error(), "admin, user, or guest") {
+		t.Errorf("unknown role: %v", err)
+	}
+}

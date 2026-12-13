@@ -3,6 +3,7 @@ package auth
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -23,16 +24,25 @@ func init() { engine.Register(CrossAccount{}) }
 
 const ruleIDOR = "auth.access.idor"
 
-// Bounds: the pages compared between the accounts, and the pages only the
-// first account is shown that are fetched as the second.
+// Bounds: the pages compared between the accounts, the pages only the
+// first account is shown that are fetched as the second, the pages crawled
+// as each account besides the scan's, and the pairs of accounts compared.
 const (
 	maxCrossPages = 100
 	maxCrossLinks = 40
+	maxSidePages  = 150
+	maxCrossPairs = 12
 )
 
 // CrossAccount finds pages one account reaches that belong to another
 // (insecure direct object references, horizontal privilege escalation),
-// with a second account (--login-user2) signed in alongside the scan's:
+// and an administrator's pages a user or guest reaches (vertical), with
+// two or more accounts. Each account's pages are tried as every other
+// account with no more access (auth.Config.Pairs: peers both ways, lower
+// roles on higher ones'). The scan's crawl gives the first account's
+// pages; each other account that owns a pair is crawled for its own, by
+// GET, following no link that looks like it changes something. For each
+// pair, an owner A and a reader B:
 //
 //  1. Each page the scan's crawl (as the first account, A) got is fetched
 //     as the second (B), and the links each is shown are compared. A link
@@ -44,9 +54,8 @@ const (
 //     session is served it too, it isn't reported here (it's public, or
 //     auth.anonymous-access's).
 //
-// The second account must be one that shouldn't see the first's pages: a
-// peer, or one with less access. An administrator as the second account
-// sees everyone's pages by design, and every one would be reported.
+// An account's role (admin, user, guest) says which pairs make sense: an
+// administrator sees everyone's pages by design, so it is never a reader.
 //
 // Only GET requests, and no link that looks like it changes something.
 type CrossAccount struct{}
@@ -55,8 +64,8 @@ func (CrossAccount) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "auth.cross-account",
 		Name: "One account's pages reachable by another",
-		Description: "With a second account (--login-user2, or a second account in the configuration's auth section), " +
-			"finds the pages the site shows only the scan's account, and reports those the second account is served the same.",
+		Description: "With two or more accounts (--login-user2, or the configuration's auth section, each with a role), finds " +
+			"the pages the site shows only one account, and reports those another account with no more access is served the same.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"access-control", "auth", "browser"},
@@ -65,29 +74,114 @@ func (CrossAccount) Meta() engine.Meta {
 }
 
 func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
-	la, lb := env.Settings.Auth.Primary(), env.Settings.Auth.Second()
-	if la == nil || lb == nil {
+	pairs := env.Settings.Auth.Pairs()
+	if len(pairs) == 0 {
 		return nil
 	}
 	info, ok := engine.Get(env.KB, facts.Session)
 	if !ok {
 		return nil // signing in failed; auth.login says why
 	}
-	// A session of its own: a browser sign-in in a browser context of its
-	// own, so the scan's stays signed in.
-	in, problem := signInAccount(ctx, env, lb, signInApart)
-	if problem != "" {
-		env.Note("signing in as the second account failed (" + problem + "); not tested")
-		return nil
+	if len(pairs) > maxCrossPairs {
+		env.Note(fmt.Sprintf("%d pairs of accounts to compare; the first %d were (the first account's pages first)", len(pairs), maxCrossPairs))
+		pairs = pairs[:maxCrossPairs]
 	}
-	crossCheck(ctx, env, in.session, accountName(la), accountName(lb), info.LoginURL)
+	primary := env.Settings.Auth.Primary()
+	sides := map[*auth.Account]*crossSide{primary: {acct: primary, pages: facts.SortedPages(env.KB)}}
+	failed := map[*auth.Account]bool{}
+	hits := &crossHits{}
+	// side returns the account's session (signed in apart, so the scan's
+	// stays as it is) and, as an owner, its pages.
+	side := func(a *auth.Account, owner bool) *crossSide {
+		if failed[a] {
+			return nil
+		}
+		sd := sides[a]
+		if sd == nil {
+			in, problem := signInAccount(ctx, env, a, signInApart)
+			if problem != "" {
+				env.Note("signing in as " + a.Name + " failed (" + problem + "); its pairs weren't tested")
+				failed[a] = true
+				return nil
+			}
+			sd = &crossSide{acct: a, session: in.session, landing: in.landing}
+			sides[a] = sd
+		}
+		if owner && sd.pages == nil && sd.session != nil {
+			sd.pages = crawlAs(ctx, env, sd, info.LoginURL)
+		}
+		return sd
+	}
+	for _, p := range pairs {
+		if ctx.Err() != nil {
+			break
+		}
+		owner, reader := side(p.Owner, true), side(p.Reader, false)
+		if owner == nil || reader == nil {
+			continue
+		}
+		crossCheck(ctx, env, owner, reader, info.LoginURL, hits)
+	}
+	hits.emit(env)
 	return nil
 }
 
-// crossCheck compares what the scan's account (a) and the second account
-// (b, signed in as session) are shown and served.
-func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a, b string, loginURL *url.URL) {
-	asB := httpx.WithSession(ctx, session)
+// crossSide is one account in the comparison: its session (nil: the
+// scan's own), and the pages it was served (the scan's crawl, or
+// crawlAs's).
+type crossSide struct {
+	acct    *auth.Account
+	session *httpx.Session
+	landing string
+	pages   []*httpx.Exchange
+}
+
+// as returns ctx sending the side's session.
+func (s *crossSide) as(ctx context.Context) context.Context {
+	if s.session == nil {
+		return ctx
+	}
+	return httpx.WithSession(ctx, s.session)
+}
+
+// crawlAs fetches, as the side's account, the pages it is shown: from the
+// page signing in led to and the target, by GET, following the links and
+// buttons the pages show on the target's host, but none that looks like
+// it changes something or signs out (storing.NewLinks). Up to
+// maxSidePages.
+func crawlAs(ctx context.Context, env *engine.Env, sd *crossSide, loginURL *url.URL) []*httpx.Exchange {
+	queue := []string{env.Target.String()}
+	if sd.landing != "" {
+		queue = append([]string{sd.landing}, queue...)
+	}
+	seen := map[string]bool{}
+	var out []*httpx.Exchange
+	for len(queue) > 0 && len(out) < maxSidePages && ctx.Err() == nil {
+		raw := queue[0]
+		queue = queue[1:]
+		u, err := url.Parse(raw)
+		if err != nil || seen[storing.WithoutTokens(u)] || !strings.EqualFold(u.Host, env.Target.Host) || staticFile.MatchString(u.Path) ||
+			signInPath.MatchString(u.Path) {
+			continue
+		}
+		seen[storing.WithoutTokens(u)] = true
+		ex, err := env.HTTP.Get(sd.as(ctx), raw)
+		if err != nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || !htmlPage(ex) || signInPage(ex, loginURL) {
+			continue
+		}
+		out = append(out, ex)
+		for _, l := range storing.NewLinks(env, ex, nil) {
+			queue = append(queue, l.String())
+		}
+	}
+	return out
+}
+
+// crossCheck compares what the owner (A) and the reader (B) are shown and
+// served.
+func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, loginURL *url.URL, hits *crossHits) {
+	asA, asB := owner.as(ctx), reader.as(ctx)
+	a, b := accountName(owner.acct), accountName(reader.acct)
 	names := []string{a, b}
 
 	// 1. What the site shows A and not B.
@@ -95,7 +189,7 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 	seen := map[string]bool{}
 	chrome := map[string]bool{}
 	compared := 0
-	for _, ex := range listsFirst(accountFirst(facts.SortedPages(env.KB), a)) {
+	for _, ex := range listsFirst(accountFirst(owner.pages, a)) {
 		if compared >= maxCrossPages || len(candidates) >= maxCrossLinks || ctx.Err() != nil {
 			break
 		}
@@ -154,8 +248,8 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 		if ctx.Err() != nil {
 			return
 		}
-		a1, err1 := env.HTTP.Get(ctx, u)
-		a2, err2 := env.HTTP.Get(ctx, u)
+		a1, err1 := env.HTTP.Get(asA, u)
+		a2, err2 := env.HTTP.Get(asA, u)
 		if err1 != nil || err2 != nil || a1.Response.StatusCode < 200 || a1.Response.StatusCode >= 300 {
 			continue
 		}
@@ -179,16 +273,62 @@ func crossCheck(ctx context.Context, env *engine.Env, session *httpx.Session, a,
 		ev := bex.Evidence()
 		ev.Label = "As the second account (" + b + ")"
 		ev.Data = map[string]string{
-			"owner":  a,
-			"reader": b,
-			"why":    "the site links this page for " + a + " but not for " + b + ", and serves " + b + " the same page",
+			"owner":       a,
+			"reader":      b,
+			"owner_role":  owner.acct.RoleName(),
+			"reader_role": reader.acct.RoleName(),
+			"why":         "the site links this page for " + a + " but not for " + b + ", and serves " + b + " the same page",
+		}
+		if owner.acct.Rank() > reader.acct.Rank() {
+			ev.Data["escalation"] = "vertical"
+			ev.Data["why"] = "the site links this page for " + a + " (" + owner.acct.RoleName() + ") but not for " + b + " (" +
+				reader.acct.RoleName() + "), and serves " + b + " the same page"
 		}
 		if from := via[u]; from != "" {
 			ev.Data["why"] = "the site links " + from + " for " + a + " but not for " + b + "; the API's operation on that record, " +
 				"with its id, serves " + b + " the same as " + a
 			ev.Data["shown_as"] = from
 		}
-		ev.Related = append(ev.Related, a1.Exchange("As the scan's account ("+a+")"))
+		ev.Related = append(ev.Related, a1.Exchange("As the account whose page it is ("+a+")"))
+		hits.add(u, b, reader.acct.RoleName(), ev)
+	}
+}
+
+// crossHits gathers, across the pairs, each page another account reached:
+// one finding a page, whatever the number of readers (one missing check),
+// naming them all.
+type crossHits struct {
+	order []string
+	byURL map[string]*crossHit
+}
+
+type crossHit struct {
+	ev      finding.Evidence
+	readers []string
+}
+
+func (h *crossHits) add(u, reader, role string, ev finding.Evidence) {
+	if h.byURL == nil {
+		h.byURL = map[string]*crossHit{}
+	}
+	hit := h.byURL[u]
+	if hit == nil {
+		hit = &crossHit{ev: ev}
+		h.byURL[u] = hit
+		h.order = append(h.order, u)
+	} else if ev.Data["escalation"] == "vertical" && hit.ev.Data["escalation"] != "vertical" {
+		hit.ev = ev // a lower role reaching it says more than a peer
+	}
+	hit.readers = append(hit.readers, reader+" ("+role+")")
+}
+
+func (h *crossHits) emit(env *engine.Env) {
+	for _, u := range h.order {
+		hit := h.byURL[u]
+		ev := hit.ev
+		if len(hit.readers) > 1 {
+			ev.Data["readers"] = strings.Join(hit.readers, ", ")
+		}
 		env.Emit(finding.Finding{
 			RuleID: ruleIDOR, Confidence: finding.ConfidenceFirm,
 			Location: finding.Location{URL: u, Method: http.MethodGet},

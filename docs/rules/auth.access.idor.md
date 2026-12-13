@@ -20,7 +20,7 @@ Check, on every request for a record, that the signed-in account may see it (own
 
 ## How yawast finds it
 
-The [`auth.cross-account`](/checks/#auth.cross-account) check (One account's pages reachable by another): With a second account (--login-user2, or a second account in the configuration's auth section), finds the pages the site shows only the scan's account, and reports those the second account is served the same. It runs at the safe level.
+The [`auth.cross-account`](/checks/#auth.cross-account) check (One account's pages reachable by another): With two or more accounts (--login-user2, or the configuration's auth section, each with a role), finds the pages the site shows only one account, and reports those another account with no more access is served the same. It runs at the safe level.
 
 ## References
 

@@ -161,6 +161,21 @@ auth:
 
 The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
 
+### Several accounts
+
+List more than two accounts, and give each a `role` (`admin`, `user`, or `guest`), to test every account's access against every other's:
+
+```yaml
+auth:
+  accounts:
+    - {name: alice, role: user, form: {user: alice, password: {env: ALICE_PASSWORD}}}
+    - {name: bob, role: user, form: {user: bob, password: {env: BOB_PASSWORD}}}
+    - {name: carol, role: guest, form: {user: carol, password: {env: CAROL_PASSWORD}}}
+    - {name: root, role: admin, form: {user: root, password: {env: ROOT_PASSWORD}}}
+```
+
+Each account's pages are tried as every other account with no more access. Peers are tried both ways: alice on bob's pages, and bob on alice's. A user or guest is tried on an administrator's pages, which finds pages the site shows only administrators but serves to anyone (vertical privilege escalation). An administrator is never tried on others' pages, since it may see everything by design. The scan's checks run as the first account. Each other account whose pages are tested is crawled for the pages it's shown, by GET only, following no link that looks like it changes something or signs out. A page several accounts reach is one finding naming them all. Without roles, accounts behave as `--login-user2` always has: the first account's pages are tried as each of the others.
+
 ### Recorded sign-ins
 
 For a sign-in a form can't describe, such as single sign-on through an identity provider, a consent page, extra fields, or a menu to open first, record it in Chrome. Open DevTools, choose **Recorder**, record yourself signing in, and export the recording as JSON. In the recording, replace what you typed with `${user}`, `${password}`, or `${totp}` (the authenticator's code when that step runs), so it holds no secret:

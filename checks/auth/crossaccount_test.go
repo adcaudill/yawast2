@@ -10,8 +10,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
@@ -23,7 +25,11 @@ type crossRun struct{ session *httpx.Session }
 func (crossRun) Meta() engine.Meta { return CrossAccount{}.Meta() }
 
 func (c crossRun) Run(ctx context.Context, env *engine.Env) error {
-	crossCheck(ctx, env, c.session, "alice", "bob", nil)
+	owner := &crossSide{acct: auth.FormLogin("alice", "", ""), pages: facts.SortedPages(env.KB)}
+	reader := &crossSide{acct: auth.FormLogin("bob", "", ""), session: c.session}
+	hits := &crossHits{}
+	crossCheck(ctx, env, owner, reader, nil, hits)
+	hits.emit(env)
 	return nil
 }
 
