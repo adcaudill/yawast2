@@ -118,6 +118,9 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 	if acct.OAuth2 != nil {
 		data["client"] = acct.OAuth2.ClientID
 	}
+	if in.codeSent {
+		data["second_factor"] = "totp"
+	}
 	env.Observe(finding.Observation{Kind: "auth.session", Subject: subject, Value: "signed in", Data: data})
 	return nil
 }
@@ -375,6 +378,8 @@ type signedIn struct {
 	sameSite map[string]string
 	// request is the request signing in sent the password in, if any.
 	request *browser.Request
+	// codeSent says signing in entered a one-time code (a second factor).
+	codeSent bool
 }
 
 // signIn signs in through the browser, returning the session, or why it
@@ -477,6 +482,21 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	if record {
 		recordPasswordURLs(env, page, attempt, cfg.Password)
 	}
+	// A second factor: the code the account's authenticator shows now.
+	if attempt.CodeAsked {
+		key, ok := acct.TOTPKey()
+		if !ok {
+			return nil, "signing in at " + page.String() + " as " + user + " asks for a one-time code after the password; " +
+				"give the account's authenticator secret (totp) to sign in"
+		}
+		if err := tab.SubmitCode(ctx, attempt, func(ctx context.Context) (string, error) { return currentCode(ctx, key) }); err != nil {
+			return nil, "entering the one-time code at " + page.String() + " failed (" + err.Error() + ")"
+		}
+		if attempt.CodeAsked {
+			return nil, "signing in at " + page.String() + " as " + user + " did not succeed: the one-time code was refused " +
+				"(check the totp secret, and this machine's clock)"
+		}
+	}
 	if !attempt.PasswordSent && cfg.Password != "" {
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the username step didn't lead to " +
 			"a password input); check the username"
@@ -564,7 +584,8 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	}
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts)}
 	in := &signedIn{session: session, page: page, cookies: names,
-		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite}
+		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite,
+		codeSent: attempt.CodeSent}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
 			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {

@@ -27,6 +27,8 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/adcaudill/yawast2/internal/totp"
 )
 
 // Config is the accounts a scan signs in as. The first is the scan's own
@@ -71,6 +73,20 @@ type Form struct {
 	// URL is the sign-in page (default: the target page, or a usual
 	// sign-in path).
 	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+	// TOTP is the secret of the account's authenticator (base32, as the
+	// site shows it when setting one up, or the otpauth:// URI its QR code
+	// holds): when the site asks for a one-time code after the password,
+	// the current one is entered.
+	TOTP *Secret `yaml:"totp,omitempty" json:"totp,omitempty"`
+}
+
+// TOTPKey returns the account's authenticator key, if it has one.
+func (a *Account) TOTPKey() (totp.Key, bool) {
+	if a == nil || a.Form == nil || a.Form.TOTP == nil {
+		return totp.Key{}, false
+	}
+	k, err := totp.Parse(a.Form.TOTP.Value())
+	return k, err == nil
 }
 
 // Basic sends HTTP Basic credentials with every request.
@@ -428,6 +444,9 @@ func (a *Account) Secrets() []string {
 		}
 	}
 	add(a.Password())
+	if a.Form != nil && a.Form.TOTP != nil {
+		add(a.Form.TOTP.Value())
+	}
 	if a.OAuth2 != nil {
 		add(a.OAuth2.ClientSecret.Value())
 	}
@@ -528,6 +547,11 @@ func (a *Account) validate() error {
 		if a.Form.URL != "" {
 			if _, err := url.Parse(a.Form.URL); err != nil {
 				return fmt.Errorf("form url: %w", err)
+			}
+		}
+		if a.Form.TOTP != nil {
+			if _, err := totp.Parse(a.Form.TOTP.Value()); err != nil {
+				return fmt.Errorf("form totp: %w", err)
 			}
 		}
 	}

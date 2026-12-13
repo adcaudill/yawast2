@@ -26,6 +26,27 @@ the README, releases, tags, labels, milestones, and wiki pages), the admin's tok
 keys, emails, and OAuth applications, and the issues and pull requests (its
 lists show the first 50: compare the originals by number).
 
+### Two-factor sign-in
+
+`enroll_totp.py` turns on TOTP for alice through Gitea's settings pages and
+prints the secret. Then sign in as alice with it:
+
+```sh
+GITEA_TOTP=$(python3 test/labs/gitea/enroll_totp.py)
+cat > totp.yaml <<'YAML'
+target: http://127.0.0.1:8997/
+auth:
+  accounts:
+    - name: alice
+      form: {user: alice, password: Alice-pass-12345, url: /user/login, totp: {env: GITEA_TOTP}}
+YAML
+yawast scan --config totp.yaml
+```
+
+The scan signed in through Gitea's passcode page (`second_factor: totp` in
+the `auth.session` observation). `auth.sessions` signed in again with the
+next time step's code, since Gitea refuses one already used.
+
 ## Results
 
 As of yawast 0.16.0 in development: about 30 minutes, 290,000 requests;
