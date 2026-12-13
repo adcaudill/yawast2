@@ -396,3 +396,34 @@ accounts:
 		}
 	}
 }
+
+func TestParseRegister(t *testing.T) {
+	c, err := Parse([]byte(`
+inbox: {address: scan@example.com, imap: {host: h, user: u, password: p}}
+register: {count: 2, url: /user/sign_up, fields: {company: Lab}}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Empty() || c.Register.Accounts() != 2 || c.Primary() != nil {
+		t.Fatalf("register: %+v", c.Register)
+	}
+	c.Add(&Account{Name: "registered-1"})
+	if c.Primary().Name != "registered-1" {
+		t.Fatal("the first registered account isn't the scan's")
+	}
+	no := false
+	for doc, want := range map[string]string{ //nolint:gosec // test configurations, not credentials
+		`register: {}`: "needs an inbox",
+		"inbox: {address: s@b.c, imap: {host: h, user: u, password: p}}\nregister: {count: 9}": "count is 1 to 5",
+	} {
+		if _, err := Parse([]byte(doc)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v (want %q)", doc, err, want)
+		}
+	}
+	plusOff := &Config{Inbox: &Inbox{Address: "s@b.c", Plus: &no, IMAP: &MailServer{Host: "h", User: "u", Password: NewSecret("p")}},
+		Register: &Register{Count: 2}}
+	if err := plusOff.Validate(); err == nil || !strings.Contains(err.Error(), "plus-addressing") {
+		t.Errorf("two accounts without plus-addressing: %v", err)
+	}
+}

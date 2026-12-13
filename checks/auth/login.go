@@ -71,11 +71,16 @@ func (Login) Meta() engine.Meta {
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"auth", "browser"},
-		Observes:      []string{"auth.session"},
+		Observes:      []string{"auth.session", "auth.registered"},
 	}
 }
 
 func (Login) Run(ctx context.Context, env *engine.Env) error {
+	// Accounts the scan makes itself (opt-in), before signing in: the
+	// first is the scan's own when none is given.
+	if cfg := env.Settings.Auth; cfg != nil && cfg.Register != nil {
+		registerAccounts(ctx, env)
+	}
 	acct := env.Settings.Auth.Primary()
 	if acct == nil {
 		return nil

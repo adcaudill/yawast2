@@ -163,7 +163,7 @@ The headless browser uses the same credentials as yawast's own requests, so sing
 
 ### Email: an inbox for codes and links
 
-Give the scan a mailbox the target sends email to, and it can read what a sign-in needs from it: a code the site emails after the password, or a magic link (or code) that signs in with an email address alone. Opt-in registration comes next.
+Give the scan a mailbox the target sends email to, and it can read what a sign-in needs from it: a code the site emails after the password, or a magic link (or code) that signs in with an email address alone. It can also register accounts of its own.
 
 ```yaml
 auth:
@@ -187,6 +187,30 @@ When the site asks for a code after the password and the account has no `totp`, 
 ```
 
 Following the link must start a session, by setting or changing a cookie or bringing a token. An expired link's page isn't taken for signed in. The link signs in as the account, so its token is redacted like a password. When the session is lost, yawast asks for a new link. A magic-link account needs an IMAP or POP3 inbox that receives the account's mail.
+
+#### Registering accounts
+
+With `register`, the scan makes accounts of its own on the site, opt-in, since they remain there:
+
+```yaml
+auth:
+  inbox: {address: scan@example.com, imap: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PASSWORD}}}
+  register:
+    count: 2                    # accounts to make (default 1, at most 5)
+    # url: /user/sign_up        # the sign-up page (default: found)
+    # fields: {company: Lab}    # values for other fields, by name
+```
+
+For each account, yawast takes an address from the inbox (`scan+yw<random>@example.com`, or an interactsh address with `oob: true`) and a random strong password. It finds the sign-up form, at `url` or by the usual paths and the site's "sign up" links, and fills it as a person would:
+
+- the address (twice, if asked), a username, and the password and its confirmation;
+- name fields, a required select, a date of birth, and a phone number;
+- a required terms box, but never a newsletter box;
+- never a honeypot field that a person can't see or reach.
+
+The password fits the form's rules: its input's length limits and pattern, and what the form says ("8-12 characters, letters and numbers only"). The strongest shape comes first, with two of each kind of character. If the site refuses the form, yawast reads the error and tries another password shape, a new address, or a letters-only username.
+
+yawast follows the steps after the form: a second page of fields, a terms page, or a code the site emails. It follows an emailed confirmation link, pressing the page's one button if that's all the page asks. If the page sets or asks for a password, yawast gives it, replacing any suggested one. A sign-up with only an address and no password at all makes an account that signs in by magic link. yawast then signs in with the new account and keeps it only if that works. With no account given, the first one made is the scan's own. The others are added as peers, so `auth.cross-account` has accounts to compare without your making any. A sign-up form with a CAPTCHA isn't attempted, and the scan says so. If a site refuses plus-addresses, the scan says so too: give the inbox an address on a catch-all domain, or use `oob: true`. The report notes each account made, and their passwords are redacted. Some sites make the first account on a new site its administrator: give such a site one first.
 
 With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
 

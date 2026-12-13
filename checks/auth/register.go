@@ -1,0 +1,530 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/adcaudill/yawast2/internal/auth"
+	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/inbox"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// signupPaths are tried, after the target page, when no sign-up page is
+// configured.
+var signupPaths = []string{"/register", "/signup", "/sign-up", "/sign_up", "/join", "/user/sign_up", "/users/sign_up",
+	"/user/register", "/account/register", "/accounts/signup", "/accounts/register", "/registration", "/auth/register",
+	"/Identity/Account/Register", "/customer/account/create", "/members/signup", "/wp-login.php?action=register",
+	"/index.php?option=com_users&view=registration"}
+
+// signupLinks finds a page's links to its sign-up page (by text, label,
+// or URL), same-origin, at most three.
+const signupLinks = `(() => {
+  const re = /sign ?up|register|create (an |your )?account|join|get started/i;
+  const out = [];
+  for (const a of document.querySelectorAll('a[href]')) {
+    const text = (a.textContent + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).trim();
+    if (!re.test(text) || a.origin !== location.origin || out.includes(a.href)) continue;
+    out.push(a.href);
+    if (out.length === 3) break;
+  }
+  return JSON.stringify(out);
+})()`
+
+// confirmWords are words a page shows after signing up when an email
+// must be confirmed first.
+var confirmWords = regexp.MustCompile(`(?i)check your (e-?mail|inbox)|confirm|verif|activat|sent (you )?(an? )?(e-?mail|link|message)`)
+
+// noConfirmWait is how long registration waits for a confirmation email
+// when the page didn't say one was sent.
+const noConfirmWait = 20 * time.Second
+
+// registerAccounts makes the accounts the auth section's register asks
+// for, and adds those that sign in to the scan's accounts (the first as
+// the scan's own when none is given).
+func registerAccounts(ctx context.Context, env *engine.Env) {
+	cfg := env.Settings.Auth
+	r, in := cfg.Register, env.Settings.Inbox
+	if in == nil {
+		env.Note("registering accounts needs the inbox; none were made")
+		return
+	}
+	pool, done := env.Browser()
+	defer done()
+	if !pool.Available() {
+		env.Note("registering accounts needs Chrome or Chromium (set --browser); none were made")
+		return
+	}
+	var made []*auth.Account
+	for i := 1; i <= r.Accounts() && ctx.Err() == nil; i++ {
+		acct, problem := registerOne(ctx, env, pool, in, r, i)
+		if problem != "" {
+			env.Note(fmt.Sprintf("registering account %d of %d failed: %s", i, r.Accounts(), problem))
+			continue
+		}
+		made = append(made, acct)
+	}
+	if len(made) == 0 {
+		return
+	}
+	cfg.Add(made...)
+	var names []string
+	for _, a := range made {
+		names = append(names, a.Name+" ("+a.EmailOf()+")")
+	}
+	env.Note("registered " + fmt.Sprint(len(made)) + " account(s) on the site, which remain there: " + strings.Join(names, ", "))
+	env.Observe(finding.Observation{Kind: "auth.registered", Subject: env.Target.String(), Value: fmt.Sprint(len(made)), Items: names})
+}
+
+// registerOne makes account i: through the sign-up form (and any later
+// steps) in a browser context of its own, then the confirmation the site
+// emails (a link, or a code), then a sign-in to show it works.
+func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *inbox.Inbox, r *auth.Register, i int) (*auth.Account, string) {
+	tab, err := pool.NewIsolatedTab(ctx, nil)
+	if err != nil {
+		return nil, "the headless browser could not start (" + err.Error() + ")"
+	}
+	defer tab.Close()
+	site := env.Target.Hostname()
+	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+	page := findSignupPage(ctx, env, tab, r.URL)
+	if page == nil {
+		where := "the target page, the usual sign-up paths, or links to them"
+		if r.URL != "" {
+			where = r.URL
+		}
+		return nil, "no sign-up form (an address or username and a password, or an address alone, saying it signs up) found at " +
+			where + " (set register.url)"
+	}
+	s := &signup{env: env, tab: tab, r: r}
+	s.newIdentity()
+	mark, err := in.Mark(ctx)
+	if err != nil {
+		return nil, err.Error()
+	}
+	if problem := s.fill(ctx); problem != "" {
+		return nil, problem
+	}
+	env.HTTP.AddSecrets(s.password)
+
+	// A code asked for on the page: the one the site emails.
+	if tab.AsksForCode() {
+		a := tab.Attempt()
+		err := tab.SubmitCode(ctx, a, func(ctx context.Context) (string, error) {
+			m, err := in.WaitFor(ctx, mark, s.email)
+			if err != nil {
+				return "", err
+			}
+			if c := m.Code(); c != "" {
+				return c, nil
+			}
+			return "", fmt.Errorf("the email to %s (%q) had no code", s.email, m.Subject)
+		})
+		if err != nil {
+			return nil, "entering the code the site emails after signing up failed (" + err.Error() + ")"
+		}
+		s.confirmed = true
+	}
+
+	// A confirmation link, if the site sends one, followed in the same
+	// browser context: then a one-time login's button, and a page that
+	// sets the password (or asks for it again).
+	if !s.confirmed {
+		wait := noConfirmWait
+		if confirmWords.MatchString(s.said) || s.passwordless {
+			wait = in.Timeout()
+		}
+		wctx, cancel := context.WithTimeout(ctx, wait)
+		m, werr := in.WaitFor(wctx, mark, s.email)
+		cancel()
+		if werr == nil {
+			if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+				addLinkSecrets(env, links[0])
+				if err := tab.Navigate(ctx, links[0]); err == nil {
+					s.confirmed = true
+					tab.PressOnly(ctx)
+					if lf, err := tab.FindLogin(); err == nil && (!lf.Found || !lf.Identifier) {
+						if set, _ := tab.SetPassword(ctx, s.password); set {
+							s.passwordSet = true
+						}
+					}
+				}
+			}
+		}
+	}
+	env.Log.Debug("signed up", "page", page.String(), "email", s.email, "confirmed", s.confirmed, "passwordless", s.passwordless,
+		"text", truncate(s.said, 300))
+
+	acct := &auth.Account{Name: fmt.Sprintf("registered-%d", i), Email: s.email, Role: auth.RoleUser}
+	if s.passwordless && !s.passwordSet {
+		acct.MagicLink = &auth.MagicLink{Email: s.email}
+	} else {
+		acct.Form = &auth.Form{User: s.email, Password: auth.NewSecret(s.password)}
+	}
+	_, problem := signInAccount(ctx, env, acct, signInApart)
+	if problem != "" && acct.Form != nil && s.username != "" {
+		acct.Form.User = s.username
+		if _, p2 := signInAccount(ctx, env, acct, signInApart); p2 == "" {
+			problem = ""
+		}
+	}
+	if problem != "" {
+		why := "the new account didn't sign in (" + problem + ")"
+		if !s.confirmed {
+			why += "; no confirmation email reached " + s.email
+		}
+		if t := strings.TrimSpace(s.said); t != "" {
+			why += "; the sign-up page said: " + truncate(strings.Join(strings.Fields(t), " "), 160)
+		}
+		return nil, why
+	}
+	return acct, ""
+}
+
+// signup is one account's way through a site's sign-up.
+type signup struct {
+	env                    *engine.Env
+	tab                    *browser.Tab
+	r                      *auth.Register
+	email, username        string
+	password               string
+	passwords              []string // shapes the form's rules allow, in order
+	tried                  int
+	said                   string // what the page said after the last step
+	passwordless           bool
+	confirmed, passwordSet bool
+	lettersOnly            bool
+}
+
+// newIdentity takes a fresh address and username (the last one taken, or
+// refused).
+func (s *signup) newIdentity() {
+	tag := "yw" + randomString(8, "abcdefghijklmnopqrstuvwxyz0123456789")
+	s.email = s.env.Settings.Inbox.Address(tag)
+	s.username = tag
+	if s.lettersOnly {
+		s.username = "yw" + randomString(8, "abcdefghijklmnopqrstuvwxyz")
+	}
+}
+
+// maxSignupSteps bounds the forms one sign-up fills: its steps, and its
+// retries after a refusal.
+const maxSignupSteps = 8
+
+var (
+	pwRefused   = regexp.MustCompile(`(?i)pass ?word[^.\n]{0,100}(must|should|invalid|too (short|long|weak|common)|cannot|can't|only|at least|between|require|contain|special|character|strength|weak|match|enough|does not|doesn't|not meet|symbol)|(must|should)[^.\n]{0,60}pass ?word`)
+	mailTaken   = regexp.MustCompile(`(?i)e-?mail[^.\n]{0,80}(already|taken|exists|in use|registered)`)
+	mailRefused = regexp.MustCompile(`(?i)e-?mail[^.\n]{0,80}(invalid|not valid|not allowed|blocked|isn't valid|is not a valid|disallowed|banned)|(invalid|valid) e-?mail`)
+	userRefused = regexp.MustCompile(`(?i)(user ?name|login|handle|screen name)[^.\n]{0,80}(taken|exists|in use|already|invalid|only|must|cannot|can't|letters|characters)`)
+)
+
+// fill fills the sign-up form and the steps after it until none is left
+// (or a code is asked for), retrying a refused form with another password
+// shape, address, or username as the page's errors say.
+func (s *signup) fill(ctx context.Context) string {
+	refusals := 0
+	for step := 0; step < maxSignupSteps && ctx.Err() == nil; step++ {
+		form, err := s.tab.FindSignup()
+		if err != nil || !form.Found {
+			if step == 0 {
+				return "the sign-up form went away"
+			}
+			return ""
+		}
+		if form.Captcha {
+			return "the sign-up form has a CAPTCHA, which the scan can't solve"
+		}
+		// Passwordless unless a step asks for a password (a first step that
+		// takes only the address is that, not a passwordless sign-up).
+		if step == 0 && form.Passwordless {
+			s.passwordless = true
+		}
+		if form.Has("password") {
+			s.passwordless = false
+		}
+		if form.Has("password") && s.passwords == nil {
+			for _, pw := range passwordCandidates(form.Rules) {
+				if s.tab.PasswordFits(pw) {
+					s.passwords = append(s.passwords, pw)
+				}
+			}
+			if len(s.passwords) == 0 {
+				return "no password yawast makes fits the sign-up form's rules (" + truncate(form.Rules.Hint, 120) + ")"
+			}
+			s.password = s.passwords[0]
+		}
+		if s.password == "" {
+			s.password = randomPassword() // set later from an emailed link, or never
+		}
+		shape := formShape(form)
+		if _, err := s.tab.SubmitSignup(ctx, s.value); err != nil {
+			return "signing up failed (" + err.Error() + ")"
+		}
+		s.said = s.tab.Text(1500)
+		if s.tab.AsksForCode() {
+			return ""
+		}
+		next, err := s.tab.FindSignup()
+		if err != nil || !next.Found {
+			return ""
+		}
+		if formShape(next) != shape || confirmWords.MatchString(s.said) {
+			continue // the next step
+		}
+		// The same form again: refused. Its errors say why.
+		refusals++
+		switch {
+		case pwRefused.MatchString(s.said) && len(s.passwords) > 0:
+			s.tried++
+			if s.tried >= len(s.passwords) {
+				return "the site refused every password yawast tried (" + truncate(firstMatch(pwRefused, s.said), 160) + ")"
+			}
+			s.password = s.passwords[s.tried]
+		case mailTaken.MatchString(s.said):
+			s.newIdentity()
+		case mailRefused.MatchString(s.said):
+			return "the site refused the address " + s.email + " (" + truncate(firstMatch(mailRefused, s.said), 120) +
+				"); if it refuses plus-addresses, give the inbox an address on a catch-all domain, or oob: true"
+		case userRefused.MatchString(s.said):
+			s.lettersOnly = true
+			s.newIdentity()
+		default:
+			if refusals > 1 {
+				return "the site refused the sign-up form (it said: " + truncate(strings.Join(strings.Fields(s.said), " "), 200) + ")"
+			}
+		}
+	}
+	return ""
+}
+
+// value answers a sign-up field.
+func (s *signup) value(f browser.SignupField) string {
+	if v, ok := s.r.Fields[f.Name]; ok {
+		return v
+	}
+	switch f.Role {
+	case "email", "email2":
+		return s.email
+	case "username":
+		return s.username
+	case "password":
+		return s.password
+	case "first":
+		return "Scan"
+	case "last":
+		return "Tester"
+	case "name":
+		return "Scan Tester"
+	case "terms", "radio":
+		return "on"
+	case "select":
+		if len(f.Options) > 0 {
+			return f.Options[0]
+		}
+	case "date":
+		return "1990-01-15"
+	case "tel":
+		if f.Required {
+			return "5555550100"
+		}
+	case "number":
+		return "1"
+	case "url":
+		return "https://example.com/"
+	case "text":
+		if f.Required {
+			return "yawast"
+		}
+	}
+	return ""
+}
+
+// formShape identifies a form by its action and its fields' roles and
+// names: the same shape after submitting is the same form, refused.
+func formShape(f browser.SignupForm) string {
+	var parts []string
+	for _, x := range f.Fields {
+		parts = append(parts, x.Role+"="+x.Name)
+	}
+	return f.Action + "|" + strings.Join(parts, ",")
+}
+
+func firstMatch(re *regexp.Regexp, s string) string {
+	return re.FindString(s)
+}
+
+func addLinkSecrets(env *engine.Env, link string) {
+	secrets := []string{link}
+	if u, err := url.Parse(link); err == nil {
+		for _, vs := range u.Query() {
+			for _, v := range vs {
+				if len(v) >= 8 {
+					secrets = append(secrets, v)
+				}
+			}
+		}
+	}
+	env.HTTP.AddSecrets(secrets...)
+}
+
+var (
+	noSymbols = regexp.MustCompile(`(?i)no (special|symbol)|without (special|symbol)|letters and (numbers|digits) only|only (letters|alphanumeric)|alphanumeric|may only contain (letters|a-z)|must not contain (special|symbol)`)
+	rangeLen  = regexp.MustCompile(`(?i)(\d+)\s*(?:-|–|to|and)\s*(\d+)\s*(?:characters|chars|letters)`)
+	maxLen    = regexp.MustCompile(`(?i)(?:at most|maximum(?: of)?|max(?:imum)?\.?|up to|no more than|not (?:be )?(?:more|longer) than)\s*(\d+)`)
+	minLen    = regexp.MustCompile(`(?i)(?:at least|minimum(?: of)?|min(?:imum)?\.?|no (?:fewer|less) than)\s*(\d+)`)
+)
+
+// passwordCandidates returns passwords for a sign-up form, the strongest
+// first, that fit what it says of its password: its input's minlength,
+// maxlength, and pattern, and its hints ("8-16 characters", "letters and
+// numbers only", "at least one symbol"). Shapes vary by length (20 down to
+// 8) and by a symbol or none, so a server's unstated rule can be met by
+// the next one.
+func passwordCandidates(r browser.PasswordRules) []string {
+	lo, hi := r.MinLength, r.MaxLength
+	if m := rangeLen.FindStringSubmatch(r.Hint); m != nil {
+		a, _ := strconv.Atoi(m[1])
+		b, _ := strconv.Atoi(m[2])
+		lo, hi = max(lo, a), minNonZero(hi, b)
+	}
+	if m := maxLen.FindStringSubmatch(r.Hint); m != nil {
+		b, _ := strconv.Atoi(m[1])
+		hi = minNonZero(hi, b)
+	}
+	if m := minLen.FindStringSubmatch(r.Hint); m != nil {
+		a, _ := strconv.Atoi(m[1])
+		lo = max(lo, a)
+	}
+	symbolsFirst := !noSymbols.MatchString(r.Hint)
+	var pattern *regexp.Regexp
+	if r.Pattern != "" {
+		pattern, _ = regexp.Compile("^(?:" + r.Pattern + ")$")
+	}
+	alnum := "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	var out []string
+	add := func(pw string) {
+		if (lo > 0 && len(pw) < lo) || (hi > 0 && len(pw) > hi) || (pattern != nil && !pattern.MatchString(pw)) {
+			return
+		}
+		for _, o := range out {
+			if o == pw {
+				return
+			}
+		}
+		out = append(out, pw)
+	}
+	lengths := []int{20, 16, 12, 10, 8}
+	if lo > 20 {
+		lengths = append([]int{lo}, lengths...)
+	}
+	if hi > 0 && hi < 8 {
+		lengths = append(lengths, hi)
+	}
+	// Two of each kind of character where there's room (some sites count
+	// them: "at least two symbols"), and two sets of symbols, for a site
+	// that allows only some.
+	shape := func(n int, open, close string) string {
+		if n >= 12 {
+			return open + randomString(n-len(open)-len(close), alnum) + close
+		}
+		return open + randomString(n-len(open), alnum)
+	}
+	for _, n := range lengths {
+		if symbolsFirst {
+			add(shape(n, "Yw7!", "Qk4@"))
+			add(shape(n, "Yw7-", "Qk4_"))
+		}
+		add(shape(n, "Yw7", "Qk4"))
+	}
+	if len(out) == 0 && lo > 0 {
+		add("Yw7" + randomString(max(lo-3, 1), alnum))
+	}
+	return out
+}
+
+func minNonZero(a, b int) int {
+	if a == 0 {
+		return b
+	}
+	if b == 0 {
+		return a
+	}
+	return min(a, b)
+}
+
+// findSignupPage loads the configured sign-up page, or the target, its and
+// the sign-in page's sign-up links, and the usual paths, until one has a
+// sign-up form.
+func findSignupPage(ctx context.Context, env *engine.Env, tab *browser.Tab, configured string) *url.URL {
+	var candidates []*url.URL
+	if configured != "" {
+		u, err := env.Target.Parse(configured)
+		if err != nil {
+			return nil
+		}
+		candidates = append(candidates, u)
+	} else {
+		candidates = append(candidates, env.Target)
+		for _, p := range append([]string{"/login", "/signin", "/wp-login.php"}, signupPaths...) {
+			if u, err := env.Target.Parse(p); err == nil {
+				candidates = append(candidates, u)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for i := 0; i < len(candidates) && ctx.Err() == nil; i++ {
+		u := candidates[i]
+		if seen[u.String()] {
+			continue
+		}
+		seen[u.String()] = true
+		if err := tab.Navigate(ctx, u.String()); err != nil {
+			continue
+		}
+		if f, err := tab.FindSignup(); err == nil && (f.Found || f.Captcha && configured != "") {
+			loc, _ := browser.Evaluate[string](tab, "location.href")
+			if p, err := url.Parse(loc); err == nil {
+				return p
+			}
+			return u
+		}
+		if configured == "" && i < 3 {
+			// The page's own sign-up links come before the guesses.
+			var links []string
+			if raw, err := browser.Evaluate[string](tab, signupLinks); err == nil && json.Unmarshal([]byte(raw), &links) == nil {
+				var found []*url.URL
+				for _, l := range links {
+					if lu, err := url.Parse(l); err == nil && strings.EqualFold(lu.Host, env.Target.Host) {
+						found = append(found, lu)
+					}
+				}
+				candidates = append(append(append([]*url.URL{}, candidates[:i+1]...), found...), candidates[i+1:]...)
+			}
+		}
+	}
+	return nil
+}
+
+func randomString(n int, alphabet string) string {
+	b := make([]byte, n)
+	for i := range b {
+		k, _ := rand.Int(rand.Reader, big.NewInt(int64(len(alphabet))))
+		b[i] = alphabet[k.Int64()]
+	}
+	return string(b)
+}
+
+// randomPassword is a password most policies accept: 20 characters, with
+// capitals, small letters, digits, and a symbol.
+func randomPassword() string {
+	return "Yw" + randomString(14, "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") + "!7a"
+}
