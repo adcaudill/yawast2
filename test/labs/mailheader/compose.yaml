@@ -1,0 +1,55 @@
+# Contact forms that send email, for inject.email-header: a PHP page that
+# builds its headers from the form with mail() (vulnerable), the same page
+# validating its input (safe), and WordPress with Contact Form 7. All mail
+# goes to Mailpit, whose POP3 serves every message. See README.md.
+services:
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_POP3_AUTH: "scan:Scan-mail-12345"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "127.0.0.1:8027:8025"   # web
+      - "127.0.0.1:1111:1110"   # POP3
+
+  php:
+    build: ./php
+    depends_on: [mail]
+    ports: ["127.0.0.1:9020:80"]
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: lab
+      MARIADB_PASSWORD: lab-only-db
+      MARIADB_ROOT_PASSWORD: lab-only-root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: lab
+      WORDPRESS_DB_PASSWORD: lab-only-db
+      WORDPRESS_DB_NAME: wordpress
+    volumes: ["wp:/var/www/html", "../register/wp-smtp.php:/var/www/html/wp-content/mu-plugins/smtp.php:ro"]
+    depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9021:80"]
+  wpcli:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: lab
+      WORDPRESS_DB_PASSWORD: lab-only-db
+      WORDPRESS_DB_NAME: wordpress
+    volumes: ["wp:/var/www/html"]
+    depends_on: [wordpress]
+    command: ["sleep", "infinity"]
+
+volumes:
+  wp:

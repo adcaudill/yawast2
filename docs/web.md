@@ -226,6 +226,16 @@ For an account the scan registered, and only for one, it also resets the passwor
 
 Some sites limit how often they send reset emails. When one says so ("wait 3 minutes"), yawast waits that long. When an email doesn't come and the site answered as it does when one is sent, yawast waits a minute, then three. These waits total at most 10 minutes per scan, and the report notes any requests not tried.
 
+#### Email header injection
+
+At `--level intrusive`, with an inbox that has plus-addressing or `oob: true`, `inject.email-header` tests the crawled forms that look like they send email: an address field and a message, name, or subject, with no password. At most five forms are tested, contact forms first. Each form is filled in the browser and its request held, so its tokens are fresh. The request is then sent again with one field (the address, the name, or the subject) ending in a line break and a `Cc:` header naming an inbox address unique to that form and field:
+
+```
+scan+ywm…@example.com\r\nCc: scan+ywh…@example.com\r\nX-Yawast-Test: 
+```
+
+An email arriving with that address in its `Cc` header shows the site wrote the field into the email's headers as given. Anyone could then send mail of their own through the site, to any recipients. Both CRLF and a bare LF are tried in the address field. The other fields get plain values, and the message says it's a scan. Every submission emails the site's owner, so expect up to a dozen messages per form. An auth section with only an inbox is enough: no accounts are needed.
+
 With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
 
 ### Several accounts

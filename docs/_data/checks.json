@@ -2347,6 +2347,21 @@
     "opt_in": true
   },
   {
+    "id": "inject.email-header",
+    "name": "Email header injection",
+    "description": "Submits forms that send email with a line break and a Cc header naming an address of the scan's inbox in the address, name, and subject fields, and reports a field whose Cc the email arrived with. Needs an inbox (auth.inbox) with plus-addressing or oob.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "email",
+      "browser"
+    ],
+    "rules": [
+      "inject.email-header"
+    ]
+  },
+  {
     "id": "inject.ldap",
     "name": "LDAP injection",
     "description": "Sends LDAP filter syntax in parameters: a broken filter's error, conditions true and false, and an RFC 4515 escape and a wildcard that only an LDAP filter reads, each against a value that finds an entry.",
