@@ -66,8 +66,8 @@ func ldapNames(user string) (control, wildcard, escaped string, ok bool) {
 
 func (LDAPLogin) Run(ctx context.Context, env *engine.Env) error {
 	acct := env.Settings.Auth.Primary()
-	if !acct.Browser() {
-		return nil
+	if acct == nil || acct.Form == nil {
+		return nil // a username and password to vary
 	}
 	if _, ok := engine.Get(env.KB, facts.Session); !ok {
 		return nil // signing in failed; auth.login says why

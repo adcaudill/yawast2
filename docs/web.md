@@ -110,7 +110,8 @@ Each account has one sign-in method, credentials sent with every request, or bot
 
 | Key | Sends |
 |---|---|
-| `form: {user, password, url, totp}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one |
+| `form: {user, password, url, totp, passkey}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one, and `passkey` answers a request for a security key after the password |
+| `passkey: {credential, user, url}` | Signs in with a passkey in the browser: the site's "sign in with a passkey" button, or its username step and then the passkey |
 | `basic: {user, password}` | HTTP Basic credentials |
 | `digest: {user, password}` | HTTP Digest credentials, given when the server asks for them (MD5 or SHA-256) |
 | `ntlm: {user, password}` | NTLM credentials (`user` may be `DOMAIN\user`), given when the server asks, also when it offers Negotiate, as IIS does |
@@ -158,6 +159,28 @@ auth:
 ```
 
 The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
+
+### Passkeys
+
+yawast signs in with a passkey through Chrome's virtual authenticator, which answers the site's request for it as a person approving it would. First, give the account a passkey of yawast's own. The command signs in with the password, adds a passkey on the page you name (where the account adds passkeys or security keys), and saves it:
+
+```sh
+YAWAST_LOGIN_PASSWORD='…' yawast auth passkey register https://app.example.com/settings/security \
+  --login-user alice --out alice.passkey.json
+```
+
+Then sign in with it, alone or as a second factor after the password:
+
+```yaml
+auth:
+  accounts:
+    - name: alice
+      passkey: {credential: {file: alice.passkey.json}, user: alice}
+    # or, a security key after the password:
+    # form: {user: alice, password: {env: ALICE_PASSWORD}, passkey: {file: alice.passkey.json}}
+```
+
+The file is a secret: it signs in as the account, like a password. Keep it as you would a password, or read it with `{env: ...}` or `{op: ...}` from a secret store. yawast presses the sign-in page's passkey button, or, with `user`, types the username first for sites that ask for it. A site that asks for a passkey or security key the scan doesn't have is reported as not signed in. The passkey's signature counter starts at the current time, so each scan's is higher than the last's, as sites that check for cloned authenticators expect. A passkey stored in 1Password can't be used: 1Password doesn't export a passkey's private key. Register one for yawast instead.
 
 ### Credentials from 1Password
 

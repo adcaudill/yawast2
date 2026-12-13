@@ -1,0 +1,14 @@
+# Gitea 1.24, whose sign-in page offers "Sign in with a passkey" and whose
+# security settings add passkeys, at http://localhost:8996 (WebAuthn needs
+# a domain for its relying party, and a secure context, which localhost
+# is). See README.md.
+services:
+  gitea:
+    image: gitea/gitea:1.24.7
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://localhost:8996/
+      GITEA__server__DOMAIN: localhost
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__mailer__ENABLED: "false"
+    ports: ["127.0.0.1:8996:3000"]

@@ -210,22 +210,37 @@ pairs. `auth.cross-account` then compares each lower account against each
 higher one's pages, and the crawl runs once per account that asks for it
 (`crawl: true`), since what a user sees differs by role.
 
-### Passkeys (WebAuthn)
+### Passkeys (done)
 
-A browser method: `passkey: {rp-id, credential-id, private-key, user-handle, url}`.
-Chrome's virtual authenticator (CDP `WebAuthn.enable`,
-`addVirtualAuthenticator` with ctap2, internal transport, resident keys and
-user verification, and `addCredential`; `cdproto/webauthn` in chromedp) holds
-the account's credential. The sign-in page's passkey button, or its
-conditional-mediation autofill, calls `navigator.credentials.get`, which the
-virtual authenticator answers. The private key is a `Secret` (PKCS#8, base64
-or a file).
+A browser method (`passkey: {credential, user, url}`), and `Form.Passkey`
+for a security key as a second factor. The credential is a yawast passkey
+file (`auth.PasskeyFile`, version 1: RP ID, credential ID, a PKCS#8 P-256
+private key, user handle) held as a `Secret`.
 
-Getting a credential is the hard part for users, so yawast should make one:
-`yawast auth passkey register` signs in with the account's password, adds a
-passkey on the site's settings page through the same virtual authenticator,
-and writes the credential (key, ID, user handle, RP ID) to a file the account
-then names. The same machinery can test passkey handling itself: an assertion
-replayed, a signature counter that doesn't advance, a user-verification flag
-the server ignores, or an origin or RP ID mismatch it accepts. Those are
-findings, not sign-in.
+- `browser.Tab.AddAuthenticator` adds Chrome's virtual authenticator (CTAP2,
+  internal transport, resident keys, user verification, automatic
+  presence), and the passkey, with its signature counter at the current
+  Unix time so it rises across scans. The credential goes through a params
+  type of our own (`addCredential`), because cdproto's sends the newer CMTG
+  fields, which current Chromes refuse.
+- `WebAuthn.credentialAsserted` and `credentialAdded` events say what the
+  authenticator did (`PasskeyUsed`, `PasskeysCreated`).
+- `signInWith` adds the authenticator before the sign-in page loads, so a
+  page that asks as it loads is answered. `passkeySignIn` presses the
+  passkey control (`ClickPasskey`), or types the username first.
+  `WatchWebAuthn` counts each page's non-conditional `credentials.get`, and
+  a page that asked and got nothing (`LoginAttempt.KeyAsked`) hasn't signed
+  in.
+- Registration (`yawast auth passkey register`) runs the sign-in, then
+  `RegisterPasskey`, a step not in the registry: the authenticator starts
+  empty, the page's "add a passkey" control is pressed, with a name filled
+  into the field beside it, and the created credential is saved with mode
+  0600.
+- Tests use go-webauthn as the relying party (`checks/auth/passkey_test.go`):
+  registration, passkey sign-in twice, an unknown passkey, and a second
+  factor. Validated on Gitea 1.24 (`test/labs/passkey`).
+
+Still to do: conditional mediation (autofill-only passkey sign-ins, with no
+button or username step), and testing sites' passkey handling as findings
+(a replayed assertion, a counter that doesn't rise, user verification the
+server ignores, an origin or RP ID it accepts wrongly).

@@ -167,3 +167,22 @@ func TestConfigAuth(t *testing.T) {
 		}
 	}
 }
+
+// yawast auth passkey register checks its arguments before signing in.
+func TestPasskeyRegisterArgs(t *testing.T) {
+	existing := writeFile(t, "have.json", "{}")
+	for name, args := range map[string][]string{
+		"no out":       {"auth", "passkey", "register", "https://app.example.com/settings"},
+		"existing out": {"auth", "passkey", "register", "https://app.example.com/settings", "--out", existing},
+		"page not URL": {"auth", "passkey", "register", "settings", "--out", existing + ".new"},
+		"no account":   {"auth", "passkey", "register", "https://app.example.com/settings", "--out", existing + ".new"},
+	} {
+		code, _, stderr := execute(args...)
+		if code != ExitFailure || stderr == "" {
+			t.Errorf("%s: code %d, %s", name, code, stderr)
+		}
+	}
+	if _, _, stderr := execute("auth", "passkey", "register", "https://app.example.com/settings", "--out", existing); !strings.Contains(stderr, "--force") {
+		t.Errorf("existing file: %s", stderr)
+	}
+}
