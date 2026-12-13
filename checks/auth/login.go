@@ -157,16 +157,17 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 			return nil, errors.New("the account's credentials no longer work, and credentials given as they are can't be renewed")
 		}
 	}
-	if acct.Check.URL != "" {
+	switch {
+	case acct.Check.URL != "":
 		if u, err := env.Target.Parse(acct.Check.URL); err == nil {
 			guard.CheckURL = u.String()
 		}
-	} else if !acct.Browser() && acct.Renewable() && in.served {
+	case !acct.Browser() && acct.Renewable() && in.served:
 		// A token (OAuth2, a command's): the target page answered with it
 		// at sign-in, so it tells a lost token from a page that refuses
 		// it, and a 401 anywhere (an API path not yet seen) is checked.
 		guard.CheckURL = env.Target.String()
-	} else if in.page != nil {
+	case in.page != nil:
 		guard.CheckURL = inferCheckURL(ctx, env, in)
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
