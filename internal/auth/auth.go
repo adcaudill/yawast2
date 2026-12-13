@@ -48,6 +48,13 @@ type Account struct {
 	// sent to (an API on another host name): host names, or path.Match
 	// patterns such as *.example.com. Credentials are never sent elsewhere.
 	Hosts []string `yaml:"hosts,omitempty" json:"hosts,omitempty"`
+	// Role is how much the account may do: admin, user (the default), or
+	// guest. With roles given, access-control checks try each account's
+	// pages as every other account with no more access: peers both ways,
+	// and a user or guest on an administrator's pages, never an
+	// administrator on others' (it may see everything by design). Without
+	// any, the first account's pages as each other account.
+	Role string `yaml:"role,omitempty" json:"role,omitempty"`
 
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`
@@ -294,6 +301,68 @@ const (
 	KindScript  = "script"
 	KindStatic  = "static" // only credentials sent as given
 )
+
+// Roles, from the most access to the least.
+const (
+	RoleAdmin = "admin"
+	RoleUser  = "user"
+	RoleGuest = "guest"
+)
+
+// Rank orders accounts by access: 3 for an administrator, 2 for a user, 1
+// for a guest.
+func (a *Account) Rank() int {
+	switch a.Role {
+	case RoleAdmin:
+		return 3
+	case RoleGuest:
+		return 1
+	}
+	return 2
+}
+
+// RoleName returns the account's role, user when none is given.
+func (a *Account) RoleName() string {
+	if a.Role == "" {
+		return RoleUser
+	}
+	return a.Role
+}
+
+// Pair is an account whose pages another is tried on.
+type Pair struct{ Owner, Reader *Account }
+
+// Pairs returns the pairs access-control checks compare: with roles given,
+// each account's pages paired with every other account that has no more
+// access than it (Rank), peers both ways and never an administrator as a
+// reader of another's pages, the first account's pairs first. Without any
+// role, as before roles: the first account's pages as each other account
+// (the second account given as a peer of the first, or one with less
+// access, as --login-user2 asks).
+func (c *Config) Pairs() []Pair {
+	if c == nil || len(c.Accounts) < 2 {
+		return nil
+	}
+	var out []Pair
+	roles := false
+	for _, a := range c.Accounts {
+		roles = roles || a.Role != ""
+	}
+	if !roles {
+		for _, reader := range c.Accounts[1:] {
+			out = append(out, Pair{c.Accounts[0], reader})
+		}
+		return out
+	}
+	for _, owner := range c.Accounts {
+		for _, reader := range c.Accounts {
+			if owner != reader && reader.Rank() <= owner.Rank() {
+				out = append(out, Pair{owner, reader})
+			}
+		}
+	}
+	return out
+}
 
 // Primary returns the scan's own account, or nil.
 func (c *Config) Primary() *Account { return c.at(0) }
@@ -620,6 +689,11 @@ func (a *Account) validate() error {
 	if !nameChars.MatchString(a.Name) {
 		return errors.New("a name holds letters, digits, and . _ @ + - only")
 	}
+	switch a.Role {
+	case "", RoleAdmin, RoleUser, RoleGuest:
+	default:
+		return fmt.Errorf("role is admin, user, or guest, not %q", a.Role)
+	}
 	methods := 0
 	if a.Form != nil {
 		methods++
@@ -782,6 +856,7 @@ type Summary struct {
 	Name string `json:"name"`
 	Kind string `json:"kind"`
 	User string `json:"user,omitempty"`
+	Role string `json:"role"`
 	// Client is an OAuth2 account's client ID.
 	Client string   `json:"client,omitempty"`
 	Hosts  []string `json:"hosts,omitempty"`
@@ -792,7 +867,7 @@ type Summary struct {
 
 // Summarize describes the account.
 func (a *Account) Summarize() Summary {
-	s := Summary{Name: a.Name, Kind: a.Kind(), User: a.User(), Hosts: a.Hosts}
+	s := Summary{Name: a.Name, Kind: a.Kind(), User: a.User(), Role: a.RoleName(), Hosts: a.Hosts}
 	if a.OAuth2 != nil {
 		s.Client = a.OAuth2.ClientID
 	}

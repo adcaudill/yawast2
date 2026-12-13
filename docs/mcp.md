@@ -85,6 +85,6 @@ auth:
       form: {user: bob@example.com, password: {env: BOB_PASSWORD}}
 ```
 
-The `list_accounts` tool shows agents each account's name, method, user name, and hosts. The scan tool's `accounts` picks them: `["alice"]` for a signed-in scan, `["alice", "bob"]` to also test whether bob reaches alice's pages. The account format is described in [Accounts in a configuration file](/web/#accounts-in-a-configuration-file).
+The `list_accounts` tool shows agents each account's name, method, user name, and hosts. The scan tool's `accounts` picks them: `["alice"]` for a signed-in scan, `["alice", "bob"]` to also test whether bob reaches alice's pages, or more, with roles, to test each account against the others. The account format is described in [Accounts in a configuration file](/web/#accounts-in-a-configuration-file).
 
 > yawast sends real attack payloads. Give agents an allowlist of systems you're authorized to test, and a level you're comfortable with.

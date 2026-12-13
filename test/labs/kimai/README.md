@@ -40,6 +40,25 @@ The page itself refuses bob (403), so it isn't reported. The API document
 API's operation on the same kind of record, is served to bob the same as to
 alice on 2.50.0 (firm), and refused (403) on 2.51.0.
 
+## Several accounts
+
+With roles, every account against every other: alice and bob (`user`, peers),
+and `admin` (`admin`):
+
+```yaml
+auth:
+  accounts:
+    - {name: alice, role: user, form: {user: alice, password: Alice-pass-12345, url: /en/login}}
+    - {name: bob, role: user, form: {user: bob, password: Bob-pass-12345, url: /en/login}}
+    - {name: admin, role: admin, form: {user: admin, password: Admin-pass-12345, url: /en/login}}
+```
+
+On 2.50.0 it finds the CVE both ways: bob reading alice's invoice
+(`/api/invoices/1`), and alice reading bob's (`/api/invoices/2`), which only
+crawling as bob finds. The admin's pages, tried as alice and bob, gave
+nothing: Kimai checks the role. On 2.51.0, nothing. The scans changed
+nothing (the invoices, users, and teams as set up).
+
 ## What the audit fixed
 
 - **A GET that changed an invoice's status.** The archive links

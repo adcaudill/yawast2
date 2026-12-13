@@ -216,14 +216,23 @@ unread while handshaking, which deadlocks with one connection per host. Both
 are validated in `test/labs/http-auth`: Apache's `mod_auth_digest`, and
 pyspnego as an NTLM acceptor.
 
-### Scan as several users (P2)
+### Scan as several users (done, for access control)
 
-Accounts are already a list. Next comes a per-account role that says how
-each account relates to the others: `role: admin|user|guest`, or
-`compare-with`. That generalizes `Primary`/`Second` into crawl sets and
-pairs. `auth.cross-account` then compares each lower account against each
-higher one's pages, and the crawl runs once per account that asks for it
-(`crawl: true`), since what a user sees differs by role.
+`Account.Role` (admin, user, guest; `Rank` 3/2/1) and `Config.Pairs`: with
+any role given, every (owner, reader) pair where the reader has no more
+access, so peers come both ways, lower roles read higher roles' pages, and
+an administrator is never a reader. Without roles, the first account's
+pages are paired with each other account, as `--login-user2` always was,
+so an administrator given first doesn't produce false findings.
+`auth.cross-account` signs in every account apart (`signInApart`). It
+crawls each owner other than the first (`crawlAs`: GET, `storing.NewLinks`
+so nothing hazardous or signing out, up to 150 pages) and runs `crossCheck`
+for each pair (up to 12). Hits are gathered by URL (`crossHits`) into one
+finding a page that names every reader, marked `escalation: vertical` when
+a lower role reached it. Validated on Kimai (`test/labs/kimai`).
+
+Next: running every check as each account (the scan's checks run as the
+first), and a crawl per account through the browser for single-page apps.
 
 ### Passkeys (done)
 
