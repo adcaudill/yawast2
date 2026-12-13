@@ -25,6 +25,7 @@ const naiveParser = `function parse(s) { var out = {};
   return out; }`
 
 func TestPrototypePollution(t *testing.T) {
+	t.Parallel()
 	pool := browser.NewPool(browser.Config{})
 	t.Cleanup(pool.Close)
 	if !pool.Available() {

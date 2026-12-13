@@ -23,6 +23,7 @@ func ruleSet(t *testing.T, h http.Handler) string {
 }
 
 func TestCSPPolicies(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ name, policy, want string }{
 		{"strict", "script-src 'nonce-{n}' 'strict-dynamic' 'unsafe-inline' https:; object-src 'none'; base-uri 'none'", ""},
 		{"self", "default-src 'self'; object-src 'none'", ""},
@@ -56,6 +57,7 @@ func TestCSPPolicies(t *testing.T) {
 // TestCSPMultiplePolicies: every policy applies, so a weakness one policy
 // blocks is not reported.
 func TestCSPMultiplePolicies(t *testing.T) {
+	t.Parallel()
 	h := page("<p>hi</p>", "Content-Security-Policy", "script-src 'self' 'unsafe-inline'; object-src 'none'",
 		"Content-Security-Policy", "script-src 'self'")
 	if got := ruleSet(t, h); got != "" {
@@ -64,6 +66,7 @@ func TestCSPMultiplePolicies(t *testing.T) {
 }
 
 func TestCSPMetaAndReportOnly(t *testing.T) {
+	t.Parallel()
 	meta := page(`<html><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'"></head><body>hi</body></html>`)
 	if got := ruleSet(t, meta); got != "" {
 		t.Errorf("a meta policy counts: %q", got)
@@ -79,6 +82,7 @@ func TestCSPMetaAndReportOnly(t *testing.T) {
 
 // TestCSPNonceReuse: a nonce that stays the same across responses.
 func TestCSPNonceReuse(t *testing.T) {
+	t.Parallel()
 	h := page("<p>hi</p>", "Content-Security-Policy", "script-src 'nonce-c2FtZW5vbmNlZXZlcnl0aW1l'; object-src 'none'; base-uri 'none'")
 	rep := scan(t, h, false, CSP{})
 	f := rules(rep)[ruleCSPNonce]
@@ -90,6 +94,7 @@ func TestCSPNonceReuse(t *testing.T) {
 // TestCSPGrouping: pages sharing a policy (with per-response nonces) are
 // one group; a different policy is another.
 func TestCSPGrouping(t *testing.T) {
+	t.Parallel()
 	var n atomic.Int64
 	mux := http.NewServeMux()
 	nonced := func(w http.ResponseWriter, body string) {

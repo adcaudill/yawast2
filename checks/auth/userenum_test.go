@@ -207,6 +207,7 @@ func (d disclosed) Run(_ context.Context, env *engine.Env) error {
 // "cookies are blocked" error; its account (labadmin) isn't a common name,
 // but the site disclosed it.
 func TestUserEnumWordPress(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /wp-login.php", func(w http.ResponseWriter, _ *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "wordpress_test_cookie", Value: "WP Cookie check", Path: "/"}) //nolint:gosec // test fixture

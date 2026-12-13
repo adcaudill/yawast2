@@ -11,6 +11,7 @@ import (
 )
 
 func TestOptionCredentialsRedacted(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Echo the credentials back, as a debug page might.
 		w.Header().Set("Content-Type", "text/plain")

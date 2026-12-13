@@ -160,6 +160,7 @@ func magicScan(t *testing.T, target string, port int) *finding.Report {
 // A magic link: the address given, the emailed link followed, and what's
 // behind the sign-in tested.
 func TestLoginMagicLink(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -177,6 +178,7 @@ func TestLoginMagicLink(t *testing.T) {
 
 // A code emailed instead of a link.
 func TestLoginMagicCode(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -191,6 +193,7 @@ func TestLoginMagicCode(t *testing.T) {
 
 // A link that doesn't sign in (expired) isn't taken for signed in.
 func TestLoginMagicDead(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -204,6 +207,7 @@ func TestLoginMagicDead(t *testing.T) {
 
 // A session that keeps ending is signed in again with a new emailed link.
 func TestLoginMagicRestores(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

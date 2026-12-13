@@ -7,6 +7,7 @@ import (
 )
 
 func TestTimeTemplateOrder(t *testing.T) {
+	t.Parallel()
 	first := func(p *stack.Profile) string { return orderedTimeTemplates(p)[0].dbms }
 
 	if got := first(stack.New()); got != "MySQL" {
@@ -30,6 +31,7 @@ func TestTimeTemplateOrder(t *testing.T) {
 // TestFrameworkDatabases: WordPress runs on MySQL (or SQLite): the other
 // databases' templates are left out, MySQL's first.
 func TestFrameworkDatabases(t *testing.T) {
+	t.Parallel()
 	p := stack.New()
 	p.Add(stack.Framework, "wordpress", stack.Firm, stack.Evidence{Signal: "wp-content links"})
 	got := orderedTimeTemplates(p)
@@ -52,6 +54,7 @@ func TestFrameworkDatabases(t *testing.T) {
 // nor anything but a name or a number in ORDER BY; a number fits
 // everything, as does an empty value.
 func TestFits(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		context, value string
 		want           bool

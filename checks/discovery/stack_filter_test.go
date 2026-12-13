@@ -55,6 +55,7 @@ func countSuffix(paths []string, suffix string) int {
 }
 
 func TestWordlistByStack(t *testing.T) {
+	t.Parallel()
 	words := []string{"admin.php", "config.php", "login.aspx", "old.asp", "index.cfm", "readme.html", "backup"}
 	for _, c := range []struct {
 		stack   string
@@ -77,6 +78,7 @@ func TestWordlistByStack(t *testing.T) {
 }
 
 func TestKnownPathsByStack(t *testing.T) {
+	t.Parallel()
 	srv, requested := aspnetSite(t)
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})
 	paths := requested()

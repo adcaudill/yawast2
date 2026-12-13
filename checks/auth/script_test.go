@@ -159,6 +159,7 @@ func scriptAccount(t *testing.T, recording string) *authcfg.Account {
 // A Chrome Recorder recording replayed: through the identity provider's
 // shadow DOM and its consent page, and what's behind the sign-in tested.
 func TestLoginScriptRecording(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -175,6 +176,7 @@ func TestLoginScriptRecording(t *testing.T) {
 
 // Steps written by hand, the same sign-in.
 func TestLoginScriptSteps(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -206,6 +208,7 @@ accounts:
 // A recording that types the password itself: it still signs in, the
 // scan says to use ${password}, and the password is redacted.
 func TestLoginScriptLiteralPassword(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -218,6 +221,7 @@ func TestLoginScriptLiteralPassword(t *testing.T) {
 
 // A step whose element never appears: the sign-in fails, naming the step.
 func TestLoginScriptFails(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -232,6 +236,7 @@ func TestLoginScriptFails(t *testing.T) {
 
 // A session that ends mid-scan is signed in again by replaying the script.
 func TestLoginScriptRestores(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

@@ -22,6 +22,7 @@ import (
 // a POST never gets SQL Server's stacked xp_dirtree; without --oob, nothing
 // is sent out of band.
 func TestOutOfBand(t *testing.T) {
+	t.Parallel()
 	oobSrv := oobtest.New()
 	defer oobSrv.Close()
 	lookup := regexp.MustCompile(`UTL_INADDR\.GET_HOST_ADDRESS\('([^']+)'\)`)

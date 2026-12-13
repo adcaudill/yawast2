@@ -63,6 +63,7 @@ document.getElementById("root").textContent = "Notifications";`)
 }
 
 func TestCSRFHeader(t *testing.T) {
+	t.Parallel()
 	pool := browser.NewPool(browser.Config{})
 	t.Cleanup(pool.Close)
 	if !pool.Available() {

@@ -16,6 +16,7 @@ import (
 )
 
 func TestHostHeader(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<html><a href="/forgot">Forgot password</a> <a href="/about">About</a></html>`)

@@ -25,6 +25,7 @@ func dropFirst(n int32, seen *atomic.Int32) http.Handler {
 }
 
 func TestRetryAfterDroppedConnection(t *testing.T) {
+	t.Parallel()
 	var seen atomic.Int32
 	srv := httptest.NewServer(dropFirst(2, &seen))
 	defer srv.Close()
@@ -53,6 +54,7 @@ func TestRetryAfterDroppedConnection(t *testing.T) {
 }
 
 func TestAddressesPinIPv4First(t *testing.T) {
+	t.Parallel()
 	c, err := New(DefaultOptions())
 	if err != nil {
 		t.Fatal(err)

@@ -41,6 +41,7 @@ func wordlistSite() *httptest.Server {
 }
 
 func TestWordlists(t *testing.T) {
+	t.Parallel()
 	srv := wordlistSite()
 	defer srv.Close()
 	settings := engine.Settings{
@@ -69,6 +70,7 @@ func TestWordlists(t *testing.T) {
 }
 
 func TestWordlistStopsWhenEverythingExists(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html>"+inject.Token(20)+"<br>"+inject.Token(20)+"</html>") // unlike any other response
 	}))
@@ -92,6 +94,7 @@ func TestWordlistStopsWhenEverythingExists(t *testing.T) {
 // for the word asked for differs for every word, but is still the
 // not-found page; a real page is not.
 func TestWordlistSoft404Suggestions(t *testing.T) {
+	t.Parallel()
 	layout := "<html>\n<head><title>Shop</title></head>\n<nav>Home | Products | Cart | Help</nav>\n" +
 		"<h1>Sorry, we couldn't find that page</h1>\n<p>Try the search box above.</p>\n" +
 		"<footer>(c) Shop</footer>\n<footer>Privacy | Terms | Contact</footer>\n<p>Follow us</p>\n" +

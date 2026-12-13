@@ -6,6 +6,7 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
+	t.Parallel()
 	// Minified Angular (Juice Shop), React Router, Vue Router, and a script
 	// with one stray path: (not a table).
 	angular := []byte("const r=[{path:`administration`,component:A},{path:`about`,component:B},{path:`track-result`,component:C}," +

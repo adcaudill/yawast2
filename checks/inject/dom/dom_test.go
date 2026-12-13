@@ -89,6 +89,7 @@ func found(rep *finding.Report, srv *httptest.Server) map[string]string {
 }
 
 func TestStaticSharedLayout(t *testing.T) {
+	t.Parallel()
 	script := `document.getElementById("o").innerHTML = location.hash.slice(1);`
 	mux := http.NewServeMux()
 	for _, p := range []string{"/a", "/b", "/c"} {
@@ -108,6 +109,7 @@ func TestStaticSharedLayout(t *testing.T) {
 }
 
 func TestStatic(t *testing.T) {
+	t.Parallel()
 	srv := newApp()
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, discovery.Crawl{MaxPages: 50, MaxDepth: 2}, dom.Static{})
@@ -133,6 +135,7 @@ func TestStatic(t *testing.T) {
 }
 
 func TestBrowser(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

@@ -12,6 +12,7 @@ import (
 // username and a password no one fills in) isn't a sign-in form; a real
 // sign-in form is.
 func TestClassifyDecoys(t *testing.T) {
+	t.Parallel()
 	page, _ := url.Parse("http://example.test/alice/project/settings")
 	settings := facts.Form{Page: page, Form: htmlx.Form{Method: "POST", Action: page, Fields: []htmlx.Field{
 		{Name: "_autofill_dummy_username", Type: "text"}, {Name: "_autofill_dummy_password", Type: "password"},

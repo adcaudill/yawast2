@@ -108,6 +108,7 @@ func scan(t *testing.T, level engine.Intrusiveness) map[string]finding.Finding {
 func technique(f finding.Finding) string { return f.Evidence.Data["technique"] }
 
 func TestSafeLevel(t *testing.T) {
+	t.Parallel()
 	got := scan(t, engine.Safe)
 	if f, ok := got["GET /item?id=1"]; !ok || technique(f) != "error-based" || f.Confidence != finding.ConfidenceCertain {
 		t.Errorf("error-based /item: %+v", f)
@@ -136,6 +137,7 @@ func TestSafeLevel(t *testing.T) {
 }
 
 func TestIntrusiveLevel(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("time-based probes")
 	}
@@ -163,6 +165,7 @@ func TestIntrusiveLevel(t *testing.T) {
 // as before (a server that errors now and then under load, WebGoat's quiz,
 // isn't SQL injection); one that errors on it every time is.
 func TestBooleanServerErrors(t *testing.T) {
+	t.Parallel()
 	cond := regexp.MustCompile(`' AND '(\d+)'='(\d+)$`)
 	for _, tc := range []struct {
 		name     string
@@ -197,6 +200,7 @@ func TestBooleanServerErrors(t *testing.T) {
 // quoted or not, and isn't injection. A value quoted as a string, whose
 // quote breaks the statement, is.
 func TestIdentifierErrors(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/folders", func(w http.ResponseWriter, r *http.Request) {
 		col := r.URL.Query().Get("sort")
@@ -235,6 +239,7 @@ func TestIdentifierErrors(t *testing.T) {
 // whatever is sent (it saves, then has nothing to save: Gitea's file
 // editor), isn't injectable by turn.
 func TestAlternatingPage(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	n := 0
 	mux := http.NewServeMux()

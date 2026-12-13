@@ -9,6 +9,7 @@ import (
 
 // The published primes' first words, from the RFCs; all end in 64 one bits.
 func TestKnownPrimes(t *testing.T) {
+	t.Parallel()
 	prefixes := map[string]string{
 		"RFC 2409 Oakley group 2": "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1",
 		"RFC 3526 group 14":       "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1",

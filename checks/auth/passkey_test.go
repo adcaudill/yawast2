@@ -326,6 +326,7 @@ func passkeyAccount(t *testing.T, key *authcfg.PasskeyKey) *authcfg.Account {
 // A passkey registered on the site's page, then signed in with alone: the
 // site verifies the assertion, and what's behind the sign-in is tested.
 func TestPasskey(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -359,6 +360,7 @@ func TestPasskey(t *testing.T) {
 
 // A passkey the site doesn't know is refused, and the scan says so.
 func TestPasskeyRefused(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -376,6 +378,7 @@ func TestPasskeyRefused(t *testing.T) {
 // A passkey as a second factor: the password, then the site's security key
 // page asks for it as it loads.
 func TestPasskeySecondFactor(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

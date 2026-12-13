@@ -14,6 +14,7 @@ import (
 )
 
 func TestListingSignatures(t *testing.T) {
+	t.Parallel()
 	for body, want := range map[string]string{
 		`<html><head><title>Index of /files</title></head><body><h1>Index of /files</h1>`:                             "apache/nginx",
 		`<pre><A HREF="/">[To Parent Directory]</A><br><br> 1/2/2024  3:04 PM        &lt;dir&gt; <A HREF="/x/">x</A>`: "iis",
@@ -35,6 +36,7 @@ func TestListingSignatures(t *testing.T) {
 }
 
 func TestDirListing(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<html><a href="/files/report.html">r</a><a href="/private/a/b.html">b</a><a href="/open/">open</a></html>`)

@@ -113,6 +113,7 @@ func (f fakeWCD) handler() http.Handler {
 }
 
 func TestCacheDeception(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		site fakeWCD

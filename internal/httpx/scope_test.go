@@ -11,6 +11,7 @@ import (
 )
 
 func TestScope(t *testing.T) {
+	t.Parallel()
 	s, err := NewScope("www.example.com", []string{"/api/", "/shop/"}, []string{"/api/admin/", `re:[?&]action=delete\b`})
 	if err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestScope(t *testing.T) {
 // TestSignsOut: a sign-out request is never sent with the scan's session;
 // with a session of its own (WithSession), or before signing in, it is.
 func TestSignsOut(t *testing.T) {
+	t.Parallel()
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/logout.php" {

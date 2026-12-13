@@ -16,6 +16,7 @@ import (
 )
 
 func TestPathParams(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<a href="/item/42">a</a> <a href="/item/43">b</a> <a href="/safe/item/42">c</a> <a href="/about">d</a>`)

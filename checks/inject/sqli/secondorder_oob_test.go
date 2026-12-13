@@ -24,6 +24,7 @@ import (
 // the stored author in Oracle SQL, names the field. Below dangerous, no SQL
 // is stored.
 func TestSecondOrderStoredOOB(t *testing.T) {
+	t.Parallel()
 	oobSrv := oobtest.New()
 	defer oobSrv.Close()
 	lookup := regexp.MustCompile(`'\|\|\(SELECT UTL_INADDR\.GET_HOST_ADDRESS\('([^']+)'\)`)

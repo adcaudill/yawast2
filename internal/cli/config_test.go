@@ -65,6 +65,7 @@ func TestConfigFile(t *testing.T) {
 }
 
 func TestIgnoreAndBaseline(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	args := []string{"scan", srv.URL, "--checks", "recon.root,http.headers", "--fail-on", "low", "--format", "json"}
@@ -113,6 +114,7 @@ func TestIgnoreAndBaseline(t *testing.T) {
 }
 
 func TestReportCommand(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	report := writeFile(t, "r.json", func() string {
@@ -170,6 +172,7 @@ func TestConfigAuth(t *testing.T) {
 
 // yawast auth passkey register checks its arguments before signing in.
 func TestPasskeyRegisterArgs(t *testing.T) {
+	t.Parallel()
 	existing := writeFile(t, "have.json", "{}")
 	for name, args := range map[string][]string{
 		"no out":       {"auth", "passkey", "register", "https://app.example.com/settings"},

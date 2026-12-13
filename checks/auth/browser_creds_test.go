@@ -96,6 +96,7 @@ func scanSPA(t *testing.T, acct *authcfg.Account) *engine.Settings {
 // its API calls carry them, so its links are drawn and the page behind
 // them tested; a script from another host gets nothing.
 func TestBrowserCredentials(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -144,6 +145,7 @@ func TestBrowserCredentials(t *testing.T) {
 // HTTP Digest in the browser: Chrome answers the challenge with the
 // account's credentials, so a site wholly behind it renders.
 func TestBrowserCredentialsDigest(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -163,6 +165,7 @@ func TestBrowserCredentialsDigest(t *testing.T) {
 // --header goes with the browser's requests on the target's site, and no
 // further: before, it went to every host a page loaded from.
 func TestBrowserGlobalHeader(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

@@ -11,6 +11,7 @@ import (
 )
 
 func TestUsedUpByViewing(t *testing.T) {
+	t.Parallel()
 	for body, want := range map[string]bool{
 		`<p>This secret link and all content will be <b>deleted</b> in</p> <p>49 more views</p>`:                                                  true,
 		`<p>This secret link and all content will be deleted in <span>30 days</span> or <span>49 more views</span> (whichever occurs first).</p>`: true,
@@ -30,6 +31,7 @@ func TestUsedUpByViewing(t *testing.T) {
 // TestConsumedHeld: a page that counts down its views is viewed once; its
 // later GETs, with any query, are held; other pages aren't.
 func TestConsumedHeld(t *testing.T) {
+	t.Parallel()
 	var views atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")

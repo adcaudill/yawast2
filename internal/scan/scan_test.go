@@ -24,6 +24,7 @@ import (
 )
 
 func TestFromJSON(t *testing.T) {
+	t.Parallel()
 	v, err := scan.FromJSON(map[string]any{
 		"param": []any{"id"}, "max-pages": 10.0, "time-delay": "2s", "stack": "off", "header": "X-A: 1",
 	}, scan.Web)
@@ -58,6 +59,7 @@ func TestFromJSON(t *testing.T) {
 }
 
 func TestFlags(t *testing.T) {
+	t.Parallel()
 	f := pflag.NewFlagSet("x", pflag.ContinueOnError)
 	scan.AddFlags(f, scan.TLS, nil)
 	if f.Lookup("max-pages") != nil || f.Lookup("starttls") == nil || f.Lookup("rate") == nil {
@@ -80,6 +82,7 @@ func TestFlags(t *testing.T) {
 }
 
 func TestPolicy(t *testing.T) {
+	t.Parallel()
 	p := scan.Policy{Allow: []string{"*.staging.example.com", "example.org", "10.0.0.0/8"}}
 	for host, want := range map[string]bool{
 		"app.staging.example.com": true, "staging.example.com": false, "example.org": true, "EXAMPLE.ORG.": true,
@@ -132,6 +135,7 @@ func sqliAt(rep *finding.Report) map[string]string {
 
 // TestTargetedInjection tests one request's parameters without a crawl.
 func TestTargetedInjection(t *testing.T) {
+	t.Parallel()
 	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: 5 * time.Second}))
 	defer x.Close()
 	quick := scan.Values{"time-delay": time.Second, "rate": 0.0}
@@ -179,6 +183,7 @@ var greet = regexp.MustCompile(`/greet\b`)
 // TestURLScope runs a full scan against xenon with parts of the site
 // excluded: no request may reach them, from the crawl or any check.
 func TestURLScope(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	hits := map[string]int{}
 	x := xenon.New(xenon.Options{MaxSleep: time.Second})
@@ -228,6 +233,7 @@ func TestURLScope(t *testing.T) {
 // naming a production server (read for the target instead), and a GraphQL
 // schema in SDL.
 func TestSpecFiles(t *testing.T) {
+	t.Parallel()
 	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: time.Second}))
 	defer x.Close()
 	dir := t.TempDir()
@@ -314,6 +320,7 @@ func TestWait(t *testing.T) {
 // TestAppProfile scans xenon with --profile app: no deployment checks or
 // findings, the application's findings kept, and notes saying so.
 func TestAppProfile(t *testing.T) {
+	t.Parallel()
 	x := httptest.NewServer(xenon.New(xenon.Options{MaxSleep: time.Second}))
 	defer x.Close()
 	catalog, err := rules.Default()

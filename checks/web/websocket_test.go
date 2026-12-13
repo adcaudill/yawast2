@@ -136,6 +136,7 @@ func TestWebSocket(t *testing.T) {
 }
 
 func TestWSFind(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ body, want string }{
 		{`const s = new WebSocket("wss://app.example.com/live/feed?room=1");`, "[wss://app.example.com/live/feed?room=1 ]"},
 		{"const s = new WebSocket(`${proto}//${location.host}/api/ws`);", "[/api/ws ]"},
@@ -163,6 +164,7 @@ func TestWSFind(t *testing.T) {
 }
 
 func TestWSKind(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]string{
 		"ws://x/socket.io/?EIO=4&transport=websocket": "socket.io",
 		"wss://x/graphql":                    "graphql",

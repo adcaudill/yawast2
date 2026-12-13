@@ -15,6 +15,7 @@ import (
 )
 
 func TestHeadersDisclosure(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("X-Powered-By", "PHP/5.0.4")
 		w.Header().Set("Server", "Apache/2.4.1 (Unix)")
@@ -34,6 +35,7 @@ func TestHeadersDisclosure(t *testing.T) {
 }
 
 func TestHeadersHSTS(t *testing.T) {
+	t.Parallel()
 	missing := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer missing.Close()
 	rep := enginetest.Run(t, missing.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
@@ -61,6 +63,7 @@ func TestHeadersHSTS(t *testing.T) {
 }
 
 func TestCookies(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "bare=1; Path=/")
 		w.Header().Add("Set-Cookie", "good=1; Path=/; Secure; HttpOnly; SameSite=Lax")
@@ -79,6 +82,7 @@ func TestCookies(t *testing.T) {
 // TestXRuntimeOnce: Rails' X-Runtime (the request's time, different on
 // every response) is one finding, not one per page.
 func TestXRuntimeOnce(t *testing.T) {
+	t.Parallel()
 	var n atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Runtime", fmt.Sprintf("0.0%d", 10+n.Add(1)))
@@ -96,6 +100,7 @@ func TestXRuntimeOnce(t *testing.T) {
 // TestCookieCacheableOnce: the same cookie set on every page, cacheable,
 // is one finding with how many pages (NetBox's csrftoken: 452 findings).
 func TestCookieCacheableOnce(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "csrftoken", Value: "x", Path: "/", HttpOnly: true, Secure: true}) //nolint:gosec // a test app
 		if r.URL.Path == "/" {
@@ -114,6 +119,7 @@ func TestCookieCacheableOnce(t *testing.T) {
 // manual built with a documentation generator, are examples; one in the
 // page's text is reported.
 func TestInternalIPExamples(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":

@@ -50,6 +50,7 @@ func digestServer(t *testing.T, user, password string, challenges *atomic.Int64)
 }
 
 func TestChallengeDigest(t *testing.T) {
+	t.Parallel()
 	var challenges atomic.Int64
 	srv := digestServer(t, "ops", "digest-pass-1", &challenges)
 	defer srv.Close()
@@ -146,6 +147,7 @@ func (s *ntlmServer) handler(user string) http.Handler {
 // is served, the handshake is done once (the connection stays
 // authenticated), and the password never goes as Basic.
 func TestChallengeNTLM(t *testing.T) {
+	t.Parallel()
 	s := &ntlmServer{}
 	srv := httptest.NewServer(s.handler("alice"))
 	defer srv.Close()
@@ -183,6 +185,7 @@ func TestChallengeNTLM(t *testing.T) {
 
 // A redirect to another host goes without the challenge's credentials.
 func TestChallengeStaysOnHost(t *testing.T) {
+	t.Parallel()
 	var challenges atomic.Int64
 	other := digestServer(t, "ops", "digest-pass-1", &challenges)
 	defer other.Close()

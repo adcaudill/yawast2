@@ -17,6 +17,7 @@ import (
 // tests; a request held back is a line too, with why; the session's
 // secrets are redacted; and each check's requests sent are counted.
 func TestTrace(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
 	defer srv.Close()
 	var buf bytes.Buffer
@@ -58,6 +59,7 @@ func TestTrace(t *testing.T) {
 // endpoints' and its reads are, and a search answering with the same IDs
 // isn't capped. IDs in the path are one endpoint.
 func TestCreationBudget(t *testing.T) {
+	t.Parallel()
 	n := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -170,6 +172,7 @@ func TestCreationBudget(t *testing.T) {
 // fourth is held; a request with the field's value seen before, or a
 // payload in another field, isn't.
 func TestTermBudget(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "form, with errors") }))
 	defer srv.Close()
 	c, err := New(Options{CreationBudget: 3})

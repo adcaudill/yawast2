@@ -48,6 +48,7 @@ func ordersPage() string {
 // is firm, one elsewhere tentative; redirects with their own short text,
 // or a long body that's only a script, aren't reported.
 func TestRedirectBody(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/orders/":

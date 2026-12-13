@@ -11,6 +11,7 @@ import (
 // TestLegacyServer: a server that offers only RSA key exchange, as old
 // appliances do, which Go's defaults leave out, is reached.
 func TestLegacyServer(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
 	srv.TLS = &tls.Config{CipherSuites: []uint16{tls.TLS_RSA_WITH_AES_128_CBC_SHA}, MaxVersion: tls.VersionTLS12} //nolint:gosec // the legacy server under test
 	srv.StartTLS()

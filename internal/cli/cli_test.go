@@ -34,6 +34,7 @@ func execute(args ...string) (code int, stdout, stderr string) {
 }
 
 func TestExitCodes(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 
@@ -63,6 +64,7 @@ func TestExitCodes(t *testing.T) {
 }
 
 func TestFormats(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 
@@ -113,6 +115,7 @@ func TestFormats(t *testing.T) {
 }
 
 func TestParseTarget(t *testing.T) {
+	t.Parallel()
 	u, err := scan.ParseTarget(scan.Web, "example.com", "")
 	if err != nil || u.String() != "https://example.com/" {
 		t.Errorf("got %v, %v", u, err)
@@ -125,6 +128,7 @@ func TestParseTarget(t *testing.T) {
 }
 
 func TestVersionData(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	data := `{"software": {"php": {"latest": "8.6.0", "8.6": "8.6.0"}}}`
@@ -179,6 +183,7 @@ func TestVersionData(t *testing.T) {
 }
 
 func TestOptInChecks(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	status := func(args ...string) (string, string) {
@@ -212,6 +217,7 @@ func TestOptInChecks(t *testing.T) {
 }
 
 func TestMaxPagesNote(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	args := []string{"scan", srv.URL, "--checks", "recon.*,discovery.crawl", "--max-pages", "1"}
@@ -271,6 +277,7 @@ func TestMaxPagesNote(t *testing.T) {
 }
 
 func TestCustomWordlist(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	path := t.TempDir() + "/words.txt"
@@ -301,6 +308,7 @@ func TestCustomWordlist(t *testing.T) {
 }
 
 func TestObservationOutput(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 
@@ -332,6 +340,7 @@ func TestObservationOutput(t *testing.T) {
 }
 
 func TestDangerousLevelWarns(t *testing.T) {
+	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
 	code, stdout, stderr := execute("scan", srv.URL, "--level", "dangerous", "--checks", "recon.root")

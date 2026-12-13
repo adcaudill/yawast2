@@ -15,6 +15,7 @@ import (
 )
 
 func TestPHPInfoCrawled(t *testing.T) {
+	t.Parallel()
 	info, err := os.ReadFile("../../internal/phpinfo/testdata/php8.html")
 	if err != nil {
 		t.Fatal(err)

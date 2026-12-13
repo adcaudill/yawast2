@@ -15,6 +15,7 @@ import (
 )
 
 func TestJSONP(t *testing.T) {
+	t.Parallel()
 	identifier := regexp.MustCompile(`^[A-Za-z_$][\w.$]*$`)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {

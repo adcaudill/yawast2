@@ -27,6 +27,7 @@ const schemaResponse = `{"data":{"__schema":{"queryType":{"name":"Query"},"mutat
 "types":[{"name":"Query"},{"name":"Mutation"},{"name":"User"},{"name":"__Schema"},{"name":"String"}]}}}`
 
 func TestGraphQL(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<html>home</html>") })
 	// Introspection enabled, over POST.
@@ -157,6 +158,7 @@ func fakeGraphQL(open bool) http.Handler {
 }
 
 func TestGraphQLConfiguration(t *testing.T) {
+	t.Parallel()
 	for _, open := range []bool{true, false} {
 		t.Run(fmt.Sprint("open=", open), func(t *testing.T) {
 			srv := httptest.NewServer(fakeGraphQL(open))

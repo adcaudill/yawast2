@@ -198,6 +198,7 @@ func scan(t *testing.T, m mailer, asJSON bool, pool *browser.Pool) map[string]st
 }
 
 func TestEmailHeaderInjection(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -220,6 +221,11 @@ func TestEmailHeaderInjection(t *testing.T) {
 		{"line breaks refused", refuses, false, map[string]string{}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// A browser of its own: the apps share a host (127.0.0.1), so
+			// they'd share its cookies in one browser.
+			pool := browser.NewPool(browser.Config{})
+			t.Cleanup(pool.Close)
 			got := scan(t, tt.m, tt.asJSON, pool)
 			if fmt.Sprint(got) != fmt.Sprint(tt.want) {
 				t.Errorf("got %v, want %v", got, tt.want)
@@ -230,6 +236,7 @@ func TestEmailHeaderInjection(t *testing.T) {
 
 // Forms that don't send email aren't candidates.
 func TestCandidates(t *testing.T) {
+	t.Parallel()
 	page, _ := url.Parse("http://shop.example/")
 	html := `<form method="post" action="/login"><input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>
 <form action="/search"><input name="q"><input name="email" type="email"><button>Go</button></form>

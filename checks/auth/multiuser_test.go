@@ -89,6 +89,7 @@ func cookieAccount(name, sid, role string) *authcfg.Account {
 // crawl finds, as alice), the administrator's pages as the users and the
 // guest, and never the administrator as a reader.
 func TestMultiUser(t *testing.T) {
+	t.Parallel()
 	srv := teamApp(t)
 	accounts := authcfg.Accounts(cookieAccount("alice", "sa", ""), cookieAccount("bob", "sb", ""),
 		cookieAccount("carol", "sc", authcfg.RoleGuest), cookieAccount("root", "sr", authcfg.RoleAdmin))

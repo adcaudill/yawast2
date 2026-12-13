@@ -88,6 +88,7 @@ func csrfSite(deletes *atomic.Int32) http.Handler {
 }
 
 func TestCSRFValidation(t *testing.T) {
+	t.Parallel()
 	var deletes atomic.Int32
 	srv := httptest.NewServer(csrfSite(&deletes))
 	defer srv.Close()
@@ -110,6 +111,7 @@ func TestCSRFValidation(t *testing.T) {
 // fields, and Kimai's template shows only the fields' errors) isn't
 // reported: a bad token is answered the same, and says nothing.
 func TestCSRFValidationRefusedForm(t *testing.T) {
+	t.Parallel()
 	const form = `<form method="post" action="/invoice/edit/10"><input type="hidden" name="f[_token]" value="tok123456789abcdef">` +
 		`<input name="f[paymentDate]" value=""><button>Save</button></form>`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

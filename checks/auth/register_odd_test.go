@@ -387,6 +387,7 @@ func oddRegister(t *testing.T, o oddOpts) (*authcfg.Config, *finding.Report, []*
 
 // Sign-ups that do odd things: each makes an account that signs in.
 func TestRegisterOdd(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -408,6 +409,7 @@ func TestRegisterOdd(t *testing.T) {
 		{"everything at once", oddOpts{twoStep: true, serverRules: true, emailTwice: true, countryDOB: true, termsPage: true, code: true, honeypot: true}, authcfg.KindForm},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			accounts, rep, users := oddRegister(t, tt.o)
 			if len(accounts.Accounts) != 1 || len(enginetest.Observations(rep, "auth.session")) != 1 {
 				t.Fatalf("accounts %d, users %d\nnotes: %s", len(accounts.Accounts), len(users), notes(rep))
@@ -424,6 +426,7 @@ func TestRegisterOdd(t *testing.T) {
 
 // A site that refuses plus-addresses: the scan says so, and what to do.
 func TestRegisterRefusesPlus(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

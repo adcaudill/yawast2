@@ -42,6 +42,7 @@ func msState(mac int) string {
 }
 
 func TestViewStateParse(t *testing.T) {
+	t.Parallel()
 	for _, n := range []int{0, 20, 32, 64} {
 		d, _ := base64.StdEncoding.DecodeString(msState(n))
 		end, err := parseObjectState(d)
@@ -58,6 +59,7 @@ func TestViewStateParse(t *testing.T) {
 }
 
 func TestViewState(t *testing.T) {
+	t.Parallel()
 	form := func(name, value string) string {
 		return fmt.Sprintf(`<html><body><form method="post"><input type="hidden" name="%s" id="x" value="%s" /></form></body></html>`, name, value)
 	}

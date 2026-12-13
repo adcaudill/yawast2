@@ -4,6 +4,7 @@ import "testing"
 
 // TestMatchEscaped: errors are recognized however the page escapes them.
 func TestMatchEscaped(t *testing.T) {
+	t.Parallel()
 	for body, dbms := range map[string]string{
 		`<p>near &quot;&#39;&quot;: syntax error</p>`:                                         "SQLite", // a template's escaping
 		`{"error":"near \"'\": syntax error"}`:                                                "SQLite", // JSON
@@ -27,6 +28,7 @@ func TestMatchEscaped(t *testing.T) {
 // field, HTML in it escaped), H2's and Derby's; JavaScript's "Unexpected
 // token" isn't SQL.
 func TestJavaEmbeddedErrors(t *testing.T) {
+	t.Parallel()
 	for body, want := range map[string]string{
 		`{"output" : "malformed string: 'Smith'  '<br> Your query was: SELECT * FROM user_data"}`:                  "HSQLDB",
 		`{"output" : "<br><span class='feedback-negative'>unexpected token: 3<\/span>"}`:                           "HSQLDB",

@@ -12,6 +12,7 @@ import (
 )
 
 func TestClientIP(t *testing.T) {
+	t.Parallel()
 	for _, trusts := range []bool{true, false} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ip, _, _ := strings.Cut(r.RemoteAddr, ":")

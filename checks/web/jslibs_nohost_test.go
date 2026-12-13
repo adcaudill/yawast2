@@ -20,6 +20,7 @@ import (
 )
 
 func TestJSLibraries(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<html><head>
@@ -84,6 +85,7 @@ func noHostServer(leak bool) *httptest.Server {
 }
 
 func TestNoHost(t *testing.T) {
+	t.Parallel()
 	srv := noHostServer(true)
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 2}, NoHost{})
@@ -109,6 +111,7 @@ func TestNoHost(t *testing.T) {
 // when scanning via Burp: the hand-built requests must cross the proxy (in a
 // CONNECT tunnel, so they arrive unmodified) and still find the leak.
 func TestNoHostThroughProxy(t *testing.T) {
+	t.Parallel()
 	srv := noHostServer(true)
 	defer srv.Close()
 	p := httpxtest.NewProxy()

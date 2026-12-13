@@ -47,6 +47,7 @@ func fakeAlias(loc, dir string, fallback bool) http.Handler {
 }
 
 func TestAliasTraversal(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		h    http.Handler

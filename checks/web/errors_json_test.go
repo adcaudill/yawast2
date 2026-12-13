@@ -10,6 +10,7 @@ import (
 // TestJSONData: a match in a successful JSON answer's data isn't an error;
 // one in an error field is, as is any in an error status.
 func TestJSONData(t *testing.T) {
+	t.Parallel()
 	mk := func(status int, body string) *httpx.Exchange {
 		return &httpx.Exchange{Response: &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}}, Body: []byte(body)}
 	}

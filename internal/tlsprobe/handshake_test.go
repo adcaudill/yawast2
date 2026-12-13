@@ -59,6 +59,7 @@ func ecdsaCert(t *testing.T) tls.Certificate {
 // the prober supports, and checks tickets, resumption, and renegotiation
 // against Go's server.
 func TestHandshake12(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		version uint16
@@ -106,6 +107,7 @@ func TestHandshake12(t *testing.T) {
 
 // TestHandshake13 completes TLS 1.3 handshakes, then resumes with a ticket.
 func TestHandshake13(t *testing.T) {
+	t.Parallel()
 	for _, suite := range []uint16{0x1301, 0x1302} {
 		p := prober(t, goTLSServer(t, &tls.Config{MinVersion: tls.VersionTLS13, NextProtos: []string{"h2", "http/1.1"}}))
 		sess, err := p.Handshake13(context.Background(), tlsprobe.Hello{Suites: []uint16{suite}, ALPN: []string{"http/1.1"}}, nil)

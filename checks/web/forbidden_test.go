@@ -17,6 +17,7 @@ import (
 // a catch-all route that answers anything, and one forbidden every way,
 // aren't reported.
 func TestForbiddenBypass(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
 		if r.Header.Get("X-Original-URL") == "/console" {

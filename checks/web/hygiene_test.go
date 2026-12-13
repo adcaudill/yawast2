@@ -18,6 +18,7 @@ import (
 )
 
 func TestCookiePrefixAndDomain(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "__Host-pref=1; Path=/app; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "__Secure-id=1; Path=/; HttpOnly; SameSite=Lax")
@@ -48,6 +49,7 @@ func TestCookiePrefixAndDomain(t *testing.T) {
 }
 
 func TestCSRF(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		sameSite string
 		want     int
@@ -75,6 +77,7 @@ func TestCSRF(t *testing.T) {
 // TestCSRFScriptCookie: a session cookie a script set (Juice Shop's token:
 // no Set-Cookie shows it), without SameSite as the browser holds it.
 func TestCSRFScriptCookie(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		sameSite string
 		want     int
@@ -94,6 +97,7 @@ func TestCSRFScriptCookie(t *testing.T) {
 }
 
 func TestCachePoisoning(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	cache := map[string]string{}
 	page := func(r *http.Request) string {

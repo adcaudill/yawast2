@@ -40,6 +40,7 @@ func names(reg *tlsprobe.Registry, ids []uint16, group bool) string {
 
 // TestAgainstGoServer checks the prober against a real TLS stack.
 func TestAgainstGoServer(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	srv.Config.ErrorLog = log.New(io.Discard, "", 0)
 	srv.TLS = &tls.Config{MinVersion: tls.VersionTLS10, CipherSuites: []uint16{
@@ -78,6 +79,7 @@ func TestAgainstGoServer(t *testing.T) {
 
 // TestLegacyServer checks what no modern library serves.
 func TestLegacyServer(t *testing.T) {
+	t.Parallel()
 	oakley2 := tlsprobe.KnownPrimes()[1]
 	srv := probetest.Start(t, probetest.Config{
 		SSLv2: []uint32{0x010080, 0x020080},
@@ -130,6 +132,7 @@ func TestLegacyServer(t *testing.T) {
 // TestWeakChosen distinguishes servers that follow the client's order across
 // strength levels from those that keep strong suites first.
 func TestWeakChosen(t *testing.T) {
+	t.Parallel()
 	for _, serverOrder := range []bool{false, true} {
 		srv := probetest.Start(t, probetest.Config{
 			Suites:      map[uint16][]uint16{tlsprobe.TLS12: {0xC02F, 0xC013}}, // ECDHE AES-GCM, then ECDHE AES-CBC
@@ -146,6 +149,7 @@ func TestWeakChosen(t *testing.T) {
 // TestChain reads the certificate a server serves from the handshake, by
 // the key type of the suites offered.
 func TestChain(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	srv.Config.ErrorLog = log.New(io.Discard, "", 0)
 	srv.TLS = &tls.Config{MaxVersion: tls.VersionTLS12} //nolint:gosec // TLS 1.2, where the Certificate message is in the clear

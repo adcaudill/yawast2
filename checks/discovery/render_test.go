@@ -71,6 +71,7 @@ func browserAvailable(rep *finding.Report) bool {
 }
 
 func TestRenderSPA(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -109,6 +110,7 @@ func TestRenderSPA(t *testing.T) {
 }
 
 func TestRenderWithoutBrowser(t *testing.T) {
+	t.Parallel()
 	srv := newSPA()
 	defer srv.Close()
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Browser: "/nonexistent/chrome"},
@@ -122,6 +124,7 @@ func TestRenderWithoutBrowser(t *testing.T) {
 }
 
 func TestRenderServerRendered(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<html><body><h1>Shop</h1><a href="/a">a</a><script src="/app.js"></script></body></html>`)
@@ -140,6 +143,7 @@ func TestRenderServerRendered(t *testing.T) {
 // in the links it draws. Each app's routes are found and rendered, and
 // the admin's own API requests become points.
 func TestRenderTwoApps(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

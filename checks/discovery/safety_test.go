@@ -18,6 +18,7 @@ import (
 // are neither followed nor kept as points, and the crawl notes them;
 // --destructive lifts that, except for signing out.
 func TestCrawlLeavesDestructiveAlone(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var hits []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

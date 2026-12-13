@@ -16,6 +16,7 @@ import (
 )
 
 func TestURLs(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "JSESSIONID", Value: "4F1C0D2E9A8B7C6D5E4F3A2B1C0D9E8F"}) //nolint:gosec // a test app

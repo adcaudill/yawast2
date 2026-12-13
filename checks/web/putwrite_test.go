@@ -69,6 +69,7 @@ func (f *fakeDAV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestPutWrite(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		dav  *fakeDAV

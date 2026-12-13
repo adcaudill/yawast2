@@ -179,6 +179,7 @@ func fakeH2(l net.Listener) {
 }
 
 func TestHTTP2(t *testing.T) {
+	t.Parallel()
 	// Offered in ALPN.
 	offered := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") }))
 	offered.EnableHTTP2 = true

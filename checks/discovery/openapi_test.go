@@ -9,6 +9,7 @@ import (
 // TestEmbeddedSpec: swagger-ui-express (Juice Shop's /api-docs/) puts the
 // document in its init script.
 func TestEmbeddedSpec(t *testing.T) {
+	t.Parallel()
 	js := []byte(`window.onload = function() {
   var options = {
   "swaggerDoc": {
@@ -31,6 +32,7 @@ func TestEmbeddedSpec(t *testing.T) {
 // TestSwaggerURL: the document a Swagger UI page names, in its config or
 // in its mount element's attribute (Gitea's /api/swagger).
 func TestSwaggerURL(t *testing.T) {
+	t.Parallel()
 	for page, want := range map[string]string{
 		`<div id="swagger-ui" data-source="/swagger.v1.json"></div>`:      "/swagger.v1.json",
 		`SwaggerUIBundle({ url: "/v3/api-docs", dom_id: '#swagger-ui' })`: "/v3/api-docs",
@@ -45,6 +47,7 @@ func TestSwaggerURL(t *testing.T) {
 // TestInlineSpec: Stoplight Elements (Kimai's /api/doc) assigns the document
 // in a script; a page that only mentions "openapi" has none.
 func TestInlineSpec(t *testing.T) {
+	t.Parallel()
 	page := []byte(`<html><body><elements-api id="docs"/><script defer>
 const docs = document.getElementById('docs');
 docs.apiDescriptionDocument = {"spec":{"openapi":"3.0.0","info":{"title":"Kimai - API","version":"1"},"paths":{"/api/invoices/{id}":{"get":{"responses":{"200":{"description":"ok"}}}}}}};

@@ -142,6 +142,7 @@ func uploadApp(t *testing.T) *httptest.Server {
 }
 
 func TestUpload(t *testing.T) {
+	t.Parallel()
 	srv := uploadApp(t)
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, Upload{})
@@ -187,12 +188,14 @@ func TestUpload(t *testing.T) {
 // TestUploadLevel: uploads write to the target, so the check is selected
 // only at --level intrusive.
 func TestUploadLevel(t *testing.T) {
+	t.Parallel()
 	if l := (Upload{}).Meta().Intrusiveness; l != engine.Intrusive {
 		t.Errorf("intrusiveness %s", l)
 	}
 }
 
 func TestNoScript(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		csp  string
 		want bool

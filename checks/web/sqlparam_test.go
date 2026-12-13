@@ -10,6 +10,7 @@ import (
 )
 
 func TestSQLStatement(t *testing.T) {
+	t.Parallel()
 	for v, want := range map[string]bool{
 		"SELECT id, total FROM orders WHERE status = 'open'": true,
 		"select * from users":                                true,
@@ -36,6 +37,7 @@ func TestSQLStatement(t *testing.T) {
 // TestSQLParams: a hidden field holding a query is reported, with the page
 // that gave it; an ordinary value and the scan's own target request aren't.
 func TestSQLParams(t *testing.T) {
+	t.Parallel()
 	u, _ := url.Parse("http://example.test/reports")
 	pts := []inject.Point{
 		{Method: "GET", URL: u, Location: inject.LocQuery, Name: "q", Value: "SELECT id, total FROM orders WHERE status = 'open'", Source: "form@http://example.test/"},

@@ -3,6 +3,7 @@ package auth
 import "testing"
 
 func TestLDAPNames(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ user, control, wildcard, escaped string }{
 		{"alice", "alic", "alic*", `\61lice`},
 		{"alice@example.org", "alic@example.org", "alic*@example.org", `\61lice@example.org`},

@@ -15,6 +15,7 @@ import (
 )
 
 func TestDSStore(t *testing.T) {
+	t.Parallel()
 	var rootHits atomic.Int32
 	files := map[string][]byte{
 		"/.DS_Store":           dsstoretest.File("admin-old/", "notes.html", "photo", "soft/"),
