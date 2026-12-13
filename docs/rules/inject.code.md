@@ -20,7 +20,7 @@ Don't evaluate input as code. Parse the values the feature needs (a number, a na
 
 ## How yawast finds it
 
-The [`inject.code`](/checks/#inject.code) check (Server-side code injection): Sends, for PHP, Node.js, Python, Ruby, and Perl, an expression that only that language computes (reversing a random string), as the whole value and inside string literals; then their eval parse errors, and (intrusive) a sleep. It runs at the safe level.
+The [`inject.code`](/checks/#inject.code) check (Server-side code injection): Sends, for PHP, Node.js, Python, Ruby, and Perl, an expression that only that language computes (reversing a random string), as the whole value and inside string literals; then their eval parse errors, (intrusive) a sleep, and with --oob a lookup of an out-of-band host, for code evaluated where nothing shows. It runs at the safe level.
 
 ## References
 

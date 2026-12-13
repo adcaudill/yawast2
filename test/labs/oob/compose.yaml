@@ -31,3 +31,63 @@ services:
     networks: {oob: {ipv4_address: 172.31.40.31}}
     ports: ["127.0.0.1:9143:8080"]
     depends_on: [interactsh]
+
+  # Blind template injection: the name in a template's source, rendered for
+  # an email nothing shows.
+  ssti-python:       # Jinja2, Mako, Tornado
+    build: ./ssti-python
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.40}}
+    ports: ["127.0.0.1:9144:8000"]
+    depends_on: [interactsh]
+  ssti-php:          # Twig, Smarty
+    build: ./ssti-php
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.41}}
+    ports: ["127.0.0.1:9145:80"]
+    depends_on: [interactsh]
+  ssti-node:         # Nunjucks, EJS, Pug
+    build: ./ssti-node
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.42}}
+    ports: ["127.0.0.1:9146:3000"]
+    depends_on: [interactsh]
+  ssti-ruby:         # ERB
+    build: ./ssti-ruby
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.43}}
+    ports: ["127.0.0.1:9147:4567"]
+    depends_on: [interactsh]
+
+  # Blind code injection: test/labs/code's pages (its /blind and /silent
+  # show nothing of the code they evaluate), resolving through the lab.
+  code-php:
+    build: ../code/php
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.50}}
+    ports: ["127.0.0.1:9150:80"]
+    depends_on: [interactsh]
+  code-python:
+    build: ../code/python
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.51}}
+    ports: ["127.0.0.1:9151:8000"]
+    depends_on: [interactsh]
+  code-ruby:
+    build: ../code/ruby
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.52}}
+    ports: ["127.0.0.1:9152:4567"]
+    depends_on: [interactsh]
+  code-perl:
+    build: ../code/perl
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.53}}
+    ports: ["127.0.0.1:9153:3000"]
+    depends_on: [interactsh]
+  code-node:
+    build: ../code/node
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.54}}
+    ports: ["127.0.0.1:9154:3000"]
+    depends_on: [interactsh]

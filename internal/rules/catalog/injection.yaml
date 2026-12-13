@@ -47,6 +47,27 @@ rules:
       - title: CWE-93 - Improper Neutralization of CRLF Sequences
         url: https://cwe.mitre.org/data/definitions/93.html
 
+  - id: inject.rfi
+    name: Remote File Inclusion
+    severity: critical
+    description: >-
+      A page includes the file its parameter names, and runs it, and takes
+      a URL for it: given a data: URL holding PHP that reverses a random
+      string, it showed the result. Anyone can give it a URL to code of
+      their own (on their server, or in the URL itself) and run it on the
+      server, as the web application, with everything it can reach.
+    remediation: >-
+      Never pass input to include or require: map it to one of a fixed set
+      of files (an allow-list of names). Turn allow_url_include off (PHP's
+      default), and keep allow_url_fopen off where nothing needs it.
+    cwe: [98]
+    tags: [injection, rfi]
+    references:
+      - title: OWASP - Testing for Remote File Inclusion
+        url: https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/11.2-Testing_for_Remote_File_Inclusion
+      - title: CWE-98 - PHP Remote File Inclusion
+        url: https://cwe.mitre.org/data/definitions/98.html
+
   - id: inject.sqli.second-order
     name: SQL Injection (Second-Order)
     severity: high

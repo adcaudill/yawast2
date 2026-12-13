@@ -1,0 +1,8 @@
+# Remote file inclusion, for inject.rfi: PHP 8.3 with allow_url_include on
+# (vulnerable on purpose), and the pages that do and don't include input.
+# See README.md. Bound to 127.0.0.1.
+services:
+  php:
+    image: php:8.3-apache
+    volumes: ["./app:/var/www/html:ro", "./rfi.ini:/usr/local/etc/php/conf.d/rfi.ini:ro"]
+    ports: ["127.0.0.1:9050:80"]

@@ -4735,6 +4735,30 @@
     "details": "A regular expression on the server backtracks over the input. Patterns with\na repeated group that can match the same text in more than one way, such as\n`^(\\w+\\s?)*$` or `^([a-zA-Z0-9]+[-.]?)*@`, try every way of splitting a long\nrun of letters when the text after it doesn't match, so each character more\ndoubles the time. yawast sends such runs (`aaaa…!`), a little longer each\ntime, stopping once a response is a few hundred milliseconds slower than a\nsame-length control. It reports only when the time grows with the length as\nbacktracking does, the control stays fast, and the slowest input is slow\nagain when repeated. The `timings` in the evidence show the growth.\n\nFor headers, yawast tests two framework bugs: a form's `Content-Type` with\na quoted option of backslashes (python-multipart before 0.0.7 under FastAPI\nand Starlette, CVE-2024-24762), and `If-None-Match` with a long run of spaces,\nwhich `split(/\\s*,\\s*/)` takes quadratic time over (Rails before 7.0.4.1 on\nRuby before 3.2, CVE-2023-22795; Express before 4.15.5, CVE-2017-16119).\n\n## How to fix it\n\nWrite the pattern so each character can be matched only one way:\n\n```javascript\n/^(\\w+\\s?)*$/          // backtracks: \"aaaa\" can be split into words many ways\n/^\\w+(?:\\s\\w+)*$/      // doesn't: a space must come between words\n```\n\nCheck the length before matching, and validate with a library's\nwell-tested function where one exists. Where patterns come from many\nplaces, use an engine that runs in linear time: RE2 (Go's `regexp`,\n`re2` for Python, `re2js`), Rust's `regex`, or .NET's\n`RegexOptions.NonBacktracking`; or set a match timeout (.NET's\n`matchTimeout`, Ruby's `Regexp.timeout`). Ruby 3.2 and later memoize most\npatterns, and Java's engine resists most nested quantifiers, but neither is\nimmune.\n\nFor the framework bugs, update python-multipart to 0.0.7 or later (FastAPI\n0.109.1), Rails to 7.0.4.1 or later (or Ruby to 3.2), and Express to 4.15.5 or\nlater."
   },
   {
+    "id": "inject.rfi",
+    "name": "Remote File Inclusion",
+    "severity": "critical",
+    "description": "A page includes the file its parameter names, and runs it, and takes a URL for it: given a data: URL holding PHP that reverses a random string, it showed the result. Anyone can give it a URL to code of their own (on their server, or in the URL itself) and run it on the server, as the web application, with everything it can reach.",
+    "remediation": "Never pass input to include or require: map it to one of a fixed set of files (an allow-list of names). Turn allow_url_include off (PHP's default), and keep allow_url_fopen off where nothing needs it.",
+    "cwe": [
+      98
+    ],
+    "tags": [
+      "injection",
+      "rfi"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Testing for Remote File Inclusion",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/11.2-Testing_for_Remote_File_Inclusion"
+      },
+      {
+        "title": "CWE-98 - PHP Remote File Inclusion",
+        "url": "https://cwe.mitre.org/data/definitions/98.html"
+      }
+    ]
+  },
+  {
     "id": "inject.sqli",
     "name": "SQL Injection",
     "severity": "high",
