@@ -49,6 +49,8 @@ type Account struct {
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`
 	Basic   *Basic   `yaml:"basic,omitempty" json:"basic,omitempty"`
+	Digest  *Basic   `yaml:"digest,omitempty" json:"digest,omitempty"` // HTTP Digest: answered when the server asks
+	NTLM    *Basic   `yaml:"ntlm,omitempty" json:"ntlm,omitempty"`     // NTLM (and Negotiate's fallback to it); user may be DOMAIN\user
 	OAuth2  *OAuth2  `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
 	Command *Command `yaml:"command,omitempty" json:"command,omitempty"`
 
@@ -241,6 +243,8 @@ func (p *Pattern) Re() *regexp.Regexp {
 const (
 	KindForm    = "form"
 	KindBasic   = "basic"
+	KindDigest  = "digest"
+	KindNTLM    = "ntlm"
 	KindOAuth2  = "oauth2"
 	KindCommand = "command"
 	KindStatic  = "static" // only credentials sent as given
@@ -313,6 +317,10 @@ func (a *Account) Kind() string {
 		return KindForm
 	case a.Basic != nil:
 		return KindBasic
+	case a.Digest != nil:
+		return KindDigest
+	case a.NTLM != nil:
+		return KindNTLM
 	case a.OAuth2 != nil:
 		return KindOAuth2
 	case a.Command != nil:
@@ -327,26 +335,56 @@ func (a *Account) Browser() bool { return a != nil && a.Form != nil }
 
 // User returns the account's user name, if its method has one.
 func (a *Account) User() string {
-	switch {
-	case a == nil:
+	if a == nil {
 		return ""
-	case a.Form != nil:
+	}
+	if a.Form != nil {
 		return a.Form.User
-	case a.Basic != nil:
-		return a.Basic.User
+	}
+	if b := a.httpAuth(); b != nil {
+		return b.User
 	}
 	return ""
 }
 
 // Password returns the account's password, if its method has one.
 func (a *Account) Password() string {
+	if a == nil {
+		return ""
+	}
+	if a.Form != nil {
+		return a.Form.Password.Value()
+	}
+	if b := a.httpAuth(); b != nil {
+		return b.Password.Value()
+	}
+	return ""
+}
+
+// httpAuth returns the account's HTTP authentication credentials (Basic,
+// Digest, or NTLM), or nil.
+func (a *Account) httpAuth() *Basic {
+	switch {
+	case a.Basic != nil:
+		return a.Basic
+	case a.Digest != nil:
+		return a.Digest
+	case a.NTLM != nil:
+		return a.NTLM
+	}
+	return nil
+}
+
+// Challenge returns the scheme of an account whose credentials answer the
+// server's challenge (KindDigest, KindNTLM), or "".
+func (a *Account) Challenge() string {
 	switch {
 	case a == nil:
 		return ""
-	case a.Form != nil:
-		return a.Form.Password.Value()
-	case a.Basic != nil:
-		return a.Basic.Password.Value()
+	case a.Digest != nil:
+		return KindDigest
+	case a.NTLM != nil:
+		return KindNTLM
 	}
 	return ""
 }
@@ -493,10 +531,16 @@ func (a *Account) validate() error {
 			}
 		}
 	}
-	if a.Basic != nil {
+	for _, m := range []struct {
+		key string
+		b   *Basic
+	}{{"basic", a.Basic}, {"digest", a.Digest}, {"ntlm", a.NTLM}} {
+		if m.b == nil {
+			continue
+		}
 		methods++
-		if a.Basic.User == "" || strings.Contains(a.Basic.User, ":") {
-			return errors.New("basic needs a user, without a colon")
+		if m.b.User == "" || strings.Contains(m.b.User, ":") {
+			return fmt.Errorf("%s needs a user, without a colon", m.key)
 		}
 	}
 	if a.OAuth2 != nil {
@@ -512,13 +556,13 @@ func (a *Account) validate() error {
 		}
 	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form, basic, oauth2, or command)")
+		return errors.New("give one sign-in method (form, basic, digest, ntlm, oauth2, or command)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, basic, oauth2, command), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
 	}
 	auths := 0
-	if a.Basic != nil {
+	if a.httpAuth() != nil {
 		auths++
 	}
 	if a.OAuth2 != nil {
@@ -545,7 +589,7 @@ func (a *Account) validate() error {
 		}
 	}
 	if auths > 1 {
-		return errors.New("basic, oauth2, command, bearer, and an Authorization header each set Authorization: give one")
+		return errors.New("basic, digest, ntlm, oauth2, command, bearer, and an Authorization header each set Authorization: give one")
 	}
 	for _, h := range a.Hosts {
 		if _, err := path.Match(h, ""); err != nil || h == "" || strings.ContainsAny(h, "/:") {

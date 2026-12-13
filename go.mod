@@ -7,10 +7,12 @@ go 1.27.4
 godebug rsa1024min=0
 
 require (
+	github.com/Azure/go-ntlmssp v0.1.1
 	github.com/adcaudill/xenon v0.81.0
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.3
 	github.com/google/jsonschema-go v0.4.3
+	github.com/icholy/digest v1.2.1
 	github.com/miekg/dns v1.1.74
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/spf13/cobra v1.10.2

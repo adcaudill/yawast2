@@ -1,0 +1,23 @@
+# HTTP authentication: Apache httpd 2.4 with Digest (mod_auth_digest) and
+# Basic in front of a small app, and the same app doing NTLM itself with
+# pyspnego as the acceptor. See README.md.
+services:
+  app:
+    image: python:3.12-slim
+    command: ["python", "/app/app.py"]
+    volumes: ["./app.py:/app/app.py:ro"]
+  httpd:
+    image: httpd:2.4.65
+    volumes:
+      - ./httpd.conf:/usr/local/apache2/conf/httpd.conf:ro
+      - ./htdigest:/usr/local/apache2/conf/htdigest:ro
+      - ./htpasswd:/usr/local/apache2/conf/htpasswd:ro
+    ports: ["127.0.0.1:9012:80"]
+    depends_on: [app]
+  ntlm:
+    image: python:3.12-slim
+    command: ["sh", "-c", "pip install -q pyspnego==0.11.2 && python /app/app.py ntlm"]
+    environment:
+      NTLM_USER_FILE: /app/ntlm-users
+    volumes: ["./app.py:/app/app.py:ro", "./ntlm-users:/app/ntlm-users:ro"]
+    ports: ["127.0.0.1:9013:8000"]

@@ -190,13 +190,17 @@ func signInAccount(ctx context.Context, env *engine.Env, acct *auth.Account, how
 
 // signInDirect makes the session of an account that signs in without the
 // browser: credentials sent as they are (HTTP Basic, a bearer token,
-// headers, a cookie), or a token from an OAuth2 token endpoint or a
-// command. On the
+// headers, a cookie), credentials that answer the server's challenge
+// (Digest, NTLM), or a token from an OAuth2 token endpoint or a command. On the
 // first sign-in, the target page refusing them (401) is a failed sign-in:
 // wrong credentials, or a realm or audience that wants others.
 func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
 	cookie, headers := acct.Static()
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: acct.Secrets(), SendsTo: sendsTo(env, acct, nil)}
+	if scheme := acct.Challenge(); scheme != "" {
+		// Answered when the server asks, on the account's hosts only.
+		session.Challenge = &httpx.Challenge{Scheme: scheme, User: acct.User(), Password: acct.Password(), SendsTo: session.SendsTo}
+	}
 	if o := acct.OAuth2; o != nil {
 		if how == signInFirst && plaintextTokenURL(o) {
 			env.Note("the OAuth2 client secret for " + acct.Name + " is sent to " + o.TokenURL + " without TLS")

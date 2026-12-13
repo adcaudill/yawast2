@@ -146,3 +146,37 @@ func TestSessionSendsTo(t *testing.T) {
 		}
 	}
 }
+
+// Once the scan has a session, the refusals it got before (fetching the
+// target before signing in) aren't refusals of its credentials.
+func TestRefusedBeforeSignIn(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" || r.URL.Path == "/admin" {
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := c.Get(ctx, srv.URL+"/app/"); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Refused()) != 1 {
+		t.Fatalf("signed out: %d refusals", len(c.Refused()))
+	}
+	c.SetSession(&Session{Headers: http.Header{"Authorization": {"Bearer t"}}})
+	if n := len(c.Refused()); n != 0 {
+		t.Fatalf("the refusal from before signing in is still listed (%d)", n)
+	}
+	for _, p := range []string{"/app/", "/admin"} {
+		if _, err := c.Get(ctx, srv.URL+p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := c.Refused(); len(r) != 1 || r[0].Request.URL.Path != "/admin" {
+		t.Fatalf("signed in: %d refusals", len(r))
+	}
+}
