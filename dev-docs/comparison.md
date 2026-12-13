@@ -94,7 +94,7 @@ check.
 | Recorded or scripted multi-step logins (SSO, extra fields) | ❌ | ✅ | ✅ | 🟡 | ✅ Selenium IDE | ❌ | P2 M: replay a Playwright or recorded script |
 | TOTP second factor | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | P2 S: `--login-totp-secret` |
 | OAuth2 client credentials (APIs) | ✅ an `oauth2` account: scope, audience, Basic or form client authentication; the token renewed before it expires and when it's refused (`test/labs/oauth2`, Keycloak) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
-| Token from a command, refreshed on 401 | ❌ | ✅ script | ❌ | ❌ | ❌ | ❌ | P2 S: fits the session guard |
+| Token from a command, refreshed on 401 | ✅ a `command` account: plain or JSON output, any header; run again on a lost token, before `expires_in`, and every `every` (`test/labs/oauth2`) | ✅ script | ❌ | ❌ | ❌ | ❌ | – |
 | Detect a lost session and sign in again | ✅ including a single-page app's short-lived bearer token, replaced in captured requests by the current one | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Scan as several users | ❌ | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P2 M: needed for access control testing |
 

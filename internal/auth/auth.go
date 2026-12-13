@@ -20,9 +20,11 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -45,9 +47,10 @@ type Account struct {
 	Hosts []string `yaml:"hosts,omitempty" json:"hosts,omitempty"`
 
 	// Sign-in methods; at most one.
-	Form   *Form   `yaml:"form,omitempty" json:"form,omitempty"`
-	Basic  *Basic  `yaml:"basic,omitempty" json:"basic,omitempty"`
-	OAuth2 *OAuth2 `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
+	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`
+	Basic   *Basic   `yaml:"basic,omitempty" json:"basic,omitempty"`
+	OAuth2  *OAuth2  `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
+	Command *Command `yaml:"command,omitempty" json:"command,omitempty"`
 
 	// Credentials sent as given, alone or with a sign-in method.
 	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
@@ -94,6 +97,74 @@ type OAuth2 struct {
 	// every server must accept), or body (client_id and client_secret in
 	// the form). Default: basic, then body if the server refuses it.
 	ClientAuth string `yaml:"client-auth,omitempty" json:"client_auth,omitempty"`
+}
+
+// Command gets a token by running a program (a cloud CLI, a script that
+// signs in), and sends its output in a header. It is run again when a
+// request shows the token no longer works, every Every, and before an
+// expiry the output gives.
+//
+// The program's standard output is the token, trimmed; or a JSON object
+// with the token in access_token, accessToken, or token, and its lifetime
+// in seconds in expires_in. Its standard error is never shown (it may hold
+// secrets): a failure reports only how it ended.
+type Command struct {
+	// Run is the program and its arguments, run without a shell.
+	Run []string `yaml:"run" json:"run"`
+	// Header carries the token (default Authorization), after Prefix
+	// (default "Bearer " for Authorization, else nothing).
+	Header string  `yaml:"header,omitempty" json:"header,omitempty"`
+	Prefix *string `yaml:"prefix,omitempty" json:"prefix,omitempty"`
+	// Every runs it again this often (0: only when the token stops
+	// working, or as its expires_in says).
+	Every time.Duration `yaml:"every,omitempty" json:"every,omitempty"`
+	// Timeout bounds each run (default 30s).
+	Timeout time.Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
+}
+
+// DefaultCommandTimeout bounds a token command's run.
+const DefaultCommandTimeout = 30 * time.Second
+
+// HeaderName returns the header the token goes in.
+func (c *Command) HeaderName() string {
+	if c.Header == "" {
+		return "Authorization"
+	}
+	return http.CanonicalHeaderKey(c.Header)
+}
+
+// HeaderPrefix returns what goes before the token.
+func (c *Command) HeaderPrefix() string {
+	switch {
+	case c.Prefix != nil:
+		return *c.Prefix
+	case c.HeaderName() == "Authorization":
+		return "Bearer "
+	}
+	return ""
+}
+
+func (c *Command) validate() error {
+	switch {
+	case len(c.Run) == 0 || c.Run[0] == "":
+		return errors.New("run is the program and its arguments, as a list")
+	case c.Header != "" && !tokenChars.MatchString(c.Header):
+		return fmt.Errorf("header %q is not a header name", c.Header)
+	case c.HeaderName() == "Cookie":
+		return errors.New("header can't be Cookie")
+	case c.Every < 0 || c.Timeout < 0:
+		return errors.New("every and timeout are durations, such as 10m")
+	case c.Every > 0 && c.Every < 10*time.Second:
+		return errors.New("every is at least 10s")
+	}
+	return nil
+}
+
+// Renewable reports whether the account can get fresh credentials when
+// its session is lost (or before it expires): a sign-in to repeat, or a
+// token to fetch again. Credentials given as they are can't be.
+func (a *Account) Renewable() bool {
+	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil)
 }
 
 // Client authentication methods for OAuth2.
@@ -168,10 +239,11 @@ func (p *Pattern) Re() *regexp.Regexp {
 
 // Method kinds, as Kind reports them.
 const (
-	KindForm   = "form"
-	KindBasic  = "basic"
-	KindOAuth2 = "oauth2"
-	KindStatic = "static" // only credentials sent as given
+	KindForm    = "form"
+	KindBasic   = "basic"
+	KindOAuth2  = "oauth2"
+	KindCommand = "command"
+	KindStatic  = "static" // only credentials sent as given
 )
 
 // Primary returns the scan's own account, or nil.
@@ -243,6 +315,8 @@ func (a *Account) Kind() string {
 		return KindBasic
 	case a.OAuth2 != nil:
 		return KindOAuth2
+	case a.Command != nil:
+		return KindCommand
 	}
 	return KindStatic
 }
@@ -431,11 +505,17 @@ func (a *Account) validate() error {
 			return fmt.Errorf("oauth2: %w", err)
 		}
 	}
+	if a.Command != nil {
+		methods++
+		if err := a.Command.validate(); err != nil {
+			return fmt.Errorf("command: %w", err)
+		}
+	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form, basic, or oauth2)")
+		return errors.New("give one sign-in method (form, basic, oauth2, or command)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, basic, oauth2), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, basic, oauth2, command), or bearer, headers, or cookie")
 	}
 	auths := 0
 	if a.Basic != nil {
@@ -447,7 +527,13 @@ func (a *Account) validate() error {
 	if a.Bearer != nil {
 		auths++
 	}
+	if a.Command != nil && a.Command.HeaderName() == "Authorization" {
+		auths++
+	}
 	for k := range a.Headers {
+		if a.Command != nil && http.CanonicalHeaderKey(k) == a.Command.HeaderName() && a.Command.HeaderName() != "Authorization" {
+			return fmt.Errorf("headers: %s is the command's header", a.Command.HeaderName())
+		}
 		if !tokenChars.MatchString(k) {
 			return fmt.Errorf("headers: %q is not a header name", k)
 		}
@@ -459,7 +545,7 @@ func (a *Account) validate() error {
 		}
 	}
 	if auths > 1 {
-		return errors.New("basic, oauth2, bearer, and an Authorization header each set Authorization: give one")
+		return errors.New("basic, oauth2, command, bearer, and an Authorization header each set Authorization: give one")
 	}
 	for _, h := range a.Hosts {
 		if _, err := path.Match(h, ""); err != nil || h == "" || strings.ContainsAny(h, "/:") {
@@ -528,6 +614,9 @@ func (a *Account) Summarize() Summary {
 	s := Summary{Name: a.Name, Kind: a.Kind(), User: a.User(), Hosts: a.Hosts}
 	if a.OAuth2 != nil {
 		s.Client = a.OAuth2.ClientID
+	}
+	if a.Command != nil {
+		s.Sends = append(s.Sends, "a token from "+filepath.Base(a.Command.Run[0])+" in the "+a.Command.HeaderName()+" header")
 	}
 	if a.Bearer != nil {
 		s.Sends = append(s.Sends, "bearer token")

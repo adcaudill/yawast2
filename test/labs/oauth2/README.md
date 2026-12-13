@@ -46,3 +46,21 @@ http://127.0.0.1:9010/.
 - The `other` client's token, which the API refuses: "the target refused
   scanner's OAuth2 token (401); check its scope and audience".
 - The client secret isn't in the report or the trace file.
+
+### A token from a command
+
+The same scan as a `command` account, with `curl` fetching the token. Its
+output is Keycloak's JSON token response, `access_token` and `expires_in`
+included:
+
+```yaml
+auth:
+  accounts:
+    - name: scanner
+      command:
+        run: [curl, -sf, -u, "scanner:${LAB_CLIENT_SECRET}", -d, grant_type=client_credentials,
+              "http://127.0.0.1:9010/realms/lab/protocol/openid-connect/token"]
+```
+
+It used 3 tokens, each run again before its `expires_in` ran out. The API
+refused none, and the scan found the cross-site scripting.
