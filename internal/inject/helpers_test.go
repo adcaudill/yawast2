@@ -191,3 +191,32 @@ func TestComparerChangingSection(t *testing.T) {
 		t.Error("an error page was the same page")
 	}
 }
+
+// TestComparerLearn: two loads that happen to agree on part of what
+// varies (the same viewer count, one in 59 on xenon's store) leave it
+// looking fixed, and a third load looks changed; learning from a third
+// baseline fixes that, and a changed page still differs.
+func TestComparerLearn(t *testing.T) {
+	page := func(items string, viewers int, item string) *httpx.Exchange {
+		return ex(200, `<html><body><h1>Item</h1>`+item+`<section class="also-viewed"><h3>Customers also viewed</h3><ul>`+items+
+			fmt.Sprintf(`</ul><p class="viewing">%d people are viewing this now</p></section><footer>Shop</footer></body></html>`, viewers))
+	}
+	li := func(n int) string {
+		return fmt.Sprintf(`<li><a href="/goods/item?id=%d">Product %d</a> <span class="price">$%d.00</span></li>`, n, n, n)
+	}
+	found := `<div class="item"><h2>Radon Lamp</h2></div>`
+	a := page(li(1)+li(2)+li(3)+li(4), 61, found)
+	b := page(li(5)+li(6)+li(7)+li(8), 61, found)
+	c := page(li(9)+li(10)+li(11)+li(12), 44, found)
+	next := page(li(13)+li(14)+li(15)+li(16), 17, found)
+	if inject.NewComparer(a, b).Same(next, a) {
+		t.Fatal("expected the coincidence to show without a third baseline")
+	}
+	cmp := inject.NewComparer(a, b).Learn(a, c)
+	if !cmp.Same(next, a) || !cmp.Same(b, c) {
+		t.Fatal("another load of the page wasn't the same page")
+	}
+	if cmp.Same(page(li(1)+li(2)+li(3)+li(4), 61, `<p class="not-found">No item matches that ID.</p>`), a) {
+		t.Fatal("an item not found was the same page")
+	}
+}

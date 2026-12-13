@@ -9,7 +9,6 @@ package browser
 import (
 	"context"
 	"errors"
-	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -60,17 +59,16 @@ type Config struct {
 	Exec      string // executable; "" to find one
 	Proxy     *url.URL
 	UserAgent string
-	Headers   http.Header
-	Cookie    string
 	// Account rate-limits and counts each page load (httpx.Client.Account).
 	Account func(context.Context) error
 }
 
 // Pool is a lazily started browser.
 type Pool struct {
-	cfg  Config
-	once sync.Once
-	err  error
+	cfg   Config
+	creds credentials
+	once  sync.Once
+	err   error
 
 	allocCancel, browserCancel context.CancelFunc
 	browserCtx                 context.Context
@@ -163,6 +161,12 @@ type Tab struct {
 	captureNavigation bool
 	// quiet replaces QuietTime for this tab (SetQuiet).
 	quiet time.Duration
+	// intercepting says the tab's requests are paused to add the pool's
+	// credentials; tapped, that a Tap continues them (adding them too).
+	intercepting, tapped bool
+	// isolated is a tab in a browser context of its own: it gets the
+	// pool's credentials without the scan's session.
+	isolated bool
 }
 
 // SetQuiet sets how long the network must be quiet for a page to count as
@@ -178,26 +182,28 @@ func (t *Tab) SetQuiet(d time.Duration) {
 // if not nil, receives every event of the tab (see chromedp.Listen: it must
 // return quickly and must not run commands). Canceling ctx closes the tab.
 func (p *Pool) NewTab(ctx context.Context, onEvent func(any)) (*Tab, error) {
-	return p.newTab(ctx, onEvent)
+	return p.newTab(ctx, onEvent, false)
 }
 
 // NewIsolatedTab opens a tab in a browser context of its own: its cookies
 // and storage are its own, and go when it closes. For work that must not
-// share a session with other tabs (sending forms tied to one).
+// share a session with other tabs (sending forms tied to one). It sends
+// --header and --cookie, never the scan's session.
 func (p *Pool) NewIsolatedTab(ctx context.Context, onEvent func(any)) (*Tab, error) {
-	return p.newTab(ctx, onEvent, chromedp.WithNewBrowserContext())
+	return p.newTab(ctx, onEvent, true, chromedp.WithNewBrowserContext())
 }
 
-func (p *Pool) newTab(ctx context.Context, onEvent func(any), opts ...chromedp.ContextOption) (*Tab, error) {
+func (p *Pool) newTab(ctx context.Context, onEvent func(any), isolated bool, opts ...chromedp.ContextOption) (*Tab, error) {
 	if err := p.start(); err != nil {
 		return nil, err
 	}
 	tctx, cancel := chromedp.NewContext(p.browserCtx, opts...)
-	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}}
+	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}, isolated: isolated}
 	stop := context.AfterFunc(ctx, cancel)
 	t.cancel = func() { stop(); cancel() }
 	err := chromedp.Listen(tctx, func(ev any) {
 		t.observe(ev)
+		t.credentialEvent(ev)
 		if onEvent != nil {
 			onEvent(ev)
 		}
@@ -206,16 +212,7 @@ func (p *Pool) newTab(ctx context.Context, onEvent func(any), opts ...chromedp.C
 		_, err = chromedp.Call(tctx, network.Enable, network.EnableParams{})
 	}
 	if err == nil {
-		headers := network.Headers{}
-		for k, vs := range p.cfg.Headers {
-			headers[k] = strings.Join(vs, ", ")
-		}
-		if p.cfg.Cookie != "" {
-			headers["Cookie"] = p.cfg.Cookie
-		}
-		if len(headers) > 0 {
-			_, err = chromedp.Call(tctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: headers})
-		}
+		err = t.applyCredentials()
 	}
 	if err != nil {
 		t.Close()

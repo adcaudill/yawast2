@@ -505,7 +505,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	// another page that isn't a sign-in form again (MantisBT sends an
 	// administrator with the default password to a page asking for a new
 	// one, with two password inputs); and nothing was refused.
-	if !attempt.SignedIn() || rejected(attempt.Requests) {
+	if !attempt.SignedIn() || rejected(attempt.Final()) {
 		var sent []string
 		for _, r := range attempt.Requests {
 			sent = append(sent, r.Method+" "+r.URL+" "+strconv.Itoa(r.Status))
@@ -582,7 +582,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	if cookie == "" && len(headers) == 0 {
 		return nil, "signed in at " + page.String() + ", but found no session cookie or token to send with the scan's requests"
 	}
-	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts)}
+	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts), BrowserHeld: true}
 	in := &signedIn{session: session, page: page, cookies: names,
 		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite,
 		codeSent: attempt.CodeSent}

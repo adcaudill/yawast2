@@ -157,6 +157,8 @@ auth:
         totp: {env: ALICE_TOTP_SECRET}
 ```
 
+The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
+
 Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
 
 ## Checks that can't apply

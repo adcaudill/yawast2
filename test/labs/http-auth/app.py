@@ -72,6 +72,33 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(401, "refused: %s\n" % type(e).__name__, [("WWW-Authenticate", "NTLM")])
                 return
         u = urlparse(self.path)
+        # A single-page app under spa/: its shell draws the only link to
+        # spa/report from spa/api/menu, so only a browser that renders it
+        # with the credentials finds the report.
+        if u.path.endswith("/spa/"):
+            self.send(200, '<html><head><script src="app.js" defer></script></head><body><div id="app"></div></body></html>')
+            return
+        if u.path.endswith("/spa/app.js"):
+            data = ('fetch("api/menu").then(r => r.json()).then(d => {document.getElementById("app").innerHTML = '
+                    'd.links.map(l => \'<a href="\' + l + \'">\' + l + \'</a>\').join(" ");});').encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if u.path.endswith("/spa/api/menu"):
+            data = '{"links": ["report?q=quarterly"]}'.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if u.path.endswith("/spa/report"):
+            q = parse_qs(u.query).get("q", [""])[0]
+            self.send(200, "<html><body><h2>Report</h2><p>%s</p></body></html>" % q)  # reflected unescaped, on purpose
+            return
         if u.path.rstrip("/") in ("", "/"):
             self.send(200, '<html><body><h1>Reports</h1><a href="search?q=sales">Search</a></body></html>')
         elif u.path.endswith("/search"):

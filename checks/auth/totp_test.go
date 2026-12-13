@@ -26,7 +26,9 @@ func totpSecretFor(name string) string {
 // totpApp signs in with a password, then asks for the authenticator's code
 // on a page of its own, styled as codePage says: "autocomplete" (an input
 // marked one-time-code), "named" (an input named otp), or "boxes" (six
-// one-digit inputs). Codes are checked with a step's leeway either side,
+// one-digit inputs), or "sameform" (the sign-in form again, refused with a
+// 401, its email and password kept and a code input added, as Directus
+// does). Codes are checked with a step's leeway either side,
 // and a code once used is refused, as RFC 6238 says.
 func totpApp(t *testing.T, codePage, secret string) *httptest.Server {
 	t.Helper()
@@ -58,6 +60,28 @@ func totpApp(t *testing.T, codePage, secret string) *httptest.Server {
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		if r.FormValue("email") != "alice@example.com" || r.FormValue("password") != "correct horse" {
 			fmt.Fprint(w, loginForm)
+			return
+		}
+		if codePage == "sameform" {
+			// As Directus does: refused until the code comes, in the same
+			// form, with the email and password kept.
+			code := r.FormValue("otp")
+			now := key.Step(time.Now())
+			mu.Lock()
+			ok := code != "" && !used[code] && (code == key.Code(now) || code == key.Code(now-1))
+			if ok {
+				used[code] = true
+			}
+			mu.Unlock()
+			if !ok {
+				w.WriteHeader(http.StatusUnauthorized)
+				fmt.Fprint(w, `<html><body><h1>Sign in</h1><form method="post" action="/login">`+
+					`<input name="email" type="email" value="alice@example.com"><input name="password" type="password" value="correct horse">`+
+					`<input name="otp" autocomplete="one-time-code" placeholder="OTP"><button>Sign in</button></form></body></html>`)
+				return
+			}
+			http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+			http.Redirect(w, r, "/account", http.StatusSeeOther)
 			return
 		}
 		pre := sessionID()
@@ -131,7 +155,7 @@ func TestLoginTOTP(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
-	for _, style := range []string{"autocomplete", "named", "boxes"} {
+	for _, style := range []string{"autocomplete", "named", "boxes", "sameform"} {
 		t.Run(style, func(t *testing.T) {
 			secret := totpSecretFor(style)
 			srv := totpApp(t, style, secret)

@@ -1,7 +1,9 @@
 """A small API that accepts only access tokens Keycloak issued to the
 scanner client (signature from Keycloak's JWKS, expiry, and azp checked).
 /orders reflects its q parameter unescaped: something for a signed-in scan
-to find. /stats says how many distinct tokens it has accepted and refused
+to find. /app/ is a single-page app over the same API: its shell and script
+need no token, its API calls do, and its only link to /app/reports (which
+reflects q too) comes from /app/api/menu. /stats says how many distinct tokens it has accepted and refused
 (for the lab's README); it needs no token.
 """
 import os
@@ -38,7 +40,9 @@ def authorized():
 
 @app.before_request
 def guard():
-    if request.path == "/stats":
+    # /stats, and the single-page app's shell and script, need no token;
+    # the app's API calls do.
+    if request.path in ("/stats", "/app/", "/app/app.js"):
         return None
     if not authorized():
         return "token required\n", 401, {"WWW-Authenticate": 'Bearer realm="lab"', "Content-Type": "text/plain"}
@@ -59,6 +63,29 @@ def orders():
 @app.get("/profile")
 def profile():
     return "<html><body><p>service account: scanner</p></body></html>"
+
+
+@app.get("/app/")
+def spa_shell():
+    return '<html><head><script src="app.js" defer></script></head><body><div id="app"></div></body></html>'
+
+
+@app.get("/app/app.js")
+def spa_script():
+    js = ('fetch("api/menu").then(r => r.json()).then(d => {document.getElementById("app").innerHTML = '
+          'd.links.map(l => \'<a href="\' + l + \'">\' + l + \'</a>\').join(" ");});')
+    return js, 200, {"Content-Type": "application/javascript"}
+
+
+@app.get("/app/api/menu")
+def spa_menu():
+    return {"links": ["reports?q=quarterly"]}
+
+
+@app.get("/app/reports")
+def spa_reports():
+    q = request.args.get("q", "")
+    return f"<html><body><h2>Report</h2><p>{q}</p></body></html>"  # reflected unescaped, on purpose
 
 
 @app.get("/stats")

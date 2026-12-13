@@ -224,7 +224,7 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 	for _, r := range rounds {
 		strip = append(strip, r.vals...)
 	}
-	cmp := inject.NewComparer(rounds[0].control, rounds[1].control, strip...)
+	cmp := inject.NewComparer(rounds[0].control, rounds[1].control, strip...).Learn(rounds[0].control, rounds[2].control)
 	if !cmp.Same(rounds[0].control, rounds[1].control, strip...) || !cmp.Same(rounds[0].control, rounds[2].control, strip...) {
 		return nil // the page changes by itself
 	}
@@ -294,8 +294,12 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 	if err != nil {
 		return nil
 	}
-	cmp := inject.NewComparer(base, b2)
-	if !cmp.Same(base, b2) {
+	b3, err := t.append(ctx, "")
+	if err != nil {
+		return nil
+	}
+	cmp := inject.NewComparer(base, b2).Learn(base, b3)
+	if !cmp.Same(base, b2) || !cmp.Same(base, b3) {
 		return nil
 	}
 	fill := func(tmpl string, a, b int) string {

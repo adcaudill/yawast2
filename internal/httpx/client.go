@@ -221,6 +221,70 @@ type Session struct {
 	// challenge and response scheme (Digest, NTLM), on the hosts SendsTo
 	// allows.
 	Challenge *Challenge
+	// BrowserHeld says the headless browser holds the session's cookies
+	// already (it signed in): BrowserCredentials doesn't hand them over
+	// again.
+	BrowserHeld bool
+}
+
+// BrowserCredentials is what the headless browser sends to a URL besides
+// its own cookies: the same credentials as this client's requests, for the
+// same hosts.
+type BrowserCredentials struct {
+	Headers http.Header // added where a request has none of the name
+	// Cookie is a Cookie header value whose cookies the browser should
+	// hold for the URL's host.
+	Cookie string
+	// User and Password answer an HTTP authentication prompt (Basic,
+	// Digest, NTLM).
+	User, Password string
+}
+
+// Empty reports whether there is nothing to send.
+func (b BrowserCredentials) Empty() bool {
+	return len(b.Headers) == 0 && b.Cookie == "" && b.User == ""
+}
+
+// site returns the target's host name: the scope's, or the health URL's
+// (the target page); "" when the client has neither.
+func (c *Client) site() string {
+	if d := c.opts.Scope.domain(); d != "" {
+		return d
+	}
+	if u, err := url.Parse(c.opts.HealthURL); err == nil && c.opts.HealthURL != "" {
+		return strings.ToLower(u.Hostname())
+	}
+	return ""
+}
+
+// BrowserCredentials returns what the browser should send to u: the
+// --header and --cookie values on the target's site (Scope's domain), and,
+// with session, the session's headers, cookies, and challenge credentials
+// on the hosts it may go to, unless the browser signed in itself and holds
+// the session already (BrowserHeld).
+func (c *Client) BrowserCredentials(u *url.URL, session bool) BrowserCredentials {
+	host := strings.ToLower(u.Hostname())
+	out := BrowserCredentials{Headers: http.Header{}}
+	if d := c.site(); d == "" || host == d || strings.HasSuffix(host, "."+d) {
+		for k, vs := range c.opts.Headers {
+			out.Headers[k] = append([]string(nil), vs...)
+		}
+		out.Cookie = c.opts.Cookie
+	}
+	s := c.session.Load()
+	if !session || s == nil || s.BrowserHeld || (s.SendsTo != nil && !s.SendsTo(host)) {
+		return out
+	}
+	for k, vs := range s.Headers {
+		out.Headers[k] = append([]string(nil), vs...)
+	}
+	if s.Cookie != "" {
+		out.Cookie = mergeCookies(s.Cookie, out.Cookie)
+	}
+	if ch := s.Challenge; ch != nil {
+		out.User, out.Password = ch.User, ch.Password
+	}
+	return out
 }
 
 // SetSession sets the session sent with every later request.

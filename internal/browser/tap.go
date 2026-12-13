@@ -45,6 +45,7 @@ type Tap struct {
 	ws   map[network.RequestID]string // WebSocket URLs, by request
 	wg   sync.WaitGroup
 	page func() string
+	done bool // stopped: the tab's own handler continues requests
 }
 
 // StartTap starts capturing (see Tap). block may be nil: nothing is
@@ -58,8 +59,10 @@ func (t *Tab) StartTap(block func(Outbound) bool) (*Tap, error) {
 	if err := chromedp.Listen(t.ctx, tp.event); err != nil {
 		return nil, err
 	}
-	_, err := chromedp.Call(t.ctx, fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: "*", RequestStage: fetch.RequestStageRequest}}})
-	if err != nil {
+	t.mu.Lock()
+	t.tapped = true
+	t.mu.Unlock()
+	if err := t.enableFetch(); err != nil {
 		return nil, err
 	}
 	return tp, nil
@@ -74,7 +77,7 @@ func (tp *Tap) record(o Outbound) {
 func (tp *Tap) event(ev any) {
 	switch e := ev.(type) {
 	case *fetch.EventRequestPaused:
-		if e.Request == nil {
+		if e.Request == nil || tp.stopped() {
 			return
 		}
 		o := Outbound{Method: e.Request.Method, URL: e.Request.URL, Type: string(e.ResourceType), Headers: map[string]string{}, Page: tp.page()}
@@ -106,7 +109,8 @@ func (tp *Tap) event(ev any) {
 					ResponseHeaders: []*fetch.HeaderEntry{{Name: "Content-Type", Value: "text/plain"}, {Name: "Access-Control-Allow-Origin", Value: "*"}}})
 				return
 			}
-			_, _ = chromedp.Call(tp.tab.ctx, fetch.ContinueRequest, fetch.ContinueRequestParams{RequestID: id})
+			params := tp.tab.continueParams(e)
+			_, _ = chromedp.Call(tp.tab.ctx, fetch.ContinueRequest, params)
 		}()
 	case *network.EventWebSocketCreated:
 		tp.mu.Lock()
@@ -132,10 +136,27 @@ func (tp *Tap) Drain() []Outbound {
 	return out
 }
 
-// Stop stops pausing requests.
+// Stop stops pausing requests (unless the tab pauses them to add its
+// credentials, which it goes on doing).
 func (tp *Tap) Stop() {
-	_, _ = chromedp.Call(tp.tab.ctx, fetch.Disable, cdp.Empty{})
+	t := tp.tab
+	t.mu.Lock()
+	t.tapped = false
+	keep := t.intercepting
+	t.mu.Unlock()
+	tp.mu.Lock()
+	tp.done = true
+	tp.mu.Unlock()
+	if !keep {
+		_, _ = chromedp.Call(t.ctx, fetch.Disable, cdp.Empty{})
+	}
 	tp.wg.Wait()
+}
+
+func (tp *Tap) stopped() bool {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+	return tp.done
 }
 
 // AsVisitor makes the tab's pages see a browser, not an automated one:

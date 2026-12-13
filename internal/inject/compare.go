@@ -73,6 +73,22 @@ func NewComparer(a, b *httpx.Exchange, strip ...string) *Comparer {
 	return c
 }
 
+// Learn adds what differs between a and b (another pair of baselines) to
+// what the Comparer ignores, and returns it. Two loads of a page that
+// varies at random can agree on part of what varies by chance (xenon's
+// store showed "61 people are viewing this now" twice running, one in 59),
+// and a third load then looks changed; learning from a third baseline makes
+// that chance's square.
+func (c *Comparer) Learn(a, b *httpx.Exchange) *Comparer {
+	o := NewComparer(a, b, c.strip...)
+	c.regions = append(c.regions, o.regions...)
+	c.templates = append(c.templates, o.templates...)
+	for k := range o.exact {
+		c.exact[k] = true
+	}
+	return c
+}
+
 // makeTemplate extracts the common prefix and suffix of two segments, cut
 // back to a word boundary so the varying token is excluded entirely.
 func makeTemplate(a, b string) (template, bool) {
