@@ -8,7 +8,7 @@ services:
       GREENMAIL_OPTS: >-
         -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.setup.test.pop3
         -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users.login=email
-        -Dgreenmail.users=owner:Owner-mail-12345@lab.test
+        -Dgreenmail.users=owner:Owner-mail-12345@lab.test,member:Member-mail-12345@lab.test
         -Dgreenmail.verbose
     ports:
       - "127.0.0.1:3025:3025"   # SMTP

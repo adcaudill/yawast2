@@ -1,4 +1,4 @@
-# An inbox: email codes read over IMAP and POP3
+# An inbox: email codes and magic links read over IMAP and POP3
 
 [GreenMail](https://greenmail-mail-test.github.io/greenmail/) as the
 scan's mailbox (SMTP in; IMAP and POP3 out), and
@@ -26,8 +26,25 @@ docker compose -f test/labs/inbox/compose.yaml down -v
 ```
 
 GreenMail's mailbox for `owner@lab.test` is read with that address and
-`Owner-mail-12345`. The first sign-in after setup is trusted. Each later
+`Owner-mail-12345`, and `member@lab.test`'s with `Member-mail-12345`. The first sign-in after setup is trusted. Each later
 one, from a new session, gets a code.
+
+### Magic links
+
+`member@lab.test` is a Ghost member, who signs in by the link Ghost emails
+("🔑 Secure sign in link for Inbox Lab"), from the site's members form:
+
+```yaml
+target: http://127.0.0.1:2370/
+auth:
+  inbox:
+    address: member@lab.test
+    plus-addressing: false
+    imap: {host: 127.0.0.1, port: 3143, user: member@lab.test, password: Member-mail-12345, tls: none}
+  accounts:
+    - name: member
+      magic-link: {email: member@lab.test, url: /signin/}
+```
 
 ## Results
 
@@ -38,6 +55,11 @@ one, from a new session, gets a code.
 - IMAP is read read-only, with `BODY.PEEK`, so the owner's mail stays
   unread. POP3 never deletes. Only messages that arrive after the sign-in
   begins count, so an old code in the mailbox is never used.
+- Signing in by magic link: the scan gave the members form the address,
+  read Ghost's email, and followed its link, which set Ghost's member session
+  (`ghost-members-ssr`, `method: magic-link`). `auth.sessions` signed in
+  again the same way, with a second link. The link's token isn't in the
+  report.
 - An interactsh inbox (`oob: true`, with the OOB lab's interactsh-server):
   an email sent to the address yawast made (`signup@<id>.oast.lab`) was
   recorded by the server's SMTP service, and yawast read its subject, code,

@@ -163,7 +163,7 @@ The headless browser uses the same credentials as yawast's own requests, so sing
 
 ### Email: an inbox for codes and links
 
-Give the scan a mailbox the target sends email to, and it can read what a sign-in needs from it. Today that's a code the site emails after the password, to sign in or as a second factor. Confirmation links, magic links, and opt-in registration come next.
+Give the scan a mailbox the target sends email to, and it can read what a sign-in needs from it: a code the site emails after the password, or a magic link (or code) that signs in with an email address alone. Opt-in registration comes next.
 
 ```yaml
 auth:
@@ -179,7 +179,16 @@ auth:
       # email: alice@example.com          # where the site mails the account, if not its user name
 ```
 
-When the site asks for a code after the password and the account has no `totp`, yawast waits for an email to the account's address that arrived after the sign-in began, and enters the code in it. A code is a run of 4 to 8 digits, or a short code of capitals and digits, that the email says is a code. It reads IMAP read-only, with `BODY.PEEK`, so nothing is marked read, and POP3 never deletes. The mailbox's password is redacted like any other. With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
+When the site asks for a code after the password and the account has no `totp`, yawast waits for an email to the account's address that arrived after the sign-in began, and enters the code in it. A code is a run of 4 to 8 digits, or a short code of capitals and digits, that the email says is a code. It reads IMAP read-only, with `BODY.PEEK`, so nothing is marked read, and POP3 never deletes. The mailbox's password is redacted like any other. A `magic-link` account signs in with its address alone. yawast gives the address to the site's sign-in page (`url`, or one it finds), waits for the email, and follows its link on the target's host. If the page asks for a code instead, it enters the code from the email:
+
+```yaml
+    - name: member
+      magic-link: {email: scan+member@example.com, url: /signin/}
+```
+
+Following the link must start a session, by setting or changing a cookie or bringing a token. An expired link's page isn't taken for signed in. The link signs in as the account, so its token is redacted like a password. When the session is lost, yawast asks for a new link. A magic-link account needs an IMAP or POP3 inbox that receives the account's mail.
+
+With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
 
 ### Several accounts
 

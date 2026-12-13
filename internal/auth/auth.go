@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"path"
 	"path/filepath"
@@ -70,6 +71,9 @@ type Account struct {
 	Command *Command `yaml:"command,omitempty" json:"command,omitempty"`
 	Passkey *Passkey `yaml:"passkey,omitempty" json:"passkey,omitempty"`
 	Script  *Script  `yaml:"script,omitempty" json:"script,omitempty"`
+	// MagicLink signs in by email, through the inbox: the site's sign-in
+	// page is given the address, and the link (or code) it emails is used.
+	MagicLink *MagicLink `yaml:"magic-link,omitempty" json:"magic_link,omitempty"`
 
 	// Credentials sent as given, alone or with a sign-in method.
 	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
@@ -221,7 +225,7 @@ func (c *Command) validate() error {
 // its session is lost (or before it expires): a sign-in to repeat, or a
 // token to fetch again. Credentials given as they are can't be.
 func (a *Account) Renewable() bool {
-	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil || a.Passkey != nil || a.Script != nil)
+	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil || a.Passkey != nil || a.Script != nil || a.MagicLink != nil)
 }
 
 // Client authentication methods for OAuth2.
@@ -304,6 +308,7 @@ const (
 	KindCommand = "command"
 	KindPasskey = "passkey"
 	KindScript  = "script"
+	KindMagic   = "magic-link"
 	KindStatic  = "static" // only credentials sent as given
 )
 
@@ -451,6 +456,8 @@ func (a *Account) Kind() string {
 		return KindPasskey
 	case a.Script != nil:
 		return KindScript
+	case a.MagicLink != nil:
+		return KindMagic
 	}
 	return KindStatic
 }
@@ -458,7 +465,7 @@ func (a *Account) Kind() string {
 // Browser reports whether the account signs in through the headless
 // browser (and so has a sign-in page, and a session the browser holds).
 func (a *Account) Browser() bool {
-	return a != nil && (a.Form != nil || a.Passkey != nil || a.Script != nil)
+	return a != nil && (a.Form != nil || a.Passkey != nil || a.Script != nil || a.MagicLink != nil)
 }
 
 // User returns the account's user name, if its method has one.
@@ -471,6 +478,9 @@ func (a *Account) User() string {
 	}
 	if a.Script != nil {
 		return a.Script.User
+	}
+	if a.MagicLink != nil {
+		return a.MagicLink.Email
 	}
 	if a.Passkey != nil {
 		if a.Passkey.User != "" {
@@ -552,6 +562,8 @@ func (a *Account) LoginURL() string {
 		return a.Passkey.URL
 	case a.Script != nil:
 		return a.Script.FirstURL()
+	case a.MagicLink != nil:
+		return a.MagicLink.URL
 	}
 	return ""
 }
@@ -688,6 +700,9 @@ func (c *Config) Validate() error {
 		if err := a.validate(); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", label, err))
 		}
+		if a.MagicLink != nil && (c.Inbox == nil || c.Inbox.OOB) {
+			errs = append(errs, fmt.Errorf("%s: magic-link needs an inbox (imap or pop3) that the site's email to %s reaches", label, a.MagicLink.Email))
+		}
 	}
 	return errors.Join(errs...)
 }
@@ -770,6 +785,12 @@ func (a *Account) validate() error {
 			}
 		}
 	}
+	if a.MagicLink != nil {
+		methods++
+		if p, err := mail.ParseAddress(a.MagicLink.Email); err != nil || p.Address != a.MagicLink.Email {
+			return fmt.Errorf("magic-link email %q is not an email address", a.MagicLink.Email)
+		}
+	}
 	if a.Passkey != nil {
 		methods++
 		if !a.Passkey.Credential.IsSet() {
@@ -780,10 +801,10 @@ func (a *Account) validate() error {
 		}
 	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form, script, passkey, basic, digest, ntlm, oauth2, or command)")
+		return errors.New("give one sign-in method (form, script, magic-link, passkey, basic, digest, ntlm, oauth2, or command)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, script, passkey, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, script, magic-link, passkey, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
 	}
 	auths := 0
 	if a.httpAuth() != nil {

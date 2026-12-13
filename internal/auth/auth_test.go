@@ -371,3 +371,28 @@ accounts:
 		}
 	}
 }
+
+func TestParseMagicLink(t *testing.T) {
+	c, err := Parse([]byte(`
+inbox: {address: scan@example.com, imap: {host: h, user: u, password: p}}
+accounts:
+  - magic-link: {email: scan+alice@example.com, url: /signin/}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := c.Primary()
+	if a.Kind() != KindMagic || !a.Browser() || !a.Renewable() || a.User() != "scan+alice@example.com" ||
+		a.EmailOf() != "scan+alice@example.com" || a.LoginURL() != "/signin/" || a.Name != "scan+alice@example.com" {
+		t.Fatalf("magic-link account: %s %q %q", a.Kind(), a.EmailOf(), a.LoginURL())
+	}
+	for doc, want := range map[string]string{ //nolint:gosec // test configurations, not credentials
+		`accounts: [{magic-link: {email: a@b.c}}]`:                                                                "magic-link needs an inbox",
+		"inbox: {oob: true}\naccounts: [{magic-link: {email: a@b.c}}]":                                            "magic-link needs an inbox",
+		"inbox: {address: s@b.c, imap: {host: h, user: u, password: p}}\naccounts: [{magic-link: {email: nope}}]": "not an email address",
+	} {
+		if _, err := Parse([]byte(doc)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v (want %q)", doc, err, want)
+		}
+	}
+}

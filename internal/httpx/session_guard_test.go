@@ -299,3 +299,50 @@ func TestSessionGuardRenews(t *testing.T) {
 		t.Fatalf("stats: %+v", st)
 	}
 }
+
+// With a check page, a redirect to the sign-in page from a path never seen
+// served (the session ended while the crawl was on new pages) is confirmed
+// there, and the session restored.
+func TestSessionGuardUnseenRedirect(t *testing.T) {
+	var mu sync.Mutex
+	valid := map[string]bool{"s1": true}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, _ := r.Cookie("sid")
+		mu.Lock()
+		ok := c != nil && valid[c.Value]
+		mu.Unlock()
+		if r.URL.Path == "/login" {
+			fmt.Fprint(w, "sign in")
+			return
+		}
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		fmt.Fprint(w, "page "+r.URL.Path)
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetSession(&Session{Cookie: "sid=s1"})
+	restores := 0
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CheckURL: srv.URL + "/account", Restore: func(context.Context) (*Session, error) {
+		restores++
+		mu.Lock()
+		valid["s2"] = true
+		mu.Unlock()
+		return &Session{Cookie: "sid=s2"}, nil
+	}})
+	mu.Lock()
+	delete(valid, "s1") // the session ends
+	mu.Unlock()
+	ex, err := c.Get(context.Background(), srv.URL+"/never/seen")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(ex.Body) != "page /never/seen" || restores != 1 {
+		t.Fatalf("restores %d, body %q", restores, ex.Body)
+	}
+}

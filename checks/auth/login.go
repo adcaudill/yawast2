@@ -514,14 +514,29 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	var fields browser.LoginFields
 	var beforeHeader string
 	var attempt *browser.LoginAttempt
-	if acct.Script != nil {
+	switch {
+	case acct.Script != nil:
 		beforeHeader, _, _ = tab.Cookies(env.Target)
 		var problem string
 		if attempt, page, problem = scriptSignIn(ctx, env, tab, acct); problem != "" {
 			return nil, problem
 		}
 		fields.Scripted = true
-	} else {
+	case acct.MagicLink != nil:
+		page, fields = findLoginPage(ctx, env, tab, cfg.URL, false)
+		if page == nil {
+			where := "the target page or the usual sign-in paths"
+			if cfg.URL != "" {
+				where = cfg.URL
+			}
+			return nil, "no sign-in page asking for an email address found at " + where + " (set magic-link.url)"
+		}
+		beforeHeader, _, _ = tab.Cookies(env.Target)
+		var problem string
+		if attempt, problem = magicLinkSignIn(ctx, env, tab, acct, page, mark); problem != "" {
+			return nil, problem
+		}
+	default:
 		page, fields = findLoginPage(ctx, env, tab, cfg.URL, passkeyOnly)
 		if page == nil {
 			where := "the target page or the usual sign-in paths"
@@ -916,4 +931,64 @@ func codeSource(env *engine.Env, acct *auth.Account, mark *inbox.Mark) (func(con
 		}
 		return code, nil
 	}, "email"
+}
+
+// magicLinkSignIn signs acct in by email: it gives the sign-in page the
+// account's address, then follows the link the site emails (on the
+// target's host) or, when the page asks for a code instead, leaves the
+// code step to read it from the email. Following the link must start a
+// session (set or change a cookie, or bring a bearer token): an expired
+// link's page, with no password input, would otherwise pass for signed in.
+func magicLinkSignIn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account, page *url.URL, mark *inbox.Mark) (*browser.LoginAttempt, string) {
+	in, email := env.Settings.Inbox, acct.MagicLink.Email
+	if in == nil || mark == nil {
+		return nil, "signing in by email needs the inbox, which could not be read (see the debug log)"
+	}
+	attempt, err := tab.SubmitLogin(ctx, email, "")
+	if err != nil {
+		return nil, "giving " + page.String() + " the address " + email + " failed (" + err.Error() + ")"
+	}
+	if attempt.CodeAsked {
+		return attempt, "" // a code instead of a link: the code step reads it from the email
+	}
+	m, err := in.WaitFor(ctx, *mark, email)
+	if err != nil {
+		return nil, "no email with a sign-in link reached " + email + " after " + page.String() + " was given it (" + err.Error() + ")"
+	}
+	links := m.Links(env.Target.Hostname())
+	if len(links) == 0 {
+		return nil, "the email to " + email + " (\"" + m.Subject + "\") has no link to " + env.Target.Hostname()
+	}
+	link := links[0]
+	// The link signs in as the account: redacted like a password.
+	secrets := []string{link}
+	if u, err := url.Parse(link); err == nil {
+		for _, vs := range u.Query() {
+			for _, v := range vs {
+				if len(v) >= 8 {
+					secrets = append(secrets, v)
+				}
+			}
+		}
+	}
+	env.HTTP.AddSecrets(secrets...)
+	before, _, _ := tab.Cookies(env.Target)
+	if err := tab.Navigate(ctx, link); err != nil {
+		return nil, "following the emailed sign-in link failed (" + err.Error() + ")"
+	}
+	next := tab.Attempt()
+	attempt.Then(next)
+	after, _, _ := tab.Cookies(env.Target)
+	bearer := slices.ContainsFunc(next.Requests, func(r browser.Request) bool {
+		for k, v := range r.Headers {
+			if strings.EqualFold(k, "Authorization") && v != "" {
+				return true
+			}
+		}
+		return false
+	})
+	if after == before && !bearer && !next.CodeAsked {
+		return nil, "following the link emailed to " + email + " didn't start a session (an expired link, or not a sign-in link)"
+	}
+	return attempt, ""
 }
