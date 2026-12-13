@@ -243,3 +243,49 @@ func (t *Tab) SubmitTOTP(ctx context.Context, value, name string) error {
 	t.Settle(ctx)
 	return nil
 }
+
+// DisableTOTP presses the control on the page that turns off the
+// authenticator app (or two-factor authentication), accepting any "are you
+// sure?" dialog and pressing one confirmation button after it. asked says
+// the site then asked for the password or a code; pressed, that a control
+// was found and pressed.
+func (t *Tab) DisableTOTP(ctx context.Context) (asked, pressed bool) {
+	const find = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=totpoff]').forEach(e => e.removeAttribute('data-yawast'));
+  window.confirm = () => true;
+  const text = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
+  const section = e => { for (let p = e.parentElement, k = 0; p && k < 5; p = p.parentElement, k++) { const t = p.innerText || ''; if (t.length > 30) return t.slice(0, 400); } return ''; };
+  const off = /disable|remove|turn off|deactivate|delete|unenroll|reset/i;
+  const tfa = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step/i;
+  const keys = /security key|webauthn|passkey|password\b(?! reset)|account|session|device activity/i;
+  const all = Array.from(document.querySelectorAll('button, a, input[type=submit], input[type=button], [role=button], input[type=checkbox]'));
+  const e = all.filter(vis).find(e => off.test(text(e)) && (tfa.test(text(e)) || tfa.test((e.getAttribute('href') || '') + ' ' + (e.form ? e.form.getAttribute('action') || '' : '')))) ||
+    all.filter(vis).find(e => off.test(text(e)) && tfa.test(section(e)) && !keys.test(text(e))) ||
+    all.filter(vis).find(e => e.type === 'checkbox' && e.checked && /totp|authenticator/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.labels ? Array.from(e.labels).map(l => l.textContent).join(' ') : ''))) ||
+    all.find(e => !vis(e) && off.test(text(e)) && tfa.test(text(e)));
+  if (!e) return false;
+  e.setAttribute('data-yawast', 'totpoff');
+  return true; })()`
+	asks := func() bool {
+		ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  return Array.from(document.querySelectorAll('input')).some(e => vis(e) && !e.value && (e.type === 'password' ||
+    e.getAttribute('autocomplete') === 'one-time-code' || /otp|totp|code|token|passcode/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.getAttribute('placeholder') || '')))); })()`)
+		return ok
+	}
+	if ok, _ := Evaluate[bool](t, find); !ok {
+		return false, false
+	}
+	if !t.clickMarked(ctx, "totpoff") {
+		return false, false
+	}
+	if asks() {
+		return true, true
+	}
+	// A confirmation step: one more press of a button that confirms.
+	_, _ = Evaluate[bool](t, `(() => { window.confirm = () => true; const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const b = Array.from(document.querySelectorAll('button, input[type=submit], [role=button]')).filter(vis).find(e =>
+    /^\s*(yes|confirm|disable|remove|turn off|deactivate|delete|continue|ok)\b/i.test((e.textContent || '') + ' ' + (e.value || '')));
+  if (b) { b.setAttribute('data-yawast', 'totpoff'); return true; } return false; })()`)
+	t.clickMarked(ctx, "totpoff")
+	return asks(), true
+}

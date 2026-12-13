@@ -225,6 +225,22 @@ With `register: {totp: true}`, yawast sets up an authenticator app (TOTP) on eac
 
 The account then signs in with its codes, and the scan says so. An account whose app didn't take signs in with just its password, as before. Accounts you give the scan are never changed.
 
+At `--level intrusive`, `auth.totp` then tests that account's second factor, signing in again and again in sessions of its own:
+
+| Finding | What it tried |
+|---|---|
+| `auth.totp.bypass` | the session after the password, before the code, on a page that tells signed in from not |
+| `auth.totp.code-reuse` | the same code twice, within its 30 seconds |
+| `auth.totp.window` | codes two and five minutes old, and ahead |
+| `auth.totp.no-lockout` | thirty wrong codes, then the right one |
+| `auth.totp.recovery-reuse` | a recovery code twice (one kept when the app was set up) |
+| `auth.totp.weak-secret` | the secret under 128 bits |
+| `auth.totp.secret-leaked` | the secret sent to another site while setting up (a QR code drawn by a web service) |
+| `auth.totp.secret-shown-again` | the secret still shown on the settings page afterwards |
+| `auth.totp.disable-without-reauth` | the app turned off from its settings page without the password or a code |
+
+The thirty wrong codes may lock the account; if they do, the scan notes it and doesn't try turning the app off. Turning it off is last, and the account signs in with its password alone afterwards. The check uses a registered account other than the scan's own and the password reset check's when there are enough (`count: 3`).
+
 #### Password reset
 
 At `--level intrusive`, `auth.password-reset` follows the site's password reset for an account whose email the inbox reads: one the scan registered, or a given account with `email:`. It finds the reset form (from the sign-in page's "forgot password" link, or the usual paths), fills it in a browser, and holds the request. It then sends that request as given, and in variants, and reads each email that comes back:

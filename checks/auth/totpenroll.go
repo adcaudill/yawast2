@@ -3,6 +3,7 @@ package auth
 import (
 	"bytes"
 	"context"
+	"encoding/base32"
 	"image"
 	_ "image/png" // QR code screenshots
 	"net/url"
@@ -71,6 +72,12 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 	}
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+	// Everything the pages send while setting up: a secret sent to another
+	// site (a QR code drawn by a web service) is reported later.
+	tap, err := tab.StartTap(nil)
+	if err == nil {
+		defer tap.Stop()
+	}
 	visited := map[string]bool{}
 	password := ""
 	if acct.Form != nil {
@@ -80,6 +87,16 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 	var tried []string // secrets whose code was refused
 	actions := map[string]int{}
 	reread := map[string]bool{} // pages read again after a wait
+	// settings is the page setting up started on (where its first control
+	// was pressed): the page to come back to, to see the secret again or
+	// to turn the app off.
+	settings := ""
+	here := func() string { u, _ := browser.Evaluate[string](tab, "location.href"); return u }
+	started := func() {
+		if settings == "" {
+			settings = here()
+		}
+	}
 	navigate := func() bool {
 		for len(queue) > 0 {
 			next := queue[0]
@@ -113,6 +130,8 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 				return err.Error()
 			}
 			env.Log.Debug("totp enrollment: entering the code", "secret_from", k.from)
+			started() // the secret was on the first page reached
+			setupPage := settings
 			if err := tab.SubmitTOTP(ctx, code, "yawast"); err != nil {
 				return "entering the code failed (" + err.Error() + ")"
 			}
@@ -122,6 +141,11 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 			if !after.Code || enrolledWords.MatchString(text) {
 				acct.Form.TOTP = ptr(auth.NewSecret(k.raw))
 				env.HTTP.AddSecrets(k.raw)
+				acct.TOTPEnrollment = &auth.TOTPEnrollment{Page: setupPage}
+				if tap != nil {
+					acct.TOTPEnrollment.SentTo = sentSecret(tap.Drain(), site, k.key)
+				}
+				acct.TOTPEnrollment.ShownAgain = shownAgain(ctx, tab, setupPage, k.key)
 				acct.Recovery = after.Recovery
 				// Recovery codes on a page of their own, a step on.
 				if len(acct.Recovery) == 0 {
@@ -134,6 +158,7 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 		case len(keys) > 0 && s.Action != "" && actions[s.Action] < 2:
 			// The key is shown and the code is asked for a step on.
 			actions[s.Action]++
+			started()
 			tab.TOTPGo(ctx)
 		case s.Password && password != "" && passwordGiven < 2:
 			passwordGiven++
@@ -142,9 +167,11 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 			}
 		case len(keys) == 0 && s.Reveal != "" && actions["reveal:"+s.Reveal] < 1:
 			actions["reveal:"+s.Reveal]++
+			started()
 			tab.TOTPReveal(ctx)
 		case s.Action != "" && actions[s.Action] < 2:
 			actions[s.Action]++
+			started()
 			tab.TOTPGo(ctx)
 		case !reread[currentURL(tab)]:
 			// Nothing here yet: a single-page app may still be drawing it.
@@ -264,4 +291,40 @@ func enrollAndCheck(ctx context.Context, env *engine.Env, pool *browser.Pool, ac
 		}
 		env.Note("set up an authenticator app on " + acct.Name + " and signed in with its code" + recovery)
 	}
+}
+
+// sentSecret returns the other hosts a request sent the secret to (in its
+// URL or body, as base32 or in an otpauth:// URI).
+func sentSecret(out []browser.Outbound, site string, k totp.Key) []string {
+	b32 := strings.TrimRight(base32.StdEncoding.EncodeToString(k.Secret), "=")
+	var hosts []string
+	for _, o := range out {
+		u, err := url.Parse(o.URL)
+		if err != nil || strings.EqualFold(u.Hostname(), site) || slices.Contains(hosts, u.Hostname()) {
+			continue
+		}
+		decoded, _ := url.QueryUnescape(o.URL)
+		if strings.Contains(strings.ToUpper(decoded), b32) || strings.Contains(strings.ToUpper(string(o.Body)), b32) {
+			hosts = append(hosts, u.Hostname())
+		}
+	}
+	return hosts
+}
+
+// shownAgain loads page again, set up, and returns it if it still shows
+// the secret.
+func shownAgain(ctx context.Context, tab *browser.Tab, page string, k totp.Key) string {
+	if page == "" || tab.Navigate(ctx, page) != nil {
+		return ""
+	}
+	s, err := tab.FindTOTPSetup()
+	if err != nil {
+		return ""
+	}
+	for _, raw := range append(s.URIs, s.Keys...) {
+		if got, err := totp.Parse(raw); err == nil && bytes.Equal(got.Secret, k.Secret) {
+			return page
+		}
+	}
+	return ""
 }

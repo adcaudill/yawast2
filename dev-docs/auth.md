@@ -218,7 +218,24 @@ without one (go on), a password check (`SubmitTOTP` with the password), a
 including a hidden one a narrow window folded into a menu), or nothing yet
 (read again after 2s, for single-page apps). `totpSecrets` takes otpauth
 URIs, then keys shown, then QR codes (`Tab.QRImage` screenshots, decoded
-with gozxing). The account gets `Form.TOTP` and `Recovery`.
+with gozxing). The account gets `Form.TOTP`, `Recovery`, and
+`TOTPEnrollment` (the settings page setting up started on, other hosts the
+page sent the secret to while a Tap watched, and whether that page shows
+the secret again).
+
+Two-factor checks (done): `auth.totp` (checks/auth/totpcheck.go, final,
+intrusive). `totpAccount` picks a registered account with an app, not the
+scan's own nor the reset check's when there's a choice. Sign-ins choose
+their code through `withCode` (a context value that `signInWith` reads at
+the code prompt, and that limits `signIn` to one attempt, since a refusal
+is the answer). `halfSignIn` stops at the prompt and keeps the cookies for
+the bypass test, judged by `findOracle`. The tests run in order: bypass,
+reuse (after `waitFreshStep`, with `markUsed` so ordinary sign-ins skip
+the step), window (offsets of 4 and 10 steps), recovery, lockout
+(`maxWrongCodes`, then the right code once), and disable
+(`Tab.DisableTOTP`, which accepts confirm dialogs and reports whether the
+site asked for the password or a code). Disable is skipped when the
+lockout test locked the account.
 
 The email series is done: inbox and emailed codes, magic links,
 registration, password reset, and email header injection.

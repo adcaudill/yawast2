@@ -1,0 +1,43 @@
+---
+layout: doc
+title: "Two-Factor Authentication Turned Off Without the Password"
+permalink: /rules/auth.totp.disable-without-reauth/
+section: reference
+rule: auth.totp.disable-without-reauth
+description: "The authenticator app was turned off from the settings page with neither the password nor a code."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>auth.totp.disable-without-reauth</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/306.html">CWE-306</a> <a class="badge" href="https://cwe.mitre.org/data/definitions/620.html">CWE-620</a></p>
+
+## What it means
+
+The authenticator app was turned off from the settings page with neither the password nor a code. Anyone who gets into the session, or a cross-site request where the form isn't protected, can remove the second factor and keep the account with the password alone.
+
+## How to fix it
+
+Ask for the password or a current code before turning off two-factor authentication or changing its methods, and email the user when it changes.
+
+## How yawast finds it
+
+The [`auth.totp`](/checks/#auth.totp) check (Two-factor authentication (TOTP)): Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice; and checks the secret and turning the app off. Needs register: {totp: true}. It runs at the intrusive level.
+
+## References
+
+- [OWASP Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html)
+- [CWE-306](https://cwe.mitre.org/data/definitions/306.html)
+- [CWE-620](https://cwe.mitre.org/data/definitions/620.html)
+
+## Related findings
+
+- [Two-Factor Authentication Bypassed](/rules/auth.totp.bypass/) (`auth.totp.bypass`)
+- [One-Time Code Accepted Twice](/rules/auth.totp.code-reuse/) (`auth.totp.code-reuse`)
+- [No Limit on Wrong One-Time Codes](/rules/auth.totp.no-lockout/) (`auth.totp.no-lockout`)
+- [Recovery Code Accepted Twice](/rules/auth.totp.recovery-reuse/) (`auth.totp.recovery-reuse`)
+- [Authenticator Secret Sent to Another Site](/rules/auth.totp.secret-leaked/) (`auth.totp.secret-leaked`)
+- [Authenticator Secret Shown After Setup](/rules/auth.totp.secret-shown-again/) (`auth.totp.secret-shown-again`)
+- [Short Authenticator Secret](/rules/auth.totp.weak-secret/) (`auth.totp.weak-secret`)
+- [One-Time Codes Accepted Long Before or After Their Time](/rules/auth.totp.window/) (`auth.totp.window`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

@@ -431,7 +431,11 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 	// the moment, not for its credentials.
 	var in *signedIn
 	problem := ""
-	for attempt := range 3 {
+	attempts := 3
+	if ctx.Value(codeOverrideKey{}) != nil {
+		attempts = 1 // a code chosen to test the site: its refusal is the answer
+	}
+	for attempt := range attempts {
 		if ctx.Err() != nil {
 			break
 		}
@@ -583,6 +587,9 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	codeFrom := ""
 	if attempt.CodeAsked {
 		code, source := codeSource(env, acct, mark)
+		if f, ok := ctx.Value(codeOverrideKey{}).(func(context.Context) (string, error)); ok {
+			code, source = f, "chosen"
+		}
 		if code == nil {
 			return nil, "signing in at " + page.String() + " as " + user + " asks for a one-time code after the password; " +
 				"give the account's authenticator secret (totp), or an inbox the site emails the code to"
@@ -595,7 +602,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			if source == "email" {
 				why = "the emailed code didn't work"
 			}
-			return nil, "signing in at " + page.String() + " as " + user + " did not succeed: the one-time code was refused (" + why + ")"
+			return nil, "signing in at " + page.String() + " as " + user + " did not succeed: " + codeRefused + " (" + why + ")"
 		}
 		codeFrom = source
 	}
@@ -915,6 +922,19 @@ func scriptSignIn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *
 	}
 	return attempt, page, ""
 }
+
+// codeOverrideKey carries, in a context, the code a sign-in enters at a
+// code prompt, chosen by the second factor's checks (a code used before,
+// an old one, a wrong one) instead of the current one.
+type codeOverrideKey struct{}
+
+// withCode returns a context whose sign-ins enter the code f gives.
+func withCode(ctx context.Context, f func(context.Context) (string, error)) context.Context {
+	return context.WithValue(ctx, codeOverrideKey{}, f)
+}
+
+// codeRefused is what a sign-in's problem says when the code was refused.
+const codeRefused = "the one-time code was refused"
 
 // codeSource returns where a one-time code for acct comes from: its
 // authenticator (totp), or, with an inbox, the email the site sends it

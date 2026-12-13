@@ -1420,6 +1420,190 @@
     ]
   },
   {
+    "id": "auth.totp.bypass",
+    "name": "Two-Factor Authentication Bypassed",
+    "severity": "high",
+    "description": "After the password, before the one-time code, the session already reached signed-in pages: the site asks for the code but doesn't wait for it. Anyone with the password (phished, reused, or leaked) gets in without the second factor, which is what it exists to stop.",
+    "remediation": "Keep a session that has passed the password but not the second factor in a separate, limited state, and allow it only the code prompt until the code is verified; issue the signed-in session only then.",
+    "cwe": [
+      287,
+      308
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.code-reuse",
+    "name": "One-Time Code Accepted Twice",
+    "severity": "medium",
+    "description": "A TOTP code that signed in once signed in again, within its 30 seconds. Someone who sees the code (over a shoulder, in a phishing proxy, from malware) can use it again while it lasts. RFC 6238 says a verifier must not accept a code a second time.",
+    "remediation": "Record the last time step whose code each account used, and refuse codes for that step or earlier.",
+    "cwe": [
+      294
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "RFC 6238 section 5.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc6238#section-5.2"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.disable-without-reauth",
+    "name": "Two-Factor Authentication Turned Off Without the Password",
+    "severity": "low",
+    "description": "The authenticator app was turned off from the settings page with neither the password nor a code. Anyone who gets into the session, or a cross-site request where the form isn't protected, can remove the second factor and keep the account with the password alone.",
+    "remediation": "Ask for the password or a current code before turning off two-factor authentication or changing its methods, and email the user when it changes.",
+    "cwe": [
+      306,
+      620
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.no-lockout",
+    "name": "No Limit on Wrong One-Time Codes",
+    "severity": "medium",
+    "description": "Thirty wrong codes in a row, then the right one signed in: the site neither locks the account nor slows down. A six-digit code is one of a million, so with the password an attacker can guess the code in a matter of hours or days, given enough attempts per code's life.",
+    "remediation": "Limit failed second-factor attempts per account (for example, lock or require a fresh sign-in after five, and slow down after each), and alert the user.",
+    "cwe": [
+      307
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.recovery-reuse",
+    "name": "Recovery Code Accepted Twice",
+    "severity": "medium",
+    "description": "A recovery (backup) code signed in twice. Recovery codes stand in for the second factor and are meant to work once each; one that keeps working is a second password that never changes.",
+    "remediation": "Mark each recovery code used when it signs in, and refuse it after.",
+    "cwe": [
+      294
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.secret-leaked",
+    "name": "Authenticator Secret Sent to Another Site",
+    "severity": "medium",
+    "description": "While the authenticator app was being set up, the page sent its secret to another site, typically by drawing the QR code with a web service (an image URL holding the otpauth:// URI). That site, and anyone who can read its logs, can generate the account's codes.",
+    "remediation": "Draw the QR code on the server or in the page's own script; never put the secret in a URL to another site.",
+    "cwe": [
+      201,
+      359
+    ],
+    "tags": [
+      "auth",
+      "2fa",
+      "privacy"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.secret-shown-again",
+    "name": "Authenticator Secret Shown After Setup",
+    "severity": "low",
+    "description": "The settings page shows the authenticator app's secret again after it was set up. Anyone who gets into the session (an unlocked computer, an XSS flaw) can copy the second factor and keep it after losing the session.",
+    "remediation": "Show the secret only while setting up, and require setting up a new one (and confirming it) to see it again.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.weak-secret",
+    "name": "Short Authenticator Secret",
+    "severity": "low",
+    "description": "The authenticator app's secret is under 128 bits. RFC 4226 requires at least 128 and recommends 160; a shorter secret is easier to recover from observed codes.",
+    "remediation": "Generate secrets of 160 bits (20 bytes) from a cryptographically secure random generator.",
+    "cwe": [
+      326
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "RFC 4226 section 4",
+        "url": "https://www.rfc-editor.org/rfc/rfc4226#section-4"
+      }
+    ]
+  },
+  {
+    "id": "auth.totp.window",
+    "name": "One-Time Codes Accepted Long Before or After Their Time",
+    "severity": "low",
+    "description": "Codes for times minutes away from now signed in. A wide window lets a stolen code be used long after it was shown, and multiplies the codes a guess can hit. RFC 6238 recommends allowing at most one step (30 seconds) of clock difference.",
+    "remediation": "Accept the current step's code, and at most one step either side.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "RFC 6238 section 5.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc6238#section-5.2"
+      }
+    ]
+  },
+  {
     "id": "auth.user-enum.response",
     "name": "User Enumeration via Response Differences",
     "severity": "medium",

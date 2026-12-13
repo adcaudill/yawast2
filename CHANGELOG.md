@@ -253,6 +253,7 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* Two-factor checks (`auth.totp`, intrusive, on an account the scan registered with an authenticator app): the session after the password reaching signed-in pages before the code (bypass); a code accepted twice; codes minutes away accepted; thirty wrong codes, then the right one, still signing in; a recovery code accepted twice; a secret under 128 bits, sent to another site while setting up, or shown again afterwards; and the app turned off without the password or a code. Validated in `test/labs/register` on Gitea, BookStack, Redmine, WordPress with Two Factor, Joomla, and Keycloak.
 * Authenticator apps on registered accounts (`register: {totp: true}`): yawast finds the site's two-factor settings and presses through to setting up an app. It gives the password again if asked, and reads the secret from an `otpauth://` URI, the key shown for typing in by hand (revealing a hidden one), or the QR code itself, decoded from the page. It then enters the current code, keeps any recovery codes, and signs in with the code to prove it worked. Validated on Gitea, BookStack, Redmine, WordPress with the Two Factor plugin, Joomla, and Keycloak (`test/labs/register`).
 * Fixes that came out of testing two-factor flows on real apps:
   * A page with a code field inside a larger form (WordPress's profile, with the Two Factor plugin) is no longer taken for a code prompt.

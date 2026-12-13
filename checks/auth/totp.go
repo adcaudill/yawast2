@@ -24,7 +24,7 @@ const codeMargin = 3 * time.Second
 // currentCode returns a code no sign-in has entered yet, waiting for the
 // next time step when this one's code was used or is about to expire.
 func currentCode(ctx context.Context, k totp.Key) (string, error) {
-	id := sha256.Sum256(k.Secret)
+	id := keyID(k)
 	for {
 		now := time.Now()
 		step := k.Step(now)
@@ -43,3 +43,6 @@ func currentCode(ctx context.Context, k totp.Key) (string, error) {
 		}
 	}
 }
+
+// keyID identifies an authenticator secret in usedSteps.
+func keyID(k totp.Key) [32]byte { return sha256.Sum256(k.Secret) }
