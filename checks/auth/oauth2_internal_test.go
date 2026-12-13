@@ -1,11 +1,13 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
 
 	authcfg "github.com/adcaudill/yawast2/internal/auth"
+	"github.com/adcaudill/yawast2/internal/totp"
 )
 
 func TestOAuthRenewAt(t *testing.T) {
@@ -58,5 +60,32 @@ func TestCommandRenewAt(t *testing.T) {
 		if (tt.want < 0 && !got.IsZero()) || (tt.want >= 0 && !got.Equal(at.Add(tt.want))) {
 			t.Errorf("every %s expires %s: %s", tt.every, tt.expires, got.Sub(at))
 		}
+	}
+}
+
+// A code is never entered twice: the second sign-in in a time step waits
+// for the next step's code.
+func TestCurrentCodeNoReuse(t *testing.T) {
+	k := totp.Key{Secret: []byte("no-reuse-test-secret"), Digits: 6, Period: 5 * time.Second, Algo: "SHA1"}
+	ctx := context.Background()
+	a, err := currentCode(ctx, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	b, err := currentCode(ctx, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a == b && k.Code(k.Step(time.Now())) == a {
+		t.Fatalf("the same code twice: %s", a)
+	}
+	if time.Since(start) > 2*k.Period {
+		t.Errorf("waited %s", time.Since(start))
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := currentCode(cancelled, k); err == nil {
+		t.Error("a cancelled wait returned a code")
 	}
 }

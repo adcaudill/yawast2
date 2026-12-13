@@ -110,7 +110,7 @@ Each account has one sign-in method, credentials sent with every request, or bot
 
 | Key | Sends |
 |---|---|
-| `form: {user, password, url}` | Signs in on the site's form in the browser, and sends the session it gets |
+| `form: {user, password, url, totp}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one |
 | `basic: {user, password}` | HTTP Basic credentials |
 | `digest: {user, password}` | HTTP Digest credentials, given when the server asks for them (MD5 or SHA-256) |
 | `ntlm: {user, password}` | NTLM credentials (`user` may be `DOMAIN\user`), given when the server asks, also when it offers Negotiate, as IIS does |
@@ -143,6 +143,18 @@ auth:
       command:
         run: [az, account, get-access-token, --resource, "api://orders", --query, accessToken, -o, tsv]
         every: 30m
+```
+
+For a site that asks for an authenticator's code after the password, give the account's secret as `totp`: the base32 text the site shows when you set up an authenticator, or the `otpauth://` URI its QR code holds. yawast enters the current code when the page asks for one, whether as one input or a row of one-digit boxes. Sites refuse a code used once, so signing in again within the same 30 seconds waits for the next code. Without `totp`, a site that asks for a code is reported as not signed in, not taken for signed in. A refused code says to check the secret and this machine's clock:
+
+```yaml
+auth:
+  accounts:
+    - name: alice
+      form:
+        user: alice@example.com
+        password: {env: ALICE_PASSWORD}
+        totp: {env: ALICE_TOTP_SECRET}
 ```
 
 Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.

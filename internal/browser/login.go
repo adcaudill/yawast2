@@ -130,6 +130,10 @@ type LoginAttempt struct {
 	// on a page it filled in, a refusal (MantisBT returns a wrong password
 	// to its username page, where no password input is left).
 	AskedAgain bool
+	// CodeAsked says the page afterwards asks for a one-time code (a
+	// second factor); CodeSent, that one was entered (SubmitCode). A page
+	// asking for a code hasn't signed in, whatever else it shows.
+	CodeAsked, CodeSent bool
 }
 
 // LeftSignIn reports whether the page afterwards is none of those filled
@@ -269,21 +273,26 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			a.PasswordSent, a.Steps = true, 2
 		}
 	}
+	t.observeEnd(a)
+	return a, nil
+}
+
+// observeEnd records the page an attempt ended on.
+func (t *Tab) observeEnd(a *LoginAttempt) {
 	visible, _ := Evaluate[int](t, `Array.from(document.querySelectorAll('input[type=password]')).filter(e => e.offsetWidth || e.offsetHeight).length`)
 	a.PasswordGone, a.SignInShown = visible == 0, visible == 1
 	a.Location, _ = Evaluate[string](t, "location.href")
-	if again, err := t.FindLogin(); err == nil && again.Found && (again.Password || again.Identifier) {
-		a.AskedAgain = true
-	}
-	return a, nil
+	again, err := t.FindLogin()
+	a.AskedAgain = err == nil && again.Found && (again.Password || again.Identifier)
+	a.CodeAsked = t.AsksForCode()
 }
 
 // SignedIn reports whether the attempt signed in, by the page it ended
 // on: no password input left, or another page than those filled in that
 // isn't a sign-in form; and not back on a page it filled in that still
-// asks to sign in.
+// asks to sign in, nor on one asking for a one-time code.
 func (a *LoginAttempt) SignedIn() bool {
-	if a.AskedAgain && !a.LeftSignIn() {
+	if a.CodeAsked || (a.AskedAgain && !a.LeftSignIn()) {
 		return false
 	}
 	return a.PasswordGone || (a.LeftSignIn() && !a.SignInShown)
