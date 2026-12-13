@@ -117,8 +117,12 @@ const findTOTPJS = `(() => {
   // A plain "Enroll" or "Enable": where it leads (a two-factor URL), or the
   // section it's in, says what it sets up.
   const where = e => ((e.getAttribute && e.getAttribute('href')) || '') + ' ' + (e.form ? (e.form.getAttribute('action') || '') : '') + ' ' + (e.getAttribute('formaction') || '');
-  const section = e => { for (let p = e.parentElement, k = 0; p && k < 5; p = p.parentElement, k++) { const t = p.innerText || ''; if (t.length > 30) return t.slice(0, 400); } return ''; };
-  const tfa = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step/i;
+  const tfa = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step|mobile app/i;
+  // What a plain "Enroll" belongs to: the first enclosing part of the page
+  // that says (two-factor, or something else).
+  const about = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step|mobile app|security key|webauthn|passkey|sms|phone|backup code|recovery code/i;
+  const section = e => { for (let p = e.parentElement, k = 0; p && k < 10; p = p.parentElement, k++) {
+    const t = (p.innerText || '').slice(0, 600); if (about.test(t)) return t.match(about)[0]; } return ''; };
   const setupWord = /^\s*(enroll|enable|set ?up|activate|add|configure|turn on|start|get started|setup)\b/i;
   const keys = /security key|webauthn|passkey|u2f|yubikey|sms|phone/i;
   if (!go) go = controls.find(e => setupWord.test(text(e)) && tfa.test(where(e)) && !notThis.test(text(e)) && !keys.test(where(e))) ||
@@ -138,11 +142,19 @@ const findTOTPJS = `(() => {
   // Recovery codes: five or more alike codes, near words that say so.
   const rec = /recovery|backup|scratch|emergency|one.time use|single.use/i;
   if (rec.test(document.body.innerText)) {
-    const codes = document.body.innerText.match(/\b[A-Za-z0-9]{4,6}[- ]?[A-Za-z0-9]{4,6}\b/g) || [];
+    // Two to four groups (Redmine's "a1b2 c3d4 e5f6"), or one run of 8 to
+    // 12; the longest shape first, so a code isn't cut in two.
+    const codes = document.body.innerText.match(/\b(?:[A-Za-z0-9]{3,6}[- ]){1,3}[A-Za-z0-9]{3,6}\b|\b[A-Za-z0-9]{8,12}\b/g) || [];
     const digits = codes.filter(c => /\d/.test(c));
     const groups = {};
     for (const c of digits) { const shape = c.replace(/[A-Za-z]/g, 'a').replace(/\d/g, 'a'); (groups[shape] = groups[shape] || []).push(c); }
     for (const g of Object.values(groups)) if (g.length >= 5 && g.length <= 30 && g.length > out.recovery.length) out.recovery = Array.from(new Set(g));
+    // A single scratch code (Gitea's): letters and digits next to the
+    // words that say so.
+    if (!out.recovery.length) {
+      const m = document.body.innerText.match(/(scratch|recovery|backup|emergency)[^.\n]{0,80}?\b([A-Za-z0-9]{8,16})\b/i);
+      if (m && /\d/.test(m[2]) && /[A-Za-z]/.test(m[2] + 'a')) out.recovery = [m[2]];
+    }
   }
   return JSON.stringify(out);
 })()`
@@ -254,13 +266,18 @@ func (t *Tab) DisableTOTP(ctx context.Context) (asked, pressed bool) {
   document.querySelectorAll('[data-yawast=totpoff]').forEach(e => e.removeAttribute('data-yawast'));
   window.confirm = () => true;
   const text = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
-  const section = e => { for (let p = e.parentElement, k = 0; p && k < 5; p = p.parentElement, k++) { const t = p.innerText || ''; if (t.length > 30) return t.slice(0, 400); } return ''; };
   const off = /disable|remove|turn off|deactivate|delete|unenroll|reset/i;
-  const tfa = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step/i;
+  const tfa = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step|mobile app/i;
   const keys = /security key|webauthn|passkey|password\b(?! reset)|account|session|device activity/i;
+  // What a plain "Delete" belongs to: the first enclosing part of the page
+  // that says (two-factor, or something else: a passkey, a password).
+  const about = /two.?factor|2fa|mfa|multi.?factor|authenticator|totp|one.time password|2.step|two.step|mobile app|security key|webauthn|passkey|password|backup code|recovery code/i;
+  const section = e => { for (let p = e.parentElement, k = 0; p && k < 10; p = p.parentElement, k++) {
+    const t = (p.innerText || '').slice(0, 600); if (about.test(t)) return t.match(about)[0]; } return ''; };
+  const sectionIsTFA = e => tfa.test(section(e));
   const all = Array.from(document.querySelectorAll('button, a, input[type=submit], input[type=button], [role=button], input[type=checkbox]'));
   const e = all.filter(vis).find(e => off.test(text(e)) && (tfa.test(text(e)) || tfa.test((e.getAttribute('href') || '') + ' ' + (e.form ? e.form.getAttribute('action') || '' : '')))) ||
-    all.filter(vis).find(e => off.test(text(e)) && tfa.test(section(e)) && !keys.test(text(e))) ||
+    all.filter(vis).find(e => off.test(text(e)) && sectionIsTFA(e) && !keys.test(text(e))) ||
     all.filter(vis).find(e => e.type === 'checkbox' && e.checked && /totp|authenticator/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.labels ? Array.from(e.labels).map(l => l.textContent).join(' ') : ''))) ||
     all.find(e => !vis(e) && off.test(text(e)) && tfa.test(text(e)));
   if (!e) return false;
@@ -288,4 +305,54 @@ func (t *Tab) DisableTOTP(ctx context.Context) (asked, pressed bool) {
   if (b) { b.setAttribute('data-yawast', 'totpoff'); return true; } return false; })()`)
 	t.clickMarked(ctx, "totpoff")
 	return asks(), true
+}
+
+// SetUpRecovery presses the control that shows (or makes) recovery codes,
+// when the site sets them up apart from the app ("Backup codes: Setup",
+// "Generate backup codes"), reads them, and presses a button that
+// confirms them if the page asks. It returns the codes, or none.
+//
+// A site that asks for a current code first (Redmine) gets one from code.
+func (t *Tab) SetUpRecovery(ctx context.Context, code func(context.Context) (string, error)) []string {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=recgo]').forEach(e => e.removeAttribute('data-yawast'));
+  const text = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('href') || '')).replace(/\s+/g, ' ');
+  const rec = /backup.?codes?|recovery.?codes?|scratch|emergency codes?/i;
+  const go = /set ?up|generate|create|view|show|get|enable|add|new|download|print/i;
+  const section = e => { for (let p = e.parentElement, k = 0; p && k < 6; p = p.parentElement, k++) { const t = (p.innerText || '').slice(0, 400); if (t.length > 20) return t; } return ''; };
+  const c = Array.from(document.querySelectorAll('button, a, input[type=submit], [role=button]')).filter(vis).find(e =>
+    !/regenerate|disable|remove|delete|reset/i.test(text(e)) && go.test(text(e)) && (rec.test(text(e)) || rec.test(section(e).split('\n')[0] + ' ' + section(e).slice(0, 120))));
+  if (!c) return false; c.setAttribute('data-yawast', 'recgo'); return true; })()`)
+	if !ok || !t.clickMarked(ctx, "recgo") {
+		return nil
+	}
+	s, err := t.FindTOTPSetup()
+	if err == nil && len(s.Recovery) == 0 && (s.Code || s.Password) && code != nil {
+		c, cerr := code(ctx)
+		if cerr != nil || t.SubmitTOTP(ctx, c, "") != nil {
+			return nil
+		}
+		s, err = t.FindTOTPSetup()
+	}
+	if err != nil || len(s.Recovery) == 0 {
+		return nil
+	}
+	// "Confirm and enable", "I've saved them", "Done".
+	if ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const b = Array.from(document.querySelectorAll('button, input[type=submit], a[role=button]')).filter(vis).find(e =>
+    /confirm|enable|saved|stored|done|continue|finish|activate|i have/i.test((e.textContent || '') + ' ' + (e.value || '')) && !/cancel|back|regenerate/i.test((e.textContent || '') + ' ' + (e.value || '')));
+  if (b) { b.setAttribute('data-yawast', 'recgo'); return true; } return false; })()`); ok {
+		t.clickMarked(ctx, "recgo")
+	}
+	return s.Recovery
+}
+
+// UseRecovery presses a code prompt's way to enter a recovery code
+// instead ("Use a recovery code", "Use your scratch code"), if it has one.
+func (t *Tab) UseRecovery(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const b = Array.from(document.querySelectorAll('a, button, [role=button], input[type=submit], input[type=radio], label')).filter(vis).find(e =>
+    /recovery|backup|scratch|emergency/i.test((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('href') || '') + ' ' + (e.getAttribute('aria-label') || '')));
+  if (!b) return false; b.setAttribute('data-yawast', 'recuse'); return true; })()`)
+	return ok && t.clickMarked(ctx, "recuse")
 }

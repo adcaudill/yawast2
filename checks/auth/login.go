@@ -590,6 +590,10 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 		if f, ok := ctx.Value(codeOverrideKey{}).(func(context.Context) (string, error)); ok {
 			code, source = f, "chosen"
 		}
+		// A recovery code: the prompt's way to enter one, if it has one.
+		if ctx.Value(recoveryKey{}) != nil && tab.UseRecovery(ctx) && !tab.AsksForCode() {
+			return nil, "signing in at " + page.String() + ": the recovery code page asks for nothing yawast can fill"
+		}
 		if code == nil {
 			return nil, "signing in at " + page.String() + " as " + user + " asks for a one-time code after the password; " +
 				"give the account's authenticator secret (totp), or an inbox the site emails the code to"
@@ -932,6 +936,10 @@ type codeOverrideKey struct{}
 func withCode(ctx context.Context, f func(context.Context) (string, error)) context.Context {
 	return context.WithValue(ctx, codeOverrideKey{}, f)
 }
+
+// recoveryKey marks, in a context, a sign-in whose chosen code is a
+// recovery code: the code prompt's link to enter one is pressed first.
+type recoveryKey struct{}
 
 // codeRefused is what a sign-in's problem says when the code was refused.
 const codeRefused = "the one-time code was refused"

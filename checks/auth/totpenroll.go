@@ -146,12 +146,20 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 					acct.TOTPEnrollment.SentTo = sentSecret(tap.Drain(), site, k.key)
 				}
 				acct.TOTPEnrollment.ShownAgain = shownAgain(ctx, tab, setupPage, k.key)
-				acct.Recovery = after.Recovery
+				acct.Recovery = notInSecret(after.Recovery, k.key)
 				// Recovery codes on a page of their own, a step on.
 				if len(acct.Recovery) == 0 {
-					acct.Recovery = s.Recovery
+					acct.Recovery = notInSecret(s.Recovery, k.key)
 				}
 				env.HTTP.AddSecrets(acct.Recovery...)
+				// Recovery codes set up apart from the app (BookStack's,
+				// Redmine's), from the settings page.
+				if len(acct.Recovery) == 0 && setupPage != "" && tab.Navigate(ctx, setupPage) == nil {
+					key := k.key
+					acct.Recovery = notInSecret(tab.SetUpRecovery(ctx, func(ctx context.Context) (string, error) { return currentCode(ctx, key) }), k.key)
+					env.Log.Debug("totp enrollment: recovery codes set up apart", "page", setupPage, "codes", len(acct.Recovery), "now", currentURL(tab))
+					env.HTTP.AddSecrets(acct.Recovery...)
+				}
 				return ""
 			}
 			tried = append(tried, k.raw)
@@ -327,4 +335,13 @@ func shownAgain(ctx context.Context, tab *browser.Tab, page string, k totp.Key) 
 		}
 	}
 	return ""
+}
+
+// notInSecret drops codes that are part of the secret (a key shown in
+// groups can look like a scratch code).
+func notInSecret(codes []string, k totp.Key) []string {
+	b32 := strings.TrimRight(base32.StdEncoding.EncodeToString(k.Secret), "=")
+	return slices.DeleteFunc(slices.Clone(codes), func(c string) bool {
+		return strings.Contains(b32, strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(c)))
+	})
 }

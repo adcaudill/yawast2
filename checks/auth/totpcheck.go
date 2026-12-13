@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -247,12 +248,16 @@ func (t *totpTester) testBypass(ctx context.Context, o *oracle) {
 	t.env.Emit(finding.Finding{RuleID: rule2FABypass, Confidence: finding.ConfidenceCertain, Location: t.location(), Evidence: ev})
 }
 
-// waitFreshStep waits for a time step with at least need left of it.
+// waitFreshStep waits for a time step no sign-in has used a code from, with
+// at least need left of it.
 func (t *totpTester) waitFreshStep(ctx context.Context, need time.Duration) (int64, error) {
 	for {
 		now := time.Now()
 		step := t.key.Step(now)
-		if t.key.StepEnds(step).Sub(now) >= need {
+		usedMu.Lock()
+		used := usedSteps[keyID(t.key)] >= step
+		usedMu.Unlock()
+		if !used && t.key.StepEnds(step).Sub(now) >= need {
 			return step, nil
 		}
 		select {
@@ -325,12 +330,13 @@ func (t *totpTester) testRecovery(ctx context.Context) {
 	}
 	code := t.acct.Recovery[len(t.acct.Recovery)-1]
 	fixed := func(context.Context) (string, error) { return code, nil }
-	if _, problem := t.signIn(ctx, fixed); problem != "" {
-		t.env.Log.Debug("totp: a recovery code in the code prompt didn't sign in", "problem", problem)
+	rctx := context.WithValue(ctx, recoveryKey{}, true)
+	if _, problem := t.signIn(rctx, fixed); problem != "" {
+		t.env.Log.Debug("totp: a recovery code didn't sign in", "problem", problem)
 		return
 	}
 	t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
-	if _, problem := t.signIn(ctx, fixed); problem == "" {
+	if _, problem := t.signIn(rctx, fixed); problem == "" {
 		t.emit(rule2FARecovery, "", map[string]string{"how": "a recovery code signed in twice"})
 	}
 }
@@ -403,7 +409,8 @@ func (t *totpTester) testDisable(ctx context.Context) {
 	}
 	asked, pressed := tab.DisableTOTP(ctx)
 	if !pressed {
-		t.env.Log.Debug("totp: no control to turn the app off on its page", "page", e.Page)
+		ctrls, _ := browser.Evaluate[string](tab, `Array.from(document.querySelectorAll('button, a, input[type=submit], [role=button], [role=menuitem]')).map(e => (e.tagName + ':' + (e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 40) + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + (e.getAttribute('href') || (e.form && e.form.getAttribute('action')) || '') + '|' + (e.offsetWidth > 0))).join(' ;; ')`)
+		t.env.Log.Debug("totp: no control to turn the app off on its page", "page", e.Page, "controls", truncate(ctrls, 2500))
 		return
 	}
 	if asked {
@@ -415,8 +422,13 @@ func (t *totpTester) testDisable(ctx context.Context) {
 		return
 	}
 	t.acct.Form.TOTP = nil
-	t.emit(rule2FADisable, "", map[string]string{"page": e.Page,
-		"how": "the authenticator app was turned off from " + e.Page + " without the password or a code"})
+	// Firm, not certain: the session had just signed in, and a site that
+	// asks again only for older sessions (a "recent sign-in" rule) passes
+	// this way too.
+	t.env.Emit(finding.Finding{RuleID: rule2FADisable, Confidence: finding.ConfidenceFirm, Location: t.location(),
+		Evidence: finding.Evidence{Data: map[string]string{"account": t.acct.Name, "page": e.Page,
+			"how": "the authenticator app was turned off from " + e.Page + " without the password or a code, in a session " +
+				"that had just signed in (a site that asks again only for older sessions behaves this way too)"}}})
 }
 
 // crossSessionOracle finds the page that tells signed in from not, and
@@ -440,9 +452,22 @@ func (t *totpTester) crossSessionOracle(ctx context.Context, full *signedIn) *or
 	if o.in == nil {
 		o.cmp.Learn(a, b)
 	}
-	if c, err := o.get(ctx, t.env, other.session); err != nil || !o.isSignedIn(c) {
-		t.env.Note("two-factor tests judge sign-ins by the browser alone: " + o.url + " looks different in each session")
-		return nil
+	if c, err := o.get(ctx, t.env, other.session); err == nil && o.isSignedIn(c) {
+		return o
 	}
-	return o
+	// Too different in each session to compare: by status, if the page
+	// refuses a visitor without a session and answers both sessions 200.
+	n, err := o.get(ctx, t.env, nil)
+	if err == nil && a.Response.StatusCode == http.StatusOK && b.Response.StatusCode == http.StatusOK &&
+		(n.Response.StatusCode == http.StatusUnauthorized || n.Response.StatusCode == http.StatusForbidden ||
+			(n.Response.StatusCode >= 300 && n.Response.StatusCode < 400) ||
+			(n.Response.StatusCode == http.StatusOK && passwordInput.Match(n.Body))) {
+		o.byStatus = true
+		if o.isSignedIn(a) && o.isSignedIn(b) && !o.isSignedIn(n) {
+			t.env.Note("two-factor tests judge signed in by " + o.url + "'s status: it differs in each session")
+			return o
+		}
+	}
+	t.env.Note("two-factor tests judge sign-ins by the browser alone: " + o.url + " looks different in each session")
+	return nil
 }

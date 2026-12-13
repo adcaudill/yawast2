@@ -253,6 +253,11 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* The headless browser's window is a desktop's (1366x900), not Chrome's 800x600, so responsive pages show their controls rather than folding them into menus.
+* Two-factor checks reach more apps:
+  * Recovery codes are kept from a single scratch code (Gitea), or set up apart from the app after setup (BookStack, and Redmine after a current code). They're used through the prompt's "use a recovery code" page.
+  * A plain "Delete" or "Remove" in the app's part of the settings turns it off (Keycloak, BookStack). That finding is firm rather than certain, since the session had just signed in.
+  * Where pages differ in every session (WordPress's admin), signed in is judged by the page's status.
 * Two-factor checks (`auth.totp`, intrusive, on an account the scan registered with an authenticator app): the session after the password reaching signed-in pages before the code (bypass); a code accepted twice; codes minutes away accepted; thirty wrong codes, then the right one, still signing in; a recovery code accepted twice; a secret under 128 bits, sent to another site while setting up, or shown again afterwards; and the app turned off without the password or a code. Validated in `test/labs/register` on Gitea, BookStack, Redmine, WordPress with Two Factor, Joomla, and Keycloak.
 * Authenticator apps on registered accounts (`register: {totp: true}`): yawast finds the site's two-factor settings and presses through to setting up an app. It gives the password again if asked, and reads the secret from an `otpauth://` URI, the key shown for typing in by hand (revealing a hidden one), or the QR code itself, decoded from the page. It then enters the current code, keeps any recovery codes, and signs in with the code to prove it worked. Validated on Gitea, BookStack, Redmine, WordPress with the Two Factor plugin, Joomla, and Keycloak (`test/labs/register`).
 * Fixes that came out of testing two-factor flows on real apps:
