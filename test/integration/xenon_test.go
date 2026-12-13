@@ -37,6 +37,8 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob/oobtest"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -519,5 +521,57 @@ func TestXenonJWT(t *testing.T) {
 		if !ok {
 			t.Errorf("unexpected finding: %s %s key=%q", f.RuleID, f.Location.URL, f.Key)
 		}
+	}
+}
+
+// TestXenonBlind scans xenon's blind scenarios with an out-of-band session:
+// xenon reports the host a payload names (Options.Lookup) as the lookup the
+// evaluator it simulates would make, and the session records it as an
+// interaction. The safe twins must stay quiet.
+func TestXenonBlind(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	want := expectedFor(load(t), "TestXenonBlind")
+	if len(want) == 0 {
+		t.Fatal("no expectations")
+	}
+	oobSrv := oobtest.New()
+	defer oobSrv.Close()
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 10 * time.Millisecond,
+		Lookup: func(host string) { oobSrv.HitAll(host, "dns", "192.0.2.9") }}))
+	defer srv.Close()
+	for _, base := range []string{"/", "/safe/"} {
+		t.Run(base, func(t *testing.T) {
+			var seeds []inject.Point
+			for _, p := range []string{"jobs/greeting?name=World", "mail/welcome?name=Alice"} {
+				u, err := url.Parse(srv.URL + base + p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				seeds = append(seeds, inject.FromURL(u, "test")...)
+			}
+			rep := enginetest.RunWith(t, srv.URL+base, engine.Safe,
+				engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond},
+				enginetest.Seed{Points: seeds}, code.Check{}, ssti.Check{})
+			if base == "/safe/" {
+				for _, f := range rep.Findings {
+					t.Errorf("false positive on the safe twin: %s %s", f.RuleID, f.Location.URL)
+				}
+				return
+			}
+			for _, m := range want {
+				found := false
+				for _, f := range rep.Findings {
+					found = found || m.matches(f)
+				}
+				if !found {
+					t.Errorf("missing expected result: %s", m)
+				}
+			}
+			if len(rep.Findings) != len(want) {
+				t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+			}
+		})
 	}
 }

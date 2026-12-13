@@ -18,6 +18,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/nosqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/redirect"
 	_ "github.com/adcaudill/yawast2/checks/inject/redos"
+	_ "github.com/adcaudill/yawast2/checks/inject/rfi"
 	_ "github.com/adcaudill/yawast2/checks/inject/sqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssi"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssrf"

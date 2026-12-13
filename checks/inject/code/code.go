@@ -15,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -50,6 +51,10 @@ type language struct {
 	// errors match the language's parse errors for code given to eval:
 	// they name the evaluated code (eval()'d code, <string>, (eval 1)).
 	errors *regexp.Regexp
+	// lookup is an expression that looks a host name up (a DNS query, and
+	// nothing else: no command, no file) and evaluates to a string, in a
+	// form only this language parses (out of band, --oob).
+	lookup func(host string) string
 }
 
 var languages = []language{
@@ -62,6 +67,9 @@ var languages = []language{
 		toStr:  func(e string) string { return e },
 		empty:  [2]string{"(fn()=>'')()", "(function(){return '';})()"},
 		errors: regexp.MustCompile(`(?:Parse error|ParseError).{0,300}?eval\(\)'d code|eval\(\)'d code on line \d+`),
+		// An arrow function: Perl has gethostbyname and . too, but can't
+		// parse fn()=>, so nothing of it runs there.
+		lookup: func(h string) string { return "(fn()=>gethostbyname('" + h + "'))()" },
 	},
 	{
 		name: "python", stack: "python", label: "Python",
@@ -71,6 +79,7 @@ var languages = []language{
 		toStr:   func(e string) string { return "str(" + e + ")" },
 		empty:   [2]string{"(lambda:'')()", "''.join(x for x in '')"},
 		errors:  regexp.MustCompile(`(?:SyntaxError|EOL while scanning|unterminated string literal|unexpected EOF while parsing).{0,300}?(?:File "<string>", line \d+|\(<string>, line \d+\))|File "<string>", line \d+[\s\S]{0,300}?SyntaxError`),
+		lookup:  func(h string) string { return "__import__('socket').gethostbyname('" + h + "')" },
 	},
 	{
 		name: "perl", stack: "perl", label: "Perl",
@@ -82,6 +91,8 @@ var languages = []language{
 		toStr:  func(e string) string { return e },
 		empty:  [2]string{"sub{''}->()", "do{''}"},
 		errors: regexp.MustCompile(`(?:syntax error|Can't find string terminator).{0,200}? at \(eval \d+\) line \d+`),
+		// scalar(): PHP has gethostbyname too, but no scalar.
+		lookup: func(h string) string { return "scalar(gethostbyname('" + h + "'))" },
 	},
 	{
 		name: "ruby", stack: "ruby", label: "Ruby",
@@ -93,6 +104,8 @@ var languages = []language{
 		toStr:  func(e string) string { return e + ".to_s" },
 		empty:  [2]string{"->(){''}.()", "[].map{|x|x}.join"},
 		errors: regexp.MustCompile(`\(eval(?: at [^)]{1,200})?\):\d+: (?:syntax error|unterminated string)|\(eval\):\d+: syntax error`),
+		// Resolv: Ruby's own resolver, which needs no extension.
+		lookup: func(h string) string { return "(require('resolv');Resolv.getaddress('" + h + "'))" },
 	},
 	{
 		name: "node", stack: "node", label: "JavaScript (Node.js)",
@@ -108,6 +121,11 @@ var languages = []language{
 			`(?:SyntaxError: ` + nodeSyntax + `[\s\S]{0,400}?(?:evalmachine\.<anonymous>|at eval \(|at new Function|<anonymous>:\d+:\d+))|` +
 			`(?:(?:Error: Line \d+: Unexpected (?:token|end of input|string)|SyntaxError: (?:Unterminated string constant|Unexpected token) \(\d+:\d+\))` +
 			`[\s\S]{0,400}?node_modules/(?:notevil|static-eval|safe-eval|vm2|esprima|acorn)/)`),
+		// eval in an ES module, or a CommonJS one, has no require of its
+		// own: process has.
+		lookup: func(h string) string {
+			return "String((process.getBuiltinModule?process.getBuiltinModule('dns'):process.mainModule.require('dns')).lookup('" + h + "',()=>{}))"
+		},
 	},
 }
 
@@ -139,7 +157,7 @@ func (Check) Meta() engine.Meta {
 		Name: "Server-side code injection",
 		Description: "Sends, for PHP, Node.js, Python, Ruby, and Perl, an expression that only that language computes " +
 			"(reversing a random string), as the whole value and inside string literals; then their eval parse " +
-			"errors, and (intrusive) a sleep.",
+			"errors, (intrusive) a sleep, and with --oob a lookup of an out-of-band host, for code evaluated where nothing shows.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Payloads that make the interpreter wait, for blind injection."}},
@@ -260,10 +278,52 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if f := t.syntax(ctx, base); f != nil {
 		return f
 	}
+	// Out of band (--oob): reported when the target looks the host up,
+	// whenever that is.
+	t.oob(ctx)
 	if t.env.Allows(engine.Intrusive) && base.Duration < t.env.Settings.TimeDelay/2 {
 		return t.delay(ctx)
 	}
 	return nil
+}
+
+// oob sends, in each language and context, an expression that looks up an
+// out-of-band host of its own: code evaluated with nothing shown, no error,
+// and no time to measure (a background job, a log) still makes the
+// server look it up, and the host names the language and the context.
+// Without an out-of-band session, nothing is sent.
+func (t *tester) oob(ctx context.Context) {
+	if t.env.Settings.OOB == nil {
+		return
+	}
+	for _, c := range contexts {
+		if t.quoteRemoved(c.quote) {
+			continue
+		}
+		for _, l := range t.langs {
+			if ctx.Err() != nil || l.lookup == nil {
+				return
+			}
+			sent := &inject.OOBProbe{}
+			var payload string
+			lang, context := l, c.name
+			host, ok := t.env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+				return finding.Finding{
+					RuleID: rule, Confidence: inject.OOBConfidence(is),
+					Location: finding.Location{URL: t.p.URL.String(), Method: t.p.Method, Parameter: t.p.Name, ParameterIn: string(t.p.Location)},
+					Evidence: inject.OOBEvidence(sent, payload, is, map[string]string{"language": lang.label, "context": context}),
+				}, true
+			})
+			if !ok {
+				return
+			}
+			var mode inject.Mode
+			payload, mode = wrap(l, c.quote, l.lookup(host))
+			if ex, err := t.send(ctx, payload, mode); err == nil {
+				sent.Sent(ex)
+			}
+		}
+	}
 }
 
 func (t *tester) finding(l language, context, technique, payload string, conf finding.Confidence, ex *httpx.Exchange, highlight string, data map[string]string) *finding.Finding {

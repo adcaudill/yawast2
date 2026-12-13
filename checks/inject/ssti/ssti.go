@@ -61,7 +61,8 @@ func (Check) Meta() engine.Meta {
 		Name: "Server-side template injection",
 		Description: "Injects template expressions multiplying random numbers, in the syntaxes of the common " +
 			"template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, " +
-			"looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay.",
+			"looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's " +
+			"lookup of an out-of-band host, for templates whose output never shows.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Expression language payloads that wait, for blind injection."}},
@@ -74,7 +75,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// Expression languages (SpEL, OGNL, Jakarta EL, MVEL, JEXL) run on
 	// Java: their payloads (several a parameter) are sent only where
 	// something shows Java.
-	noEL := !stack.Of(env).Shows(stack.Language, "java")
+	profile := stack.Of(env)
+	noEL := !profile.Shows(stack.Language, "java")
 	if noEL {
 		env.Note("skipped expression language payloads (SpEL, OGNL, Jakarta EL, MVEL, JEXL): nothing the scan collected " +
 			"shows Java; --stack off sends them")
@@ -90,6 +92,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 			continue
 		}
+		// Out of band (--oob): a template rendered where nothing shows.
+		oobTest(ctx, env, p, profile)
 		if noEL {
 			continue
 		}

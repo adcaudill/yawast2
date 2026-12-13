@@ -12,6 +12,11 @@ nothing leaves the Docker network. yawast reads interactions from its API on
 | 9141 | the same under `/safe/`: validated input, an argument list, entities off | not vulnerable |
 | 9142 | [log4shell-vulnerable-app](https://github.com/christophetd/log4shell-vulnerable-app) (Log4j 2.14.1, logs `X-Api-Version`) | vulnerable |
 | 9143 | the same with `LOG4J_FORMAT_MSG_NO_LOOKUPS=true` | not vulnerable |
+| 9144 | Python: `/jinja`, `/mako`, `/tornado` (`?name=` in the template's source, rendered for an email nothing shows); `/safe/jinja` (a variable) | vulnerable, safe |
+| 9145 | PHP: `/twig`, `/smarty` (Smarty 5); `/safe/twig` | vulnerable, safe |
+| 9146 | Node.js: `/nunjucks`, `/ejs`, `/pug`; `/safe/nunjucks` | vulnerable, safe |
+| 9147 | Ruby: `/erb`; `/safe/erb` | vulnerable, safe |
+| 9150-9154 | test/labs/code's pages in PHP, Python, Ruby, Perl, Node.js; `/silent?name=` evaluates and shows nothing | vulnerable |
 
 ```sh
 docker compose -f test/labs/oob/compose.yaml up -d --build
@@ -22,6 +27,10 @@ for x in xml safe/xml; do
     --data '<?xml version="1.0"?><q>hi</q>' --checks 'recon.root,inject.xxe'
 done
 for p in 9142 9143; do yawast scan http://127.0.0.1:$p/ $O --checks 'recon.*,discovery.crawl,apps.log4shell'; done
+for u in 9150/silent 9151/silent 9152/silent 9153/silent 9154/silent; do
+  yawast scan "http://127.0.0.1:$u?name=World" $O --checks 'recon.root,inject.code'; done
+for u in 9144/jinja 9144/mako 9144/tornado 9145/twig 9145/smarty 9146/nunjucks 9146/ejs 9146/pug 9147/erb 9144/safe/jinja; do
+  yawast scan "http://127.0.0.1:$u?name=Alice" $O --checks 'recon.root,inject.ssti'; done
 docker compose -f test/labs/oob/compose.yaml down
 ```
 
@@ -33,6 +42,10 @@ docker compose -f test/labs/oob/compose.yaml down
 | `/ping` `host` | `inject.cmdi` (a separator), `inject.ssrf` (host form: the server resolves the name it's given) | firm | DNS |
 | `/xml` | `inject.xxe` (general entity) | certain | DNS, HTTP |
 | 9142 `X-Api-Version` | `app.log4j.cve-2021-44228` | certain | DNS, LDAP |
+| 9150-9153 `/silent` `name` | `inject.code` (PHP, Python, Ruby, Perl; single-quoted string, out of band) | firm | DNS |
+| 9154 `/silent` | nothing: Node.js's `vm.runInNewContext` has no `process`, so no lookup reaches DNS | | |
+| 9144 `/jinja`, `/mako`, `/tornado`; 9145 `/twig`; 9146 `/nunjucks`, `/ejs`, `/pug`; 9147 `/erb` | `inject.ssti` (the engine named) | firm for a lookup, certain where the target connected (Twig fetches the URL) | DNS, or HTTP |
+| 9145 `/smarty` | nothing: Smarty 5 refuses PHP functions in templates unless they're registered | | |
 | `/safe/*`, 9143 | nothing | | |
 
 Notes:
@@ -45,3 +58,11 @@ Notes:
 - lxml can't stand in for the XXE target: libxml2 has no HTTP client from
   2.14 on, so it never fetches an `http://` entity. xml.sax (expat, through
   urllib) does; it doesn't load external parameter entities.
+
+- Code injection's lookup must parse in one language only. PHP's
+  `'.gethostbyname('host').'` is valid Perl too, and the Perl page was
+  first named PHP. PHP's is now inside an arrow function, which Perl can't
+  parse.
+- Twig's `map` calls its function with the value and the key, and
+  `gethostbyname` refuses a second argument before looking anything up.
+  `file_get_contents` takes it (a flag) and fetches the host's URL.
