@@ -63,6 +63,8 @@ expected:
   # constructs only it parses.
   - {scenario: code-injection-php-blind-oob, rule: inject.code, path: /jobs/greeting, parameter: name, data: {language: PHP, technique: out-of-band, context: single-quoted string}, test: TestXenonBlind}
   - {scenario: ssti-jinja-blind-oob, rule: inject.ssti, path: /mail/welcome, parameter: name, data: {engines: Jinja2, technique: out-of-band}, test: TestXenonBlind}
+  - {scenario: ssrf-inband-preview, rule: inject.ssrf, path: /tools/fetch, parameter: url}
+  - {scenario: ssrf-inband-preview, rule: inject.ssrf.cloud-metadata, path: /tools/fetch, parameter: url, data: {provider: AWS (IMDSv1)}}
   - {scenario: rfi-pages, rule: inject.rfi, path: /pages/view, parameter: page, data: {technique: data URL}}
   - {scenario: code-injection-php-calc, rule: inject.code, path: /tools/calc, parameter: expr, data: {language: PHP, technique: evaluation, context: whole value}}
   - {scenario: code-injection-python-greeting, rule: inject.code, path: /greeting, parameter: name, data: {language: Python, technique: evaluation, context: single-quoted string}}
@@ -533,6 +535,9 @@ expected:
 
 # Findings that are correct but not part of xenon's scenarios.
 allowed:
+  # The link preview reads file: URLs, so path traversal's file:///etc/passwd
+  # works there too: correct.
+  - {scenario: ssrf-inband-preview, rule: inject.path-traversal, path: /tools/fetch, parameter: url}
   # The pages of the session token and JSONP scenarios: the arcade's
   # session cookie lacks Secure over HTTPS and its page may be cached; the
   # weather pages' policy has no object-src. All correct.

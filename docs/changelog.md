@@ -257,6 +257,14 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* In-band SSRF (`inject.ssrf`, no `--oob` needed): inputs that hold a URL or a host are given URLs whose content only a fetch could show:
+  * the target's own page (its title), directly and through the loopback address on the target's port and common internal ones, then 127.0.0.1 written other ways (`127.1`, decimal, hex, `[::1]`, `0`) when the usual forms are refused;
+  * an outside page (IANA's example domain);
+  * `file:///etc/passwd` and `win.ini`;
+  * a closed local port, whose HTTP client error shows the request was made.
+
+  Each must show what the original value and an unfetchable URL don't.
+* Cloud metadata reachable through the site (`inject.ssrf.cloud-metadata`, critical): the index of AWS's IMDSv1, Alibaba's, DigitalOcean's, OpenStack's, or Oracle's metadata service, never credentials. AWS's is also tried with its address written other ways (decimal, hex, octal, IPv6-mapped, short) past filters. Validated on Python (requests, urllib), PHP (`file_get_contents`, cURL), and Node.js (fetch) fetchers with a fake metadata service at 169.254.169.254: a string filter blocking the metadata address was passed with its decimal form (`test/labs/ssrf`).
 * Remote file inclusion (`inject.rfi`, safe): inputs that hold a file or a path are given a `data:` URL whose content is PHP reversing a random string, plain and base64. It's reported when the response shows the result: the page included the URL and ran it. A page that only reads the URL shows the code, not its result, and nothing is written anywhere. Validated on PHP 8.3 with `allow_url_include` on: `include($page)` and `include($page . '.php')` were found; a page reading the URL and an allow-list weren't (`test/labs/rfi`).
 * Blind code injection and template injection out of band (with `--oob`). For code, an expression in each language that looks up a host, in a form only that language parses. For templates, each engine's lookup: Jinja2, Mako, Tornado, Twig, Smarty, Nunjucks, EJS, Pug, ERB, FreeMarker, Velocity, Thymeleaf, Pebble, and Razor. Both find evaluation whose result, error, and timing never show. Validated in `test/labs/oob`:
   * code where nothing shows, in PHP, Python, Ruby, and Perl, each named correctly;

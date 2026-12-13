@@ -1,0 +1,26 @@
+# In-band server-side request forgery, for inject.ssrf: pages that fetch a
+# URL in Python, PHP, and Node.js, from careless to safe, and a fake cloud
+# metadata service at 169.254.169.254 (an index with made-up values; no
+# credentials anywhere). See README.md. Bound to 127.0.0.1.
+networks:
+  meta:
+    ipam:
+      config: [{subnet: 169.254.169.0/24}]
+  default:
+services:
+  metadata:          # answers as AWS's IMDSv1 would, with made-up values
+    build: ./metadata
+    networks: {meta: {ipv4_address: 169.254.169.254}}
+  python:            # Flask with requests and urllib: preview, webhook, filtered, reader, safe
+    build: ./python
+    networks: [default, meta]
+    ports: ["127.0.0.1:9060:8000"]
+  php:               # file_get_contents and cURL
+    image: php:8.3-apache
+    volumes: ["./php:/var/www/html:ro"]
+    networks: [default, meta]
+    ports: ["127.0.0.1:9061:80"]
+  node:              # an image proxy (fetch), and its safe twin
+    build: ./node
+    networks: [default, meta]
+    ports: ["127.0.0.1:9062:3000"]

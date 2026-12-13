@@ -33,14 +33,15 @@ type Check struct{}
 func (Check) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.ssrf",
-		Name: "Blind server-side request forgery (out of band)",
-		Description: "Gives inputs that hold a URL or a host an out-of-band host, and reports the server looking it " +
-			"up or fetching it (needs --oob).",
+		Name: "Server-side request forgery",
+		Description: "Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback " +
+			"address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what " +
+			"only a fetch could show; with --oob, an out-of-band host, reported when the server looks it up or fetches it.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "ssrf", "oob"},
-		Rules:         []string{rule},
+		Rules:         []string{rule, ruleMetadata},
 	}
 }
 
@@ -59,14 +60,17 @@ func candidate(p inject.Point) bool {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
-	if env.Settings.OOB == nil {
-		return nil
-	}
+	cans := canaries(env)
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if !env.AllowsPoint(p) || !candidate(p) {
+			continue
+		}
+		// In band: what only a server that fetched the URL could show.
+		inband(ctx, env, p, cans)
+		if env.Settings.OOB == nil {
 			continue
 		}
 		forms := []string{"url"}
