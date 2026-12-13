@@ -118,10 +118,24 @@ func (a *Account) EmailOf() string {
 	if a.Email != "" {
 		return a.Email
 	}
+	if a.MagicLink != nil {
+		return a.MagicLink.Email
+	}
 	if u := a.User(); strings.Contains(u, "@") {
 		if p, err := mail.ParseAddress(u); err == nil {
 			return p.Address
 		}
 	}
 	return ""
+}
+
+// MagicLink signs in by email: the site's sign-in page (URL, or one found)
+// is given Email, and the link it emails (on the target's host) is
+// followed, or the code it emails is entered. The inbox must receive mail
+// to Email.
+//
+//	magic-link: {email: scan+alice@example.com, url: /signin/}
+type MagicLink struct {
+	Email string `yaml:"email" json:"email"`
+	URL   string `yaml:"url,omitempty" json:"url,omitempty"`
 }

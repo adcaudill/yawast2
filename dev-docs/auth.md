@@ -133,7 +133,15 @@ confirm/verify/sign-in ones first; not unsubscribe or privacy links).
 without `totp`, `codeSource` waits for the account's email (`EmailOf`:
 `email`, or a user name that is an address).
 
-Next: magic-link sign-in (`magic-link: {email}`), opt-in registration with
+Magic links (done): `magic-link: {email, url}`, a browser method.
+`magicLinkSignIn` submits the address on the sign-in page (`SubmitLogin`
+with no password), leaves a code page to the code step, and otherwise waits
+for the email and navigates to `Links(target host)[0]`. Following it must
+change the target's cookies or bring an `Authorization` header, or the
+sign-in fails. The link and its long query values are added to the client's
+secrets. Validated on Ghost 6 members (`test/labs/inbox`).
+
+Next: opt-in registration with
 email confirmation (and a second account for access-control tests made
 that way), password reset poisoning (a reset requested with a forged Host,
 and the emailed link checked), and email header injection (a CRLF and a

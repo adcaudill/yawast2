@@ -126,7 +126,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 		gs.mu.Unlock()
 		return false
 	}
-	suspect, ended := gs.suspect(ex)
+	suspect, ended, weak := gs.suspect(ex)
 	if !suspect && status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) && gen == gs.gen && len(gs.okPaths) < maxOKPaths {
 		gs.okPaths[key] = true
 	}
@@ -138,7 +138,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	// it would end the new one too.
 	// A 401 may be an API's own token refused (a burst of them costs one
 	// check); a redirect to the sign-in page is checked each time.
-	strong := ended || ex.Response.StatusCode != http.StatusUnauthorized
+	strong := ended || (ex.Response.StatusCode != http.StatusUnauthorized && !weak)
 	return c.recover(ctx, gs, ex.Request.URL.String(), gen, strong) && !ended
 }
 
@@ -156,9 +156,11 @@ func (gs *guardState) toLogin(ex *Exchange) bool {
 	return err == nil && gs.loginPage(u)
 }
 
-// suspect reports whether ex suggests the session is lost, and whether ex
-// itself ended it (it cleared a session cookie). Called with gs.mu held.
-func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
+// suspect reports whether ex suggests the session is lost, whether ex
+// itself ended it (it cleared a session cookie), and whether the
+// suspicion is weak (its confirmation may be cached briefly). Called with
+// gs.mu held.
+func (gs *guardState) suspect(ex *Exchange) (suspect, ended, weak bool) {
 	g := gs.g
 	// A cookie's last Set-Cookie decides: nopCommerce renews .Nop.Customer
 	// by clearing it, then setting it again, in one response (and a scan
@@ -170,21 +172,24 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended bool) {
 	}
 	for _, name := range g.CookieNames {
 		if c := last[name]; c != nil && (c.MaxAge < 0 || c.Value == "" || (!c.Expires.IsZero() && c.Expires.Before(time.Now()))) {
-			return true, true
+			return true, true, false
 		}
 	}
 	if g.LoggedOut != nil && (g.LoggedOut.Match(ex.Body) || g.LoggedOut.MatchString(ex.Response.Header.Get("Location"))) {
-		return true, false
+		return true, false, false
 	}
 	if !gs.loginPage(ex.Request.URL) && gs.okPaths[ex.Request.Method+" "+ex.Request.URL.Path] &&
 		(gs.toLogin(ex) || ex.Response.StatusCode == http.StatusUnauthorized) {
-		return true, false
+		return true, false, false
 	}
-	// A 401 anywhere, confirmed (and cached) with CheckURL.
-	if g.CheckURL != "" && !gs.loginPage(ex.Request.URL) && ex.Response.StatusCode == http.StatusUnauthorized {
-		return true, false
+	// With CheckURL, a 401 or a redirect to the sign-in page anywhere: a
+	// session that ended while the crawl was on pages it hadn't fetched
+	// yet shows only there. Confirmed with CheckURL, and the confirmation
+	// cached briefly (pages the account may not open redirect too).
+	if g.CheckURL != "" && !gs.loginPage(ex.Request.URL) && (ex.Response.StatusCode == http.StatusUnauthorized || gs.toLogin(ex)) {
+		return true, false, true
 	}
-	return false, false
+	return false, false, false
 }
 
 // recover confirms a suspected loss (with CheckURL), signs in again, and
