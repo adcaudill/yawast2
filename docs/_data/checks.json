@@ -2123,6 +2123,37 @@
     ]
   },
   {
+    "id": "http.host-routing",
+    "name": "Routing-based SSRF (Host header)",
+    "description": "Requests the target with another host in the Host header, and reports the front end fetching that host: an outside page, a cloud metadata index, or (with --oob) an out-of-band host.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "proxy",
+      "ssrf"
+    ],
+    "rules": [
+      "http.host-header.routing",
+      "inject.ssrf.cloud-metadata"
+    ]
+  },
+  {
+    "id": "http.httpoxy",
+    "name": "Httpoxy (Proxy header taken as HTTP_PROXY)",
+    "description": "Sends a Proxy header naming an out-of-band host, and reports the server sending its own requests through it (needs --oob).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "proxy",
+      "oob"
+    ],
+    "rules": [
+      "http.httpoxy"
+    ]
+  },
+  {
     "id": "http.jsonp",
     "name": "JSONP endpoints",
     "description": "Finds endpoints that wrap their answer in a function the request names (from callback URLs in the pages and scripts, and the site's JSON endpoints), and reports those that write back any script, which a Content-Security-Policy trusting 'self' trusts too.",
@@ -2166,6 +2197,22 @@
     ],
     "rules": [
       "http.internal-ip.no-host"
+    ]
+  },
+  {
+    "id": "http.open-proxy",
+    "name": "Open proxy",
+    "description": "Sends requests for other hosts (absolute URLs, and CONNECT) and reports the server fetching an outside page, a cloud metadata index, or (with --oob) an out-of-band host for them.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "proxy",
+      "ssrf",
+      "deployment"
+    ],
+    "rules": [
+      "http.open-proxy",
+      "inject.ssrf.cloud-metadata"
     ]
   },
   {
@@ -2554,7 +2601,7 @@
   {
     "id": "inject.ssrf",
     "name": "Server-side request forgery",
-    "description": "Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, reported when the server looks it up or fetches it.",
+    "description": "Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, in inputs and in the headers servers fetch or look up (Referer, the forwarding headers, X-Wap-Profile), reported when the server looks it up or fetches it.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

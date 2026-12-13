@@ -8,6 +8,8 @@ github.com/adcaudill/xenon v0.83.0 h1:rU0pgdRDFtVxaPKE+qbYh23yWWaY9wb8b9p/4XfozU
 github.com/adcaudill/xenon v0.83.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
 github.com/adcaudill/xenon v0.84.0 h1:dsQqY4xvp9CNO8L7at+jIVt24K3FLA5fbkrwAnGF6Hs=
 github.com/adcaudill/xenon v0.84.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
+github.com/adcaudill/xenon v0.85.0 h1:FbdCdy/e7Ln7nSPd0qg0SIZva8UCO3sIFaJSC1E/AYo=
+github.com/adcaudill/xenon v0.85.0/go.mod h1:B9TDffB/dx6Bt0HXg8xrj7eb2HDfG0AK+bjIAokYV80=
 github.com/chromedp/cdproto v0.160.12 h1:fwTiBVrjGGVAUo2YDqdbfwYnKqpGcUXvy6e2aMfWwHQ=
 github.com/chromedp/cdproto v0.160.12/go.mod h1:h68JaIuFr9o3yiayxEYhBdvaxgYO3shDrPSYhNlyfu0=
 github.com/chromedp/chromedp v0.24.3 h1:smQ7CE5N8XWZoj7YqRsZ+5fl0NoEImcwOuPi5Y5VkVQ=

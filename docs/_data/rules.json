@@ -3597,6 +3597,31 @@
     ]
   },
   {
+    "id": "http.host-header.routing",
+    "name": "Routing-Based SSRF (Host Header)",
+    "severity": "high",
+    "description": "A front end (load balancer, reverse proxy, CDN) sends each request to the host its Host header names: with another host there, the target's address answered with that host's content (IANA's example domain, or the cloud's metadata index), or, out of band, connected to the host named (a lookup alone is firm). Anyone can then reach hosts behind the front end that aren't meant to be public, internal applications and admin interfaces among them, by naming them in the Host header.",
+    "remediation": "Have the front end route only to a fixed list of backends by host name, and answer any other Host with an error, never by resolving and forwarding to it.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "headers",
+      "proxy",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Routing-based SSRF",
+        "url": "https://portswigger.net/web-security/host-header/exploiting#routing-based-ssrf"
+      },
+      {
+        "title": "PortSwigger - Cracking the lens (James Kettle)",
+        "url": "https://portswigger.net/research/cracking-the-lens-targeting-https-hidden-attack-surface"
+      }
+    ]
+  },
+  {
     "id": "http.http2.hidden",
     "name": "HTTP/2 Accepted but Not Offered",
     "severity": "info",
@@ -3612,6 +3637,36 @@
       {
         "title": "PortSwigger Research - HTTP/2, the sequel is always worse",
         "url": "https://portswigger.net/research/http2"
+      }
+    ]
+  },
+  {
+    "id": "http.httpoxy",
+    "name": "Httpoxy (Proxy Header Used as HTTP_PROXY)",
+    "severity": "high",
+    "description": "The application takes the request's Proxy header as the proxy for its own outbound requests: CGI and CGI-like servers pass the header to it as HTTP_PROXY, which many HTTP clients read (CVE-2016-5385 in PHP, CVE-2016-5386 in Go, CVE-2016-5387 in Apache httpd, CVE-2016-5388 in Tomcat, CVE-2016-1000110 in Python). Given an out-of-band host in the header, the server connected to it (a lookup alone is firm). Anyone can then route the application's requests to backend APIs, payment providers, or others through a server they control, reading and changing them, credentials included.",
+    "remediation": "Strip the Proxy request header at the web server or proxy in front of the application (for example, RequestHeader unset Proxy, or fastcgi_param HTTP_PROXY \"\" in nginx), and update the language's runtime and HTTP clients, which now ignore HTTP_PROXY under CGI.",
+    "cwe": [
+      601,
+      454
+    ],
+    "tags": [
+      "headers",
+      "proxy",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "httpoxy.org",
+        "url": "https://httpoxy.org/"
+      },
+      {
+        "title": "CERT/CC - VU#797896",
+        "url": "https://www.kb.cert.org/vuls/id/797896"
+      },
+      {
+        "title": "CVE-2016-5385",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-5385"
       }
     ]
   },
@@ -3889,6 +3944,31 @@
     ],
     "tags": [
       "methods"
+    ]
+  },
+  {
+    "id": "http.open-proxy",
+    "name": "Open Proxy",
+    "severity": "high",
+    "description": "The server forwards requests for other hosts: given a request for an absolute URL (GET http://example.com/), as a client sends a proxy, or a CONNECT tunnel to another host, it fetched that host's page (IANA's example domain, which its own page and an unreachable host's lack); or, out of band, connected to the host asked for (a lookup alone is firm). Anyone can use it to reach the hosts it can, internal ones and the cloud's metadata among them, and to send traffic to other sites from the server's address.",
+    "remediation": "Turn off forward proxying (Apache's ProxyRequests, Squid's or nginx's configuration for it) on servers that aren't meant to be proxies, and restrict a proxy that is to authenticated clients and to the hosts and ports they need; a reverse proxy must route only to its configured backends, whatever URL or host the request names.",
+    "cwe": [
+      441
+    ],
+    "tags": [
+      "proxy",
+      "ssrf",
+      "deployment"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Server-Side Request Forgery",
+        "url": "https://owasp.org/www-community/attacks/Server_Side_Request_Forgery"
+      },
+      {
+        "title": "Apache - mod_proxy (forward proxies and ProxyRequests)",
+        "url": "https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#forwardreverse"
+      }
     ]
   },
   {

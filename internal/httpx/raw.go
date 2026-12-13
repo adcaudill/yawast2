@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -76,12 +77,63 @@ func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte,
 	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
 
+	return c.exchangeOn(ctx, conn, bufio.NewReader(conn), raw, req)
+}
+
+// SendRawTunnel sends connect, a hand-built CONNECT request (connectReq
+// describes it), over a new connection from Dial, and reads its answer.
+// When the server agrees (2xx), it sends raw through the tunnel and reads
+// that response too (through is nil otherwise): whether the server tunnels
+// to hosts other than itself. Scope is the target's: neither request goes
+// anywhere but to it.
+func (c *Client) SendRawTunnel(ctx context.Context, target *url.URL, connect []byte, connectReq *http.Request,
+	raw []byte, req *http.Request) (tunnel, through *Exchange, err error) {
+	if !c.opts.Scope.Allows(connectReq.URL) || !c.opts.Scope.Allows(req.URL) {
+		c.outOfScope.Add(1)
+		return nil, nil, ErrOutOfScope
+	}
+	for range 2 {
+		if err := c.throttle.wait(ctx); err != nil {
+			return nil, nil, err
+		}
+		if c.limiter != nil {
+			if err := c.limiter.Wait(ctx); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	conn, err := c.Dial(ctx, target)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(2 * c.timeout()))
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	defer stop()
+	br := bufio.NewReader(conn)
+	// A 2xx answer to CONNECT has no body (the tunnel follows it), which
+	// http.ReadResponse knows only of answers to HEAD.
+	head := *connectReq
+	head.Method = http.MethodHead
+	if tunnel, err = c.exchangeOn(ctx, conn, br, connect, &head); err != nil {
+		return nil, nil, err
+	}
+	tunnel.Request, tunnel.Response.Request = connectReq, connectReq
+	if tunnel.Response.StatusCode/100 != 2 {
+		return tunnel, nil, nil
+	}
+	through, err = c.exchangeOn(ctx, conn, br, raw, req)
+	return tunnel, through, err
+}
+
+// exchangeOn writes raw on conn and reads one response from br.
+func (c *Client) exchangeOn(ctx context.Context, conn net.Conn, br *bufio.Reader, raw []byte, req *http.Request) (*Exchange, error) {
 	c.count.Add(1)
 	start := time.Now()
 	if _, err := conn.Write(raw); err != nil {
 		return nil, err
 	}
-	resp, err := http.ReadResponse(bufio.NewReader(conn), req)
+	resp, err := http.ReadResponse(br, req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()

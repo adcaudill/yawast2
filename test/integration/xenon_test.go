@@ -28,6 +28,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/inject/dom"
 	"github.com/adcaudill/yawast2/checks/inject/nosqli"
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/inject/ssrf"
 	"github.com/adcaudill/yawast2/checks/inject/ssti"
 	"github.com/adcaudill/yawast2/checks/inject/xss"
 	"github.com/adcaudill/yawast2/checks/recon"
@@ -189,7 +190,7 @@ func TestXenon(t *testing.T) {
 	// requests in flight, a control request can take 100ms longer than the
 	// rest, and the timing check (rightly) needs every known-user sample
 	// slower than every control.
-	h := xenon.New(xenon.Options{TimingDelay: 300 * time.Millisecond, MaxSleep: 5 * time.Second})
+	h := xenon.New(xenon.Options{TimingDelay: 300 * time.Millisecond, MaxSleep: 5 * time.Second, Proxy: true})
 	t.Run("http", func(t *testing.T) {
 		t.Parallel()
 		// The request smuggling scenario plays a front end on the raw
@@ -573,5 +574,52 @@ func TestXenonBlind(t *testing.T) {
 				t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 			}
 		})
+	}
+}
+
+// TestXenonHeaders scans xenon's header scenarios with an out-of-band
+// session: a CGI page whose client takes the Proxy header as its proxy
+// (httpoxy), and a link checker fetching the Referer. xenon reports the
+// host each names (Options.Lookup) as the lookup it simulates. The safe
+// twins must stay quiet.
+func TestXenonHeaders(t *testing.T) {
+	if os.Getenv("XENON_URL") != "" {
+		t.Skip("in-process only")
+	}
+	want := expectedFor(load(t), "TestXenonHeaders")
+	if len(want) == 0 {
+		t.Fatal("no expectations")
+	}
+	oobSrv := oobtest.New()
+	defer oobSrv.Close()
+	srv := httptest.NewServer(xenon.New(xenon.Options{TimingDelay: 10 * time.Millisecond,
+		Lookup: func(host string) { oobSrv.HitAll(host, "dns", "192.0.2.9") }}))
+	defer srv.Close()
+	var all []finding.Finding
+	for _, page := range []string{"/legacy/rates", "/safe/legacy/rates", "/blog/", "/safe/blog/"} {
+		rep := enginetest.RunWith(t, srv.URL+page, engine.Safe,
+			engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond}, web.Httpoxy{}, ssrf.Check{})
+		for _, f := range rep.Findings {
+			if strings.HasPrefix(page, "/safe/") {
+				t.Errorf("false positive on the safe twin: %s %s", f.RuleID, f.Location.URL)
+			}
+		}
+		all = append(all, rep.Findings...)
+	}
+	for _, m := range want {
+		found := false
+		for _, f := range all {
+			found = found || m.matches(f)
+		}
+		if !found {
+			t.Errorf("missing expected result: %s", m)
+		}
+	}
+	if len(all) != len(want) {
+		var ids []string
+		for _, f := range all {
+			ids = append(ids, f.RuleID+" "+f.Location.URL+" "+f.Location.Parameter)
+		}
+		t.Errorf("findings: %v", ids)
 	}
 }
