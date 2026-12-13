@@ -110,22 +110,28 @@ func (in *Inbox) Address(tag string) string {
 func (in *Inbox) Wait(ctx context.Context, mark Mark, match func(*Message) bool) (*Message, error) {
 	ctx, cancel := context.WithTimeout(ctx, in.wait)
 	defer cancel()
-	seen := 0
+	// Every message since the mark is read each time (a server may list
+	// them in any order), and a failed read is tried again: a POP3 server
+	// allows one session to a mailbox at a time, so another reader (or
+	// another scan) can lock it out for a moment.
+	var lastErr error
 	for {
 		in.mu.Lock()
 		raws, err := in.b.since(ctx, mark.v)
 		in.mu.Unlock()
-		if err != nil && ctx.Err() == nil {
-			return nil, fmt.Errorf("reading the inbox: %w", err)
+		if err != nil {
+			lastErr = err
 		}
-		for _, raw := range raws[min(seen, len(raws)):] {
+		for _, raw := range raws {
 			if m, err := Parse(raw); err == nil && match(m) {
 				return m, nil
 			}
 		}
-		seen = len(raws)
 		select {
 		case <-ctx.Done():
+			if lastErr != nil {
+				return nil, fmt.Errorf("%w within %s (reading the inbox: %w)", ErrNoMail, in.wait, lastErr)
+			}
 			return nil, fmt.Errorf("%w within %s", ErrNoMail, in.wait)
 		case <-time.After(pollEvery):
 		}

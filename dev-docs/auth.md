@@ -206,6 +206,20 @@ catch-all mailbox (Mailpit's POP3) proves it too. `collect` waits once for
 all of them. An auth section with only an inbox is kept (`accountsFrom`).
 Validated in `test/labs/mailheader`.
 
+TOTP enrollment (done): `register.totp` (`Register.TOTP`, `TOTPURL`).
+After each account is made, `enrollAndCheck` runs `enrollTOTP` and then
+signs in. `enrollTOTP` signs in an isolated tab, then loops up to
+`maxEnrollSteps` over pages (configured, the landing page, the target,
+`totpPaths`, and links toward two-factor settings) and over the page's
+state (`Tab.FindTOTPSetup`): secrets with a code input (enter the code,
+then check the input is gone or the page says it's enabled), secrets
+without one (go on), a password check (`SubmitTOTP` with the password), a
+"Can't scan it?" control (`TOTPReveal`), a set-up control (`TOTPGo`,
+including a hidden one a narrow window folded into a menu), or nothing yet
+(read again after 2s, for single-page apps). `totpSecrets` takes otpauth
+URIs, then keys shown, then QR codes (`Tab.QRImage` screenshots, decoded
+with gozxing). The account gets `Form.TOTP` and `Recovery`.
+
 The email series is done: inbox and emailed codes, magic links,
 registration, password reset, and email header injection.
 

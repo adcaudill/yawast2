@@ -1,0 +1,14 @@
+{
+  "realm": "lab",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": true,
+  "smtpServer": {"host": "mail", "port": "1025", "from": "keycloak@lab.test", "fromDisplayName": "Keycloak", "auth": "false", "ssl": "false", "starttls": "false"},
+  "clients": [{
+    "clientId": "lab-app", "enabled": true, "publicClient": true, "standardFlowEnabled": true,
+    "redirectUris": ["http://127.0.0.1:9022/*"], "webOrigins": ["+"]
+  }]
+}

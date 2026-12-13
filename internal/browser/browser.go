@@ -410,8 +410,15 @@ func (t *Tab) Snapshot() (html, location string, err error) {
 
 // Evaluate runs a script in the page and returns its result.
 func Evaluate[T any](t *Tab, script string) (T, error) {
-	return chromedp.Run(t.ctx, chromedp.Evaluate[T](script))
+	// A page that never answers (one navigating away as the script runs,
+	// or stuck in a script of its own) would hold the check forever.
+	ctx, cancel := context.WithTimeout(t.ctx, evaluateTimeout)
+	defer cancel()
+	return chromedp.Run(ctx, chromedp.Evaluate[T](script))
 }
+
+// evaluateTimeout bounds one script run in a page.
+const evaluateTimeout = 30 * time.Second
 
 // Requests returns the XHR and fetch requests captured so far, and the
 // WebSockets opened (Method MethodWebSocket), and clears them.

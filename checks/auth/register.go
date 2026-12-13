@@ -71,6 +71,9 @@ func registerAccounts(ctx context.Context, env *engine.Env) {
 			env.Note(fmt.Sprintf("registering account %d of %d failed: %s", i, r.Accounts(), problem))
 			continue
 		}
+		if r.TOTP {
+			enrollAndCheck(ctx, env, pool, acct, r.TOTPURL)
+		}
 		made = append(made, acct)
 	}
 	if len(made) == 0 {
@@ -79,7 +82,11 @@ func registerAccounts(ctx context.Context, env *engine.Env) {
 	cfg.Add(made...)
 	var names []string
 	for _, a := range made {
-		names = append(names, a.Name+" ("+a.EmailOf()+")")
+		n := a.Name + " (" + a.EmailOf() + ")"
+		if a.Form != nil && a.Form.TOTP != nil {
+			n += " with an authenticator app"
+		}
+		names = append(names, n)
 	}
 	env.Note("registered " + fmt.Sprint(len(made)) + " account(s) on the site, which remain there: " + strings.Join(names, ", "))
 	env.Observe(finding.Observation{Kind: "auth.registered", Subject: env.Target.String(), Value: fmt.Sprint(len(made)), Items: names})

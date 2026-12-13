@@ -27,20 +27,22 @@ docker compose exec -T bookstack php /app/www/artisan cache:clear >/dev/null 2>&
 echo "bookstack: http://127.0.0.1:9016/  sign-up, email confirmation"
 
 # Redmine: self-registration activated by email; passwords of 16 or more,
-# with all four kinds of character.
+# with all four kinds of character; two-factor authentication optional.
 wait_for http://127.0.0.1:9017/
 docker compose exec -T -e SECRET_KEY_BASE=lab-only-secret-key-base-8f3a0c1e5b7d9f2a4c6e8b0d2f4a6c8e redmine bin/rails runner -e production '
   Setting.self_registration = "1"; Setting.password_min_length = "16"
-  Setting.password_required_char_classes = ["uppercase", "lowercase", "digits", "special_chars"]; Setting.mail_from = "redmine@lab.test"; Setting.host_name = "127.0.0.1:9017"
+  Setting.password_required_char_classes = ["uppercase", "lowercase", "digits", "special_chars"]; Setting.twofa = "1"; Setting.mail_from = "redmine@lab.test"; Setting.host_name = "127.0.0.1:9017"
   a = User.find_by_login("admin"); a.password = a.password_confirmation = "Siteadmin-pass-12345"; a.must_change_passwd = false; a.save!' 
 echo "redmine:   http://127.0.0.1:9017/  sign-up, activation by email (admin / Siteadmin-pass-12345)"
 
 # WordPress: anyone can register, as a subscriber; WordPress emails a link
-# to set the password.
+# to set the password. The Two Factor plugin offers an authenticator app.
 wait_for http://127.0.0.1:9018/
 docker compose exec -T wpcli sh -c 'wp core is-installed 2>/dev/null || wp core install --url=http://127.0.0.1:9018 --title="Register Lab" \
   --admin_user=siteadmin --admin_password=Siteadmin-pass-12345 --admin_email=siteadmin@lab.test --skip-email >/dev/null;
-  wp option update users_can_register 1 >/dev/null; wp option update default_role subscriber >/dev/null'
+  wp option update users_can_register 1 >/dev/null; wp option update default_role subscriber >/dev/null
+  wp plugin is-installed two-factor || wp plugin install two-factor --version=0.14.1 >/dev/null  # the last for WordPress 6.8
+  wp plugin activate two-factor >/dev/null'
 echo "wordpress: http://127.0.0.1:9018/  sign-up, an emailed link sets the password"
 
 # Joomla: registration with self-activation by email, passwords of 12 or

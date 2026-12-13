@@ -156,6 +156,12 @@ type Register struct {
 	Count  int               `yaml:"count,omitempty" json:"count,omitempty"`
 	URL    string            `yaml:"url,omitempty" json:"url,omitempty"`
 	Fields map[string]string `yaml:"fields,omitempty" json:"fields,omitempty"`
+	// TOTP sets up an authenticator app (TOTP) on each account made, where
+	// the site offers one: the account then signs in with its codes, and
+	// the second factor's checks have one to test.
+	TOTP bool `yaml:"totp,omitempty" json:"totp,omitempty"`
+	// TOTPURL is the page that sets one up (default: found).
+	TOTPURL string `yaml:"totp_url,omitempty" json:"totp_url,omitempty"`
 }
 
 // MaxRegister bounds the accounts a scan makes.

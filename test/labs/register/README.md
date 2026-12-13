@@ -1,6 +1,6 @@
 # Registration: accounts the scan makes, confirmed by email
 
-Five apps with open sign-up, each its own way, send their mail to
+Six apps with open sign-up, each its own way, send their mail to
 [Mailpit](https://github.com/axllent/mailpit). Mailpit's POP3 serves every
 message it receives, so plus-addresses (`scan+<tag>@lab.test`) reach the
 scan's mailbox.
@@ -12,6 +12,7 @@ scan's mailbox.
 | Redmine 6.0 | 9017 | login, password twice, first and last name, email, language | 16 or more, all four kinds | an activation link |
 | WordPress 6.8 | 9018 | username and email, no password | (WordPress suggests one) | a link to set the password, a suggested one filled in |
 | Joomla 5.3 | 9019 | name, username, password twice, email twice | 12 or more, two symbols, two capitals, two digits | an activation link |
+| Keycloak 26.4 | 9022 | the `lab` realm's account console (`/realms/lab/account/`): username, email, names, password twice | Keycloak's default | an email verification link |
 
 ```sh
 docker compose -f test/labs/register/compose.yaml up -d
@@ -84,3 +85,26 @@ Things the apps needed:
 - Joomla asks for the username before showing the password form, and has a sign-in module on every page that mustn't be filled instead.
 - Redmine's header has a search box beside its reset form.
 - Testing Joomla also turned up a sign-in bug: a wrong password was taken for a sign-in, because the page it ends on has two password inputs (the sign-in form and the module).
+
+## Authenticator apps (TOTP)
+
+With `register: {count: 1, totp: true}`, each account gets an authenticator
+app set up, then signs in with its code. `setup.sh` turns on Redmine's
+optional two-factor authentication and installs WordPress's Two Factor
+plugin (0.14.1, the last for WordPress 6.8). The others offer it as they
+come.
+
+| App | How it's set up | Secret read from |
+|---|---|---|
+| Gitea | security settings, "Enroll into Two-Factor Authentication", a code field | the key shown |
+| BookStack | `/mfa/setup`, "Setup" for the mobile app | the `otpauth://` URI in the page |
+| Redmine | "Enable two-factor authentication" on My account, then a code | the key shown |
+| WordPress (Two Factor) | the profile page's Two-Factor Options: key, QR code, and code field inside the profile form | the key shown |
+| Joomla | Edit Profile's Multi-factor Authentication, "Add a new Authenticator App" | the `otpauth://` URI |
+| Keycloak | the account console's Signing in page, "Set up Authenticator application" (folded into a menu at the headless browser's width), then a required-action page | the QR code, decoded |
+
+Things the apps needed:
+- Gitea's control says only "Enroll". Where it leads (a two-factor URL) says what it sets up.
+- WordPress's code field sits inside its profile form. That made the profile page look like a code prompt at sign-in, and its First Name like a name for the app. The plugin's sign-in also submits by itself on the last digit.
+- Keycloak draws its account console after its API calls, so the page is read again after a moment. Its sign-up action URL once read as a passwordless sign-up, because of a token in its query.
+- Running all six at once against one POP3 mailbox showed that a failed read has to be retried, since POP3 allows one session at a time.
