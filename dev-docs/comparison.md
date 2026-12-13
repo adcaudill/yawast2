@@ -46,7 +46,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering (router tables, forms submitted in the browser), OpenAPI, GraphQL, SOAP, path IDs, cookies and headers, hidden parameters | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps, TOTP, passkeys, recorded scripts, several accounts with roles), HTTP Basic, Digest, and NTLM, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Level: every gap in signing in closed; behind only on running all checks as each account |
 | [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; ahead on second-order SQL injection (found where the value is used, even without an error); behind on blind SSTI and code injection out of band, and email headers |
-| [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (in-band SSRF, cloud metadata, payloads in every header) |
+| [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): blind SSRF, command injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level on the core classes; behind on breadth (payloads in every header) |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets), session fixation and sign-out, predictable session tokens, password policy | Burp | Ahead: sign-out, password policy, and automatic session token analysis are yawast's alone; behind only on default credentials |
 | [Access control](#access-control) | Pages served without the session, one account's pages reached by another (a second account), 403 bypasses, spoofable client addresses, redirects that carry the page they guard | Burp, ZAP (alpha) | Ahead: the site's own links decide whose a page is, so shared pages aren't reported |
@@ -152,8 +152,8 @@ lookup alone is firm (`test/labs/oob`).
 | Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Callback server | ✅ Interactsh, public or self-hosted, off unless `--oob` is given | ✅ Interactsh, BOAST, self-hosted | ✅ Collaborator, public or private | ✅ Interactsh, public or self-hosted | ✅ own endpoint, self-hostable | ❌ | – |
-| SSRF | ✅ blind, out of band: inputs that hold a URL or a host, given a URL and the bare host | ✅ | ✅ | ✅ | ✅ | ❌ | P2 S: in-band (fetching the target's own pages), without `--oob` |
-| Cloud metadata reachable | ❌ | ✅ | ❌ | ✅ through open proxies | ❌ | ❌ | P2 S |
+| SSRF | ✅ in band: the target's own page (directly, through the loopback address on its port and common internal ones, past loopback filters), an outside page, `file:` URLs, a closed port's connection error; blind, out of band: a URL and the bare host (`test/labs/ssrf`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| Cloud metadata reachable | ✅ the index of AWS IMDSv1, Alibaba, DigitalOcean, OpenStack, and Oracle metadata through inputs that hold a URL (never credentials); AWS's address written five other ways past filters (`test/labs/ssrf`) | ✅ | ❌ | ✅ through open proxies | ❌ | ❌ | – |
 | Open proxy | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S |
 | Blind injection through headers (User-Agent, Referer, X-Forwarded-For) | 🟡 Log4Shell lookups in the headers applications log | 🟡 | ✅ | ✅ | ❌ | ❌ | P3 S: SSRF payloads in Referer and the forwarding headers |
 
@@ -496,7 +496,7 @@ What would make it a better partner:
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), ~~403 bypasses~~ (done), ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), ~~CSWSH~~ (done), ~~predictable session tokens, JSONP,
-   hidden parameters~~ (done), cloud metadata.
+   hidden parameters~~ (done), ~~cloud metadata~~ (done).
 8. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request
    smuggling~~ (HTTP/1.1 done; HTTP/2 downgrade next), ~~file upload~~ (done), click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).

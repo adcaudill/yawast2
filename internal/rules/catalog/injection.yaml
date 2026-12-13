@@ -869,17 +869,45 @@ rules:
       - title: OWASP - CRLF Injection
         url: https://owasp.org/www-community/vulnerabilities/CRLF_Injection
 
+  - id: inject.ssrf.cloud-metadata
+    name: Cloud Metadata Reachable Through the Site
+    severity: critical
+    description: >-
+      Given the address of the cloud's instance metadata service, the site
+      fetched it and showed its index. Through the same input, anyone can
+      read the instance's metadata: on AWS without IMDSv2, the temporary
+      credentials of the instance's role (under iam/security-credentials/),
+      and with them whatever that role may do in the account; elsewhere,
+      user data that often holds secrets.
+    remediation: >-
+      Fetch only URLs on an allow-list of hosts, resolve them and refuse
+      private, loopback, and link-local addresses (169.254.0.0/16, and
+      100.100.100.200) at connection time, and don't follow redirects to
+      them. On AWS, require IMDSv2 (session tokens) and set its hop limit
+      to 1.
+    cwe: [918]
+    tags: [injection, ssrf]
+    references:
+      - title: OWASP - Server-Side Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+      - title: AWS - Use IMDSv2
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+
   - id: inject.ssrf
-    name: Server-Side Request Forgery (Blind, Out of Band)
+    name: Server-Side Request Forgery
     severity: high
     description: >-
-      An input that holds a URL or a host makes the server fetch it, or look
-      it up: given an out-of-band host, the server looked it up, and, when
-      confirmed, connected to it. Anyone can then make the server send
-      requests on their behalf, to internal services, cloud metadata
+      An input that holds a URL or a host makes the server fetch it. The
+      evidence says how that showed: the response held what only a fetch
+      could (another of the target's pages, fetched directly or through the
+      loopback address, past a filter if it says so; a local file through
+      a file: URL), or an HTTP client's error connecting to a closed local
+      port; or, out of band, the server looked up a host the scan watches,
+      and, when certain, connected to it. Anyone can then make the server
+      send requests on their behalf, to internal services, cloud metadata
       endpoints (credentials), or other sites, past the firewall that keeps
-      them out. A lookup alone (firm) may be a validator resolving names it
-      never fetches, or egress blocked after the lookup.
+      them out. An out-of-band lookup alone (firm) may be a validator
+      resolving names it never fetches, or egress blocked after the lookup.
     remediation: >-
       Fetch only URLs on an allowlist of hosts, compared after parsing and
       resolving the URL (and the address it resolves to: no private,
@@ -887,7 +915,7 @@ rules:
       same way; better, don't take URLs from users at all. Block the server's
       egress to anything it doesn't need.
     cwe: [918]
-    tags: [injection, ssrf, oob]
+    tags: [injection, ssrf]
     references:
       - title: OWASP - Server-Side Request Forgery Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html

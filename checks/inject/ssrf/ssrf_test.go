@@ -76,14 +76,24 @@ func TestBlindSSRF(t *testing.T) {
 	}
 }
 
-// TestNoSession: without --oob, nothing is sent.
+// TestNoSession: without --oob, no out-of-band host is sent (only the
+// in-band URLs: the target's pages, file: URLs, metadata, a closed port).
 func TestNoSession(t *testing.T) {
-	var n atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { n.Add(1) }))
+	var oobSent atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query().Get("url")
+		if v != "" && !strings.HasPrefix(v, "http://127.") && !strings.HasPrefix(v, "http://localhost") && !strings.HasPrefix(v, "file:") &&
+			!strings.HasPrefix(v, "http://169.254.") && !strings.HasPrefix(v, "http://100.100.") && !strings.Contains(v, ".invalid/") &&
+			v != "http://example.com/" && !strings.Contains(v, "://0") && !strings.Contains(v, "://[::1]") && !strings.Contains(v, "://2130706433") &&
+			!strings.HasPrefix(v, "http://"+r.Host) && v != "http://example.com/" && !strings.Contains(v, "://0x") &&
+			!strings.Contains(v, "://0251.") && !strings.Contains(v, "://[::ffff:") && !strings.Contains(v, "://2852039166") {
+			oobSent.Add(1)
+		}
+	}))
 	defer srv.Close()
 	seed := enginetest.Seed{Points: []inject.Point{point(t, srv.URL, "/fetch", "url", "http://example.com/")}}
 	enginetest.Run(t, srv.URL+"/", engine.Safe, seed, ssrf.Check{})
-	if n.Load() != 0 {
-		t.Errorf("%d requests without a session", n.Load())
+	if oobSent.Load() != 0 {
+		t.Errorf("%d out-of-band payloads without a session", oobSent.Load())
 	}
 }
