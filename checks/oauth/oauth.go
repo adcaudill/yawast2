@@ -73,12 +73,20 @@ type flow struct {
 	clientID  string
 	redirect  string
 	from      string // the page or redirect it was seen in
+	start     string // a URL that starts the flow when a browser loads it, if known
 	ex        *httpx.Exchange
 }
 
 func (f flow) param(name string) string { return f.authorize.Query().Get(name) }
 
 func (f flow) key() string { return f.endpoint.String() + " " + f.clientID }
+
+// flowKey is the key of the flow an authorization request belongs to.
+func flowKey(u *url.URL) string {
+	ep := *u
+	ep.RawQuery, ep.Fragment = "", ""
+	return ep.String() + " " + u.Query().Get("client_id")
+}
 
 // metadata is a provider's discovery document (OpenID Connect discovery,
 // or RFC 8414).
@@ -102,6 +110,19 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	observe(env, flows, metas)
+	var pub []facts.OAuthFlow
+	for _, f := range flows {
+		start := f.authorize.String()
+		if f.start != "" {
+			start = f.start
+		}
+		tok := ""
+		if m := metaFor(f, metas); m != nil {
+			tok = m.TokenEndpoint
+		}
+		pub = append(pub, facts.OAuthFlow{Authorize: f.authorize, ClientID: f.clientID, RedirectURI: f.redirect, Start: start, TokenEndpoint: tok})
+	}
+	engine.Append(env.KB, facts.OAuthFlows, pub...)
 	for _, f := range flows {
 		checkRequest(env, f)
 	}
@@ -295,7 +316,14 @@ func findFlows(ctx context.Context, env *engine.Env) []flow {
 		if ctx.Err() != nil || len(order) >= maxFlows {
 			break
 		}
-		follow(ctx, env, e, func(u *url.URL, from string, ex *httpx.Exchange) { add(u, from, ex) })
+		entry := e
+		follow(ctx, env, e, func(u *url.URL, from string, ex *httpx.Exchange) {
+			add(u, from, ex)
+			if f, ok := byKey[flowKey(u)]; ok && f.start == "" {
+				f.start = entry
+				byKey[flowKey(u)] = f
+			}
+		})
 	}
 	// Sign-in buttons that are forms (BookStack's "Login with ..." posts
 	// to /oidc/login): a form to an SSO-looking action, with nothing to

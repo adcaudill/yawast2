@@ -7,8 +7,10 @@ XENON_URL ?= http://127.0.0.1:5000
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/yawast ./cmd/yawast
 
+# The browser-driven sign-in tests (checks/auth) take about ten minutes,
+# past go test's default timeout: the same limit as CI.
 test:
-	go test ./...
+	go test -timeout 20m ./...
 
 race:
 	go test -race -timeout 40m ./...

@@ -381,6 +381,17 @@ For each flow (an authorization endpoint and a client ID), it reports:
 
 A redirect URI is taken as accepted when the provider redirects to it, which is certain (it does so when a user is already signed in at the provider). It is also taken as accepted when the provider answers as it did for the client's own redirect URI and shows no error, which is firm. Requests to the provider carry none of the target's credentials.
 
+At `--level intrusive`, with an account that signs in through the provider, `auth.oauth-flow` runs the flows end to end. A form account whose `url` is the client's SSO start page works: the browser follows the redirect to the provider and fills its sign-in form there. The check signs in while holding the provider's redirect back to the client (the callback, with its code), then sends it on changed:
+
+| Finding | What it tried |
+|---|---|
+| `auth.oauth.code-reuse` | the same callback twice; for a public client, the same code exchanged twice at the token endpoint |
+| `auth.oauth.state-unchecked` | the callback with a state the client never sent |
+| `auth.oauth.code-injection` | one browser's code in another browser's sign-in, with that browser's own state (what PKCE prevents) |
+| `auth.oauth.pkce-not-enforced` | for a public client, a code asked for with a PKCE challenge, exchanged without the verifier |
+
+The check also finds flows a single-page app builds in script, by loading the site and the account's sign-in page in a browser. A callback's effect is judged on the client's home page, against what a visitor without cookies sees. It's judged only when the browser's cookies before the callback aren't signed in already, which isn't the case for a client on the provider's own host or one that signs in by script. The scan says when it can't judge.
+
 ## Checks that can't apply
 
 yawast skips work the site's own evidence rules out, and the report lists each check it skipped and why:

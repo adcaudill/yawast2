@@ -2761,6 +2761,24 @@
     ]
   },
   {
+    "id": "auth.oauth-flow",
+    "name": "OAuth flows end to end",
+    "description": "Signs in through the site's OAuth flows with the scan's account, holds the provider's redirect back to the client, and sends it twice, with another state, and into another session; for public clients, exchanges codes without the PKCE verifier and twice. Needs an account that signs in through the provider.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "oauth",
+      "browser"
+    ],
+    "rules": [
+      "auth.oauth.code-reuse",
+      "auth.oauth.state-unchecked",
+      "auth.oauth.code-injection",
+      "auth.oauth.pkce-not-enforced"
+    ]
+  },
+  {
     "id": "auth.password-reset",
     "name": "Password reset",
     "description": "Requests password resets for an account whose email the scan reads, with forged hosts and extra addresses, reads the links emailed, and, for accounts the scan registered, resets the password with old and used links. Needs an inbox (auth.inbox) and an account with an address there.",
