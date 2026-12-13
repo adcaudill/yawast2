@@ -122,6 +122,10 @@ var (
 	// Proxy is what recon.proxy (PhaseDiscovery) found of a reverse proxy
 	// in front of the target: the stack profile reads it.
 	Proxy = engine.NewKey[ProxyInfo]("recon.proxy")
+
+	// OAuthFlows are the OAuth flows auth.oauth found: authorization
+	// requests the site sends browsers to.
+	OAuthFlows = engine.NewKey[[]OAuthFlow]("oauth.flows")
 )
 
 // ProxyInfo describes the tiers serving the target: Front answered requests
@@ -316,4 +320,15 @@ func ownSignInName(env *engine.Env, p inject.Point) bool {
 		return false
 	}
 	return strings.EqualFold(strings.TrimSpace(p.Value), strings.TrimSpace(l.User()))
+}
+
+// OAuthFlow is an authorization request a client sends browsers to, where
+// it was seen, how a browser starts it, and the provider's token
+// endpoint (from its metadata), if known.
+type OAuthFlow struct {
+	Authorize     *url.URL
+	ClientID      string
+	RedirectURI   string
+	Start         string // a URL that starts the flow when loaded (an entry point, or the request itself)
+	TokenEndpoint string
 }

@@ -48,3 +48,35 @@ network namespace forwards 127.0.0.1:9022 to the keycloak container.
   well as by comparing the pages.
 - BookStack was tried as a fourth client but refuses an `http://` issuer.
   Its sign-in starts with a posted form, which the unit test covers.
+
+## End to end
+
+`auth.oauth-flow` needs an account that signs in through Keycloak. Point
+a form account at the client's SSO start page:
+
+```yaml
+target: http://127.0.0.1:9030/
+auth:
+  accounts:
+    - name: alice
+      form: {user: alice, password: Alice-pass-12345, url: "http://127.0.0.1:9030/login/generic_oauth"}
+```
+
+(Gitea: `/user/oauth2/keycloak`; oauth2-proxy: `/oauth2/start`; Keycloak's
+own account console: `/realms/shop/account/`.)
+
+```sh
+yawast scan --config alice.yaml --checks 'recon.*,discovery.crawl,auth.login,auth.oauth,auth.oauth-flow' --level intrusive
+```
+
+| Client | Found |
+|---|---|
+| Grafana | nothing: it sends PKCE and checks state, and Keycloak refused a reused code |
+| Gitea | `code-injection` |
+| oauth2-proxy | `code-injection` |
+| Keycloak's account console | nothing. It's a public client with S256 required. Keycloak refused a code exchanged without its verifier, and one exchanged twice. The callback tests can't be judged: the account console signs in by script, on Keycloak's own host. |
+
+Gitea and oauth2-proxy send no PKCE challenge, so a code issued for one
+browser's sign-in finished another browser's sign-in, one that browser
+started itself with its own state. Whoever steals a code (from a leaky
+redirect URI, a Referer, a log) is signed in as the user.
