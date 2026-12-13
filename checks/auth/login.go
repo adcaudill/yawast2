@@ -157,11 +157,17 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 			return nil, errors.New("the account's credentials no longer work, and credentials given as they are can't be renewed")
 		}
 	}
-	if acct.Check.URL != "" {
+	switch {
+	case acct.Check.URL != "":
 		if u, err := env.Target.Parse(acct.Check.URL); err == nil {
 			guard.CheckURL = u.String()
 		}
-	} else if in.page != nil {
+	case !acct.Browser() && acct.Renewable() && in.served:
+		// A token (OAuth2, a command's): the target page answered with it
+		// at sign-in, so it tells a lost token from a page that refuses
+		// it, and a 401 anywhere (an API path not yet seen) is checked.
+		guard.CheckURL = env.Target.String()
+	case in.page != nil:
 		guard.CheckURL = inferCheckURL(ctx, env, in)
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
@@ -239,7 +245,8 @@ func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how 
 		}
 		return nil, "the target refused " + acct.Name + "'s " + acct.Kind() + " credentials (401); check them"
 	}
-	return &signedIn{session: session, cookies: cookieNames(cookie), landing: ex.Request.URL.String()}, ""
+	return &signedIn{session: session, cookies: cookieNames(cookie), landing: ex.Request.URL.String(),
+		served: ex.Response.StatusCode >= 200 && ex.Response.StatusCode < 300}, ""
 }
 
 // cookieNames returns the names in a Cookie header value.
@@ -380,6 +387,9 @@ type signedIn struct {
 	request *browser.Request
 	// codeSent says signing in entered a one-time code (a second factor).
 	codeSent bool
+	// served says the target page answered 2xx with the session when it
+	// was made (a direct sign-in).
+	served bool
 }
 
 // signIn signs in through the browser, returning the session, or why it
@@ -469,22 +479,55 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	}
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+	if err := tab.WatchWebAuthn(); err != nil {
+		env.Log.Debug("watching for passkey requests", "err", err)
+	}
 
-	page, fields := findLoginPage(ctx, env, tab, cfg.URL)
+	// A passkey: the virtual authenticator holds it before any page loads,
+	// so a page that asks for it as it loads is answered too.
+	key, hasKey := acct.PasskeyKey()
+	if hasKey {
+		if err := tab.AddAuthenticator(&browser.Passkey{RPID: key.RPID, CredentialID: key.CredentialID, PrivateKey: key.PrivateKey,
+			UserHandle: key.UserHandle, UserName: key.UserName}); err != nil {
+			return nil, "the headless browser's passkey authenticator could not start (" + err.Error() + ")"
+		}
+	}
+	passkeyOnly := acct.Passkey != nil
+	page, fields := findLoginPage(ctx, env, tab, cfg.URL, passkeyOnly)
 	if page == nil {
 		where := "the target page or the usual sign-in paths"
 		if cfg.URL != "" {
 			where = cfg.URL
 		}
+		if passkeyOnly {
+			return nil, "no passkey sign-in (a passkey button, or a username step) found at " + where + " (set passkey.url)"
+		}
 		return nil, "no sign-in form (a username and a password input, or a username step) found at " + where + " (set --login-url)"
 	}
 	beforeHeader, _, _ := tab.Cookies(env.Target)
-	attempt, err := tab.SubmitLogin(ctx, user, cfg.Password)
-	if err != nil {
-		return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
-	}
-	if record {
-		recordPasswordURLs(env, page, attempt, cfg.Password)
+	var attempt *browser.LoginAttempt
+	if passkeyOnly {
+		var problem string
+		if attempt, problem = passkeySignIn(ctx, tab, page, fields, user); problem != "" {
+			return nil, problem
+		}
+	} else {
+		var err error
+		if attempt, err = tab.SubmitLogin(ctx, user, cfg.Password); err != nil {
+			return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
+		}
+		if record {
+			recordPasswordURLs(env, page, attempt, cfg.Password)
+		}
+		// A security key after the password: a page that asks for it as
+		// it loads was answered; one with a button gets it pressed.
+		if hasKey && tab.PasskeyUsed() == 0 && tab.HasPasskeyButton() {
+			next, err := tab.ClickPasskey(ctx)
+			if err != nil {
+				return nil, "using the passkey at " + page.String() + " failed (" + err.Error() + ")"
+			}
+			attempt.Then(next)
+		}
 	}
 	// A second factor: the code the account's authenticator shows now.
 	if attempt.CodeAsked {
@@ -501,7 +544,11 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 				"(check the totp secret, and this machine's clock)"
 		}
 	}
-	if !attempt.PasswordSent && cfg.Password != "" {
+	if attempt.KeyAsked && !hasKey {
+		return nil, "signing in at " + page.String() + " as " + user + " asks for a passkey or security key after the password; " +
+			"give the account's passkey (form: {passkey: ...}; yawast auth passkey register makes one)"
+	}
+	if !passkeyOnly && !attempt.PasswordSent && cfg.Password != "" {
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the username step didn't lead to " +
 			"a password input); check the username"
 	}
@@ -518,7 +565,12 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 		// requests' bodies, which hold the password.
 		text, _ := browser.Evaluate[string](tab, "document.body ? document.body.innerText.slice(0, 300) : ''")
 		env.Log.Debug("sign-in refused", "page", page.String(), "location", attempt.Location, "password_gone", attempt.PasswordGone,
-			"sign_in_shown", attempt.SignInShown, "asked_again", attempt.AskedAgain, "requests", strings.Join(sent, ", "), "text", text)
+			"sign_in_shown", attempt.SignInShown, "asked_again", attempt.AskedAgain, "passkey_used", tab.PasskeyUsed(),
+			"requests", strings.Join(sent, ", "), "text", text)
+		if passkeyOnly || tab.PasskeyUsed() > 0 {
+			return nil, "signing in with the passkey at " + page.String() + " did not succeed (the site refused it, or still asks " +
+				"to sign in); check that the passkey is registered for this site's account"
+		}
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
 	}
@@ -661,7 +713,7 @@ func rejected(reqs []browser.Request) bool {
 
 // findLoginPage loads the configured sign-in page, or the target and the
 // usual sign-in paths, until one has a username and a password input.
-func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, configured string) (*url.URL, browser.LoginFields) {
+func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, configured string, passkey bool) (*url.URL, browser.LoginFields) {
 	var candidates []*url.URL
 	if configured != "" {
 		u, err := env.Target.Parse(configured)
@@ -686,7 +738,17 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 		// A username and a password, or a username step: at the page
 		// given, or one that says it signs in (an email box on a home
 		// page is a newsletter).
-		if f, err := tab.FindLogin(); err == nil && f.Found && (f.Password || (f.Identifier && (configured != "" || f.SignIn))) {
+		f, err := tab.FindLogin()
+		// A passkey sign-in: a passkey button, or a sign-in already done
+		// (the page asked for the passkey as it loaded).
+		if passkey && err == nil && (tab.HasPasskeyButton() || tab.PasskeyUsed() > 0) {
+			loc, _ := browser.Evaluate[string](tab, "location.href")
+			if p, err := url.Parse(loc); err == nil {
+				return p, f
+			}
+			return u, f
+		}
+		if err == nil && f.Found && (f.Password || (f.Identifier && (configured != "" || f.SignIn))) {
 			loc, _ := browser.Evaluate[string](tab, "location.href")
 			if p, err := url.Parse(loc); err == nil {
 				return p, f
@@ -708,4 +770,37 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 		}
 	}
 	return nil, browser.LoginFields{}
+}
+
+// passkeySignIn signs in with the tab's passkey on the sign-in page: by its
+// passkey button, or (with the account's user name) its username step,
+// then the button if the next page has one. A page that asked for the
+// passkey as it loaded has signed in already.
+func passkeySignIn(ctx context.Context, tab *browser.Tab, page *url.URL, fields browser.LoginFields, user string) (*browser.LoginAttempt, string) {
+	if tab.PasskeyUsed() > 0 {
+		return tab.Attempt(), ""
+	}
+	var attempt *browser.LoginAttempt
+	var err error
+	switch {
+	case tab.HasPasskeyButton():
+		attempt, err = tab.ClickPasskey(ctx)
+	case fields.Found && user != "":
+		attempt, err = tab.SubmitLogin(ctx, user, "")
+		if err == nil && tab.PasskeyUsed() == 0 && tab.HasPasskeyButton() {
+			var next *browser.LoginAttempt
+			if next, err = tab.ClickPasskey(ctx); err == nil {
+				attempt.Then(next)
+			}
+		}
+	default:
+		return nil, "the sign-in page at " + page.String() + " asks for a username before the passkey; give passkey.user"
+	}
+	if err != nil {
+		return nil, "signing in with the passkey at " + page.String() + " failed (" + err.Error() + ")"
+	}
+	if tab.PasskeyUsed() == 0 {
+		return nil, "the sign-in page at " + page.String() + " never asked for the passkey"
+	}
+	return attempt, ""
 }

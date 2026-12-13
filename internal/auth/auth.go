@@ -56,6 +56,7 @@ type Account struct {
 	NTLM    *Basic   `yaml:"ntlm,omitempty" json:"ntlm,omitempty"`     // NTLM (and Negotiate's fallback to it); user may be DOMAIN\user
 	OAuth2  *OAuth2  `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
 	Command *Command `yaml:"command,omitempty" json:"command,omitempty"`
+	Passkey *Passkey `yaml:"passkey,omitempty" json:"passkey,omitempty"`
 
 	// Credentials sent as given, alone or with a sign-in method.
 	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
@@ -82,6 +83,10 @@ type Form struct {
 	// OnePassword is a 1Password item the user, password, and TOTP secret
 	// come from (those given here win).
 	OnePassword *OnePassword `yaml:"1password,omitempty" json:"1password,omitempty"`
+	// Passkey is a passkey file's contents (see Passkey), for a site that
+	// asks for a security key after the password: the virtual
+	// authenticator answers its request.
+	Passkey *Secret `yaml:"passkey,omitempty" json:"passkey,omitempty"`
 
 	itemURL  string // the 1Password item's website
 	resolved bool   // OnePassword has been read
@@ -194,7 +199,7 @@ func (c *Command) validate() error {
 // its session is lost (or before it expires): a sign-in to repeat, or a
 // token to fetch again. Credentials given as they are can't be.
 func (a *Account) Renewable() bool {
-	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil)
+	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil || a.Passkey != nil)
 }
 
 // Client authentication methods for OAuth2.
@@ -275,6 +280,7 @@ const (
 	KindNTLM    = "ntlm"
 	KindOAuth2  = "oauth2"
 	KindCommand = "command"
+	KindPasskey = "passkey"
 	KindStatic  = "static" // only credentials sent as given
 )
 
@@ -353,13 +359,15 @@ func (a *Account) Kind() string {
 		return KindOAuth2
 	case a.Command != nil:
 		return KindCommand
+	case a.Passkey != nil:
+		return KindPasskey
 	}
 	return KindStatic
 }
 
 // Browser reports whether the account signs in through the headless
 // browser (and so has a sign-in page, and a session the browser holds).
-func (a *Account) Browser() bool { return a != nil && a.Form != nil }
+func (a *Account) Browser() bool { return a != nil && (a.Form != nil || a.Passkey != nil) }
 
 // User returns the account's user name, if its method has one.
 func (a *Account) User() string {
@@ -368,6 +376,15 @@ func (a *Account) User() string {
 	}
 	if a.Form != nil {
 		return a.Form.User
+	}
+	if a.Passkey != nil {
+		if a.Passkey.User != "" {
+			return a.Passkey.User
+		}
+		if k, ok := a.PasskeyKey(); ok {
+			return k.UserName
+		}
+		return ""
 	}
 	if b := a.httpAuth(); b != nil {
 		return b.User
@@ -428,10 +445,15 @@ func (a *Account) ItemURL() string {
 
 // LoginURL returns the configured sign-in page, if any.
 func (a *Account) LoginURL() string {
-	if a == nil || a.Form == nil {
+	switch {
+	case a == nil:
 		return ""
+	case a.Form != nil:
+		return a.Form.URL
+	case a.Passkey != nil:
+		return a.Passkey.URL
 	}
-	return a.Form.URL
+	return ""
 }
 
 // Static returns the credentials the account sends as given: a Cookie
@@ -467,6 +489,15 @@ func (a *Account) Secrets() []string {
 	add(a.Password())
 	if a.Form != nil && a.Form.TOTP != nil {
 		add(a.Form.TOTP.Value())
+	}
+	if k, ok := a.PasskeyKey(); ok {
+		f := k.File()
+		add(f.PrivateKey)
+		if a.Passkey != nil {
+			add(a.Passkey.Credential.Value())
+		} else {
+			add(a.Form.Passkey.Value())
+		}
 	}
 	if a.OAuth2 != nil {
 		add(a.OAuth2.ClientSecret.Value())
@@ -582,6 +613,11 @@ func (a *Account) validate() error {
 				return fmt.Errorf("form totp: %w", err)
 			}
 		}
+		if a.Form.Passkey != nil {
+			if _, err := ParsePasskey(a.Form.Passkey.Value()); err != nil {
+				return fmt.Errorf("form passkey: %w", err)
+			}
+		}
 	}
 	for _, m := range []struct {
 		key string
@@ -610,11 +646,20 @@ func (a *Account) validate() error {
 			return fmt.Errorf("command: %w", err)
 		}
 	}
+	if a.Passkey != nil {
+		methods++
+		if !a.Passkey.Credential.IsSet() {
+			return errors.New("passkey needs credential (a passkey file: yawast auth passkey register writes one)")
+		}
+		if _, err := ParsePasskey(a.Passkey.Credential.Value()); err != nil {
+			return fmt.Errorf("passkey: %w", err)
+		}
+	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form, basic, digest, ntlm, oauth2, or command)")
+		return errors.New("give one sign-in method (form, passkey, basic, digest, ntlm, oauth2, or command)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, passkey, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
 	}
 	auths := 0
 	if a.httpAuth() != nil {

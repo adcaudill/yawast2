@@ -167,6 +167,10 @@ type Tab struct {
 	// isolated is a tab in a browser context of its own: it gets the
 	// pool's credentials without the scan's session.
 	isolated bool
+	// passkey is the tab's virtual authenticator, if it has one;
+	// watchingKeys, that pages note their requests for one (WatchWebAuthn).
+	passkey      *passkeyState
+	watchingKeys bool
 }
 
 // SetQuiet sets how long the network must be quiet for a page to count as
@@ -204,6 +208,7 @@ func (p *Pool) newTab(ctx context.Context, onEvent func(any), isolated bool, opt
 	err := chromedp.Listen(tctx, func(ev any) {
 		t.observe(ev)
 		t.credentialEvent(ev)
+		t.passkeyEvent(ev)
 		if onEvent != nil {
 			onEvent(ev)
 		}

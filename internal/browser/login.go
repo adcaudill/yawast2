@@ -134,6 +134,10 @@ type LoginAttempt struct {
 	// second factor); CodeSent, that one was entered (SubmitCode). A page
 	// asking for a code hasn't signed in, whatever else it shows.
 	CodeAsked, CodeSent bool
+	// KeyAsked says the page afterwards asked for a passkey or security
+	// key that wasn't given (no passkey, or one it didn't know): a second
+	// factor still to come.
+	KeyAsked bool
 	// CodeFrom is where the code step's requests start in Requests: the
 	// requests before it may have been refused for want of the code
 	// (Directus answers 401 until it's given).
@@ -298,6 +302,7 @@ func (t *Tab) observeEnd(a *LoginAttempt) {
 	again, err := t.FindLogin()
 	a.AskedAgain = err == nil && again.Found && (again.Password || again.Identifier)
 	a.CodeAsked = t.AsksForCode()
+	a.KeyAsked = t.keyAsked()
 }
 
 // SignedIn reports whether the attempt signed in, by the page it ended
@@ -305,7 +310,7 @@ func (t *Tab) observeEnd(a *LoginAttempt) {
 // isn't a sign-in form; and not back on a page it filled in that still
 // asks to sign in, nor on one asking for a one-time code.
 func (a *LoginAttempt) SignedIn() bool {
-	if a.CodeAsked || (a.AskedAgain && !a.LeftSignIn()) {
+	if a.CodeAsked || a.KeyAsked || (a.AskedAgain && !a.LeftSignIn()) {
 		return false
 	}
 	return a.PasswordGone || (a.LeftSignIn() && !a.SignInShown)
