@@ -107,7 +107,7 @@ func TestWordlistSoft404Suggestions(t *testing.T) {
 		if len(word) > 8 {
 			suggestion = "<p>No suggestions</p>"
 		}
-		fmt.Fprintf(w, layout, suggestion) //nolint:gosec // a test page
+		fmt.Fprintf(w, layout, suggestion)
 	}))
 	defer srv.Close()
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe,

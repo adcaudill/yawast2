@@ -60,7 +60,7 @@ func TestFiles(t *testing.T) {
 // mention a PHP version, must not produce findings.
 func TestFilesSoft404(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "<html>Page %s not found. Powered by PHP Version 8.1</html>", r.URL.Path) //nolint:gosec // test fixture
+		fmt.Fprintf(w, "<html>Page %s not found. Powered by PHP Version 8.1</html>", r.URL.Path)
 	}))
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Files{})

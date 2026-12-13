@@ -14,7 +14,7 @@ race:
 	go test -race -timeout 40m ./...
 
 lint:
-	golangci-lint run
+	./scripts/lint.sh
 
 # Scans xenon in-process over HTTP and HTTPS (also part of `make test`).
 integration:

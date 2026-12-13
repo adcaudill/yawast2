@@ -39,7 +39,7 @@ func teamApp(t *testing.T) *httptest.Server {
 			if user == "root" {
 				menu += ` <a href="/admin/users">Users</a> <a href="/admin/audit">Audit log</a>`
 			}
-			fmt.Fprintf(w, "<html><body><nav>Signed in as %s %s</nav><main>%s</main></body></html>", user, menu, body) //nolint:gosec // a test server
+			fmt.Fprintf(w, "<html><body><nav>Signed in as %s %s</nav><main>%s</main></body></html>", user, menu, body)
 		}
 		switch p := r.URL.Path; {
 		case p == "/" || p == "/help":

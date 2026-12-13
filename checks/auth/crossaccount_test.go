@@ -46,7 +46,7 @@ func TestCrossAccount(t *testing.T) {
 			return
 		}
 		page := func(body string) {
-			fmt.Fprint(w, "<html><body><nav>Signed in as "+user+"</nav>"+body+"</body></html>") //nolint:gosec // a test server
+			fmt.Fprint(w, "<html><body><nav>Signed in as "+user+"</nav>"+body+"</body></html>")
 		}
 		switch p := r.URL.Path; {
 		case p == "/orders":
@@ -143,7 +143,7 @@ func TestCrossAccountAPI(t *testing.T) {
 			fmt.Fprint(w, "PDF")
 		case strings.HasPrefix(p, "/api/orders/"):
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprintf(w, `{"id":%s,"customer":"SecretCorp","total":15000}`, strings.TrimPrefix(p, "/api/orders/")) //nolint:gosec // a test server
+			fmt.Fprintf(w, `{"id":%s,"customer":"SecretCorp","total":15000}`, strings.TrimPrefix(p, "/api/orders/"))
 		case strings.HasPrefix(p, "/api/projects/"):
 			mu.Lock()
 			projectAsked = true

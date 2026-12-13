@@ -37,7 +37,7 @@ func newApp() *httptest.Server {
 	mux := http.NewServeMux()
 	// Reflects input verbatim, including shell syntax: must not be reported.
 	mux.HandleFunc("/reflect", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "<pre>ping %s</pre>", r.URL.Query().Get("q")) //nolint:gosec // deliberately vulnerable fixture
+		fmt.Fprintf(w, "<pre>ping %s</pre>", r.URL.Query().Get("q"))
 	})
 	mux.HandleFunc("/reflect-escaped", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "<pre>ping %s</pre>", html.EscapeString(r.URL.Query().Get("q")))
@@ -60,7 +60,7 @@ func newApp() *httptest.Server {
 		if _, cmd, ok := strings.Cut(q, "&echo "); ok {
 			out += "\r\n" + strings.ReplaceAll(cmd, "^", "")
 		}
-		fmt.Fprint(w, out) //nolint:gosec // deliberately vulnerable fixture
+		fmt.Fprint(w, out)
 	})
 	return httptest.NewServer(mux)
 }

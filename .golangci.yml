@@ -39,6 +39,12 @@ linters:
         path-except: ^checks/
       - linters: [forbidigo]
         path: _test\.go$
+      # A test's server writing its own page isn't XSS, and gosec's taint
+      # analysis picks different lines of a package as the package changes,
+      # so per-line suppressions break on unrelated edits.
+      - linters: [gosec]
+        path: _test\.go$
+        text: G705
       # A fake TLS server for tests: byte packing throughout, by design.
       - linters: [gosec]
         path: internal/tlsprobe/(probetest/|vulnserver_test\.go)

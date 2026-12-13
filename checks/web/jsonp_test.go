@@ -30,7 +30,7 @@ fetch("/api/weather?cb=show"); fetch("/api/strict?jsonp=x");`)
 	// Writes the callback back as sent.
 	mux.HandleFunc("/api/sum.php", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, r.URL.Query().Get("callback")+`({"answer":"15"})`) //nolint:gosec // a deliberately vulnerable test endpoint
+		fmt.Fprint(w, r.URL.Query().Get("callback")+`({"answer":"15"})`)
 	})
 	// A function name only.
 	mux.HandleFunc("/api/weather", func(w http.ResponseWriter, r *http.Request) {
@@ -39,13 +39,13 @@ fetch("/api/weather?cb=show"); fetch("/api/strict?jsonp=x");`)
 			cb = "callback"
 		}
 		w.Header().Set("Content-Type", "application/javascript")
-		fmt.Fprint(w, "/**/ typeof "+cb+" === 'function' && "+cb+`({"temp":20});`) //nolint:gosec // a deliberately vulnerable test endpoint
+		fmt.Fprint(w, "/**/ typeof "+cb+" === 'function' && "+cb+`({"temp":20});`)
 	})
 	// JSON with nosniff: browsers won't run it.
 	mux.HandleFunc("/api/strict", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		fmt.Fprint(w, r.URL.Query().Get("jsonp")+`({"a":1})`) //nolint:gosec // a deliberately vulnerable test endpoint
+		fmt.Fprint(w, r.URL.Query().Get("jsonp")+`({"a":1})`)
 	})
 	// JSON, whatever callback says.
 	mux.HandleFunc("/api/plain", func(w http.ResponseWriter, _ *http.Request) {

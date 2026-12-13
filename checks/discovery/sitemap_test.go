@@ -156,7 +156,7 @@ func TestSitemapWellKnownOnly(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/sitemap.xml":
-			fmt.Fprint(w, "http://"+r.Host+"/a\nhttp://"+r.Host+"/b\n") //nolint:gosec // test fixture
+			fmt.Fprint(w, "http://"+r.Host+"/a\nhttp://"+r.Host+"/b\n")
 		case "/robots.txt":
 			http.NotFound(w, r)
 		default:

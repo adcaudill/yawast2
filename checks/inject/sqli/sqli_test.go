@@ -202,7 +202,7 @@ func TestIdentifierErrors(t *testing.T) {
 		col := r.URL.Query().Get("sort")
 		if col != "name" && col != "id" {
 			w.WriteHeader(500)
-			fmt.Fprintf(w, `{"errors":[{"message":"select * from folders order by %s asc - SQLITE_ERROR: no such column: folders.%s"}]}`, //nolint:gosec // a test server echoing its input
+			fmt.Fprintf(w, `{"errors":[{"message":"select * from folders order by %s asc - SQLITE_ERROR: no such column: folders.%s"}]}`,
 				"`folders`.`"+strings.ReplaceAll(col, "`", "``")+"`", col)
 			return
 		}
@@ -211,7 +211,7 @@ func TestIdentifierErrors(t *testing.T) {
 	mux.HandleFunc("/items", func(w http.ResponseWriter, r *http.Request) {
 		if q := r.URL.Query().Get("title"); strings.Count(q, "'")%2 == 1 {
 			w.WriteHeader(500)
-			fmt.Fprint(w, `{"errors":[{"message":"SQLITE_ERROR: unrecognized token: \"'`+q+`'\""}]}`) //nolint:gosec // a test server echoing its input
+			fmt.Fprint(w, `{"errors":[{"message":"SQLITE_ERROR: unrecognized token: \"'`+q+`'\""}]}`)
 			return
 		}
 		fmt.Fprint(w, `{"data":[]}`)
