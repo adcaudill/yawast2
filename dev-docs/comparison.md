@@ -126,7 +126,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | XPath injection | ✅ error and condition (`count(/*)`), validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | Server-side includes | ✅ SSI by set and echo of its own variable (or the unknown-directive error text), and ESI by esi:remove, joining markers; never exec or include (ZAP sends exec); validated behind Apache httpd, nginx, and Varnish (`test/labs/ssi`) | ✅ | ✅ | ❌ | ❌ | 🟡 | – |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | – |
-| Email header injection | ❌ | ❌ | ✅ OAST | ❌ | ❌ | ❌ | P3 S, with `--oob` |
+| Email header injection | ✅ intrusive, with an inbox: a CRLF (and LF) and a `Cc:` naming an inbox address in the address, name, and subject fields of forms that send email, filled in the browser with fresh tokens; the email arriving with that Cc proves it (validated on PHP `mail()`, and WordPress with Contact Form 7) | ❌ | ✅ OAST | ❌ | ❌ | ❌ | – |
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | SQL statements in request parameters (a query the client sends) | ✅ passive: whole statements in the values the site's forms, links, and scripts send, matched strictly enough that English doesn't | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Remote file inclusion | ❌ | ✅ | 🟡 out-of-band resource load (a URL fetched and processed) | ✅ | ✅ | 🟡 | P3 S: include a known URL on the target itself |

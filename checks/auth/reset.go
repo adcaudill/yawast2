@@ -286,57 +286,12 @@ func (r *resetter) capture(ctx context.Context, identifier string) (*capture, er
 	if err := tab.Navigate(ctx, r.page.String()); err != nil {
 		return nil, err
 	}
-	var mu sync.Mutex
-	var held *browser.Outbound
-	got := make(chan struct{})
-	tap, err := tab.StartTap(func(o browser.Outbound) bool {
-		u, err := url.Parse(o.URL)
-		if err != nil || !strings.EqualFold(u.Hostname(), site) {
-			return false
-		}
-		switch {
-		case o.Method != http.MethodGet && o.Method != http.MethodHead && o.Method != http.MethodOptions:
-		case o.Type == "Document" && strings.Contains(o.URL, url.QueryEscape(identifier)):
-		default:
-			return false
-		}
-		mu.Lock()
-		defer mu.Unlock()
-		if held != nil {
-			return false
-		}
-		c := o
-		held = &c
-		close(got)
-		return true
-	})
+	h, err := tab.HoldSubmit(ctx, func() error { return tab.SubmitReset(ctx, identifier) },
+		func(o browser.Outbound) bool { return browser.SubmitRequest(o, site, identifier) }, 15*time.Second)
 	if err != nil {
 		return nil, err
 	}
-	defer tap.Stop()
-	if err := tab.SubmitReset(ctx, identifier); err != nil {
-		return nil, err
-	}
-	select {
-	case <-got:
-	case <-time.After(15 * time.Second):
-		return nil, fmt.Errorf("the reset form sent no request")
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-	mu.Lock()
-	o := *held
-	mu.Unlock()
-	pu, _ := url.Parse(o.URL)
-	cookie, _, _ := tab.Cookies(pu)
-	c := &capture{method: o.Method, url: o.URL, header: http.Header{}, body: o.Body, cookie: cookie}
-	for k, v := range o.Headers {
-		switch strings.ToLower(k) {
-		case "host", "cookie", "content-length", "connection", "accept-encoding":
-			continue
-		}
-		c.header.Set(k, v)
-	}
+	c := &capture{method: h.Method, url: h.URL, header: h.Header, body: h.Body, cookie: h.Cookie}
 	return c, nil
 }
 

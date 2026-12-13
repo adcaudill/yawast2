@@ -4029,6 +4029,30 @@
     ]
   },
   {
+    "id": "inject.email-header",
+    "name": "Email Header Injection",
+    "severity": "medium",
+    "description": "A form that sends email writes one of its fields (the sender's address or name, or the subject) into the email's headers without removing line breaks. A line break and a Cc header in that field sent the email to an address the scan chose. Anyone can do the same to send email of their own choosing from the site's mail server, to any recipients, with headers and a body of their own: spam and phishing that pass the site's SPF and DKIM checks, and mail that looks like it came from the site.",
+    "remediation": "Reject line breaks (CR and LF) in any value that goes into an email header, and validate addresses as single addresses. Send mail with a library that builds headers itself (PHPMailer, Symfony Mailer, Python's email package) rather than passing headers to PHP's mail() or a sendmail command; put the visitor's address in Reply-To, never From.",
+    "cwe": [
+      93
+    ],
+    "tags": [
+      "injection",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Testing for IMAP SMTP Injection",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/10-Testing_for_IMAP_SMTP_Injection"
+      },
+      {
+        "title": "CWE-93 - Improper Neutralization of CRLF Sequences",
+        "url": "https://cwe.mitre.org/data/definitions/93.html"
+      }
+    ]
+  },
+  {
     "id": "inject.esi",
     "name": "Edge Side Include (ESI) Injection",
     "severity": "high",

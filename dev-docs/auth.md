@@ -192,8 +192,22 @@ ignoring sign-in forms such as Joomla's module, and signs in with the new
 password before keeping it. Tested by `TestPasswordReset` and validated in
 `test/labs/register`.
 
-Next: email header injection (a CRLF and a Bcc to another plus-address in
-a contact form).
+Email header injection (done): `inject.email-header`
+(checks/inject/mailheader). `candidates` picks crawled forms with an
+address field and a message, name, or subject, and no password, contact
+forms first, at most `maxForms`. For each, the address, name, and subject
+fields get a marker in the browser (`Tab.FillForm`), the request is held
+(`Tab.HoldSubmit`, shared with the reset check), and it's sent again with
+the marker replaced (`build`: form, JSON, multipart, or query) by the
+field's value, a line break, `Cc:` and an inbox address unique to the
+attempt, and an `X-Yawast-Test:` header to take whatever the site appends.
+Cc rather than Bcc: the address is in the message's own headers, so a
+catch-all mailbox (Mailpit's POP3) proves it too. `collect` waits once for
+all of them. An auth section with only an inbox is kept (`accountsFrom`).
+Validated in `test/labs/mailheader`.
+
+The email series is done: inbox and emailed codes, magic links,
+registration, password reset, and email header injection.
 
 ## Adding a sign-in method
 

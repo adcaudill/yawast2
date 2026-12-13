@@ -14,6 +14,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/deser"
 	_ "github.com/adcaudill/yawast2/checks/inject/dom"
 	_ "github.com/adcaudill/yawast2/checks/inject/ldapi"
+	_ "github.com/adcaudill/yawast2/checks/inject/mailheader"
 	_ "github.com/adcaudill/yawast2/checks/inject/nosqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/redirect"
 	_ "github.com/adcaudill/yawast2/checks/inject/redos"

@@ -790,5 +790,21 @@ func accountsFrom(v Values, mode Mode, given *auth.Config) (*auth.Config, error)
 	if o.Password2 == "" && o.User2 != "" && o.OnePassword2 == "" {
 		o.Password2 = os.Getenv("YAWAST_LOGIN_PASSWORD2")
 	}
-	return auth.Legacy(o)
+	c, err := auth.Legacy(o)
+	// An auth section with only an inbox (for checks that read email,
+	// such as email header injection): the --login-* accounts, if any,
+	// read it too.
+	if err == nil && given != nil && given.Inbox != nil {
+		if mode != Web {
+			return nil, errors.New("an inbox (an auth section) is for website scans")
+		}
+		if c == nil {
+			c = &auth.Config{}
+		}
+		c.Inbox = given.Inbox
+		if err := c.Validate(); err != nil {
+			return nil, err
+		}
+	}
+	return c, err
 }
