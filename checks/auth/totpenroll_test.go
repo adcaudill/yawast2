@@ -123,7 +123,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		return k
 	}
 	valid := func(k totp.Key, code string) bool {
-		step := k.Step(time.Now())
+		step := k.Step(totp.Now())
 		for d := int64(-1); d <= 1; d++ {
 			if k.Code(step+d) == code {
 				return true
@@ -143,7 +143,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			return true
 		}
 		k := key(u)
-		now := k.Step(time.Now())
+		now := k.Step(totp.Now())
 		span := int64(1)
 		if o.wide {
 			span = 12
@@ -435,7 +435,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		var codes []string
 		if ok {
 			u.secret, u.pending = u.pending, nil
-			u.lastStep = time.Now().Unix() / 30
+			u.lastStep = totp.Now().Unix() / 30
 			u.recovery = map[string]bool{}
 			for range 8 {
 				c := sessionID()[:5] + "-" + sessionID()[:5]

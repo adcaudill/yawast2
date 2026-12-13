@@ -26,7 +26,7 @@ const codeMargin = 3 * time.Second
 func currentCode(ctx context.Context, k totp.Key) (string, error) {
 	id := keyID(k)
 	for {
-		now := time.Now()
+		now := totp.Now()
 		step := k.Step(now)
 		usedMu.Lock()
 		used := usedSteps[id] >= step
@@ -36,10 +36,8 @@ func currentCode(ctx context.Context, k totp.Key) (string, error) {
 			return k.Code(step), nil
 		}
 		usedMu.Unlock()
-		select {
-		case <-ctx.Done():
-			return "", ctx.Err()
-		case <-time.After(time.Until(k.StepEnds(step)) + 100*time.Millisecond):
+		if err := totp.Sleep(ctx, k.StepEnds(step).Sub(totp.Now())+100*time.Millisecond); err != nil {
+			return "", err
 		}
 	}
 }

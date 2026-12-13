@@ -252,7 +252,7 @@ func (t *totpTester) testBypass(ctx context.Context, o *oracle) {
 // at least need left of it.
 func (t *totpTester) waitFreshStep(ctx context.Context, need time.Duration) (int64, error) {
 	for {
-		now := time.Now()
+		now := totp.Now()
 		step := t.key.Step(now)
 		usedMu.Lock()
 		used := usedSteps[keyID(t.key)] >= step
@@ -260,10 +260,8 @@ func (t *totpTester) waitFreshStep(ctx context.Context, need time.Duration) (int
 		if !used && t.key.StepEnds(step).Sub(now) >= need {
 			return step, nil
 		}
-		select {
-		case <-ctx.Done():
-			return 0, ctx.Err()
-		case <-time.After(time.Until(t.key.StepEnds(step)) + 200*time.Millisecond):
+		if err := totp.Sleep(ctx, t.key.StepEnds(step).Sub(totp.Now())+200*time.Millisecond); err != nil {
+			return 0, err
 		}
 	}
 }
@@ -306,7 +304,7 @@ func (t *totpTester) testWindow(ctx context.Context) {
 		}
 		o := off
 		_, problem := t.signIn(ctx, func(context.Context) (string, error) {
-			return t.key.Code(t.key.Step(time.Now()) + int64(o)), nil
+			return t.key.Code(t.key.Step(totp.Now()) + int64(o)), nil
 		})
 		if problem == "" {
 			secs := o * int(t.key.Period/time.Second)
@@ -345,7 +343,7 @@ func (t *totpTester) testRecovery(ctx context.Context) {
 // reports whether the account is locked out after.
 func (t *totpTester) testLockout(ctx context.Context) bool {
 	wrong := func(context.Context) (string, error) {
-		step := t.key.Step(time.Now())
+		step := t.key.Step(totp.Now())
 		near := []string{t.key.Code(step - 1), t.key.Code(step), t.key.Code(step + 1)}
 		for {
 			n, _ := rand.Int(rand.Reader, big.NewInt(1000000))

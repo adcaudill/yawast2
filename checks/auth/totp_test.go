@@ -8,7 +8,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/adcaudill/yawast2/checks/inject/sqli"
 	authcfg "github.com/adcaudill/yawast2/internal/auth"
@@ -66,7 +65,7 @@ func totpApp(t *testing.T, codePage, secret string) *httptest.Server {
 			// As Directus does: refused until the code comes, in the same
 			// form, with the email and password kept.
 			code := r.FormValue("otp")
-			now := key.Step(time.Now())
+			now := key.Step(totp.Now())
 			mu.Lock()
 			ok := code != "" && !used[code] && (code == key.Code(now) || code == key.Code(now-1))
 			if ok {
@@ -101,7 +100,7 @@ func totpApp(t *testing.T, codePage, secret string) *httptest.Server {
 			code += r.PostForm.Get(fmt.Sprintf("d%d", i))
 		}
 		c, err := r.Cookie("pre")
-		now := key.Step(time.Now())
+		now := key.Step(totp.Now())
 		mu.Lock()
 		ok := err == nil && pending[c.Value] && !used[code] &&
 			(code == key.Code(now) || code == key.Code(now-1) || code == key.Code(now+1))
