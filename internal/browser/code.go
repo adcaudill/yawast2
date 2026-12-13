@@ -12,8 +12,10 @@ import (
 
 // findCodeJS marks a page's one-time code input (an authenticator's code,
 // asked for after the password), or its row of one-digit boxes, and the
-// submit control near it. A page with a visible password input isn't asking
-// for a code (a sign-in form, or one asking for a new password).
+// submit control near it. A page with an empty visible password input isn't
+// asking for a code (a sign-in form, or one asking for a new password); one
+// whose password is filled in may be, in the same form (Directus shows the
+// code input beside the email and password it keeps).
 //
 // A single input is one the page marks for codes (autocomplete
 // one-time-code), or one named or labelled like it (otp, totp, 2fa, mfa,
@@ -24,7 +26,7 @@ const findCodeJS = `(() => {
   const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast-code]').forEach(e => e.removeAttribute('data-yawast-code'));
   document.querySelectorAll('[data-yawast=codesubmit]').forEach(e => e.removeAttribute('data-yawast'));
-  if (Array.from(document.querySelectorAll('input[type=password]')).some(vis)) return JSON.stringify({found: false});
+  if (Array.from(document.querySelectorAll('input[type=password]')).some(e => vis(e) && !e.value)) return JSON.stringify({found: false});
   const inputs = Array.from(document.querySelectorAll('input')).filter(e => vis(e) &&
     ['text', 'number', 'tel', ''].includes((e.getAttribute('type') || '').toLowerCase()));
   const hintOf = e => {
@@ -97,6 +99,7 @@ func (t *Tab) SubmitCode(ctx context.Context, a *LoginAttempt, code func(context
 		a.Filled = append(a.Filled, here)
 	}
 	t.Requests()
+	a.CodeFrom = len(a.Requests)
 	var steps []chromedp.Action[chromedp.Void]
 	if f.Boxes == 1 {
 		steps = append(steps, chromedp.SendKeys(chromedp.CSS(`[data-yawast-code="0"]`), c))

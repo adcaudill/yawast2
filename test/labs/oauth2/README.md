@@ -64,3 +64,13 @@ auth:
 
 It used 3 tokens, each run again before its `expires_in` ran out. The API
 refused none, and the scan found the cross-site scripting.
+
+### A single-page app over the API
+
+`/app/` is a single-page app: its shell and script need no token, and its
+API calls do (`/app/api/menu` gives the only link to `/app/reports`).
+Scanning `http://127.0.0.1:9011/app/` with the OAuth2 account, the browser
+sends the token with the app's API calls, so its link is drawn and the
+reflected cross-site scripting at `/app/reports` is found. Before this
+change, the browser had no token and the scan found nothing behind the
+shell.

@@ -75,6 +75,22 @@ watched and restored by signing in again. A direct session can't be renewed,
 so it's watched only when its `check` says how to tell, and a confirmed loss
 fails the guard, marking the report incomplete.
 
+### The browser
+
+`browser.Pool.UseCredentials` (set by `engine.Env.Browser`) gives the
+browser `httpx.Client.BrowserCredentials` for each URL: `--header` and
+`--cookie` on the target's site (the scope's domain, or the target page's
+host), and the session's headers, cookies, and challenge credentials on the
+hosts its `SendsTo` allows. A session the browser signed in itself
+(`BrowserHeld`) isn't handed over, and isolated tabs (a session of their own)
+get only `--header` and `--cookie`. Each tab sets the cookies in its browser
+context for the target, and, when there are headers or a login, owns the
+tab's Fetch interception. It adds the headers a request lacks and answers
+`authRequired` (Basic, Digest, NTLM, which Chrome negotiates itself). A Tap
+shares that interception, adding the same headers to what it continues. The
+credentials are read per request, so a renewed token reaches the browser
+too.
+
 ## Adding a sign-in method
 
 1. A settings type in `internal/auth` with its YAML keys, a field on

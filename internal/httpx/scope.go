@@ -118,3 +118,12 @@ func (s *Scope) Allows(u *url.URL) bool {
 	}
 	return false
 }
+
+// domain returns the target's host the scope is for, or "" without a
+// scope.
+func (s *Scope) domain() string {
+	if s == nil {
+		return ""
+	}
+	return s.Domain
+}

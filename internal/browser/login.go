@@ -134,6 +134,19 @@ type LoginAttempt struct {
 	// second factor); CodeSent, that one was entered (SubmitCode). A page
 	// asking for a code hasn't signed in, whatever else it shows.
 	CodeAsked, CodeSent bool
+	// CodeFrom is where the code step's requests start in Requests: the
+	// requests before it may have been refused for want of the code
+	// (Directus answers 401 until it's given).
+	CodeFrom int
+}
+
+// Final returns the requests of the attempt's last step: those after the
+// code, when one was entered; otherwise all.
+func (a *LoginAttempt) Final() []Request {
+	if a.CodeSent && a.CodeFrom <= len(a.Requests) {
+		return a.Requests[a.CodeFrom:]
+	}
+	return a.Requests
 }
 
 // LeftSignIn reports whether the page afterwards is none of those filled

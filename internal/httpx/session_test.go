@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -178,5 +179,44 @@ func TestRefusedBeforeSignIn(t *testing.T) {
 	}
 	if r := c.Refused(); len(r) != 1 || r[0].Request.URL.Path != "/admin" {
 		t.Fatalf("signed in: %d refusals", len(r))
+	}
+}
+
+// The browser gets --header and --cookie only on the target's site, and
+// the session only on its hosts, for tabs that share it, and only when it
+// didn't sign in itself.
+func TestBrowserCredentials(t *testing.T) {
+	opts := DefaultOptions()
+	opts.HealthURL = "https://app.example.com/" // no --include-url or --exclude-url: no scope
+	opts.Headers = http.Header{"X-Tenant": {"acme"}}
+	opts.Cookie = "pref=1"
+	c, err := New(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := func(s string) *url.URL { v, _ := url.Parse(s); return v }
+	app, cdn := u("https://app.example.com/x"), u("https://cdn.example.net/lib.js")
+	if b := c.BrowserCredentials(cdn, true); !b.Empty() {
+		t.Fatalf("another site got: %+v", b)
+	}
+	if b := c.BrowserCredentials(app, true); b.Headers.Get("X-Tenant") != "acme" || b.Cookie != "pref=1" {
+		t.Fatalf("the target: %+v", b)
+	}
+	ch := &Challenge{Scheme: SchemeNTLM, User: "alice", Password: "pw"}
+	c.SetSession(&Session{Cookie: "sid=s1", Headers: http.Header{"Authorization": {"Bearer t"}}, Challenge: ch,
+		SendsTo: func(h string) bool { return h == "app.example.com" || h == "api.example.com" }})
+	b := c.BrowserCredentials(app, true)
+	if b.Headers.Get("Authorization") != "Bearer t" || !strings.Contains(b.Cookie, "sid=s1") || b.User != "alice" {
+		t.Fatalf("the session on the target: %+v", b)
+	}
+	if b := c.BrowserCredentials(u("https://api.example.com/v1"), true); b.Headers.Get("Authorization") != "Bearer t" || b.Headers.Get("X-Tenant") != "" {
+		t.Fatalf("the account's API host: %+v", b)
+	}
+	if b := c.BrowserCredentials(app, false); b.Headers.Get("Authorization") != "" || b.User != "" || strings.Contains(b.Cookie, "sid") {
+		t.Fatalf("an isolated tab got the session: %+v", b)
+	}
+	c.SetSession(&Session{Cookie: "sid=s2", Headers: http.Header{"Authorization": {"Bearer u"}}, BrowserHeld: true})
+	if b := c.BrowserCredentials(app, true); b.Headers.Get("Authorization") != "" || strings.Contains(b.Cookie, "sid") {
+		t.Fatalf("a session the browser holds was handed over: %+v", b)
 	}
 }

@@ -50,3 +50,19 @@ Accounts:
     is tried, and refusals from before the scan had its session no longer
     count.
 - No password is in a report.
+
+### A single-page app behind each
+
+Under `spa/` (`/digest/spa/`, `/basic/spa/`, and `/spa/` on the NTLM
+server), a single-page app: its shell loads `app.js`, which draws the only
+link to `spa/report` from `spa/api/menu`. Only a browser that renders it
+with the credentials finds the report.
+
+| Behind | yawast before this change | yawast now |
+|---|---|---|
+| Digest (`/digest/spa/`) | nothing beyond the shell | the report's reflected cross-site scripting |
+| Basic (`/basic/spa/`) | nothing beyond the shell | the report's reflected cross-site scripting |
+| NTLM (`/spa/`) | nothing beyond the shell | the report's reflected cross-site scripting |
+
+Restarting the `app` and `ntlm` containers can hand the app's address to
+the NTLM server, so Apache proxies to it. Restart `httpd` after them.

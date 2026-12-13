@@ -24,6 +24,29 @@ users, settings, flows, webhooks, presets, dashboards, items, and files:
 a scan may add items, files, and presets (the admin saves its views); it
 may change or delete nothing.
 
+### Two-factor sign-in
+
+`enroll_totp.py` turns on TOTP for the administrator through Directus's API
+(the Editor role may not change its own) and prints the secret:
+
+```sh
+DIRECTUS_TOTP=$(python3 test/labs/directus/enroll_totp.py)
+cat > totp.yaml <<'YAML'
+target: http://127.0.0.1:8995/
+auth:
+  accounts:
+    - name: admin
+      form: {user: scan@example.com, password: Scan-pass-12345, url: /admin/login, totp: {env: DIRECTUS_TOTP}}
+YAML
+yawast scan --config totp.yaml
+```
+
+Directus's single-page sign-in answers 401 until the code is given, then
+shows a code input in the same form, beside the email and password it
+keeps. The scan signed in (`second_factor: totp`, with the app's bearer
+token captured). When the 2-minute token expired, it signed in again with a
+fresh code.
+
 ## Results
 
 As of yawast 0.16.0 in development: about 5 minutes, 27,000 requests.

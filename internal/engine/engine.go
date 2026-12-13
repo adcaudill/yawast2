@@ -213,18 +213,21 @@ type Env struct {
 // for the caller and closed by that function.
 func (e *Env) Browser() (*browser.Pool, func()) {
 	if e.Settings.Browsers != nil {
+		e.Settings.Browsers.UseCredentials(e.Target, e.HTTP.BrowserCredentials)
 		return e.Settings.Browsers, func() {}
 	}
 	pool := browser.NewPool(BrowserConfig(e.HTTP, e.Settings.Browser))
+	pool.UseCredentials(e.Target, e.HTTP.BrowserCredentials)
 	return pool, pool.Close
 }
 
 // BrowserConfig is a browser configuration matching the HTTP client's: its
-// proxy, User-Agent, headers, cookie, and rate limit.
+// proxy, User-Agent, and rate limit. Its credentials (--header, --cookie,
+// and the session) are the pool's through UseCredentials, which Run sets.
 func BrowserConfig(c *httpx.Client, exec string) browser.Config {
 	cfg := browser.Config{Exec: exec}
 	if c != nil {
-		cfg.Proxy, cfg.UserAgent, cfg.Headers, cfg.Cookie, cfg.Account = c.Proxy(), c.UserAgent(), c.Headers(), c.Cookie(), c.Account
+		cfg.Proxy, cfg.UserAgent, cfg.Account = c.Proxy(), c.UserAgent(), c.Account
 	}
 	return cfg
 }
