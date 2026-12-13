@@ -128,8 +128,8 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 //
 // A browser sign-in is always watched: a lost session shows as a redirect
 // to its sign-in page, a cleared session cookie, or a 401 where the
-// session was served. An OAuth2 token is always watched too, and a new one
-// fetched when it's lost (and before it expires; see httpx.Session's
+// session was served. An OAuth2 token, or a command's, is always watched
+// too, and a new one fetched when it's lost (and before it expires; see httpx.Session's
 // RenewAt). Credentials sent as given have no sign-in to return to and
 // can't be renewed, so they are watched only when the account says how to
 // tell (check: url, logged-out), and a confirmed loss marks the scan
@@ -146,7 +146,7 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 	if in.page != nil {
 		guard.LoginPath = in.page.Path
 	}
-	if !acct.Browser() && acct.OAuth2 == nil {
+	if !acct.Renewable() {
 		if acct.Check.URL == "" && guard.LoggedOut == nil {
 			return nil
 		}
@@ -190,7 +190,8 @@ func signInAccount(ctx context.Context, env *engine.Env, acct *auth.Account, how
 
 // signInDirect makes the session of an account that signs in without the
 // browser: credentials sent as they are (HTTP Basic, a bearer token,
-// headers, a cookie), or a token from an OAuth2 token endpoint. On the
+// headers, a cookie), or a token from an OAuth2 token endpoint or a
+// command. On the
 // first sign-in, the target page refusing them (401) is a failed sign-in:
 // wrong credentials, or a realm or audience that wants others.
 func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
@@ -207,6 +208,16 @@ func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how 
 		headers.Set("Authorization", "Bearer "+tok.access)
 		session.Secrets = append(session.Secrets, tok.access, "Bearer "+tok.access)
 		session.RenewAt = tok.renewAt()
+	}
+	if c := acct.Command; c != nil {
+		tok, err := runTokenCommand(ctx, c)
+		if err != nil {
+			return nil, "signing in as " + acct.Name + " failed: " + err.Error()
+		}
+		value := c.HeaderPrefix() + tok.access
+		headers.Set(c.HeaderName(), value)
+		session.Secrets = append(session.Secrets, tok.access, value)
+		session.RenewAt = commandRenewAt(c, tok)
 	}
 	if how != signInFirst {
 		return &signedIn{session: session, cookies: cookieNames(cookie), landing: env.Target.String()}, ""

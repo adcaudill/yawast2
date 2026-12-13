@@ -112,14 +112,16 @@ against Keycloak in `test/labs/oauth2`.
 Next for the same signer: the refresh-token grant, and a `header`/`prefix`
 for APIs that want the token elsewhere than `Authorization: Bearer`.
 
-### Token from a command, refreshed on 401 (P2)
+### Token from a command (done)
 
-`command: {run: [./get-token.sh, --env, staging], header: Authorization, prefix: "Bearer ", every: 10m}`.
-The command is an argv list run without a shell, with a timeout. Its trimmed
-stdout is the secret, and its stderr is never logged. `Restore` runs it again.
-It's configuration-file only (never a flag an MCP client could set).
-Accounts come only from the operator, so agents can pick one but never define
-one.
+`command: {run, header, prefix, every, timeout}`, a direct method
+(`checks/auth/command.go`). The program runs without a shell, with a
+timeout. The trimmed stdout is the token, or a JSON object's
+`access_token`, `accessToken`, or `token`, with `expires_in`. Stderr is
+discarded and a failure reports only its exit status. `Restore` runs it
+again, and `RenewAt` is the sooner of `every` and the expiry. Accounts come
+only from the operator, so an MCP agent can pick one but never define one.
+Validated with `curl` against Keycloak in `test/labs/oauth2`.
 
 ### TOTP second factor (P2)
 

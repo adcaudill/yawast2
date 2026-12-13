@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -109,6 +110,31 @@ accounts:
 	}
 }
 
+func TestParseCommand(t *testing.T) {
+	c, err := Parse([]byte(`
+accounts:
+  - name: az
+    command: {run: [az, account, get-access-token, --query, accessToken, -o, tsv], every: 10m, timeout: 1m}
+  - name: key
+    command: {run: [./key.sh], header: x-auth-token}
+  - name: raw
+    command: {run: [./tok], prefix: "Token "}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	az, key, raw := c.Find("az").Command, c.Find("key").Command, c.Find("raw").Command
+	if az.Every != 10*time.Minute || az.Timeout != time.Minute || az.HeaderName() != "Authorization" || az.HeaderPrefix() != "Bearer " {
+		t.Fatalf("az: %+v", az)
+	}
+	if key.HeaderName() != "X-Auth-Token" || key.HeaderPrefix() != "" || raw.HeaderPrefix() != "Token " {
+		t.Fatalf("key %+v raw %+v", key, raw)
+	}
+	if c.Find("az").Kind() != KindCommand || !c.Find("az").Renewable() || !strings.Contains(strings.Join(c.Find("key").Summarize().Sends, ""), "key.sh in the X-Auth-Token header") {
+		t.Fatalf("az: %s %+v", c.Find("az").Kind(), c.Find("key").Summarize())
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, tt := range []struct{ doc, want string }{
 		{`accounts: [{name: a, from: {user: a, password: b}}]`, "field from not found"},
@@ -135,6 +161,12 @@ func TestParseErrors(t *testing.T) {
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b, client-auth: jwt}}]`, "client-auth is basic or body"},
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b, params: {scope: x}}}]`, "give scope with its own key"},
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b}, bearer: t}]`, "each set Authorization"},
+		{`accounts: [{command: {run: []}}]`, "run is the program"},
+		{`accounts: [{command: {run: "get-token --env prod"}}]`, "cannot unmarshal"},
+		{`accounts: [{command: {run: [x], every: 2s}}]`, "every is at least 10s"},
+		{`accounts: [{command: {run: [x], header: Cookie}}]`, "can't be Cookie"},
+		{`accounts: [{command: {run: [x]}, bearer: t}]`, "each set Authorization"},
+		{`accounts: [{command: {run: [x], header: X-Key}, headers: {X-Key: y}}]`, "is the command's header"},
 		{`accounts: [{oauth2: {token-url: "https://x/t", client-id: a, client-secret: b}, basic: {user: a, password: b}}]`, "one sign-in method"},
 	} {
 		_, err := Parse([]byte(tt.doc))

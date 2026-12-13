@@ -42,3 +42,21 @@ func TestPlaintextTokenURL(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandRenewAt(t *testing.T) {
+	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		every, expires, want time.Duration // want -1: none
+	}{
+		{0, 0, -1},
+		{10 * time.Minute, 0, 10 * time.Minute},
+		{0, time.Hour, 59 * time.Minute},
+		{10 * time.Minute, time.Hour, 10 * time.Minute}, // the sooner
+		{2 * time.Hour, time.Hour, 59 * time.Minute},
+	} {
+		got := commandRenewAt(&authcfg.Command{Every: tt.every}, oauthToken{expires: tt.expires, issued: at})
+		if (tt.want < 0 && !got.IsZero()) || (tt.want >= 0 && !got.Equal(at.Add(tt.want))) {
+			t.Errorf("every %s expires %s: %s", tt.every, tt.expires, got.Sub(at))
+		}
+	}
+}

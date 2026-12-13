@@ -113,6 +113,7 @@ Each account has one sign-in method, credentials sent with every request, or bot
 | `form: {user, password, url}` | Signs in on the site's form in the browser, and sends the session it gets |
 | `basic: {user, password}` | HTTP Basic credentials |
 | `oauth2: {token-url, client-id, client-secret, scope, audience}` | An access token from the client credentials grant, renewed before it expires |
+| `command: {run, header, prefix, every, timeout}` | A token a program prints, such as a cloud CLI or your own script, fetched again when it stops working |
 | `bearer: <token>` | `Authorization: Bearer <token>` |
 | `headers: {Name: <value>}` | Headers such as an API key; they can go along with `form` |
 | `cookie: <value>` | A `Cookie` header value |
@@ -129,6 +130,17 @@ auth:
         client-secret: {env: OAUTH_CLIENT_SECRET}
         scope: [orders:read, orders:write]
         audience: https://api.example.com
+```
+
+A `command` account runs a program, given as a list without a shell, and sends what it prints as `Authorization: Bearer <output>`. `header` and `prefix` change that: `header: X-Auth-Token` sends it bare. The output is the token, or a JSON object with `access_token`, `accessToken`, or `token`, and optionally `expires_in` in seconds. yawast runs the program again when a request shows the token no longer works, shortly before an `expires_in` runs out, and every `every` if given. Each run gets `timeout` (default 30s). What the program writes to standard error is never shown, since it may hold secrets. A failure reports only its exit status. The program runs with yawast's environment, so keep secrets in environment variables or the script, not in its arguments, where other users of the machine can see them:
+
+```yaml
+auth:
+  accounts:
+    - name: ci
+      command:
+        run: [az, account, get-access-token, --resource, "api://orders", --query, accessToken, -o, tsv]
+        every: 30m
 ```
 
 Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
