@@ -112,11 +112,26 @@ Each account has one sign-in method, credentials sent with every request, or bot
 |---|---|
 | `form: {user, password, url}` | Signs in on the site's form in the browser, and sends the session it gets |
 | `basic: {user, password}` | HTTP Basic credentials |
+| `oauth2: {token-url, client-id, client-secret, scope, audience}` | An access token from the client credentials grant, renewed before it expires |
 | `bearer: <token>` | `Authorization: Bearer <token>` |
 | `headers: {Name: <value>}` | Headers such as an API key; they can go along with `form` |
 | `cookie: <value>` | A `Cookie` header value |
 
-A secret (a password, token, header value, or cookie) is a string, `{env: NAME}`, or `{file: PATH}`. A file's trailing newline is removed, which suits Docker and Kubernetes secrets. Secrets never appear in reports or the trace file. An account's credentials go only to the target's host and the hosts it lists (`hosts: [api.example.com, "*.example.net"]`), never to another site the scan touches. Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
+A secret (a password, token, header value, or cookie) is a string, `{env: NAME}`, or `{file: PATH}`. A file's trailing newline is removed, which suits Docker and Kubernetes secrets. Secrets never appear in reports or the trace file. An account's credentials go only to the target's host and the hosts it lists (`hosts: [api.example.com, "*.example.net"]`), never to another site the scan touches. An OAuth2 account (the usual way a service signs in to an API) gets its token with the client credentials grant, and a new one shortly before the old one expires, or when a request shows it no longer works. `scope` is a list or a space-separated string. `audience`, and further form parameters under `params` (such as `resource`), are sent when given. The client authenticates with HTTP Basic, then in the form if the server refuses that (`client-auth: basic` or `body` picks one). Neither the scan's session nor `--header` and `--cookie` go to the token endpoint, and its host needn't be among the account's `hosts`, which only bound where the token goes:
+
+```yaml
+auth:
+  accounts:
+    - name: ci
+      oauth2:
+        token-url: https://auth.example.com/oauth/token
+        client-id: yawast-ci
+        client-secret: {env: OAUTH_CLIENT_SECRET}
+        scope: [orders:read, orders:write]
+        audience: https://api.example.com
+```
+
+Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
 
 ## Checks that can't apply
 

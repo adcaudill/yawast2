@@ -115,6 +115,9 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		scheme, _, _ := strings.Cut(a, " ")
 		data["authorization"] = scheme
 	}
+	if acct.OAuth2 != nil {
+		data["client"] = acct.OAuth2.ClientID
+	}
 	env.Observe(finding.Observation{Kind: "auth.session", Subject: subject, Value: "signed in", Data: data})
 	return nil
 }
@@ -125,10 +128,12 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 //
 // A browser sign-in is always watched: a lost session shows as a redirect
 // to its sign-in page, a cleared session cookie, or a 401 where the
-// session was served. Credentials sent as given have no sign-in to
-// return to and can't be renewed, so they are watched only when the
-// account says how to tell (check: url, logged-out), and a confirmed loss
-// marks the scan incomplete.
+// session was served. An OAuth2 token is always watched too, and a new one
+// fetched when it's lost (and before it expires; see httpx.Session's
+// RenewAt). Credentials sent as given have no sign-in to return to and
+// can't be renewed, so they are watched only when the account says how to
+// tell (check: url, logged-out), and a confirmed loss marks the scan
+// incomplete.
 func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *signedIn) *httpx.SessionGuard {
 	guard := &httpx.SessionGuard{CookieNames: in.cookies, LoggedIn: acct.Check.LoggedIn.Re(), LoggedOut: acct.Check.LoggedOut.Re(),
 		Restore: func(ctx context.Context) (*httpx.Session, error) {
@@ -141,7 +146,7 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 	if in.page != nil {
 		guard.LoginPath = in.page.Path
 	}
-	if !acct.Browser() {
+	if !acct.Browser() && acct.OAuth2 == nil {
 		if acct.Check.URL == "" && guard.LoggedOut == nil {
 			return nil
 		}
@@ -173,7 +178,7 @@ const (
 // form), or by sending its credentials as they are.
 func signInAccount(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
 	if !acct.Browser() {
-		return signInDirect(ctx, env, acct)
+		return signInDirect(ctx, env, acct, how)
 	}
 	pool, done := env.Browser()
 	defer done()
@@ -183,27 +188,51 @@ func signInAccount(ctx context.Context, env *engine.Env, acct *auth.Account, how
 	return signIn(ctx, env, pool, acct, how)
 }
 
-// signInDirect makes the session of an account whose credentials are sent
-// as they are (HTTP Basic, a bearer token, headers, a cookie). The target
-// page refusing them (401) is a failed sign-in: wrong credentials, or a
-// realm that wants others.
-func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account) (*signedIn, string) {
+// signInDirect makes the session of an account that signs in without the
+// browser: credentials sent as they are (HTTP Basic, a bearer token,
+// headers, a cookie), or a token from an OAuth2 token endpoint. On the
+// first sign-in, the target page refusing them (401) is a failed sign-in:
+// wrong credentials, or a realm or audience that wants others.
+func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
 	cookie, headers := acct.Static()
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: acct.Secrets(), SendsTo: sendsTo(env, acct, nil)}
+	if o := acct.OAuth2; o != nil {
+		if how == signInFirst && plaintextTokenURL(o) {
+			env.Note("the OAuth2 client secret for " + acct.Name + " is sent to " + o.TokenURL + " without TLS")
+		}
+		tok, err := fetchToken(ctx, env, o)
+		if err != nil {
+			return nil, "signing in as " + acct.Name + " failed: " + err.Error()
+		}
+		headers.Set("Authorization", "Bearer "+tok.access)
+		session.Secrets = append(session.Secrets, tok.access, "Bearer "+tok.access)
+		session.RenewAt = tok.renewAt()
+	}
+	if how != signInFirst {
+		return &signedIn{session: session, cookies: cookieNames(cookie), landing: env.Target.String()}, ""
+	}
 	ex, err := env.HTTP.Get(httpx.WithSession(httpx.Unwatched(ctx), session), env.Target.String())
 	if err != nil {
 		return nil, "signing in as " + acct.Name + " failed (" + err.Error() + ")"
 	}
 	if ex.Response.StatusCode == http.StatusUnauthorized {
+		if acct.OAuth2 != nil {
+			return nil, "the target refused " + acct.Name + "'s OAuth2 token (401); check its scope and audience"
+		}
 		return nil, "the target refused " + acct.Name + "'s " + acct.Kind() + " credentials (401); check them"
 	}
+	return &signedIn{session: session, cookies: cookieNames(cookie), landing: ex.Request.URL.String()}, ""
+}
+
+// cookieNames returns the names in a Cookie header value.
+func cookieNames(cookie string) []string {
 	var names []string
 	for _, part := range strings.Split(cookie, ";") {
 		if k, _, ok := strings.Cut(strings.TrimSpace(part), "="); ok && k != "" {
 			names = append(names, k)
 		}
 	}
-	return &signedIn{session: session, cookies: names, landing: ex.Request.URL.String()}, ""
+	return names
 }
 
 // sendsTo returns where acct's session may be sent: the target's host,

@@ -840,10 +840,16 @@ func budgetStats(rep *finding.Report, c *httpx.Client) {
 
 func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	st, ok := c.SessionStats()
-	if !ok || st.Lost == 0 {
+	if !ok || (st.Lost == 0 && st.Renewed == 0) {
 		return
 	}
 	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "auth.login" })
+	if st.Renewed > 0 && i >= 0 {
+		rep.Checks[i].Notes = append(rep.Checks[i].Notes, fmt.Sprintf("the session's token was renewed %d times before it expired", st.Renewed))
+	}
+	if st.Lost == 0 {
+		return
+	}
 	note := fmt.Sprintf("the session was lost %d times during the scan and signed in again %d times", st.Lost, st.Restored)
 	if st.Failed {
 		note += fmt.Sprintf("; then it could not be restored (%s) at %s, and later requests were not signed in", st.Err, st.FailedAt)

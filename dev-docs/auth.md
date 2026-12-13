@@ -95,15 +95,22 @@ fails the guard, marking the report incomplete.
 Each remaining gap from `comparison.md` ("Signing in and staying signed
 in"), and passkeys, as it fits the pattern above.
 
-### OAuth2 client credentials (P1)
+### OAuth2 client credentials (done)
 
-`oauth2: {token-url, client-id, client-secret, scope, audience, client-auth: basic|body}`,
-a direct method. The signer posts the grant, and sends the token as
-`Authorization: Bearer`. `token-url` is checked against the account's hosts
-(the identity provider's host has to be listed). `Restore` fetches a new
-token, and the session is replaced ahead of `expires_in` so most requests
-never see a 401. The guard's 401 rule already applies to APIs (CheckURL is
-optional for a method that can renew).
+`oauth2: {token-url, client-id, client-secret, scope, audience, params, client-auth}`,
+a direct method (`checks/auth/oauth2.go`). The token request goes without
+the scan's session or `--header`/`--cookie` (`httpx.Anonymous`). The
+client authenticates with Basic, then the form on `invalid_client` (the
+method that worked is remembered for renewals). The session's `RenewAt`
+(a minute, or a fifth of the token's life, before `expires_in`) has the
+guard fetch a new token before the next request (`SessionStats.Renewed`). A
+renewal that fails isn't a loss: the token in hand serves until a request's
+401 shows it lost, when `recover` fetches one. The token endpoint's host
+needn't be in `hosts`, which bound only where the token goes. Validated
+against Keycloak in `test/labs/oauth2`.
+
+Next for the same signer: the refresh-token grant, and a `header`/`prefix`
+for APIs that want the token elsewhere than `Authorization: Bearer`.
 
 ### Token from a command, refreshed on 401 (P2)
 

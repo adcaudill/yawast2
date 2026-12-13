@@ -250,3 +250,52 @@ func TestSessionCookieRenewed(t *testing.T) {
 		t.Errorf("a renewed cookie taken for a sign-out: %+v, %d checks", st, checks)
 	}
 }
+
+// A session with RenewAt is replaced before the next request once that
+// time passes; a failed renewal keeps the session in hand (it isn't lost)
+// and isn't tried again at once.
+func TestSessionGuardRenews(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, r.Header.Get("Authorization")) //nolint:gosec // a test echo server
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	fail := false
+	issue := func() *Session {
+		n++
+		return &Session{Headers: http.Header{"Authorization": {fmt.Sprintf("Bearer t%d", n)}}, RenewAt: time.Now().Add(-time.Second)}
+	}
+	c.SetSession(issue()) // already due
+	c.SetSessionGuard(&SessionGuard{Restore: func(context.Context) (*Session, error) {
+		if fail {
+			return nil, errors.New("token endpoint down")
+		}
+		return issue(), nil
+	}})
+	get := func() string {
+		ex, err := c.Get(context.Background(), srv.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(ex.Body)
+	}
+	if got := get(); got != "Bearer t2" {
+		t.Fatalf("not renewed: %s", got)
+	}
+	fail = true
+	if got := get(); got != "Bearer t2" { // t2 is due too; renewal fails, t2 still goes
+		t.Fatalf("after a failed renewal: %s", got)
+	}
+	fail = false
+	if got := get(); got != "Bearer t2" { // not retried within renewRetry
+		t.Fatalf("retried at once: %s", got)
+	}
+	st, _ := c.SessionStats()
+	if st.Renewed != 1 || st.Lost != 0 || st.Failed {
+		t.Fatalf("stats: %+v", st)
+	}
+}
