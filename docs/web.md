@@ -199,6 +199,8 @@ auth:
     count: 2                    # accounts to make (default 1, at most 5)
     # url: /user/sign_up        # the sign-up page (default: found)
     # fields: {company: Lab}    # values for other fields, by name
+    # totp: true                # set up an authenticator app on each (see below)
+    # totp_url: /settings/2fa   # the page that sets one up (default: found)
 ```
 
 For each account, yawast takes an address from the inbox (`scan+yw<random>@example.com`, or an interactsh address with `oob: true`) and a random strong password. It finds the sign-up form, at `url` or by the usual paths and the site's "sign up" links, and fills it as a person would:
@@ -211,6 +213,17 @@ For each account, yawast takes an address from the inbox (`scan+yw<random>@examp
 The password fits the form's rules: its input's length limits and pattern, and what the form says ("8-12 characters, letters and numbers only"). The strongest shape comes first, with two of each kind of character. If the site refuses the form, yawast reads the error and tries another password shape, a new address, or a letters-only username.
 
 yawast follows the steps after the form: a second page of fields, a terms page, or a code the site emails. It follows an emailed confirmation link, pressing the page's one button if that's all the page asks. If the page sets or asks for a password, yawast gives it, replacing any suggested one. A sign-up with only an address and no password at all makes an account that signs in by magic link. yawast then signs in with the new account and keeps it only if that works. With no account given, the first one made is the scan's own. The others are added as peers, so `auth.cross-account` has accounts to compare without your making any. A sign-up form with a CAPTCHA isn't attempted, and the scan says so. If a site refuses plus-addresses, the scan says so too: give the inbox an address on a catch-all domain, or use `oob: true`. The report notes each account made, and their passwords are redacted. Some sites make the first account on a new site its administrator: give such a site one first.
+
+#### Authenticator apps on registered accounts
+
+With `register: {totp: true}`, yawast sets up an authenticator app (TOTP) on each account it makes, where the site offers one. It signs in, then finds the two-factor settings: at `totp_url`, from the links on the pages signing in led to, or at the usual paths. It works through the setup as a person would:
+
+- presses the control that sets up an app ("Enable two-factor", "Enroll", "Set up authenticator application", or a checkbox), including one a narrow window folded into a menu;
+- gives the password again if the site asks;
+- reads the secret: an `otpauth://` URI in the page, then the key shown for typing in by hand (pressing "Can't scan it?" if that hides it), then the QR code, decoded from the page;
+- enters the current code (and a name for the app, if asked), and keeps any recovery codes the site shows.
+
+The account then signs in with its codes, and the scan says so. An account whose app didn't take signs in with just its password, as before. Accounts you give the scan are never changed.
 
 #### Password reset
 

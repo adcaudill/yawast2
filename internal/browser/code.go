@@ -21,7 +21,9 @@ import (
 // one-time-code), or one named or labelled like it (otp, totp, 2fa, mfa,
 // passcode, verification or security code, authenticator) that takes a
 // short value. Boxes are 4 to 8 visible inputs that each take one
-// character, in one container.
+// character, in one container. A code input in a form of more than three
+// other fields, or on a page setting up an authenticator, is a settings
+// page's, not a prompt.
 const findCodeJS = `(() => {
   const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast-code]').forEach(e => e.removeAttribute('data-yawast-code'));
@@ -48,6 +50,15 @@ const findCodeJS = `(() => {
     }
   }
   if (!boxes.length) return JSON.stringify({found: false});
+  // Not a prompt but a settings page with a code field in it: a form of
+  // many fields (WordPress's profile, where the Two Factor plugin sets up
+  // an authenticator), or a page setting one up (a QR code, an otpauth://
+  // URI).
+  const holder = boxes[0].form || document.body;
+  const fields = Array.from(holder.querySelectorAll('input, textarea, select')).filter(e => vis(e) &&
+    !['hidden', 'submit', 'button', 'checkbox', 'radio', 'image', 'reset'].includes((e.getAttribute('type') || '').toLowerCase()) && !boxes.includes(e));
+  if (fields.length > 3) return JSON.stringify({found: false});
+  if (/otpauth(:|%3A)/i.test(document.documentElement.innerHTML) || /scan (this|the) (qr|code)|setup key|secret key/i.test(document.body.innerText)) return JSON.stringify({found: false});
   boxes.forEach((e, i) => e.setAttribute('data-yawast-code', String(i)));
   let scope = boxes[0].form || boxes[0].parentElement;
   while (scope && !scope.querySelector('button, input[type=submit], [role=button]')) scope = scope.parentElement;
@@ -92,6 +103,11 @@ func (t *Tab) SubmitCode(ctx context.Context, a *LoginAttempt, code func(context
 	if err != nil {
 		return err
 	}
+	// Waiting for a fresh code can take a step (30s): the page may have
+	// drawn its input again meanwhile, so it's found again.
+	if f = t.findCode(); !f.Found {
+		return ErrNoCodeInput
+	}
 	if f.Boxes > 1 && len(c) != f.Boxes {
 		return fmt.Errorf("browser: the page has %d code boxes for a %d-digit code", f.Boxes, len(c))
 	}
@@ -108,16 +124,22 @@ func (t *Tab) SubmitCode(ctx context.Context, a *LoginAttempt, code func(context
 			steps = append(steps, chromedp.SendKeys(chromedp.CSS(fmt.Sprintf(`[data-yawast-code="%d"]`, i)), c[i:i+1]))
 		}
 	}
-	if f.Submit {
-		steps = append(steps, chromedp.Click(chromedp.CSS(`[data-yawast=codesubmit]`)))
-	} else {
+	if !f.Submit {
 		steps = append(steps, chromedp.SendKeys(chromedp.CSS(fmt.Sprintf(`[data-yawast-code="%d"]`, f.Boxes-1)), "\r"))
 	}
 	t.mu.Lock()
 	t.last = time.Now()
 	t.mu.Unlock()
-	if err := chromedp.Do(t.ctx, steps...); err != nil {
-		return err
+	dctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
+	err = chromedp.Do(dctx, steps...)
+	cancel()
+	if err != nil {
+		return fmt.Errorf("browser: entering the code: %w", err)
+	}
+	// The button, if the page is still there: some submit as soon as the
+	// last digit is typed (WordPress's Two Factor plugin).
+	if f.Submit {
+		_, _ = Evaluate[bool](t, `(() => { const b = document.querySelector('[data-yawast=codesubmit]'); if (b) b.click(); return !!b; })()`)
 	}
 	t.mu.Lock()
 	t.last = time.Now()

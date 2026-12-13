@@ -1,0 +1,365 @@
+package auth_test
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/base32"
+	"encoding/base64"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
+	"github.com/makiuchi-d/gozxing"
+	"github.com/makiuchi-d/gozxing/qrcode"
+
+	"github.com/adcaudill/yawast2/checks/auth"
+	"github.com/adcaudill/yawast2/checks/recon"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/inbox"
+	"github.com/adcaudill/yawast2/internal/totp"
+)
+
+// enrollOpts are how a site sets up an authenticator app.
+type enrollOpts struct {
+	password bool // asks for the password before showing the secret
+	hidden   bool // the key to type in shows only after "Can't scan it?"
+	qrOnly   bool // no key to type in at all: only the QR code
+	checkbox bool // a checkbox turns it on, and the setup shows below
+	recovery bool // shows recovery codes once the code is confirmed
+	sha256   bool // the otpauth URI asks for SHA256 and 8 digits
+}
+
+type enrollUser struct {
+	email, password string
+	active          bool
+	secret          []byte // the authenticator's secret, once confirmed
+	pending         []byte // shown, not yet confirmed
+}
+
+// qrPNG draws an otpauth URI as a QR code, as a data URI.
+func qrPNG(t *testing.T, text string) string {
+	t.Helper()
+	m, err := qrcode.NewQRCodeWriter().Encode(text, gozxing.BarcodeFormat_QR_CODE, 200, 200, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewGray(image.Rect(0, 0, m.GetWidth(), m.GetHeight()))
+	for y := 0; y < m.GetHeight(); y++ {
+		for x := 0; x < m.GetWidth(); x++ {
+			if m.Get(x, y) {
+				img.SetGray(x, y, color.Gray{})
+			} else {
+				img.SetGray(x, y, color.Gray{Y: 255})
+			}
+		}
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+// enrollApp: sign-up confirmed by an emailed link, sign-in (with a code
+// once an authenticator is set up), and a security page that sets one up
+// as opts says.
+func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.Server, func() []*enrollUser) {
+	t.Helper()
+	var mu sync.Mutex
+	users := map[string]*enrollUser{}
+	confirm := map[string]*enrollUser{}
+	sids := map[string]*enrollUser{}
+	half := map[string]*enrollUser{} // signed in with the password, the code to come
+	reauthed := map[string]bool{}
+	var srv *httptest.Server
+	page := func(w http.ResponseWriter, body string) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, "<html><head><title>Vault</title></head><body>"+body+"</body></html>")
+	}
+	key := func(u *enrollUser) totp.Key {
+		k := totp.Key{Secret: u.secret, Digits: 6, Period: 30 * time.Second, Algo: "SHA1"}
+		if o.sha256 {
+			k.Digits, k.Algo = 8, "SHA256"
+		}
+		return k
+	}
+	valid := func(k totp.Key, code string) bool {
+		step := k.Step(time.Now())
+		for d := int64(-1); d <= 1; d++ {
+			if k.Code(step+d) == code {
+				return true
+			}
+		}
+		return false
+	}
+	signedIn := func(r *http.Request) (*enrollUser, string) {
+		c, err := r.Cookie("sid")
+		if err != nil {
+			return nil, ""
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		return sids[c.Value], c.Value
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		page(w, `<a href="/signup">Sign up</a> <a href="/login">Sign in</a>`)
+	})
+	mux.HandleFunc("GET /signup", func(w http.ResponseWriter, _ *http.Request) {
+		page(w, `<h1>Create an account</h1><form method="post" action="/signup"><label>Email <input name="email" type="email"></label>`+
+			`<label>Password <input name="password" type="password"></label><label>Repeat password <input name="password2" type="password"></label><button>Create account</button></form>`)
+	})
+	mux.HandleFunc("POST /signup", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		u := &enrollUser{email: r.PostForm.Get("email"), password: r.PostForm.Get("password")}
+		tok := sessionID()
+		mu.Lock()
+		users[u.email] = u
+		confirm[tok] = u
+		mu.Unlock()
+		mailTo(t, box, u.email, "Confirm your account", `<p><a href="`+srv.URL+`/confirm?t=`+tok+`">Confirm</a></p>`)
+		page(w, "<p>Check your email to confirm your account.</p>")
+	})
+	mux.HandleFunc("GET /confirm", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		if u := confirm[r.URL.Query().Get("t")]; u != nil {
+			u.active = true
+		}
+		mu.Unlock()
+		page(w, `<p>Confirmed. <a href="/login">Sign in</a></p>`)
+	})
+	loginForm := `<h1>Sign in</h1><form method="post" action="/login"><input name="login" placeholder="Email"><input name="password" type="password"><button>Sign in</button></form>`
+	codeForm := `<h1>Two-factor authentication</h1><form method="post" action="/login/code"><label>Authentication code <input name="code" autocomplete="one-time-code"></label><button>Verify</button></form>`
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) { page(w, loginForm) })
+	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		u := users[r.FormValue("login")]
+		ok := u != nil && u.active && u.password == r.FormValue("password")
+		sid := sessionID()
+		twoFactor := ok && u.secret != nil
+		if ok && twoFactor {
+			half[sid] = u
+		} else if ok {
+			sids[sid] = u
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, "<p>Wrong details.</p>"+loginForm)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: sid, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		if twoFactor {
+			http.Redirect(w, r, "/login/code", http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /login/code", func(w http.ResponseWriter, _ *http.Request) { page(w, codeForm) })
+	mux.HandleFunc("POST /login/code", func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("sid")
+		mu.Lock()
+		var u *enrollUser
+		if err == nil {
+			u = half[c.Value]
+		}
+		ok := u != nil && valid(key(u), r.FormValue("code"))
+		if ok {
+			sids[c.Value] = u
+			delete(half, c.Value)
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, "<p>Wrong code.</p>"+codeForm)
+			return
+		}
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /account", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		page(w, `<h1>Your account</h1><p>Signed in as `+u.email+`.</p><nav><a href="/account/security">Security</a></nav>`)
+	})
+	setup := func(u *enrollUser) string {
+		mu.Lock()
+		if u.pending == nil {
+			u.pending = make([]byte, 20)
+			_, _ = rand.Read(u.pending)
+		}
+		secret := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u.pending)
+		mu.Unlock()
+		uri := "otpauth://totp/Vault:" + url.PathEscape(u.email) + "?secret=" + secret + "&issuer=Vault"
+		if o.sha256 {
+			uri += "&algorithm=SHA256&digits=8"
+		}
+		grouped := strings.TrimSpace(regroup(secret))
+		manual := `<p>Can't scan it? Enter this key in your app: <code>` + grouped + `</code></p>`
+		if o.hidden {
+			manual = `<p><a href="#" id="cant" onclick="document.getElementById('key').hidden = false; return false;">Can't scan it?</a></p>` +
+				`<p id="key" hidden>Your setup key: <code>` + grouped + `</code></p>`
+		}
+		if o.qrOnly {
+			manual = ""
+		}
+		return `<h2>Set up your authenticator app</h2><p>Scan this QR code with your authenticator app.</p>` +
+			`<img src="` + qrPNG(t, uri) + `" width="200" height="200" alt="QR code">` + manual +
+			`<form method="post" action="/account/security/totp"><label>Code from the app <input name="otp" inputmode="numeric" maxlength="8"></label>` +
+			`<button>Verify and enable</button></form>`
+	}
+	mux.HandleFunc("GET /account/security", func(w http.ResponseWriter, r *http.Request) {
+		u, sid := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		if u.secret != nil {
+			page(w, `<h1>Security</h1><p>Two-factor authentication is on.</p>`)
+			return
+		}
+		switch {
+		case o.checkbox:
+			page(w, `<h1>Security</h1><label><input type="checkbox" id="totp" onchange="document.getElementById('setup').hidden = !this.checked"> Enable TOTP (authenticator app)</label>`+
+				`<div id="setup" hidden>`+setup(u)+`</div>`)
+		default:
+			page(w, `<h1>Security</h1><p>Two-factor authentication is off.</p><form method="post" action="/account/security/start"><button>Enable two-factor authentication</button></form>`)
+		}
+		_ = sid
+	})
+	mux.HandleFunc("POST /account/security/start", func(w http.ResponseWriter, r *http.Request) {
+		u, sid := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		_ = r.ParseForm()
+		mu.Lock()
+		if o.password && r.PostForm.Get("password") != "" && r.PostForm.Get("password") == u.password {
+			reauthed[sid] = true
+		}
+		need := o.password && !reauthed[sid]
+		mu.Unlock()
+		if need {
+			page(w, `<h1>Confirm your password</h1><form method="post" action="/account/security/start"><label>Password <input type="password" name="password"></label><button>Confirm</button></form>`)
+			return
+		}
+		page(w, setup(u))
+	})
+	mux.HandleFunc("POST /account/security/totp", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		mu.Lock()
+		ok := u.pending != nil && valid(totp.Key{Secret: u.pending, Digits: map[bool]int{true: 8, false: 6}[o.sha256], Period: 30 * time.Second,
+			Algo: map[bool]string{true: "SHA256", false: "SHA1"}[o.sha256]}, r.FormValue("otp"))
+		if ok {
+			u.secret, u.pending = u.pending, nil
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, "<p>That code didn't work.</p>"+setup(u))
+			return
+		}
+		body := `<h1>Security</h1><p>Two-factor authentication is enabled.</p>`
+		if o.recovery {
+			body += `<h2>Recovery codes</h2><p>Keep these somewhere safe. Each works once.</p><ul>`
+			for range 8 {
+				body += "<li>" + sessionID()[:5] + "-" + sessionID()[:5] + "</li>"
+			}
+			body += "</ul>"
+		}
+		page(w, body)
+	})
+	srv = httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv, func() []*enrollUser {
+		mu.Lock()
+		defer mu.Unlock()
+		var out []*enrollUser
+		for _, u := range users {
+			out = append(out, u)
+		}
+		return out
+	}
+}
+
+func regroup(s string) string {
+	var b strings.Builder
+	for i, r := range s {
+		if i > 0 && i%4 == 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func TestEnrollTOTP(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	for _, tt := range []struct {
+		name string
+		o    enrollOpts
+	}{
+		{"a button, a QR code, and the key", enrollOpts{recovery: true}},
+		{"the password first", enrollOpts{password: true}},
+		{"the key behind \"Can't scan it?\"", enrollOpts{hidden: true}},
+		{"only a QR code", enrollOpts{qrOnly: true}},
+		{"a checkbox", enrollOpts{checkbox: true}},
+		{"SHA256 and 8 digits", enrollOpts{sha256: true, qrOnly: true}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			box, port := mailLab(t)
+			srv, users := enrollApp(t, box, tt.o)
+			cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 10 * time.Second,
+				IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
+			in, err := inbox.New(cfg, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(in.Close)
+			accounts := &authcfg.Config{Inbox: cfg, Register: &authcfg.Register{TOTP: true}}
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Passive, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, Inbox: in},
+				recon.Root{}, auth.Login{})
+			us := users()
+			if len(us) != 1 || us[0].secret == nil || len(accounts.Accounts) != 1 || accounts.Accounts[0].Form.TOTP == nil {
+				t.Fatalf("not enrolled\nnotes: %s", notes(rep))
+			}
+			if !strings.Contains(notes(rep), "signed in with its code") {
+				t.Errorf("notes: %s", notes(rep))
+			}
+			s := enginetest.Observations(rep, "auth.session")
+			if len(s) != 1 || s[0].Data["second_factor"] != "totp" {
+				t.Errorf("session %v", s)
+			}
+			if tt.o.recovery && len(accounts.Accounts[0].Recovery) != 8 {
+				t.Errorf("recovery codes %d", len(accounts.Accounts[0].Recovery))
+			}
+		})
+	}
+}
+
+// mailTo puts an email to address into box.
+func mailTo(t *testing.T, box *imapmemserver.User, to, subject, body string) {
+	t.Helper()
+	msg := "From: Vault <no-reply@vault.example>\r\nTo: " + to + "\r\nSubject: " + subject + "\r\nDate: " + time.Now().Format(time.RFC1123Z) +
+		"\r\nContent-Type: text/html\r\n\r\n" + body + "\r\n"
+	if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
+		t.Error(err)
+	}
+}

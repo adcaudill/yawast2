@@ -72,6 +72,9 @@ type Account struct {
 	// Username is the username a registered account was made with, for a
 	// page that asks for it (a reset).
 	Username string `yaml:"-" json:"-"`
+	// Recovery are the recovery codes the site showed when the scan set up
+	// the account's authenticator app (register.totp).
+	Recovery []string `yaml:"-" json:"-"`
 
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`

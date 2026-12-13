@@ -138,8 +138,13 @@ const findSignupJS = `(() => {
     return JSON.stringify({found: true, captcha: captcha, fields: fields, rules: rules, passwordless: kind === 'passwordless',
       terms_only: kind === 'terms', action: (f.getAttribute && f.getAttribute('action')) || location.pathname});
   };
+  // What a form says it does: the page's title and heading, the path its
+  // action posts to (not the query, whose tokens can spell anything), and
+  // its buttons.
+  const actionPath = f => { const a = (f.getAttribute && f.getAttribute('action')) || ''; try { return new URL(a, location.href).pathname; } catch (e) { return a.split('?')[0]; } };
   const says = (f, btns) => document.title + ' ' + (document.querySelector('h1, h2') || {textContent: ''}).textContent + ' ' +
-    ((f.getAttribute && f.getAttribute('action')) || '') + ' ' + location.pathname + ' ' + btns.map(btnText).join(' ');
+    actionPath(f) + ' ' + location.pathname + ' ' + btns.map(btnText).join(' ');
+  const resetPage = (f, btns) => /forgot|reset|recover|lost (your )?password|reset-credentials/i.test(says(f, btns));
   // A form with a password: a sign-up, or a later step of one.
   for (const f of forms) {
     const inputs = Array.from(f.querySelectorAll('input, textarea, select')).filter(usable);
@@ -164,7 +169,7 @@ const findSignupJS = `(() => {
     const email = inputs.find(e => e.type === 'email' || /e-?mail/.test(hintOf(e)));
     const btns = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis);
     const s = says(f, btns);
-    if (email && words.test(s) && !subscribe.test(btns.map(btnText).join(' ') + ' ' + ((f.getAttribute && f.getAttribute('action')) || ''))) {
+    if (email && words.test(s) && !resetPage(f, btns) && !subscribe.test(btns.map(btnText).join(' ') + ' ' + actionPath(f))) {
       return result(f, inputs, 'passwordless');
     }
   }

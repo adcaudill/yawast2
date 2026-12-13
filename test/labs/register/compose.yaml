@@ -7,6 +7,7 @@
 #   Redmine 6   :9017  login, password twice (16+, all four kinds), names, email, language; an activation link
 #   WordPress 6 :9018  username and email; an emailed link to set the password (a suggested one shown)
 #   Joomla 5    :9019  name, username, password twice (12+, two symbols, capitals, digits), email; an activation link
+#   Keycloak 26 :9022  the lab realm's account console: username, email, names, password twice; an emailed link
 services:
   mail:
     image: axllent/mailpit:v1.27
@@ -125,6 +126,16 @@ services:
       JOOMLA_ADMIN_EMAIL: siteadmin@lab.test
     depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
     ports: ["127.0.0.1:9019:80"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm", "--http-port=9022", "--hostname=http://127.0.0.1:9022"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: siteadmin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: Siteadmin-pass-12345
+    volumes: ["./keycloak-realm.json:/opt/keycloak/data/import/lab.json:ro"]
+    depends_on: [mail]
+    ports: ["127.0.0.1:9022:9022"]
 
 volumes:
   wp:
