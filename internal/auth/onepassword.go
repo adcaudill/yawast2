@@ -189,6 +189,23 @@ func (a *Account) resolveOnePassword(ctx context.Context) error {
 		a.Form.itemURL = it.URL
 		a.Form.resolved = true
 	}
+	if sc := a.Script; sc != nil && sc.OnePassword != nil && !sc.resolved {
+		it, err := sc.OnePassword.fetch(ctx)
+		if err != nil {
+			return fmt.Errorf("1password item %s: %w", sc.OnePassword, err)
+		}
+		if sc.User == "" {
+			sc.User = it.User
+		}
+		if !sc.Password.IsSet() && it.Password != "" {
+			sc.Password = NewSecret(it.Password)
+		}
+		if sc.TOTP == nil && it.TOTP != "" {
+			t := NewSecret(it.TOTP)
+			sc.TOTP = &t
+		}
+		sc.resolved = true
+	}
 	if b := a.httpAuth(); b != nil && b.OnePassword != nil && !b.resolved {
 		it, err := b.OnePassword.fetch(ctx)
 		if err != nil {

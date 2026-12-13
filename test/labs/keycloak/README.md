@@ -21,6 +21,25 @@ their settings, clients (secrets hashed), users (credentials hashed), role
 and group memberships, roles, groups, identity providers, required actions,
 authentication flows, and components.
 
+### A recorded sign-in
+
+`login.recording.json` is a Chrome DevTools Recorder recording of signing
+in to the console, with `${user}` and `${password}` in place of what was
+typed. Replayed as a `script` account, it signs in through Keycloak's own
+sign-in page (an OpenID Connect redirect) and back:
+
+```yaml
+target: http://127.0.0.1:9008/
+auth:
+  accounts:
+    - name: scanadmin
+      script: {recording: test/labs/keycloak/login.recording.json, user: scanadmin, password: {env: KC_PASSWORD}}
+```
+
+The scan signed in (`method: script`), with the console's bearer token and
+Keycloak's session cookies. When the session was lost, it signed in again by
+replaying the recording.
+
 ## Results
 
 The sign-in (a redirect to Keycloak's own OpenID Connect form) and the

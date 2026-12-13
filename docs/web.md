@@ -111,6 +111,7 @@ Each account has one sign-in method, credentials sent with every request, or bot
 | Key | Sends |
 |---|---|
 | `form: {user, password, url, totp, passkey}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one, and `passkey` answers a request for a security key after the password |
+| `script: {recording, steps, user, password, totp}` | Replays a sign-in in the browser: a Chrome DevTools Recorder recording, or steps you write, for single sign-on, extra fields, or consent pages |
 | `passkey: {credential, user, url}` | Signs in with a passkey in the browser: the site's "sign in with a passkey" button, or its username step and then the passkey |
 | `basic: {user, password}` | HTTP Basic credentials |
 | `digest: {user, password}` | HTTP Digest credentials, given when the server asks for them (MD5 or SHA-256) |
@@ -159,6 +160,38 @@ auth:
 ```
 
 The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
+
+### Recorded sign-ins
+
+For a sign-in a form can't describe, such as single sign-on through an identity provider, a consent page, extra fields, or a menu to open first, record it in Chrome. Open DevTools, choose **Recorder**, record yourself signing in, and export the recording as JSON. In the recording, replace what you typed with `${user}`, `${password}`, or `${totp}` (the authenticator's code when that step runs), so it holds no secret:
+
+```yaml
+auth:
+  accounts:
+    - name: alice
+      script:
+        recording: login.json
+        user: alice@example.com
+        password: {env: ALICE_PASSWORD}
+```
+
+yawast replays the recording's navigations, clicks, typing, key presses, and waits, as a person would, through shadow DOM too. Its selectors are tried in turn: CSS, `aria/` names, `xpath/`, `text/`, and `pierce/`. It skips viewport, scroll, and hover steps, and refuses steps in other windows or frames. It then takes the session as it would from a form. When the session is lost, it replays the recording again. A recording that still types a password itself works, but the scan says to replace it with `${password}`, and the password is redacted. Steps can be written by hand, too:
+
+```yaml
+      script:
+        user: alice@example.com
+        password: {env: ALICE_PASSWORD}
+        steps:
+          - navigate: /sso/login
+          - fill: {selector: "#email", value: "${user}"}
+          - fill: {selector: "#password", value: "${password}"}
+          - click: "button[type=submit]"
+          - click: "text/Allow"            # a consent page
+          - wait: "#dashboard"             # until it's shown
+          - until: "window.appReady"       # until a JavaScript expression is true
+```
+
+`press: Enter` presses a key. A step whose element never appears fails the sign-in, and the note names the step.
 
 ### Passkeys
 

@@ -151,7 +151,8 @@ type Client struct {
 	guard   *guardState
 	// secrets are the credentials given in options (--cookie values and
 	// sensitive --header values), redacted from evidence like the session's.
-	secrets []string
+	secretsMu sync.RWMutex
+	secrets   []string
 }
 
 // sensitiveHeader recognizes request headers whose values are credentials.
@@ -512,6 +513,18 @@ func (c *Client) OutOfScopeCount() int64 { return c.outOfScope.Load() }
 // HarmfulCount returns how many requests Options.Harmful held.
 func (c *Client) HarmfulCount() int64 { return c.harmfulCount.Load() }
 
+// AddSecrets adds credentials to redact from evidence (a password found
+// while the scan runs).
+func (c *Client) AddSecrets(v ...string) {
+	c.secretsMu.Lock()
+	defer c.secretsMu.Unlock()
+	for _, s := range v {
+		if s != "" && !slices.Contains(c.secrets, s) {
+			c.secrets = append(c.secrets, s)
+		}
+	}
+}
+
 // AddHarmful adds a rule to Options.Harmful's: a request it names fails
 // with ErrHarmful and is never sent (the administration area's forms, once
 // the scan is signed in and has found it).
@@ -692,7 +705,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		gen = gs.gen
 		gs.mu.Unlock()
 	}
+	c.secretsMu.RLock()
 	secrets := slices.Clone(c.secrets)
+	c.secretsMu.RUnlock()
 	s := c.session.Load()
 	if override, ok := ctx.Value(sessionCtxKey{}).(**Session); ok {
 		if cur := s; cur != nil {

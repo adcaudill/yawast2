@@ -57,6 +57,7 @@ type Account struct {
 	OAuth2  *OAuth2  `yaml:"oauth2,omitempty" json:"oauth2,omitempty"`
 	Command *Command `yaml:"command,omitempty" json:"command,omitempty"`
 	Passkey *Passkey `yaml:"passkey,omitempty" json:"passkey,omitempty"`
+	Script  *Script  `yaml:"script,omitempty" json:"script,omitempty"`
 
 	// Credentials sent as given, alone or with a sign-in method.
 	Bearer  *Secret           `yaml:"bearer,omitempty" json:"bearer,omitempty"`   // Authorization: Bearer <token>
@@ -94,10 +95,19 @@ type Form struct {
 
 // TOTPKey returns the account's authenticator key, if it has one.
 func (a *Account) TOTPKey() (totp.Key, bool) {
-	if a == nil || a.Form == nil || a.Form.TOTP == nil {
+	var s *Secret
+	switch {
+	case a == nil:
+		return totp.Key{}, false
+	case a.Form != nil:
+		s = a.Form.TOTP
+	case a.Script != nil:
+		s = a.Script.TOTP
+	}
+	if s == nil {
 		return totp.Key{}, false
 	}
-	k, err := totp.Parse(a.Form.TOTP.Value())
+	k, err := totp.Parse(s.Value())
 	return k, err == nil
 }
 
@@ -199,7 +209,7 @@ func (c *Command) validate() error {
 // its session is lost (or before it expires): a sign-in to repeat, or a
 // token to fetch again. Credentials given as they are can't be.
 func (a *Account) Renewable() bool {
-	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil || a.Passkey != nil)
+	return a != nil && (a.Form != nil || a.OAuth2 != nil || a.Command != nil || a.Passkey != nil || a.Script != nil)
 }
 
 // Client authentication methods for OAuth2.
@@ -281,6 +291,7 @@ const (
 	KindOAuth2  = "oauth2"
 	KindCommand = "command"
 	KindPasskey = "passkey"
+	KindScript  = "script"
 	KindStatic  = "static" // only credentials sent as given
 )
 
@@ -361,13 +372,17 @@ func (a *Account) Kind() string {
 		return KindCommand
 	case a.Passkey != nil:
 		return KindPasskey
+	case a.Script != nil:
+		return KindScript
 	}
 	return KindStatic
 }
 
 // Browser reports whether the account signs in through the headless
 // browser (and so has a sign-in page, and a session the browser holds).
-func (a *Account) Browser() bool { return a != nil && (a.Form != nil || a.Passkey != nil) }
+func (a *Account) Browser() bool {
+	return a != nil && (a.Form != nil || a.Passkey != nil || a.Script != nil)
+}
 
 // User returns the account's user name, if its method has one.
 func (a *Account) User() string {
@@ -376,6 +391,9 @@ func (a *Account) User() string {
 	}
 	if a.Form != nil {
 		return a.Form.User
+	}
+	if a.Script != nil {
+		return a.Script.User
 	}
 	if a.Passkey != nil {
 		if a.Passkey.User != "" {
@@ -399,6 +417,9 @@ func (a *Account) Password() string {
 	}
 	if a.Form != nil {
 		return a.Form.Password.Value()
+	}
+	if a.Script != nil {
+		return a.Script.Password.Value()
 	}
 	if b := a.httpAuth(); b != nil {
 		return b.Password.Value()
@@ -452,6 +473,8 @@ func (a *Account) LoginURL() string {
 		return a.Form.URL
 	case a.Passkey != nil:
 		return a.Passkey.URL
+	case a.Script != nil:
+		return a.Script.FirstURL()
 	}
 	return ""
 }
@@ -489,6 +512,9 @@ func (a *Account) Secrets() []string {
 	add(a.Password())
 	if a.Form != nil && a.Form.TOTP != nil {
 		add(a.Form.TOTP.Value())
+	}
+	if a.Script != nil && a.Script.TOTP != nil {
+		add(a.Script.TOTP.Value())
 	}
 	if k, ok := a.PasskeyKey(); ok {
 		f := k.File()
@@ -646,6 +672,17 @@ func (a *Account) validate() error {
 			return fmt.Errorf("command: %w", err)
 		}
 	}
+	if a.Script != nil {
+		methods++
+		if err := a.Script.load(); err != nil {
+			return fmt.Errorf("script: %w", err)
+		}
+		if a.Script.TOTP != nil {
+			if _, err := totp.Parse(a.Script.TOTP.Value()); err != nil {
+				return fmt.Errorf("script totp: %w", err)
+			}
+		}
+	}
 	if a.Passkey != nil {
 		methods++
 		if !a.Passkey.Credential.IsSet() {
@@ -656,10 +693,10 @@ func (a *Account) validate() error {
 		}
 	}
 	if methods > 1 {
-		return errors.New("give one sign-in method (form, passkey, basic, digest, ntlm, oauth2, or command)")
+		return errors.New("give one sign-in method (form, script, passkey, basic, digest, ntlm, oauth2, or command)")
 	}
 	if methods == 0 && a.Bearer == nil && len(a.Headers) == 0 && a.Cookie == nil {
-		return errors.New("no credentials: give a sign-in method (form, passkey, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
+		return errors.New("no credentials: give a sign-in method (form, script, passkey, basic, digest, ntlm, oauth2, command), or bearer, headers, or cookie")
 	}
 	auths := 0
 	if a.httpAuth() != nil {
