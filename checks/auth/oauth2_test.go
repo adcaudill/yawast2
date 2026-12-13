@@ -25,8 +25,12 @@ type oauthServer struct {
 	// (0: never), as a revoked or expired one.
 	bodyOnly bool
 	maxUses  int
-	issued   atomic.Int64
-	grants   []string // each token request's grant_type, scope, and audience
+	// firstUses ends the first token issued after that many requests
+	// (later ones last).
+	firstUses  int
+	issued     atomic.Int64
+	grants     []string // each token request's grant_type, scope, and audience
+	firstToken string
 }
 
 func (o *oauthServer) token(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +64,11 @@ func (o *oauthServer) allowed(r *http.Request) bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	n, known := o.tokens[tok]
-	if !known || (o.maxUses > 0 && n >= o.maxUses) {
+	first := o.firstToken == "" || o.firstToken == tok
+	if o.firstToken == "" {
+		o.firstToken = tok
+	}
+	if !known || (o.maxUses > 0 && n >= o.maxUses) || (first && o.firstUses > 0 && n >= o.firstUses) {
 		return false
 	}
 	o.tokens[tok] = n + 1
@@ -147,5 +155,17 @@ func TestLoginOAuth2Lost(t *testing.T) {
 	}
 	if len(enginetest.Find(rep, "inject.sqli")) != 1 {
 		t.Errorf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
+	}
+}
+
+// A token that stops working before the scan has seen any page served
+// (the first refusal on a path never fetched before): the target page,
+// which answered at sign-in, confirms it's lost, and a new one is fetched.
+func TestLoginOAuth2LostAtOnce(t *testing.T) {
+	o := &oauthServer{firstUses: 1}
+	api, tokenURL := newOAuth(t, o)
+	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "client-s3cret", ""))
+	if rep.Incomplete != "" || o.issued.Load() < 2 || len(enginetest.Find(rep, "inject.sqli")) != 1 {
+		t.Fatalf("incomplete %q, tokens %d, findings %v\nnotes: %s", rep.Incomplete, o.issued.Load(), enginetest.RuleIDs(rep), notes(rep))
 	}
 }

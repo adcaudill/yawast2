@@ -161,6 +161,11 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 		if u, err := env.Target.Parse(acct.Check.URL); err == nil {
 			guard.CheckURL = u.String()
 		}
+	} else if !acct.Browser() && acct.Renewable() && in.served {
+		// A token (OAuth2, a command's): the target page answered with it
+		// at sign-in, so it tells a lost token from a page that refuses
+		// it, and a 401 anywhere (an API path not yet seen) is checked.
+		guard.CheckURL = env.Target.String()
 	} else if in.page != nil {
 		guard.CheckURL = inferCheckURL(ctx, env, in)
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
@@ -239,7 +244,8 @@ func signInDirect(ctx context.Context, env *engine.Env, acct *auth.Account, how 
 		}
 		return nil, "the target refused " + acct.Name + "'s " + acct.Kind() + " credentials (401); check them"
 	}
-	return &signedIn{session: session, cookies: cookieNames(cookie), landing: ex.Request.URL.String()}, ""
+	return &signedIn{session: session, cookies: cookieNames(cookie), landing: ex.Request.URL.String(),
+		served: ex.Response.StatusCode >= 200 && ex.Response.StatusCode < 300}, ""
 }
 
 // cookieNames returns the names in a Cookie header value.
@@ -380,6 +386,9 @@ type signedIn struct {
 	request *browser.Request
 	// codeSent says signing in entered a one-time code (a second factor).
 	codeSent bool
+	// served says the target page answered 2xx with the session when it
+	// was made (a direct sign-in).
+	served bool
 }
 
 // signIn signs in through the browser, returning the session, or why it
