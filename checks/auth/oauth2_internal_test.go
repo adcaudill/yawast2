@@ -85,7 +85,7 @@ func TestCurrentCodeNoReuse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a == b && k.Code(k.Step(time.Now())) == a {
+	if a == b && k.Code(k.Step(totp.Now())) == a {
 		t.Fatalf("the same code twice: %s", a)
 	}
 	if time.Since(start) > 2*k.Period {

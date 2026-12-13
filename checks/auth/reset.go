@@ -802,7 +802,7 @@ func (r *resetter) testOtherAddress(ctx context.Context) {
 // keepIssued records a reset link a variant request also sent the account,
 // if one comes soon.
 func (r *resetter) keepIssued(ctx context.Context, mark inbox.Mark, ex *httpx.Exchange) {
-	wctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	wctx, cancel := context.WithTimeout(ctx, min(5*time.Second, r.in.Timeout()))
 	defer cancel()
 	m, err := r.in.WaitFor(wctx, mark, r.email)
 	if err != nil {

@@ -285,7 +285,9 @@ func resetScan(t *testing.T, o resetOpts) (*authcfg.Config, *finding.Report, []*
 	t.Helper()
 	box, port := mailLab(t)
 	srv, users := resetApp(t, box, o)
-	cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 10 * time.Second,
+	// The in-memory mailbox has a message at once: a short wait keeps the
+	// variants that send none from waiting long.
+	cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 4 * time.Second,
 		IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
 	in, err := inbox.New(cfg, nil)
 	if err != nil {
