@@ -39,6 +39,7 @@ func summary(f *tlsprobe.Features) string {
 }
 
 func TestFeaturesGoServer(t *testing.T) {
+	t.Parallel()
 	p := prober(t, goTLSServer(t, &tls.Config{MinVersion: tls.VersionTLS11, NextProtos: []string{"h2", "http/1.1"}})) //nolint:gosec // TLS 1.1 for the fallback test
 	f := p.Features(context.Background(), p.Versions(context.Background()))
 	want := "compression=false secure_reneg=true client_reneg=false ems=true heartbeat=false npn=false[] scsv=true " +
@@ -50,6 +51,7 @@ func TestFeaturesGoServer(t *testing.T) {
 }
 
 func TestFeaturesLegacyServer(t *testing.T) {
+	t.Parallel()
 	srv := probetest.Start(t, probetest.Config{
 		Suites:      map[uint16][]uint16{tlsprobe.TLS10: {0x002F}, tlsprobe.TLS12: {0x002F}},
 		Compression: true, Heartbeat: true, NoSecureRenegotiation: true, IgnoreSCSV: true,
@@ -121,6 +123,7 @@ func openSSLServer(t *testing.T, args ...string) string {
 }
 
 func TestFeaturesOpenSSL(t *testing.T) {
+	t.Parallel()
 	t.Run("defaults", func(t *testing.T) {
 		p := prober(t, openSSLServer(t))
 		f := p.Features(context.Background(), p.Versions(context.Background()))

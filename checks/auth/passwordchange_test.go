@@ -21,6 +21,7 @@ import (
 // signed in from test/labs/password-policy and test/labs/wordpress, at the
 // URLs they were served from.
 func TestPasswordChangeFixtures(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		file, url string
 		flagged   []string // the actions of the forms flagged
@@ -71,6 +72,7 @@ func TestPasswordChangeFixtures(t *testing.T) {
 // TestPasswordChange runs the check on a crawled site: one finding per
 // form, with the page as evidence, and no requests of its own.
 func TestPasswordChange(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

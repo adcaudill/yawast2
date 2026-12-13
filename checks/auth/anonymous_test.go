@@ -18,6 +18,7 @@ import (
 // account page served the same without the session. A public page, and a
 // public profile whose navigation changes when signed in, aren't.
 func TestAnonymousAccess(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		signed := false
 		if c, err := r.Cookie("sid"); err == nil && c.Value == "good" {

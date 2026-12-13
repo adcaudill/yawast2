@@ -96,6 +96,7 @@ func notes(rep *finding.Report) string {
 }
 
 func TestScriptedLogin(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -112,6 +113,7 @@ func TestScriptedLogin(t *testing.T) {
 }
 
 func TestScriptedLoginWithToken(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

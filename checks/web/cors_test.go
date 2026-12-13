@@ -53,6 +53,7 @@ func corsFindings(t *testing.T, h http.Handler, tls bool, host string) map[strin
 }
 
 func TestCORSLookAlikes(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		host  string

@@ -34,6 +34,7 @@ func (f fetchPages) Run(ctx context.Context, env *engine.Env) error {
 // redacted from the evidence; a masked field, and a response to a request
 // that carried the password (an echo), aren't.
 func TestPasswordReturned(t *testing.T) {
+	t.Parallel()
 	const pw = `s3cret&"pass`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

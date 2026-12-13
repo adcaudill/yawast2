@@ -3,6 +3,7 @@ package sqli
 import "testing"
 
 func TestDifference(t *testing.T) {
+	t.Parallel()
 	page := func(mid string) string {
 		return "<html>\n<h1>Users</h1>\n" + mid + "\n<footer>x</footer>\n</html>"
 	}

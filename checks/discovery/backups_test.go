@@ -77,6 +77,7 @@ func backupSite() *httptest.Server {
 }
 
 func TestBackups(t *testing.T) {
+	t.Parallel()
 	srv := backupSite()
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Crawl{MaxPages: 20, MaxDepth: 2}, Backups{})
@@ -114,6 +115,7 @@ func TestBackups(t *testing.T) {
 }
 
 func TestSignature(t *testing.T) {
+	t.Parallel()
 	tar := make([]byte, 512)
 	copy(tar[257:], "ustar")
 	for want, b := range map[string][]byte{

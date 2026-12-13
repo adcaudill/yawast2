@@ -134,6 +134,7 @@ func rawGet(t *testing.T, c *Client, target string) *Exchange {
 }
 
 func TestRawDirect(t *testing.T) {
+	t.Parallel()
 	for _, srv := range []*httptest.Server{httptest.NewServer(hostEcho()), httptest.NewTLSServer(hostEcho())} {
 		rawGet(t, rawClient(t, ""), srv.URL)
 		srv.Close()
@@ -141,6 +142,7 @@ func TestRawDirect(t *testing.T) {
 }
 
 func TestRawThroughHTTPProxy(t *testing.T) {
+	t.Parallel()
 	plain := httptest.NewServer(hostEcho())
 	defer plain.Close()
 	secure := httptest.NewTLSServer(hostEcho())
@@ -167,6 +169,7 @@ func TestRawThroughHTTPProxy(t *testing.T) {
 }
 
 func TestRawThroughHTTPSProxy(t *testing.T) {
+	t.Parallel()
 	target := httptest.NewServer(hostEcho())
 	defer target.Close()
 	p := httpxtest.NewTLSProxy()
@@ -178,6 +181,7 @@ func TestRawThroughHTTPSProxy(t *testing.T) {
 }
 
 func TestRawThroughSOCKSProxy(t *testing.T) {
+	t.Parallel()
 	target := httptest.NewTLSServer(hostEcho())
 	defer target.Close()
 	p := newSOCKSProxy(t)
@@ -188,6 +192,7 @@ func TestRawThroughSOCKSProxy(t *testing.T) {
 }
 
 func TestRawProxyRefusesConnect(t *testing.T) {
+	t.Parallel()
 	target := httptest.NewServer(hostEcho())
 	defer target.Close()
 	p := httpxtest.NewProxy()
@@ -201,6 +206,7 @@ func TestRawProxyRefusesConnect(t *testing.T) {
 }
 
 func TestNewRejectsUnsupportedProxy(t *testing.T) {
+	t.Parallel()
 	for _, p := range []string{"ftp://127.0.0.1:21", "127.0.0.1:8080", "http://"} {
 		opts := DefaultOptions()
 		opts.Proxy = p

@@ -51,6 +51,7 @@ func page(body string, hdr ...string) http.HandlerFunc {
 }
 
 func TestSecurityHeadersPresent(t *testing.T) {
+	t.Parallel()
 	h := page("<p>hi</p>",
 		"Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'", // frame-ancestors replaces XFO
 		"X-Content-Type-Options", "nosniff",
@@ -67,6 +68,7 @@ func TestSecurityHeadersPresent(t *testing.T) {
 }
 
 func TestSecurityHeadersMissingOncePerSite(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/a">a</a><a href="/b">b</a>`))
 	mux.Handle("/a", page("a", "X-Powered-By", "PHP/8.1"))
@@ -85,6 +87,7 @@ func TestSecurityHeadersMissingOncePerSite(t *testing.T) {
 }
 
 func TestResponseFraming(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/dup-same">1</a><a href="/meta">2</a><a href="/nostore">3</a><a href="/nocontent">4</a><a href="/conflict">5</a>`))
 	// Identical duplicates are harmless.
@@ -111,6 +114,7 @@ func TestResponseFraming(t *testing.T) {
 }
 
 func TestBigIPDecode(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		ip   string
@@ -132,6 +136,7 @@ func TestBigIPDecode(t *testing.T) {
 }
 
 func TestBigIPOnlyInternal(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "BIGipServerint=1677787402.20480.0000; path=/; Secure; HttpOnly; SameSite=Lax") // 10.1.1.100
 		w.Header().Add("Set-Cookie", "BIGipServerpub=rd5o00000000000000000000ffffc0000201o80; path=/; Secure; HttpOnly; SameSite=Lax")
@@ -147,6 +152,7 @@ func TestBigIPOnlyInternal(t *testing.T) {
 }
 
 func TestCookieVariants(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "a=1; Path=/; Secure; HttpOnly; SameSite=None")
 		w.Header().Add("Set-Cookie", "b=1; Path=/; Secure; HttpOnly; SameSite=Lax")
@@ -164,6 +170,7 @@ func TestCookieVariants(t *testing.T) {
 }
 
 func TestMethodsNegative(t *testing.T) {
+	t.Parallel()
 	// A framework that answers every method with the same page: TRACE is
 	// not echoed, PROPFIND is not a 207, OPTIONS lists only safe methods.
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -179,6 +186,7 @@ func TestMethodsNegative(t *testing.T) {
 }
 
 func TestCORSNegative(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/nocreds">a</a><a href="/wp-json/">wp</a>`))
 	// WordPress's REST API: credentials count only with a nonce.
@@ -200,6 +208,7 @@ func TestCORSNegative(t *testing.T) {
 }
 
 func TestContent(t *testing.T) {
+	t.Parallel()
 	var host string
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
@@ -234,6 +243,7 @@ func TestContent(t *testing.T) {
 }
 
 func TestServerComponents(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", page(`<a href="/plain">p</a>`, "Server", "Apache/2.4.41 (Unix) OpenSSL/1.1.1d mod_perl/2.0.11 Perl/v5.30.0"))
 	mux.HandleFunc("/plain", page("x", "Server", "nginx/1.31.10"))
@@ -251,6 +261,7 @@ func TestServerComponents(t *testing.T) {
 }
 
 func TestWAF(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", page(`<a href="/b">b</a>`, "Server", "cloudflare", "CF-RAY", "8a1b2c3d4e5f-IAD",
 		"Set-Cookie", "TS01a2b3c4d=0123; Path=/"))
@@ -274,6 +285,7 @@ func TestWAF(t *testing.T) {
 }
 
 func TestCrossOriginIsolation(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/embed">e</a><a href="/ok">o</a>`, "Cross-Origin-Opener-Policy", "same-origin",
 		"Cross-Origin-Embedder-Policy", "require-corp"))
@@ -296,6 +308,7 @@ func TestCrossOriginIsolation(t *testing.T) {
 }
 
 func TestDuplicateAndPasswordCookies(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		attrs := "; Path=/; Secure; HttpOnly; SameSite=Lax"
 		w.Header().Add("Set-Cookie", "theme=light"+attrs)
@@ -333,6 +346,7 @@ func TestDuplicateAndPasswordCookies(t *testing.T) {
 }
 
 func TestRefererLeak(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<a href="/done?token=abc">a</a><a href="/meta?token=abc">b</a><a href="/default?token=abc">c</a>`+
@@ -356,6 +370,7 @@ func TestRefererLeak(t *testing.T) {
 }
 
 func TestXFOInvalid(t *testing.T) {
+	t.Parallel()
 	for v, want := range map[string]bool{"ALLOWALL": true, "SAMEORIGIN, DENY": true, "sameorigin": false, "DENY, DENY": false, "deny ": false} {
 		rep := scan(t, page("<p>hi</p>", "X-Frame-Options", v), true, Headers{})
 		got := rules(rep)
@@ -373,6 +388,7 @@ func TestXFOInvalid(t *testing.T) {
 // TestCookiesGoRejects: cookies Go's parser rejects (a PHP array name, a
 // JSON value) are still checked.
 func TestCookiesGoRejects(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "cart[items]=3; Path=/")
 		w.Header().Add("Set-Cookie", `prefs={"theme":"dark"}; Path=/; Secure; HttpOnly; SameSite=Lax`)
@@ -392,6 +408,7 @@ func TestCookiesGoRejects(t *testing.T) {
 }
 
 func TestInsecureLinks(t *testing.T) {
+	t.Parallel()
 	var host string
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
@@ -420,6 +437,7 @@ func (signedIn) Run(_ context.Context, env *engine.Env) error {
 }
 
 func TestPersonalCacheable(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", page(`<a href="/account">account</a> <a href="/private">p</a> <a href="/about">about</a>`))
 	mux.HandleFunc("/account", page("<p>Welcome back, jsmith</p>", "Cache-Control", "public, max-age=600"))
@@ -443,6 +461,7 @@ func TestPersonalCacheable(t *testing.T) {
 // TestCookieDeletions: cookies being removed (WordPress's sign-in page
 // clears its own, twice each) aren't judged.
 func TestCookieDeletions(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		for range 2 {
 			w.Header().Add("Set-Cookie", "wordpress_logged_in_x=%20; expires=Sun, 07-Dec-2025 05:09:40 GMT; path=/")
@@ -466,6 +485,7 @@ func TestCookieDeletions(t *testing.T) {
 // TestProductDocs: Tomcat's documentation quotes errors and private
 // addresses; they're the manual's, not the site's.
 func TestProductDocs(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/docs/manager-howto.html">docs</a><a href="/status">status</a>`))
 	mux.Handle("/docs/manager-howto.html", page(`<html><head><title>Apache Tomcat 8 (8.5.23) - Manager App HOW-TO</title></head>`+
@@ -487,6 +507,7 @@ func TestProductDocs(t *testing.T) {
 // TestDirListingTomcatEncoded: Tomcat 9 and later encode the slashes in
 // the listing's title.
 func TestDirListingTomcatEncoded(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.Handle("/{$}", page(`<a href="/files/notes.txt">notes</a>`))
 	mux.HandleFunc("/files/notes.txt", func(w http.ResponseWriter, _ *http.Request) {

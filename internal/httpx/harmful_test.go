@@ -12,6 +12,7 @@ import (
 
 // TestHarmful: a request Options.Harmful names is never sent, and counted.
 func TestHarmful(t *testing.T) {
+	t.Parallel()
 	var got []string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = append(got, r.URL.RequestURI()) }))
 	defer srv.Close()

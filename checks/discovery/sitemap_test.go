@@ -96,6 +96,7 @@ func sitemapSite(t *testing.T, other *httptest.Server) *httptest.Server {
 }
 
 func TestSitemapSeedsCrawl(t *testing.T) {
+	t.Parallel()
 	var offHost atomic.Int32
 	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { offHost.Add(1) }))
 	defer other.Close()
@@ -153,6 +154,7 @@ func TestSitemapSeedsCrawl(t *testing.T) {
 }
 
 func TestSitemapWellKnownOnly(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/sitemap.xml":
@@ -172,6 +174,7 @@ func TestSitemapWellKnownOnly(t *testing.T) {
 }
 
 func TestSitemapNoneOnSoft404(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<!DOCTYPE html><html><body>Welcome</body></html>`)
 	}))
@@ -182,6 +185,7 @@ func TestSitemapNoneOnSoft404(t *testing.T) {
 }
 
 func TestSampleSitemapSpreadsAcrossDirectories(t *testing.T) {
+	t.Parallel()
 	var urls []*url.URL
 	for i := range 20 {
 		urls = append(urls, &url.URL{Scheme: "https", Host: "x", Path: fmt.Sprintf("/blog/post-%d", i)})

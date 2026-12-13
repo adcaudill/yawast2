@@ -80,8 +80,28 @@ jobs:
             echo "::error::docs/ data is out of date: run scripts/update-site-data.sh and commit the result"
             exit 1
           }
-      # Everything but the xenon integration suite (the integration job).
-      - run: go list ./... | grep -v '/test/integration$' | xargs go test -race -timeout 20m
+      # Everything but the xenon integration suite (the integration job)
+      # and the browser-driven sign-in tests (the auth job).
+      - run: go list ./... | grep -v -e '/test/integration$' -e '/checks/auth$' | xargs go test -race -timeout 20m
+      # Fail fast: on a pull request, a failed job cancels the run's other
+      # jobs rather than leaving them to finish a run that has failed.
+      - name: Cancel the run
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
+
+  # The sign-in tests (checks/auth): browsers, mail servers, and waits for
+  # fresh TOTP codes, on a runner of their own so they don't share the test
+  # job's CPU.
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -race -timeout 20m ./checks/auth/
       # Fail fast: on a pull request, a failed job cancels the run's other
       # jobs rather than leaving them to finish a run that has failed.
       - name: Cancel the run

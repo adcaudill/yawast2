@@ -20,6 +20,7 @@ import (
 )
 
 func TestParseTLSTarget(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ raw, proto, want, err string }{
 		{"mail.example.com:993", "", "tls://mail.example.com:993", ""},
 		{"mx.example.com", "smtp", "smtp://mx.example.com:25", ""},
@@ -41,6 +42,7 @@ func TestParseTLSTarget(t *testing.T) {
 }
 
 func TestTLSChecks(t *testing.T) {
+	t.Parallel()
 	var ids []string
 	for _, c := range slices.DeleteFunc(engine.Registered(), func(c engine.Check) bool { return !scan.TLSCheck(c.Meta()) }) {
 		ids = append(ids, c.Meta().ID)
@@ -96,6 +98,7 @@ func smtpServer(t *testing.T) string {
 }
 
 func TestTLSCommandSTARTTLS(t *testing.T) {
+	t.Parallel()
 	addr := smtpServer(t)
 	code, out, errOut := execute("tls", addr, "--starttls", "smtp", "--checks", "tls.certificate", "-f", "json")
 	if code != 0 {

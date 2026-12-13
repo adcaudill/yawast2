@@ -13,6 +13,7 @@ import (
 // TestCrawlStaysUnderTargetPath: a target with a path is an application;
 // the crawl doesn't wander to the rest of the host.
 func TestCrawlStaysUnderTargetPath(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/app/":

@@ -8,6 +8,7 @@ import (
 // TestCounted: a counted template fills in the counting query and its
 // iteration count, for every database that needs one.
 func TestCounted(t *testing.T) {
+	t.Parallel()
 	n := 0
 	for _, tt := range timeTemplates {
 		if tt.count == 0 {

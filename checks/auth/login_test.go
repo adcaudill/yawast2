@@ -119,6 +119,7 @@ func notes(rep *finding.Report) string {
 }
 
 func TestLoginForm(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -140,6 +141,7 @@ func TestLoginForm(t *testing.T) {
 }
 
 func TestLoginWrongPassword(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -206,6 +208,7 @@ func tokenApp(t *testing.T) *httptest.Server {
 }
 
 func TestLoginToken(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -228,6 +231,7 @@ func TestLoginToken(t *testing.T) {
 // TestLoginFollowsSignInLink: a sign-in page at a path no list has is found
 // through the target page's "Log in" link.
 func TestLoginFollowsSignInLink(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -259,6 +263,7 @@ func TestLoginFollowsSignInLink(t *testing.T) {
 // the password in the URL: the form and the request signing in sent are
 // one finding, which never shows the password.
 func TestPasswordInURL(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("browser")
 	}
@@ -351,6 +356,7 @@ func twoStepApp(t *testing.T, samePage bool) *httptest.Server {
 }
 
 func TestLoginTwoSteps(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -394,6 +400,7 @@ func TestLoginTwoSteps(t *testing.T) {
 // the browser left the page it filled in; a page asking for a new
 // password (two inputs) after signing in is.
 func TestLoginRefusedElsewhere(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -432,6 +439,7 @@ func TestLoginRefusedElsewhere(t *testing.T) {
 // session (asked without the session, it sends the browser to sign in),
 // and the Sign out link isn't tried.
 func TestCheckURLFromLanding(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

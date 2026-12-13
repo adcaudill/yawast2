@@ -37,6 +37,7 @@ func (c crossRun) Run(ctx context.Context, env *engine.Env) error {
 // list links each account's own) is reported; an invoice page that checks
 // its owner, and a page both accounts are shown, aren't.
 func TestCrossAccount(t *testing.T) {
+	t.Parallel()
 	owner := map[string]string{"101": "alice", "202": "bob"}
 	invoices := map[string]string{"5": "alice", "9": "bob"}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -115,6 +116,7 @@ func (s signedInAs) Run(_ context.Context, env *engine.Env) error {
 // filled into the API's operation on the same kind of record, find it. An
 // API for another kind of record isn't tried with them.
 func TestCrossAccountAPI(t *testing.T) {
+	t.Parallel()
 	owner := map[string]string{"101": "alice", "202": "bob"}
 	var mu sync.Mutex
 	var projectAsked bool

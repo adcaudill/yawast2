@@ -3,6 +3,7 @@ package scan
 import "testing"
 
 func TestParseHeadersForms(t *testing.T) {
+	t.Parallel()
 	h, err := parseHeaders([]string{"X-Key: a:b", "X-Old=c:d", "Authorization: Bearer x=y"})
 	if err != nil {
 		t.Fatal(err)

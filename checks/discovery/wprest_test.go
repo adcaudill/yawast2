@@ -33,6 +33,7 @@ func (c wpRestPoints) Run(_ context.Context, env *engine.Env) error {
 // TestWPRest: a plugin's GET routes from the API index (args given as an
 // object, or [] for none), WordPress's own and non-GET routes left out.
 func TestWPRest(t *testing.T) {
+	t.Parallel()
 	var fetched []string
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {

@@ -11,6 +11,7 @@ import (
 )
 
 func TestMergeCookies(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ header, extra, want string }{
 		{"", "sid=abc; theme=dark", "sid=abc; theme=dark"},
 		{"probe=x'", "sid=abc", "probe=x'; sid=abc"},
@@ -23,6 +24,7 @@ func TestMergeCookies(t *testing.T) {
 }
 
 func TestRedactCookies(t *testing.T) {
+	t.Parallel()
 	e := &Exchange{secrets: []string{"pw-secret", "httponly", "secure_httponly", "abc123"}}
 	got := e.redactCookies("a=httponly; b=secure_httponly; probe=x'; c=abc123")
 	if want := "a=[redacted]; b=[redacted]; probe=x'; c=[redacted]"; got != want {
@@ -34,6 +36,7 @@ func TestRedactCookies(t *testing.T) {
 }
 
 func TestWithSession(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		fmt.Fprintf(w, "cookie=%q auth=%q", r.Header.Get("Cookie"), r.Header.Get("Authorization"))
@@ -66,6 +69,7 @@ func TestWithSession(t *testing.T) {
 }
 
 func TestAnonymous(t *testing.T) {
+	t.Parallel()
 	var got http.Header
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Clone() }))
 	defer srv.Close()
@@ -87,6 +91,7 @@ func TestAnonymous(t *testing.T) {
 // TestRefusedOwnCredentials: a refusal of a request sent with another
 // session, or none, isn't kept; the scan's own is.
 func TestRefusedOwnCredentials(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") != "sid=admin" {
 			http.Error(w, "forbidden", http.StatusForbidden)
@@ -118,6 +123,7 @@ func TestRefusedOwnCredentials(t *testing.T) {
 // A session goes only to the hosts it may: a request elsewhere (a script
 // on a CDN) is sent without it, and its secrets are still redacted.
 func TestSessionSendsTo(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		fmt.Fprintf(w, "cookie=%q auth=%q echo=%s", r.Header.Get("Cookie"), r.Header.Get("Authorization"), r.URL.Query().Get("e"))
@@ -151,6 +157,7 @@ func TestSessionSendsTo(t *testing.T) {
 // Once the scan has a session, the refusals it got before (fetching the
 // target before signing in) aren't refusals of its credentials.
 func TestRefusedBeforeSignIn(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" || r.URL.Path == "/admin" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -186,6 +193,7 @@ func TestRefusedBeforeSignIn(t *testing.T) {
 // the session only on its hosts, for tabs that share it, and only when it
 // didn't sign in itself.
 func TestBrowserCredentials(t *testing.T) {
+	t.Parallel()
 	opts := DefaultOptions()
 	opts.HealthURL = "https://app.example.com/" // no --include-url or --exclude-url: no scope
 	opts.Headers = http.Header{"X-Tenant": {"acme"}}

@@ -14,6 +14,7 @@ import (
 )
 
 func TestOAuthRenewAt(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	for _, tt := range []struct {
 		expires, want time.Duration // want: after issue; -1 for none
@@ -31,6 +32,7 @@ func TestOAuthRenewAt(t *testing.T) {
 }
 
 func TestExpiresIn(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]time.Duration{`3600`: time.Hour, `"300"`: 5 * time.Minute, `1.5`: 1500 * time.Millisecond,
 		``: 0, `null`: 0, `-5`: 0, `"soon"`: 0} {
 		if got := expiresIn(json.RawMessage(raw)); got != want {
@@ -40,6 +42,7 @@ func TestExpiresIn(t *testing.T) {
 }
 
 func TestPlaintextTokenURL(t *testing.T) {
+	t.Parallel()
 	for u, want := range map[string]bool{"https://auth.example.com/t": false, "http://localhost:8080/t": false,
 		"http://127.0.0.1/t": false, "http://[::1]/t": false, "http://keycloak:8080/t": true, "http://10.0.0.5/t": true} {
 		if got := plaintextTokenURL(&authcfg.OAuth2{TokenURL: u}); got != want {
@@ -49,6 +52,7 @@ func TestPlaintextTokenURL(t *testing.T) {
 }
 
 func TestCommandRenewAt(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	for _, tt := range []struct {
 		every, expires, want time.Duration // want -1: none
@@ -69,6 +73,7 @@ func TestCommandRenewAt(t *testing.T) {
 // A code is never entered twice: the second sign-in in a time step waits
 // for the next step's code.
 func TestCurrentCodeNoReuse(t *testing.T) {
+	t.Parallel()
 	k := totp.Key{Secret: []byte("no-reuse-test-secret"), Digits: 6, Period: 5 * time.Second, Algo: "SHA1"}
 	ctx := context.Background()
 	a, err := currentCode(ctx, k)
@@ -94,6 +99,7 @@ func TestCurrentCodeNoReuse(t *testing.T) {
 }
 
 func TestPasswordCandidates(t *testing.T) {
+	t.Parallel()
 	alnum := regexp.MustCompile(`^[A-Za-z0-9]+$`)
 	for _, tt := range []struct {
 		name  string

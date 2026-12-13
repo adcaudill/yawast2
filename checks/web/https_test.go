@@ -46,6 +46,7 @@ func closedPort(t *testing.T) string {
 func ok(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") }
 
 func TestHTTPS(t *testing.T) {
+	t.Parallel()
 	t.Run("plain HTTP serves content", func(t *testing.T) {
 		_, secure := httpsSites(t, http.HandlerFunc(ok), http.HandlerFunc(ok))
 		rep := enginetest.Run(t, secure, engine.Passive, HTTPS{})
@@ -109,6 +110,7 @@ func TestHTTPS(t *testing.T) {
 }
 
 func TestHSTSProblem(t *testing.T) {
+	t.Parallel()
 	for in, bad := range map[string]bool{"": true, "abc": true, "0": true, "86400": true, "15552000": false, "31536000": false} {
 		if got := hstsProblem(in) != ""; got != bad {
 			t.Errorf("hstsProblem(%q) = %q", in, hstsProblem(in))

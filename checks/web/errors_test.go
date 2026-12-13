@@ -32,6 +32,7 @@ func (p prober) Run(ctx context.Context, env *engine.Env) error {
 const mysqlError = "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near"
 
 func TestErrors(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<a href="/a">a</a><a href="/b">b</a><a href="/db">db</a><a href="/app.js">js</a><a href="/elmah.axd">e</a>`)

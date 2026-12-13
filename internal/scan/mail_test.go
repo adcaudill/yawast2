@@ -190,6 +190,7 @@ func TestMailScan(t *testing.T) {
 }
 
 func TestCertSeverity(t *testing.T) {
+	t.Parallel()
 	enforce := &finding.Report{Observations: []finding.Observation{{Kind: "mail.mta-sts", Value: "enforce"}}}
 	f := finding.Finding{RuleID: "tls.cert.hostname-mismatch", Severity: finding.SeverityHigh}
 	certSeverity(enforce)(&f)

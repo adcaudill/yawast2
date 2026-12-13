@@ -301,6 +301,7 @@ func lenientOpen(c *cipherState, hdr, payload []byte, f flaws) ([]byte, byte) {
 var appData = []byte("HEAD / HTTP/1.1\r\nHost: vuln.test\r\n\r\n")
 
 func TestVulnServerHandshake(t *testing.T) {
+	t.Parallel()
 	p := startVulnServer(t, flaws{})
 	sess, err := p.Handshake12(context.Background(), Hello{Version: TLS12, SessionTicket: true})
 	if err != nil {
@@ -313,6 +314,7 @@ func TestVulnServerHandshake(t *testing.T) {
 }
 
 func TestHeartbleed(t *testing.T) {
+	t.Parallel()
 	for _, vulnerable := range []bool{false, true} {
 		p := startVulnServer(t, flaws{heartbleed: vulnerable})
 		applicable, got, err := p.Heartbleed(context.Background(), TLS12, []uint16{testSuite})
@@ -323,6 +325,7 @@ func TestHeartbleed(t *testing.T) {
 }
 
 func TestCCSInjection(t *testing.T) {
+	t.Parallel()
 	for _, vulnerable := range []bool{false, true} {
 		p := startVulnServer(t, flaws{ccs: vulnerable})
 		got, r, err := p.CCSInjection(context.Background(), TLS12, []uint16{testSuite})
@@ -333,6 +336,7 @@ func TestCCSInjection(t *testing.T) {
 }
 
 func TestTicketbleed(t *testing.T) {
+	t.Parallel()
 	for _, vulnerable := range []bool{false, true} {
 		p := startVulnServer(t, flaws{ticketbleed: vulnerable})
 		got, err := p.Ticketbleed(context.Background(), TLS12, testSuite, []byte("TICKET"))
@@ -343,6 +347,7 @@ func TestTicketbleed(t *testing.T) {
 }
 
 func TestROBOT(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		f                  flaws
 		vulnerable, strong bool
@@ -356,6 +361,7 @@ func TestROBOT(t *testing.T) {
 }
 
 func TestPaddingOracle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name           string
 		f              flaws
@@ -376,6 +382,7 @@ func TestPaddingOracle(t *testing.T) {
 }
 
 func TestALPACA(t *testing.T) {
+	t.Parallel()
 	res := &Result{Versions: []uint16{TLS12}, Suites: map[uint16][]uint16{TLS12: {testSuite}}}
 	for _, lenient := range []bool{false, true} {
 		p := startVulnServer(t, flaws{lenientUnknown: lenient})

@@ -11,6 +11,7 @@ import (
 )
 
 func TestAnalyzeTokens(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	times := func(n int, step time.Duration) []time.Time {
 		out := make([]time.Time, n)

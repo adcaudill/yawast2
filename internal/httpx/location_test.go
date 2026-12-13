@@ -11,6 +11,7 @@ import (
 // TestUnparsedLocation: a redirect to a Location that isn't a URL is
 // answered, with its Location, not failed.
 func TestUnparsedLocation(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Location", "http://127.0.0.1:9006"+r.URL.Query().Get("r"))
 		w.WriteHeader(http.StatusFound)
@@ -33,6 +34,7 @@ func TestUnparsedLocation(t *testing.T) {
 }
 
 func TestShownURL(t *testing.T) {
+	t.Parallel()
 	u := &url.URL{Scheme: "http", Host: "x.test", Opaque: "/admin/..;/realms", RawQuery: "a=1"}
 	if got := ShownURL(u); got != "http://x.test/admin/..;/realms?a=1" {
 		t.Errorf("opaque: %s", got)

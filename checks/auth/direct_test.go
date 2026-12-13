@@ -56,6 +56,7 @@ func scanAs(t *testing.T, target string, acct *authcfg.Account) *finding.Report 
 // HTTP Basic: sent with every request, so what's behind it is crawled and
 // tested, and the credentials are redacted from the evidence.
 func TestLoginBasic(t *testing.T) {
+	t.Parallel()
 	srv := guardedApp(t, func(r *http.Request) bool {
 		u, p, ok := r.BasicAuth()
 		return ok && u == "ops" && p == "basic-pass-1"
@@ -83,6 +84,7 @@ func TestLoginBasic(t *testing.T) {
 // A bearer token with a check page: when the token stops working, the scan
 // is marked incomplete (a token given as it is can't be renewed).
 func TestLoginBearerLost(t *testing.T) {
+	t.Parallel()
 	var served atomic.Int64
 	srv := guardedApp(t, func(r *http.Request) bool {
 		return r.Header.Get("Authorization") == "Bearer tok-abc-123" && served.Add(1) <= 4
@@ -100,6 +102,7 @@ func TestLoginBearerLost(t *testing.T) {
 // An account's credentials go to the target's host and those it names,
 // never elsewhere.
 func TestLoginCredentialsStayOnHost(t *testing.T) {
+	t.Parallel()
 	var leaked atomic.Bool
 	var hits atomic.Int64
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -150,6 +153,7 @@ func (c fetchCheck) Run(ctx context.Context, env *engine.Env) error {
 // Credentials sent as they are, watched by a logged-out pattern alone (no
 // check page): a loss it matches marks the scan incomplete.
 func TestLoginStaticLoggedOut(t *testing.T) {
+	t.Parallel()
 	var served atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
@@ -175,6 +179,7 @@ func TestLoginStaticLoggedOut(t *testing.T) {
 // behind it is crawled and tested. (The response's hash is checked in
 // internal/httpx; here, that the account signs in by Digest.)
 func TestLoginDigest(t *testing.T) {
+	t.Parallel()
 	var basic atomic.Bool
 	srv := guardedApp(t, func(r *http.Request) bool {
 		a := r.Header.Get("Authorization")

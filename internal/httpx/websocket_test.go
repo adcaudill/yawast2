@@ -15,6 +15,7 @@ import (
 )
 
 func TestWebSocket(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/no" {
 			http.Error(w, "origin not allowed", http.StatusForbidden)
@@ -83,6 +84,7 @@ func TestWebSocket(t *testing.T) {
 }
 
 func TestReadFrameFragments(t *testing.T) {
+	t.Parallel()
 	// A text message in two fragments, with a ping between them, as
 	// servers may send.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -117,6 +119,7 @@ func TestReadFrameFragments(t *testing.T) {
 }
 
 func TestWSAccept(t *testing.T) {
+	t.Parallel()
 	// RFC 6455, section 1.3.
 	if got := wsAccept("dGhlIHNhbXBsZSBub25jZQ=="); got != "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" {
 		t.Errorf("got %s", got)

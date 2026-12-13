@@ -18,6 +18,7 @@ import (
 // (none is handed to a check as its 429): the client pauses, slows down,
 // and asks again.
 func TestThrottleAdapts(t *testing.T) {
+	t.Parallel()
 	lim := rate.NewLimiter(20, 5)
 	var refused, served atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -92,6 +93,7 @@ func TestThrottleGivesUp(t *testing.T) {
 // TestNotThrottled: a 503 without Retry-After is the server's error, not a
 // limit, and is answered as it is.
 func TestNotThrottled(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
@@ -107,6 +109,7 @@ func TestNotThrottled(t *testing.T) {
 }
 
 func TestRetryAfter(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	for v, want := range map[string]time.Duration{
 		"3": 3 * time.Second, " 0 ": 0, "Thu, 01 Jan 2026 00:00:10 GMT": 10 * time.Second, "Wed, 31 Dec 2025 23:00:00 GMT": 0,
@@ -126,6 +129,7 @@ func TestRetryAfter(t *testing.T) {
 // refused one, refused too, drop the rate once; a request sent after the
 // drop, refused, drops it again.
 func TestThrottleCutsOncePerBurst(t *testing.T) {
+	t.Parallel()
 	var th throttle
 	sent := time.Now()
 	for range 10 {
@@ -155,6 +159,7 @@ func TestThrottleCutsOncePerBurst(t *testing.T) {
 // TestThrottleHoldsQueued: requests waiting their turn for the rate when a
 // pause begins aren't released into it.
 func TestThrottleHoldsQueued(t *testing.T) {
+	t.Parallel()
 	th := throttle{limiter: rate.NewLimiter(20, 1)}
 	th.lastCut = time.Now()
 	var wg sync.WaitGroup

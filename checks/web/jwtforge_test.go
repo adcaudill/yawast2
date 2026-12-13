@@ -16,6 +16,7 @@ import (
 )
 
 func TestJWTForgeryCookieAndIgnoredToken(t *testing.T) {
+	t.Parallel()
 	enc := base64.RawURLEncoding
 	token := enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." +
 		enc.EncodeToString([]byte(`{"sub":"alice","exp":4102444800}`)) + "." + enc.EncodeToString([]byte("0123456789abcdef0123456789abcdef"))

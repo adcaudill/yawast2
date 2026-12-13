@@ -75,6 +75,7 @@ func newAPISPA(t *testing.T) *httptest.Server {
 }
 
 func TestRenderAPIPoints(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

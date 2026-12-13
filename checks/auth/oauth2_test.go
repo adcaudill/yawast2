@@ -92,6 +92,7 @@ func oauthAccount(tokenURL, secret, clientAuth string) *authcfg.Account {
 // The client credentials grant: the token goes with every request to the
 // API, which is crawled and tested behind it, and is redacted.
 func TestLoginOAuth2(t *testing.T) {
+	t.Parallel()
 	o := &oauthServer{}
 	api, tokenURL := newOAuth(t, o)
 	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "client-s3cret", ""))
@@ -114,6 +115,7 @@ func TestLoginOAuth2(t *testing.T) {
 // A server that accepts the client's credentials only in the form: HTTP
 // Basic is refused, and the form is tried next.
 func TestLoginOAuth2BodyAuth(t *testing.T) {
+	t.Parallel()
 	o := &oauthServer{bodyOnly: true}
 	api, tokenURL := newOAuth(t, o)
 	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "client-s3cret", ""))
@@ -129,6 +131,7 @@ func TestLoginOAuth2BodyAuth(t *testing.T) {
 
 // A wrong secret: the scan goes on signed out, with the server's reason.
 func TestLoginOAuth2Refused(t *testing.T) {
+	t.Parallel()
 	o := &oauthServer{}
 	api, tokenURL := newOAuth(t, o)
 	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "wrong-secret", ""))
@@ -144,6 +147,7 @@ func TestLoginOAuth2Refused(t *testing.T) {
 // A token that stops working mid-scan (revoked, or expired early) is
 // replaced by a new one, and the scan stays complete.
 func TestLoginOAuth2Lost(t *testing.T) {
+	t.Parallel()
 	o := &oauthServer{maxUses: 3}
 	api, tokenURL := newOAuth(t, o)
 	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "client-s3cret", ""))
@@ -162,6 +166,7 @@ func TestLoginOAuth2Lost(t *testing.T) {
 // (the first refusal on a path never fetched before): the target page,
 // which answered at sign-in, confirms it's lost, and a new one is fetched.
 func TestLoginOAuth2LostAtOnce(t *testing.T) {
+	t.Parallel()
 	o := &oauthServer{firstUses: 1}
 	api, tokenURL := newOAuth(t, o)
 	rep := scanAs(t, api+"/", oauthAccount(tokenURL, "client-s3cret", ""))

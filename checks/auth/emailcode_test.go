@@ -156,6 +156,7 @@ func emailCodeScan(t *testing.T, target string, port int, wait time.Duration) *f
 // A code the site emails after the password is read from the inbox and
 // entered; what's behind the sign-in is tested.
 func TestLoginEmailCode(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -173,6 +174,7 @@ func TestLoginEmailCode(t *testing.T) {
 
 // No email arrives: the sign-in fails, saying so.
 func TestLoginEmailCodeNoMail(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

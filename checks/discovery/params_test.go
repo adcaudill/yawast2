@@ -32,6 +32,7 @@ func (c paramPoints) Run(_ context.Context, env *engine.Env) error {
 }
 
 func TestParams(t *testing.T) {
+	t.Parallel()
 	var deletes atomic.Int32
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {

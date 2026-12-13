@@ -94,6 +94,7 @@ func signedIn(t *testing.T, life int) (*Client, *httptest.Server, func(context.C
 }
 
 func TestSessionGuardRestores(t *testing.T) {
+	t.Parallel()
 	c, srv, login := signedIn(t, 5)
 	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CookieNames: []string{"sid"}, Restore: login})
 	ctx := context.Background()
@@ -131,6 +132,7 @@ func TestSessionGuardRestores(t *testing.T) {
 }
 
 func TestSessionGuardCheckURLAndFailure(t *testing.T) {
+	t.Parallel()
 	c, srv, login := signedIn(t, 3)
 	calls := 0
 	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CheckURL: srv.URL + "/p/check", LoggedIn: regexp.MustCompile("secret"),
@@ -156,6 +158,7 @@ func TestSessionGuardCheckURLAndFailure(t *testing.T) {
 // never this client, before the token expired, so a 401 anywhere is
 // checked at CheckURL, and the session restored, as often as it expires.
 func TestSessionGuardBearerExpiry(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	token, uses := "", 0
 	issue := func() string {
@@ -201,6 +204,7 @@ func TestSessionGuardBearerExpiry(t *testing.T) {
 // captured from the app's browser earlier gets the session's current one;
 // another scheme (an API key) is kept.
 func TestSessionBearerReplacesCaptured(t *testing.T) {
+	t.Parallel()
 	var got []string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		got = append(got, r.Header.Get("Authorization"))
@@ -228,6 +232,7 @@ func TestSessionBearerReplacesCaptured(t *testing.T) {
 // TestSessionCookieRenewed: a response that clears the session cookie and
 // sets it again (nopCommerce's renewal) isn't a sign-out.
 func TestSessionCookieRenewed(t *testing.T) {
+	t.Parallel()
 	c, srv, login := signedIn(t, 1000)
 	var checks int
 	mux := http.NewServeMux()
@@ -255,6 +260,7 @@ func TestSessionCookieRenewed(t *testing.T) {
 // time passes; a failed renewal keeps the session in hand (it isn't lost)
 // and isn't tried again at once.
 func TestSessionGuardRenews(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, r.Header.Get("Authorization"))
 	}))
@@ -304,6 +310,7 @@ func TestSessionGuardRenews(t *testing.T) {
 // served (the session ended while the crawl was on new pages) is confirmed
 // there, and the session restored.
 func TestSessionGuardUnseenRedirect(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	valid := map[string]bool{"s1": true}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

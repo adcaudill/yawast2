@@ -15,6 +15,7 @@ import (
 )
 
 func TestFiles(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
 	mux.HandleFunc("/info.php", func(w http.ResponseWriter, _ *http.Request) {
@@ -59,6 +60,7 @@ func TestFiles(t *testing.T) {
 // A site that answers every path with the same 200 page, which happens to
 // mention a PHP version, must not produce findings.
 func TestFilesSoft404(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "<html>Page %s not found. Powered by PHP Version 8.1</html>", r.URL.Path)
 	}))
@@ -70,6 +72,7 @@ func TestFilesSoft404(t *testing.T) {
 }
 
 func TestErrorPageVersionAndEach(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
 	mux.HandleFunc("/readme.html", func(w http.ResponseWriter, _ *http.Request) {
@@ -105,6 +108,7 @@ func TestErrorPageVersionAndEach(t *testing.T) {
 }
 
 func TestAppProbes(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
 	// Tomcat 7+: the Manager asks for credentials; the Host Manager refuses
@@ -154,6 +158,7 @@ func TestAppProbes(t *testing.T) {
 }
 
 func TestCredentialAndDebugProbes(t *testing.T) {
+	t.Parallel()
 	text := func(body string) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/plain")
@@ -213,6 +218,7 @@ func TestCredentialAndDebugProbes(t *testing.T) {
 }
 
 func TestAPIDescription(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
 	// An HTML page at /openapi.json (a client-side route) is not a specification.
@@ -238,6 +244,7 @@ func TestAPIDescription(t *testing.T) {
 }
 
 func TestAdminConsoles(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "home") })
 	mux.HandleFunc("/adminer.php", func(w http.ResponseWriter, _ *http.Request) {
@@ -272,6 +279,7 @@ func TestAdminConsoles(t *testing.T) {
 }
 
 func TestSwaggerUIToSpec(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `<a href="/docs/">API docs</a>`) })
 	mux.HandleFunc("/docs/", func(w http.ResponseWriter, _ *http.Request) {

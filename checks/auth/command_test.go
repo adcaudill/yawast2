@@ -73,6 +73,7 @@ func commandAccount(run ...string) *authcfg.Account {
 // The command's output is the bearer token: what's behind it is crawled
 // and tested, and the token is redacted.
 func TestLoginCommand(t *testing.T) {
+	t.Parallel()
 	api := &tokenAPI{}
 	srv := guardedApp(t, api.check("Authorization", "Bearer ", 0))
 	rep := scanAs(t, srv.URL+"/", commandAccount(tokenScript(t, `cmd-token-%s\n`)))
@@ -92,6 +93,7 @@ func TestLoginCommand(t *testing.T) {
 // JSON output (as cloud CLIs print), in a header of the account's choosing
 // without a prefix.
 func TestLoginCommandJSON(t *testing.T) {
+	t.Parallel()
 	api := &tokenAPI{}
 	srv := guardedApp(t, api.check("X-Auth-Token", "", 0))
 	acct := commandAccount(tokenScript(t, `{"accessToken": "cmd-token-%s", "expires_in": 3600}`))
@@ -104,6 +106,7 @@ func TestLoginCommandJSON(t *testing.T) {
 
 // A token that stops working is replaced by running the command again.
 func TestLoginCommandLost(t *testing.T) {
+	t.Parallel()
 	api := &tokenAPI{}
 	srv := guardedApp(t, api.check("Authorization", "Bearer ", 3))
 	rep := scanAs(t, srv.URL+"/", commandAccount(tokenScript(t, `cmd-token-%s`)))
@@ -114,6 +117,7 @@ func TestLoginCommandLost(t *testing.T) {
 
 // Failures say how the command ended, never what it wrote to stderr.
 func TestLoginCommandFails(t *testing.T) {
+	t.Parallel()
 	srv := guardedApp(t, func(*http.Request) bool { return false })
 	for _, tt := range []struct {
 		acct *authcfg.Account

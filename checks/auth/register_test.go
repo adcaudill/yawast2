@@ -181,6 +181,7 @@ func registerScan(t *testing.T, target string, port, count int) (*authcfg.Config
 // Two accounts registered by the scan, each confirmed by its email: the
 // first signs the scan in, and the pair finds an order any account reads.
 func TestRegister(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -221,6 +222,7 @@ func TestRegister(t *testing.T) {
 
 // A sign-up form with a CAPTCHA isn't attempted, and the scan says why.
 func TestRegisterCaptcha(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

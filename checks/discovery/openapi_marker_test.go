@@ -3,6 +3,7 @@ package discovery
 import "testing"
 
 func TestOpenAPIMarker(t *testing.T) {
+	t.Parallel()
 	for doc, want := range map[string]bool{
 		`{"openapi": "3.0.3", "info": {}}`:                    true,
 		"openapi: 3.1.0\ninfo:\n  title: x":                   true,

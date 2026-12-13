@@ -58,6 +58,7 @@ func crawlPagesInto(t *testing.T, target string, settings engine.Settings, c Cra
 }
 
 func TestCrawlBudgetFromSettings(t *testing.T) {
+	t.Parallel()
 	var cal atomic.Int32
 	srv := treeSite(&cal)
 	defer srv.Close()
@@ -70,6 +71,7 @@ func TestCrawlBudgetFromSettings(t *testing.T) {
 }
 
 func TestCrawlDeterministicAndTrapResistant(t *testing.T) {
+	t.Parallel()
 	var cal atomic.Int32
 	srv := treeSite(&cal)
 	defer srv.Close()
@@ -93,6 +95,7 @@ func TestCrawlDeterministicAndTrapResistant(t *testing.T) {
 }
 
 func TestCrawlObservations(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":

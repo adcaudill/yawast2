@@ -10,6 +10,7 @@ import (
 )
 
 func TestParseDomain(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]string{
 		"example.com": "https://example.com/", "Example.COM.": "https://example.com/", "https://www.example.com/x": "https://www.example.com/",
 	} {
@@ -25,6 +26,7 @@ func TestParseDomain(t *testing.T) {
 }
 
 func TestDNSChecks(t *testing.T) {
+	t.Parallel()
 	var ids []string
 	for _, c := range engine.Registered() {
 		if scan.DNSCheck(c.Meta()) {

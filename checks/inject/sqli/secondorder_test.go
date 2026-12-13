@@ -130,6 +130,7 @@ func secondOrderApp(t *testing.T) (*httptest.Server, func() (string, string, str
 }
 
 func TestSecondOrder(t *testing.T) {
+	t.Parallel()
 	srv, state := secondOrderApp(t)
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{}, sqli.SecondOrder{})
 	got := map[string]finding.Finding{}

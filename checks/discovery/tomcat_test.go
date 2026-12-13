@@ -32,6 +32,7 @@ func (c errorPagesCheck) Run(_ context.Context, env *engine.Env) error {
 }
 
 func TestTomcatVersion(t *testing.T) {
+	t.Parallel()
 	// Custom 404s hide Tomcat; an unknown verb and an unsatisfiable Accept
 	// header reach its default error pages.
 	site := func(verb, accept bool, posts *atomic.Int32) http.Handler {

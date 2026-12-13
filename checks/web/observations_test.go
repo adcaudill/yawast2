@@ -10,6 +10,7 @@ import (
 )
 
 func TestHSTSObservation(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", page("<html>hi</html>", "Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload"))
 	obs := enginetest.Observations(scan(t, mux, true, Headers{}), "hsts")
@@ -19,6 +20,7 @@ func TestHSTSObservation(t *testing.T) {
 }
 
 func TestMethodsObservation(t *testing.T) {
+	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {
 			w.Header().Set("Allow", "GET, HEAD, POST, OPTIONS")
@@ -41,6 +43,7 @@ func TestMethodsObservation(t *testing.T) {
 }
 
 func TestScriptObservations(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", page(`<html><script src="/js/app.js"></script>
 <script src="https://cdn.example.com/libs/jquery/3.7.1/jquery.min.js"></script>

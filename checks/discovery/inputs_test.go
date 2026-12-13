@@ -32,6 +32,7 @@ func (c inputPoints) Run(_ context.Context, env *engine.Env) error {
 }
 
 func TestInputs(t *testing.T) {
+	t.Parallel()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "sort", Value: "name", Path: "/"})     //nolint:gosec // a test site

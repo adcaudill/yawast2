@@ -23,6 +23,7 @@ import (
 // has (its last one: the whole list is read) is cracked; one signed with a
 // random secret isn't.
 func TestJWTWallarmSecrets(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("jwt-secrets-wallarm.txt.gz")
 	if err != nil {
 		t.Fatal(err)

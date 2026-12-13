@@ -152,6 +152,7 @@ func totpAccount(secret string) *authcfg.Account {
 // The code the account's authenticator shows is entered after the password,
 // however the page asks for it, and what's behind the sign-in is tested.
 func TestLoginTOTP(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
@@ -174,6 +175,7 @@ func TestLoginTOTP(t *testing.T) {
 // Without the secret, a page asking for a code isn't taken for signed in;
 // with a wrong one, the refusal is reported.
 func TestLoginTOTPMissingOrWrong(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}

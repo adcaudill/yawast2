@@ -314,6 +314,7 @@ func resetFindings(rep *finding.Report) map[string][]string {
 }
 
 func TestPasswordReset(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
