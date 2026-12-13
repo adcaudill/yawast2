@@ -1,0 +1,185 @@
+package auth_test
+
+import (
+	"bytes"
+	"crypto/rand"
+	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapserver"
+	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
+
+	"github.com/adcaudill/yawast2/checks/auth"
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/inject/sqli"
+	"github.com/adcaudill/yawast2/checks/recon"
+	authcfg "github.com/adcaudill/yawast2/internal/auth"
+	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/inbox"
+	"github.com/adcaudill/yawast2/pkg/finding"
+)
+
+// mailLab is an in-memory IMAP server with the mailbox scan@example.com.
+func mailLab(t *testing.T) (*imapmemserver.User, int) {
+	t.Helper()
+	mem := imapmemserver.New()
+	user := imapmemserver.NewUser("scan@example.com", "inbox-pass-1")
+	if err := user.Create("INBOX", nil); err != nil {
+		t.Fatal(err)
+	}
+	mem.AddUser(user)
+	srv := imapserver.New(&imapserver.Options{InsecureAuth: true, Caps: imap.CapSet{imap.CapIMAP4rev1: {}},
+		NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
+			return mem.NewSession(), nil, nil
+		}})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	return user, ln.Addr().(*net.TCPAddr).Port
+}
+
+type literal struct {
+	*bytes.Reader
+	n int64
+}
+
+func (l literal) Size() int64 { return l.n }
+
+// emailCodeApp signs in with a password, then emails a code to the
+// account's address (into box) and asks for it; send false sends nothing.
+func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool) *httptest.Server {
+	t.Helper()
+	s := &sessions{ids: map[string]bool{}}
+	var mu sync.Mutex
+	pending := map[string]string{} // pre-session → code
+	signedIn := func(r *http.Request) bool {
+		c, err := r.Cookie("sid")
+		return err == nil && s.valid(c.Value)
+	}
+	page := func(w http.ResponseWriter, body string) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, "<html><body>"+body+"</body></html>")
+	}
+	loginForm := `<h1>Sign in</h1><form method="post" action="/login"><input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form>`
+	codeForm := `<h1>Check your email</h1><form method="post" action="/login/code"><label for="c">Code from the email</label><input id="c" name="code" autocomplete="one-time-code"><button>Verify</button></form>`
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) { page(w, `<a href="/login">Sign in</a>`) })
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) { page(w, loginForm) })
+	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("email") != "scan+alice@example.com" || r.FormValue("password") != "correct horse" {
+			page(w, loginForm)
+			return
+		}
+		n, _ := rand.Int(rand.Reader, big.NewInt(900000))
+		code := fmt.Sprint(100000 + n.Int64())
+		pre := sessionID()
+		mu.Lock()
+		pending[pre] = code
+		mu.Unlock()
+		if send {
+			msg := "From: Lab <no-reply@lab.example>\r\nTo: scan+alice@example.com\r\nSubject: Your sign-in code\r\n" +
+				"Date: " + time.Now().Format(time.RFC1123Z) + "\r\nContent-Type: text/plain\r\n\r\n" +
+				"Someone signed in to your account. Your code is " + code + ".\r\nIt expires in 10 minutes.\r\n"
+			if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
+				t.Error(err)
+			}
+		}
+		http.SetCookie(w, &http.Cookie{Name: "pre", Value: pre, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/login/code", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /login/code", func(w http.ResponseWriter, _ *http.Request) { page(w, codeForm) })
+	mux.HandleFunc("POST /login/code", func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("pre")
+		mu.Lock()
+		ok := err == nil && pending[c.Value] != "" && pending[c.Value] == strings.TrimSpace(r.FormValue("code"))
+		if ok {
+			delete(pending, c.Value)
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, "<p>That code didn't work.</p>"+codeForm)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: s.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /account", func(w http.ResponseWriter, r *http.Request) {
+		if !signedIn(r) {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		page(w, `<h1>Account</h1><a href="/account/orders?id=7">Order 7</a>`)
+	})
+	mux.HandleFunc("GET /account/orders", func(w http.ResponseWriter, r *http.Request) {
+		if !signedIn(r) {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		if strings.Count(r.URL.Query().Get("id"), "'")%2 == 1 {
+			fmt.Fprint(w, "<p>"+sqlError+"</p>")
+			return
+		}
+		fmt.Fprint(w, "<p>Order details</p>")
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func emailCodeScan(t *testing.T, target string, port int, wait time.Duration) *finding.Report {
+	t.Helper()
+	cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: wait,
+		IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
+	in, err := inbox.New(cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(in.Close)
+	acct := authcfg.FormLogin("scan+alice@example.com", "correct horse", "")
+	rep := enginetest.RunWith(t, target, engine.Safe, engine.Settings{Browsers: passkeyPool(t), Auth: authcfg.Accounts(acct), Inbox: in},
+		recon.Root{}, auth.Login{}, discovery.Crawl{MaxPages: 20}, sqli.Check{})
+	return rep
+}
+
+// A code the site emails after the password is read from the inbox and
+// entered; what's behind the sign-in is tested.
+func TestLoginEmailCode(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	box, port := mailLab(t)
+	srv := emailCodeApp(t, box, true)
+	rep := emailCodeScan(t, srv.URL+"/", port, 20*time.Second)
+	s := enginetest.Observations(rep, "auth.session")
+	if len(s) != 1 || s[0].Data["second_factor"] != "email code" {
+		t.Fatalf("session: %+v\nnotes: %s", s, notes(rep))
+	}
+	if len(enginetest.Find(rep, "inject.sqli")) != 1 {
+		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
+	}
+}
+
+// No email arrives: the sign-in fails, saying so.
+func TestLoginEmailCodeNoMail(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	box, port := mailLab(t)
+	srv := emailCodeApp(t, box, false)
+	rep := emailCodeScan(t, srv.URL+"/", port, 3*time.Second)
+	if len(enginetest.Observations(rep, "auth.session")) != 0 || !strings.Contains(notes(rep), "no email with a code reached scan+alice@example.com") {
+		t.Fatalf("notes: %s", notes(rep))
+	}
+}

@@ -161,6 +161,26 @@ auth:
 
 The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
 
+### Email: an inbox for codes and links
+
+Give the scan a mailbox the target sends email to, and it can read what a sign-in needs from it. Today that's a code the site emails after the password, to sign in or as a second factor. Confirmation links, magic links, and opt-in registration come next.
+
+```yaml
+auth:
+  inbox:
+    address: scan@example.com            # plus-addressing gives scan+<tag>@example.com
+    imap: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PASSWORD}}
+    # or pop3: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PASSWORD}}
+    # tls: implicit (993/995, the default), starttls (143/110), or none
+    # wait: 2m                            # how long to wait for an email
+  accounts:
+    - name: alice
+      form: {user: scan+alice@example.com, password: {env: ALICE_PASSWORD}}
+      # email: alice@example.com          # where the site mails the account, if not its user name
+```
+
+When the site asks for a code after the password and the account has no `totp`, yawast waits for an email to the account's address that arrived after the sign-in began, and enters the code in it. A code is a run of 4 to 8 digits, or a short code of capitals and digits, that the email says is a code. It reads IMAP read-only, with `BODY.PEEK`, so nothing is marked read, and POP3 never deletes. The mailbox's password is redacted like any other. With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
+
 ### Several accounts
 
 List more than two accounts, and give each a `role` (`admin`, `user`, or `guest`), to test every account's access against every other's:

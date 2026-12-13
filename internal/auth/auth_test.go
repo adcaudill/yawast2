@@ -328,3 +328,46 @@ func TestPairs(t *testing.T) {
 		t.Errorf("unknown role: %v", err)
 	}
 }
+
+func TestParseInbox(t *testing.T) {
+	t.Setenv("INBOX_PW", "mailbox-secret-1")
+	c, err := Parse([]byte(`
+inbox:
+  address: scan@example.com
+  imap: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PW}, tls: starttls}
+  wait: 90s
+accounts:
+  - form: {user: alice@example.com, password: pw}
+  - name: bob
+    email: bob@mail.example.com
+    form: {user: bob, password: pw}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Inbox.Wait != 90*time.Second || !c.Inbox.PlusAddressing() || c.Inbox.IMAP.TLS != MailTLSStartTLS {
+		t.Fatalf("inbox: %+v", c.Inbox)
+	}
+	if c.Primary().EmailOf() != "alice@example.com" || c.Find("bob").EmailOf() != "bob@mail.example.com" {
+		t.Fatalf("emails: %q %q", c.Primary().EmailOf(), c.Find("bob").EmailOf())
+	}
+	if s := c.Inbox.Secrets(); len(s) != 1 || s[0] != "mailbox-secret-1" {
+		t.Fatalf("secrets: %v", s)
+	}
+	if p, _ := c.Pick([]string{"bob"}); p.Inbox != c.Inbox {
+		t.Fatal("Pick drops the inbox")
+	}
+	for doc, want := range map[string]string{ //nolint:gosec // test configurations, not credentials
+		`inbox: {address: a@b.c}`: "give imap, pop3, or oob",
+		`inbox: {address: a@b.c, oob: true, imap: {host: h, user: u, password: p}}`:  "give one of",
+		`inbox: {oob: true, address: a@b.c}`:                                         "leave address out",
+		`inbox: {imap: {host: h, user: u, password: p}}`:                             "give the mailbox's address",
+		`inbox: {address: "not an address", imap: {host: h, user: u, password: p}}`:  "not an email address",
+		`inbox: {address: a@b.c, pop3: {host: h, user: u}}`:                          "pop3 needs host, user, and password",
+		`inbox: {address: a@b.c, imap: {host: h, user: u, password: p, tls: maybe}}`: "implicit, starttls, or none",
+	} {
+		if _, err := Parse([]byte(doc + "\naccounts: [{bearer: t}]")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v (want %q)", doc, err, want)
+		}
+	}
+}

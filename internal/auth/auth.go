@@ -37,6 +37,8 @@ import (
 // access-control checks try the first's pages as (auth.cross-account).
 type Config struct {
 	Accounts []*Account `yaml:"accounts" json:"accounts"`
+	// Inbox is where the scan reads the target's email (see Inbox).
+	Inbox *Inbox `yaml:"inbox,omitempty" json:"inbox,omitempty"`
 }
 
 // Account is one identity on the target.
@@ -55,6 +57,9 @@ type Account struct {
 	// administrator on others' (it may see everything by design). Without
 	// any, the first account's pages as each other account.
 	Role string `yaml:"role,omitempty" json:"role,omitempty"`
+	// Email is the address the site mails the account at (codes to sign
+	// in), when it isn't the user name; it must reach the inbox.
+	Email string `yaml:"email,omitempty" json:"email,omitempty"`
 
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`
@@ -398,6 +403,9 @@ func (c *Config) Find(name string) *Account {
 // first named is the scan's own. Names not in c are an error.
 func (c *Config) Pick(names []string) (*Config, error) {
 	out := &Config{}
+	if c != nil {
+		out.Inbox = c.Inbox
+	}
 	for _, n := range names {
 		a := c.Find(n)
 		if a == nil {
@@ -652,6 +660,11 @@ func (c *Config) Validate() error {
 	}
 	seen := map[string]bool{}
 	var errs []error
+	if c.Inbox != nil {
+		if err := c.Inbox.validate(); err != nil {
+			errs = append(errs, fmt.Errorf("inbox: %w", err))
+		}
+	}
 	for i, a := range c.Accounts {
 		if a == nil {
 			errs = append(errs, fmt.Errorf("account %d is empty", i+1))

@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/retire"
@@ -113,6 +114,9 @@ func (p *Plan) CheckCount() int {
 
 // Close releases the plan's resources (the headless browser).
 func (p *Plan) Close() {
+	if in := p.Config.Settings.Inbox; in != nil {
+		in.Close()
+	}
 	if p.pool != nil {
 		p.pool.Close()
 	}
@@ -504,6 +508,12 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 		}
 		s.OOB = oob.NewSession(client, 0)
 		s.OOBWait = v.Duration("oob-wait")
+	}
+	if s.Auth != nil && s.Auth.Inbox != nil {
+		if s.Inbox, err = inbox.New(s.Auth.Inbox, s.OOB); err != nil {
+			return s, hopts, fmt.Errorf("inbox: %w", err)
+		}
+		hopts.Secrets = append(hopts.Secrets, s.Auth.Inbox.Secrets()...)
 	}
 	s.Usernames = v.Strings("username")
 	s.Versions = vdb

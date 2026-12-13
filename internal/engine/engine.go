@@ -19,6 +19,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/retire"
@@ -132,6 +133,9 @@ type Settings struct {
 	// if any, for testing whether one account reaches another's pages
 	// (auth.cross-account). nil for an unauthenticated scan.
 	Auth *auth.Config
+	// Inbox is the mailbox the scan reads the target's email in (the auth
+	// section's inbox), or nil.
+	Inbox *inbox.Inbox
 	// Destructive lifts the safety filter (--destructive): requests that
 	// look like they delete data, change the account's credentials, spend
 	// money, send messages, or administer the server (inject.Hazard) are

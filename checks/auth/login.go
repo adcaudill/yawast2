@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"path"
@@ -18,6 +19,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -120,6 +122,9 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 	}
 	if in.codeSent {
 		data["second_factor"] = "totp"
+		if in.codeSource == "email" {
+			data["second_factor"] = "email code"
+		}
 	}
 	env.Observe(finding.Observation{Kind: "auth.session", Subject: subject, Value: "signed in", Data: data})
 	return nil
@@ -385,8 +390,10 @@ type signedIn struct {
 	sameSite map[string]string
 	// request is the request signing in sent the password in, if any.
 	request *browser.Request
-	// codeSent says signing in entered a one-time code (a second factor).
-	codeSent bool
+	// codeSent says signing in entered a one-time code (a second factor);
+	// codeSource, where it came from: totp, or email.
+	codeSent   bool
+	codeSource string
 	// served says the target page answered 2xx with the session when it
 	// was made (a direct sign-in).
 	served bool
@@ -492,6 +499,16 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			return nil, "the headless browser's passkey authenticator could not start (" + err.Error() + ")"
 		}
 	}
+	// The inbox's position before anything is sent: a code the site emails
+	// for this sign-in arrives after it.
+	var mark *inbox.Mark
+	if in, email := env.Settings.Inbox, acct.EmailOf(); in != nil && email != "" {
+		if m, err := in.Mark(ctx); err == nil {
+			mark = &m
+		} else {
+			env.Log.Debug("marking the inbox", "err", err)
+		}
+	}
 	passkeyOnly := acct.Passkey != nil
 	var page *url.URL
 	var fields browser.LoginFields
@@ -541,20 +558,26 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			}
 		}
 	}
-	// A second factor: the code the account's authenticator shows now.
+	// A second factor: the code the account's authenticator shows now, or
+	// the one the site emails.
+	codeFrom := ""
 	if attempt.CodeAsked {
-		key, ok := acct.TOTPKey()
-		if !ok {
+		code, source := codeSource(env, acct, mark)
+		if code == nil {
 			return nil, "signing in at " + page.String() + " as " + user + " asks for a one-time code after the password; " +
-				"give the account's authenticator secret (totp) to sign in"
+				"give the account's authenticator secret (totp), or an inbox the site emails the code to"
 		}
-		if err := tab.SubmitCode(ctx, attempt, func(ctx context.Context) (string, error) { return currentCode(ctx, key) }); err != nil {
+		if err := tab.SubmitCode(ctx, attempt, code); err != nil {
 			return nil, "entering the one-time code at " + page.String() + " failed (" + err.Error() + ")"
 		}
 		if attempt.CodeAsked {
-			return nil, "signing in at " + page.String() + " as " + user + " did not succeed: the one-time code was refused " +
-				"(check the totp secret, and this machine's clock)"
+			why := "check the totp secret, and this machine's clock"
+			if source == "email" {
+				why = "the emailed code didn't work"
+			}
+			return nil, "signing in at " + page.String() + " as " + user + " did not succeed: the one-time code was refused (" + why + ")"
 		}
+		codeFrom = source
 	}
 	if attempt.KeyAsked && !hasKey {
 		return nil, "signing in at " + page.String() + " as " + user + " asks for a passkey or security key after the password; " +
@@ -653,7 +676,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts), BrowserHeld: true}
 	in := &signedIn{session: session, page: page, cookies: names,
 		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite,
-		codeSent: attempt.CodeSent}
+		codeSent: attempt.CodeSent, codeSource: codeFrom}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
 			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {
@@ -869,4 +892,28 @@ func scriptSignIn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *
 		page = u
 	}
 	return attempt, page, ""
+}
+
+// codeSource returns where a one-time code for acct comes from: its
+// authenticator (totp), or, with an inbox, the email the site sends it
+// (waited for since mark, to the account's address). nil when neither.
+func codeSource(env *engine.Env, acct *auth.Account, mark *inbox.Mark) (func(context.Context) (string, error), string) {
+	if key, ok := acct.TOTPKey(); ok {
+		return func(ctx context.Context) (string, error) { return currentCode(ctx, key) }, "totp"
+	}
+	in, email := env.Settings.Inbox, acct.EmailOf()
+	if in == nil || email == "" || mark == nil {
+		return nil, ""
+	}
+	return func(ctx context.Context) (string, error) {
+		m, err := in.WaitFor(ctx, *mark, email)
+		if err != nil {
+			return "", fmt.Errorf("no email with a code reached %s: %w", email, err)
+		}
+		code := m.Code()
+		if code == "" {
+			return "", fmt.Errorf("the email to %s (%q) had no code yawast could tell", email, m.Subject)
+		}
+		return code, nil
+	}, "email"
 }

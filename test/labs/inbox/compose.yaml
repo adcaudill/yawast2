@@ -1,0 +1,46 @@
+# GreenMail (SMTP in; IMAP and POP3 out) as the scan's inbox, and Ghost 6,
+# which emails staff a verification code when they sign in from a new
+# device, sending its mail to GreenMail. See README.md.
+services:
+  mail:
+    image: greenmail/standalone:2.1.7
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.setup.test.pop3
+        -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users.login=email
+        -Dgreenmail.users=owner:Owner-mail-12345@lab.test
+        -Dgreenmail.verbose
+    ports:
+      - "127.0.0.1:3025:3025"   # SMTP
+      - "127.0.0.1:3143:3143"   # IMAP
+      - "127.0.0.1:3110:3110"   # POP3
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: lab-only-root
+      MYSQL_DATABASE: ghost
+      MYSQL_USER: ghost
+      MYSQL_PASSWORD: lab-only-db
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-plab-only-root"]
+      interval: 3s
+      retries: 60
+  ghost:
+    image: ghost:6
+    environment:
+      url: http://127.0.0.1:2370
+      database__client: mysql
+      database__connection__host: db
+      database__connection__user: ghost
+      database__connection__password: lab-only-db
+      database__connection__database: ghost
+      mail__transport: SMTP
+      mail__from: "Lab Blog <noreply@lab.test>"
+      mail__options__host: mail
+      mail__options__port: "3025"
+      mail__options__secure: "false"
+      mail__options__ignoreTLS: "true"
+      security__staffDeviceVerification: "true"
+      NODE_ENV: production
+    depends_on: {db: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:2370:2368"]
