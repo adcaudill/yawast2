@@ -212,6 +212,20 @@ The password fits the form's rules: its input's length limits and pattern, and w
 
 yawast follows the steps after the form: a second page of fields, a terms page, or a code the site emails. It follows an emailed confirmation link, pressing the page's one button if that's all the page asks. If the page sets or asks for a password, yawast gives it, replacing any suggested one. A sign-up with only an address and no password at all makes an account that signs in by magic link. yawast then signs in with the new account and keeps it only if that works. With no account given, the first one made is the scan's own. The others are added as peers, so `auth.cross-account` has accounts to compare without your making any. A sign-up form with a CAPTCHA isn't attempted, and the scan says so. If a site refuses plus-addresses, the scan says so too: give the inbox an address on a catch-all domain, or use `oob: true`. The report notes each account made, and their passwords are redacted. Some sites make the first account on a new site its administrator: give such a site one first.
 
+#### Password reset
+
+At `--level intrusive`, `auth.password-reset` follows the site's password reset for an account whose email the inbox reads: one the scan registered, or a given account with `email:`. It finds the reset form (from the sign-in page's "forgot password" link, or the usual paths), fills it in a browser, and holds the request. It then sends that request as given, and in variants, and reads each email that comes back:
+
+- **Poisoned links:** the request with a forged host in `Host`, `X-Forwarded-Host`, `X-Host`, `X-Forwarded-Server`, or `Forwarded`. If the emailed link points at the forged host, whoever owns that host gets the token when the victim clicks.
+- **Another address:** the account's address and an inbox address with no account, as the field twice, an array, or a list. If the account's reset link reaches the other address, an attacker can name their own.
+- **Weak tokens:** the tokens in the links, checked for a counter, the time, a hash of either, or too few bits.
+- **Plain HTTP:** a link to `http://` from an HTTPS site.
+- **Leaked tokens:** the reset page sending its token to another site, in a URL, a body, or the Referer.
+
+For an account the scan registered, and only for one, it also resets the password. It signs in first, asks for two links, resets with the older one (the newer should have revoked it), tries the same link again, and checks the session from before. Each new password becomes the account's, so the rest of the scan keeps signing in. A given account's password is never changed.
+
+Some sites limit how often they send reset emails. When one says so ("wait 3 minutes"), yawast waits that long. When an email doesn't come and the site answered as it does when one is sent, yawast waits a minute, then three. These waits total at most 10 minutes per scan, and the report notes any requests not tried.
+
 With `oob: true` instead of a server, the inbox is your `--oob` interactsh server: its SMTP service records mail to any address at its hosts, so yawast can make an address of its own, with no mailbox at all. On the public servers, the email's contents go to ProjectDiscovery, so prefer your own server.
 
 ### Several accounts

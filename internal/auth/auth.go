@@ -66,6 +66,12 @@ type Account struct {
 	// Email is the address the site mails the account at (codes to sign
 	// in), when it isn't the user name; it must reach the inbox.
 	Email string `yaml:"email,omitempty" json:"email,omitempty"`
+	// Registered marks an account the scan made (register): its password
+	// may be changed (resetting it), since nobody else uses it.
+	Registered bool `yaml:"-" json:"-"`
+	// Username is the username a registered account was made with, for a
+	// page that asks for it (a reset).
+	Username string `yaml:"-" json:"-"`
 
 	// Sign-in methods; at most one.
 	Form    *Form    `yaml:"form,omitempty" json:"form,omitempty"`

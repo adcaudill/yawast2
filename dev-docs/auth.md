@@ -172,11 +172,28 @@ sign-in form whatever the page title says. Tested by `TestRegisterOdd`
 (app modes) and validated on Gitea, BookStack, Redmine, WordPress, and
 Joomla with Mailpit (`test/labs/register`).
 
-Next (was: opt-in registration) with
-email confirmation (and a second account for access-control tests made
-that way), password reset poisoning (a reset requested with a forged Host,
-and the emailed link checked), and email header injection (a CRLF and a
-Bcc to another plus-address in a contact form).
+Password reset (done): `auth.password-reset` (checks/auth/reset.go), at
+intrusive, with an inbox. `resetAccount` picks a registered account (not the
+scan's own when there's another), else any with an email. `find` locates
+the reset form (`browser.Tab.FindReset`: one address or username input, no
+password, reset words, search boxes skipped). `capture` fills it in a fresh
+browser context and holds the request with a Tap. `send` replays it
+anonymously, with only its own cookies, edited (forged headers) or with a
+new body (otherAddressVariants). `request` waits for the email and records
+each link and token in `issued`. Throttling is waited out within
+`maxThrottleWait`: a stated limit (`throttled`, also reading the page a
+redirect leads to), or a silent one (`silentlyThrottled`: the form shown
+again, or the same answer as the request that brought an email). Waits
+follow `silentWaits`. `testUse` runs only for registered accounts: it signs
+in (WordPress revokes reset keys on sign-in), asks for two links, and
+resets with `resetWith`. That calls `Tab.SetPassword` with the account's
+identity (BookStack asks for the address, Joomla for the username first),
+ignoring sign-in forms such as Joomla's module, and signs in with the new
+password before keeping it. Tested by `TestPasswordReset` and validated in
+`test/labs/register`.
+
+Next: email header injection (a CRLF and a Bcc to another plus-address in
+a contact form).
 
 ## Adding a sign-in method
 

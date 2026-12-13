@@ -2722,6 +2722,28 @@
     ]
   },
   {
+    "id": "auth.password-reset",
+    "name": "Password reset",
+    "description": "Requests password resets for an account whose email the scan reads, with forged hosts and extra addresses, reads the links emailed, and, for accounts the scan registered, resets the password with old and used links. Needs an inbox (auth.inbox) and an account with an address there.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "browser",
+      "email"
+    ],
+    "rules": [
+      "auth.password-reset.poisoned",
+      "auth.password-reset.other-address",
+      "auth.password-reset.weak-token",
+      "auth.password-reset.http-link",
+      "auth.password-reset.token-leaked",
+      "auth.password-reset.token-not-revoked",
+      "auth.password-reset.token-reusable",
+      "auth.password-reset.sessions-kept"
+    ]
+  },
+  {
     "id": "auth.password-returned",
     "name": "Password returned in a later response",
     "description": "Finds the sign-in password in the pages and API responses of a signed-in scan, where the application shows or fills it in rather than keeping a hash. No requests of its own.",

@@ -1103,6 +1103,177 @@
     ]
   },
   {
+    "id": "auth.password-reset.http-link",
+    "name": "Password Reset Link Over HTTP",
+    "severity": "medium",
+    "description": "The site is served over HTTPS, but its reset email links to an http:// URL. Opening the link sends the reset token unencrypted, so anyone on the network path (public Wi-Fi, a compromised router) can read it and set the account's password first.",
+    "remediation": "Build links in emails from the site's https:// base URL, and redirect HTTP to HTTPS with HSTS.",
+    "cwe": [
+      319,
+      640
+    ],
+    "tags": [
+      "auth",
+      "email",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.other-address",
+    "name": "Password Reset Link Sent to Another Address",
+    "severity": "high",
+    "description": "A reset request naming the account's address and a second address (the field given twice, as an array, or as a list) sent the account's reset link to the second address too. The second address has no account on the site, so the link it got is the account's. An attacker names the victim's address and their own, gets the victim's reset link, and takes the account over.",
+    "remediation": "Accept exactly one address or username in a reset request: reject repeated fields, arrays, and lists. Look the account up, and send the link only to the address stored for it, never to the address as the request gave it.",
+    "cwe": [
+      640
+    ],
+    "tags": [
+      "auth",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.poisoned",
+    "name": "Password Reset Link Built From a Forged Host",
+    "severity": "high",
+    "description": "Asked for a password reset with a forged host name (in the Host header, or X-Forwarded-Host or the like), the site emailed the account a reset link pointing at that host. An attacker asks for a reset of the victim's account naming a host they control; the victim gets a genuine email from the site, and clicking its link sends the reset token to the attacker, who then sets the victim's password.",
+    "remediation": "Build links in emails from a configured base URL, never from the request's Host or forwarding headers. Behind a proxy, trust forwarding headers only from the proxy, and accept only the site's own host names (an allowed-hosts list).",
+    "cwe": [
+      640
+    ],
+    "tags": [
+      "auth",
+      "email",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Password reset poisoning",
+        "url": "https://portswigger.net/web-security/host-header/exploiting/password-reset-poisoning"
+      },
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.sessions-kept",
+    "name": "Sessions Survive a Password Reset",
+    "severity": "low",
+    "description": "A session signed in before the password was reset was still signed in after it. Resetting a password is how a user takes back an account someone else got into; when it doesn't end other sessions, the intruder stays signed in.",
+    "remediation": "End the account's other sessions (and revoke its tokens) when the password is reset or changed, or at least offer the user that choice.",
+    "cwe": [
+      613,
+      640
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.token-leaked",
+    "name": "Password Reset Token Sent to Another Site",
+    "severity": "medium",
+    "description": "Opening the reset link, the page sent its token to another site: in a request's URL or body (often an analytics or tag-manager script reporting the page's address) or in the Referer header of a request for a third-party resource. Whoever runs that site, and anyone who can read its logs, can use the token to set the account's password.",
+    "remediation": "Send Referrer-Policy: no-referrer (or same-origin) on reset pages, keep third-party scripts off them, and move the token out of the URL once the page has it (a redirect to a URL without it, with the token kept in the session or a form field).",
+    "cwe": [
+      598,
+      640
+    ],
+    "tags": [
+      "auth",
+      "email",
+      "privacy"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet - URL tokens",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html#url-tokens"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.token-not-revoked",
+    "name": "Older Password Reset Link Still Works",
+    "severity": "low",
+    "description": "A reset link set the account's password after a newer reset link had been emailed. Every link the site has sent stays usable until it expires, so a link in an old email, a forwarded message, or a mailbox read later still resets the password.",
+    "remediation": "Keep only the newest reset token for an account: issuing one revokes the others. Also revoke them all when the password changes.",
+    "cwe": [
+      640
+    ],
+    "tags": [
+      "auth",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.token-reusable",
+    "name": "Password Reset Link Works Twice",
+    "severity": "medium",
+    "description": "The same reset link set the account's password a second time. A used link stays usable, so anyone who finds it later (in the mailbox, browser history, or a log) can set the password again, even after the user has.",
+    "remediation": "Make reset tokens single-use: delete the token (or mark it used) when the password is set, and expire tokens soon.",
+    "cwe": [
+      640
+    ],
+    "tags": [
+      "auth",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.password-reset.weak-token",
+    "name": "Guessable Password Reset Token",
+    "severity": "high",
+    "description": "The tokens in the reset links the site emailed follow a pattern (a counter, the time, or a hash of either) or are too short to be unguessable. Anyone who can work out or guess a token can reset the account's password without its email.",
+    "remediation": "Make reset tokens at least 128 bits from a cryptographically secure random generator, store only a hash of them, and expire them soon (an hour or less) and once used.",
+    "cwe": [
+      640,
+      330
+    ],
+    "tags": [
+      "auth",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP Forgot Password Cheat Sheet - URL tokens",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html#url-tokens"
+      }
+    ]
+  },
+  {
     "id": "auth.password-returned",
     "name": "Password Returned in a Later Response",
     "severity": "medium",
