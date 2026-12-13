@@ -47,7 +47,7 @@ func newApp() *httptest.Server {
 	}
 	page := func(w http.ResponseWriter, status int, msg string) {
 		w.WriteHeader(status)
-		fmt.Fprintf(w, "<html>\n<form><input name=csrf value=%s></form>\n<p>%s</p>\n</html>", token(), msg) //nolint:gosec // test fixture
+		fmt.Fprintf(w, "<html>\n<form><input name=csrf value=%s></form>\n<p>%s</p>\n</html>", token(), msg)
 	}
 	// Different messages for known and unknown users.
 	mux.HandleFunc("POST /login-msg", func(w http.ResponseWriter, r *http.Request) {
@@ -218,9 +218,9 @@ func TestUserEnumWordPress(t *testing.T) {
 		case !strings.Contains(r.Header.Get("Cookie"), "wordpress_test_cookie="):
 			fmt.Fprint(w, `<div id="login_error">Error: Cookies are blocked or not supported by your browser.</div>`)
 		case u == "labadmin":
-			fmt.Fprintf(w, `<div id="login_error">Error: The password you entered for the username %s is incorrect.</div>`, u) //nolint:gosec // test fixture
+			fmt.Fprintf(w, `<div id="login_error">Error: The password you entered for the username %s is incorrect.</div>`, u)
 		default:
-			fmt.Fprintf(w, `<div id="login_error">Error: The username %s is not registered on this site.</div>`, u) //nolint:gosec // test fixture
+			fmt.Fprintf(w, `<div id="login_error">Error: The username %s is not registered on this site.</div>`, u)
 		}
 	})
 	srv := httptest.NewServer(mux)

@@ -20,13 +20,13 @@ func TestClientIP(t *testing.T) {
 			}
 			if r.URL.Path == "/info" {
 				// Every header, as phpinfo() shows them: an echo, not trust.
-				fmt.Fprintf(w, "<tr><td>REMOTE_ADDR</td><td>%s</td></tr>", ip) //nolint:gosec // a test server
+				fmt.Fprintf(w, "<tr><td>REMOTE_ADDR</td><td>%s</td></tr>", ip)
 				for k, v := range r.Header {
 					fmt.Fprintf(w, "<tr><td>%s</td><td>%s</td></tr>", k, v[0])
 				}
 				return
 			}
-			fmt.Fprintf(w, `<html><body><p>Your address: %s</p><p>Build 10.2.33.41</p><a href="/info">info</a></body></html>`, ip) //nolint:gosec // a test server
+			fmt.Fprintf(w, `<html><body><p>Your address: %s</p><p>Build 10.2.33.41</p><a href="/info">info</a></body></html>`, ip)
 		}))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, fetchPages{[]string{"/info"}}, ClientIP{})
 		fs := enginetest.Find(rep, ruleClientIPSpoofable)

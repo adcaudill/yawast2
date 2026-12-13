@@ -19,7 +19,7 @@ import (
 // hostEcho reports the Host the server received and the request protocol.
 func hostEcho() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, "host="+r.Host+" proto="+r.Proto) //nolint:gosec // test fixture echoes the request
+		_, _ = io.WriteString(w, "host="+r.Host+" proto="+r.Proto)
 	})
 }
 

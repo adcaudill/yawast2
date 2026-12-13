@@ -31,9 +31,9 @@ func viteApp(base string, vulnerable bool) *httptest.Server {
 			id, _ := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), base+"@id/__vite-browser-external:"))
 			w.Header().Set("Content-Type", "text/javascript")
 			if vulnerable {
-				fmt.Fprintf(w, "export default new Proxy({}, { get(_, key) { throw new Error(`Module \"%s\" has been externalized for browser compatibility.`) } })", id) //nolint:gosec // a test app: the flaw under test
+				fmt.Fprintf(w, "export default new Proxy({}, { get(_, key) { throw new Error(`Module \"%s\" has been externalized for browser compatibility.`) } })", id)
 			} else {
-				fmt.Fprintf(w, "export default new Proxy({}, { get(_, key) { const path = %q; throw new Error(`Module \"${path}\" has been externalized for browser compatibility.`) } })", id) //nolint:gosec // a test app
+				fmt.Fprintf(w, "export default new Proxy({}, { get(_, key) { const path = %q; throw new Error(`Module \"${path}\" has been externalized for browser compatibility.`) } })", id)
 			}
 		default:
 			http.NotFound(w, r)

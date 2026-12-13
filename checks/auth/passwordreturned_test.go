@@ -45,7 +45,7 @@ func TestPasswordReturned(t *testing.T) {
 		case "/safe/profile":
 			fmt.Fprint(w, `<form><input type="password" name="pw" value=""></form>`)
 		case "/echo":
-			fmt.Fprint(w, "you searched for "+r.URL.Query().Get("q")) //nolint:gosec // a test server echoing the query
+			fmt.Fprint(w, "you searched for "+r.URL.Query().Get("q"))
 		}
 	}))
 	defer srv.Close()

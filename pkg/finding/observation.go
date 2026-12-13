@@ -105,9 +105,13 @@ var ObservationKinds = map[string]string{
 		"forms, points, api_requests, scripted_logins).",
 	"api.requests": "Requests the site's scripts made while rendered in a browser (XHR, fetch). Subject: the target; " +
 		"Items: method, URL, and content type.",
-	"auth.session": "The scan signed in (--login-user). Subject: the sign-in page; Value: \"signed in\". Data: " +
-		"user, cookies (the session cookie names), authorization (the token scheme, when the app sends one), " +
-		"scripted (whether the page's script submitted the credentials).",
+	"auth.registered": "The scan registered accounts of its own on the site (the auth section's register), which remain there. " +
+		"Subject: the target; Value: how many; Items: each account's name and address.",
+	"auth.session": "The scan signed in as its account. Subject: the sign-in page (the target, for credentials sent as " +
+		"they are); Value: \"signed in\". Data: account, method (form, script, magic-link, passkey, basic, digest, ntlm, " +
+		"oauth2, command, static), user, cookies (the session cookie names), authorization (the token scheme, when one is " +
+		"sent), scripted (whether the page's script submitted the credentials), second_factor (totp or email code, when " +
+		"one was entered), client (an OAuth2 client ID).",
 	"target.redirect": "How the scan target was resolved from the URL given. Subject: the URL given; Value: the URL " +
 		"scanned; Items: the redirects followed (from http to https, between www and the bare domain). Data: " +
 		"https_fallback (the http:// URL did not answer), offsite_not_followed (a redirect to another site).",

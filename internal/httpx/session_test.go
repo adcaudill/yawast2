@@ -36,7 +36,7 @@ func TestRedactCookies(t *testing.T) {
 func TestWithSession(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
-		fmt.Fprintf(w, "cookie=%q auth=%q", r.Header.Get("Cookie"), r.Header.Get("Authorization")) //nolint:gosec // a test echo server
+		fmt.Fprintf(w, "cookie=%q auth=%q", r.Header.Get("Cookie"), r.Header.Get("Authorization"))
 	}))
 	defer srv.Close()
 	c, err := New(DefaultOptions())
@@ -120,7 +120,7 @@ func TestRefusedOwnCredentials(t *testing.T) {
 func TestSessionSendsTo(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
-		fmt.Fprintf(w, "cookie=%q auth=%q echo=%s", r.Header.Get("Cookie"), r.Header.Get("Authorization"), r.URL.Query().Get("e")) //nolint:gosec // a test echo server
+		fmt.Fprintf(w, "cookie=%q auth=%q echo=%s", r.Header.Get("Cookie"), r.Header.Get("Authorization"), r.URL.Query().Get("e"))
 	}))
 	defer srv.Close()
 	c, err := New(DefaultOptions())

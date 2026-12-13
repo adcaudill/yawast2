@@ -27,7 +27,7 @@ func TestAnonymousAccess(t *testing.T) {
 		if signed {
 			nav = `<nav>alice@example.com <a href="/logout">Sign out</a></nav>`
 		}
-		page := func(body string) { fmt.Fprint(w, "<html><body>"+nav+body+"</body></html>") } //nolint:gosec // a test server
+		page := func(body string) { fmt.Fprint(w, "<html><body>"+nav+body+"</body></html>") }
 		switch r.URL.Path {
 		case "/admin/users", "/admin/settings", "/admin/audit":
 			if !signed {

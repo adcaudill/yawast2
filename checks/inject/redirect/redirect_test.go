@@ -62,7 +62,7 @@ func newApp() *httptest.Server {
 			fmt.Fprintf(w, `<html><head><meta http-equiv=refresh content="0;%s"></head></html>`, html.EscapeString(v))
 		}},
 		{"/js", "dest", func(w http.ResponseWriter, _ *http.Request, v string) {
-			fmt.Fprintf(w, `<html><script>window.location.href = "%s";</script></html>`, strings.ReplaceAll(v, `"`, `\"`)) //nolint:gosec // a deliberately vulnerable test page
+			fmt.Fprintf(w, `<html><script>window.location.href = "%s";</script></html>`, strings.ReplaceAll(v, `"`, `\"`))
 		}},
 		{"/prefix", "return_url", func(w http.ResponseWriter, r *http.Request, v string) { raw(w, r, prefixCheck(site)(v)) }},
 		{"/protocol-relative", "r", func(w http.ResponseWriter, r *http.Request, v string) {
@@ -144,7 +144,7 @@ func TestNotASinkNotEvaded(t *testing.T) {
 		fmt.Fprint(w, "<p>Not allowed.</p>")
 	})
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `<a href="/done?next=/home">d</a><a href="/go?next=http://%s/home">g</a>`, r.Host) //nolint:gosec // a test app
+		fmt.Fprintf(w, `<a href="/done?next=/home">d</a><a href="/go?next=http://%s/home">g</a>`, r.Host)
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()

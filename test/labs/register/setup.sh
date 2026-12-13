@@ -1,0 +1,57 @@
+#!/bin/sh
+# Sets up the registration lab: in each app, open sign-up with email
+# confirmation, and a site administrator (siteadmin / Siteadmin-pass-12345)
+# so the accounts the scan registers are ordinary users. (Gitea makes the
+# first account on a new site its administrator, without confirming its
+# email.)
+set -e
+cd "$(dirname "$0")"
+wait_for() { until curl -s -o /dev/null "$1"; do sleep 2; done; }
+
+# Gitea: sign-up and confirmation are on in compose.yaml.
+wait_for http://127.0.0.1:8998/user/sign_up
+docker compose exec -T -u git gitea gitea admin user create --admin --username siteadmin --password Siteadmin-pass-12345 \
+  --email siteadmin@lab.test --must-change-password=false >/dev/null 2>&1 || true
+echo "gitea:     http://127.0.0.1:8998/  sign-up, email confirmation, passwords of 14+ with all four kinds"
+
+# BookStack: registration with email confirmation, new users as viewers.
+wait_for http://127.0.0.1:9016/login
+docker compose exec -T mariadb mariadb -ulab -plab-only-db bookstack -e "
+  REPLACE INTO settings (setting_key, value, type, created_at, updated_at) VALUES
+  ('registration-enabled', 'true', 'string', NOW(), NOW()),
+  ('registration-confirmation', 'true', 'string', NOW(), NOW()),
+  ('registration-role', (SELECT id FROM roles WHERE system_name = '' AND display_name = 'Viewer'), 'string', NOW(), NOW());"
+docker compose exec -T bookstack php /app/www/artisan bookstack:create-admin --email siteadmin@lab.test --name "Site Admin" \
+  --password Siteadmin-pass-12345 >/dev/null 2>&1 || true
+docker compose exec -T bookstack php /app/www/artisan cache:clear >/dev/null 2>&1 || true
+echo "bookstack: http://127.0.0.1:9016/  sign-up, email confirmation"
+
+# Redmine: self-registration activated by email; passwords of 16 or more,
+# with all four kinds of character.
+wait_for http://127.0.0.1:9017/
+docker compose exec -T -e SECRET_KEY_BASE=lab-only-secret-key-base-8f3a0c1e5b7d9f2a4c6e8b0d2f4a6c8e redmine bin/rails runner -e production '
+  Setting.self_registration = "1"; Setting.password_min_length = "16"
+  Setting.password_required_char_classes = ["uppercase", "lowercase", "digits", "special_chars"]; Setting.mail_from = "redmine@lab.test"; Setting.host_name = "127.0.0.1:9017"
+  a = User.find_by_login("admin"); a.password = a.password_confirmation = "Siteadmin-pass-12345"; a.must_change_passwd = false; a.save!' 
+echo "redmine:   http://127.0.0.1:9017/  sign-up, activation by email (admin / Siteadmin-pass-12345)"
+
+# WordPress: anyone can register, as a subscriber; WordPress emails a link
+# to set the password.
+wait_for http://127.0.0.1:9018/
+docker compose exec -T wpcli sh -c 'wp core is-installed 2>/dev/null || wp core install --url=http://127.0.0.1:9018 --title="Register Lab" \
+  --admin_user=siteadmin --admin_password=Siteadmin-pass-12345 --admin_email=siteadmin@lab.test --skip-email >/dev/null;
+  wp option update users_can_register 1 >/dev/null; wp option update default_role subscriber >/dev/null'
+echo "wordpress: http://127.0.0.1:9018/  sign-up, an emailed link sets the password"
+
+# Joomla: registration with self-activation by email, passwords of 12 or
+# more with two symbols, capitals, and digits; its mail by SMTP.
+wait_for http://127.0.0.1:9019/
+docker compose exec -T joomla sh -c "sed -i \
+  -e \"s/public \\\$mailer = .*/public \\\$mailer = 'smtp';/\" \
+  -e \"s/public \\\$smtphost = .*/public \\\$smtphost = 'mail';/\" \
+  -e \"s/public \\\$smtpport = .*/public \\\$smtpport = 1025;/\" configuration.php"
+docker compose exec -T mariadb mariadb -ulab -plab-only-db joomla -e "
+  UPDATE jl_extensions SET params = JSON_SET(params, '$.allowUserRegistration', '1', '$.useractivation', '1', '$.sendpassword', '0',
+    '$.minimum_length', '12', '$.minimum_symbols', '2', '$.minimum_uppercase', '2', '$.minimum_integers', '2')
+  WHERE element = 'com_users' AND type = 'component';"
+echo "joomla:    http://127.0.0.1:9019/  sign-up, activation by email"

@@ -141,7 +141,38 @@ change the target's cookies or bring an `Authorization` header, or the
 sign-in fails. The link and its long query values are added to the client's
 secrets. Validated on Ghost 6 members (`test/labs/inbox`).
 
-Next: opt-in registration with
+Registration (done): `auth.Register` (`count`, `url`, `fields`), which
+needs an inbox (and plus-addressing or `oob` for more than one account).
+`auth.login` calls `registerAccounts` before signing in. For each account,
+`registerOne` takes `Inbox.Address(tag)`, a random password, and an
+isolated tab. `findSignupPage` checks the configured page, the target, the
+sign-in page and their sign-up links, then `signupPaths`.
+`browser.Tab.SubmitSignup` (`findSignupJS`) finds a form with a password
+and an email or username that says it signs up, classifies its inputs
+(email, username, password, first, last, name, required text, terms, never
+a newsletter box), fills them with real key events, and submits. A CAPTCHA
+on the page refuses. The confirmation email is waited for (the inbox's
+wait when the page says one was sent, else 20s), and its link is followed,
+with `SubmitPassword` if an activation page asks again. A sign-in with
+`signInAccount(signInApart)`, by email then by username, decides whether
+the account is kept. `Config.Add` appends the kept accounts.
+
+`signup.fill` loops over the form and the steps after it (at most
+`maxSignupSteps`). When the same form shape comes back after submitting,
+the site refused it, and the page's text says why: a password (the next of
+`passwordCandidates`, which the browser's validity check has already
+filtered), an address taken (a new one), an address refused (stop, with
+advice), or a username (letters only). `passwordCandidates` reads
+minlength, maxlength, pattern, and hints ("8-12 characters", "at most N",
+"letters and numbers only"). The strongest shape is 20 characters with two
+of each kind of character. Honeypots (`trap` in `findSignupJS`) are inputs
+hidden from assistive tech, out of the tab order, a pixel wide, off the
+page, or transparent. A form with one password and a sign-in button is a
+sign-in form whatever the page title says. Tested by `TestRegisterOdd`
+(app modes) and validated on Gitea, BookStack, Redmine, WordPress, and
+Joomla with Mailpit (`test/labs/register`).
+
+Next (was: opt-in registration) with
 email confirmation (and a second account for access-control tests made
 that way), password reset poisoning (a reset requested with a forged Host,
 and the emailed link checked), and email header injection (a CRLF and a

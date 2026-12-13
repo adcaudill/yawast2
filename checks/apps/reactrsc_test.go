@@ -33,7 +33,7 @@ func rscTransportApp(nextVersion string, misframed bool) *httptest.Server {
 			if !misframed {
 				fmt.Fprint(w, strings.Repeat("A", 4096))
 			}
-			fmt.Fprintf(w, `8:["$","main",null,{"children":%q}]`+"\n", r.URL.Query().Get("q")) //nolint:gosec // a test app: the reflected value under test
+			fmt.Fprintf(w, `8:["$","main",null,{"children":%q}]`+"\n", r.URL.Query().Get("q"))
 		default:
 			fmt.Fprint(w, `<html><head><script src="/chunk.js"></script></head><body><a href="/report?q=hi">r</a><script>self.__next_f.push([1,""])</script></body></html>`)
 		}

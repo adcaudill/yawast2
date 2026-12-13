@@ -47,7 +47,7 @@ func TestInputs(t *testing.T) {
 	})
 	mux.HandleFunc("/region", func(w http.ResponseWriter, r *http.Request) { // varies on X-Region
 		w.Header().Set("Vary", "X-Region, Accept-Encoding")
-		fmt.Fprintf(w, "<html>region %q</html>", r.Header.Get("X-Region")) //nolint:gosec // a test page
+		fmt.Fprintf(w, "<html>region %q</html>", r.Header.Get("X-Region"))
 	})
 	mux.HandleFunc("/about", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<html>about</html>") })
 	// A form that stores lookup in a cookie (no Set-Cookie seen by the

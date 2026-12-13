@@ -139,3 +139,35 @@ type MagicLink struct {
 	Email string `yaml:"email" json:"email"`
 	URL   string `yaml:"url,omitempty" json:"url,omitempty"`
 }
+
+// Register has the scan make accounts of its own (opt-in: it creates
+// accounts on the target): each with an address from the inbox (a
+// plus-address, or an interactsh address) and a random password, through
+// the site's sign-up form, confirmed by the link the site emails, if any.
+// Those that then sign in are used: the first as the scan's account when
+// none is given, the others alongside as peers (so access-control checks
+// have accounts to compare).
+//
+//	register:
+//	  count: 2                  # accounts to make (default 1, at most 5)
+//	  url: /user/sign_up        # the sign-up page (default: found)
+//	  fields: {company: Lab}    # values for other fields, by name
+type Register struct {
+	Count  int               `yaml:"count,omitempty" json:"count,omitempty"`
+	URL    string            `yaml:"url,omitempty" json:"url,omitempty"`
+	Fields map[string]string `yaml:"fields,omitempty" json:"fields,omitempty"`
+}
+
+// MaxRegister bounds the accounts a scan makes.
+const MaxRegister = 5
+
+// Accounts returns how many accounts to make.
+func (r *Register) Accounts() int {
+	if r == nil {
+		return 0
+	}
+	if r.Count == 0 {
+		return 1
+	}
+	return r.Count
+}

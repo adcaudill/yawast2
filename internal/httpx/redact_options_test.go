@@ -14,7 +14,7 @@ func TestOptionCredentialsRedacted(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Echo the credentials back, as a debug page might.
 		w.Header().Set("Content-Type", "text/plain")
-		_, _ = w.Write([]byte("auth=" + r.Header.Get("Authorization") + " key=" + r.Header.Get("X-Api-Key") + " cookie=" + r.Header.Get("Cookie"))) //nolint:gosec // a plain-text echo in a test
+		_, _ = w.Write([]byte("auth=" + r.Header.Get("Authorization") + " key=" + r.Header.Get("X-Api-Key") + " cookie=" + r.Header.Get("Cookie")))
 	}))
 	defer srv.Close()
 	opts := DefaultOptions()

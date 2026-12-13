@@ -256,7 +256,7 @@ func TestSessionCookieRenewed(t *testing.T) {
 // and isn't tried again at once.
 func TestSessionGuardRenews(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, r.Header.Get("Authorization")) //nolint:gosec // a test echo server
+		fmt.Fprint(w, r.Header.Get("Authorization"))
 	}))
 	defer srv.Close()
 	c, err := New(DefaultOptions())
@@ -319,7 +319,7 @@ func TestSessionGuardUnseenRedirect(t *testing.T) {
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}
-		fmt.Fprint(w, "page "+r.URL.Path) //nolint:gosec // a test echo server
+		fmt.Fprint(w, "page "+r.URL.Path)
 	}))
 	defer srv.Close()
 	c, err := New(DefaultOptions())

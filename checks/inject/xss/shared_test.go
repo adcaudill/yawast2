@@ -30,7 +30,7 @@ func TestProbeShared(t *testing.T) {
 			probes++
 			mu.Unlock()
 		}
-		fmt.Fprint(w, "<p>"+strings.NewReplacer("<", "&lt;", ">", "&gt;").Replace(q)+"</p>") //nolint:gosec // a test server that reflects, by design
+		fmt.Fprint(w, "<p>"+strings.NewReplacer("<", "&lt;", ">", "&gt;").Replace(q)+"</p>")
 	}))
 	defer srv.Close()
 	u := srv.URL

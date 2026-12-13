@@ -26,6 +26,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -40,6 +41,10 @@ type Config struct {
 	Accounts []*Account `yaml:"accounts" json:"accounts"`
 	// Inbox is where the scan reads the target's email (see Inbox).
 	Inbox *Inbox `yaml:"inbox,omitempty" json:"inbox,omitempty"`
+	// Register has the scan make accounts of its own (see Register).
+	Register *Register `yaml:"register,omitempty" json:"register,omitempty"`
+	// mu guards Accounts while registration adds to them.
+	mu sync.Mutex
 }
 
 // Account is one identity on the target.
@@ -388,8 +393,16 @@ func (c *Config) at(i int) *Account {
 	return c.Accounts[i]
 }
 
-// Empty reports whether there are no accounts.
-func (c *Config) Empty() bool { return c == nil || len(c.Accounts) == 0 }
+// Empty reports whether there are no accounts, and none to make.
+func (c *Config) Empty() bool { return c == nil || (len(c.Accounts) == 0 && c.Register == nil) }
+
+// Add adds accounts the scan made (registration): the first as the scan's
+// own when there's none.
+func (c *Config) Add(accounts ...*Account) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Accounts = append(c.Accounts, accounts...)
+}
 
 // Find returns the named account, or nil.
 func (c *Config) Find(name string) *Account {
@@ -409,7 +422,7 @@ func (c *Config) Find(name string) *Account {
 func (c *Config) Pick(names []string) (*Config, error) {
 	out := &Config{}
 	if c != nil {
-		out.Inbox = c.Inbox
+		out.Inbox, out.Register = c.Inbox, c.Register
 	}
 	for _, n := range names {
 		a := c.Find(n)
@@ -675,6 +688,16 @@ func (c *Config) Validate() error {
 	if c.Inbox != nil {
 		if err := c.Inbox.validate(); err != nil {
 			errs = append(errs, fmt.Errorf("inbox: %w", err))
+		}
+	}
+	if r := c.Register; r != nil {
+		switch {
+		case c.Inbox == nil:
+			errs = append(errs, errors.New("register: needs an inbox, for the accounts' addresses and their confirmation emails"))
+		case c.Inbox != nil && !c.Inbox.OOB && !c.Inbox.PlusAddressing() && r.Accounts() > 1:
+			errs = append(errs, errors.New("register: more than one account needs plus-addressing (or oob: true), for an address each"))
+		case r.Count < 0 || r.Count > MaxRegister:
+			errs = append(errs, fmt.Errorf("register: count is 1 to %d", MaxRegister))
 		}
 	}
 	for i, a := range c.Accounts {

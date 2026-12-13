@@ -21,6 +21,7 @@ on:
       - 'test/integration/**'
       - 'action/**'
       - .golangci.yml
+      - .golangci-version
       - CHANGELOG.md
       - 'docs/_data/**'
       - docs/changelog.md
@@ -40,6 +41,7 @@ on:
       - 'test/integration/**'
       - 'action/**'
       - .golangci.yml
+      - .golangci-version
       - CHANGELOG.md
       - 'docs/_data/**'
       - docs/changelog.md
@@ -50,6 +52,8 @@ on:
 
 permissions:
   contents: read
+  # Only to cancel the run when a job fails (fail fast).
+  actions: write
 
 # A new push to a pull request cancels the run of the one before it; runs on
 # main always finish.
@@ -78,6 +82,13 @@ jobs:
           }
       # Everything but the xenon integration suite (the integration job).
       - run: go list ./... | grep -v '/test/integration$' | xargs go test -race -timeout 20m
+      # Fail fast: on a pull request, a failed job cancels the run's other
+      # jobs rather than leaving them to finish a run that has failed.
+      - name: Cancel the run
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   # The xenon integration suite, which runs xenon in-process: each scheme's
   # full scan on a runner of its own (on one runner they share its CPU, and
@@ -88,6 +99,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
+      # The run is cancelled on a failure anyway (on pull requests); on
+      # main, each part finishes so a failure shows in every part it's in.
       fail-fast: false
       matrix:
         part:
@@ -100,6 +113,13 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test -race -timeout 40m ${{ matrix.part.args }} ./test/integration/
+      # Fail fast: on a pull request, a failed job cancels the run's other
+      # jobs rather than leaving them to finish a run that has failed.
+      - name: Cancel the run
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   lint:
     runs-on: ubuntu-latest
@@ -108,9 +128,19 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # The version scripts/lint.sh runs locally, so the two agree.
+      - id: lint-version
+        run: echo "version=$(cat .golangci-version)" >> "$GITHUB_OUTPUT"
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          version: ${{ steps.lint-version.outputs.version }}
+      # Fail fast: on a pull request, a failed job cancels the run's other
+      # jobs rather than leaving them to finish a run that has failed.
+      - name: Cancel the run
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   # The GitHub Action in action/, with yawast built from this commit.
   action:
@@ -166,3 +196,10 @@ jobs:
           # A failed step has no outputs, but its report is where it was asked.
           [ "$STRICT_OUTCOME" = failure ]
           jq -e '.findings | length > 0' "$RUNNER_TEMP/strict.json"
+      # Fail fast: on a pull request, a failed job cancels the run's other
+      # jobs rather than leaving them to finish a run that has failed.
+      - name: Cancel the run
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true

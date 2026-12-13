@@ -1,0 +1,130 @@
+# Five apps with open sign-up, each its own way, sending their mail to
+# Mailpit, whose POP3 serves every message it receives (any address, so
+# plus-addresses reach the scan's mailbox). See README.md.
+#
+#   Gitea 1.24  :8998  username, email, password twice (14+, all four kinds); a confirmation link
+#   BookStack   :9016  name, email, password, and a honeypot; a confirmation link
+#   Redmine 6   :9017  login, password twice (16+, all four kinds), names, email, language; an activation link
+#   WordPress 6 :9018  username and email; an emailed link to set the password (a suggested one shown)
+#   Joomla 5    :9019  name, username, password twice (12+, two symbols, capitals, digits), email; an activation link
+services:
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_POP3_AUTH: "scan:Scan-mail-12345"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "5000"
+    ports:
+      - "127.0.0.1:8026:8025"   # web
+      - "127.0.0.1:1110:1110"   # POP3
+
+  gitea:
+    image: gitea/gitea:1.24.7
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://127.0.0.1:8998/
+      GITEA__server__DOMAIN: 127.0.0.1
+      GITEA__service__DISABLE_REGISTRATION: "false"
+      GITEA__service__REGISTER_EMAIL_CONFIRM: "true"
+      GITEA__security__MIN_PASSWORD_LENGTH: "14"
+      GITEA__security__PASSWORD_COMPLEXITY: "lower,upper,digit,spec"
+      GITEA__mailer__ENABLED: "true"
+      GITEA__mailer__PROTOCOL: smtp
+      GITEA__mailer__SMTP_ADDR: mail
+      GITEA__mailer__SMTP_PORT: "1025"
+      GITEA__mailer__FROM: "Gitea <gitea@lab.test>"
+    depends_on: [mail]
+    ports: ["127.0.0.1:8998:3000"]
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: lab-only-root
+    volumes: ["./mariadb-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+
+  bookstack:
+    image: lscr.io/linuxserver/bookstack:v24.12.1-ls186
+    environment:
+      APP_URL: http://127.0.0.1:9016
+      APP_KEY: base64:bGFiLW9ubHkta2V5LWJvb2tzdGFjay0wMTIzNDU2Nzg=
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_DATABASE: bookstack
+      DB_USERNAME: lab
+      DB_PASSWORD: lab-only-db
+      MAIL_DRIVER: smtp
+      MAIL_HOST: mail
+      MAIL_PORT: "1025"
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM: bookstack@lab.test
+      MAIL_FROM_NAME: BookStack
+    depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9016:80"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: redmine
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: lab-only-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine"]
+      interval: 3s
+      retries: 60
+
+  redmine:
+    image: redmine:6.0
+    environment:
+      REDMINE_DB_POSTGRES: postgres
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: lab-only-db
+      REDMINE_SECRET_KEY_BASE: lab-only-secret-key-base-8f3a0c1e5b7d9f2a4c6e8b0d2f4a6c8e
+    volumes: ["./redmine-configuration.yml:/usr/src/redmine/config/configuration.yml"]
+    depends_on: {postgres: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9017:3000"]
+
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: lab
+      WORDPRESS_DB_PASSWORD: lab-only-db
+      WORDPRESS_DB_NAME: wordpress
+    volumes: ["wp:/var/www/html", "./wp-smtp.php:/var/www/html/wp-content/mu-plugins/smtp.php:ro"]
+    depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9018:80"]
+  wpcli:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: lab
+      WORDPRESS_DB_PASSWORD: lab-only-db
+      WORDPRESS_DB_NAME: wordpress
+    volumes: ["wp:/var/www/html"]
+    depends_on: [wordpress]
+    command: ["sleep", "infinity"]
+
+  joomla:
+    image: joomla:5.3-php8.3-apache
+    environment:
+      JOOMLA_DB_HOST: mariadb
+      JOOMLA_DB_USER: lab
+      JOOMLA_DB_PASSWORD: lab-only-db
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_DB_PREFIX: jl_
+      JOOMLA_SITE_NAME: Register Lab
+      JOOMLA_ADMIN_USER: Site Admin
+      JOOMLA_ADMIN_USERNAME: siteadmin
+      JOOMLA_ADMIN_PASSWORD: Siteadmin-pass-12345
+      JOOMLA_ADMIN_EMAIL: siteadmin@lab.test
+    depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9019:80"]
+
+volumes:
+  wp:

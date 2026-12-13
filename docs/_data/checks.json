@@ -10,7 +10,8 @@
       "browser"
     ],
     "observes": [
-      "auth.session"
+      "auth.session",
+      "auth.registered"
     ]
   },
   {

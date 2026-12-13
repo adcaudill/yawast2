@@ -41,12 +41,12 @@ func TestSSI(t *testing.T) {
 	kinds := []string{"apache", "iis", "edge", "plain"}
 	for _, k := range kinds {
 		mux.HandleFunc("/"+k, func(w http.ResponseWriter, r *http.Request) {
-			fmt.Fprint(w, process(k, "<p>Results for "+r.URL.Query().Get("q")+"</p>")) //nolint:gosec // a test server that reflects, by design
+			fmt.Fprint(w, process(k, "<p>Results for "+r.URL.Query().Get("q")+"</p>"))
 		})
 	}
 	// The page shows SSI's error text anyway: nothing to conclude.
 	mux.HandleFunc("/broken", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "[an error occurred while processing this directive]<p>"+r.URL.Query().Get("q")+"</p>") //nolint:gosec // a test server that reflects, by design
+		fmt.Fprint(w, "[an error occurred while processing this directive]<p>"+r.URL.Query().Get("q")+"</p>")
 	})
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		for _, k := range append(kinds, "broken") {

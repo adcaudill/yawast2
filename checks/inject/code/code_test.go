@@ -56,7 +56,7 @@ func newApp() *httptest.Server {
 		case s == "":
 			fmt.Fprint(w, "<p>Hello, friend</p>")
 		case m != nil:
-			fmt.Fprint(w, "<p>Hello, friend"+reverse(m[1])+"</p>") //nolint:gosec // a test server: the evaluated result, unescaped as PHP's would be
+			fmt.Fprint(w, "<p>Hello, friend"+reverse(m[1])+"</p>")
 		default:
 			fmt.Fprint(w, "<b>Parse error</b>: syntax error in <b>/var/www/html/greet.php(1) : eval()'d code</b> on line <b>1</b>")
 		}
@@ -94,7 +94,7 @@ func newApp() *httptest.Server {
 	})
 	// Reflected, never evaluated.
 	mux.HandleFunc("/echo", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "<p>You said "+r.URL.Query().Get("name")+"</p>") //nolint:gosec // a test server that reflects, by design
+		fmt.Fprint(w, "<p>You said "+r.URL.Query().Get("name")+"</p>")
 	})
 	// A calculator with a math parser: products, never strings.
 	mux.HandleFunc("/calc", func(w http.ResponseWriter, r *http.Request) {

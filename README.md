@@ -182,7 +182,7 @@ then returns a `scan_id` to poll with `get_scan`.
 ```sh
 make build        # bin/yawast
 make test         # unit and integration tests
-make lint         # golangci-lint
+make lint         # golangci-lint, at the version CI runs (.golangci-version)
 make integration  # just the xenon scans (in-process, HTTP and HTTPS)
 make xenon        # run xenon in Docker, then: make integration-external
 ```
