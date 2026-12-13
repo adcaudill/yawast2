@@ -88,7 +88,7 @@ check.
 
 | Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| Cookie or header given | ✅ redacted from reports; per account (bearer, headers, cookie), secrets from the environment or files, sent only to the account's hosts | ✅ | ✅ | ✅ secret file | ✅ | 🟡 | – |
+| Cookie or header given | ✅ redacted from reports; per account (bearer, headers, cookie), secrets from the environment, files, or 1Password (`op`), sent only to the account's hosts | ✅ | ✅ | ✅ secret file | ✅ | 🟡 | – |
 | Login form (found automatically) | ✅ browser, including script-driven forms and two-step sign-ins (username, then password on the next page or once it's entered) | ✅ | ✅ | 🟡 login templates | ✅ | ❌ | – |
 | HTTP Basic, Digest, NTLM | ✅ each an account in `auth`; Digest's challenge remembered, NTLM's connection kept authenticated (`test/labs/http-auth`: Apache, pyspnego) | ✅ | ✅ | ✅ Basic | ✅ | ✅ | – |
 | Recorded or scripted multi-step logins (SSO, extra fields) | ❌ | ✅ | ✅ | 🟡 | ✅ Selenium IDE | ❌ | P2 M: replay a Playwright or recorded script |

@@ -46,6 +46,25 @@ to come fits. User documentation: `docs/web.md` (Signing in), `docs/ci.md`,
 - **`check`** (`url`, `logged-in`, `logged-out`) replaces the global
   `--login-check-url` and match flags, per account.
 
+### 1Password
+
+`internal/auth/onepassword.go`. `OnePassword` (on `Form` and `Basic`, the
+latter for Digest and NTLM too) names an item. `Config.Validate` reads it
+once with `op item get --format json`, before the account is checked, and
+takes the item's fields by purpose (`USERNAME`, `PASSWORD`), the `OTP`
+field's `otpauth://` value as the TOTP secret, and the primary URL as
+`ItemURL`, used as the sign-in page when on the target's host. Values given
+in the configuration win. `Secret` also takes `{op: ref}` (`op read`). `op`
+is called through the package variable `runOp`, which tests replace, with a
+two-minute timeout for approving it in the app. Its error message is passed
+on without the `[ERROR] date time` prefix. It never holds a secret.
+
+Passkeys: 1Password doesn't export a passkey's private key, through `op` or
+otherwise, so a 1Password-held passkey can't be loaded into Chrome's virtual
+authenticator. The passkey plan below registers a key of yawast's own
+instead. An item could store that key (as a document or concealed field) for
+`passkey` to read, but not use the site's 1Password passkey itself.
+
 ### Sources
 
 | Source | Builds | Notes |

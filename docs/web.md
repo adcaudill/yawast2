@@ -120,7 +120,7 @@ Each account has one sign-in method, credentials sent with every request, or bot
 | `headers: {Name: <value>}` | Headers such as an API key; they can go along with `form` |
 | `cookie: <value>` | A `Cookie` header value |
 
-A secret (a password, token, header value, or cookie) is a string, `{env: NAME}`, or `{file: PATH}`. A file's trailing newline is removed, which suits Docker and Kubernetes secrets. Secrets never appear in reports or the trace file. An account's credentials go only to the target's host and the hosts it lists (`hosts: [api.example.com, "*.example.net"]`), never to another site the scan touches. An OAuth2 account (the usual way a service signs in to an API) gets its token with the client credentials grant, and a new one shortly before the old one expires, or when a request shows it no longer works. `scope` is a list or a space-separated string. `audience`, and further form parameters under `params` (such as `resource`), are sent when given. The client authenticates with HTTP Basic, then in the form if the server refuses that (`client-auth: basic` or `body` picks one). Neither the scan's session nor `--header` and `--cookie` go to the token endpoint, and its host needn't be among the account's `hosts`, which only bound where the token goes:
+A secret (a password, token, header value, or cookie) is a string, `{env: NAME}`, `{file: PATH}`, or `{op: "op://Vault/Item/field"}` (read from 1Password). A file's trailing newline is removed, which suits Docker and Kubernetes secrets. Secrets never appear in reports or the trace file. An account's credentials go only to the target's host and the hosts it lists (`hosts: [api.example.com, "*.example.net"]`), never to another site the scan touches. An OAuth2 account (the usual way a service signs in to an API) gets its token with the client credentials grant, and a new one shortly before the old one expires, or when a request shows it no longer works. `scope` is a list or a space-separated string. `audience`, and further form parameters under `params` (such as `resource`), are sent when given. The client authenticates with HTTP Basic, then in the form if the server refuses that (`client-auth: basic` or `body` picks one). Neither the scan's session nor `--header` and `--cookie` go to the token endpoint, and its host needn't be among the account's `hosts`, which only bound where the token goes:
 
 ```yaml
 auth:
@@ -158,6 +158,25 @@ auth:
 ```
 
 The headless browser uses the same credentials as yawast's own requests, so single-page apps render behind them too. It adds the account's headers and token on the account's hosts, holds its cookies, and answers Basic, Digest, and NTLM prompts. A script the page loads from a CDN, or a redirect off the site, gets none of them. `--header` and `--cookie` go only to the target's site in the browser too.
+
+### Credentials from 1Password
+
+With the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) installed and signed in, name the item instead of typing its credentials:
+
+```sh
+yawast scan https://app.example.com --login-1password "Staging admin"   # an ID, a name, or op://Vault/Item
+```
+
+```yaml
+auth:
+  accounts:
+    - name: admin
+      form: {1password: "op://Work/Staging admin"}
+    - name: api
+      bearer: {op: "op://Work/Staging API/credential"}
+```
+
+yawast reads the item's username and password, and its one-time password secret for sites that ask for a code. When no sign-in page is given, the item's website is used if it's on the target's host. Values the configuration gives itself win, so `form: {user: alice, 1password: ...}` takes only the password and code from the item. `basic`, `digest`, and `ntlm` accounts take `1password` too, for a username and password. Any secret can be read with `{op: "op://Vault/Item/field"}`, such as a token for `bearer` or an OAuth2 client secret. For a one-time password field, use the reference without `?attribute=otp`: yawast needs the secret, not today's code. `--login-1password2` names the second account's item. `op` is asked once, when the scan starts, and may ask you to approve it in the 1Password app. In CI, give `op` a service account token (`OP_SERVICE_ACCOUNT_TOKEN`). For an MCP server, the operator's configuration is read when it starts, and agents still never see the credentials.
 
 Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
 
