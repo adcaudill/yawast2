@@ -1,0 +1,127 @@
+package auth
+
+import (
+	"errors"
+	"fmt"
+	"net/mail"
+	"strings"
+	"time"
+)
+
+// Inbox is a mailbox the scan reads the target's email in: codes it sends
+// to sign in, and (to come) confirmation and sign-in links. It belongs to
+// the whole auth section, not one account. Either a mailbox the scan reads
+// over IMAP or POP3, or (oob: true) addresses on the scan's interactsh
+// server (--oob), for mail sent to addresses the scan makes.
+//
+//	inbox:
+//	  address: scan@example.com      # its address; plus-addressing makes scan+<tag>@example.com
+//	  imap: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PASSWORD}}
+//	  # or pop3: {host: ..., user: ..., password: ...}
+//	  # tls: implicit (993, 995; the default), starttls (143, 110), or none
+type Inbox struct {
+	Address string      `yaml:"address,omitempty" json:"address,omitempty"`
+	IMAP    *MailServer `yaml:"imap,omitempty" json:"imap,omitempty"`
+	POP3    *MailServer `yaml:"pop3,omitempty" json:"pop3,omitempty"`
+	OOB     bool        `yaml:"oob,omitempty" json:"oob,omitempty"`
+	Plus    *bool       `yaml:"plus-addressing,omitempty" json:"plus_addressing,omitempty"`
+	// Wait is how long to wait for a message (default 2m).
+	Wait time.Duration `yaml:"wait,omitempty" json:"wait,omitempty"`
+}
+
+// MailServer is an IMAP or POP3 server and the mailbox's credentials.
+type MailServer struct {
+	Host     string `yaml:"host" json:"host"`
+	Port     int    `yaml:"port,omitempty" json:"port,omitempty"`
+	User     string `yaml:"user" json:"user"`
+	Password Secret `yaml:"password" json:"password"`
+	// TLS is implicit (the default), starttls, or none (only for a server
+	// on this machine or a lab's).
+	TLS string `yaml:"tls,omitempty" json:"tls,omitempty"`
+	// Mailbox is the IMAP folder (default INBOX).
+	Mailbox string `yaml:"mailbox,omitempty" json:"mailbox,omitempty"`
+	// Insecure skips verifying the server's certificate (a lab's own).
+	Insecure bool `yaml:"insecure,omitempty" json:"insecure,omitempty"`
+}
+
+// TLS modes for a mail server.
+const (
+	MailTLSImplicit = "implicit"
+	MailTLSStartTLS = "starttls"
+	MailTLSNone     = "none"
+)
+
+// PlusAddressing reports whether addresses the scan makes are plus-addresses
+// of Address (the default).
+func (i *Inbox) PlusAddressing() bool { return i.Plus == nil || *i.Plus }
+
+func (i *Inbox) validate() error {
+	given := 0
+	for _, b := range []bool{i.IMAP != nil, i.POP3 != nil, i.OOB} {
+		if b {
+			given++
+		}
+	}
+	switch {
+	case given == 0:
+		return errors.New("give imap, pop3, or oob: true")
+	case given > 1:
+		return errors.New("give one of imap, pop3, or oob: true")
+	case i.OOB && i.Address != "":
+		return errors.New("an oob inbox makes its own addresses: leave address out")
+	case !i.OOB && i.Address == "":
+		return errors.New("give the mailbox's address")
+	case i.Wait < 0:
+		return errors.New("wait is a duration, such as 2m")
+	}
+	if i.Address != "" {
+		if a, err := mail.ParseAddress(i.Address); err != nil || a.Address != i.Address {
+			return fmt.Errorf("address %q is not an email address", i.Address)
+		}
+	}
+	for name, s := range map[string]*MailServer{"imap": i.IMAP, "pop3": i.POP3} {
+		if s == nil {
+			continue
+		}
+		switch {
+		case s.Host == "" || s.User == "" || !s.Password.IsSet():
+			return fmt.Errorf("%s needs host, user, and password", name)
+		case s.Port < 0 || s.Port > 65535:
+			return fmt.Errorf("%s port %d isn't a port", name, s.Port)
+		}
+		switch s.TLS {
+		case "", MailTLSImplicit, MailTLSStartTLS, MailTLSNone:
+		default:
+			return fmt.Errorf("%s tls is implicit, starttls, or none, not %q", name, s.TLS)
+		}
+	}
+	return nil
+}
+
+// Secrets returns the inbox's password, for redaction.
+func (i *Inbox) Secrets() []string {
+	var out []string
+	for _, s := range []*MailServer{i.IMAP, i.POP3} {
+		if s != nil && s.Password.Value() != "" {
+			out = append(out, s.Password.Value())
+		}
+	}
+	return out
+}
+
+// EmailOf returns the address the site mails the account at: its email,
+// or its user name when that is an address.
+func (a *Account) EmailOf() string {
+	if a == nil {
+		return ""
+	}
+	if a.Email != "" {
+		return a.Email
+	}
+	if u := a.User(); strings.Contains(u, "@") {
+		if p, err := mail.ParseAddress(u); err == nil {
+			return p.Address
+		}
+	}
+	return ""
+}

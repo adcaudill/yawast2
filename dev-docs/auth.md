@@ -110,6 +110,35 @@ shares that interception, adding the same headers to what it continues. The
 credentials are read per request, so a renewed token reaches the browser
 too.
 
+### The inbox
+
+`auth.Inbox` (the auth section's `inbox`) configures a mailbox:
+`imap`/`pop3` (`auth.MailServer`: host, port, user, password as a
+`Secret`, tls implicit/starttls/none, mailbox, insecure), or `oob: true`
+for addresses on the scan's interactsh session. `internal/inbox` reads it.
+`Mark` records where the mailbox is (IMAP: UIDNEXT and UIDVALIDITY; POP3:
+the UIDL set; interactsh: the messages so far), and `Wait`/`WaitFor` poll
+every two seconds for the first message after it that matches (by the
+address it was sent to), so nothing depends on clocks. IMAP (go-imap v2)
+selects read-only and fetches with `BODY.PEEK`. POP3 is a small client of
+our own, so STLS works, with a session per check and no DELE. Interactsh's
+SMTP interactions carry the message in `raw-request`, and an address is
+`<tag>@<payload host>`. `Message` (go-message) gives the text and HTML
+parts, `Code()` (a run of digits, or a code of capitals and digits, that
+the line or subject says is a code; otherwise a lone 6-digit number;
+nothing when ambiguous), and `Links(host)` (the target's links,
+confirm/verify/sign-in ones first; not unsubscribe or privacy links).
+`Address(tag)` gives a plus-address or an interactsh address. In
+`signInWith`, the inbox is marked before anything is sent; at a code page
+without `totp`, `codeSource` waits for the account's email (`EmailOf`:
+`email`, or a user name that is an address).
+
+Next: magic-link sign-in (`magic-link: {email}`), opt-in registration with
+email confirmation (and a second account for access-control tests made
+that way), password reset poisoning (a reset requested with a forged Host,
+and the emailed link checked), and email header injection (a CRLF and a
+Bcc to another plus-address in a contact form).
+
 ## Adding a sign-in method
 
 1. A settings type in `internal/auth` with its YAML keys, a field on
