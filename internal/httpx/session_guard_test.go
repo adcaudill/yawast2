@@ -319,7 +319,7 @@ func TestSessionGuardUnseenRedirect(t *testing.T) {
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}
-		fmt.Fprint(w, "page "+r.URL.Path)
+		fmt.Fprint(w, "page "+r.URL.Path) //nolint:gosec // a test echo server
 	}))
 	defer srv.Close()
 	c, err := New(DefaultOptions())
