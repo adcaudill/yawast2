@@ -31,7 +31,7 @@ func TestAnonymousAccess(t *testing.T) {
 		switch r.URL.Path {
 		case "/admin/users", "/admin/settings", "/admin/audit":
 			if !signed {
-				http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusFound) //nolint:gosec // a test server
+				http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusFound)
 				return
 			}
 			page("<h1>" + r.URL.Path + "</h1>")

@@ -1830,6 +1830,30 @@
     ]
   },
   {
+    "id": "auth.oauth",
+    "name": "OAuth 2.0 and OpenID Connect",
+    "description": "Finds the authorization requests the site sends browsers to (in its pages, redirects, and sign-in links) and the provider's metadata; reports a request without state or PKCE, a provider offering the implicit flow, the password grant, plain PKCE, or open client registration; and asks the provider for codes sent to redirect URIs other than the client's.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "rules": [
+      "auth.oauth.state-missing",
+      "auth.oauth.pkce-missing",
+      "auth.oauth.pkce-plain",
+      "auth.oauth.implicit",
+      "auth.oauth.password-grant",
+      "auth.oauth.open-registration",
+      "auth.oauth.redirect-uri",
+      "auth.oauth.redirect-uri-loose"
+    ],
+    "observes": [
+      "auth.oauth"
+    ]
+  },
+  {
     "id": "auth.password-policy",
     "name": "Password rules (NIST SP 800-63B)",
     "description": "Tries passwords on registration and password change forms in the headless browser (and, for registration at --level intrusive, on the server, without making an account) and reports rules NIST SP 800-63B-4 forbids: composition rules, short minimum or maximum lengths, refused characters, blocked paste, and security questions.",

@@ -138,7 +138,7 @@ func TestNotASinkNotEvaded(t *testing.T) {
 	// URL fails, origin@host gets through.
 	mux.HandleFunc("/go", func(w http.ResponseWriter, r *http.Request) {
 		if v := r.URL.Query().Get("next"); strings.HasPrefix(v, "http://"+r.Host) {
-			http.Redirect(w, r, v, http.StatusFound) //nolint:gosec // a test app: the redirect under test
+			http.Redirect(w, r, v, http.StatusFound)
 			return
 		}
 		fmt.Fprint(w, "<p>Not allowed.</p>")
@@ -168,7 +168,7 @@ func TestGuardedRedirect(t *testing.T) {
 			http.Error(w, "expired", 419)
 			return
 		}
-		http.Redirect(w, r, r.FormValue("_return"), http.StatusFound) //nolint:gosec // a test app: the redirect under test
+		http.Redirect(w, r, r.FormValue("_return"), http.StatusFound)
 	})
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<form method="post" action="/prefs"><input type="hidden" name="_token" value="tok">`+

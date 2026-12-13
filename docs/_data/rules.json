@@ -939,6 +939,175 @@
     ]
   },
   {
+    "id": "auth.oauth.implicit",
+    "name": "OAuth Implicit Flow",
+    "severity": "low",
+    "description": "Tokens are issued in the redirect (response_type token): the client asks for them, or the provider grants them to a client that asks for a code. Tokens in URLs end up in browser history, logs, and Referer headers, and can be injected; RFC 9700 says the implicit flow should not be used.",
+    "remediation": "Use the authorization code flow with PKCE, and turn the implicit flow off for the client at the provider.",
+    "cwe": [
+      598
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.1.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.1.2"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.open-registration",
+    "name": "OAuth Client Registration Open to Anyone",
+    "severity": "medium",
+    "description": "The provider's dynamic client registration endpoint judges a new client's metadata without asking for a token. Anyone can register a client with redirect URIs and a name of their choosing, and send users to consent screens that look like the site's own.",
+    "remediation": "Require an initial access token for registration (RFC 7591 section 3), or turn dynamic registration off.",
+    "cwe": [
+      284
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 7591 - OAuth 2.0 Dynamic Client Registration",
+        "url": "https://www.rfc-editor.org/rfc/rfc7591"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.password-grant",
+    "name": "OAuth Password Grant Offered",
+    "severity": "low",
+    "description": "The provider offers the resource owner password credentials grant: clients send it users' passwords directly. That teaches users to type their password into other applications, and it can't work with a second factor or single sign-on; RFC 9700 says it must not be used.",
+    "remediation": "Turn the password grant off, and use the authorization code flow with PKCE (or the device flow for devices without a browser).",
+    "cwe": [
+      522
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.4"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.pkce-missing",
+    "name": "OAuth Request Without PKCE",
+    "severity": "low",
+    "description": "The site asks the provider for an authorization code without a PKCE code challenge. A code intercepted on its way back (a leaky redirect, a malicious app registering the same scheme, a log) can then be exchanged for tokens by whoever has it. RFC 9700 asks every client to use PKCE, and public clients (single-page and mobile apps) have nothing else.",
+    "remediation": "Send an S256 code_challenge with each authorization request, and the verifier with the token request; have the provider require it.",
+    "cwe": [
+      345
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 7636 - Proof Key for Code Exchange",
+        "url": "https://www.rfc-editor.org/rfc/rfc7636"
+      },
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.1.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.pkce-plain",
+    "name": "OAuth Uses Plain PKCE",
+    "severity": "low",
+    "description": "The client sends its PKCE challenge as the verifier itself (method plain), or the provider offers that method. Anyone who sees the authorization request sees the verifier, so PKCE no longer protects a code intercepted afterwards.",
+    "remediation": "Use the S256 method, and have the provider refuse plain.",
+    "cwe": [
+      345
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 7636 section 4.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc7636#section-4.2"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.redirect-uri",
+    "name": "OAuth Provider Sends Codes to Another Site",
+    "severity": "high",
+    "description": "Asked to send an authorization code for the site's client to a redirect URI on another site (another host, the client's host as the start of another, or a URI with userinfo), the provider took it. An attacker sends a victim a link to the provider with their own redirect URI; the victim signs in (or already is), and the provider sends the code, or the token, to the attacker, who signs in as the victim.",
+    "remediation": "Compare redirect URIs with the client's registered ones exactly, as strings (RFC 9700); register full URIs, not patterns or wildcards.",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.1"
+      },
+      {
+        "title": "PortSwigger - OAuth authentication vulnerabilities",
+        "url": "https://portswigger.net/web-security/oauth"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.redirect-uri-loose",
+    "name": "OAuth Provider Matches Redirect URIs Loosely",
+    "severity": "medium",
+    "description": "The provider took redirect URIs for the site's client that aren't the registered one but stay near it: a subdomain, another port, an extra path, path traversal, or plain HTTP. With any open redirect, script injection, or attacker-controlled page within that reach, the authorization code (or token) can be sent there and stolen.",
+    "remediation": "Compare redirect URIs with the client's registered ones exactly, as strings, including the scheme, port, and path (RFC 9700).",
+    "cwe": [
+      601
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.1"
+      }
+    ]
+  },
+  {
+    "id": "auth.oauth.state-missing",
+    "name": "OAuth Request Without State",
+    "severity": "medium",
+    "description": "The site sends browsers to the provider with no state parameter, so its callback can't tell a sign-in it started from one an attacker started. An attacker can make a victim's browser finish the attacker's own sign-in (login CSRF): the victim then works in the attacker's account, and what they save there is the attacker's.",
+    "remediation": "Send a state value bound to the browser's session (or use PKCE, which protects the code too) and check it at the callback.",
+    "cwe": [
+      352
+    ],
+    "tags": [
+      "auth",
+      "oauth",
+      "csrf"
+    ],
+    "references": [
+      {
+        "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.7",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.7"
+      }
+    ]
+  },
+  {
     "id": "auth.password-change.no-current",
     "name": "Password Change Without the Current Password",
     "severity": "medium",
