@@ -493,40 +493,52 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 		}
 	}
 	passkeyOnly := acct.Passkey != nil
-	page, fields := findLoginPage(ctx, env, tab, cfg.URL, passkeyOnly)
-	if page == nil {
-		where := "the target page or the usual sign-in paths"
-		if cfg.URL != "" {
-			where = cfg.URL
-		}
-		if passkeyOnly {
-			return nil, "no passkey sign-in (a passkey button, or a username step) found at " + where + " (set passkey.url)"
-		}
-		return nil, "no sign-in form (a username and a password input, or a username step) found at " + where + " (set --login-url)"
-	}
-	beforeHeader, _, _ := tab.Cookies(env.Target)
+	var page *url.URL
+	var fields browser.LoginFields
+	var beforeHeader string
 	var attempt *browser.LoginAttempt
-	if passkeyOnly {
+	if acct.Script != nil {
+		beforeHeader, _, _ = tab.Cookies(env.Target)
 		var problem string
-		if attempt, problem = passkeySignIn(ctx, tab, page, fields, user); problem != "" {
+		if attempt, page, problem = scriptSignIn(ctx, env, tab, acct); problem != "" {
 			return nil, problem
 		}
+		fields.Scripted = true
 	} else {
-		var err error
-		if attempt, err = tab.SubmitLogin(ctx, user, cfg.Password); err != nil {
-			return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
-		}
-		if record {
-			recordPasswordURLs(env, page, attempt, cfg.Password)
-		}
-		// A security key after the password: a page that asks for it as
-		// it loads was answered; one with a button gets it pressed.
-		if hasKey && tab.PasskeyUsed() == 0 && tab.HasPasskeyButton() {
-			next, err := tab.ClickPasskey(ctx)
-			if err != nil {
-				return nil, "using the passkey at " + page.String() + " failed (" + err.Error() + ")"
+		page, fields = findLoginPage(ctx, env, tab, cfg.URL, passkeyOnly)
+		if page == nil {
+			where := "the target page or the usual sign-in paths"
+			if cfg.URL != "" {
+				where = cfg.URL
 			}
-			attempt.Then(next)
+			if passkeyOnly {
+				return nil, "no passkey sign-in (a passkey button, or a username step) found at " + where + " (set passkey.url)"
+			}
+			return nil, "no sign-in form (a username and a password input, or a username step) found at " + where + " (set --login-url)"
+		}
+		beforeHeader, _, _ = tab.Cookies(env.Target)
+		if passkeyOnly {
+			var problem string
+			if attempt, problem = passkeySignIn(ctx, tab, page, fields, user); problem != "" {
+				return nil, problem
+			}
+		} else {
+			var err error
+			if attempt, err = tab.SubmitLogin(ctx, user, cfg.Password); err != nil {
+				return nil, "signing in at " + page.String() + " failed (" + err.Error() + ")"
+			}
+			if record {
+				recordPasswordURLs(env, page, attempt, cfg.Password)
+			}
+			// A security key after the password: a page that asks for it as
+			// it loads was answered; one with a button gets it pressed.
+			if hasKey && tab.PasskeyUsed() == 0 && tab.HasPasskeyButton() {
+				next, err := tab.ClickPasskey(ctx)
+				if err != nil {
+					return nil, "using the passkey at " + page.String() + " failed (" + err.Error() + ")"
+				}
+				attempt.Then(next)
+			}
 		}
 	}
 	// A second factor: the code the account's authenticator shows now.
@@ -548,7 +560,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 		return nil, "signing in at " + page.String() + " as " + user + " asks for a passkey or security key after the password; " +
 			"give the account's passkey (form: {passkey: ...}; yawast auth passkey register makes one)"
 	}
-	if !passkeyOnly && !attempt.PasswordSent && cfg.Password != "" {
+	if !passkeyOnly && acct.Script == nil && !attempt.PasswordSent && cfg.Password != "" {
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the username step didn't lead to " +
 			"a password input); check the username"
 	}
@@ -803,4 +815,58 @@ func passkeySignIn(ctx context.Context, tab *browser.Tab, page *url.URL, fields 
 		return nil, "the sign-in page at " + page.String() + " never asked for the passkey"
 	}
 	return attempt, ""
+}
+
+// scriptSignIn replays the account's script (a Chrome Recorder recording,
+// or steps) on tab, from the target page unless its first step navigates.
+// The sign-in page is the first page it typed into, which the session
+// guard watches redirects to.
+func scriptSignIn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account) (*browser.LoginAttempt, *url.URL, string) {
+	sc := acct.Script
+	if sc.FirstURL() == "" {
+		if err := tab.Navigate(ctx, env.Target.String()); err != nil {
+			return nil, nil, "the sign-in script could not open " + env.Target.String() + " (" + err.Error() + ")"
+		}
+	}
+	var steps []browser.Step
+	for _, st := range sc.StepList() {
+		steps = append(steps, browser.Step{Type: st.Type, URL: st.URL, Selectors: st.Selectors, Value: st.Value, Key: st.Key,
+			Expression: st.Expression, Timeout: st.Timeout})
+	}
+	resolve := func(raw string) string {
+		if u, err := env.Target.Parse(raw); err == nil {
+			return u.String()
+		}
+		return raw
+	}
+	expand := func(v string) (string, error) {
+		return sc.Expand(v, func() (string, error) {
+			key, ok := acct.TOTPKey()
+			if !ok {
+				return "", errors.New("${totp} needs the account's totp")
+			}
+			return currentCode(ctx, key)
+		})
+	}
+	attempt, res, err := tab.RunSteps(ctx, steps, resolve, expand)
+	if err != nil {
+		return nil, nil, "the sign-in script failed at " + err.Error()
+	}
+	if len(res.Literal) > 0 {
+		env.Note("the sign-in script types a password kept in the recording; replace it with ${password}, and give the account's password, " +
+			"so the recording holds no secret")
+		env.HTTP.AddSecrets(res.Literal...)
+	}
+	page := env.Target
+	where := attempt.Filled[0]
+	if len(attempt.Filled) > 1 {
+		where = attempt.Filled[1]
+	}
+	if u, err := url.Parse(where); err == nil && u.Host != "" {
+		// Without its query: an identity provider's carries one-time
+		// values (state, nonce, a PKCE challenge).
+		u.RawQuery, u.Fragment = "", ""
+		page = u
+	}
+	return attempt, page, ""
 }

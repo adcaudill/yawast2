@@ -172,16 +172,31 @@ never enters a step's code twice, and skips one within 3 seconds of
 expiring. The same step can serve recorded logins. Validated on Gitea 1.21
 (`test/labs/gitea/enroll_totp.py`).
 
-### Recorded or scripted logins (P2)
+### Recorded or scripted logins (done)
 
-`script: {file: login.json}` as a browser method. The format to accept first
-is **Chrome DevTools Recorder's JSON export**. Anyone can record it in their
-own Chrome with no tooling, and its steps (navigate, click, change,
-keyDown, waitForElement) carry several selectors each. Values may name the
-account's secrets, `${password}` and `${totp}`, so the recording holds none.
-A YAML list of the same steps (`steps:`) serves hand-written scripts. After
-the script runs, session capture is shared with `form`: cookies, the bearer
-token the app sends, and the landing page.
+`script: {recording | steps, user, password, totp, 1password}`, a browser
+method. `auth.ParseRecording` reads Chrome DevTools Recorder's export (the
+`@puppeteer/replay` schema): navigate, click, doubleClick, change, keyDown,
+waitForElement, and waitForExpression are replayed. setViewport, scroll,
+hover, keyUp, close, and emulateNetworkConditions are skipped. Steps in
+another target or a frame, and customStep, are refused. Hand-written steps
+(`navigate`, `click`, `fill`, `press`, `wait`, `until`) become the same
+`ScriptStep`s. `${user}`, `${password}`, and `${totp}` are checked when the
+configuration loads, and expanded per step (`${totp}` through
+`currentCode`).
+
+`browser.Tab.RunSteps` resolves a step's selector alternatives in the page
+(`findStepJS`). Each is a chain from an ancestor to the element, stepping
+into each link's shadow root. A link is CSS, `aria/<name>[role="..."]`,
+`xpath/`, `text/` (an exact text match, then a control, first), or
+`pierce/`. It marks the element through shadow roots, then clicks with a real
+mouse event at its middle (`clickStep`, falling back to the page's own click
+when something covers it). It types by focusing the element from script and
+sending real key events. A `change` into a password input whose value named
+none of the account's is reported (`ScriptResult.Literal`), noted, and
+redacted. `scriptSignIn` takes the first page typed into, without its
+query, as the sign-in page the guard watches, and the session capture is
+shared with form.
 
 ### HTTP Digest and NTLM (done)
 

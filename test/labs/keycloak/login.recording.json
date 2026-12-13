@@ -1,0 +1,14 @@
+{
+  "title": "Keycloak admin console",
+  "steps": [
+    {"type": "setViewport", "width": 1440, "height": 900, "deviceScaleFactor": 1, "isMobile": false, "hasTouch": false, "isLandscape": false},
+    {"type": "navigate", "url": "http://127.0.0.1:9008/admin/master/console/", "assertedEvents": [{"type": "navigation", "url": "http://127.0.0.1:9008/admin/master/console/", "title": ""}]},
+    {"type": "click", "target": "main", "selectors": [["aria/Username or email"], ["#username"], ["xpath///*[@id=\"username\"]"], ["pierce/#username"]], "offsetX": 120, "offsetY": 18},
+    {"type": "change", "value": "${user}", "selectors": [["aria/Username or email"], ["#username"], ["xpath///*[@id=\"username\"]"], ["pierce/#username"]], "target": "main"},
+    {"type": "click", "target": "main", "selectors": [["aria/Password"], ["#password"], ["xpath///*[@id=\"password\"]"], ["pierce/#password"]], "offsetX": 100, "offsetY": 16},
+    {"type": "change", "value": "${password}", "selectors": [["aria/Password"], ["#password"], ["xpath///*[@id=\"password\"]"], ["pierce/#password"]], "target": "main"},
+    {"type": "click", "target": "main", "selectors": [["aria/Sign In"], ["#kc-login"], ["xpath///*[@id=\"kc-login\"]"], ["pierce/#kc-login"], ["text/Sign In"]], "offsetX": 150, "offsetY": 20,
+     "assertedEvents": [{"type": "navigation", "url": "http://127.0.0.1:9008/admin/master/console/", "title": ""}]},
+    {"type": "waitForExpression", "expression": "location.pathname.startsWith('/admin/master/console') && !document.getElementById('kc-login')"}
+  ]
+}
