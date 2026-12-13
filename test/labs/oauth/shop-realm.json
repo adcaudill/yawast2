@@ -1,0 +1,27 @@
+{
+  "realm": "shop",
+  "enabled": true,
+  "users": [{
+    "username": "alice", "email": "alice@lab.test", "firstName": "Alice", "lastName": "Lab", "enabled": true, "emailVerified": true,
+    "credentials": [{"type": "password", "value": "Alice-pass-12345", "temporary": false}]
+  }],
+  "clients": [
+    {
+      "clientId": "grafana", "name": "Grafana (strict)", "enabled": true, "publicClient": false, "secret": "lab-only-grafana-secret",
+      "standardFlowEnabled": true, "implicitFlowEnabled": false, "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:9030/login/generic_oauth"], "webOrigins": ["+"],
+      "attributes": {"pkce.code.challenge.method": "S256"}
+    },
+    {
+      "clientId": "gitea", "name": "Gitea (a wildcard path, implicit flow, password grant)", "enabled": true, "publicClient": false,
+      "secret": "lab-only-gitea-secret",
+      "standardFlowEnabled": true, "implicitFlowEnabled": true, "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://127.0.0.1:9031/*"], "webOrigins": ["+"]
+    },
+    {
+      "clientId": "proxy", "name": "oauth2-proxy (any redirect URI)", "enabled": true, "publicClient": false, "secret": "lab-only-proxy-secret",
+      "standardFlowEnabled": true, "implicitFlowEnabled": false, "directAccessGrantsEnabled": false,
+      "redirectUris": ["*"], "webOrigins": ["+"]
+    }
+  ]
+}

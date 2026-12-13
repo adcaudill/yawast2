@@ -257,6 +257,13 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Signed-in scans and CI**
 
+* OAuth 2.0 and OpenID Connect (`auth.oauth`, safe): yawast finds the flows a site sends browsers through. It looks at crawled pages and redirects, sign-in links and entry points (following their redirects), and sign-in forms that post to an SSO action, plus the provider's discovery metadata. It reports:
+  * the provider sending a client's code to another site's redirect URI (another host, the host as a prefix, userinfo), or to one near the client's (a subdomain, another port, an extra path, path traversal, plain HTTP); certain when it redirects there;
+  * an authorization request without `state` or without PKCE;
+  * plain PKCE, the implicit flow, or the password grant accepted for the client seen;
+  * open dynamic client registration.
+
+  Validated on Keycloak with Grafana, Gitea, and oauth2-proxy as clients (`test/labs/oauth`).
 * The headless browser's window is a desktop's (1366x900), not Chrome's 800x600, so responsive pages show their controls rather than folding them into menus.
 * Two-factor checks reach more apps:
   * Recovery codes are kept from a single scratch code (Gitea), or set up apart from the app after setup (BookStack, and Redmine after a current code). They're used through the prompt's "use a recovery code" page.

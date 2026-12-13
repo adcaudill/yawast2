@@ -357,6 +357,30 @@ yawast reads the item's username and password, and its one-time password secret 
 
 Credentials sent as they are can't be renewed. When an account like that says how to tell the session is lost (`check`), a confirmed loss marks the report incomplete. The `--login-*` flags describe the same accounts in shorter form. Use one or the other, not both.
 
+## OAuth and OpenID Connect
+
+`auth.oauth` finds the OAuth flows a site sends browsers through, and needs no account. It looks in:
+
+- the pages crawled, their redirects, and their scripts;
+- the usual sign-in entry points (`/login`, `/oauth2/authorization/...`, and others) and "sign in with ..." links, following their redirects;
+- sign-in buttons that are forms posting to an SSO action, submitted with their own tokens;
+- the provider's discovery metadata (`.well-known/openid-configuration` or `oauth-authorization-server`), at each prefix of the authorization endpoint's path.
+
+For each flow (an authorization endpoint and a client ID), it reports:
+
+| Finding | What it saw |
+|---|---|
+| `auth.oauth.redirect-uri` | the provider took the client's request with a redirect URI on another site: another host, the client's host as the start of another, or userinfo |
+| `auth.oauth.redirect-uri-loose` | the same with a URI near the client's: a subdomain, another port, an extra path, path traversal, or plain HTTP |
+| `auth.oauth.state-missing` | the client's authorization request has no `state` |
+| `auth.oauth.pkce-missing` | the client asks for a code without a PKCE challenge |
+| `auth.oauth.pkce-plain` | the client sends a plain challenge, or the provider takes one for it |
+| `auth.oauth.implicit` | the client asks for tokens in the redirect, or the provider grants them to a client that asks for a code |
+| `auth.oauth.password-grant` | the token endpoint judged a user's password for the client with no client secret |
+| `auth.oauth.open-registration` | the registration endpoint judged a client's metadata without asking for a token (nothing is registered) |
+
+A redirect URI is taken as accepted when the provider redirects to it, which is certain (it does so when a user is already signed in at the provider). It is also taken as accepted when the provider answers as it did for the client's own redirect URI and shows no error, which is firm. Requests to the provider carry none of the target's credentials.
+
 ## Checks that can't apply
 
 yawast skips work the site's own evidence rules out, and the report lists each check it skipped and why:

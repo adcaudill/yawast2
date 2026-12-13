@@ -32,7 +32,7 @@ func TestResolveTarget(t *testing.T) {
 	// A redirect to the same host on another port: a different origin on the
 	// same site, as from http:// to https://.
 	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, final.URL+r.URL.Path, http.StatusMovedPermanently) //nolint:gosec // the redirect under test
+		http.Redirect(w, r, final.URL+r.URL.Path, http.StatusMovedPermanently)
 	}))
 	defer first.Close()
 	offsite := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

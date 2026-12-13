@@ -1,0 +1,84 @@
+# OAuth 2.0 and OpenID Connect flows, for auth.oauth: Keycloak as the
+# provider, with three clients configured from strict to careless, and a
+# real application signing in through each. See README.md.
+#
+#   Keycloak 26.4  :9022  realm "shop"; alice / Alice-pass-12345
+#   Grafana 12     :9030  client "grafana": its exact redirect URI, S256 PKCE required
+#   Gitea 1.24     :9031  client "gitea": http://127.0.0.1:9031/* , implicit flow and password grant on (setup.sh adds the auth source)
+#   oauth2-proxy   :9032  client "proxy": any redirect URI ("*")
+#
+# Browsers reach Keycloak at 127.0.0.1:9022. Each application reaches it
+# there too: a socat sidecar in the application's network namespace
+# forwards 127.0.0.1:9022 to the keycloak container, so the issuer is the
+# same everywhere.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm", "--http-port=9022", "--hostname=http://127.0.0.1:9022"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: siteadmin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: Siteadmin-pass-12345
+    volumes: ["./shop-realm.json:/opt/keycloak/data/import/shop.json:ro"]
+    ports: ["127.0.0.1:9022:9022"]
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SERVER_ROOT_URL: http://127.0.0.1:9030/
+      GF_SERVER_HTTP_PORT: "9030"
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: Keycloak
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: lab-only-grafana-secret
+      GF_AUTH_GENERIC_OAUTH_SCOPES: openid email profile
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: http://127.0.0.1:9022/realms/shop/protocol/openid-connect/auth
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: http://127.0.0.1:9022/realms/shop/protocol/openid-connect/token
+      GF_AUTH_GENERIC_OAUTH_API_URL: http://127.0.0.1:9022/realms/shop/protocol/openid-connect/userinfo
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "true"
+    ports: ["127.0.0.1:9030:9030"]
+  grafana-kc:
+    image: alpine/socat:1.8.0.3
+    network_mode: service:grafana
+    command: ["TCP-LISTEN:9022,fork,reuseaddr,bind=127.0.0.1", "TCP:keycloak:9022"]
+    depends_on: [grafana, keycloak]
+
+  gitea:
+    image: gitea/gitea:1.24.7
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://127.0.0.1:9031/
+      GITEA__server__HTTP_PORT: "9031"
+      GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION: "true"
+    ports: ["127.0.0.1:9031:9031"]
+  gitea-kc:
+    image: alpine/socat:1.8.0.3
+    network_mode: service:gitea
+    command: ["TCP-LISTEN:9022,fork,reuseaddr,bind=127.0.0.1", "TCP:keycloak:9022"]
+    depends_on: [gitea, keycloak]
+
+  proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.12.0
+    command:
+      - --http-address=0.0.0.0:9032
+      - --provider=oidc
+      - --oidc-issuer-url=http://127.0.0.1:9022/realms/shop
+      - --skip-oidc-discovery=true
+      - --login-url=http://127.0.0.1:9022/realms/shop/protocol/openid-connect/auth
+      - --redeem-url=http://127.0.0.1:9022/realms/shop/protocol/openid-connect/token
+      - --oidc-jwks-url=http://127.0.0.1:9022/realms/shop/protocol/openid-connect/certs
+      - --client-id=proxy
+      - --client-secret=lab-only-proxy-secret
+      - --redirect-url=http://127.0.0.1:9032/oauth2/callback
+      - --cookie-secret=bGFiLW9ubHktY29va2llLXNlY3JldC0wMTIzNDU2Nzg=
+      - --cookie-secure=false
+      - --email-domain=*
+      - --upstream=static://200
+      - --skip-provider-button=false
+    restart: on-failure
+    ports: ["127.0.0.1:9032:9032"]
+  proxy-kc:
+    image: alpine/socat:1.8.0.3
+    network_mode: service:proxy
+    command: ["TCP-LISTEN:9022,fork,reuseaddr,bind=127.0.0.1", "TCP:keycloak:9022"]
+    depends_on: [proxy, keycloak]

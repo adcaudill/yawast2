@@ -79,7 +79,7 @@ func noHostServer(leak bool) *httptest.Server {
 			fmt.Fprint(w, `<a href="/docs/index.html">docs</a>`)
 			return
 		}
-		http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently) //nolint:gosec // test fixture
+		http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently)
 	}))
 }
 
