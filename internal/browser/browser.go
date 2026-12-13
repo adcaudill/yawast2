@@ -92,6 +92,10 @@ func (p *Pool) start() error {
 			chromedp.IgnoreCertErrors,
 			chromedp.NoSandbox, // CI containers run as root
 			chromedp.DisableGPU,
+			// A desktop's window: at headless Chrome's default (800x600),
+			// responsive pages fold controls into menus (Keycloak's
+			// account console hides "Set up" and "Delete" behind one).
+			chromedp.WindowSize(1366, 900),
 		)
 		if p.cfg.UserAgent != "" {
 			opts = append(opts, chromedp.Flag("user-agent", p.cfg.UserAgent))

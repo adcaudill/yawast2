@@ -125,21 +125,28 @@ yawast scan --config register.yaml --checks 'auth.login,auth.totp' --level intru
 | Keycloak 26.4 | `no-lockout` | Its brute-force detection is off by default. |
 
 No app let the session after the password reach signed-in pages
-(`bypass`). On WordPress that couldn't be judged: its admin pages differ
-in each session (nonces), so no page tells signed in from not across
-sessions.
+(`bypass`). WordPress's admin pages differ in each session (nonces), so
+there it's judged by status: `wp-admin/` redirects a visitor without a
+session and answers a signed-in one 200.
 
-Turning the app off: Gitea and Redmine asked for something first. On
-BookStack and Keycloak the scan found no control for it. On WordPress and
-Joomla the account was locked out by then.
+Turning the app off: Gitea, Redmine, and BookStack asked again or kept a
+second factor (BookStack's backup codes). Keycloak removed it from the
+account console's plain "Delete", in a session that had just signed in
+(`disable-without-reauth`, firm: Keycloak asks again only for older
+sessions). On WordPress and Joomla the account was locked out by then.
 
-No app's recovery codes were kept at setup: Gitea's scratch code,
-BookStack's backup codes (a page of their own), and Joomla's (shown
-later) aren't read yet. So the recovery code test didn't run here.
-`TestTOTPChecks` covers it.
+Recovery codes: Gitea's single scratch code is read from the page after
+setup. BookStack's (16, a method of their own) and Redmine's (10, after a
+current code) are set up from the security page once the app is on. Each
+signed in once and was refused the second time. Gitea and BookStack take
+them on a page of their own, reached by the prompt's "use a recovery code"
+link.
 
-Joomla, after a wrong code, leaves the browser on its "choose a method"
-page, which has nothing to fill in. A sign-in with a chosen code that
-looks done is therefore confirmed on the page that tells signed in from
-not. That page first learns what differs between two sessions (each page
-has its own tokens).
+What the second pass fixed:
+- The browser's window is a desktop's (1366x900). At headless Chrome's
+  default of 800x600, Keycloak folds "Set up" and "Delete" into a menu.
+- A plain "Delete", "Remove", or "Enroll" counts for what the first part
+  of the page around it talks about: two-factor, and not a password or
+  passkey.
+- The reuse test waits for a step no sign-in has used. Gitea and Redmine
+  refuse a used step, which looked like the first sign-in failing.

@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -92,12 +93,20 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
+// passwordInput finds a password input in a page.
+var passwordInput = regexp.MustCompile(`(?i)<input[^>]+type\s*=\s*["']?password`)
+
 // oracle tells signed-in responses from others, on one page.
 type oracle struct {
 	url      string
 	in, out  *regexp.Regexp // --logged-in-match, --logged-out-match
 	cmp      *inject.Comparer
 	signedIn *httpx.Exchange
+	// byStatus judges by status alone: the page refuses a visitor with no
+	// session (a redirect, 401, or 403) and answers a signed-in one 200,
+	// but differs in each session too much to compare (WordPress's admin,
+	// full of nonces).
+	byStatus bool
 }
 
 func (o *oracle) get(ctx context.Context, env *engine.Env, s *httpx.Session) (*httpx.Exchange, error) {
@@ -106,6 +115,9 @@ func (o *oracle) get(ctx context.Context, env *engine.Env, s *httpx.Session) (*h
 
 // isSignedIn reports whether a response to the oracle's page is signed in.
 func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
+	if o.byStatus && o.in == nil {
+		return ex.Response.StatusCode == http.StatusOK && !passwordInput.Match(ex.Body)
+	}
 	switch {
 	case o.in != nil:
 		return o.in.Match(ex.Body)

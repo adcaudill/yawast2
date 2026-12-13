@@ -50,6 +50,12 @@ type enrollOpts struct {
 	weak        bool // an 80-bit secret
 	leakQR      bool // the QR code is drawn by another site, from the secret in its URL
 	showAgain   bool // the security page shows the secret once it's set up
+
+	// Shapes the checks have to find their way around.
+	recoveryApart bool // backup codes are made apart, from the security page, after a current code (as Redmine)
+	recoveryLink  bool // the code prompt takes recovery codes on a page of their own ("Use a recovery code")
+	plainDelete   bool // the app is removed with a plain "Delete" in its section (as Keycloak)
+	nonces        bool // the account page differs on every load: signed in is told by status
 }
 
 type enrollUser struct {
@@ -131,7 +137,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		if !o.noLockout && u.wrong >= 5 {
 			return false
 		}
-		if used, ok := u.recovery[code]; ok && (!used || o.reRecovery) {
+		if used, ok := u.recovery[code]; ok && !o.recoveryLink && (!used || o.reRecovery) {
 			u.recovery[code] = true
 			u.wrong = 0
 			return true
@@ -193,6 +199,10 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 	})
 	loginForm := `<h1>Sign in</h1><form method="post" action="/login"><input name="login" placeholder="Email"><input name="password" type="password"><button>Sign in</button></form>`
 	codeForm := `<h1>Two-factor authentication</h1><form method="post" action="/login/code"><label>Authentication code <input name="code" autocomplete="one-time-code"></label><button>Verify</button></form>`
+	if o.recoveryLink {
+		codeForm += `<p><a href="/login/recovery">Use a recovery code</a></p>`
+	}
+	recoveryForm := `<h1>Recovery code</h1><form method="post" action="/login/recovery"><label>Recovery code <input name="recovery_code"></label><button>Verify</button></form>`
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) { page(w, loginForm) })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -218,6 +228,32 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /login/code", func(w http.ResponseWriter, _ *http.Request) { page(w, codeForm) })
+	mux.HandleFunc("GET /login/recovery", func(w http.ResponseWriter, _ *http.Request) { page(w, recoveryForm) })
+	mux.HandleFunc("POST /login/recovery", func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("sid")
+		mu.Lock()
+		var u *enrollUser
+		if err == nil {
+			u = half[c.Value]
+		}
+		code := r.FormValue("recovery_code")
+		used, known := false, false
+		if u != nil {
+			used, known = u.recovery[code]
+		}
+		ok := known && (!used || o.reRecovery)
+		if ok {
+			u.recovery[code] = true
+			sids[c.Value] = u
+			delete(half, c.Value)
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, "<p>Wrong code.</p>"+recoveryForm)
+			return
+		}
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
 	mux.HandleFunc("POST /login/code", func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie("sid")
 		mu.Lock()
@@ -243,7 +279,11 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}
-		page(w, `<h1>Your account</h1><p>Signed in as `+u.email+`.</p><nav><a href="/account/security">Security</a></nav>`)
+		nonce := ""
+		if o.nonces {
+			nonce = `<input type="hidden" name="nonce" value="` + sessionID() + `"><p>Page ` + sessionID() + `</p>`
+		}
+		page(w, `<h1>Your account</h1><p>Signed in as `+u.email+`.</p>`+nonce+`<nav><a href="/account/security">Security</a></nav>`)
 	})
 	setup := func(u *enrollUser) string {
 		mu.Lock()
@@ -292,7 +332,18 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			if o.easyDisable {
 				pw = ""
 			}
-			body += `<form method="post" action="/account/security/disable">` + pw + `<button>Disable two-factor authentication</button></form>`
+			label := "Disable two-factor authentication"
+			if o.plainDelete {
+				label = "Delete"
+				body = `<h1>Security</h1><section><h2>Password</h2><p>Last changed today.</p><a href="/account/password">Update</a></section><section><h2>Authenticator app</h2><p>yawast, added today.</p>`
+			}
+			body += `<form method="post" action="/account/security/disable">` + pw + `<button>` + label + `</button></form>`
+			if o.plainDelete {
+				body += `</section>`
+			}
+			if o.recoveryApart {
+				body += `<section><h2>Backup codes</h2><p>Codes to sign in with if you lose your phone.</p><form method="post" action="/account/security/backup"><button>Generate backup codes</button></form></section>`
+			}
 			page(w, body)
 			return
 		}
@@ -323,6 +374,35 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			return
 		}
 		page(w, `<h1>Security</h1><p>Two-factor authentication is off.</p>`)
+	})
+	mux.HandleFunc("POST /account/security/backup", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		_ = r.ParseForm()
+		mu.Lock()
+		ok := u.secret != nil && r.PostForm.Get("otp") != "" && valid(key(u), r.PostForm.Get("otp"))
+		var codes []string
+		if ok {
+			u.recovery = map[string]bool{}
+			for range 10 {
+				c := sessionID()[:4] + "-" + sessionID()[:4]
+				u.recovery[c] = false
+				codes = append(codes, c)
+			}
+		}
+		mu.Unlock()
+		if !ok {
+			page(w, `<h1>Confirm it's you</h1><form method="post" action="/account/security/backup"><label>Code from your app <input name="otp" inputmode="numeric" maxlength="6"></label><button>Continue</button></form>`)
+			return
+		}
+		body := `<h1>Backup codes</h1><p>Keep these backup codes somewhere safe; each works once.</p><ul>`
+		for _, c := range codes {
+			body += "<li>" + c + "</li>"
+		}
+		page(w, body+`</ul><a href="/account/security">Done</a>`)
 	})
 	mux.HandleFunc("POST /account/security/start", func(w http.ResponseWriter, r *http.Request) {
 		u, sid := signedIn(r)
@@ -369,7 +449,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			return
 		}
 		body := `<h1>Security</h1><p>Two-factor authentication is enabled.</p>`
-		if o.recovery {
+		if o.recovery && !o.recoveryApart {
 			body += `<h2>Recovery codes</h2><p>Keep these somewhere safe. Each works once.</p><ul>`
 			for _, c := range codes {
 				body += "<li>" + c + "</li>"
@@ -478,6 +558,10 @@ func TestTOTPChecks(t *testing.T) {
 	}{
 		{"a sound second factor", enrollOpts{recovery: true}, nil},
 		{"every flaw", all, totpRules},
+		{"other shapes: backup codes apart, a recovery page, a plain Delete, nonces",
+			enrollOpts{recovery: true, recoveryApart: true, recoveryLink: true, plainDelete: true, nonces: true,
+				bypass: true, reRecovery: true, easyDisable: true, noLockout: true},
+			[]string{"auth.totp.bypass", "auth.totp.no-lockout", "auth.totp.recovery-reuse", "auth.totp.disable-without-reauth"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

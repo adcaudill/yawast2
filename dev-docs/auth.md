@@ -237,6 +237,15 @@ the step), window (offsets of 4 and 10 steps), recovery, lockout
 site asked for the password or a code). Disable is skipped when the
 lockout test locked the account.
 
+Second pass: the browser window is 1366x900 (`chromedp.WindowSize`).
+`about`/`section` in the TOTP scripts attribute a plain control to the
+first enclosing part of the page that names a feature. `Tab.SetUpRecovery`
+(after enrollment, when no codes were seen) presses a backup-codes control,
+answers a code step, reads the codes, and confirms. `recoveryKey` makes
+`signInWith` press `Tab.UseRecovery` before the code. `crossSessionOracle`
+falls back to `oracle.byStatus` when the page differs in every session.
+`waitFreshStep` skips used steps.
+
 The email series is done: inbox and emailed codes, magic links,
 registration, password reset, and email header injection.
 
