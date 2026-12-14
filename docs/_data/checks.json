@@ -990,7 +990,7 @@
   {
     "id": "http.content",
     "name": "Page content",
-    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, and payment card numbers in pages.",
+    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, payment card numbers in pages, and password fields that show what's typed.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -1003,7 +1003,8 @@
       "http.content.sri-missing",
       "http.content.internal-ip",
       "http.content.referer-leak",
-      "http.content.card-number"
+      "http.content.card-number",
+      "http.content.password-shown"
     ]
   },
   {

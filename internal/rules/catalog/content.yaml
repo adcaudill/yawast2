@@ -33,6 +33,30 @@ rules:
     cwe: [319]
     tags: [content, tls]
 
+  - id: http.content.password-shown
+    name: Password Field Shows the Password
+    severity: low
+    description: >-
+      A form field that takes a password is a text input, not
+      type="password", so what's typed is shown on screen, to anyone nearby
+      or watching a screen share or recording, and the browser may keep it
+      in its autofill history, which other people at the computer can see.
+      Password managers also may not recognize the field. The field is
+      recognized by its autocomplete value (current-password, new-password)
+      or its name. Tentative when the page uses CSS to mask text instead.
+    remediation: >-
+      Use <input type="password"> for password fields, with
+      autocomplete="current-password" or "new-password". A button that
+      shows the password on request is fine: start masked, and switch the
+      type only when the user asks.
+    cwe: [549]
+    tags: [content, auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.2.6
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: CWE-549 Missing Password Field Masking
+        url: https://cwe.mitre.org/data/definitions/549.html
+
   - id: http.content.sri-missing
     name: Cross-Origin Script Without Subresource Integrity
     severity: low
