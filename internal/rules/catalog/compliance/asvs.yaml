@@ -145,8 +145,9 @@ requirements:
 
   - id: "V5.2.1"
     title: "Application will only accept files of a size which it can process without causing a loss of performance or a denial of service attack (L1)"
-    testable: false
-    note: "Not observable from outside: needs large uploads (load)"
+    testable: true
+    note: "Covered: http.upload.size-unlimited (--level dangerous): a 64 MiB upload stored and served back"
+    rules: [http.upload.size-unlimited]
 
   - id: "V5.2.2"
     title: "When the application accepts a file, either on its own or within an archive such as a zip file, it checks if the file extension matches… (L1)"
@@ -680,8 +681,9 @@ requirements:
 
   - id: "V5.2.3"
     title: "Application checks compressed files (e.g., zip, gz, docx, odt) against maximum allowed uncompressed size and against maximum number of… (L2)"
-    testable: false
-    note: "Not observable from outside: needs a decompression bomb"
+    testable: true
+    note: "Covered: http.upload.decompression-bomb (--level dangerous): a 256 KB ZIP extracted to its full 256 MiB"
+    rules: [http.upload.decompression-bomb]
 
   - id: "V5.4.1"
     title: "Application validates or ignores user-submitted filenames, including in a JSON, JSONP, or URL parameter and specifies a filename in the… (L2)"
@@ -1550,18 +1552,21 @@ requirements:
 
   - id: "V5.2.5"
     title: "Application does not allow uploading compressed files containing symlinks unless this is specifically required (in which case it will be… (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: symlinks in uploaded archives"
+    testable: true
+    note: "Covered: http.upload.archive-symlink (--level dangerous): a ZIP's symbolic link to /etc/passwd kept and followed"
+    rules: [http.upload.archive-symlink]
 
   - id: "V5.2.6"
     title: "Application rejects uploaded images with a pixel size larger than the maximum allowed, to prevent pixel flood attacks (L3)"
-    testable: false
-    note: "Not observable from outside: pixel flood is a denial of service"
+    testable: true
+    note: "Covered: http.upload.pixel-flood (--level dangerous): a 30,000x30,000-pixel PNG stored and served back"
+    rules: [http.upload.pixel-flood]
 
   - id: "V5.3.3"
     title: "Server-side file processing, such as file decompression, ignores user-provided path information to prevent vulnerabilities such as zip slip (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: zip slip in archive uploads"
+    testable: true
+    note: "Covered: http.upload.zip-slip (--level dangerous): a ZIP entry named ../ written above the extraction directory"
+    rules: [http.upload.zip-slip]
 
   - id: "V6.3.5"
     title: "Users are notified of suspicious authentication attempts (successful or unsuccessful) (L3)"

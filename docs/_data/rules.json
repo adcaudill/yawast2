@@ -6699,6 +6699,65 @@
     }
   },
   {
+    "id": "http.upload.archive-symlink",
+    "name": "Symbolic Links Followed in Archive Uploads",
+    "severity": "high",
+    "description": "The site extracted an uploaded archive holding a symbolic link to /etc/passwd, kept the link, and served what it points to: the file the link named was readable through the upload. An attacker can read any file the server can (configuration, keys, other users' uploads), and a link to a directory can turn later uploads into writes elsewhere. OWASP ASVS asks that archives with symlinks be refused unless needed (V5.2.5). Found by http.upload-abuse, at --level dangerous.",
+    "remediation": "Refuse archives holding symbolic or hard links (or skip those entries) when extracting, and never serve extracted files by following links.",
+    "cwe": [
+      59,
+      61
+    ],
+    "tags": [
+      "upload"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V5.2.5",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.2.5"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.decompression-bomb",
+    "name": "Uploaded Archives Expanded Without a Size Limit",
+    "severity": "medium",
+    "description": "The site extracted an uploaded archive of about 256 KB to its full 256 MiB (yawast's held only zeros): it doesn't check what an archive will expand to before extracting it. A few such archives fill the disk or memory, and a nested one (a classic zip bomb) expands to petabytes: a denial of service anyone who can upload can cause. OWASP ASVS asks for a maximum uncompressed size and file count, checked before extraction (V5.2.3). Found by http.upload-abuse, at --level dangerous.",
+    "remediation": "Before extracting, add up the entries' declared sizes and count them, and refuse archives over your limits; enforce the same limits while extracting (declared sizes can lie), and extract on a worker with a disk and memory quota.",
+    "cwe": [
+      409,
+      400
+    ],
+    "tags": [
+      "upload",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V5.2.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.2.3"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "http.upload.executed",
     "name": "File Upload Runs Server Code",
     "severity": "critical",
@@ -6788,6 +6847,99 @@
       "asvs": [
         "V5.2.2",
         "V5.4.3"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.pixel-flood",
+    "name": "Image Uploads Without a Pixel Limit",
+    "severity": "medium",
+    "description": "The site stored, and served back, an uploaded PNG of 30,000 x 30,000 pixels that is about a megabyte on the wire. An image library that decodes it (to make a thumbnail, or check it) allocates gigabytes, so a few uploads exhaust the server's memory (a pixel flood). OWASP ASVS asks that images over a maximum pixel size be refused (V5.2.6). Found by http.upload-abuse, at --level dangerous.",
+    "remediation": "Read an image's dimensions from its header before decoding it, and refuse any over your limit (width x height); set your image library's own pixel limit (such as ImageMagick's policy, or Pillow's MAX_IMAGE_PIXELS).",
+    "cwe": [
+      400,
+      770
+    ],
+    "tags": [
+      "upload",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V5.2.6",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.2.6"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.size-unlimited",
+    "name": "Large Uploads Accepted",
+    "severity": "low",
+    "description": "The site stored, and served back, a 64 MiB upload through a form meant for images. Without a size limit enforced before the file is read, uploads tie up the server's bandwidth, memory, and disk, and a few large ones at once can take it down. OWASP ASVS asks that only files of a size the application can process be accepted (V5.2.1). Found by http.upload-abuse, at --level dangerous.",
+    "remediation": "Set a maximum request body size in the web server or proxy, and a per-file limit in the upload handler that fits what the form is for (a profile photo needs a few megabytes), refusing larger uploads before reading them.",
+    "cwe": [
+      400,
+      770
+    ],
+    "tags": [
+      "upload",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V5.2.1",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.1",
+        "V5.2.2"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.zip-slip",
+    "name": "Zip Slip in Archive Uploads",
+    "severity": "high",
+    "description": "The site extracts uploaded archives without checking their entries' names: an entry named ../name was written above the directory the archive was extracted to (yawast's held a random marker, and was served from there). An attacker's archive can then write anywhere the server can: over the site's own scripts, templates, or configuration, which usually means running code. OWASP ASVS asks that extraction ignore the paths users provide (V5.3.3). Found by http.upload-abuse, at --level dangerous.",
+    "remediation": "When extracting, resolve each entry's path and refuse any that end up outside the target directory (after cleaning ../ and absolute paths), or use a library that does; better, don't extract users' archives on the web server at all.",
+    "cwe": [
+      22,
+      29
+    ],
+    "tags": [
+      "upload"
+    ],
+    "references": [
+      {
+        "title": "Snyk - Zip Slip",
+        "url": "https://security.snyk.io/research/zip-slip-vulnerability"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V5.3.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.3.3"
       ],
       "pci-dss": [
         "6.2.4"

@@ -2608,6 +2608,28 @@
     ]
   },
   {
+    "id": "http.upload-abuse",
+    "name": "Hostile uploads (zip slip, symlinks, bombs, floods, size)",
+    "description": "At --level dangerous, for test systems: uploads a ZIP with ../ entries (zip slip), one with a symlink to /etc/passwd, a decompression bomb, a 30,000x30,000-pixel PNG, and a 64 MiB file through each upload form, and reports what the site extracts, follows, or stores.",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.zip-slip",
+      "http.upload.archive-symlink",
+      "http.upload.decompression-bomb",
+      "http.upload.pixel-flood",
+      "http.upload.size-unlimited"
+    ],
+    "after": [
+      "http.upload",
+      "http.upload-scan"
+    ]
+  },
+  {
     "id": "http.upload-scan",
     "name": "Uploads scanned for malware",
     "description": "Uploads the EICAR anti-malware test file through each upload form, and reports one that serves it back unchanged (opt-in: anti-malware on the scanning machine or network may flag it).",
