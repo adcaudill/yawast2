@@ -27,30 +27,25 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
-| L2 | 183 | 36 | 35 | 11 | 101 |
+| L2 | 183 | 38 | 37 | 7 | 101 |
 | L3 | 92 | 17 | 9 | 8 | 58 |
-| All | 345 | 90 | 63 | 21 | 171 |
+| All | 345 | 92 | 65 | 17 | 171 |
 
 ## Next
 
 The ❌ items worth building, grouped into batches (one pull request each),
 highest first: lower levels first, then what a scan can show reliably.
 
-1. **Signed-in pages, downloads, and input types (L2):** signed-in pages
-   without a sign-out control (V7.4.4); downloads without a
-   Content-Disposition filename, and filename injection into it (V5.4.1,
-   V5.4.2); type juggling: an array, a boolean, or a number where a string
-   is expected, on sign-in and lookup inputs (V15.3.5).
-2. **More injection (L2):** format strings (V1.3.10), memcached commands
+1. **More injection (L2):** format strings (V1.3.10), memcached commands
    (V1.3.9), and LaTeX (V1.2.8), each confirmed by a response only the
    interpreter gives; uploads served back without a malware scan (V5.4.3,
    the harmless EICAR test file).
-3. **ASVS as a compliance scheme:** `--compliance asvs`, like `pci-dss`,
+2. **ASVS as a compliance scheme:** `--compliance asvs`, like `pci-dss`,
    framing findings by ASVS requirement from this mapping.
-4. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
+3. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
    in uploaded images (V14.2.8), HTTP/2 connection-specific headers and
    CR/LF in HTTP/2 header values (V4.2.3, V4.2.4), DOM clobbering (V3.2.3).
-5. **Rarely reachable:** OAuth code lifetime and refresh-token replay
+4. **Rarely reachable:** OAuth code lifetime and refresh-token replay
    (V10.4.3, V10.4.5) need a client's tokens; SAML replay (V6.8.3) a SAML
    sign-in; archive uploads (V5.2.5, V5.3.3) and CSV exports (V1.2.10) a
    feature that takes or makes them; WebRTC (V17.1.1, V17.2.2) a media
@@ -278,8 +273,8 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 |---|---|---|---|
 | V5.1.1 | Documentation defines the permitted file types, expected file extensions, and maximum size (including unpacked size) for each upload feature | ⛔ | documentation or process |
 | V5.2.3 | Application checks compressed files (e.g., zip, gz, docx, odt) against maximum allowed uncompressed size and against maximum number of… | ⛔ | needs a decompression bomb |
-| V5.4.1 | Application validates or ignores user-submitted filenames, including in a JSON, JSONP, or URL parameter and specifies a filename in the… | ❌ | downloads without a Content-Disposition filename |
-| V5.4.2 | File names served (e.g., in HTTP response header fields or email attachments) are encoded or sanitized (e.g., following RFC 6266) to… | ❌ | filename injection in Content-Disposition |
+| V5.4.1 | Application validates or ignores user-submitted filenames, including in a JSON, JSONP, or URL parameter and specifies a filename in the… | 🟡 | `inject.content-disposition` (file names taken from the request, unencoded); downloads without a file name not reported |
+| V5.4.2 | File names served (e.g., in HTTP response header fields or email attachments) are encoded or sanitized (e.g., following RFC 6266) to… | ✅ | `inject.content-disposition`: a file name in Content-Disposition a quote can end |
 | V5.4.3 | Files obtained from untrusted sources are scanned by antivirus scanners to prevent serving of known malicious content | ❌ | uploads not scanned (an EICAR test file served back) |
 
 ### V6 Authentication
@@ -319,7 +314,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | 🟡 | `http.jwt.no-expiry`; an idle timeout needs a long wait |
 | V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.jwt.no-expiry` |
 | V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | 🟡 | `auth.password-reset.sessions-kept` |
-| V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ❌ | signed-in pages without a sign-out link |
+| V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ⛔ | admin function |
 | V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; email and phone changes not tested |
 | V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ⛔ | account feature |
@@ -438,7 +433,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.3.2 | Where the application backend makes calls to external URLs, it is configured to not follow redirects unless it is intended functionality | 🟡 | `inject.ssrf` (redirect-based payloads) |
 | V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | 🟡 | `auth.mass-assignment.field` (signed in, intrusive): a JSON update API on the scan's own record saves a field its page doesn't send; form posts not tested |
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
-| V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | ❌ | type juggling (arrays, booleans, numbers where strings are expected) |
+| V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | 🟡 | `inject.type-confusion`: query and form parameters sent as arrays reach code that fails on them; JSON types not tested |
 | V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | 🟡 | `inject.prototype-pollution.client`; server-side not tested |
 | V15.3.7 | Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… | 🟡 | `inject.hpp.client`: input written into links and form actions without URL encoding; server-side pollution (a parameter added to the backend's own requests) not tested |
 

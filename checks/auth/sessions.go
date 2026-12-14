@@ -20,9 +20,10 @@ import (
 func init() { engine.Register(Sessions{}) }
 
 const (
-	ruleFixation = "auth.session.fixation"
-	ruleLogout   = "auth.session.logout"
-	ruleStorage  = "auth.session.storage-kept"
+	ruleFixation  = "auth.session.fixation"
+	ruleLogout    = "auth.session.logout"
+	ruleStorage   = "auth.session.storage-kept"
+	ruleNoSignOut = "auth.session.no-sign-out"
 )
 
 // Sessions tests how the application handles the sessions it issues, in a
@@ -53,7 +54,7 @@ func (Sessions) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "browser", "session"},
-		Rules:         []string{ruleFixation, ruleLogout, ruleStorage},
+		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut},
 	}
 }
 
@@ -208,21 +209,40 @@ func testFixation(ctx context.Context, env *engine.Env, in *signedIn, o *oracle)
 func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle) {
 	var so *browser.SignOut
 	var stored []browser.StorageEntry // the browser's storage, signed in
+	var searched []string             // pages searched, without an error, and with no control
+	failed := false
 	for _, page := range slices.Compact([]string{in.landing, o.url, env.Target.String()}) {
 		if page == "" || ctx.Err() != nil {
 			continue
 		}
 		if err := tab.Navigate(ctx, page); err != nil {
+			failed = true
 			continue
 		}
 		stored, _ = tab.Storage()
-		if s, err := tab.ClickSignOut(ctx); err == nil && s != nil {
+		s, err := tab.ClickSignOut(ctx)
+		switch {
+		case err != nil:
+			failed = true
+		case s != nil:
 			so = s
+		default:
+			searched = append(searched, page)
+		}
+		if so != nil {
 			break
 		}
 	}
 	if so == nil {
 		env.Note("no sign-out control (a link or button labeled sign out, log out, or log off) found; signing out not tested")
+		// Only pages searched in full count: one that failed to load says
+		// nothing.
+		if len(searched) > 0 && !failed {
+			env.Emit(finding.Finding{RuleID: ruleNoSignOut, Confidence: finding.ConfidenceTentative,
+				Location: finding.Location{URL: searched[0]}, Key: "sign-out",
+				Evidence: finding.Evidence{Data: map[string]string{"pages": strings.Join(searched, ", "),
+					"how": "no link or button labeled sign out, log out, or log off on these signed-in pages, in the browser"}}})
+		}
 		return
 	}
 	// The click must have done something, and left the browser signed out.

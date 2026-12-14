@@ -45,6 +45,7 @@ The [`inject.crlf`](/checks/#inject.crlf) check (CRLF and cookie injection): For
 
 ## Related findings
 
+- [File Name Injection in Content-Disposition](/rules/inject.content-disposition/) (`inject.content-disposition`)
 - [Cookie Attribute Injection](/rules/inject.cookie.attribute/) (`inject.cookie.attribute`)
 - [Request Input Sets a Cookie](/rules/inject.cookie.reflected/) (`inject.cookie.reflected`)
 
