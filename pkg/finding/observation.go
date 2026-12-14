@@ -27,6 +27,15 @@ var ObservationKinds = map[string]string{
 	"http.not-found": "How the server answers requests for paths that don't exist. Subject: the site; Value: " +
 		"\"404\", \"other errors\" (403, 400, ...), or \"soft 404\" when it answers a success status (so file discovery compares pages with its " +
 		"not-found page). Data: file, dotfile, and directory: the status for a random name of each form.",
+	"ssh.server": "An SSH server's identification (yawast ssh). Subject: host:port; Value: its software (openssh, dropbear, " +
+		"libssh, ...); Data: banner, protocol, software, version, comments, and before_banner (lines sent before it). Added in schema 1.7.0.",
+	"ssh.algorithms": "An SSH server's key exchange offer (yawast ssh). Subject: host:port; Data: kex, host_key, ciphers, macs, " +
+		"and compression, each a comma-separated list. Added in schema 1.7.0.",
+	"ssh.hostkey": "One of an SSH server's host keys (yawast ssh). Subject: host:port; Value: its type; Data: type, " +
+		"fingerprint (SHA256, as ssh-keygen shows it), and bits. Added in schema 1.7.0.",
+	"ssh.auth": "The authentication methods an SSH server offers a user (yawast ssh), learned without sending a credential. " +
+		"Subject: host:port; Items: the methods; Data: methods, user (the name asked about), banner (shown before signing in), " +
+		"and prompts (keyboard-interactive's). Added in schema 1.7.0.",
 	"payment.scripts": "The scripts a payment page loads (http.payment): its inventory, as PCI DSS 6.4.3 asks. Subject: the " +
 		"page's URL; Items: each script's URL, marked as this site's, the payment provider's, with integrity, or without; " +
 		"Data: payment (card fields, or an embedded payment form) and inline_scripts (how many). Added in schema 1.7.0.",

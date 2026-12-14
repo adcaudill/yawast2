@@ -193,6 +193,10 @@ var policies = map[string]struct {
 	"nginx": {older: olderUnsupported, stableLine: func(v, latest Version) bool {
 		return len(v) >= 2 && len(latest) >= 2 && v[0] == latest[0] && latest[1]%2 == 1 && v[1] == latest[1]-1
 	}},
+	// OpenSSH and Dropbear maintain only their latest release, but older
+	// ones in distributions get backported fixes: behind, not abandoned.
+	"openssh":  {older: olderOutdated},
+	"dropbear": {older: olderOutdated},
 	// WordPress backports security fixes to older branches.
 	"wordpress": {older: olderOutdated},
 	// Jenkins weekly releases are a single line (2.594, 2.595, ...): an

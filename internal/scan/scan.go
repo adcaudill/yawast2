@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -670,6 +671,8 @@ func modeChecks(mode Mode) func(engine.Meta) bool {
 		return DNSCheck
 	case Mail:
 		return MailDomainCheck
+	case SSH:
+		return SSHCheck
 	}
 	return WebCheck
 }
@@ -680,8 +683,11 @@ func Runs(mode Mode, m engine.Meta) bool { return modeChecks(mode)(m) }
 // WebCheck keeps the checks yawast scan runs: all but those that test mail
 // servers and mail client endpoints (yawast mail).
 func WebCheck(m engine.Meta) bool {
-	return !slices.Contains(m.Tags, "smtp") && !slices.Contains(m.Tags, "mail-client")
+	return !slices.Contains(m.Tags, "smtp") && !slices.Contains(m.Tags, "mail-client") && !slices.Contains(m.Tags, "ssh")
 }
+
+// SSHCheck keeps the checks yawast ssh runs: those tagged ssh.
+func SSHCheck(m engine.Meta) bool { return slices.Contains(m.Tags, "ssh") }
 
 // TLSCheck keeps the checks yawast tls runs: TLS and mail checks (for SMTP
 // services), without those that test the HTTP side or mail client
@@ -711,10 +717,32 @@ func ParseTarget(mode Mode, raw, startTLS string) (*url.URL, error) {
 		return parseTLSTarget(raw, startTLS)
 	case DNS, Mail:
 		return parseDomain(raw)
+	case SSH:
+		return parseSSHTarget(raw)
 	case Web, "":
 		return parseURL(raw)
 	}
-	return nil, fmt.Errorf("unknown scan mode %q (web, tls, dns, or mail)", mode)
+	return nil, fmt.Errorf("unknown scan mode %q (web, tls, dns, mail, or ssh)", mode)
+}
+
+// parseSSHTarget parses host[:port] into ssh://host:port (port 22 by
+// default).
+func parseSSHTarget(raw string) (*url.URL, error) {
+	raw = strings.TrimSpace(strings.TrimPrefix(raw, "ssh://"))
+	if raw == "" || strings.Contains(raw, "://") || strings.ContainsAny(raw, "/?#@") {
+		return nil, fmt.Errorf("invalid target %q: give host or host:port", raw)
+	}
+	host, port, err := net.SplitHostPort(raw)
+	if err != nil {
+		host, port = strings.Trim(raw, "[]"), "22"
+	}
+	if host == "" {
+		return nil, fmt.Errorf("invalid target %q: missing host", raw)
+	}
+	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+		return nil, fmt.Errorf("invalid target %q: bad port", raw)
+	}
+	return &url.URL{Scheme: "ssh", Host: net.JoinHostPort(host, port)}, nil
 }
 
 func parseURL(raw string) (*url.URL, error) {

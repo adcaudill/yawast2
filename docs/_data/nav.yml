@@ -18,6 +18,7 @@ docs:
       - {title: TLS services, url: /tls/}
       - {title: DNS, url: /dns/}
       - {title: Mail, url: /mail/}
+      - {title: SSH, url: /ssh/}
   - title: Integrations
     pages:
       - {title: CI pipelines, url: /ci/}

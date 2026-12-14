@@ -115,6 +115,12 @@ yawast mail example.com --dkim-selector s2024
 # intrusive, and never sends a message:
 yawast mail example.com --level intrusive --enable mail.open-relay
 
+# An SSH server, without signing in: its software and version with that
+# version's known vulnerabilities (regreSSHion, Terrapin, and others), its
+# algorithms and host keys, how it lets users sign in, and SSHFP records:
+yawast ssh bastion.example.com
+yawast ssh git.example.com:2222
+
 # A domain's DNS alone (records, CAA, DNSSEC, MTA-STS, DANE), without a web
 # scan:
 yawast dns example.com

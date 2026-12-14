@@ -391,6 +391,24 @@
     "required": true
   },
   {
+    "id": "ssh.server",
+    "name": "SSH server",
+    "description": "Reads the server's identification (software, version, protocol) and its key exchange offer.",
+    "phase": "recon",
+    "intrusiveness": "safe",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.protocol.v1"
+    ],
+    "observes": [
+      "ssh.server",
+      "ssh.algorithms"
+    ],
+    "required": true
+  },
+  {
     "id": "tls.certificate",
     "name": "TLS certificate",
     "description": "Checks the server's certificate and chain: dates, host name, trust and distrusted CAs, keys (including ROCA and P-256 CA keys Chrome will distrust), signatures, CA/Browser Forum limits, Certificate Transparency, and Must-Staple.",
@@ -1230,6 +1248,39 @@
     "observes": [
       "technology",
       "third-party.scripts"
+    ]
+  },
+  {
+    "id": "ssh.algorithms",
+    "name": "SSH algorithms",
+    "description": "Reports weak key exchange, cipher, MAC, and host key signature algorithms in the server's offer, no post-quantum key exchange, and Terrapin (CVE-2023-48795).",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.kex.weak",
+      "ssh.kex.no-post-quantum",
+      "ssh.cipher.weak",
+      "ssh.cipher.cbc",
+      "ssh.mac.weak",
+      "ssh.mac.sha1",
+      "ssh.hostkey-alg.sha1",
+      "ssh.terrapin"
+    ]
+  },
+  {
+    "id": "ssh.software",
+    "name": "Outdated SSH server",
+    "description": "Compares the server's OpenSSH or Dropbear version with the latest release.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "software.outdated"
     ]
   },
   {
@@ -2962,6 +3013,62 @@
     ]
   },
   {
+    "id": "ssh.auth",
+    "name": "SSH authentication methods",
+    "description": "Learns the authentication methods the server offers (public key, password, keyboard-interactive) without sending a credential, and reports password sign-in and sign-in without any.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.auth.password",
+      "ssh.auth.none"
+    ],
+    "observes": [
+      "ssh.auth"
+    ],
+    "after": [
+      "ssh.hostkeys"
+    ]
+  },
+  {
+    "id": "ssh.hostkeys",
+    "name": "SSH host keys",
+    "description": "Fetches each of the server's host keys, records their fingerprints, and reports RSA keys under 2048 bits, DSA keys, ROCA keys, and Debian's weak keys.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.hostkey.weak",
+      "ssh.hostkey.roca",
+      "ssh.hostkey.debian-weak"
+    ],
+    "observes": [
+      "ssh.hostkey"
+    ]
+  },
+  {
+    "id": "ssh.sshfp",
+    "name": "SSHFP records",
+    "description": "Looks up the host's SSHFP records and compares them with its host keys: none published, none matching, or published without DNSSEC.",
+    "phase": "active",
+    "intrusiveness": "passive",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.sshfp.missing",
+      "ssh.sshfp.mismatch",
+      "ssh.sshfp.unsigned"
+    ],
+    "after": [
+      "ssh.hostkeys"
+    ]
+  },
+  {
     "id": "inject.redos",
     "name": "Regular expression denial of service",
     "description": "Sends input that backtracking regular expressions take exponential time over, a little longer each time, to each parameter, a form's Content-Type, and If-None-Match, and reports response times that grow with the length while a same-length control stays fast.",
@@ -3272,6 +3379,46 @@
     ],
     "observes": [
       "technology"
+    ]
+  },
+  {
+    "id": "ssh.sshole",
+    "name": "OpenSSH sshole (CVE-2026-123158)",
+    "description": "Where the version and password sign-in allow it, signs in to alpine and root with a 300-byte random password after a wrong one, and reports a sign-in (closed at once, nothing done).",
+    "phase": "final",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "ssh",
+      "cve"
+    ],
+    "rules": [
+      "ssh.openssh.cve-2026-123158"
+    ],
+    "after": [
+      "ssh.auth"
+    ]
+  },
+  {
+    "id": "ssh.vulnerabilities",
+    "name": "SSH server vulnerabilities by version",
+    "description": "Reports known vulnerabilities of the server's version: OpenSSH (CVE-2024-6387, CVE-2023-25136, CVE-2025-26466, user enumeration), libssh (CVE-2018-10933), Erlang/OTP (CVE-2025-32433), and Dropbear.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.openssh.cve-2024-6387",
+      "ssh.openssh.cve-2023-25136",
+      "ssh.openssh.cve-2025-26466",
+      "ssh.openssh.user-enumeration",
+      "ssh.libssh.cve-2018-10933",
+      "ssh.erlang.cve-2025-32433",
+      "ssh.dropbear.cve-2016-7406",
+      "ssh.openssh.cve-2026-123158"
+    ],
+    "after": [
+      "ssh.sshole"
     ]
   }
 ]
