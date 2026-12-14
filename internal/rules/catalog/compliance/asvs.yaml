@@ -1525,13 +1525,15 @@ requirements:
 
   - id: "V4.2.3"
     title: "Application does not send nor accept HTTP/2 or HTTP/3 messages with connection-specific header fields such as Transfer-Encoding to… (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: HTTP/2 connection-specific headers (H2 downgrade smuggling)"
+    testable: true
+    note: "Covered: http.http2.connection-header (taken in requests), http.http2.connection-header-sent (in responses); transfer-encoding isn't sent, as it could smuggle a request behind a downgrading front end"
+    rules: [http.http2.connection-header, http.http2.connection-header-sent]
 
   - id: "V4.2.4"
     title: "Application only accepts HTTP/2 and HTTP/3 requests where the header fields and values do not contain any CR (\\r), LF (\\n), or CRLF… (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: CR/LF in HTTP/2 header values"
+    testable: true
+    note: "Covered: http.http2.crlf-header: a line break and a harmless header in an HTTP/2 header value, taken"
+    rules: [http.http2.crlf-header]
 
   - id: "V4.2.5"
     title: "Verify that, if the application (backend or frontend) builds and sends requests, it uses validation, sanitization, or other mechanisms… (L3)"
