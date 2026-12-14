@@ -27,6 +27,9 @@ var ObservationKinds = map[string]string{
 	"http.not-found": "How the server answers requests for paths that don't exist. Subject: the site; Value: " +
 		"\"404\", \"other errors\" (403, 400, ...), or \"soft 404\" when it answers a success status (so file discovery compares pages with its " +
 		"not-found page). Data: file, dotfile, and directory: the status for a random name of each form.",
+	"payment.scripts": "The scripts a payment page loads (http.payment): its inventory, as PCI DSS 6.4.3 asks. Subject: the " +
+		"page's URL; Items: each script's URL, marked as this site's, the payment provider's, with integrity, or without; " +
+		"Data: payment (card fields, or an embedded payment form) and inline_scripts (how many). Added in schema 1.7.0.",
 	"network.port": "An open TCP port (network.ports, off by default). Subject: address:port; Value: the port's usual " +
 		"service. Data: service (its description), host.",
 	"hsts.preload": "Whether the domain is on the browsers' HSTS preload list (http.hsts.preload, off by default). " +

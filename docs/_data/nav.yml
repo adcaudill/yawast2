@@ -29,6 +29,7 @@ docs:
       - {title: Rules, url: /rules/}
       - {title: Output formats, url: /output/}
       - {title: Reporting, url: /reporting/}
+      - {title: Compliance (PCI DSS), url: /compliance/}
       - {title: Changelog, url: /changelog/}
   - title: Project
     pages:

@@ -25,6 +25,7 @@ func init() { engine.Register(Check{}) }
 
 const (
 	ruleMinSingle = "auth.password-policy.min-length-single-factor"
+	ruleMinPCI    = "auth.password-policy.pci-min-length"
 	ruleManagers  = "auth.password-policy.password-managers"
 	ruleKBA       = "auth.password-policy.kba"
 )
@@ -74,7 +75,7 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits the registration form, with one field spoiled so no account is made, to see which passwords the server itself refuses."}},
 		Tags:          []string{"auth", "browser", "passwords"},
-		Rules: []string{ruleComposition, ruleMinLength, ruleMinSingle, ruleMaxLength, ruleCharacters, ruleManagers,
+		Rules: []string{ruleComposition, ruleMinLength, ruleMinSingle, ruleMinPCI, ruleMaxLength, ruleCharacters, ruleManagers,
 			ruleKBA},
 	}
 }
@@ -490,7 +491,11 @@ func emit(env *engine.Env, rule string, at finding.Location, key string, base ma
 		data[k] = v
 	}
 	data["shown"] = shown
-	data["nist"] = "NIST SP 800-63B-4, 3.1.1.2: \"" + nist + "\""
+	if rule == ruleMinPCI {
+		data["pci"] = "PCI DSS v4.0.1, 8.3.6: \"" + nist + "\""
+	} else {
+		data["nist"] = "NIST SP 800-63B-4, 3.1.1.2: \"" + nist + "\""
+	}
 	env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: at, Key: key,
 		Evidence: finding.Evidence{Data: data}})
 }
@@ -533,7 +538,7 @@ func report(env *engine.Env, at finding.Location, base map[string]string, role s
 			data[k] = v
 		}
 		data["enforced_by"] = by(inClient, inServer, server.ok, role)
-		if rule == ruleMinLength || rule == ruleMinSingle { // a password taken, not refused
+		if rule == ruleMinLength || rule == ruleMinSingle || rule == ruleMinPCI { // a password taken, not refused
 			data["taken_by"] = data["enforced_by"]
 			delete(data, "enforced_by")
 		}
@@ -589,6 +594,12 @@ func report(env *engine.Env, at finding.Location, base map[string]string, role s
 	case minimum >= 8 && minimum < 15:
 		add(ruleMinSingle, "min-length", fmt.Sprintf("the form takes passwords of %d characters", minimum),
 			"Verifiers and CSPs SHALL require passwords that are used as a single-factor authentication mechanism to be a minimum of 15 characters in length.",
+			c.minLen == minimum, s.minLen == minimum, map[string]string{"minimum": itoa(minimum)})
+	}
+	// PCI DSS draws its line at 12 (and NIST's under 8 covers it below).
+	if minimum >= 8 && minimum < 12 {
+		add(ruleMinPCI, "min-length", fmt.Sprintf("the form takes passwords of %d characters", minimum),
+			"A minimum length of 12 characters (or IF the system does not support 12 characters, a minimum length of eight characters).",
 			c.minLen == minimum, s.minLen == minimum, map[string]string{"minimum": itoa(minimum)})
 	}
 

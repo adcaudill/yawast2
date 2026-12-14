@@ -22,6 +22,7 @@ const (
 	rulePasswordURL  = "auth.password.in-url"
 	ruleSessionURL   = "auth.session.in-url"
 	ruleSensitiveURL = "http.content.sensitive-url"
+	ruleCardCodeURL  = "http.content.card-security-code"
 )
 
 // maxURLFindings bounds the findings of each rule.
@@ -53,7 +54,7 @@ func (URLs) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal, // after discovery.render, which records its scripts' requests
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content", "auth", "session", "disclosure"},
-		Rules:         []string{rulePasswordURL, ruleSessionURL, ruleSensitiveURL},
+		Rules:         []string{rulePasswordURL, ruleSessionURL, ruleSensitiveURL, ruleCardCodeURL},
 	}
 }
 
@@ -208,6 +209,8 @@ func (s *urlScan) inspect(su siteURL) {
 			s.report(su, ruleSessionURL, conf, kind, p.name, p.in, p.value, nil)
 		case "password":
 			s.report(su, rulePasswordURL, conf, kind, p.name, p.in, p.value, nil)
+		case "card security code":
+			s.report(su, ruleCardCodeURL, conf, kind, p.name, p.in, p.value, nil)
 		default:
 			s.report(su, ruleSensitiveURL, conf, kind, p.name, p.in, p.value, nil)
 		}
@@ -221,6 +224,9 @@ func (s *urlScan) report(su siteURL, rule string, conf finding.Confidence, kind,
 		ev.Highlight = param + "=" + value
 		if in == "path" && strings.HasPrefix(param, "(") {
 			ev.Highlight = value
+		}
+		if rule == ruleCardCodeURL {
+			ev.Highlight = param + "=" + mask(value)
 		}
 	}
 	data := map[string]string{"kind": kind, "found_by": su.how, "parameter": param, "value": mask(value)}
@@ -300,6 +306,9 @@ var (
 		`api[_-]?key|access[_-]?key|secret|client[_-]?secret|private[_-]?token|session[_-]?token|jwt)$`)
 	csrfParam = regexp.MustCompile(`(?i)^(?:_token|csrf[_-]?token|_csrf|csrfmiddlewaretoken|authenticity_token|xsrf[_-]?token|__requestverificationtoken)$`)
 	cardParam = regexp.MustCompile(`(?i)card[_-]?(?:num|number|no)$|^cc(?:[_-]?(?:num|number))?$|^ccn$|^pan$|credit[_-]?card`)
+	// cardCodeParam names a card security code (CVV2, CVC2, CID).
+	cardCodeParam = regexp.MustCompile(`(?i)^(?:cvv2?|cvc2?|csc|cvn|cc[_-]?cvv|card[_-]?(?:code|cvv|cvc|security[_-]?code|verification(?:[_-]?(?:value|code))?)|security[_-]?code|sec[_-]?code)$`)
+	cardCode      = regexp.MustCompile(`^\d{3,4}$`)
 
 	jwtValue   = regexp.MustCompile(`^eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*$`)
 	emailValue = regexp.MustCompile(`^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$`)
@@ -338,6 +347,8 @@ func classify(name, value string) (string, finding.Confidence) {
 		}
 	case cardParam.MatchString(name) && cardValue.MatchString(value) && luhn(value):
 		return "card number", finding.ConfidenceFirm
+	case cardCodeParam.MatchString(name) && cardCode.MatchString(value):
+		return "card security code", finding.ConfidenceFirm
 	}
 	if emailValue.MatchString(value) && !exampleDomain(value) {
 		return "email address", finding.ConfidenceFirm

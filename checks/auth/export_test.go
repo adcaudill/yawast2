@@ -7,3 +7,11 @@ func SetMaxWrongCodes(t interface{ Cleanup(func()) }, n int) {
 	maxWrongCodes = n
 	t.Cleanup(func() { maxWrongCodes = old })
 }
+
+// SetLockoutAttempts sets how many wrong passwords the lockout check
+// enters, for the rest of the test.
+func SetLockoutAttempts(t interface{ Cleanup(func()) }, n int) {
+	old := lockoutAttempts
+	lockoutAttempts = n
+	t.Cleanup(func() { lockoutAttempts = old })
+}

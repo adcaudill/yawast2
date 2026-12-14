@@ -150,3 +150,19 @@ What the second pass fixed:
   passkey.
 - The reuse test waits for a step no sign-in has used. Gitea and Redmine
   refuse a used step, which looked like the first sign-in failing.
+
+## Account lockout
+
+`auth.lockout` (`--level intrusive`, with `register:`) signs a registered
+account in with 11 wrong passwords, then its own:
+
+```sh
+yawast scan --config register.yaml --level intrusive --checks 'recon.root,auth.login,auth.lockout'
+```
+
+| App | Result |
+|---|---|
+| Gitea, Redmine, WordPress, Joomla | `auth.lockout.missing`: the right password still signed in |
+| Keycloak (the lab realm's default, brute-force detection off) | `auth.lockout.missing` |
+| Keycloak with brute-force detection on (failureFactor 10, waitIncrementSeconds 1800) | noted as locking: the right password was refused |
+| BookStack | noted as locking: Laravel's sign-in throttling refused the right password too |

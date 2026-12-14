@@ -1,0 +1,235 @@
+# PCI DSS v4.0.1 requirements an external scan can show a potential
+# violation of, the rules whose findings show it, and the requirements it
+# can't observe. A finding under a requirement is a potential violation for
+# an assessor to confirm; no findings under one is not compliance with it.
+# Rules are rule IDs or path.Match patterns of them; every pattern must
+# match a rule (internal/rules checks).
+scheme: pci-dss
+name: PCI DSS
+version: "4.0.1"
+url: https://www.pcisecuritystandards.org/document_library/
+notice: >-
+  Findings are framed by the PCI DSS requirements they may violate, for an
+  assessor or the site's owner to confirm. An external scan sees only part
+  of what PCI DSS requires: requirements without findings aren't shown to
+  be met, and those it can't observe (or doesn't test) are listed as not
+  testable by yawast.
+requirements:
+  - id: "1.4.2"
+    title: Inbound traffic from untrusted networks to trusted networks is restricted
+    testable: true
+    note: Services reachable from outside that shouldn't be (databases, remote desktops), from the port scan.
+    rules: [network.service.database, network.service.remote-access]
+
+  - id: "2.2.2"
+    title: Vendor default accounts are managed (removed, disabled, or their passwords changed)
+    testable: true
+    note: Default credentials that still sign in.
+    rules: [app.tomcat.manager-password]
+
+  - id: "2.2.4"
+    title: Only necessary services, protocols, daemons, and functions are enabled
+    testable: true
+    note: Debug modes and tooling, sample applications, status pages, and risky methods left on.
+    rules:
+      - app.debug-mode
+      - http.debug.*
+      - app.werkzeug.console
+      - app.laravel.ignition
+      - app.symfony.profiler
+      - app.spring.actuator
+      - app.rails.info
+      - app.aspnet.*
+      - app.tomcat.examples
+      - app.struts.sample
+      - app.jenkins.script-console
+      - app.solr.admin-unauthenticated
+      - http.files.phpinfo
+      - http.files.server-status
+      - http.files.nginx-status
+      - http.files.aspnet-trace
+      - http.files.elmah
+      - http.files.metrics
+      - http.files.cgi-env
+      - http.graphql.ide
+      - http.methods.trace
+      - http.methods.webdav
+      - http.methods.risky-allowed
+      - http.open-proxy
+
+  - id: "2.2.7"
+    title: All non-console administrative access is encrypted using strong cryptography
+    testable: true
+    note: Administration and file transfer over cleartext protocols (telnet, FTP), from the port scan.
+    rules: [network.service.cleartext]
+
+  - id: "3.3.1"
+    title: Sensitive authentication data is not retained after authorization
+    testable: true
+    note: Card security codes sent in URLs, which servers and proxies log.
+    rules: [http.content.card-security-code]
+
+  - id: "3.4.1"
+    title: PAN is masked when displayed (at most the BIN and last four digits)
+    testable: true
+    note: Full card numbers in pages.
+    rules: [http.content.card-number]
+
+  - id: "3.5.1"
+    title: PAN is rendered unreadable anywhere it is stored
+    testable: false
+    note: Storage isn't observable from outside.
+
+  - id: "4.2.1"
+    title: Strong cryptography protects PAN during transmission over open, public networks, with valid, trusted certificates
+    testable: true
+    note: Protocols, ciphers, and certificates; pages and forms over HTTP, and mixed content.
+    rules:
+      - tls.protocol.sslv2
+      - tls.protocol.sslv3
+      - tls.protocol.deprecated
+      - tls.cipher.3des
+      - tls.cipher.des-rc2-idea
+      - tls.cipher.export
+      - tls.cipher.null-anon
+      - tls.cipher.rc4
+      - tls.cipher.integrity-only
+      - tls.cert.expired
+      - tls.cert.not-yet-valid
+      - tls.cert.untrusted
+      - tls.cert.distrusted-ca
+      - tls.cert.hostname-mismatch
+      - tls.cert.revoked
+      - tls.cert.incomplete-chain
+      - tls.cert.signature-broken
+      - tls.cert.signature-weak
+      - tls.cert.weak-key
+      - tls.cert.debian-weak-key
+      - tls.cert.roca
+      - tls.dh.broken
+      - tls.dh.weak
+      - tls.ecdh.weak-group
+      - tls.sigalg.md5
+      - tls.compression
+      - tls.renegotiation.insecure
+      - tls.heartbleed
+      - tls.ccs-injection
+      - tls.ticketbleed
+      - tls.robot
+      - tls.drown
+      - tls.poodle
+      - tls.cbc.*
+      - http.https.missing
+      - http.https.no-redirect
+      - http.content.insecure-form
+      - http.content.mixed-content
+      - http.payment.insecure
+
+  - id: "5.2.1"
+    title: An anti-malware solution is deployed on all system components
+    testable: false
+    note: Not observable from outside.
+
+  - id: "6.2.4"
+    title: Software engineering techniques prevent common attacks (injection, XSS, CSRF, access control, and others)
+    testable: true
+    note: The injection, XSS, CSRF, access control, and request handling checks.
+    rules:
+      - inject.*
+      - http.csrf.*
+      - auth.access.*
+      - auth.oauth.*
+      - http.cors.origin-reflected
+      - http.cors.subdomain-trusted
+      - http.cors.http-origin-trusted
+      - http.jsonp.*
+      - http.websocket.*
+      - http.upload.*
+      - http.jwt.*
+      - http.smuggling
+      - http.desync.*
+      - http.cache-poisoning
+      - http.cache-deception
+      - http.host-header.*
+      - http.soap.action-spoofing
+      - http.viewstate.*
+      - http.alias-traversal
+      - http.forbidden.bypass
+      - http.methods.put-writable
+
+  - id: "6.3.3"
+    title: Known vulnerabilities are addressed by installing patches (critical ones within a month)
+    testable: true
+    note: Outdated and unsupported software, vulnerable JavaScript libraries, and known CVEs confirmed.
+    rules:
+      - software.outdated
+      - software.unsupported
+      - js.vulnerable.*
+      - app.*.cve-*
+      - app.bash.shellshock
+      - app.tomcat.cgi-rce
+      - app.tomcat.put-rce
+      - app.telerik.async-upload
+      - http.apache.optionsbleed
+
+  - id: "6.4.2"
+    title: An automated technical solution detects and prevents web-based attacks in front of public-facing web applications
+    testable: false
+    note: A web application firewall can be seen when it answers, but its absence can't be shown from outside.
+
+  - id: "8.2.8"
+    title: Sessions idle for more than 15 minutes need the user to authenticate again
+    testable: false
+    note: Observable, but not tested; it needs a scan to sit idle for more than 15 minutes.
+
+  - id: "8.3.1"
+    title: Authentication factors are rendered unreadable during transmission and storage
+    testable: true
+    note: Passwords in URLs, in cookies, sent back in pages, or over cleartext protocols.
+    rules:
+      - auth.password.in-url
+      - auth.password-returned
+      - http.cookies.password
+      - inject.form-action.credentials
+      - privacy.leak.credential
+      - mail.client.plaintext-auth
+      - mail.smtp.auth-plaintext
+
+  - id: "8.3.4"
+    title: Invalid authentication attempts lock the account after no more than 10 attempts, for at least 30 minutes
+    testable: true
+    note: An account the scan registered, signed in after 11 wrong passwords; second factors without a lockout.
+    rules: [auth.lockout.missing, auth.totp.no-lockout]
+
+  - id: "8.3.6"
+    title: Passwords are at least 12 characters long (8 where a system can't), with letters and numbers
+    testable: true
+    note: The shortest password a registration or change form accepts.
+    rules: [auth.password-policy.min-length, auth.password-policy.pci-min-length]
+
+  - id: "8.4.2"
+    title: Multi-factor authentication is used for all access into the cardholder data environment
+    testable: false
+    note: Which systems are in the environment isn't observable from outside.
+
+  - id: "6.4.3"
+    title: Scripts on payment pages are authorized, their integrity assured, and inventoried
+    testable: true
+    note: Payment pages (card fields, or an embedded payment form) loading another site's scripts without integrity checks; the page's scripts are listed in an observation.
+    rules: [http.payment.script-integrity]
+
+  - id: "11.6.1"
+    title: Unauthorized changes to payment pages' security-impacting headers and contents are detected
+    testable: true
+    note: Payment pages without a Content-Security-Policy that restricts scripts, the usual way to detect and block changes.
+    rules: [http.payment.no-csp]
+
+  - id: "10.2.1"
+    title: Audit logs are enabled and active for all system components
+    testable: false
+    note: Not observable from outside.
+
+  - id: "11.3.2"
+    title: External vulnerability scans are performed quarterly by a PCI SSC Approved Scanning Vendor
+    testable: false
+    note: A process requirement; yawast is not an ASV.

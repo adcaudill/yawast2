@@ -16,7 +16,7 @@ import (
 
 // SchemaVersion is the version of the JSON report schema. Bump the major
 // component on any breaking change to field names or semantics.
-const SchemaVersion = "1.6.0"
+const SchemaVersion = "1.7.0"
 
 // Severity ranks the impact of a finding.
 type Severity int
@@ -111,6 +111,11 @@ type Rule struct {
 	// optional. Added in schema 1.6.0.
 	Impact  string `json:"impact,omitempty" yaml:"impact"`
 	Details string `json:"details,omitempty" yaml:"details"`
+	// Compliance maps a compliance scheme ("pci-dss") to the requirements
+	// whose potential violation the rule's findings show. It comes from
+	// the catalog's scheme files, not the rule's own entry. Added in
+	// schema 1.7.0.
+	Compliance map[string][]string `json:"compliance,omitempty" yaml:"-"`
 }
 
 // Location identifies where a finding was observed.

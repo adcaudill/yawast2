@@ -36,7 +36,12 @@
         "title": "Apache httpd 2.4 vulnerabilities",
         "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.apache.cve-2021-41773",
@@ -68,7 +73,12 @@
         "title": "Apache httpd 2.4 vulnerabilities",
         "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.aspnet.debug",
@@ -88,7 +98,12 @@
         "title": "Microsoft - How to disable debugging for ASP.NET applications",
         "url": "https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/aspnet/development/disable-debugging-application"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.aspnet.handlers",
@@ -102,7 +117,12 @@
     "tags": [
       "apps",
       "aspnet"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.bash.shellshock",
@@ -131,7 +151,12 @@
         "title": "CISA - GNU Bourne-Again Shell (Bash) 'Shellshock' Vulnerability",
         "url": "https://www.cisa.gov/news-events/alerts/2014/09/25/gnu-bourne-again-shell-bash-shellshock-vulnerability-cve-2014-6271cve-2014-7169-cve-2014-7186-cve"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.commons-text.cve-2022-42889",
@@ -158,7 +183,12 @@
         "title": "CVE-2022-42889",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-42889"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.debug-mode",
@@ -173,7 +203,12 @@
     "tags": [
       "apps",
       "debug"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.jenkins.script-console",
@@ -195,7 +230,12 @@
         "title": "Jenkins - Script Console",
         "url": "https://www.jenkins.io/doc/book/managing/script-console/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.jira.detected",
@@ -249,7 +289,12 @@
         "title": "CVE-2021-3129",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-3129"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.log4j.cve-2021-44228",
@@ -276,7 +321,12 @@
         "title": "CVE-2021-44228",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.php-fpm.cve-2019-11043",
@@ -301,7 +351,12 @@
         "title": "phuip-fpizdam (the public PoC)",
         "url": "https://github.com/neex/phuip-fpizdam"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.phpunit.cve-2017-9841",
@@ -322,7 +377,12 @@
         "title": "CVE-2017-9841",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-9841"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.rails.cve-2019-5418",
@@ -342,7 +402,12 @@
         "title": "CVE-2019-5418",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-5418"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.rails.info",
@@ -359,7 +424,12 @@
       "rails",
       "ruby",
       "debug"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.react.cve-2025-55182",
@@ -390,7 +460,12 @@
       }
     ],
     "impact": "Anyone who can reach the site can run code on the server, as the user the application runs as, without signing in: read its environment variables and secrets, its source and data, reach internal systems, and change or delete what the application can. Public exploits are widely used.",
-    "details": "React Server Components send Server Action arguments in React's \"Flight\"\nformat, where a value can refer to part of another, such as `\"$1:user:name\"`.\nVulnerable versions resolve such paths by reading each property in turn, with\nno check that the property belongs to the object itself, so a path can walk\ninto an object's prototype: `\"$1:constructor:constructor\"` reaches\n`Function`, which the public exploit then calls with code of its choosing.\nNext.js decodes the request before it checks the action exists, so any App\nRouter page is reachable, with any action ID.\n\nyawast confirms the flaw without running anything. It sends four Server\nAction requests with a random action ID:\n\n1. a path through a missing property, `[\"$1:x:y\"]`, which fails while\n   decoding on a vulnerable server (a 500 with a Flight error chunk,\n   `E{\"digest\":...}`);\n2. a control, `[\"$1:x\"]`, which doesn't (the usual \"Server action not\n   found\");\n3. `[\"$1:constructor:constructor:name:length\"]`, which on a vulnerable\n   server resolves to the length of `Function`'s name, so it answers like\n   the control: the prototype is reachable, and nothing is called;\n4. the first request again, with new names, which must fail the same way.\n\nFixed versions answer all four alike. The evidence holds each request and\nresponse.\n\n## How to fix it\n\nUpdate Next.js within your release line:\n\n| Line | Fixed in |\n|---|---|\n| 15.0 | 15.0.5 |\n| 15.1 | 15.1.9 |\n| 15.2 | 15.2.6 |\n| 15.3 | 15.3.6 |\n| 15.4 | 15.4.8 |\n| 15.5 | 15.5.7 |\n| 16.0 | 16.0.7 |\n\n```sh\nnpm install next@15.5.7   # or the fixed release for your line\n```\n\nNext.js includes its own copy of React's server code, so updating `react`\nalone is not enough. For other frameworks (React Router, Waku, the Parcel\nand Vite RSC plugins), update `react-server-dom-webpack`, `-parcel`, or\n`-turbopack` to 19.0.1, 19.1.2, 19.2.1, or later.\n\nIf the site was reachable while vulnerable, treat the server as possibly\ncompromised: rotate the secrets it holds (environment variables, API keys,\ndatabase passwords) and look for unexpected processes and files."
+    "details": "React Server Components send Server Action arguments in React's \"Flight\"\nformat, where a value can refer to part of another, such as `\"$1:user:name\"`.\nVulnerable versions resolve such paths by reading each property in turn, with\nno check that the property belongs to the object itself, so a path can walk\ninto an object's prototype: `\"$1:constructor:constructor\"` reaches\n`Function`, which the public exploit then calls with code of its choosing.\nNext.js decodes the request before it checks the action exists, so any App\nRouter page is reachable, with any action ID.\n\nyawast confirms the flaw without running anything. It sends four Server\nAction requests with a random action ID:\n\n1. a path through a missing property, `[\"$1:x:y\"]`, which fails while\n   decoding on a vulnerable server (a 500 with a Flight error chunk,\n   `E{\"digest\":...}`);\n2. a control, `[\"$1:x\"]`, which doesn't (the usual \"Server action not\n   found\");\n3. `[\"$1:constructor:constructor:name:length\"]`, which on a vulnerable\n   server resolves to the length of `Function`'s name, so it answers like\n   the control: the prototype is reachable, and nothing is called;\n4. the first request again, with new names, which must fail the same way.\n\nFixed versions answer all four alike. The evidence holds each request and\nresponse.\n\n## How to fix it\n\nUpdate Next.js within your release line:\n\n| Line | Fixed in |\n|---|---|\n| 15.0 | 15.0.5 |\n| 15.1 | 15.1.9 |\n| 15.2 | 15.2.6 |\n| 15.3 | 15.3.6 |\n| 15.4 | 15.4.8 |\n| 15.5 | 15.5.7 |\n| 16.0 | 16.0.7 |\n\n```sh\nnpm install next@15.5.7   # or the fixed release for your line\n```\n\nNext.js includes its own copy of React's server code, so updating `react`\nalone is not enough. For other frameworks (React Router, Waku, the Parcel\nand Vite RSC plugins), update `react-server-dom-webpack`, `-parcel`, or\n`-turbopack` to 19.0.1, 19.1.2, 19.2.1, or later.\n\nIf the site was reachable while vulnerable, treat the server as possibly\ncompromised: rotate the secrets it holds (environment variables, API keys,\ndatabase passwords) and look for unexpected processes and files.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.react.cve-2025-55183",
@@ -422,7 +497,12 @@
       }
     ],
     "impact": "Anyone can read the compiled source of the site's Server Functions, including any key, password, or token written into them, without signing in, where one of them stringifies its argument.",
-    "details": "React decodes a Server Function's arguments from the request, and an\nargument can be a reference to another Server Function (`$F` and an\noutlined `{\"id\":...,\"bound\":null}`), which vulnerable versions pass as the\nfunction itself. A Server Function that stringifies its argument, as\n`` `Hello, ${name}!` `` does, then returns `Function.prototype.toString` of\nit: its compiled source, with what the bundler inlined.\n\nyawast reports it two ways:\n\n- **Version (tentative).** Next.js 15.0.0 to 15.0.5, 15.1.0 to 15.1.9, 15.2.0\n  to 15.2.6, 15.3.0 to 15.3.6, 15.4.0 to 15.4.8, 15.5.0 to 15.5.7, or 16.0.0\n  to 16.0.8 on the App Router (`window.next` in its client code), or, for\n  other frameworks, React DOM 19.0.0 to 19.0.1, 19.1.0 to 19.1.2, or 19.2.0\n  to 19.2.1.\n- **Observed (certain), at `--level dangerous` only**, as calling a Server\n  Function runs it. yawast reads Server Function ids from the client code\n  (`createServerReference(\"\u003cid\u003e\", ...)`), calls each with a random marker,\n  and, for one that answers with the marker, passes it a reference to\n  itself (`Next-Action: \u003cid\u003e`, multipart `0=[\"$F1\"]`,\n  `1={\"id\":\"\u003cid\u003e\",\"bound\":null}`). A vulnerable server answers with its\n  source where the marker was (`async function c(a){...}`); a fixed one with\n  `function () { [omitted code] }` or an error. The evidence keeps the\n  source's length and first characters, not the source."
+    "details": "React decodes a Server Function's arguments from the request, and an\nargument can be a reference to another Server Function (`$F` and an\noutlined `{\"id\":...,\"bound\":null}`), which vulnerable versions pass as the\nfunction itself. A Server Function that stringifies its argument, as\n`` `Hello, ${name}!` `` does, then returns `Function.prototype.toString` of\nit: its compiled source, with what the bundler inlined.\n\nyawast reports it two ways:\n\n- **Version (tentative).** Next.js 15.0.0 to 15.0.5, 15.1.0 to 15.1.9, 15.2.0\n  to 15.2.6, 15.3.0 to 15.3.6, 15.4.0 to 15.4.8, 15.5.0 to 15.5.7, or 16.0.0\n  to 16.0.8 on the App Router (`window.next` in its client code), or, for\n  other frameworks, React DOM 19.0.0 to 19.0.1, 19.1.0 to 19.1.2, or 19.2.0\n  to 19.2.1.\n- **Observed (certain), at `--level dangerous` only**, as calling a Server\n  Function runs it. yawast reads Server Function ids from the client code\n  (`createServerReference(\"\u003cid\u003e\", ...)`), calls each with a random marker,\n  and, for one that answers with the marker, passes it a reference to\n  itself (`Next-Action: \u003cid\u003e`, multipart `0=[\"$F1\"]`,\n  `1={\"id\":\"\u003cid\u003e\",\"bound\":null}`). A vulnerable server answers with its\n  source where the marker was (`async function c(a){...}`); a fixed one with\n  `function () { [omitted code] }` or an error. The evidence keeps the\n  source's length and first characters, not the source.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.react.cve-2026-126187",
@@ -449,7 +529,12 @@
       }
     ],
     "impact": "Where a response carries several typed arrays on one buffer and a value from the request, anyone can make the server read their input as React Flight rows, which the advisory turns into running code on the server, without signing in.",
-    "details": "A Flight response writes a typed array as a row that declares its byte\nlength, then the bytes. React hands a byte stream the whole buffer of an\narray larger than 2 KB, which detaches it: a second array on the same buffer\nis then written with no bytes, though its row still declares them, and the\nreader (the framework's server render, then the browser) takes the rows that\nfollow for its data. A value from the request in those rows is no longer\nread as data but as rows of the attacker's own.\n\nyawast reports it two ways, injecting nothing:\n\n- **Observed (certain).** It fetches App Router pages' RSC payloads as\n  Next's client router does (`RSC: 1`), with a random marker in each query\n  parameter, and finds a binary row (`15:o1000,`) whose declared bytes begin\n  with the next row (`8:[\"$\",\"main\",...`). The evidence says whether the\n  marker fell in the bytes the reader misreads.\n- **Version (tentative).** Next.js 15.0.0 to 15.5.27 or 16.0.0 to 16.4.0 on\n  the App Router (`window.next={version:\"16.4.0\",appDir:!0}` in its client\n  code), or, for other RSC frameworks, React DOM 19.0.0 to 19.0.8, 19.1.0\n  to 19.1.9, 19.2.0 to 19.2.8, or 19.3.0. Next patched its copy of React in\n  place, so on Next its own version is what counts.\n\nNext's Node runtime wrote these rows correctly in yawast's lab; its edge\nruntime didn't, before the fix."
+    "details": "A Flight response writes a typed array as a row that declares its byte\nlength, then the bytes. React hands a byte stream the whole buffer of an\narray larger than 2 KB, which detaches it: a second array on the same buffer\nis then written with no bytes, though its row still declares them, and the\nreader (the framework's server render, then the browser) takes the rows that\nfollow for its data. A value from the request in those rows is no longer\nread as data but as rows of the attacker's own.\n\nyawast reports it two ways, injecting nothing:\n\n- **Observed (certain).** It fetches App Router pages' RSC payloads as\n  Next's client router does (`RSC: 1`), with a random marker in each query\n  parameter, and finds a binary row (`15:o1000,`) whose declared bytes begin\n  with the next row (`8:[\"$\",\"main\",...`). The evidence says whether the\n  marker fell in the bytes the reader misreads.\n- **Version (tentative).** Next.js 15.0.0 to 15.5.27 or 16.0.0 to 16.4.0 on\n  the App Router (`window.next={version:\"16.4.0\",appDir:!0}` in its client\n  code), or, for other RSC frameworks, React DOM 19.0.0 to 19.0.8, 19.1.0\n  to 19.1.9, 19.2.0 to 19.2.8, or 19.3.0. Next patched its copy of React in\n  place, so on Next its own version is what counts.\n\nNext's Node runtime wrote these rows correctly in yawast's lab; its edge\nruntime didn't, before the fix.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.solr.admin-unauthenticated",
@@ -470,7 +555,12 @@
         "title": "Solr - Securing Solr",
         "url": "https://solr.apache.org/guide/solr/latest/deployment-guide/securing-solr.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.spring.actuator",
@@ -493,7 +583,12 @@
         "title": "Spring Boot - Production-ready Features (Endpoints)",
         "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.spring.cve-2022-22965",
@@ -521,7 +616,12 @@
       }
     ],
     "impact": "Anyone who can reach the endpoint can run commands on the server, as the user Tomcat runs as, without signing in: read the application's configuration and secrets, its data, reach internal systems, and leave a web shell behind. Public exploits are widely used.",
-    "details": "Spring MVC fills a handler's object from the request's parameters, following\ndotted names through its properties: `name=x` sets `getName`, `address.city=x`\nsets `getAddress().setCity(x)`. Every Java object has a `getClass()`, and from\nJDK 9 a class has a `getModule()`, which has a `getClassLoader()`. Spring\nblocked `class.classLoader`, but not `class.module.classLoader`, so a\nparameter can walk from the handler's object into the class loader. On Tomcat,\na WAR's class loader leads to the web application's context, and from there\nto the access log valve, whose pattern, directory, and file suffix the public\nexploit sets so that the next request writes a JSP file into the web\napplication.\n\nyawast confirms the whole path without setting anything. On an endpoint that\nbinds parameters to an object, it adds one parameter at a time:\n\n1. `class.module.classLoader.DefaultAssertionStatus=yawast`: a class loader\n   property, with a value that isn't a boolean. Binding reaches it, the\n   conversion fails, and the server answers 400.\n2. `class.module.classLoader.\u003crandom\u003e=1`: an unknown property, which Spring\n   ignores: the normal response.\n3. `class.module.classLoader.resources.context.parent.pipeline.first.rotatable=yawast`:\n   the access log valve's `rotatable` property, again a value that isn't a\n   boolean: 400.\n4. An unknown property of the valve: the normal response.\n\nA fixed Spring, JDK 8, Tomcat 9.0.62 and later, and Spring Boot's executable\nJAR each fail step 1 or 3. The evidence holds each request and response.\n\n## How to fix it\n\nUpdate Spring Framework to **5.3.18** or **5.2.20** or later; for Spring Boot,\n**2.6.6** or **2.5.12** or later:\n\n```xml\n\u003c!-- Maven, with the Spring Boot parent --\u003e\n\u003cparent\u003e\n  \u003cgroupId\u003eorg.springframework.boot\u003c/groupId\u003e\n  \u003cartifactId\u003espring-boot-starter-parent\u003c/artifactId\u003e\n  \u003cversion\u003e2.7.18\u003c/version\u003e\n\u003c/parent\u003e\n```\n\n```groovy\n// Gradle\nimplementation platform('org.springframework:spring-framework-bom:5.3.39')\n```\n\nUpdating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also closes the path the\nexploit uses, but not the binding itself; update Spring too.\n\nWhere updating takes time, stop binding these fields with an `@InitBinder` in\na `@ControllerAdvice`:\n\n```java\n@InitBinder\npublic void initBinder(WebDataBinder binder) {\n    binder.setDisallowedFields(\"class.*\", \"Class.*\", \"*.class.*\", \"*.Class.*\");\n}\n```\n\nIf the endpoint was reachable while vulnerable, look for JSP files in the\napplication that you didn't deploy, and check the access log valve's settings\nin `server.xml` and its log directory."
+    "details": "Spring MVC fills a handler's object from the request's parameters, following\ndotted names through its properties: `name=x` sets `getName`, `address.city=x`\nsets `getAddress().setCity(x)`. Every Java object has a `getClass()`, and from\nJDK 9 a class has a `getModule()`, which has a `getClassLoader()`. Spring\nblocked `class.classLoader`, but not `class.module.classLoader`, so a\nparameter can walk from the handler's object into the class loader. On Tomcat,\na WAR's class loader leads to the web application's context, and from there\nto the access log valve, whose pattern, directory, and file suffix the public\nexploit sets so that the next request writes a JSP file into the web\napplication.\n\nyawast confirms the whole path without setting anything. On an endpoint that\nbinds parameters to an object, it adds one parameter at a time:\n\n1. `class.module.classLoader.DefaultAssertionStatus=yawast`: a class loader\n   property, with a value that isn't a boolean. Binding reaches it, the\n   conversion fails, and the server answers 400.\n2. `class.module.classLoader.\u003crandom\u003e=1`: an unknown property, which Spring\n   ignores: the normal response.\n3. `class.module.classLoader.resources.context.parent.pipeline.first.rotatable=yawast`:\n   the access log valve's `rotatable` property, again a value that isn't a\n   boolean: 400.\n4. An unknown property of the valve: the normal response.\n\nA fixed Spring, JDK 8, Tomcat 9.0.62 and later, and Spring Boot's executable\nJAR each fail step 1 or 3. The evidence holds each request and response.\n\n## How to fix it\n\nUpdate Spring Framework to **5.3.18** or **5.2.20** or later; for Spring Boot,\n**2.6.6** or **2.5.12** or later:\n\n```xml\n\u003c!-- Maven, with the Spring Boot parent --\u003e\n\u003cparent\u003e\n  \u003cgroupId\u003eorg.springframework.boot\u003c/groupId\u003e\n  \u003cartifactId\u003espring-boot-starter-parent\u003c/artifactId\u003e\n  \u003cversion\u003e2.7.18\u003c/version\u003e\n\u003c/parent\u003e\n```\n\n```groovy\n// Gradle\nimplementation platform('org.springframework:spring-framework-bom:5.3.39')\n```\n\nUpdating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also closes the path the\nexploit uses, but not the binding itself; update Spring too.\n\nWhere updating takes time, stop binding these fields with an `@InitBinder` in\na `@ControllerAdvice`:\n\n```java\n@InitBinder\npublic void initBinder(WebDataBinder binder) {\n    binder.setDisallowedFields(\"class.*\", \"Class.*\", \"*.class.*\", \"*.Class.*\");\n}\n```\n\nIf the endpoint was reachable while vulnerable, look for JSP files in the\napplication that you didn't deploy, and check the access log valve's settings\nin `server.xml` and its log directory.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.struts.sample",
@@ -535,7 +635,12 @@
     "tags": [
       "apps",
       "struts"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.symfony.profiler",
@@ -558,7 +663,12 @@
         "title": "Symfony - Profiler",
         "url": "https://symfony.com/doc/current/profiler.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.telerik.async-upload",
@@ -579,7 +689,12 @@
         "title": "Telerik - RadAsyncUpload security",
         "url": "https://docs.telerik.com/devtools/aspnet-ajax/controls/asyncupload/security"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.tomcat.cgi-rce",
@@ -600,7 +715,12 @@
         "title": "CVE-2019-0232",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-0232"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.tomcat.cve-2025-24813",
@@ -627,7 +747,12 @@
         "title": "Apache Tomcat security advisory",
         "url": "https://tomcat.apache.org/security-9.html#Fixed_in_Apache_Tomcat_9.0.99"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.tomcat.cve-2025-55752",
@@ -653,7 +778,12 @@
         "title": "Apache Tomcat security advisory",
         "url": "https://tomcat.apache.org/security-9.html#Fixed_in_Apache_Tomcat_9.0.109"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.tomcat.examples",
@@ -673,7 +803,12 @@
         "title": "Apache Tomcat - Security Considerations (default web applications)",
         "url": "https://tomcat.apache.org/tomcat-9.0-doc/security-howto.html#Default_web_applications"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.tomcat.host-manager",
@@ -722,7 +857,12 @@
       "apps",
       "tomcat",
       "auth"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.2"
+      ]
+    }
   },
   {
     "id": "app.tomcat.put-rce",
@@ -747,7 +887,12 @@
         "title": "CVE-2017-12615",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-12615"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.vite.cve-2023-34092",
@@ -775,7 +920,12 @@
       }
     ],
     "impact": "Anyone who can reach the dev server can read the project's .env files: API keys, database passwords, signing secrets.",
-    "details": "`server.fs.deny` keeps files such as `.env` from being served. Vulnerable\nversions compared the request's path to it without normalizing a doubled\nslash, so `/.env` is refused while `//.env` is served as is (only files in\nthe project's root).\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD //.env` answered 200 with something other than HTML\n(the file, not the app's page), and `/.env` refused again after it. Fixed\nversions refuse both."
+    "details": "`server.fs.deny` keeps files such as `.env` from being served. Vulnerable\nversions compared the request's path to it without normalizing a doubled\nslash, so `/.env` is refused while `//.env` is served as is (only files in\nthe project's root).\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD //.env` answered 200 with something other than HTML\n(the file, not the app's page), and `/.env` refused again after it. Fixed\nversions refuse both.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.vite.cve-2025-67489",
@@ -802,7 +952,12 @@
       }
     ],
     "impact": "Anyone who can reach the dev server can run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
-    "details": "`@vitejs/plugin-rsc` loads a server function by its id: in a production\nbuild, from a table of the app's functions; on the dev server, in\nvulnerable versions, with `import(id)`, the id as the request gave it. A\nrequest whose id is a `data:text/javascript,...` URL makes the server import,\nand so run, the code in it.\n\nyawast confirms it without running anything. On a dev server whose pages\nload the plugin's browser entry (`@id/__x00__virtual:vite-rsc/entry-browser`),\nit calls two server functions by the plugin starter's convention\n(`POST \u003cpage\u003e_.rsc`, the id in `x-rsc-action`):\n\n1. `/yw\u003crandom\u003e.js#...`, a module that doesn't exist: the import fails, and\n   the server answers with its plain error;\n2. `node:path#sep`: a module Node already has, whose `sep` is a string. A\n   vulnerable server imports it, then fails to call the string\n   (`TypeError: action.apply is not a function`) and renders its answer (an\n   RSC payload).\n\nA fixed server refuses both alike (`invalid server reference`). Apps that\nroute server functions differently from the starter aren't reached."
+    "details": "`@vitejs/plugin-rsc` loads a server function by its id: in a production\nbuild, from a table of the app's functions; on the dev server, in\nvulnerable versions, with `import(id)`, the id as the request gave it. A\nrequest whose id is a `data:text/javascript,...` URL makes the server import,\nand so run, the code in it.\n\nyawast confirms it without running anything. On a dev server whose pages\nload the plugin's browser entry (`@id/__x00__virtual:vite-rsc/entry-browser`),\nit calls two server functions by the plugin starter's convention\n(`POST \u003cpage\u003e_.rsc`, the id in `x-rsc-action`):\n\n1. `/yw\u003crandom\u003e.js#...`, a module that doesn't exist: the import fails, and\n   the server answers with its plain error;\n2. `node:path#sep`: a module Node already has, whose `sep` is a string. A\n   vulnerable server imports it, then fails to call the string\n   (`TypeError: action.apply is not a function`) and renders its answer (an\n   RSC payload).\n\nA fixed server refuses both alike (`invalid server reference`). Apps that\nroute server functions differently from the starter aren't reached.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.vite.cve-2026-140097",
@@ -830,7 +985,12 @@
       }
     ],
     "impact": "Anyone who can reach the dev server can read any file it can (source, environment files, SSH keys, cloud credentials) and run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
-    "details": "Vite's dev server serves `__vite-browser-external:\u003cid\u003e` and\n`__vite-optional-peer-dep:\u003cid\u003e` virtual modules for imports that can't run in\na browser. Vulnerable versions write the id, taken from the request's URL,\ninto the module's JavaScript without escaping it, inside a template literal.\nA backtick in the URL ends the literal, and the rest is code in a module\nVite trusts: what it imports passes the `server.fs` allow list, so files\noutside the project are served, and Vite evaluates parts of a module on the\nserver (to read `new Worker` and `import.meta.glob` arguments), which the\nadvisory turns into code execution. Only servers started with `--host` or\n`server.host` are reachable.\n\nyawast confirms the injection without reading a file or evaluating\nanything. On a site whose pages load `\u003cbase\u003e@vite/client`, it checks that\nscript is Vite's, then fetches\n``\u003cbase\u003e@id/__vite-browser-external:\u003ca\u003e`\u003cb\u003e`` twice, with new random names.\nA vulnerable server answers with ``Module \"\u003ca\u003e`\u003cb\u003e\" has been\nexternalized...``: the backtick sits in the code unescaped. A fixed one\nwrites the id as an escaped string (`const path = \"\u003ca\u003e`\u003cb\u003e\"`) and refers to\n`${path}`. The module is only returned to yawast, never run.\n\nOn Vite 8 the flaw is in Rolldown, and Vite 8.3.6 accepts the fixed Rolldown\n1.2.19: a version number alone doesn't say whether a server is vulnerable."
+    "details": "Vite's dev server serves `__vite-browser-external:\u003cid\u003e` and\n`__vite-optional-peer-dep:\u003cid\u003e` virtual modules for imports that can't run in\na browser. Vulnerable versions write the id, taken from the request's URL,\ninto the module's JavaScript without escaping it, inside a template literal.\nA backtick in the URL ends the literal, and the rest is code in a module\nVite trusts: what it imports passes the `server.fs` allow list, so files\noutside the project are served, and Vite evaluates parts of a module on the\nserver (to read `new Worker` and `import.meta.glob` arguments), which the\nadvisory turns into code execution. Only servers started with `--host` or\n`server.host` are reachable.\n\nyawast confirms the injection without reading a file or evaluating\nanything. On a site whose pages load `\u003cbase\u003e@vite/client`, it checks that\nscript is Vite's, then fetches\n``\u003cbase\u003e@id/__vite-browser-external:\u003ca\u003e`\u003cb\u003e`` twice, with new random names.\nA vulnerable server answers with ``Module \"\u003ca\u003e`\u003cb\u003e\" has been\nexternalized...``: the backtick sits in the code unescaped. A fixed one\nwrites the id as an escaped string (`const path = \"\u003ca\u003e`\u003cb\u003e\"`) and refers to\n`${path}`. The module is only returned to yawast, never run.\n\nOn Vite 8 the flaw is in Rolldown, and Vite 8.3.6 accepts the fixed Rolldown\n1.2.19: a version number alone doesn't say whether a server is vulnerable.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.vite.cve-2026-39363",
@@ -858,7 +1018,12 @@
       }
     ],
     "impact": "Anyone who can reach the dev server can read any file it can: SSH keys, cloud and registry credentials, other projects' source, without signing in.",
-    "details": "Vite's dev server lets HMR clients call server functions over its\nWebSocket with a `vite:invoke` event. Vulnerable versions run `fetchModule`\nthere without the `server.fs` allow list the HTTP routes enforce, so\n`file:///home/user/.ssh/id_ed25519?raw` comes back as a JavaScript string.\nSince Vite 6.0.9 a browser needs a token to connect, but a client that sends\nno `Origin` header (any script outside a browser) doesn't.\n\nyawast confirms it without reading a file. On a site whose pages load\n`\u003cbase\u003e@vite/client`, it connects to the WebSocket with the `vite-hmr`\nsubprotocol and no `Origin`, and asks `fetchModule` for\n`file:///yw\u003crandom\u003e?raw`, a path that doesn't exist, outside the project. A\nvulnerable server tries to read it and answers `ENOENT: no such file or\ndirectory, open 'file:///yw\u003crandom\u003e'`; a fixed one answers `fetchModule is\ndisabled in this environment`."
+    "details": "Vite's dev server lets HMR clients call server functions over its\nWebSocket with a `vite:invoke` event. Vulnerable versions run `fetchModule`\nthere without the `server.fs` allow list the HTTP routes enforce, so\n`file:///home/user/.ssh/id_ed25519?raw` comes back as a JavaScript string.\nSince Vite 6.0.9 a browser needs a token to connect, but a client that sends\nno `Origin` header (any script outside a browser) doesn't.\n\nyawast confirms it without reading a file. On a site whose pages load\n`\u003cbase\u003e@vite/client`, it connects to the WebSocket with the `vite-hmr`\nsubprotocol and no `Origin`, and asks `fetchModule` for\n`file:///yw\u003crandom\u003e?raw`, a path that doesn't exist, outside the project. A\nvulnerable server tries to read it and answers `ENOENT: no such file or\ndirectory, open 'file:///yw\u003crandom\u003e'`; a fixed one answers `fetchModule is\ndisabled in this environment`.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.vite.cve-2026-39364",
@@ -886,7 +1051,12 @@
       }
     ],
     "impact": "Anyone who can reach the dev server can read the project's .env files and certificates' keys: API keys, database passwords, signing secrets.",
-    "details": "`server.fs.deny` keeps files such as `.env`, `.env.*`, and `*.{crt,pem}` from\nbeing served, even inside the project. Vulnerable versions check it before\nreading the request's query, so `/.env?raw` (or `?import\u0026raw`, or\n`?import\u0026url\u0026inline`) is served as a JavaScript module holding the file,\nwhile `/.env` is refused.\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD /.env?raw` and `HEAD /.env?import\u0026raw` answered 200\nwith a JavaScript Content-Type. Fixed versions refuse all three."
+    "details": "`server.fs.deny` keeps files such as `.env`, `.env.*`, and `*.{crt,pem}` from\nbeing served, even inside the project. Vulnerable versions check it before\nreading the request's query, so `/.env?raw` (or `?import\u0026raw`, or\n`?import\u0026url\u0026inline`) is served as a JavaScript module holding the file,\nwhile `/.env` is refused.\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD /.env?raw` and `HEAD /.env?import\u0026raw` answered 200\nwith a JavaScript Content-Type. Fixed versions refuse all three.",
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.werkzeug.console",
@@ -908,7 +1078,12 @@
         "title": "Werkzeug - Debugging Applications",
         "url": "https://werkzeug.palletsprojects.com/en/stable/debug/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "app.wordpress.cve-2026-63030",
@@ -939,7 +1114,12 @@
         "title": "GHSA-fpp7-x2x2-2mjf (CVE-2026-60137)",
         "url": "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-fpp7-x2x2-2mjf"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "app.wordpress.path-disclosure",
@@ -988,7 +1168,12 @@
         "title": "OWASP - Insecure Direct Object Reference Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.access.unauthenticated",
@@ -1013,7 +1198,37 @@
         "title": "OWASP - Authorization Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "auth.lockout.missing",
+    "name": "No Lockout After Repeated Wrong Passwords",
+    "severity": "medium",
+    "description": "An account the scan registered signed in with its right password after 11 wrong ones in a row: the site doesn't lock an account after 10 failed attempts, so passwords can be guessed one after another (and leaked ones tried). PCI DSS (requirement 8.3.4) requires locking an account after no more than 10 attempts, for at least 30 minutes or until an administrator unlocks it.",
+    "remediation": "Lock an account (or require a second factor, or slow sign-in attempts sharply) after no more than 10 failed attempts, for at least 30 minutes, and tell its owner.",
+    "cwe": [
+      307
+    ],
+    "tags": [
+      "auth",
+      "brute-force"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Blocking Brute Force Attacks",
+        "url": "https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.code-injection",
@@ -1034,7 +1249,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.5",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.5"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.code-reuse",
@@ -1054,7 +1274,12 @@
         "title": "RFC 6749 section 4.1.2",
         "url": "https://www.rfc-editor.org/rfc/rfc6749#section-4.1.2"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.implicit",
@@ -1074,7 +1299,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.1.2",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.1.2"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.open-registration",
@@ -1094,7 +1324,12 @@
         "title": "RFC 7591 - OAuth 2.0 Dynamic Client Registration",
         "url": "https://www.rfc-editor.org/rfc/rfc7591"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.password-grant",
@@ -1114,7 +1349,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.4",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.4"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.pkce-missing",
@@ -1138,7 +1378,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.1.1",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.pkce-not-enforced",
@@ -1158,7 +1403,12 @@
         "title": "RFC 7636 section 4.6",
         "url": "https://www.rfc-editor.org/rfc/rfc7636#section-4.6"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.pkce-plain",
@@ -1178,7 +1428,12 @@
         "title": "RFC 7636 section 4.2",
         "url": "https://www.rfc-editor.org/rfc/rfc7636#section-4.2"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.redirect-uri",
@@ -1202,7 +1457,12 @@
         "title": "PortSwigger - OAuth authentication vulnerabilities",
         "url": "https://portswigger.net/web-security/oauth"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.redirect-uri-loose",
@@ -1222,7 +1482,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.1",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.1"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.state-missing",
@@ -1243,7 +1508,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.7",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.7"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.oauth.state-unchecked",
@@ -1264,7 +1534,12 @@
         "title": "RFC 9700 - OAuth 2.0 Security Best Current Practice, 4.7",
         "url": "https://www.rfc-editor.org/rfc/rfc9700#section-4.7"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "auth.password-change.no-current",
@@ -1388,7 +1663,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.6"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.min-length-single-factor",
@@ -1429,6 +1709,31 @@
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
     ]
+  },
+  {
+    "id": "auth.password-policy.pci-min-length",
+    "name": "Password Minimum Length Under 12 Characters",
+    "severity": "low",
+    "description": "The form takes passwords of 8 to 11 characters. PCI DSS (requirement 8.3.6) requires at least 12 characters for accounts with access to cardholder data or the systems around it (8 only where a system can't take 12). yawast typed passwords of every character type, and the evidence gives the shortest the form took.",
+    "remediation": "Require at least 12 characters (better, 15, as NIST SP 800-63B-4 asks where a password is the only factor).",
+    "cwe": [
+      521
+    ],
+    "tags": [
+      "auth",
+      "password-policy"
+    ],
+    "references": [
+      {
+        "title": "PCI DSS v4.0.1 - Requirement 8.3.6",
+        "url": "https://www.pcisecuritystandards.org/document_library/"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.6"
+      ]
+    }
   },
   {
     "id": "auth.password-reset.http-link",
@@ -1621,7 +1926,12 @@
         "title": "OWASP - Password Storage Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "auth.password.in-url",
@@ -1640,7 +1950,12 @@
         "title": "OWASP - Information exposure through query strings in URL",
         "url": "https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "auth.session.fixation",
@@ -1827,7 +2142,12 @@
         "title": "OWASP Multifactor Authentication Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.4"
+      ]
+    }
   },
   {
     "id": "auth.totp.recovery-reuse",
@@ -2049,7 +2369,12 @@
         "title": "Gixy - path traversal via misconfigured alias",
         "url": "https://github.com/yandex/gixy/blob/master/docs/en/plugins/aliastraversal.md"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.apache.optionsbleed",
@@ -2075,7 +2400,12 @@
         "title": "CVE-2017-9798",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-9798"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "http.cache-deception",
@@ -2101,7 +2431,12 @@
       }
     ],
     "impact": "An attacker who gets a signed-in user to open a link (in an email, a chat, an image on a forum) can then read that user's page from your cache: their personal details, orders, balances, and any API keys or CSRF tokens on it.",
-    "details": "A cache decides what to store from the URL: `/account;x.css` ends in\n`.css`, so it looks like a stylesheet anyone may share. The application\nreads the same URL differently, and answers it with the visitor's account\npage. Whoever requests the URL next gets the stored copy.\n\nyawast starts from the site's personal pages: those whose answer with the\nbrowser's cookies (the scan's session, or the cookies the site's own pages\nset) says something, the same each time, that the answer without them\ndoesn't. It requests each URL below with the cookies, and needs the\npersonal page, then with no credentials at all: the personal page again\nmeans the cache stored it. Every URL holds a random name, so the cache\nentry is the scan's own, and no visitor's page is replaced:\n\n- **Path mapping**: `/account/\u003crandom\u003e.css`, for applications that answer\n  anything below a page's path (PHP's `PATH_INFO`, REST-style routes).\n- **Delimiters**: `/account;\u003crandom\u003e.css`, and `%00`, `%0a`, `%23`, `%3f`\n  and others, where the application stops reading the path (Spring's\n  matrix variables, OpenLiteSpeed's `%00`).\n- **Normalization by the application**: `/static/\u003crandom\u003e/..%2f..%2faccount`,\n  which a cache rule for `/static/` stores and a web server that decodes\n  and resolves paths (nginx, IIS) answers with `/account`.\n- **Normalization by the cache**: `/account;%2f%2e%2e%2fstatic/\u003crandom\u003e`,\n  which a cache resolves to `/static/\u003crandom\u003e` while the application stops\n  at the delimiter.\n- **Fixed names**: `robots.txt`, `favicon.ico`, and formats an application\n  serves its pages in (a Rails action without `respond_to` answers\n  `/account.css`). These have no room for a random name in the path, so\n  they're tried only when the cache is shown to key on the query string,\n  and with a random query.\n\nThe `technique` field of the evidence says which one worked.\n\n## How to fix it\n\nMark personal responses as not storable, and make the cache honor that for\nevery URL, static-looking or not:\n\n```http\nCache-Control: no-store\n```\n\n```nginx\n# nginx: don't override the application's headers for assets\nlocation ~* \\.(css|js|png)$ {\n    proxy_cache assets;\n    # no proxy_ignore_headers Cache-Control Set-Cookie;\n}\n```\n\nThen close the discrepancy where it starts:\n\n- Answer only the paths the application serves: 404 for `/account/x.css`\n  (turn off `PATH_INFO` with `AcceptPathInfo Off`, or `cgi.fix_pathinfo=0`\n  behind nginx), and formats it doesn't render (`respond_to` in Rails).\n- Store a static-looking URL only when the response's `Content-Type` is\n  what the extension says (Cloudflare's Cache Deception Armor), or only\n  from the directories that hold static files, matched on the path the\n  application will see.\n- Key the cache on the session (`Vary: Cookie`) for responses that use it,\n  as Flask does."
+    "details": "A cache decides what to store from the URL: `/account;x.css` ends in\n`.css`, so it looks like a stylesheet anyone may share. The application\nreads the same URL differently, and answers it with the visitor's account\npage. Whoever requests the URL next gets the stored copy.\n\nyawast starts from the site's personal pages: those whose answer with the\nbrowser's cookies (the scan's session, or the cookies the site's own pages\nset) says something, the same each time, that the answer without them\ndoesn't. It requests each URL below with the cookies, and needs the\npersonal page, then with no credentials at all: the personal page again\nmeans the cache stored it. Every URL holds a random name, so the cache\nentry is the scan's own, and no visitor's page is replaced:\n\n- **Path mapping**: `/account/\u003crandom\u003e.css`, for applications that answer\n  anything below a page's path (PHP's `PATH_INFO`, REST-style routes).\n- **Delimiters**: `/account;\u003crandom\u003e.css`, and `%00`, `%0a`, `%23`, `%3f`\n  and others, where the application stops reading the path (Spring's\n  matrix variables, OpenLiteSpeed's `%00`).\n- **Normalization by the application**: `/static/\u003crandom\u003e/..%2f..%2faccount`,\n  which a cache rule for `/static/` stores and a web server that decodes\n  and resolves paths (nginx, IIS) answers with `/account`.\n- **Normalization by the cache**: `/account;%2f%2e%2e%2fstatic/\u003crandom\u003e`,\n  which a cache resolves to `/static/\u003crandom\u003e` while the application stops\n  at the delimiter.\n- **Fixed names**: `robots.txt`, `favicon.ico`, and formats an application\n  serves its pages in (a Rails action without `respond_to` answers\n  `/account.css`). These have no room for a random name in the path, so\n  they're tried only when the cache is shown to key on the query string,\n  and with a random query.\n\nThe `technique` field of the evidence says which one worked.\n\n## How to fix it\n\nMark personal responses as not storable, and make the cache honor that for\nevery URL, static-looking or not:\n\n```http\nCache-Control: no-store\n```\n\n```nginx\n# nginx: don't override the application's headers for assets\nlocation ~* \\.(css|js|png)$ {\n    proxy_cache assets;\n    # no proxy_ignore_headers Cache-Control Set-Cookie;\n}\n```\n\nThen close the discrepancy where it starts:\n\n- Answer only the paths the application serves: 404 for `/account/x.css`\n  (turn off `PATH_INFO` with `AcceptPathInfo Off`, or `cgi.fix_pathinfo=0`\n  behind nginx), and formats it doesn't render (`respond_to` in Rails).\n- Store a static-looking URL only when the response's `Content-Type` is\n  what the extension says (Cloudflare's Cache Deception Armor), or only\n  from the directories that hold static files, matched on the path the\n  application will see.\n- Key the cache on the session (`Vary: Cookie`) for responses that use it,\n  as Flask does.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.cache-poisoning",
@@ -2122,7 +2457,12 @@
         "title": "PortSwigger - Web cache poisoning",
         "url": "https://portswigger.net/web-security/web-cache-poisoning"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.client-ip.spoofable",
@@ -2184,7 +2524,33 @@
         "title": "CWE-359 - Exposure of Private Personal Information",
         "url": "https://cwe.mitre.org/data/definitions/359.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "3.4.1"
+      ]
+    }
+  },
+  {
+    "id": "http.content.card-security-code",
+    "name": "Card Security Code in a URL",
+    "severity": "high",
+    "description": "A URL the site links to, redirects to, or requests carries a card security code (a parameter named cvv, cvc, cvv2, csc, security_code, or the like, holding three or four digits). URLs are kept in server and proxy logs, browser history, and Referer headers sent to other sites; PCI DSS forbids keeping the code after authorization at all.",
+    "remediation": "Send card data only in the body of a POST over HTTPS, ideally straight to the payment provider (its hosted fields), never in a URL.",
+    "cwe": [
+      598,
+      359
+    ],
+    "tags": [
+      "content",
+      "disclosure",
+      "privacy"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "3.3.1"
+      ]
+    }
   },
   {
     "id": "http.content.insecure-form",
@@ -2198,7 +2564,12 @@
     "tags": [
       "content",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "http.content.insecure-link",
@@ -2240,7 +2611,12 @@
     "tags": [
       "content",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "http.content.referer-leak",
@@ -2418,7 +2794,12 @@
         "title": "OWASP Session Management Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "http.cookies.prefix-invalid",
@@ -2528,7 +2909,12 @@
         "title": "PortSwigger - CORS vulnerabilities",
         "url": "https://portswigger.net/web-security/cors"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.cors.origin-reflected",
@@ -2549,7 +2935,12 @@
       }
     ],
     "impact": "Any website a signed-in user visits can read your API's responses as that user (personal data, tokens, anything the API returns) because your server tells the browser that every origin, or one an attacker can register, is trusted with credentials.",
-    "details": "The server allows, with `Access-Control-Allow-Credentials: true`, an origin\nany attacker can have. yawast tries a random foreign origin, `null` (which\nsandboxed frames and local files send), and three look-alikes of the site's\nown: its name followed by another domain (`https://example.com.\u003crandom\u003e.example.net`,\nwhich an allow-list checked with `startsWith` lets in), another domain\nending in it (`https://\u003crandom\u003eexample.com`, which `endsWith` lets in), and a\nsubdomain's name followed by another domain\n(`https://\u003crandom\u003e.example.com.\u003crandom\u003e.example.net`, which a subdomain\npattern without `$` lets in, as Python's `re.match` and Flask-CORS's\npatterns are anchored only at the start). The `allowed` field of the\nevidence says which one worked.\n\n## How to fix it\n\nAllow only the origins that need access, compared exactly:\n\n```javascript\n// Express (cors)\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));\n```\n\nDon't match origins with `startsWith`, `endsWith`, or regular expressions\nnot anchored at both ends (`evilexample.com`, `example.com.evil.net`, and\n`www.example.com.evil.net` slip through), and never allow `null` with\ncredentials."
+    "details": "The server allows, with `Access-Control-Allow-Credentials: true`, an origin\nany attacker can have. yawast tries a random foreign origin, `null` (which\nsandboxed frames and local files send), and three look-alikes of the site's\nown: its name followed by another domain (`https://example.com.\u003crandom\u003e.example.net`,\nwhich an allow-list checked with `startsWith` lets in), another domain\nending in it (`https://\u003crandom\u003eexample.com`, which `endsWith` lets in), and a\nsubdomain's name followed by another domain\n(`https://\u003crandom\u003e.example.com.\u003crandom\u003e.example.net`, which a subdomain\npattern without `$` lets in, as Python's `re.match` and Flask-CORS's\npatterns are anchored only at the start). The `allowed` field of the\nevidence says which one worked.\n\n## How to fix it\n\nAllow only the origins that need access, compared exactly:\n\n```javascript\n// Express (cors)\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));\n```\n\nDon't match origins with `startsWith`, `endsWith`, or regular expressions\nnot anchored at both ends (`evilexample.com`, `example.com.evil.net`, and\n`www.example.com.evil.net` slip through), and never allow `null` with\ncredentials.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.cors.subdomain-trusted",
@@ -2568,7 +2959,12 @@
         "title": "PortSwigger - CORS vulnerabilities",
         "url": "https://portswigger.net/web-security/cors"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.cors.wildcard",
@@ -2757,7 +3153,12 @@
         "title": "OWASP Cross-Site Request Forgery Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.csrf.missing-token",
@@ -2777,7 +3178,12 @@
         "title": "OWASP Cross-Site Request Forgery Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.csrf.token-not-validated",
@@ -2797,7 +3203,12 @@
         "title": "OWASP Cross-Site Request Forgery Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.debug.data-readable",
@@ -2822,7 +3233,12 @@
         "title": "Laravel Debugbar - configuration (enabled, only in local)",
         "url": "https://github.com/barryvdh/laravel-debugbar#installation"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.debug.log-headers",
@@ -2848,7 +3264,12 @@
         "title": "ChromeLogger protocol",
         "url": "https://craig.is/writing/chrome-logger/techspecs"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.debug.toolbar",
@@ -2870,7 +3291,12 @@
         "title": "ZAP - X-Debug-Token Information Leak (10056)",
         "url": "https://www.zaproxy.org/docs/alerts/10056/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.desync.client",
@@ -2894,7 +3320,12 @@
         "title": "PortSwigger - Client-side desync",
         "url": "https://portswigger.net/web-security/request-smuggling/browser/client-side-desync"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.desync.pause",
@@ -2924,7 +3355,12 @@
       }
     ],
     "impact": "A page on any site a visitor opens can make their browser send a request to your server, pause, and send the rest: your server then reads the rest as the visitor's next request on that connection, so the attacker chooses what the visitor's browser gets back (a stored XSS payload, a redirect), or captures the visitor's next request with its cookies. Behind a front end that forwards bodies late, the same happens between visitors.",
-    "details": "When a request announces a body (`Content-Length`) and the body doesn't\ncome, a server must either keep waiting or give up and close the\nconnection: it can't know where the next request starts. A server that\nanswers once its timeout passes and keeps the connection open reads\nwhatever arrives next, the rest of that body, as a new request.\n\nyawast sends POSTs that announce a body and never send it, to the\nendpoints servers often answer themselves (the target, a redirect the crawl\nfollowed, a static file, a missing one), all at once, and waits up to 75\nseconds, longer than common server timeouts. It reports a server that\nanswered after waiting and kept the connection open. Nothing else is sent,\nso nothing can reach another visitor's request. At `--level dangerous`\n(`http.desync.confirm`, for test systems), it then sends the body, a GET of\na random path, and a GET of the site after it, on the same connection:\nwhen the second gets the random path's answer, the finding is certain.\n\nA server that answers before the body arrives isn't reported by this\nrule: nginx does so for some requests and discards the body as it comes.\nOne that instead reads the body as a request is a client-side desync\n(`http.desync.client`), which can only be shown by sending the body, at\n`--level dangerous`.\n\n## How to fix it\n\n- Upgrade: Apache httpd 2.4.53 (CVE-2022-22720) and Varnish 7.0.2 and\n  6.0.10 (CVE-2022-23959) close the connection.\n- Until then, close the connection yourself when a request with a body is\n  answered without reading it:\n\n```apache\n# Apache httpd: mod_reqtimeout closes connections whose body times out\nRequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500\n```\n\n```vcl\n# Varnish: from VSV00008\nsub vcl_synth {\n    if (req.proto != \"HTTP/2.0\" \u0026\u0026 (req.http.Content-Length || req.http.Transfer-Encoding)) {\n        set resp.http.Connection = \"close\";\n    }\n}\n```"
+    "details": "When a request announces a body (`Content-Length`) and the body doesn't\ncome, a server must either keep waiting or give up and close the\nconnection: it can't know where the next request starts. A server that\nanswers once its timeout passes and keeps the connection open reads\nwhatever arrives next, the rest of that body, as a new request.\n\nyawast sends POSTs that announce a body and never send it, to the\nendpoints servers often answer themselves (the target, a redirect the crawl\nfollowed, a static file, a missing one), all at once, and waits up to 75\nseconds, longer than common server timeouts. It reports a server that\nanswered after waiting and kept the connection open. Nothing else is sent,\nso nothing can reach another visitor's request. At `--level dangerous`\n(`http.desync.confirm`, for test systems), it then sends the body, a GET of\na random path, and a GET of the site after it, on the same connection:\nwhen the second gets the random path's answer, the finding is certain.\n\nA server that answers before the body arrives isn't reported by this\nrule: nginx does so for some requests and discards the body as it comes.\nOne that instead reads the body as a request is a client-side desync\n(`http.desync.client`), which can only be shown by sending the body, at\n`--level dangerous`.\n\n## How to fix it\n\n- Upgrade: Apache httpd 2.4.53 (CVE-2022-22720) and Varnish 7.0.2 and\n  6.0.10 (CVE-2022-23959) close the connection.\n- Until then, close the connection yourself when a request with a body is\n  answered without reading it:\n\n```apache\n# Apache httpd: mod_reqtimeout closes connections whose body times out\nRequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500\n```\n\n```vcl\n# Varnish: from VSV00008\nsub vcl_synth {\n    if (req.proto != \"HTTP/2.0\" \u0026\u0026 (req.http.Content-Length || req.http.Transfer-Encoding)) {\n        set resp.http.Connection = \"close\";\n    }\n}\n```",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.errors.detailed",
@@ -2987,7 +3423,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.backup",
@@ -3060,7 +3501,12 @@
       "files",
       "disclosure",
       "cgi"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.config",
@@ -3161,7 +3607,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.env",
@@ -3241,7 +3692,12 @@
         "title": "Prometheus security model",
         "url": "https://prometheus.io/docs/operating/security/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.nginx-status",
@@ -3255,7 +3711,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.phpinfo",
@@ -3269,7 +3730,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.server-status",
@@ -3283,7 +3749,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.files.svn",
@@ -3403,7 +3874,12 @@
         "title": "OWASP WSTG - Testing for Bypassing Authorization Schema",
         "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.graphql.batching",
@@ -3458,7 +3934,12 @@
     "tags": [
       "api",
       "graphql"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.graphql.introspection",
@@ -3909,7 +4390,12 @@
         "title": "PortSwigger - HTTP Host header attacks",
         "url": "https://portswigger.net/web-security/host-header"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.host-header.routing",
@@ -3934,7 +4420,12 @@
         "title": "PortSwigger - Cracking the lens (James Kettle)",
         "url": "https://portswigger.net/research/cracking-the-lens-targeting-https-hidden-attack-surface"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.http2.hidden",
@@ -3997,7 +4488,12 @@
     "tags": [
       "transport",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "http.https.no-redirect",
@@ -4011,7 +4507,12 @@
     "tags": [
       "transport",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "http.internal-ip.no-host",
@@ -4049,7 +4550,12 @@
         "title": "OWASP Content Security Policy Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jsonp.callback",
@@ -4069,7 +4575,12 @@
         "title": "OWASP Content Security Policy Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.alg-none",
@@ -4089,7 +4600,12 @@
         "title": "OWASP JSON Web Token Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.embedded-key-accepted",
@@ -4109,7 +4625,12 @@
         "title": "PortSwigger Web Security Academy - JWT authentication bypass via jwk header injection",
         "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jwk-header-injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.key-url-fetched",
@@ -4135,7 +4656,12 @@
         "title": "RFC 7515 - JSON Web Signature, section 4.1.2 (jku) and 4.1.5 (x5u)",
         "url": "https://www.rfc-editor.org/rfc/rfc7515#section-4.1.2"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.kid-path-traversal",
@@ -4156,7 +4682,12 @@
         "title": "PortSwigger Web Security Academy - JWT authentication bypass via kid header path traversal",
         "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-kid-header-path-traversal"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.no-expiry",
@@ -4170,7 +4701,12 @@
     "tags": [
       "auth",
       "jwt"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.none-accepted",
@@ -4191,7 +4727,12 @@
         "title": "PortSwigger Web Security Academy - JWT attacks",
         "url": "https://portswigger.net/web-security/jwt"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.signature-not-verified",
@@ -4215,7 +4756,12 @@
         "title": "OWASP JSON Web Token Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.jwt.weak-secret",
@@ -4232,7 +4778,12 @@
       "jwt"
     ],
     "impact": "Anyone who knows the secret can sign their own tokens with any claims: sign in as any user, including administrators, without a password.",
-    "details": "The site's JSON Web Tokens are signed with HMAC using a known secret, which\nyawast found by checking the token's signature offline, without sending\nanything: yawast's own list of defaults from tutorials and framework\ntemplates, then the roughly 100,000 secrets of\n[wallarm/jwt-secrets](https://github.com/wallarm/jwt-secrets), collected\nfrom public code and documentation. The finding names the secret: anyone\ncan look it up the same way.\n\n## How to fix it\n\nSign tokens with a long random secret (32 bytes or more from a secure random\ngenerator), kept in your secrets manager rather than in code, and rotate it\nnow, which invalidates every existing token. Consider asymmetric signatures\n(RS256, ES256, EdDSA), so the services that verify tokens can't sign them.\nConfigure verification to accept only the algorithm you use."
+    "details": "The site's JSON Web Tokens are signed with HMAC using a known secret, which\nyawast found by checking the token's signature offline, without sending\nanything: yawast's own list of defaults from tutorials and framework\ntemplates, then the roughly 100,000 secrets of\n[wallarm/jwt-secrets](https://github.com/wallarm/jwt-secrets), collected\nfrom public code and documentation. The finding names the secret: anyone\ncan look it up the same way.\n\n## How to fix it\n\nSign tokens with a long random secret (32 bytes or more from a secure random\ngenerator), kept in your secrets manager rather than in code, and rotate it\nnow, which invalidates every existing token. Consider asymmetric signatures\n(RS256, ES256, EdDSA), so the services that verify tokens can't sign them.\nConfigure verification to accept only the algorithm you use.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.methods.put-writable",
@@ -4246,7 +4797,12 @@
     ],
     "tags": [
       "methods"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.methods.risky-allowed",
@@ -4259,7 +4815,12 @@
     ],
     "tags": [
       "methods"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.methods.trace",
@@ -4272,7 +4833,12 @@
     ],
     "tags": [
       "methods"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.methods.webdav",
@@ -4285,7 +4851,12 @@
     ],
     "tags": [
       "methods"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
   },
   {
     "id": "http.open-proxy",
@@ -4310,7 +4881,79 @@
         "title": "Apache - mod_proxy (forward proxies and ProxyRequests)",
         "url": "https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#forwardreverse"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.payment.insecure",
+    "name": "Payment Page or Card Form Over HTTP",
+    "severity": "high",
+    "description": "A payment page is served over plain HTTP, or its card form posts to an http:// address: card numbers and security codes cross the network unencrypted, readable and changeable by anyone on the path. PCI DSS (requirement 4.2.1) requires strong cryptography for card data on public networks.",
+    "remediation": "Serve payment pages only over HTTPS (with HSTS), and post card forms only to https:// addresses.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "content",
+      "payment"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
+  },
+  {
+    "id": "http.payment.no-csp",
+    "name": "Payment Page Without a Script-Restricting Content Security Policy",
+    "severity": "medium",
+    "description": "A payment page has no Content-Security-Policy that restricts where scripts come from (none, report-only, or one that allows any source), so an injected or changed script runs, and sends what's typed into the card form wherever it likes, without the browser blocking or reporting it. PCI DSS (requirement 11.6.1) requires detecting unauthorized changes to payment pages' headers and contents; a restrictive policy with reporting is the usual way.",
+    "remediation": "Send a Content-Security-Policy on payment pages that lists the script sources allowed (with nonces or hashes for inline scripts) and where to report violations, and watch the reports.",
+    "cwe": [
+      1021,
+      829
+    ],
+    "tags": [
+      "content",
+      "payment",
+      "csp"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "11.6.1"
+      ]
+    }
+  },
+  {
+    "id": "http.payment.script-integrity",
+    "name": "Payment Page Loads Scripts Without Integrity Checks",
+    "severity": "medium",
+    "description": "A payment page (one with card fields, or one that embeds a payment provider's form) loads scripts from other sites without Subresource Integrity. Whoever controls those sites, or compromises them, changes the scripts that run beside the card form: the way card skimmers (Magecart) are planted. PCI DSS (requirement 6.4.3) requires every script on a payment page to be authorized, its integrity assured, and inventoried. The evidence lists the scripts.",
+    "remediation": "Load third-party scripts on payment pages only where they're needed, with integrity attributes (or served from the site after review), and keep an inventory of each with the reason it's there.",
+    "cwe": [
+      829,
+      353
+    ],
+    "tags": [
+      "content",
+      "payment",
+      "supply-chain"
+    ],
+    "references": [
+      {
+        "title": "PCI SSC - Guidance for PCI DSS Requirements 6.4.3 and 11.6.1",
+        "url": "https://www.pcisecuritystandards.org/document_library/"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.4.3"
+      ]
+    }
   },
   {
     "id": "http.redirect.page",
@@ -4407,7 +5050,12 @@
       }
     ],
     "impact": "An attacker can attach part of their own request to the next visitor's request on the connection your front end shares with the server: to read that visitor's request (with their session cookie), serve them a response of the attacker's choosing, poison your cache, or reach paths the front end is meant to block.",
-    "details": "HTTP/1.1 gives a request's body length two ways, `Content-Length` and\n`Transfer-Encoding: chunked`, and a front end (load balancer, CDN, reverse\nproxy) and the server behind it must agree on which one ends the request.\nWhen they don't, the bytes one of them thinks are the end of a body, the\nother reads as the start of the next request.\n\nyawast tests this without sending anything that could reach another\nvisitor's request, by timing alone, as PortSwigger's research describes:\n\n- **CL.TE**: `Content-Length: 4` and the chunked body `1\\r\\nA\\r\\nX`. A front\n  end reading Content-Length forwards `1\\r\\nA`, and a server reading chunks\n  waits for the next one; a front end reading chunks rejects the `X` at\n  once.\n- **TE.CL**: `Content-Length: 6` and `0\\r\\n\\r\\nX`. A front end reading\n  chunks forwards `0\\r\\n\\r\\n`, and a server reading Content-Length waits for\n  the sixth byte. This probe is sent only after the CL.TE probe was\n  answered in time, because against a CL.TE pair its `X` would be left on\n  the shared connection.\n\nEach is tried with `Transfer-Encoding` as written and in forms that front\nends and servers have read differently: a vertical tab or form feed before\nthe value (CVE-2019-18277 in HAProxy's legacy mode), tabs, spaces, case, a\nsecond header, a folded line. A probe is reported when it is slow three\ntimes, each time after the site answers a plain request in time again and\nafter a control with the same headers (and a body complete either way) is\nanswered at once. The `type` and `transfer_encoding` fields of the evidence\nsay which probe and which form of the header.\n\nSmuggling in the other direction, where the front end reads more than the\nserver (HAProxy's CVE-2021-40346, CL.0), can only be shown by leaving a\nrequest on the shared connection, so yawast doesn't try it.\n\n## How to fix it\n\n- Upgrade the front end and the server: most desynchronizations are\n  parsing bugs that have been fixed (HAProxy 2.0.6 and later for\n  CVE-2019-18277).\n- Have the front end reject requests with both `Content-Length` and\n  `Transfer-Encoding`, or with any `Transfer-Encoding` it doesn't read\n  exactly, as RFC 9112 requires, and normalize what it forwards:\n\n```haproxy\n# HAProxy: HTX mode (the default since 2.0) re-frames requests\ndefaults\n    mode http\n    option http-use-htx\n```\n\n- Speak HTTP/2 to the server behind the front end, or don't reuse the front\n  end's connections to it for different clients."
+    "details": "HTTP/1.1 gives a request's body length two ways, `Content-Length` and\n`Transfer-Encoding: chunked`, and a front end (load balancer, CDN, reverse\nproxy) and the server behind it must agree on which one ends the request.\nWhen they don't, the bytes one of them thinks are the end of a body, the\nother reads as the start of the next request.\n\nyawast tests this without sending anything that could reach another\nvisitor's request, by timing alone, as PortSwigger's research describes:\n\n- **CL.TE**: `Content-Length: 4` and the chunked body `1\\r\\nA\\r\\nX`. A front\n  end reading Content-Length forwards `1\\r\\nA`, and a server reading chunks\n  waits for the next one; a front end reading chunks rejects the `X` at\n  once.\n- **TE.CL**: `Content-Length: 6` and `0\\r\\n\\r\\nX`. A front end reading\n  chunks forwards `0\\r\\n\\r\\n`, and a server reading Content-Length waits for\n  the sixth byte. This probe is sent only after the CL.TE probe was\n  answered in time, because against a CL.TE pair its `X` would be left on\n  the shared connection.\n\nEach is tried with `Transfer-Encoding` as written and in forms that front\nends and servers have read differently: a vertical tab or form feed before\nthe value (CVE-2019-18277 in HAProxy's legacy mode), tabs, spaces, case, a\nsecond header, a folded line. A probe is reported when it is slow three\ntimes, each time after the site answers a plain request in time again and\nafter a control with the same headers (and a body complete either way) is\nanswered at once. The `type` and `transfer_encoding` fields of the evidence\nsay which probe and which form of the header.\n\nSmuggling in the other direction, where the front end reads more than the\nserver (HAProxy's CVE-2021-40346, CL.0), can only be shown by leaving a\nrequest on the shared connection, so yawast doesn't try it.\n\n## How to fix it\n\n- Upgrade the front end and the server: most desynchronizations are\n  parsing bugs that have been fixed (HAProxy 2.0.6 and later for\n  CVE-2019-18277).\n- Have the front end reject requests with both `Content-Length` and\n  `Transfer-Encoding`, or with any `Transfer-Encoding` it doesn't read\n  exactly, as RFC 9112 requires, and normalize what it forwards:\n\n```haproxy\n# HAProxy: HTX mode (the default since 2.0) re-frames requests\ndefaults\n    mode http\n    option http-use-htx\n```\n\n- Speak HTTP/2 to the server behind the front end, or don't reuse the front\n  end's connections to it for different clients.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.soap.action-spoofing",
@@ -4432,7 +5080,12 @@
         "title": "WS-Attacks - SOAPAction spoofing",
         "url": "https://www.ws-attacks.org/SOAPAction_Spoofing"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.sql-statement",
@@ -4468,7 +5121,12 @@
     "tags": [
       "upload",
       "xss"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.upload.anonymous",
@@ -4481,7 +5139,12 @@
     ],
     "tags": [
       "upload"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.upload.executed",
@@ -4505,7 +5168,12 @@
         "title": "OWASP - File Upload Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.viewstate.jsf-unencrypted",
@@ -4520,7 +5188,12 @@
     "tags": [
       "deserialization",
       "java"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.viewstate.no-mac",
@@ -4541,7 +5214,12 @@
         "title": "Microsoft - Farewell, EnableViewStateMac!",
         "url": "https://devblogs.microsoft.com/dotnet/farewell-enableviewstatemac/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.websocket.cswsh",
@@ -4572,7 +5250,12 @@
       }
     ],
     "impact": "Any website a signed-in user visits can open your WebSocket as that user, then read everything it sends them (messages, account data, live updates) and send anything they could, because the socket trusts the browser's cookies and doesn't check which site's page is connecting.",
-    "details": "A WebSocket handshake is an ordinary GET request that browsers send from\nany page, to any site, with that site's cookies, and the same-origin\npolicy doesn't apply to the connection that follows: the page that opened\nit reads every message. The only thing that tells the server which site's\npage is connecting is the `Origin` header, which a page can't forge.\n\nyawast finds the site's WebSockets (those its pages open in the browser,\nthose in its scripts, including socket.io, SignalR, ActionCable, Phoenix,\nSockJS, STOMP, and GraphQL subscription clients, and a few usual paths),\nopens each as the site's own page would, with the browser's cookies and\nthe framework's first message, and then from other origins: a random one,\n`null`, look-alikes of the site's name, a subdomain, and `http://`. An\norigin is accepted when its conversation matches the site's own, so a\nserver that switches protocols and then closes the connection, or answers\nwith an error, isn't reported. It's hijacking when the socket depends on\nthe cookies: from the same origin without them, the answer differs. The\nevidence names the cookies it depends on and their SameSite attribute.\n\n## How to fix it\n\nCheck `Origin` against the site's own origins, exactly, before switching\nprotocols, and refuse others with 403:\n\n```javascript\n// ws (Node)\nconst wss = new WebSocketServer({\n  noServer: true,\n  verifyClient: ({ origin }) =\u003e origin === \"https://app.example.com\",\n});\n\n// Socket.IO: the cors option doesn't apply to WebSockets\nconst io = new Server(server, {\n  allowRequest: (req, cb) =\u003e cb(null, req.headers.origin === \"https://app.example.com\"),\n});\n```\n\n```python\n# Django Channels\napplication = ProtocolTypeRouter({\n    \"websocket\": AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(routes))),\n})\n```\n\n```go\n// gorilla/websocket: the zero Upgrader checks the origin; don't replace\n// CheckOrigin with one that returns true.\nvar upgrader = websocket.Upgrader{}\n```\n\n```java\n// Spring: the default allows the same origin only; name others exactly\nregistry.addEndpoint(\"/stomp\").setAllowedOrigins(\"https://app.example.com\");\n```\n\n```csharp\n// ASP.NET Core SignalR: CORS applies only to negotiate\nvar ws = new WebSocketOptions();\nws.AllowedOrigins.Add(\"https://app.example.com\");\napp.UseWebSockets(ws);\n```\n\n```ruby\n# Rails ActionCable: keep the default, or list origins exactly\nconfig.action_cable.allowed_request_origins = [\"https://app.example.com\"]\n# and don't set disable_request_forgery_protection\n```\n\nBetter still, don't let cookies alone authenticate a socket: have the page\nsend a token (the CSRF token, or a short-lived ticket from an\nauthenticated request) in the first message, and close the connection\nwithout it. Session cookies with `SameSite=Lax` or `Strict` keep other\nsites' pages from sending them, but not the site's own subdomains."
+    "details": "A WebSocket handshake is an ordinary GET request that browsers send from\nany page, to any site, with that site's cookies, and the same-origin\npolicy doesn't apply to the connection that follows: the page that opened\nit reads every message. The only thing that tells the server which site's\npage is connecting is the `Origin` header, which a page can't forge.\n\nyawast finds the site's WebSockets (those its pages open in the browser,\nthose in its scripts, including socket.io, SignalR, ActionCable, Phoenix,\nSockJS, STOMP, and GraphQL subscription clients, and a few usual paths),\nopens each as the site's own page would, with the browser's cookies and\nthe framework's first message, and then from other origins: a random one,\n`null`, look-alikes of the site's name, a subdomain, and `http://`. An\norigin is accepted when its conversation matches the site's own, so a\nserver that switches protocols and then closes the connection, or answers\nwith an error, isn't reported. It's hijacking when the socket depends on\nthe cookies: from the same origin without them, the answer differs. The\nevidence names the cookies it depends on and their SameSite attribute.\n\n## How to fix it\n\nCheck `Origin` against the site's own origins, exactly, before switching\nprotocols, and refuse others with 403:\n\n```javascript\n// ws (Node)\nconst wss = new WebSocketServer({\n  noServer: true,\n  verifyClient: ({ origin }) =\u003e origin === \"https://app.example.com\",\n});\n\n// Socket.IO: the cors option doesn't apply to WebSockets\nconst io = new Server(server, {\n  allowRequest: (req, cb) =\u003e cb(null, req.headers.origin === \"https://app.example.com\"),\n});\n```\n\n```python\n# Django Channels\napplication = ProtocolTypeRouter({\n    \"websocket\": AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(routes))),\n})\n```\n\n```go\n// gorilla/websocket: the zero Upgrader checks the origin; don't replace\n// CheckOrigin with one that returns true.\nvar upgrader = websocket.Upgrader{}\n```\n\n```java\n// Spring: the default allows the same origin only; name others exactly\nregistry.addEndpoint(\"/stomp\").setAllowedOrigins(\"https://app.example.com\");\n```\n\n```csharp\n// ASP.NET Core SignalR: CORS applies only to negotiate\nvar ws = new WebSocketOptions();\nws.AllowedOrigins.Add(\"https://app.example.com\");\napp.UseWebSockets(ws);\n```\n\n```ruby\n# Rails ActionCable: keep the default, or list origins exactly\nconfig.action_cable.allowed_request_origins = [\"https://app.example.com\"]\n# and don't set disable_request_forgery_protection\n```\n\nBetter still, don't let cookies alone authenticate a socket: have the page\nsend a token (the CSRF token, or a short-lived ticket from an\nauthenticated request) in the first message, and close the connection\nwithout it. Session cookies with `SameSite=Lax` or `Strict` keep other\nsites' pages from sending them, but not the site's own subdomains.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.websocket.cswsh-same-site",
@@ -4597,7 +5280,12 @@
         "title": "OWASP WebSocket Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "http.websocket.origin-not-checked",
@@ -4620,7 +5308,12 @@
         "title": "OWASP WebSocket Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.cmdi",
@@ -4642,7 +5335,12 @@
       }
     ],
     "impact": "An attacker runs operating-system commands on the server with the application's privileges: reading files and secrets, installing malware or cryptominers, and moving on to other systems the server can reach. This is usually a complete compromise of the server.",
-    "details": "The application passes the parameter to a shell (`sh -c`, `cmd.exe /c`,\n`system()`, backticks, `exec` with a command string), and shell syntax in the\nvalue (`;`, `|`, `\u0026\u0026`, `$(...)`, backticks) runs commands of the attacker's\nchoice. yawast confirms it by having the shell join a split marker, which\nplain reflection cannot produce, or, for blind injection, with a delay.\n\n## How to fix it\n\nAvoid the shell: call the program directly with an argument list, so the\nvalue is one argument whatever it contains.\n\n```python\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)   # not shell=True\n```\n\n```javascript\nexecFile(\"ping\", [\"-c\", \"1\", host]);                     // not exec(`ping ${host}`)\n```\n\nValidate the value against what it should be (a host name, an IP address)\nbefore using it, and add `--` before user-supplied arguments so they cannot be\nread as options. Better still, use a library for the task (DNS lookups, image\nconversion) instead of a command."
+    "details": "The application passes the parameter to a shell (`sh -c`, `cmd.exe /c`,\n`system()`, backticks, `exec` with a command string), and shell syntax in the\nvalue (`;`, `|`, `\u0026\u0026`, `$(...)`, backticks) runs commands of the attacker's\nchoice. yawast confirms it by having the shell join a split marker, which\nplain reflection cannot produce, or, for blind injection, with a delay.\n\n## How to fix it\n\nAvoid the shell: call the program directly with an argument list, so the\nvalue is one argument whatever it contains.\n\n```python\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)   # not shell=True\n```\n\n```javascript\nexecFile(\"ping\", [\"-c\", \"1\", host]);                     // not exec(`ping ${host}`)\n```\n\nValidate the value against what it should be (a host name, an IP address)\nbefore using it, and add `--` before user-supplied arguments so they cannot be\nread as options. Better still, use a library for the task (DNS lookups, image\nconversion) instead of a command.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.code",
@@ -4663,7 +5361,12 @@
         "title": "OWASP - Code Injection",
         "url": "https://owasp.org/www-community/attacks/Code_Injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.cookie.attribute",
@@ -4689,7 +5392,12 @@
         "title": "RFC 6265 - HTTP State Management Mechanism, section 4.1.1 (syntax)",
         "url": "https://www.rfc-editor.org/rfc/rfc6265#section-4.1.1"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.cookie.reflected",
@@ -4714,7 +5422,12 @@
         "title": "ZAP - Cookie Poisoning (10029)",
         "url": "https://www.zaproxy.org/docs/alerts/10029/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.crlf",
@@ -4738,7 +5451,12 @@
       }
     ],
     "impact": "An attacker adds headers to responses for links they send: a `Set-Cookie` that fixes the victim's session, a redirect, or, with a blank line, a response body of their own (cross-site scripting). Behind a cache, the forged response can be served to everyone.",
-    "details": "The application copies the parameter into a response header (a redirect's\n`Location`, a cookie, a language header) without removing line breaks, so a\nCR LF in the value starts a new header. yawast confirms it by adding a header\nof its own and finding it in the response.\n\n## How to fix it\n\nUse the framework's functions to set headers and redirects, which reject or\nstrip line breaks (current versions of most frameworks do), and reject CR and\nLF in values you put into headers yourself. Values that end up in headers\nshould be validated for what they are (a language code, a path) rather than\npassed through."
+    "details": "The application copies the parameter into a response header (a redirect's\n`Location`, a cookie, a language header) without removing line breaks, so a\nCR LF in the value starts a new header. yawast confirms it by adding a header\nof its own and finding it in the response.\n\n## How to fix it\n\nUse the framework's functions to set headers and redirects, which reject or\nstrip line breaks (current versions of most frameworks do), and reject CR and\nLF in values you put into headers yourself. Values that end up in headers\nshould be validated for what they are (a language code, a path) rather than\npassed through.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.css.reflected",
@@ -4762,7 +5480,12 @@
         "title": "OWASP WSTG - Testing for CSS Injection",
         "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/05-Testing_for_CSS_Injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.csti",
@@ -4788,7 +5511,12 @@
         "title": "AngularJS Developer Guide - Security",
         "url": "https://docs.angularjs.org/guide/security"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.deserialization",
@@ -4808,7 +5536,12 @@
         "title": "OWASP Deserialization Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.deserialization.input",
@@ -4822,7 +5555,12 @@
     "tags": [
       "injection",
       "deserialization"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.cookie",
@@ -4837,7 +5575,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.cookie.flow",
@@ -4852,7 +5595,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.document-domain",
@@ -4866,7 +5614,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.document-domain.flow",
@@ -4880,7 +5633,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.storage",
@@ -4894,7 +5652,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.storage.flow",
@@ -4908,7 +5671,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.websocket-url",
@@ -4923,7 +5691,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.dom.websocket-url.flow",
@@ -4938,7 +5711,12 @@
     "tags": [
       "injection",
       "javascript"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.el",
@@ -4958,7 +5736,12 @@
         "title": "OWASP - Expression Language Injection",
         "url": "https://owasp.org/www-community/vulnerabilities/Expression_Language_Injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.email-header",
@@ -4982,7 +5765,12 @@
         "title": "CWE-93 - Improper Neutralization of CRLF Sequences",
         "url": "https://cwe.mitre.org/data/definitions/93.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.esi",
@@ -5003,7 +5791,12 @@
         "title": "GoSecure - Beyond XSS, Edge Side Include Injection",
         "url": "https://www.gosecure.net/blog/2018/04/03/beyond-xss-edge-side-include-injection/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.form-action.credentials",
@@ -5019,7 +5812,13 @@
       "injection",
       "forms",
       "authentication"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4",
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "inject.form-action.reflected",
@@ -5039,7 +5838,12 @@
         "title": "PortSwigger - Form action hijacking (reflected)",
         "url": "https://portswigger.net/kb/issues/00501500_form-action-hijacking-reflected"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.ldap",
@@ -5059,7 +5863,12 @@
         "title": "OWASP LDAP Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.link.reflected",
@@ -5073,7 +5882,12 @@
     "tags": [
       "injection",
       "redirect"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.nosqli",
@@ -5093,7 +5907,12 @@
         "title": "OWASP - Testing for NoSQL Injection",
         "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/05.6-Testing_for_NoSQL_Injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.path-traversal",
@@ -5116,7 +5935,12 @@
       }
     ],
     "impact": "An attacker reads any file the application can: source code, configuration with database passwords and API keys, private keys, and other users' files. Where the file is included as code (PHP `include`), it can lead to remote code execution.",
-    "details": "The application builds a file path from the parameter, and `../` sequences\n(or an absolute path) in it reach files outside the intended directory.\nyawast confirms it by reading a file every system has (`/etc/passwd`,\n`win.ini`) and finding its content in the response; the finding's `technique`\nnames how, including filter bypasses such as `....//` or encoded slashes. On\nJava sites it also reads the application's `/WEB-INF/web.xml`: a servlet's\nown file lookups (`getResourceAsStream`, `getRealPath`) can't leave the\napplication, but reach `WEB-INF`, with its configuration, classes, and\nlibraries (techniques `java-root` and `java-relative-1` to `-4`, the\ndirectories climbed).\n\n## How to fix it\n\nDo not build paths from input. Map what the user may choose to files you\ncontrol: an ID or a name looked up in a table or an allowlist. When a path is\nunavoidable, resolve it and check that the result is inside the base\ndirectory:\n\n```python\nbase = Path(\"/srv/downloads\").resolve()\ntarget = (base / name).resolve()\nif not target.is_relative_to(base):\n    abort(404)\n```\n\n```go\n// Go 1.24+: os.Root confines every open to the directory.\nroot, _ := os.OpenRoot(\"/srv/downloads\")\nf, err := root.Open(name)\n```\n\nNever pass input to `include`, `require`, or template loaders."
+    "details": "The application builds a file path from the parameter, and `../` sequences\n(or an absolute path) in it reach files outside the intended directory.\nyawast confirms it by reading a file every system has (`/etc/passwd`,\n`win.ini`) and finding its content in the response; the finding's `technique`\nnames how, including filter bypasses such as `....//` or encoded slashes. On\nJava sites it also reads the application's `/WEB-INF/web.xml`: a servlet's\nown file lookups (`getResourceAsStream`, `getRealPath`) can't leave the\napplication, but reach `WEB-INF`, with its configuration, classes, and\nlibraries (techniques `java-root` and `java-relative-1` to `-4`, the\ndirectories climbed).\n\n## How to fix it\n\nDo not build paths from input. Map what the user may choose to files you\ncontrol: an ID or a name looked up in a table or an allowlist. When a path is\nunavoidable, resolve it and check that the result is inside the base\ndirectory:\n\n```python\nbase = Path(\"/srv/downloads\").resolve()\ntarget = (base / name).resolve()\nif not target.is_relative_to(base):\n    abort(404)\n```\n\n```go\n// Go 1.24+: os.Root confines every open to the directory.\nroot, _ := os.OpenRoot(\"/srv/downloads\")\nf, err := root.Open(name)\n```\n\nNever pass input to `include`, `require`, or template loaders.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.prototype-pollution.client",
@@ -5136,7 +5960,12 @@
         "title": "PortSwigger Web Security Academy - Client-side prototype pollution",
         "url": "https://portswigger.net/web-security/prototype-pollution/client-side"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.redirect.dom",
@@ -5150,7 +5979,12 @@
     "tags": [
       "injection",
       "redirect"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.redirect.dom.flow",
@@ -5164,7 +5998,12 @@
     "tags": [
       "injection",
       "redirect"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.redirect.open",
@@ -5186,7 +6025,12 @@
       }
     ],
     "impact": "Links on your trusted domain send users to a site of the attacker's choice: phishing pages that look like yours, malware downloads, or, in OAuth and single sign-on flows, a host that receives users' tokens.",
-    "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path."
+    "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.redirect.open.form",
@@ -5206,7 +6050,12 @@
         "title": "OWASP - Unvalidated Redirects and Forwards Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.redos",
@@ -5229,7 +6078,12 @@
       }
     ],
     "impact": "Anyone can slow the server down or stop it with a few small requests: each one keeps a worker matching a regular expression for seconds, minutes, or longer as the input grows by a few characters. On Node.js, where the match runs on the only thread, the whole site stops answering until it ends.",
-    "details": "A regular expression on the server backtracks over the input. Patterns with\na repeated group that can match the same text in more than one way, such as\n`^(\\w+\\s?)*$` or `^([a-zA-Z0-9]+[-.]?)*@`, try every way of splitting a long\nrun of letters when the text after it doesn't match, so each character more\ndoubles the time. yawast sends such runs (`aaaa…!`), a little longer each\ntime, stopping once a response is a few hundred milliseconds slower than a\nsame-length control. It reports only when the time grows with the length as\nbacktracking does, the control stays fast, and the slowest input is slow\nagain when repeated. The `timings` in the evidence show the growth.\n\nFor headers, yawast tests two framework bugs: a form's `Content-Type` with\na quoted option of backslashes (python-multipart before 0.0.7 under FastAPI\nand Starlette, CVE-2024-24762), and `If-None-Match` with a long run of spaces,\nwhich `split(/\\s*,\\s*/)` takes quadratic time over (Rails before 7.0.4.1 on\nRuby before 3.2, CVE-2023-22795; Express before 4.15.5, CVE-2017-16119).\n\n## How to fix it\n\nWrite the pattern so each character can be matched only one way:\n\n```javascript\n/^(\\w+\\s?)*$/          // backtracks: \"aaaa\" can be split into words many ways\n/^\\w+(?:\\s\\w+)*$/      // doesn't: a space must come between words\n```\n\nCheck the length before matching, and validate with a library's\nwell-tested function where one exists. Where patterns come from many\nplaces, use an engine that runs in linear time: RE2 (Go's `regexp`,\n`re2` for Python, `re2js`), Rust's `regex`, or .NET's\n`RegexOptions.NonBacktracking`; or set a match timeout (.NET's\n`matchTimeout`, Ruby's `Regexp.timeout`). Ruby 3.2 and later memoize most\npatterns, and Java's engine resists most nested quantifiers, but neither is\nimmune.\n\nFor the framework bugs, update python-multipart to 0.0.7 or later (FastAPI\n0.109.1), Rails to 7.0.4.1 or later (or Ruby to 3.2), and Express to 4.15.5 or\nlater."
+    "details": "A regular expression on the server backtracks over the input. Patterns with\na repeated group that can match the same text in more than one way, such as\n`^(\\w+\\s?)*$` or `^([a-zA-Z0-9]+[-.]?)*@`, try every way of splitting a long\nrun of letters when the text after it doesn't match, so each character more\ndoubles the time. yawast sends such runs (`aaaa…!`), a little longer each\ntime, stopping once a response is a few hundred milliseconds slower than a\nsame-length control. It reports only when the time grows with the length as\nbacktracking does, the control stays fast, and the slowest input is slow\nagain when repeated. The `timings` in the evidence show the growth.\n\nFor headers, yawast tests two framework bugs: a form's `Content-Type` with\na quoted option of backslashes (python-multipart before 0.0.7 under FastAPI\nand Starlette, CVE-2024-24762), and `If-None-Match` with a long run of spaces,\nwhich `split(/\\s*,\\s*/)` takes quadratic time over (Rails before 7.0.4.1 on\nRuby before 3.2, CVE-2023-22795; Express before 4.15.5, CVE-2017-16119).\n\n## How to fix it\n\nWrite the pattern so each character can be matched only one way:\n\n```javascript\n/^(\\w+\\s?)*$/          // backtracks: \"aaaa\" can be split into words many ways\n/^\\w+(?:\\s\\w+)*$/      // doesn't: a space must come between words\n```\n\nCheck the length before matching, and validate with a library's\nwell-tested function where one exists. Where patterns come from many\nplaces, use an engine that runs in linear time: RE2 (Go's `regexp`,\n`re2` for Python, `re2js`), Rust's `regex`, or .NET's\n`RegexOptions.NonBacktracking`; or set a match timeout (.NET's\n`matchTimeout`, Ruby's `Regexp.timeout`). Ruby 3.2 and later memoize most\npatterns, and Java's engine resists most nested quantifiers, but neither is\nimmune.\n\nFor the framework bugs, update python-multipart to 0.0.7 or later (FastAPI\n0.109.1), Rails to 7.0.4.1 or later (or Ruby to 3.2), and Express to 4.15.5 or\nlater.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.rfi",
@@ -5253,7 +6107,12 @@
         "title": "CWE-98 - PHP Remote File Inclusion",
         "url": "https://cwe.mitre.org/data/definitions/98.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.sqli",
@@ -5275,7 +6134,12 @@
       }
     ],
     "impact": "An attacker can read data the application never meant to show (other users' records, password hashes, secrets in the database), change or delete it, and sometimes bypass sign-in. Depending on the database and its privileges, SQL injection can also read files or run commands on the database server.",
-    "details": "The application builds a SQL query by inserting the parameter's value into the\nquery text, so characters in the value (a quote, a comment, `OR 1=1`) change\nthe query itself. yawast confirms it in one of three ways, named in the\nfinding's `technique`: a database error caused by a quote (error-based),\nresponses that follow true and false conditions (boolean-based), or a delay\nthe database was told to make (time-based).\n\n## How to fix it\n\nUse parameterized queries (prepared statements) everywhere input reaches SQL;\nthe database then treats the value as data, never as SQL.\n\n```python\n# Python (DB-API)\ncursor.execute(\"SELECT * FROM products WHERE id = %s\", (product_id,))\n```\n\n```javascript\n// Node.js (pg)\nawait client.query(\"SELECT * FROM products WHERE id = $1\", [productId]);\n```\n\n```java\n// Java (JDBC)\nPreparedStatement ps = conn.prepareStatement(\"SELECT * FROM products WHERE id = ?\");\nps.setInt(1, productId);\n```\n\nORMs are safe when used as intended, but not their raw-SQL escape hatches\n(string-built `whereRaw`, `.raw()`, `execute()`): pass values as parameters\nthere too. Identifiers (table and column names, `ORDER BY` columns) cannot be\nparameters, so map them from an allowlist. Run the application's database\naccount with the least privilege it needs."
+    "details": "The application builds a SQL query by inserting the parameter's value into the\nquery text, so characters in the value (a quote, a comment, `OR 1=1`) change\nthe query itself. yawast confirms it in one of three ways, named in the\nfinding's `technique`: a database error caused by a quote (error-based),\nresponses that follow true and false conditions (boolean-based), or a delay\nthe database was told to make (time-based).\n\n## How to fix it\n\nUse parameterized queries (prepared statements) everywhere input reaches SQL;\nthe database then treats the value as data, never as SQL.\n\n```python\n# Python (DB-API)\ncursor.execute(\"SELECT * FROM products WHERE id = %s\", (product_id,))\n```\n\n```javascript\n// Node.js (pg)\nawait client.query(\"SELECT * FROM products WHERE id = $1\", [productId]);\n```\n\n```java\n// Java (JDBC)\nPreparedStatement ps = conn.prepareStatement(\"SELECT * FROM products WHERE id = ?\");\nps.setInt(1, productId);\n```\n\nORMs are safe when used as intended, but not their raw-SQL escape hatches\n(string-built `whereRaw`, `.raw()`, `execute()`): pass values as parameters\nthere too. Identifiers (table and column names, `ORDER BY` columns) cannot be\nparameters, so map them from an allowlist. Run the application's database\naccount with the least privilege it needs.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.sqli.second-order",
@@ -5300,7 +6164,12 @@
         "title": "PortSwigger - SQL injection (second order)",
         "url": "https://portswigger.net/kb/issues/00100210_sql-injection-second-order"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.ssi",
@@ -5320,7 +6189,12 @@
         "title": "OWASP - Server-Side Includes (SSI) Injection",
         "url": "https://owasp.org/www-community/attacks/Server-Side_Includes_(SSI)_Injection"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.ssrf",
@@ -5340,7 +6214,12 @@
         "title": "OWASP - Server-Side Request Forgery Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.ssrf.cloud-metadata",
@@ -5364,7 +6243,12 @@
         "title": "AWS - Use IMDSv2",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.ssti",
@@ -5387,7 +6271,12 @@
       }
     ],
     "impact": "Template engines give templates access to the application's objects, and usually a way from there to the runtime, so server-side template injection typically becomes remote code execution on the server.",
-    "details": "The application builds a template from user input (for example, rendering\n`\"Hello \" + name` as a template) instead of passing the input to a fixed\ntemplate as data. yawast sends expressions that multiply two random numbers in\nthe syntax of common engines and finds their product in the response; the\nfinding names the syntax that worked and the engines that use it.\n\n## How to fix it\n\nKeep templates fixed and pass input as context:\n\n```python\n# Jinja2: vulnerable\nrender_template_string(\"Hello \" + name)\n# safe\nrender_template_string(\"Hello {{ name }}\", name=name)\n```\n\nIf users must author templates (email designers, CMS themes), use a\nlogic-less format (Mustache) or the engine's sandbox, and treat sandbox\nescapes as a known risk: keep the engine updated."
+    "details": "The application builds a template from user input (for example, rendering\n`\"Hello \" + name` as a template) instead of passing the input to a fixed\ntemplate as data. yawast sends expressions that multiply two random numbers in\nthe syntax of common engines and finds their product in the response; the\nfinding names the syntax that worked and the engines that use it.\n\n## How to fix it\n\nKeep templates fixed and pass input as context:\n\n```python\n# Jinja2: vulnerable\nrender_template_string(\"Hello \" + name)\n# safe\nrender_template_string(\"Hello {{ name }}\", name=name)\n```\n\nIf users must author templates (email designers, CMS themes), use a\nlogic-less format (Mustache) or the engine's sandbox, and treat sandbox\nescapes as a known risk: keep the engine updated.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xinclude",
@@ -5402,7 +6291,12 @@
     "tags": [
       "injection",
       "xml"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xml",
@@ -5416,7 +6310,12 @@
     "tags": [
       "injection",
       "xml"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xpath",
@@ -5430,7 +6329,12 @@
     "tags": [
       "injection",
       "xml"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xslt",
@@ -5444,7 +6348,12 @@
     "tags": [
       "injection",
       "xml"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xss.dom",
@@ -5466,7 +6375,12 @@
       }
     ],
     "impact": "As with reflected XSS, an attacker's script runs in the victim's session on your site; with DOM-based XSS the payload often travels in the URL fragment, which never reaches the server, so server-side filters and logs do not see it.",
-    "details": "The page's own JavaScript takes a value an attacker controls (a source such\nas `location.hash`, `location.search`, or `postMessage` data) and passes it to\na sink that interprets it as HTML or code: `innerHTML`, `outerHTML`,\n`document.write`, `insertAdjacentHTML`, `eval`, `setTimeout` with a string,\nor a `javascript:` URL. The finding names the source and sink yawast traced.\n\n## How to fix it\n\nWrite text as text: use `textContent` or `innerText` instead of `innerHTML`,\nand `element.setAttribute` for attributes. When HTML is needed, sanitize it\nwith a maintained library such as DOMPurify. Never pass strings to `eval`,\n`new Function`, or string forms of `setTimeout` and `setInterval`. Trusted\nTypes (`require-trusted-types-for 'script'` in the CSP) makes browsers refuse\nstrings at these sinks, which finds the remaining cases."
+    "details": "The page's own JavaScript takes a value an attacker controls (a source such\nas `location.hash`, `location.search`, or `postMessage` data) and passes it to\na sink that interprets it as HTML or code: `innerHTML`, `outerHTML`,\n`document.write`, `insertAdjacentHTML`, `eval`, `setTimeout` with a string,\nor a `javascript:` URL. The finding names the source and sink yawast traced.\n\n## How to fix it\n\nWrite text as text: use `textContent` or `innerText` instead of `innerHTML`,\nand `element.setAttribute` for attributes. When HTML is needed, sanitize it\nwith a maintained library such as DOMPurify. Never pass strings to `eval`,\n`new Function`, or string forms of `setTimeout` and `setInterval`. Trusted\nTypes (`require-trusted-types-for 'script'` in the CSP) makes browsers refuse\nstrings at these sinks, which finds the remaining cases.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xss.dom.flow",
@@ -5486,7 +6400,12 @@
         "title": "OWASP - DOM based XSS Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xss.reflected",
@@ -5508,7 +6427,12 @@
       }
     ],
     "impact": "An attacker who gets a user to open a crafted link runs their own script in that user's session on your site: they can read what the user sees, act as the user (change their email or password, make purchases), and steal tokens that scripts can reach.",
-    "details": "The page writes the parameter's value into its HTML without encoding it for\nwhere it lands, so markup or script in the value becomes part of the page.\nyawast reports the context it confirmed (`html`, `attribute`, `raw-text` for\na script block, and so on) with a payload that breaks out of it.\n\n## How to fix it\n\nEncode output for its context, which templating engines do by default:\nReact, Vue, and Angular escape interpolated values, as do Jinja2, Django,\nERB, and Razor. The bugs come from bypassing that:\n\n- `dangerouslySetInnerHTML`, `v-html`, `[innerHTML]`, `{% autoescape off %}`, `|safe`, `html_safe`, `@Html.Raw`;\n- values written into `\u003cscript\u003e` blocks or event-handler attributes, where HTML encoding is not enough: serialize data as JSON into a `data-` attribute or a `\u003cscript type=\"application/json\"\u003e` block instead;\n- user-supplied URLs in `href` or `src`: allow only `http:` and `https:` schemes.\n\nA Content-Security-Policy without `'unsafe-inline'` (with nonces or hashes)\nstops most injected scripts from running, as a second layer."
+    "details": "The page writes the parameter's value into its HTML without encoding it for\nwhere it lands, so markup or script in the value becomes part of the page.\nyawast reports the context it confirmed (`html`, `attribute`, `raw-text` for\na script block, and so on) with a payload that breaks out of it.\n\n## How to fix it\n\nEncode output for its context, which templating engines do by default:\nReact, Vue, and Angular escape interpolated values, as do Jinja2, Django,\nERB, and Razor. The bugs come from bypassing that:\n\n- `dangerouslySetInnerHTML`, `v-html`, `[innerHTML]`, `{% autoescape off %}`, `|safe`, `html_safe`, `@Html.Raw`;\n- values written into `\u003cscript\u003e` blocks or event-handler attributes, where HTML encoding is not enough: serialize data as JSON into a `data-` attribute or a `\u003cscript type=\"application/json\"\u003e` block instead;\n- user-supplied URLs in `href` or `src`: allow only `http:` and `https:` schemes.\n\nA Content-Security-Policy without `'unsafe-inline'` (with nonces or hashes)\nstops most injected scripts from running, as a second layer.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xss.stored",
@@ -5529,7 +6453,12 @@
         "title": "OWASP - Cross Site Scripting Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "inject.xxe",
@@ -5552,7 +6481,12 @@
       }
     ],
     "impact": "An attacker reads files from the server, makes it send requests to internal services (server-side request forgery, including cloud metadata endpoints that hand out credentials), and can exhaust it with entity expansion.",
-    "details": "The application parses XML with external entities enabled: a document can\ndeclare an entity that the parser fills from a file or URL. yawast sends a\ndocument whose entity reads `/etc/passwd` or `win.ini` and finds the file in\nthe response. A `technique` of `content-type-switch` means an endpoint that\nexpects JSON also accepted XML.\n\n## How to fix it\n\nTurn off DTDs (or at least external entities) in the parser:\n\n```java\nDocumentBuilderFactory f = DocumentBuilderFactory.newInstance();\nf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true);\n```\n\n```python\n# Python: use defusedxml instead of xml.etree / lxml for untrusted input\nfrom defusedxml.ElementTree import fromstring\n```\n\nIn .NET, `XmlReaderSettings.DtdProcessing = DtdProcessing.Prohibit` (the\ndefault since .NET 4.5.2 for `XmlReader`). Endpoints that only need JSON\nshould reject other content types."
+    "details": "The application parses XML with external entities enabled: a document can\ndeclare an entity that the parser fills from a file or URL. yawast sends a\ndocument whose entity reads `/etc/passwd` or `win.ini` and finds the file in\nthe response. A `technique` of `content-type-switch` means an endpoint that\nexpects JSON also accepted XML.\n\n## How to fix it\n\nTurn off DTDs (or at least external entities) in the parser:\n\n```java\nDocumentBuilderFactory f = DocumentBuilderFactory.newInstance();\nf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true);\n```\n\n```python\n# Python: use defusedxml instead of xml.etree / lxml for untrusted input\nfrom defusedxml.ElementTree import fromstring\n```\n\nIn .NET, `XmlReaderSettings.DtdProcessing = DtdProcessing.Prohibit` (the\ndefault since .NET 4.5.2 for `XmlReader`). Endpoints that only need JSON\nshould reject other content types.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
   },
   {
     "id": "js.source-map",
@@ -5586,7 +6520,12 @@
         "title": "Retire.js",
         "url": "https://retirejs.github.io/retire.js/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "js.vulnerable.low",
@@ -5606,7 +6545,12 @@
         "title": "Retire.js",
         "url": "https://retirejs.github.io/retire.js/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "js.vulnerable.medium",
@@ -5626,7 +6570,12 @@
         "title": "Retire.js",
         "url": "https://retirejs.github.io/retire.js/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "mail.bimi.dmarc-not-enforcing",
@@ -5710,7 +6659,12 @@
     "tags": [
       "mail",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "mail.client.tls-failed",
@@ -6050,7 +7004,12 @@
     "tags": [
       "mail",
       "smtp"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "mail.smtp.expn",
@@ -6230,6 +7189,65 @@
     ]
   },
   {
+    "id": "network.service.cleartext",
+    "name": "Cleartext Administration or File Transfer Service",
+    "severity": "high",
+    "description": "A service that sends credentials and data in cleartext answers from where the scan ran: telnet, FTP, rlogin, or rsh. Anyone on the path between an administrator and the server reads the password.",
+    "remediation": "Turn the service off, and use SSH (or SFTP) instead.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "network",
+      "exposure"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "2.2.7"
+      ]
+    }
+  },
+  {
+    "id": "network.service.database",
+    "name": "Database Reachable From the Internet",
+    "severity": "high",
+    "description": "A database server's port answers from where the scan ran: MySQL or MariaDB, PostgreSQL, SQL Server, Oracle, MongoDB, Redis, Elasticsearch, CouchDB, Cassandra, or Memcached. Anyone who can reach it can try its credentials (or, for Redis, Memcached, and older MongoDB and Elasticsearch defaults, none), and attack its known flaws. The evidence names the service and port.",
+    "remediation": "Let only the application servers that need the database reach it: bind it to a private address, and deny its port at the firewall.",
+    "cwe": [
+      284,
+      668
+    ],
+    "tags": [
+      "network",
+      "exposure"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "1.4.2"
+      ]
+    }
+  },
+  {
+    "id": "network.service.remote-access",
+    "name": "Remote Desktop Reachable From the Internet",
+    "severity": "medium",
+    "description": "A remote desktop service answers from where the scan ran: Microsoft Remote Desktop (RDP) or VNC. They're the usual way into a network for password guessing and their own flaws (BlueKeep, among others), and access to them belongs behind a VPN or a bastion host.",
+    "remediation": "Deny the port at the firewall and reach the service through a VPN or a bastion host, with multi-factor authentication.",
+    "cwe": [
+      284,
+      668
+    ],
+    "tags": [
+      "network",
+      "exposure"
+    ],
+    "compliance": {
+      "pci-dss": [
+        "1.4.2"
+      ]
+    }
+  },
+  {
     "id": "privacy.leak.credential",
     "name": "Credentials Sent to a Third Party",
     "severity": "critical",
@@ -6252,7 +7270,12 @@
         "title": "No boundaries for credentials: password leaks to Mixpanel and session replay companies (Princeton CITP)",
         "url": "https://blog.citp.princeton.edu/?p=13616"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "8.3.1"
+      ]
+    }
   },
   {
     "id": "privacy.leak.pii",
@@ -6321,7 +7344,12 @@
     "tags": [
       "software",
       "versions"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "software.unsupported",
@@ -6341,7 +7369,12 @@
         "title": "OWASP Top 10 - Vulnerable and Outdated Components",
         "url": "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
   },
   {
     "id": "tls.alpaca",
@@ -6376,7 +7409,12 @@
         "title": "Padding oracle attacks on TLS (Tripwire padcheck)",
         "url": "https://github.com/Tripwire/padcheck"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cbc.poodle-tls",
@@ -6395,7 +7433,12 @@
         "title": "CVE-2014-8730",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-8730"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.ccs-injection",
@@ -6414,7 +7457,12 @@
         "title": "CVE-2014-0224",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-0224"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.chain-issues",
@@ -6466,7 +7514,12 @@
         "title": "Debian security advisory DSA-1571",
         "url": "https://www.debian.org/security/2008/dsa-1571"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.distrusted-ca",
@@ -6480,7 +7533,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.expired",
@@ -6496,7 +7554,12 @@
       "certificate"
     ],
     "impact": "Browsers and other clients refuse the connection with a full-page error, so the site is effectively down for users, and people who click through warnings learn to ignore them.",
-    "details": "The server presents a certificate whose validity period has ended (or, for\nan intermediate, a CA certificate that has).\n\n## How to fix it\n\nRenew the certificate and install it, with its current intermediates.\nAutomate renewal (ACME clients such as certbot, Caddy, or your platform's\nmanaged certificates), and monitor expiry so a failed renewal is noticed;\ncertificate lifetimes are getting shorter (200 days from March 2026, 100\nfrom March 2027)."
+    "details": "The server presents a certificate whose validity period has ended (or, for\nan intermediate, a CA certificate that has).\n\n## How to fix it\n\nRenew the certificate and install it, with its current intermediates.\nAutomate renewal (ACME clients such as certbot, Caddy, or your platform's\nmanaged certificates), and monitor expiry so a failed renewal is noticed;\ncertificate lifetimes are getting shorter (200 days from March 2026, 100\nfrom March 2027).",
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.expiring",
@@ -6524,7 +7587,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.incomplete-chain",
@@ -6538,7 +7606,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.must-staple",
@@ -6588,7 +7661,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.p256-ca",
@@ -6633,7 +7711,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.roca",
@@ -6653,7 +7736,12 @@
         "title": "CVE-2017-15361 (ROCA)",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-15361"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.signature-broken",
@@ -6667,7 +7755,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.signature-weak",
@@ -6681,7 +7774,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.untrusted",
@@ -6695,7 +7793,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cert.usage",
@@ -6734,7 +7837,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.3des",
@@ -6747,7 +7855,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.cbc",
@@ -6793,7 +7906,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.export",
@@ -6806,7 +7924,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.integrity-only",
@@ -6819,7 +7942,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.no-aead",
@@ -6858,7 +7986,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.cipher.rc4",
@@ -6871,7 +8004,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.compression",
@@ -6890,7 +8028,12 @@
         "title": "CRIME (CVE-2012-4929)",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2012-4929"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.dane.mismatch",
@@ -6937,7 +8080,12 @@
         "title": "Logjam",
         "url": "https://weakdh.org/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.dh.key-reuse",
@@ -6982,7 +8130,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.drown",
@@ -7005,7 +8158,12 @@
         "title": "CVE-2016-0800",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-0800"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.early-data",
@@ -7044,7 +8202,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.ems.missing",
@@ -7087,7 +8250,12 @@
         "title": "Heartbleed",
         "url": "https://heartbleed.com/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.kx.no-post-quantum",
@@ -7152,7 +8320,12 @@
         "title": "CVE-2014-3566",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-3566"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.deprecated",
@@ -7167,7 +8340,12 @@
       "tls"
     ],
     "impact": "Clients that negotiate TLS 1.0 or 1.1 use protocol versions with known weaknesses and without modern cipher suites, and the server's support for them may fail compliance requirements (PCI DSS requires their removal).",
-    "details": "TLS 1.0 and 1.1 were deprecated by RFC 8996 in 2021, and current browsers no\nlonger support them. Every supported client speaks TLS 1.2 or 1.3.\n\n## How to fix it\n\nAllow only TLS 1.2 and 1.3:\n\n```nginx\nssl_protocols TLSv1.2 TLSv1.3;\n```\n\n```apache\nSSLProtocol -all +TLSv1.2 +TLSv1.3\n```\n\nOn load balancers and CDNs, choose a security policy with a TLS 1.2 minimum."
+    "details": "TLS 1.0 and 1.1 were deprecated by RFC 8996 in 2021, and current browsers no\nlonger support them. Every supported client speaks TLS 1.2 or 1.3.\n\n## How to fix it\n\nAllow only TLS 1.2 and 1.3:\n\n```nginx\nssl_protocols TLSv1.2 TLSv1.3;\n```\n\n```apache\nSSLProtocol -all +TLSv1.2 +TLSv1.3\n```\n\nOn load balancers and CDNs, choose a security policy with a TLS 1.2 minimum.",
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.intolerance",
@@ -7245,7 +8423,12 @@
         "title": "DROWN",
         "url": "https://drownattack.com/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.sslv3",
@@ -7258,7 +8441,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.renegotiation.client",
@@ -7284,7 +8472,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.robot",
@@ -7303,7 +8496,12 @@
         "title": "ROBOT",
         "url": "https://robotattack.org/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.sigalg.md5",
@@ -7322,7 +8520,12 @@
         "title": "SLOTH",
         "url": "https://www.mitls.org/pages/attacks/SLOTH"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   },
   {
     "id": "tls.sigalg.sha1",
@@ -7371,6 +8574,11 @@
         "title": "Ticketbleed",
         "url": "https://filippo.io/Ticketbleed/"
       }
-    ]
+    ],
+    "compliance": {
+      "pci-dss": [
+        "4.2.1"
+      ]
+    }
   }
 ]

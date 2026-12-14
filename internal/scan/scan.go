@@ -17,6 +17,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/asn"
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/compliance"
 	"github.com/adcaudill/yawast2/internal/datafile"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -101,6 +102,8 @@ type Plan struct {
 	// domain's, with notes about which were scanned.
 	mx    []mxPart
 	notes []string
+	// compliance is the scheme to frame the report by (--compliance).
+	compliance *rules.Scheme
 }
 
 // CheckCount returns how many checks the plan runs, across its parts.
@@ -132,14 +135,30 @@ func (p *Plan) Run(ctx context.Context, obs engine.Observer) (*finding.Report, e
 		ctx, cancel = context.WithDeadline(ctx, p.deadline)
 		defer cancel()
 	}
+	var rep *finding.Report
+	var err error
 	if p.Config.Settings.MailDomain != "" && (len(p.mx) > 0 || len(p.notes) > 0) {
-		return p.runMail(ctx, obs)
+		rep, err = p.runMail(ctx, obs)
+	} else {
+		cfg := p.Config
+		cfg.Observer = obs
+		rep, err = engine.Run(ctx, cfg)
+		addNotes(rep, p.notes)
 	}
-	cfg := p.Config
-	cfg.Observer = obs
-	rep, err := engine.Run(ctx, cfg)
-	addNotes(rep, p.notes)
+	if rep != nil && p.compliance != nil {
+		rep.Compliance = compliance.Build(rep, p.compliance, checkRules())
+	}
 	return rep, err
+}
+
+// checkRules maps each registered check to the rules it can report.
+func checkRules() map[string][]string {
+	out := map[string][]string{}
+	for _, c := range engine.Registered() {
+		m := c.Meta()
+		out[m.ID] = m.Rules
+	}
+	return out
 }
 
 // Prepare validates a request and builds its plan: it parses the target,
@@ -301,6 +320,13 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	}
 
 	plan := &Plan{trace: traceFile}
+	if id := v.String("compliance"); id != "" {
+		s, ok := catalog.Scheme(id)
+		if !ok {
+			return nil, fmt.Errorf("unknown compliance scheme %q (known: %s)", id, strings.Join(catalog.Schemes(), ", "))
+		}
+		plan.compliance = s
+	}
 	if d := v.Duration("max-time"); d > 0 {
 		plan.deadline = time.Now().Add(d)
 		var cancel context.CancelFunc

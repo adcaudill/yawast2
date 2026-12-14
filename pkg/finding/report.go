@@ -93,6 +93,9 @@ type Report struct {
 	// DataSources identifies external data the scan relied on (for example
 	// current software versions), so results can be reproduced.
 	DataSources []DataSource `json:"data_sources,omitempty"`
+	// Compliance frames the findings by a compliance scheme's requirements,
+	// when the scan was asked to (--compliance). Added in schema 1.7.0.
+	Compliance *ComplianceReport `json:"compliance,omitempty"`
 	// Incomplete is set, with the reason, when the scan stopped early
 	// (interrupted, timed out, or a required check failed). Findings and
 	// check results cover only what ran.

@@ -63,6 +63,12 @@ expected:
   # constructs only it parses.
   - {scenario: code-injection-php-blind-oob, rule: inject.code, path: /jobs/greeting, parameter: name, data: {language: PHP, technique: out-of-band, context: single-quoted string}, test: TestXenonBlind}
   - {scenario: ssti-jinja-blind-oob, rule: inject.ssti, path: /mail/welcome, parameter: name, data: {engines: Jinja2, technique: out-of-band}, test: TestXenonBlind}
+  # Payment pages (PCI DSS 6.4.3, 11.6.1, 4.2.1) and a card security code in a link (3.3.1).
+  - {scenario: payment-page-unprotected, rule: http.payment.script-integrity, path: /shop/checkout}
+  - {scenario: payment-page-unprotected, rule: http.payment.no-csp, path: /shop/checkout}
+  - {scenario: payment-page-unprotected, rule: http.content.sri-missing, path: /shop/checkout, key: "https://www.googletagmanager.com/gtag/js?id=G-XENON0001"}
+  - {scenario: payment-page-unprotected, rule: http.payment.insecure, path: /shop/checkout, scheme: http}
+  - {scenario: card-code-in-url, rule: http.content.card-security-code, path: /shop/order/confirm, parameter: cvv}
   # Debug output and tools left on.
   - {scenario: debug-chromelogger, rule: http.debug.log-headers, path: /reports/daily, data: {tool: ChromeLogger}}
   - {scenario: debug-clockwork, rule: http.debug.data-readable, data: {tool: Clockwork}}
@@ -194,10 +200,12 @@ expected:
   - {scenario: password-policy-page, rule: auth.password-policy.composition, path: /club/join, parameter: password, browser: true, data: {enforced_by: the page and the server}}
   - {scenario: password-policy-page, rule: auth.password-policy.max-length, path: /club/join, parameter: password, browser: true}
   - {scenario: password-policy-page, rule: auth.password-policy.min-length-single-factor, path: /club/join, parameter: password, browser: true}
+  - {scenario: password-policy-page, rule: auth.password-policy.pci-min-length, path: /club/join, parameter: password, browser: true, data: {minimum: "8"}}
   - {scenario: password-policy-page, rule: auth.password-policy.password-managers, path: /club/join, parameter: password, browser: true}
   - {scenario: password-policy-page, rule: auth.password-policy.kba, path: /club/join, parameter: password, browser: true}
   - {scenario: password-policy-change, rule: auth.password-policy.composition, path: /club/password, parameter: new_password, browser: true}
   - {scenario: password-policy-change, rule: auth.password-policy.min-length-single-factor, path: /club/password, parameter: new_password, browser: true}
+  - {scenario: password-policy-change, rule: auth.password-policy.pci-min-length, path: /club/password, parameter: new_password, browser: true}
   - {scenario: password-policy-server, rule: auth.password-policy.composition, path: /club/apply, parameter: password, browser: true, data: {enforced_by: the server}}
   - {scenario: password-policy-server, rule: auth.password-policy.max-length, path: /club/apply, parameter: password, browser: true}
   - {scenario: password-policy-server, rule: auth.password-policy.min-length, path: /club/apply, parameter: password, browser: true}
@@ -556,6 +564,8 @@ expected:
 
 # Findings that are correct but not part of xenon's scenarios.
 allowed:
+  # Over HTTP, every payment page is served unencrypted, the safe twin's too.
+  - {rule: http.payment.insecure, path: /safe/shop/checkout, scheme: http}
   # The link preview reads file: URLs, so path traversal's file:///etc/passwd
   # works there too: correct.
   - {scenario: ssrf-inband-preview, rule: inject.path-traversal, path: /tools/fetch, parameter: url}
