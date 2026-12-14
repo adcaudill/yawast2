@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"sort"
 	"strings"
 	"testing"
 
@@ -59,5 +61,40 @@ func TestCRLF(t *testing.T) {
 	}
 	if got["/lang"] != "crlf" || got["/lf"] != "crlf" || len(got) != 2 {
 		t.Errorf("findings: %v", got)
+	}
+}
+
+// TestCookieInjection: a theme parameter written raw into Set-Cookie
+// takes attributes; one written with url.QueryEscape only sets the value
+// (on two pages: reported once); one written into no cookie, nothing.
+func TestCookieInjection(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/raw?theme=dark">a</a> <a href="/escaped?lang=en">b</a> <a href="/escaped2?lang=en">c</a> <a href="/none?q=x">d</a>`)
+	})
+	mux.HandleFunc("/raw", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Set-Cookie", "theme="+r.URL.Query().Get("theme")+"; Path=/; Secure; HttpOnly; SameSite=Lax")
+		fmt.Fprint(w, "theme set")
+	})
+	escaped := func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "lang", Value: url.QueryEscape(r.URL.Query().Get("lang")), Path: "/",
+			Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+		fmt.Fprint(w, "language set")
+	}
+	mux.HandleFunc("/escaped", escaped)
+	mux.HandleFunc("/escaped2", escaped)
+	mux.HandleFunc("/none", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "page") })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, crlf.Check{})
+	var got []string
+	for _, f := range rep.Findings {
+		got = append(got, f.RuleID+" "+f.Location.Parameter+" "+f.Key)
+	}
+	sort.Strings(got)
+	want := "inject.cookie.attribute theme theme|inject.cookie.reflected lang lang"
+	if strings.Join(got, "|") != want {
+		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }

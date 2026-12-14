@@ -1,0 +1,13 @@
+# Request input written into Set-Cookie, for inject.cookie.attribute and
+# inject.cookie.reflected: hand-built headers and each framework's own
+# encoder. See README.md. Bound to 127.0.0.1.
+services:
+  php:      # header() by hand, setcookie(), and an allow-list
+    build: ./php
+    ports: ["127.0.0.1:9195:80"]
+  flask:    # set_cookie (Werkzeug quotes the value)
+    build: ./flask
+    ports: ["127.0.0.1:9196:8000"]
+  express:  # res.cookie (encodeURIComponent), and a hand-built header
+    build: ./express
+    ports: ["127.0.0.1:9197:3000"]

@@ -2418,17 +2418,20 @@
   },
   {
     "id": "inject.crlf",
-    "name": "CRLF injection",
-    "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting).",
+    "name": "CRLF and cookie injection",
+    "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting); for those written into a Set-Cookie header, an attribute after a semicolon (cookie attribute injection), or the value alone (cookie poisoning).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
       "injection",
       "crlf",
-      "headers"
+      "headers",
+      "cookies"
     ],
     "rules": [
-      "inject.crlf"
+      "inject.crlf",
+      "inject.cookie.attribute",
+      "inject.cookie.reflected"
     ],
     "escalates": [
       {

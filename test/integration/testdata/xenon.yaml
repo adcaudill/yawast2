@@ -117,6 +117,8 @@ expected:
   - {scenario: cmdi-blind-slow, rule: inject.cmdi, path: /tools/connectivity, method: POST, parameter: host, data: {technique: time-based}}
   # A cookie only a form opened by a script sets, read by the page beside it.
   - {scenario: sqli-cookie-member, rule: inject.sqli, path: /directory/lookup/, parameter: member}
+  # The form stores the field in the cookie the page beside it reads: cookie poisoning, by design.
+  - {scenario: sqli-cookie-member, rule: inject.cookie.reflected, path: /directory/lookup/set, method: POST, parameter: member}
 
   # Injection through path segments: an id in a crawled path, and an OpenAPI
   # path parameter.

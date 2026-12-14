@@ -4448,6 +4448,57 @@
     ]
   },
   {
+    "id": "inject.cookie.attribute",
+    "name": "Cookie Attribute Injection",
+    "severity": "medium",
+    "description": "A request parameter is written into a Set-Cookie header without encoding its semicolons: a value ending in \"; \" and an attribute of yawast's came back with the attribute in the header. A link or form that sets the parameter makes the victim's browser store the cookie with attributes the attacker chooses: a Domain that covers other subdomains, a Path, a Max-Age that keeps it for years, and the value itself. Where the cookie is the session or another security token, that's session fixation; elsewhere, a value planted for whatever reads the cookie. The evidence names the cookie.",
+    "remediation": "Don't build cookies from request input; where one must hold it, encode the value (percent-encoding, or the framework's cookie encoder), or reject values with semicolons, commas, and whitespace.",
+    "cwe": [
+      113,
+      20
+    ],
+    "tags": [
+      "injection",
+      "cookies",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Cookie manipulation (DOM-based and server-side)",
+        "url": "https://portswigger.net/web-security/dom-based/cookie-manipulation"
+      },
+      {
+        "title": "RFC 6265 - HTTP State Management Mechanism, section 4.1.1 (syntax)",
+        "url": "https://www.rfc-editor.org/rfc/rfc6265#section-4.1.1"
+      }
+    ]
+  },
+  {
+    "id": "inject.cookie.reflected",
+    "name": "Request Input Sets a Cookie",
+    "severity": "low",
+    "description": "A request parameter's value is written into a cookie the response sets (cookie poisoning): a value of yawast's came back as the cookie's value. A link or form that sets the parameter plants that value in the victim's browser, where it reaches any code that trusts the site's own cookies (a cookie shown on a page without encoding becomes XSS anyone can deliver, a cookie used in a query becomes injection they can trigger). The semicolon was encoded or refused, so no attributes can be added. The evidence names the cookie.",
+    "remediation": "Don't set cookies from request parameters unless the value is checked against what it may be (a known language code, say), and treat cookies as user input wherever they're read.",
+    "cwe": [
+      472,
+      20
+    ],
+    "tags": [
+      "injection",
+      "cookies"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Testing for Cookies Attributes",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes"
+      },
+      {
+        "title": "ZAP - Cookie Poisoning (10029)",
+        "url": "https://www.zaproxy.org/docs/alerts/10029/"
+      }
+    ]
+  },
+  {
     "id": "inject.crlf",
     "name": "CRLF Injection (HTTP Response Splitting)",
     "severity": "medium",

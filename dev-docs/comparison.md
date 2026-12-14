@@ -250,7 +250,7 @@ response *should* have been allowed needs to know who's asking.
 | Internal address in load balancer cookies | ✅ F5 BIG-IP, Citrix NetScaler (the virtual server's name too) | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | – |
 | Duplicate cookies | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Password stored in a cookie | ✅ by name, or the sign-in password (plain, URL or Base64 encoded) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
-| Cookie values reflected or injectable | ❌ | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Cookie values reflected or injectable | ✅ cookies as injection points, wherever a page reads them (the site's own, and form fields tried as cookies), for every injection check; request input written into Set-Cookie, with attributes (a semicolon unencoded) or the value alone (`test/labs/cookie-injection`: PHP, Flask, Express) | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | – |
 
 ## CORS and cross-domain
 
