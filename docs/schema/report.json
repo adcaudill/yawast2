@@ -555,6 +555,18 @@
           },
           "details": {
             "type": "string"
+          },
+          "compliance": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "null",
+                "array"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -590,6 +602,91 @@
         ]
       }
     },
+    "compliance": {
+      "type": [
+        "null",
+        "object"
+      ],
+      "properties": {
+        "scheme": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "notice": {
+          "type": "string"
+        },
+        "requirements": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "findings": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rules": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "checks": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "status"
+            ]
+          }
+        }
+      },
+      "required": [
+        "scheme",
+        "name",
+        "version",
+        "notice",
+        "requirements"
+      ]
+    },
     "incomplete": {
       "type": "string"
     }
@@ -597,7 +694,7 @@
   "$id": "https://yawast.com/schema/report.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "yawast report",
-  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.6.0. Versions only add fields; see https://yawast.com/output/.",
+  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.7.0. Versions only add fields; see https://yawast.com/output/.",
   "required": [
     "schema_version",
     "tool",

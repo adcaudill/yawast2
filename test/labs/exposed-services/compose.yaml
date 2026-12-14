@@ -1,0 +1,33 @@
+# Services that shouldn't face the internet, on their standard ports, for
+# network.ports (enable it with --enable network.ports): telnet and FTP
+# (cleartext), VNC (a remote desktop), and MySQL, PostgreSQL, Redis, and
+# MongoDB (databases); nginx as the web target. Bound to 127.0.0.1; the
+# passwords are made up. See README.md.
+services:
+  web:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8088:80"]
+  ftp:
+    image: delfer/alpine-ftp-server
+    environment: {USERS: "lab|made-up-password"}
+    ports: ["127.0.0.1:21:21"]
+  telnet:
+    build: ./telnet
+    ports: ["127.0.0.1:23:23"]
+  vnc:
+    build: ./vnc
+    ports: ["127.0.0.1:5900:5900"]
+  mysql:
+    image: mysql:8.4
+    environment: {MYSQL_ROOT_PASSWORD: made-up-password}
+    ports: ["127.0.0.1:3306:3306"]
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_PASSWORD: made-up-password}
+    ports: ["127.0.0.1:5432:5432"]
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27017:27017"]

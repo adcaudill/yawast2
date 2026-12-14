@@ -105,8 +105,10 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 							map[string]string{"element": r.Tag, "kind": kind})
 					}
 				}
+				// Payment providers' scripts aside: they change them without
+				// notice and say not to pin them.
 				if r.Tag == "script" && r.Integrity == "" && r.URL.Host != "" && !strings.EqualFold(r.URL.Host, page.Host) &&
-					once(ruleSRIMissing+"|"+r.URL.String()) {
+					!paymentProvider(r.URL.Hostname()) && once(ruleSRIMissing+"|"+r.URL.String()) {
 					emit(ex, ruleSRIMissing, r.URL.String(), `<script src="`+r.URL.String()+`">`, nil)
 				}
 			}

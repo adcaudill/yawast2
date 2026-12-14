@@ -30,6 +30,7 @@ The [`http.urls`](/checks/#http.urls) check (Sensitive data in URLs): Finds pass
 ## Related findings
 
 - [Password in a URL](/rules/auth.password.in-url/) (`auth.password.in-url`)
+- [Card Security Code in a URL](/rules/http.content.card-security-code/) (`http.content.card-security-code`)
 - [Sensitive Data in a URL](/rules/http.content.sensitive-url/) (`http.content.sensitive-url`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

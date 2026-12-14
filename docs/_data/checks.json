@@ -363,11 +363,16 @@
   {
     "id": "network.ports",
     "name": "Open ports",
-    "description": "Connects to the 999 most common TCP ports on each of the host's addresses and records the open ones (a port scan; off by default).",
+    "description": "Connects to the 999 most common TCP ports on each of the host's addresses, records the open ones, and reports cleartext administration, remote desktops, and databases among them (a port scan; off by default).",
     "phase": "recon",
     "intrusiveness": "intrusive",
     "tags": [
       "network"
+    ],
+    "rules": [
+      "network.service.cleartext",
+      "network.service.remote-access",
+      "network.service.database"
     ],
     "observes": [
       "network.port"
@@ -1134,6 +1139,26 @@
     ],
     "observes": [
       "http2"
+    ]
+  },
+  {
+    "id": "http.payment",
+    "name": "Payment pages",
+    "description": "Finds pages with card fields or a payment provider's embedded form, lists their scripts, and reports other sites' scripts without integrity checks, no script-restricting Content-Security-Policy, and HTTP.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "payment",
+      "content",
+      "csp"
+    ],
+    "rules": [
+      "http.payment.script-integrity",
+      "http.payment.no-csp",
+      "http.payment.insecure"
+    ],
+    "observes": [
+      "payment.scripts"
     ]
   },
   {
@@ -1952,6 +1977,7 @@
       "auth.password-policy.composition",
       "auth.password-policy.min-length",
       "auth.password-policy.min-length-single-factor",
+      "auth.password-policy.pci-min-length",
       "auth.password-policy.max-length",
       "auth.password-policy.characters",
       "auth.password-policy.password-managers",
@@ -2981,6 +3007,28 @@
     ]
   },
   {
+    "id": "auth.lockout",
+    "name": "Account lockout",
+    "description": "With an account the scan registered, signs in with eleven wrong passwords, then the right one, and reports the right one still signing in (no lockout after 10 attempts). Needs register.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "brute-force"
+    ],
+    "rules": [
+      "auth.lockout.missing"
+    ],
+    "after": [
+      "auth.sessions",
+      "auth.totp",
+      "auth.password-reset",
+      "auth.password-returned",
+      "auth.oauth-flow",
+      "auth.ldap-login"
+    ]
+  },
+  {
     "id": "auth.oauth-flow",
     "name": "OAuth flows end to end",
     "description": "Signs in through the site's OAuth flows with the scan's account, holds the provider's redirect back to the client, and sends it twice, with another state, and into another session; for public clients, exchanges codes without the PKCE verifier and twice. Needs an account that signs in through the provider.",
@@ -3175,7 +3223,8 @@
     "rules": [
       "auth.password.in-url",
       "auth.session.in-url",
-      "http.content.sensitive-url"
+      "http.content.sensitive-url",
+      "http.content.card-security-code"
     ]
   },
   {

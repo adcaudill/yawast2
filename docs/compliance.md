@@ -1,0 +1,75 @@
+---
+layout: doc
+title: Compliance (PCI DSS)
+permalink: /compliance/
+description: How yawast frames its findings by a compliance scheme's requirements, starting with PCI DSS v4.0.1.
+lede: "`--compliance pci-dss` adds a section to the report that groups findings by the PCI DSS requirements they may violate."
+---
+
+Some teams need findings framed by a standard: an assessor asks which
+PCI DSS requirements a site may be failing, not which rules fired. With
+`--compliance pci-dss`, the report adds a section listing each requirement
+yawast knows about, and what the scan showed of it:
+
+| Status | Meaning |
+|---|---|
+| potential violation | findings the requirement covers, linked |
+| no findings | a check that tests the requirement ran and found nothing: only what it tests, never proof the requirement is met |
+| not tested | none of the checks that test it ran (not selected, opt-in, or above `--level`) |
+| not testable by yawast | an external scan can't observe it (storage, logging, policy), or yawast doesn't test it |
+
+```sh
+yawast scan https://shop.example.com/ --compliance pci-dss
+yawast scan https://shop.example.com/ --level intrusive --enable network.ports \
+  --config register.yaml --compliance pci-dss --format html -o pci.html
+```
+
+Every rule also carries its requirements in JSON reports (`compliance` on
+each rule: `{"pci-dss": ["4.2.1"]}`) and as SARIF tags (`pci-dss:4.2.1`),
+with or without `--compliance`.
+
+A scan can't establish compliance: PCI DSS is assessed by a QSA, and its
+quarterly external scans (11.3.2) by an Approved Scanning Vendor, which
+yawast isn't. Findings are potential violations to confirm.
+
+## What yawast tests
+
+| Requirement | How |
+|---|---|
+| 1.4.2 Inbound traffic restricted | databases (MySQL, PostgreSQL, SQL Server, Oracle, MongoDB, Redis, Elasticsearch, CouchDB, Cassandra, Memcached) and remote desktops (RDP, VNC) reachable from the scan: the port scan, `--enable network.ports` |
+| 2.2.2 Vendor default accounts | default credentials that sign in (Tomcat Manager) |
+| 2.2.4 Only necessary functions | debug modes and toolbars, sample applications, status pages, risky methods, open proxies |
+| 2.2.7 Administrative access encrypted | telnet, FTP, rlogin, rsh reachable: the port scan |
+| 3.3.1 Sensitive authentication data not kept | card security codes (cvv, cvc, ...) in URLs, which logs keep |
+| 3.4.1 PAN masked | full card numbers in pages (Luhn-checked, with real issuer prefixes, masked in the evidence) |
+| 4.2.1 Strong cryptography in transit | SSL and TLS 1.0/1.1, weak ciphers, invalid or untrusted certificates, known TLS flaws; HTTP, forms posting over HTTP, mixed content; payment pages and card forms over HTTP |
+| 6.2.4 Common attacks prevented | the injection, XSS, CSRF, access control, and request handling checks |
+| 6.3.3 Known vulnerabilities patched | outdated and unsupported software, vulnerable JavaScript libraries, known CVEs confirmed |
+| 6.4.3 Payment page scripts managed | payment pages (card fields, or a provider's embedded form) loading other sites' scripts without Subresource Integrity; each page's scripts listed in a `payment.scripts` observation, the inventory 6.4.3 asks for |
+| 8.3.1 Authentication factors unreadable | passwords in URLs, cookies, or pages; cleartext mail authentication |
+| 8.3.4 Lockout after 10 attempts | an account the scan registered (`register:`), signed in with 11 wrong passwords then the right one: intrusive, and never with an account yawast was given |
+| 8.3.6 Passwords of 12 or more | the shortest password a sign-up or change form takes |
+| 11.6.1 Payment page changes detected | payment pages without a Content-Security-Policy restricting scripts |
+
+Not testable by yawast: 3.5.1 (stored PAN unreadable), 5.2.1
+(anti-malware), 6.4.2 (a web application firewall: its presence shows when
+it answers, its absence can't), 8.2.8 (a 15-minute idle timeout, which
+needs an idle wait), 8.4.2 (MFA into the cardholder data environment),
+10.2.1 (audit logs), and 11.3.2 (ASV scans).
+
+Some requirements need more than the default scan: the port scan is
+opt-in (`--enable network.ports`), the lockout test needs `--level
+intrusive` and an account yawast registers, and the password length needs
+a sign-up or password change form it can reach.
+
+## Payment pages
+
+A page is a payment page when it has card fields (`autocomplete` of
+`cc-number`, `cc-csc`, or `cc-exp`, or card-like names), or loads a payment
+provider's embedded form (Stripe, Braintree, Adyen, Square, PayPal,
+Checkout.com, Authorize.net, Recurly, Spreedly). The providers' own
+scripts aren't held to Subresource Integrity, as they change without notice
+and say not to pin them; a Content-Security-Policy allow-list is the
+control for them. Every other site's script without an integrity
+attribute is reported: tag managers, analytics, and chat widgets beside a
+card form are how skimmers get in.

@@ -1,0 +1,8 @@
+# Payment pages modeled on real templates (Bootstrap's checkout example,
+# Stripe Elements, Braintree Hosted Fields), for http.payment: over HTTPS,
+# HTTPS with a strict policy on the Stripe page, and HTTP. Bound to
+# 127.0.0.1. See README.md.
+services:
+  shop:
+    build: .
+    ports: ["127.0.0.1:9210:443", "127.0.0.1:9211:8443", "127.0.0.1:9212:80"]

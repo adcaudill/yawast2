@@ -31,6 +31,7 @@ The [`http.urls`](/checks/#http.urls) check (Sensitive data in URLs): Finds pass
 
 - [Password in a URL](/rules/auth.password.in-url/) (`auth.password.in-url`)
 - [Session ID in the URL](/rules/auth.session.in-url/) (`auth.session.in-url`)
+- [Card Security Code in a URL](/rules/http.content.card-security-code/) (`http.content.card-security-code`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}
