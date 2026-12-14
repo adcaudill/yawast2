@@ -18,6 +18,7 @@ redirect_from:
 | `yawast tls <host:port>` | Any TLS service, including STARTTLS (SMTP, IMAP, LDAP, PostgreSQL, ...) | [TLS services](/tls/) |
 | `yawast dns <domain>` | A domain's DNS: records, CAA, DNSSEC, mail policies | [DNS](/dns/) |
 | `yawast mail <domain>` | A domain's mail: MX, SPF, DMARC, DKIM, MTA-STS, DANE, each mail server | [Mail](/mail/) |
+| `yawast ssh <host[:port]>` | An SSH server: software, known vulnerabilities, algorithms, host keys, sign-in methods, SSHFP | [SSH](/ssh/) |
 | `yawast mcp` | Runs an MCP server for AI agents | [AI agents](/mcp/) |
 | `yawast checks list` | Lists the checks (`--json` for machines) | [Checks](/checks/) |
 | `yawast rules list` | Lists the kinds of finding | [Rules](/rules/) |

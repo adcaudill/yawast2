@@ -24,10 +24,11 @@ const (
 	TLS  Mode = "tls"  // any TLS service: yawast tls <host:port>
 	DNS  Mode = "dns"  // a domain's DNS: yawast dns <domain>
 	Mail Mode = "mail" // a domain's mail configuration: yawast mail <domain>
+	SSH  Mode = "ssh"  // an SSH server: yawast ssh <host[:port]>
 )
 
 // Modes lists the modes.
-var Modes = []Mode{Web, TLS, DNS, Mail}
+var Modes = []Mode{Web, TLS, DNS, Mail, SSH}
 
 // Kind is an option's value type.
 type Kind int
@@ -100,7 +101,7 @@ var Options = []Option{
 	{Name: "max-time", Kind: Duration, Default: time.Duration(0), Usage: "abort the scan after this duration (0 for no limit)"},
 	{Name: "concurrency", Kind: Int, Default: 4, Usage: "number of checks run in parallel"},
 	{Name: "debian-weak-keys", Kind: Strings, Access: Operator,
-		Usage: "Debian's lists of weak RSA keys (CVE-2008-0166; the openssl-blacklist package's blacklist.RSA-* files, files or URLs), to check certificates against"},
+		Usage: "Debian's lists of weak RSA keys (CVE-2008-0166; the openssl-blacklist package's blacklist.RSA-* files, files or URLs), to check certificates and SSH host keys against"},
 	{Name: "trust-store", Kind: String, Default: "mozilla", Access: Operator,
 		Usage: "roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format"},
 	{Name: "dns-server", Kind: Strings, Usage: "DNS resolver(s) for the DNS checks, host[:port] (default: the system's)"},

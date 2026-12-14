@@ -81,6 +81,7 @@ func newRootCmd(stdout, stderr io.Writer) *cobra.Command {
 		newTLSCmd(g),
 		newDNSCmd(g),
 		newMailCmd(g),
+		newSSHCmd(g),
 		newMCPCmd(),
 		newAuthCmd(g),
 		newChecksCmd(),

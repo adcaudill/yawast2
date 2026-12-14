@@ -1,0 +1,11 @@
+# SSH servers for yawast ssh: current OpenSSH (Alpine), Debian's and
+# Ubuntu's packages, OpenSSH 9.3p1 built from source with an old-client
+# configuration, Dropbear, and an Erlang/OTP daemon from before
+# CVE-2025-32433's fix. Bound to 127.0.0.1. See README.md.
+services:
+  alpine:   {build: ./alpine, ports: ["127.0.0.1:2201:22"]}
+  debian:   {build: ./debian, ports: ["127.0.0.1:2202:22"]}
+  ubuntu:   {build: ./ubuntu, ports: ["127.0.0.1:2203:22"]}
+  legacy:   {build: ./legacy, ports: ["127.0.0.1:2204:22"]}
+  dropbear: {build: ./dropbear, ports: ["127.0.0.1:2205:22"]}
+  erlang:   {build: ./erlang, ports: ["127.0.0.1:2206:22"]}

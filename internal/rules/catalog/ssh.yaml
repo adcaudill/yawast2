@@ -1,0 +1,326 @@
+rules:
+  - id: ssh.protocol.v1
+    name: SSH Protocol 1 Supported
+    severity: high
+    description: >-
+      The server takes SSH protocol 1 (its identification says 1.5, or 1.99
+      for both 1 and 2). Protocol 1 has known design flaws: CRC-32 integrity
+      that attackers can forge (CRC-32 compensation attacks), session
+      hijacking, and weak ciphers. Every current client and server dropped
+      it.
+    remediation: Turn protocol 1 off (OpenSSH removed it in 7.4), or replace the server.
+    cwe: [327]
+    tags: [ssh, crypto]
+
+  - id: ssh.kex.weak
+    name: Weak SSH Key Exchange
+    severity: medium
+    description: >-
+      The server offers key exchange with SHA-1 (diffie-hellman-group14-sha1,
+      diffie-hellman-group-exchange-sha1) or a 1024-bit group
+      (diffie-hellman-group1-sha1, which the Logjam research showed within
+      a nation-state's reach to break). A client that also offers them can be
+      negotiated into a weaker exchange than either supports. The evidence
+      lists them.
+    remediation: >-
+      Offer only curve25519-sha256, mlkem768x25519-sha256 (or
+      sntrup761x25519-sha512), and diffie-hellman-group16/18-sha512 (KexAlgorithms
+      in sshd_config).
+    cwe: [327]
+    tags: [ssh, crypto]
+
+  - id: ssh.kex.no-post-quantum
+    name: No Post-Quantum SSH Key Exchange
+    severity: info
+    description: >-
+      The server offers no post-quantum key exchange (mlkem768x25519-sha256,
+      sntrup761x25519-sha512), so sessions recorded today could be decrypted
+      by a future quantum computer ("harvest now, decrypt later"). OpenSSH
+      offers one by default from 9.0, and prefers ML-KEM from 10.0.
+    remediation: Update the server, or add mlkem768x25519-sha256 to KexAlgorithms.
+    cwe: [327]
+    tags: [ssh, crypto]
+
+  - id: ssh.cipher.weak
+    name: Broken or Obsolete SSH Ciphers
+    severity: medium
+    description: >-
+      The server offers ciphers that are broken or obsolete: 3DES, RC4
+      (arcfour), Blowfish, CAST-128, DES, or none at all. The evidence lists
+      them.
+    remediation: Offer only chacha20-poly1305@openssh.com, aes256-gcm@openssh.com, aes128-gcm@openssh.com, and aes-ctr modes (Ciphers in sshd_config).
+    cwe: [327]
+    tags: [ssh, crypto]
+
+  - id: ssh.cipher.cbc
+    name: SSH CBC Mode Ciphers
+    severity: low
+    description: >-
+      The server offers CBC mode ciphers (aes128-cbc and others), which have
+      had plaintext recovery attacks in SSH (CVE-2008-5161), and with an
+      encrypt-then-MAC MAC are open to Terrapin. Every client supports CTR
+      and GCM modes.
+    remediation: Remove the -cbc ciphers from Ciphers in sshd_config.
+    cwe: [327]
+    tags: [ssh, crypto]
+
+  - id: ssh.mac.weak
+    name: Weak SSH MACs
+    severity: medium
+    description: >-
+      The server offers MACs that are weak: MD5, truncated 96-bit, 32-bit
+      UMAC, or none. The evidence lists them.
+    remediation: Offer only hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com, and umac-128-etm@openssh.com (MACs in sshd_config).
+    cwe: [328]
+    tags: [ssh, crypto]
+
+  - id: ssh.mac.sha1
+    name: SSH SHA-1 MACs
+    severity: low
+    description: >-
+      The server offers HMAC-SHA1. HMAC-SHA1 isn't broken as a MAC, but it's
+      deprecated, and modern configurations offer only SHA-2 MACs.
+    remediation: Remove hmac-sha1 and hmac-sha1-etm@openssh.com from MACs in sshd_config.
+    cwe: [328]
+    tags: [ssh, crypto]
+
+  - id: ssh.hostkey-alg.sha1
+    name: SSH Host Key Signatures With SHA-1
+    severity: low
+    description: >-
+      The server offers host key signatures with SHA-1: ssh-rsa (an RSA key
+      signing with SHA-1; rsa-sha2-256 and rsa-sha2-512 use the same key
+      with SHA-2) or ssh-dss. SHA-1 signatures can be forged with chosen-
+      prefix collisions; OpenSSH turned ssh-rsa off by default in 8.8.
+    remediation: Offer rsa-sha2-512, rsa-sha2-256, and ssh-ed25519 only (HostKeyAlgorithms in sshd_config), and remove DSA host keys.
+    cwe: [328]
+    tags: [ssh, crypto]
+
+  - id: ssh.terrapin
+    name: SSH Terrapin Attack (CVE-2023-48795)
+    severity: medium
+    description: >-
+      The server offers ChaCha20-Poly1305, or a CBC cipher with an
+      encrypt-then-MAC MAC, without strict key exchange
+      (kex-strict-s-v00@openssh.com). An attacker on the network can then
+      delete messages at the start of the encrypted session without being
+      noticed, turning off protections such as keystroke timing obfuscation
+      and, with some servers, more. It takes a client that also lacks strict
+      key exchange.
+    remediation: Update the server (OpenSSH 9.6 and other fixed releases add strict key exchange), or remove chacha20-poly1305@openssh.com and the -etm MACs with CBC ciphers.
+    cwe: [354]
+    tags: [ssh, crypto]
+    references:
+      - title: Terrapin Attack
+        url: https://terrapin-attack.com/
+      - title: CVE-2023-48795
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-48795
+
+  - id: ssh.hostkey.weak
+    name: Weak SSH Host Key
+    severity: medium
+    description: >-
+      A host key is weak: an RSA key under 2048 bits, or a DSA key (1024
+      bits, signing with SHA-1, removed from OpenSSH). A weak host key can be
+      factored or its signatures forged, letting an attacker impersonate the
+      server. The evidence names the key and its fingerprint.
+    remediation: Generate a new host key (ssh-keygen -t ed25519, or RSA of 3072 bits or more), and remove the weak one.
+    cwe: [326]
+    tags: [ssh, crypto]
+
+  - id: ssh.hostkey.roca
+    name: SSH Host Key Vulnerable to ROCA (CVE-2017-15361)
+    severity: high
+    description: >-
+      An RSA host key has the structure of keys made by Infineon's flawed
+      library (ROCA): its private key can be computed from the public key, so
+      anyone can impersonate the server.
+    remediation: Generate a new host key with software not affected (ssh-keygen), and remove this one.
+    cwe: [326]
+    tags: [ssh, crypto]
+    references:
+      - title: CVE-2017-15361
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-15361
+
+  - id: ssh.hostkey.debian-weak
+    name: SSH Host Key From Debian's Broken OpenSSL (CVE-2008-0166)
+    severity: critical
+    description: >-
+      An RSA host key is on Debian's list of the keys its broken OpenSSL
+      made (2006-2008, with a few thousand possible keys): its private key is
+      public, so anyone can impersonate the server.
+    remediation: Generate a new host key, and remove this one.
+    cwe: [338]
+    tags: [ssh, crypto]
+    references:
+      - title: CVE-2008-0166
+        url: https://nvd.nist.gov/vuln/detail/CVE-2008-0166
+
+  - id: ssh.auth.password
+    name: SSH Password Sign-In
+    severity: low
+    description: >-
+      The server lets users sign in with a password (or keyboard-interactive
+      answers that aren't only a one-time code), so passwords can be guessed
+      against it from wherever it's reachable, and leaked ones tried. yawast
+      sent no password: it only saw the server ask for one.
+    remediation: Allow only public keys (PasswordAuthentication no, KbdInteractiveAuthentication no), or require a second factor, and limit who can reach the port.
+    cwe: [307, 308]
+    tags: [ssh, auth]
+
+  - id: ssh.auth.none
+    name: SSH Sign-In Without Credentials
+    severity: critical
+    description: >-
+      The server let a user name of yawast's own in without a password, key,
+      or answer: anyone who reaches it can sign in. yawast closed the session
+      at once and ran nothing.
+    remediation: Require authentication for every user (no PermitEmptyPasswords, no "none" authentication), and find out who has used it.
+    cwe: [287, 306]
+    tags: [ssh, auth]
+
+  - id: ssh.sshfp.missing
+    name: No SSHFP Records
+    severity: info
+    description: >-
+      The host publishes no SSHFP records (RFC 4255), so clients can't
+      check its host key against DNS on first connection (VerifyHostKeyDNS):
+      they ask the user, who usually accepts whatever key is shown.
+    remediation: Publish SSHFP records (ssh-keygen -r <host>) in a DNSSEC-signed zone.
+    cwe: [295]
+    tags: [ssh, dns]
+
+  - id: ssh.sshfp.mismatch
+    name: SSHFP Records Don't Match the Host Keys
+    severity: medium
+    description: >-
+      The host's SSHFP records match none of the host keys the server shows:
+      the keys changed without the records, or someone answering for the
+      server shows other keys. Clients that check SSHFP warn, or refuse.
+    remediation: Update the SSHFP records (ssh-keygen -r <host>) to the server's current keys.
+    cwe: [295]
+    tags: [ssh, dns]
+
+  - id: ssh.sshfp.unsigned
+    name: SSHFP Records Without DNSSEC
+    severity: low
+    description: >-
+      The host's SSHFP records match its keys, but the zone isn't signed
+      with DNSSEC, so clients don't trust them (anyone able to answer DNS
+      could forge them).
+    remediation: Sign the zone with DNSSEC.
+    cwe: [295, 350]
+    tags: [ssh, dns]
+
+  - id: ssh.openssh.cve-2024-6387
+    name: OpenSSH regreSSHion (CVE-2024-6387)
+    severity: critical
+    description: >-
+      The server's OpenSSH version is affected by regreSSHion: a signal
+      handler race in sshd lets an unauthenticated attacker run code as root
+      on glibc-based Linux systems (versions 8.5p1 to 9.7p1, and before
+      4.4p1). Exploiting it takes many hours of attempts on 32-bit systems,
+      and is harder on 64-bit. Found by version: a distribution's build may
+      carry the fix (tentative), and where yawast knows the fixed build, it
+      compares.
+    remediation: Update OpenSSH to 9.8p1 or later, or the distribution's fixed package; until then, LoginGraceTime 0 stops the race (at the cost of connection exhaustion).
+    cwe: [364, 362]
+    tags: [ssh, cve]
+    references:
+      - title: Qualys - regreSSHion
+        url: https://www.qualys.com/2024/07/01/cve-2024-6387/regresshion.txt
+      - title: CVE-2024-6387
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-6387
+
+  - id: ssh.openssh.cve-2023-25136
+    name: OpenSSH 9.1p1 Pre-Authentication Double Free (CVE-2023-25136)
+    severity: high
+    description: >-
+      The server runs OpenSSH 9.1p1, whose pre-authentication code frees
+      memory twice when a client's identification is of certain forms. It
+      runs in the unprivileged sandbox, and code execution hasn't been shown
+      on the common platforms, but a remote crash or more is possible.
+    remediation: Update OpenSSH to 9.2p1 or later.
+    cwe: [415]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2023-25136
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-25136
+
+  - id: ssh.openssh.cve-2025-26466
+    name: OpenSSH Pre-Authentication Resource Exhaustion (CVE-2025-26466)
+    severity: medium
+    description: >-
+      The server's OpenSSH version (9.5p1 to 9.9p1) lets an unauthenticated
+      client exhaust its memory and CPU with SSH2_MSG_PING packets during key
+      exchange, denying service. Found by version: a distribution's build may
+      carry the fix.
+    remediation: Update OpenSSH to 9.9p2 or later (or the distribution's fixed package); LoginGraceTime, MaxStartups, and PerSourcePenalties limit it meanwhile.
+    cwe: [400]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2025-26466
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-26466
+
+  - id: ssh.openssh.user-enumeration
+    name: OpenSSH User Enumeration (CVE-2018-15473)
+    severity: medium
+    description: >-
+      The server's OpenSSH version (before 7.8) answers malformed
+      authentication requests differently for users that exist
+      (CVE-2018-15473; and before 7.3, password checks take longer for them,
+      CVE-2016-6210), so anyone can learn its account names, the first step of
+      guessing their passwords. Found by version: a distribution's build may
+      carry the fix.
+    remediation: Update OpenSSH to 7.8 or later.
+    cwe: [204]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2018-15473
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-15473
+
+  - id: ssh.libssh.cve-2018-10933
+    name: libssh Server Authentication Bypass (CVE-2018-10933)
+    severity: critical
+    description: >-
+      The server is built on libssh 0.6.0 to 0.7.5 or 0.8.0 to 0.8.3, whose
+      server side lets in a client that sends SSH2_MSG_USERAUTH_SUCCESS in
+      place of a request: anyone can sign in without credentials. Found by
+      version; yawast sends nothing of the kind.
+    remediation: Update libssh to 0.7.6 or 0.8.4 or later, and rebuild the server with it.
+    cwe: [287]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2018-10933
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-10933
+
+  - id: ssh.erlang.cve-2025-32433
+    name: Erlang/OTP SSH Pre-Authentication Code Execution (CVE-2025-32433)
+    severity: critical
+    description: >-
+      The server is Erlang/OTP's SSH daemon at a version before the fix
+      (ssh 5.2.10, 5.1.4.8, or 4.15.3.12; OTP-27.3.3, OTP-26.2.5.11,
+      OTP-25.3.2.20): it runs connection protocol messages sent before
+      authentication, so anyone who reaches it runs code as the daemon's user
+      (often root). Found by version; yawast sends nothing of the kind.
+    remediation: Update Erlang/OTP to a fixed release, or turn the SSH daemon off or limit who can reach it.
+    cwe: [306]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2025-32433
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-32433
+
+  - id: ssh.dropbear.cve-2016-7406
+    name: Dropbear Before 2016.74 (CVE-2016-7406)
+    severity: critical
+    description: >-
+      The server runs Dropbear before 2016.74, with a format string flaw in
+      how it handles user names (CVE-2016-7406) that an unauthenticated
+      client can use to run code, and other flaws fixed in the same release
+      (CVE-2016-7407 to 7409). Found by version.
+    remediation: Update Dropbear to the current release.
+    cwe: [134]
+    tags: [ssh, cve]
+    references:
+      - title: CVE-2016-7406
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-7406
