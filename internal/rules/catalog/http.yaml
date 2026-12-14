@@ -1247,6 +1247,30 @@ rules:
       - title: Apache - mod_proxy (forward proxies and ProxyRequests)
         url: https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#forwardreverse
 
+  - id: http.apache.optionsbleed
+    name: Apache httpd Optionsbleed (CVE-2017-9798)
+    severity: high
+    description: >-
+      Apache httpd builds the Allow header of its answers to OPTIONS from
+      freed memory: up to 2.4.27 and 2.2.34, a <Limit> for a method it
+      doesn't know (in any directory's .htaccess, which a site's users may
+      write, or the server's configuration) leaves a dangling pointer. The
+      header came back holding bytes that are no method (certain), or empty
+      entries, the flaw's milder sign (firm). Repeated OPTIONS requests leak
+      pieces of other requests in flight, with their cookies and
+      credentials, and of the server's memory. yawast keeps only the
+      methods and the size of the rest.
+    remediation: >-
+      Update Apache httpd to 2.4.28 or later (2.2.35 for 2.2), and remove
+      <Limit> sections for methods httpd doesn't know.
+    cwe: [416, 200]
+    tags: [apache, disclosure, memory]
+    references:
+      - title: Optionsbleed (Hanno Böck)
+        url: https://blog.fuzzing-project.org/60-Optionsbleed-HTTP-OPTIONS-method-can-leak-Apaches-server-memory.html
+      - title: CVE-2017-9798
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-9798
+
   - id: http.httpoxy
     name: Httpoxy (Proxy Header Used as HTTP_PROXY)
     severity: high

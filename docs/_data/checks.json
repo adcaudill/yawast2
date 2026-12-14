@@ -505,6 +505,7 @@
       "http.files.hg",
       "http.files.bzr",
       "http.files.cvs",
+      "http.files.cgi-env",
       "http.files.nginx-status",
       "http.files.crossdomain-permissive",
       "http.files.ws-ftp-log",
@@ -1486,6 +1487,29 @@
     ]
   },
   {
+    "id": "apps.shellshock",
+    "name": "Bash Shellshock in CGI scripts (CVE-2014-6271, CVE-2014-6278)",
+    "description": "Sends CGI scripts (crawled, and common names under /cgi-bin/) function definitions in headers that echo the product of two random numbers, reporting the product in the response (and, with --oob, a lookup).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "rce",
+      "cgi"
+    ],
+    "rules": [
+      "app.bash.shellshock"
+    ],
+    "requires": [
+      {
+        "dimension": "os",
+        "names": [
+          "unix"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.spring4shell",
     "name": "Spring Framework RCE (Spring4Shell, CVE-2022-22965)",
     "description": "Adds parameters that bind, through class.module.classLoader, to Tomcat's access log valve (with values that can't be set), showing whether the path the public exploit uses is open. Changes nothing.",
@@ -1550,6 +1574,37 @@
         "names": [
           "aspnet"
         ]
+      }
+    ]
+  },
+  {
+    "id": "apps.text4shell",
+    "name": "Apache Commons Text interpolation (Text4Shell, CVE-2022-42889)",
+    "description": "Sends ${url:UTF-8:http://\u003chost\u003e/} in each input where the stack shows Java, and reports the server fetching or looking up the out-of-band host (needs --oob). No script lookup is sent.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "rules": [
+      "app.commons-text.cve-2022-42889"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ],
+        "evidence": true
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
     ]
   },
@@ -2213,6 +2268,38 @@
     "rules": [
       "http.open-proxy",
       "inject.ssrf.cloud-metadata"
+    ]
+  },
+  {
+    "id": "http.optionsbleed",
+    "name": "Apache httpd Optionsbleed (CVE-2017-9798)",
+    "description": "Sends OPTIONS a few times to the target and crawled directories, and reports an Allow header holding memory that is no method (certain), or empty entries (firm). The leaked bytes aren't kept.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apache",
+      "disclosure",
+      "memory"
+    ],
+    "rules": [
+      "http.apache.optionsbleed"
+    ],
+    "requires": [
+      {
+        "dimension": "server",
+        "names": [
+          "apache"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_httpd",
+        "versions": [
+          "\u003c=2.2.34",
+          "2.3 - 2.4.27"
+        ]
+      }
     ]
   },
   {

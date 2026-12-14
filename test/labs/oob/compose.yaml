@@ -32,6 +32,19 @@ services:
     ports: ["127.0.0.1:9143:8080"]
     depends_on: [interactsh]
 
+  text4shell:        # Commons Text 1.9 interpolating the search query
+    build: {context: ./text4shell, args: {TEXT: "1.9"}}
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.32}}
+    ports: ["127.0.0.1:9148:8080"]
+    depends_on: [interactsh]
+  text4shell-fixed:  # the same with Commons Text 1.10
+    build: {context: ./text4shell, args: {TEXT: "1.10.0"}}
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.33}}
+    ports: ["127.0.0.1:9149:8080"]
+    depends_on: [interactsh]
+
   # Blind template injection: the name in a template's source, rendered for
   # an email nothing shows.
   ssti-python:       # Jinja2, Mako, Tornado

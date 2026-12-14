@@ -34,6 +34,12 @@ probes:
   - {path: /CVS/Root, rule: http.files.cvs, match: '^:(?:pserver|ext|local|gserver|sspi):', not_html: true}
   - {path: /CVS/Entries, rule: http.files.cvs, match: '^D?/[^/\n]+/[\d.]*/', not_html: true}
 
+  # Sample CGI scripts that print their environment.
+  - {path: /cgi-bin/printenv, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
+  - {path: /cgi-bin/printenv.pl, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
+  - {path: /cgi-bin/test-cgi, rule: http.files.cgi-env, match: 'CGI/1\.0 test script report:', not_html: true}
+  - {path: /cgi-bin/env.cgi, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
+
   - {path: /nginx_status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+', tech: server:nginx}
   - {path: /status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+', tech: server:nginx}
 
