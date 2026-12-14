@@ -46,6 +46,31 @@ rules:
     cwe: [319]
     tags: [transport, tls]
 
+  - id: http.soap.action-spoofing
+    name: SOAP Action Spoofing
+    severity: medium
+    description: >-
+      A SOAP endpoint runs a request whose action (the SOAPAction header,
+      or SOAP 1.2's action parameter) names a different operation from the
+      one its body invokes: given one operation's body with another's
+      action, it answered with one of them rather than a fault. Where a
+      gateway, web application firewall, or the server's own authorization
+      decides by the action while the operation dispatched is the body's
+      (or the other way around), anyone can name an operation they're
+      allowed and run one they aren't. The evidence says which one ran.
+      Only operations whose names say they read were used.
+    remediation: >-
+      Have the server refuse requests whose action doesn't match the body's
+      operation (a SOAP fault), and make every access decision on the
+      operation that is dispatched, never on the SOAPAction header alone.
+    cwe: [436, 285]
+    tags: [api, soap]
+    references:
+      - title: ZAP - SOAP Action Spoofing (90026)
+        url: https://www.zaproxy.org/docs/alerts/90026/
+      - title: WS-Attacks - SOAPAction spoofing
+        url: https://www.ws-attacks.org/SOAPAction_Spoofing
+
   - id: http.graphql.introspection
     name: GraphQL Introspection Enabled
     severity: low

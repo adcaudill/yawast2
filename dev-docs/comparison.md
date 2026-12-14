@@ -57,7 +57,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; API docs as targets | Burp, Nuclei | Level; behind only on SOAP action spoofing |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets | Burp, Nuclei | Level |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes | ZAP | Ahead |
@@ -366,7 +366,7 @@ read a safe subset of Nuclei templates (MIT licensed).
 | Queries over GET, or any content type (CSRF) | ✅ `mutation { __typename }` as a form post, multipart, text/plain, and GET; found on GraphQL Yoga's defaults, express-graphql, and graphene-django with `csrf_exempt` | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Injection through GraphQL arguments | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | OpenAPI published | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | – |
-| SOAP action spoofing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3, with WSDL import |
+| SOAP action spoofing | ✅ a read-only operation's body with another read-only operation's action; reports the server running either rather than a fault (`test/labs/soap`: PHP's SoapServer and spyne run the body's, Apache CXF refuses) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## TLS
 

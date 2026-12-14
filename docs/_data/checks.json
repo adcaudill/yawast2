@@ -2379,6 +2379,20 @@
     ]
   },
   {
+    "id": "http.soap-action",
+    "name": "SOAP action spoofing",
+    "description": "Sends a read-only SOAP operation's body with another read-only operation's action, and reports a server that runs either rather than refusing the mismatch.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "soap"
+    ],
+    "rules": [
+      "http.soap.action-spoofing"
+    ]
+  },
+  {
     "id": "http.upload",
     "name": "Unrestricted file upload",
     "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",

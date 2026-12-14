@@ -336,6 +336,8 @@ expected:
   # A SOAP service found through its WSDL (?wsdl), whose address names another host.
   - {scenario: soap-sqli, rule: inject.sqli, path: /soap/inventory.asmx, method: POST, parameter: GetItem/id, data: {technique: error-based}}
   - {scenario: soap-sqli, rule: http.files.api-description, path: /soap/inventory.asmx, data: {spec_version: WSDL 1.1}}
+  - {scenario: soap-action-spoofing, rule: http.soap.action-spoofing, path: /soap/catalog.asmx, method: POST, data: {behavior: "the body's operation ran: the action is ignored"}}
+  - {scenario: soap-action-spoofing, rule: http.files.api-description, path: /soap/catalog.asmx, data: {spec_version: WSDL 1.1}}
   - {scenario: csrf-token-ignored, rule: http.csrf.token-not-validated, path: /prefs/email, data: {accepted: "altered, removed"}}
   - {scenario: csrf-token-optional, rule: http.csrf.token-not-validated, path: /prefs/alerts, data: {accepted: removed}}
   # Requests the notifications app sends while rendered.
@@ -566,6 +568,7 @@ allowed:
   - {rule: http.csp.object-src, path: /safe/weather/}
   # The safe SOAP service publishes its WSDL too.
   - {rule: http.files.api-description, path: /safe/soap/inventory.asmx}
+  - {rule: http.files.api-description, path: /safe/soap/catalog.asmx}
   # Over HTTPS, xenon uses Go's built-in test certificate: a self-signed CA
   # certificate used as the leaf. Both findings are correct.
   - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}

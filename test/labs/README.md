@@ -63,7 +63,7 @@ expose them.
 | [graphql](graphql/) | `http.graphql` | Apollo Server 5 (production, with `hideSchemaDetailsFromClientErrors`, and development with batching), GraphQL Yoga 5 (defaults, and with its CSRF plugin), express-graphql 0.12, graphene-django 3 (with and without `csrf_exempt`, and its batch view), and Strawberry, with one schema |
 | [csti](csti/) | `inject.csti` | AngularJS 1.8.3 and 1.5.8, Vue 2.7 and 3.5 compiling the page's HTML (vulnerable); `ng-non-bindable`, outside `ng-app`, `v-pre`, and no framework (not) |
 | [sqli](sqli/) | `inject.sqli` | MySQL 8.4, MariaDB 11.4, PostgreSQL 17, SQL Server 2022, Oracle 23ai Free, and SQLite, each with ten query contexts (numbers, strings, LIKE, parentheses, functions, IN, ORDER BY, LIMIT, INSERT) in five response styles (errors shown, errors in JSON, generic errors, blind, and parameterized twins), and form, JSON, cookie, and header inputs |
-| [soap](soap/) | `discovery.wsdl` with the injection checks | PHP's SoapServer and Python's spyne (document/literal), each with an injectable operation and a safe twin |
+| [soap](soap/) | `discovery.wsdl` with the injection checks, `http.soap-action` | PHP's SoapServer and Python's spyne (document/literal), each with an injectable operation and a safe twin; Apache CXF, which refuses a SOAPAction that doesn't match the body |
 | [spring4shell](spring4shell/) | `apps.spring4shell` (CVE-2022-22965) | Spring 5.3.17 WAR on Tomcat 9.0.60, JDK 11 (vulnerable); with Spring 5.3.18; with Tomcat 9.0.62; on JDK 8; as a Spring Boot 2.6.5 JAR |
 
 To run one:

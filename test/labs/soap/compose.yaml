@@ -8,3 +8,6 @@ services:
   spyne:    # Python spyne, document/literal wrapped: lookup (SQL injection), lookup_safe
     build: spyne
     ports: ["127.0.0.1:8802:8000"]
+  cxf:      # Apache CXF 4: getProduct, listOrders; refuses a SOAPAction that doesn't match the body
+    build: cxf
+    ports: ["127.0.0.1:8803:8080"]
