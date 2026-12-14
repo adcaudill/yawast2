@@ -263,6 +263,76 @@ rules:
     cwe: [200]
     tags: [headers, disclosure]
 
+  - id: http.debug.log-headers
+    name: Debug Log Sent in Response Headers
+    severity: medium
+    description: >-
+      The server sends its debug log to the client in response headers:
+      ChromeLogger (X-ChromeLogger-Data, X-ChromePhp-Data, base64 JSON for a
+      browser extension) or FirePHP's Wildfire protocol (X-Wf-*). Anyone who
+      requests a page reads what the application logs, which commonly
+      includes queries, file paths, variables, and secrets. The evidence
+      names the tool and the number of entries, with the first, cut short.
+    remediation: >-
+      Turn the logger off in production (remove the ChromeLogger or FirePHP
+      handler, or enable it only for authenticated developers), and keep
+      debug logging on the server.
+    cwe: [215, 532]
+    tags: [debug, headers, disclosure]
+    references:
+      - title: ZAP - X-ChromeLogger-Data (XCOLD) Header Information Leak (10052)
+        url: https://www.zaproxy.org/docs/alerts/10052/
+      - title: ChromeLogger protocol
+        url: https://craig.is/writing/chrome-logger/techspecs
+
+  - id: http.debug.toolbar
+    name: Debug Toolbar or Profiler Active
+    severity: medium
+    description: >-
+      A debug toolbar or profiler records the site's requests and announces
+      itself in responses: Symfony's profiler (X-Debug-Token), Clockwork
+      (X-Clockwork-Id), PHP DebugBar or Laravel Debugbar, MiniProfiler
+      (X-MiniProfiler-Ids), or Django Debug Toolbar, shown to anyone who
+      requests a page. The application runs with development tooling on;
+      the tool stores every request, with its headers, cookies, session,
+      SQL, and configuration. Its stored records weren't readable to yawast
+      by the ID the response gave (where it gave one): see
+      http.debug.data-readable for when they are.
+    remediation: >-
+      Remove debug toolbars and profilers from production builds (or limit
+      them to developers' addresses with the tool's own setting), and run
+      the application in its production mode.
+    cwe: [489, 215]
+    tags: [debug, headers, disclosure]
+    references:
+      - title: ZAP - X-Debug-Token Information Leak (10056)
+        url: https://www.zaproxy.org/docs/alerts/10056/
+
+  - id: http.debug.data-readable
+    name: Debug Tool's Request Records Readable
+    severity: high
+    description: >-
+      A debug tool's store of request records is readable: by the ID one of
+      the scan's responses gave, yawast fetched the record the tool kept for
+      that request (Clockwork's /__clockwork/, PHP DebugBar's
+      /_debugbar/open, MiniProfiler's results, or Django Debug Toolbar's
+      panels). The same store holds every user's requests, with their
+      cookies and session tokens, form fields (passwords included), SQL,
+      and the application's configuration and environment, which hold its
+      secrets; IDs are often listed or guessable. The evidence names the
+      tool and the record.
+    remediation: >-
+      Remove the tool from production builds, or limit it to developers'
+      addresses; until then, treat the sessions and secrets it recorded as
+      exposed and rotate them.
+    cwe: [489, 200]
+    tags: [debug, disclosure]
+    references:
+      - title: Clockwork - Security
+        url: https://underground.works/clockwork/#docs-security
+      - title: Laravel Debugbar - configuration (enabled, only in local)
+        url: https://github.com/barryvdh/laravel-debugbar#installation
+
   - id: http.headers.x-backend-server.disclosure
     name: Backend Server Disclosure via X-Backend-Server
     severity: low

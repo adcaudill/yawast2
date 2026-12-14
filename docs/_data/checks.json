@@ -2102,6 +2102,24 @@
     ]
   },
   {
+    "id": "http.debug",
+    "name": "Debug output and tools",
+    "description": "Finds debug logs in response headers (ChromeLogger, FirePHP), and debug toolbars and profilers (Symfony, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar), and checks whether the request data they store can be read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "debug",
+      "headers",
+      "disclosure"
+    ],
+    "rules": [
+      "http.debug.log-headers",
+      "http.debug.toolbar",
+      "http.debug.data-readable",
+      "app.symfony.profiler"
+    ]
+  },
+  {
     "id": "http.desync",
     "name": "Pause-based desync",
     "description": "Sends requests that announce a body and never send it to endpoints where servers answer for themselves, and reports servers that answer once their timeout passes and keep the connection open, so a body sent later would be read as a new request.",

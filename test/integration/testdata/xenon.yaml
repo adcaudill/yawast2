@@ -63,6 +63,9 @@ expected:
   # constructs only it parses.
   - {scenario: code-injection-php-blind-oob, rule: inject.code, path: /jobs/greeting, parameter: name, data: {language: PHP, technique: out-of-band, context: single-quoted string}, test: TestXenonBlind}
   - {scenario: ssti-jinja-blind-oob, rule: inject.ssti, path: /mail/welcome, parameter: name, data: {engines: Jinja2, technique: out-of-band}, test: TestXenonBlind}
+  # Debug output and tools left on.
+  - {scenario: debug-chromelogger, rule: http.debug.log-headers, path: /reports/daily, data: {tool: ChromeLogger}}
+  - {scenario: debug-clockwork, rule: http.debug.data-readable, data: {tool: Clockwork}}
   # A CGI script under bash before its 2014 patches.
   - {scenario: shellshock-cgi, rule: app.bash.shellshock, path: /legacy/cgi-bin/status.cgi, parameter: User-Agent, data: {cve: CVE-2014-6271}}
   # A front end that is an open proxy and routes by Host (xenon's

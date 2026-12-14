@@ -300,7 +300,7 @@ response *should* have been allowed needs to know who's asking.
 | Sensitive data in URLs or Referer | ✅ tokens, keys, JWTs, emails, card numbers; where the page sends its URL to other sites | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Sensitive data sent to third parties (analytics, session replay, error reporting, ad pixels) | ✅ in the browser: made-up personal, financial, and health data typed into fields by their meaning, and the scan's own password, session, and URL and storage tokens, found in every request the page sends (beacons, pixels, WebSockets; decoded from JSON, base64, gzip, zlib, lz-string), by vendor; requests carrying the scan's own secrets are held in the browser; validated on PostHog, Sentry, Segment, Mixpanel, Datadog RUM, rrweb, and GA4 (`test/labs/privacy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | ViewState without MAC, JSF ViewState | ✅ ASP.NET `__VIEWSTATE` parsed for a MAC (Microsoft's format, and Mono's); JSF client-side state that is a plain Java serialized object (`test/labs/viewstate`) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Debug headers (X-Debug-Token, ChromeLogger) | 🟡 Symfony profiler | ✅ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Debug headers (X-Debug-Token, ChromeLogger) | ✅ ChromeLogger and FirePHP logs in headers (FirePHP asked for), decoded; Symfony's profiler, Clockwork, PHP DebugBar, MiniProfiler, and Django Debug Toolbar, and whether their stored request records can be read by the ID a response gives (`test/labs/debug-tools`: each on its real framework) | ✅ | ❌ | ✅ | ❌ | ❌ | – |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
 
 ## Exposed files and paths

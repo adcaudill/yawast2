@@ -22,6 +22,8 @@ Run the application with APP_ENV=prod and APP_DEBUG=0, and do not install symfon
 
 The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Requests well-known sensitive paths (phpinfo, .git, .env, server-status, ...) and confirms each by its content, accounting for soft-404 responses. It runs at the safe level.
 
+The [`http.debug`](/checks/#http.debug) check (Debug output and tools): Finds debug logs in response headers (ChromeLogger, FirePHP), and debug toolbars and profilers (Symfony, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar), and checks whether the request data they store can be read. It runs at the safe level.
+
 ## References
 
 - [Symfony - Profiler](https://symfony.com/doc/current/profiler.html)
@@ -43,6 +45,9 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [Tomcat Host Manager Exposed](/rules/app.tomcat.host-manager/) (`app.tomcat.host-manager`)
 - [Tomcat Manager Exposed](/rules/app.tomcat.manager/) (`app.tomcat.manager`)
 - [Werkzeug Debugger Console Exposed](/rules/app.werkzeug.console/) (`app.werkzeug.console`)
+- [Debug Tool's Request Records Readable](/rules/http.debug.data-readable/) (`http.debug.data-readable`)
+- [Debug Log Sent in Response Headers](/rules/http.debug.log-headers/) (`http.debug.log-headers`)
+- [Debug Toolbar or Profiler Active](/rules/http.debug.toolbar/) (`http.debug.toolbar`)
 - [Server Version on Error Pages](/rules/http.errors.version-disclosure/) (`http.errors.version-disclosure`)
 - [API Description Published](/rules/http.files.api-description/) (`http.files.api-description`)
 - [ASP.NET Trace Viewer Exposed](/rules/http.files.aspnet-trace/) (`http.files.aspnet-trace`)
