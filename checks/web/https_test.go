@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 )
@@ -114,6 +116,36 @@ func TestHSTSProblem(t *testing.T) {
 	for in, bad := range map[string]bool{"": true, "abc": true, "0": true, "86400": true, "15552000": false, "31536000": false} {
 		if got := hstsProblem(in) != ""; got != bad {
 			t.Errorf("hstsProblem(%q) = %q", in, hstsProblem(in))
+		}
+	}
+}
+
+// TestHTTPSAPI: an API endpoint whose plain-HTTP twin redirects to HTTPS is
+// reported; one refused over plain HTTP isn't. (Not parallel: it sets the
+// HTTPS check's ports.)
+func TestHTTPSAPI(t *testing.T) { //nolint:paralleltest // sets plainPort and securePort
+	secureH := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/me" {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"name":"ann"}`)
+			return
+		}
+		fmt.Fprint(w, `<html><body><a href="/api/me">me</a></body></html>`)
+	})
+	for _, c := range []struct {
+		name  string
+		plain http.HandlerFunc
+		want  int
+	}{
+		{"redirects", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusMovedPermanently)
+		}, 1},
+		{"refuses", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "use HTTPS", http.StatusForbidden) }, 0},
+	} {
+		_, secure := httpsSites(t, c.plain, secureH)
+		rep := enginetest.Run(t, secure, engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, HTTPSAPI{})
+		if fs := enginetest.Find(rep, ruleAPIRedirect); len(fs) != c.want {
+			t.Errorf("%s: %+v", c.name, fs)
 		}
 	}
 }

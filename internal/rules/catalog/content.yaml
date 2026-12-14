@@ -81,6 +81,30 @@ rules:
       - title: Adobe - Flash Player end of life
         url: https://www.adobe.com/products/flashplayer/end-of-life-alternative.html
 
+  - id: http.content.secret-field
+    name: Secret Fields in an API Response
+    severity: medium
+    description: >-
+      A JSON response carries fields no client should get: a password hash or
+      salt, a one-time password or MFA secret, recovery codes, or a private or
+      client secret (the field names are given; their values are masked in
+      the evidence). An API that returns whole records, rather than the
+      fields its client shows, sends these to anyone who can call it: hashes
+      to crack offline, and MFA secrets that make the second factor
+      worthless. OWASP ASVS asks that only the needed fields be returned
+      (V15.3.1, V14.2.6).
+    remediation: >-
+      Return only the fields the client needs (response models or
+      serializers with an allow-list of fields), never the stored record;
+      exclude credential and secret fields from every serialization.
+    cwe: [213, 359]
+    tags: [content, api]
+    references:
+      - title: OWASP API Security Top 10 - Broken Object Property Level Authorization
+        url: https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/
+      - title: OWASP ASVS 5.0 - V15.3.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
+
   - id: http.content.sri-missing
     name: Cross-Origin Script Without Subresource Integrity
     severity: low

@@ -32,6 +32,7 @@ The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in
 - [Session Fixation](/rules/auth.session.fixation/) (`auth.session.fixation`)
 - [No Sign-Out Control on Signed-In Pages](/rules/auth.session.no-sign-out/) (`auth.session.no-sign-out`)
 - [Token Left in Browser Storage After Signing Out](/rules/auth.session.storage-kept/) (`auth.session.storage-kept`)
+- [Session Token Kept in Browser Storage](/rules/auth.session.token-in-storage/) (`auth.session.token-in-storage`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

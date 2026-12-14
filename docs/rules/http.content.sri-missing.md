@@ -37,6 +37,8 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 - [Obsolete Browser Plug-in Content](/rules/http.content.obsolete-plugin/) (`http.content.obsolete-plugin`)
 - [Password Field Shows the Password](/rules/http.content.password-shown/) (`http.content.password-shown`)
 - [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)
+- [Secret Fields in an API Response](/rules/http.content.secret-field/) (`http.content.secret-field`)
+- [State-Changing Form Sent With GET](/rules/http.csrf.get-state-change/) (`http.csrf.get-state-change`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

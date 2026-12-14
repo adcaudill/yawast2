@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -72,6 +73,49 @@ func TestPasswordShownCSS(t *testing.T) {
 	})
 	fs := rules(scan(t, h, false, Content{}))[rulePasswordShown]
 	if len(fs) != 1 || fs[0].Confidence != finding.ConfidenceTentative {
+		t.Fatalf("%+v", fs)
+	}
+}
+
+// TestGetStateChange: a form that deletes, sent with GET, is reported; a
+// search form, and the same form sent with POST, aren't.
+func TestGetStateChange(t *testing.T) {
+	t.Parallel()
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><body>
+<form method="get" action="/items/delete"><input name="id" value="7"><button>Delete item</button></form>
+<form method="get" action="/search"><input name="q"><button>Search</button></form>
+<form method="post" action="/items/remove"><input name="id" value="7"><button>Delete item</button></form>
+</body></html>`)
+	})
+	fs := rules(scan(t, h, false, Content{}))[ruleGetStateChange]
+	if len(fs) != 1 || !strings.HasSuffix(fs[0].Location.URL, "/items/delete") {
+		t.Fatalf("%+v", fs)
+	}
+}
+
+// TestSecretFields: secret fields with values are found, by path, and
+// masked in the evidence; a password field alone and empty values aren't.
+func TestSecretFields(t *testing.T) {
+	t.Parallel()
+	got := secretFields([]byte(`{"user":{"name":"ann","password_hash":"$2b$12$abcdefghijk","totp_secret":"JBSWY3DPEHPK3PXP"},
+		"items":[{"salt":"9f8e7d6c"}],"password":"","client_secret":""}`))
+	if fmt.Sprint(got) != "[items[].salt user.password_hash user.totp_secret]" {
+		t.Errorf("%v", got)
+	}
+	if m := maskSecretFields(`{"password_hash": "$2b$12$abc", "x": 1}`); m != `{"password_hash": "[masked]", "x": 1}` {
+		t.Errorf("%s", m)
+	}
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/me" {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"name":"ann","password_hash":"$2b$12$abcdefghijk"}`)
+			return
+		}
+		fmt.Fprint(w, `<html><body><a href="/api/me">me</a></body></html>`)
+	})
+	fs := rules(scan(t, h, false, Content{}))[ruleSecretField]
+	if len(fs) != 1 || strings.Contains(fs[0].Evidence.Response.Body, "abcdefghijk") {
 		t.Fatalf("%+v", fs)
 	}
 }

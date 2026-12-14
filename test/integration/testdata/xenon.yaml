@@ -197,6 +197,7 @@ expected:
   - {scenario: default-credentials, rule: auth.default-credentials, path: /console/login, data: {username: admin, password: admin}}
   - {scenario: mass-assignment, rule: auth.mass-assignment.field, path: /members/api/settings, parameter: bio, login: true}
   - {scenario: hpp-client, rule: inject.hpp.client, path: /listing, parameter: sort}
+  - {scenario: dom-clobbering, rule: inject.dom.clobbering, path: /widget}
   - {scenario: format-string, rule: inject.format-string, path: /welcome-card, parameter: name}
   - {scenario: download-filename-injection, rule: inject.content-disposition, path: /reports/export, parameter: name}
   - {scenario: type-confusion, rule: inject.type-confusion, path: /products/lookup, parameter: code}
@@ -504,6 +505,7 @@ expected:
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
   - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}
   - {scenario: session-storage-kept, rule: auth.session.storage-kept, path: /xenon-portal/logout, test: TestXenonSessions}
+  - {scenario: session-storage-kept, rule: auth.session.token-in-storage, path: /xenon-portal/, test: TestXenonSessions}
   # Forged bearer tokens (a token from /xenon-jwt/token in --header).
   - {scenario: jwt-signature-unverified, rule: http.jwt.signature-not-verified, path: /xenon-jwt/api/me, key: Authorization, test: TestXenonJWT}
   - {scenario: jwt-none-accepted, rule: http.jwt.none-accepted, path: /xenon-jwt/api/legacy, key: Authorization, test: TestXenonJWT}

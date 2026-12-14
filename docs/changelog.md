@@ -96,6 +96,16 @@ applications, and cuts false positives. It also adds an HTML report.
   * Active JWT tests (`http.jwt.forgery`): a server that accepts a wrong signature, `alg: none`, an embedded key, or a `kid` path to `/dev/null`.
   * CSRF token validation (`http.csrf.validation`, intrusive): forms and header tokens the server accepts when altered or missing.
   * In signed-in scans: session fixation, and sessions that still work after signing out.
+  * DOM clobbering gadgets (`inject.dom.clobbering`, tentative, OWASP ASVS V3.2.3): static analysis finds a global read with a fallback (`window.config || {}`, `document.x ?? default`) reaching a sink (HTML, a script's `src`, a navigation), which an element with that id or name would supply. Known browser globals, and globals the script declares at its top level, don't count.
+  * More of OWASP ASVS, mostly informational:
+    * `http.headers.frame-ancestors.missing`: framing blocked by `X-Frame-Options` alone, without CSP `frame-ancestors` (V3.4.6).
+    * `http.headers.coop.unsafe-none`: `Cross-Origin-Opener-Policy: unsafe-none` (V3.4.8).
+    * `http.hsts.not-preloaded`: the opt-in preload check now reports a domain that isn't on the preload list (V3.7.4).
+    * `http.csrf.get-state-change` (tentative): a form that looks state-changing sent with GET (V3.5.3).
+    * `http.https.api-redirect`: API endpoints that redirect plain HTTP to HTTPS instead of refusing it (V4.1.2).
+    * `http.content.secret-field`: API responses carrying password hashes, salts, MFA or client secrets, masked in the evidence (V15.3.1, V14.2.6).
+    * `http.jwt.expired-accepted`: when a token's HMAC secret is a common one, a copy with `exp` an hour past, signed with it, is accepted (V9.2.1).
+    * `auth.session.token-in-storage`: in signed-in scans, a session token or JWT kept in `localStorage` or `sessionStorage` (OWASP's HTML5 cheat sheet).
   * HTTP/2 request smuggling by Transfer-Encoding (`http.smuggling.h2`, technique H2.TE, `--level dangerous` only, for test systems): over HTTP/2, `transfer-encoding: chunked` with an unfinished chunked body is answered late three times while a complete one isn't (firm); then the start of a GET of a random path is left behind a finished chunked body, and a following GET of the target is answered with that path's response (certain). That leftover request can reach another visitor's request, hence the level.
   * HTTP/2 header fields RFC 9113 forbids (`http.http2-headers`, OWASP ASVS V4.2.3, V4.2.4), sent raw over HTTP/2 (Go's client refuses to): a request with connection-specific fields (`connection`, `keep-alive`) answered as a plain one is `http.http2.connection-header`; one with a line break and a header of yawast's own in a value, `http.http2.crlf-header`; connection-specific fields in the server's own HTTP/2 responses, `http.http2.connection-header-sent`. `transfer-encoding` is never sent: behind a front end that downgrades to HTTP/1.1, it could smuggle a request.
   * Cross-site script inclusion (`auth.xssi`, OWASP ASVS V3.5.7): in signed-in scans, a script of the site's that names the signed-in account (its username or email address) with the session and not without it, so another site's `<script>` tag can read it.

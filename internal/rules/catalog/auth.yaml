@@ -429,6 +429,30 @@ rules:
       - title: OWASP ASVS 5.0 - V7.4.4
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
 
+  - id: auth.session.token-in-storage
+    name: Session Token Kept in Browser Storage
+    severity: low
+    description: >-
+      While signed in, the site keeps a token in localStorage or
+      sessionStorage: the session's own cookie value or bearer token, or a
+      JSON Web Token. Any script that runs on the site can read browser
+      storage (an XSS flaw, or a compromised third-party library), and send
+      the token away to use the session elsewhere; an HttpOnly cookie is out
+      of scripts' reach. OWASP's HTML5 Security Cheat Sheet advises against
+      keeping session identifiers in local storage. (OWASP ASVS V14.3.3
+      allows session tokens in browser storage; this is the cheat sheet's
+      stricter advice.)
+    remediation: >-
+      Keep session tokens in HttpOnly, Secure, SameSite cookies, with a
+      backend-for-frontend for APIs that need a bearer token; if a token must
+      live in the browser, keep it in memory, short-lived, and never in Web
+      Storage.
+    cwe: [922]
+    tags: [auth, session]
+    references:
+      - title: OWASP HTML5 Security Cheat Sheet - Local Storage
+        url: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage
+
   - id: auth.session.storage-kept
     name: Token Left in Browser Storage After Signing Out
     severity: medium
@@ -456,6 +480,30 @@ rules:
         url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data
       - title: OWASP HTML5 Security Cheat Sheet - Local Storage
         url: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage
+
+  - id: http.jwt.expired-accepted
+    name: Expired JSON Web Token Accepted
+    severity: medium
+    description: >-
+      The server accepted a JSON Web Token whose expiry (exp) had passed: the
+      real token's claims, with exp an hour ago, signed with the token's own
+      HMAC secret (a common one, which yawast found). It checks the
+      signature but not the expiry, so a token stays valid forever once it
+      leaks, from a log, a browser, or a former employee. OWASP ASVS asks
+      that a token's validity period be enforced (V9.2.1). Tested only when
+      the token's secret is a common one (http.jwt.weak-secret): that is
+      what lets yawast sign the expired copy.
+    remediation: >-
+      Validate exp (and nbf) on every token, with a small clock skew allowance
+      at most, as JWT libraries do by default when not told otherwise; keep
+      token lifetimes short. Replace the common secret too.
+    cwe: [613, 324]
+    tags: [jwt, auth]
+    references:
+      - title: RFC 7519 - 4.1.4 exp (Expiration Time) Claim
+        url: https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4
+      - title: OWASP ASVS 5.0 - V9.2.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x18-V9-Self-contained-Tokens.md
 
   - id: http.jwt.signature-not-verified
     name: JSON Web Token Signature Not Verified

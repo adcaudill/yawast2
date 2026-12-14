@@ -46,6 +46,27 @@ rules:
     cwe: [319]
     tags: [transport, tls]
 
+  - id: http.https.api-redirect
+    name: API Redirects Plain HTTP to HTTPS
+    severity: info
+    description: >-
+      The site's API endpoints answer a plain-HTTP request with a redirect to
+      HTTPS instead of refusing it. A browser loading a page follows the
+      redirect before sending anything that matters, but an API client has
+      already sent its request, with its token, cookies, and body, unencrypted
+      by the time it reads the redirect; many clients follow it silently, so
+      a misconfigured one never notices. OWASP ASVS asks that only
+      user-facing endpoints redirect, and others not (V4.1.2).
+    remediation: >-
+      Refuse plain HTTP on API paths (close the connection, or answer 403 or
+      426 without a redirect), keep the HTTP-to-HTTPS redirect for pages
+      only, and use HSTS.
+    cwe: [319]
+    tags: [transport, api]
+    references:
+      - title: OWASP ASVS 5.0 - V4.1.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x13-V4-API-and-Web-Service.md
+
   - id: http.soap.action-spoofing
     name: SOAP Action Spoofing
     severity: medium
@@ -211,6 +232,27 @@ rules:
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
       - title: RFC 6797 - HTTP Strict Transport Security
         url: https://www.rfc-editor.org/rfc/rfc6797
+
+  - id: http.hsts.not-preloaded
+    name: Domain Not on the HSTS Preload List
+    severity: info
+    description: >-
+      The site's registrable domain isn't on the browsers' HSTS preload list
+      (hstspreload.org's status for it is given). Browsers then learn to use
+      HTTPS for it only from a first visit's Strict-Transport-Security
+      header: that first visit, and any after the policy expires, can be
+      downgraded to plain HTTP by someone on the network path. OWASP ASVS
+      asks for preloading at level 3 (V3.7.4). Reported by the opt-in
+      http.hsts.preload check, which asks hstspreload.org.
+    remediation: >-
+      Serve every subdomain over HTTPS, send "Strict-Transport-Security:
+      max-age=31536000; includeSubDomains; preload" from the domain itself,
+      and submit it at hstspreload.org (removal is slow: be sure).
+    cwe: [319]
+    tags: [headers, tls]
+    references:
+      - title: HSTS Preload List Submission
+        url: https://hstspreload.org/
 
   - id: http.headers.x-powered-by.disclosure
     name: Technology Disclosure via X-Powered-By
@@ -443,6 +485,46 @@ rules:
     references:
       - title: OWASP - Clickjacking Defense Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html
+
+  - id: http.headers.frame-ancestors.missing
+    name: Framing Blocked Only by X-Frame-Options
+    severity: info
+    description: >-
+      Pages are kept from being framed by X-Frame-Options alone, with no
+      Content-Security-Policy frame-ancestors directive. X-Frame-Options
+      still works, but frame-ancestors is the standard that replaces it: it
+      can allow chosen sites (X-Frame-Options can't, since ALLOW-FROM is
+      obsolete), and browsers give it precedence. OWASP ASVS asks for
+      frame-ancestors on every response (V3.4.6).
+    remediation: >-
+      Add "Content-Security-Policy: frame-ancestors 'none'" (or 'self', or
+      the sites allowed to frame the page), and keep X-Frame-Options for old
+      browsers if you like.
+    cwe: [1021]
+    tags: [headers, clickjacking]
+    references:
+      - title: MDN - CSP frame-ancestors
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors
+
+  - id: http.headers.coop.unsafe-none
+    name: Cross-Origin-Opener-Policy Set to unsafe-none
+    severity: info
+    description: >-
+      Pages send Cross-Origin-Opener-Policy: unsafe-none, which turns the
+      protection off: a page another site opens, or that opens one, shares a
+      browsing context group with it, so that site keeps a handle to the
+      window (cross-window attacks, and cross-site leaks of its state).
+      OWASP ASVS asks for same-origin or same-origin-allow-popups on pages
+      that render documents (V3.4.8).
+    remediation: >-
+      Send "Cross-Origin-Opener-Policy: same-origin", or
+      same-origin-allow-popups where the page must keep its popups (a
+      payment or sign-in window).
+    cwe: [1021]
+    tags: [headers]
+    references:
+      - title: MDN - Cross-Origin-Opener-Policy
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy
 
   - id: http.headers.x-frame-options.allow-from
     name: Obsolete X-Frame-Options ALLOW-FROM
@@ -1649,6 +1731,27 @@ rules:
       __Host- prefix.
     cwe: [1275]
     tags: [cookies]
+
+  - id: http.csrf.get-state-change
+    name: State-Changing Form Sent With GET
+    severity: low
+    description: >-
+      A form that looks like it changes something (it deletes, transfers,
+      updates, or approves, by its action, fields, or buttons) is sent with
+      GET. Its request is then a link: any page can make the visitor's
+      browser send it, with their cookies (an image, a link, a prefetch), and
+      SameSite=Lax cookies don't stop a top-level GET; it also lands in
+      browser history, logs, and Referer headers. Tentative: judged by the
+      form's words. OWASP ASVS asks that sensitive functions use POST, PUT,
+      PATCH, or DELETE (V3.5.3).
+    remediation: >-
+      Send state-changing forms with POST (and a CSRF token), and refuse GET
+      for those actions on the server.
+    cwe: [352, 650]
+    tags: [csrf, forms]
+    references:
+      - title: OWASP ASVS 5.0 - V3.5.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
 
   - id: http.csrf.missing-token
     name: Form Without CSRF Protection

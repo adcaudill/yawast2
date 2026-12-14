@@ -24,6 +24,7 @@ const (
 	ruleLogout    = "auth.session.logout"
 	ruleStorage   = "auth.session.storage-kept"
 	ruleNoSignOut = "auth.session.no-sign-out"
+	ruleInStorage = "auth.session.token-in-storage"
 )
 
 // Sessions tests how the application handles the sessions it issues, in a
@@ -54,7 +55,7 @@ func (Sessions) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "browser", "session"},
-		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut},
+		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut, ruleInStorage},
 	}
 }
 
@@ -233,6 +234,7 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 			break
 		}
 	}
+	tokenInStorage(env, in, stored)
 	if so == nil {
 		env.Note("no sign-out control (a link or button labeled sign out, log out, or log off) found; signing out not tested")
 		// Only pages searched in full count: one that failed to load says
@@ -408,4 +410,27 @@ func secretsOf(cookie string) []string {
 		out = append(out, v)
 	}
 	return out
+}
+
+// tokenInStorage reports a session token or JSON Web Token the site keeps
+// in localStorage or sessionStorage while signed in: any script that runs
+// on the site (an XSS flaw, a compromised library) can read it, where an
+// HttpOnly cookie it couldn't.
+func tokenInStorage(env *engine.Env, in *signedIn, stored []browser.StorageEntry) {
+	var keys []string
+	kind := ""
+	for _, e := range stored {
+		if k := storedToken(e.Value, in); k != "" {
+			keys = append(keys, e.Area+"."+e.Key)
+			if kind == "" {
+				kind = k
+			}
+		}
+	}
+	if len(keys) == 0 {
+		return
+	}
+	env.Emit(finding.Finding{RuleID: ruleInStorage, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: env.Target.String()}, Key: "token-in-storage",
+		Evidence: finding.Evidence{Highlight: keys[0], Data: map[string]string{"kept": strings.Join(keys, ", "), "token": kind}}})
 }

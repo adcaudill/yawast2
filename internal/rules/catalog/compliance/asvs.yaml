@@ -128,8 +128,8 @@ requirements:
   - id: "V3.5.3"
     title: "HTTP requests to sensitive functionality use appropriate HTTP methods such as POST, PUT, PATCH, or DELETE, and not methods defined by… (L1)"
     testable: true
-    note: "Partly covered: http.graphql.csrf (mutations over GET); forms that change state over GET not tested"
-    rules: [http.graphql.csrf]
+    note: "Partly covered: http.csrf.get-state-change (GET forms that look state-changing, tentative), http.graphql.csrf (mutations over GET); Sec-Fetch-* enforcement not tested"
+    rules: [http.csrf.get-state-change, http.graphql.csrf]
 
   - id: "V4.1.1"
     title: "Every HTTP response with a message body contains a Content-Type header field that matches the actual content of the response, including… (L1)"
@@ -318,8 +318,8 @@ requirements:
   - id: "V9.2.1"
     title: "Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… (L1)"
     testable: true
-    note: "Partly covered: http.jwt.no-expiry; expired tokens accepted is not tested"
-    rules: [http.jwt.no-expiry]
+    note: "Partly covered: http.jwt.no-expiry, http.jwt.expired-accepted (an expired copy accepted, when the token's HMAC secret is a common one)"
+    rules: [http.jwt.no-expiry, http.jwt.expired-accepted]
 
   - id: "V10.4.1"
     title: "Authorization server validates redirect URIs based on a client-specific allowlist of pre-registered URIs using exact string comparison (L1)"
@@ -417,8 +417,8 @@ requirements:
   - id: "V15.3.1"
     title: "Application only returns the required subset of fields from a data object (L1)"
     testable: true
-    note: "Partly covered: auth.password-returned; excess fields in API responses not reported"
-    rules: [auth.password-returned]
+    note: "Partly covered: http.content.secret-field (password hashes, salts, MFA and client secrets in API responses), auth.password-returned; other excess fields not judged"
+    rules: [http.content.secret-field, auth.password-returned]
 
   - id: "V1.1.1"
     title: "Input is decoded or unescaped into a canonical form only once, it is only decoded when encoded data in that form is expected, and that… (L2)"
@@ -601,8 +601,8 @@ requirements:
   - id: "V3.4.6"
     title: "Web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it… (L2)"
     testable: true
-    note: "Partly covered: http.headers.x-frame-options.* accepts X-Frame-Options or frame-ancestors; ASVS asks for frame-ancestors"
-    rules: [http.headers.x-frame-options.*]
+    note: "Covered: http.headers.frame-ancestors.missing (X-Frame-Options alone), http.headers.x-frame-options.*"
+    rules: [http.headers.frame-ancestors.missing, http.headers.x-frame-options.*]
 
   - id: "V3.5.4"
     title: "Separate applications are hosted on different hostnames to leverage the restrictions provided by same-origin policy, including how… (L2)"
@@ -630,8 +630,8 @@ requirements:
   - id: "V4.1.2"
     title: "Only user-facing endpoints (intended for manual web-browser access) automatically redirect from HTTP to HTTPS, while other services or… (L2)"
     testable: true
-    note: "Partly covered: http.https.no-redirect (user-facing pages); APIs that redirect HTTP to HTTPS not reported"
-    rules: [http.https.no-redirect]
+    note: "Covered: http.https.no-redirect (pages), http.https.api-redirect (API endpoints that redirect instead of refusing)"
+    rules: [http.https.no-redirect, http.https.api-redirect]
 
   - id: "V4.1.3"
     title: "Any HTTP header field used by the application and set by an intermediary layer, such as a load balancer, a web proxy, or a… (L2)"
@@ -1236,8 +1236,8 @@ requirements:
   - id: "V14.3.3"
     title: "Data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the… (L2)"
     testable: true
-    note: "Partly covered: inject.dom.storage (taint into storage); tokens and personal data in storage not reported"
-    rules: [inject.dom.storage]
+    note: "Partly covered: inject.dom.storage (taint into storage); ASVS allows session tokens there (auth.session.token-in-storage follows OWASP's stricter cheat sheet); personal data in storage not reported"
+    rules: [inject.dom.storage, auth.session.token-in-storage]
 
   - id: "V15.1.2"
     title: "An inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying… (L2)"
@@ -1446,8 +1446,9 @@ requirements:
 
   - id: "V3.2.3"
     title: "Application avoids DOM clobbering when using client-side JavaScript by employing explicit variable declarations, performing strict type… (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: DOM clobbering"
+    testable: true
+    note: "Covered: inject.dom.clobbering (static analysis, tentative): a global read with a fallback (window.config || {}) reaching a sink"
+    rules: [inject.dom.clobbering]
 
   - id: "V3.3.5"
     title: "When the application writes a cookie, the cookie name and value length combined are not over 4096 bytes (L3)"
@@ -1464,8 +1465,8 @@ requirements:
   - id: "V3.4.8"
     title: "All HTTP responses that initiate a document rendering (such as responses with Content-Type text/html), include the… (L3)"
     testable: true
-    note: "Partly covered: http.headers.cross-origin-isolation.* (COOP or CORP); the COOP value is not held to same-origin"
-    rules: [http.headers.cross-origin-isolation.*]
+    note: "Covered: http.headers.coop.unsafe-none, http.headers.cross-origin-isolation.*"
+    rules: [http.headers.coop.unsafe-none, http.headers.cross-origin-isolation.*]
 
   - id: "V3.5.6"
     title: "JSONP functionality is not enabled anywhere across the application to avoid Cross-Site Script Inclusion (XSSI) attacks (L3)"
@@ -1498,8 +1499,9 @@ requirements:
 
   - id: "V3.7.4"
     title: "Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) (L3)"
-    testable: false
-    note: "Covered by checks without rules of their own: the http.hsts.preload check (opt-in: it asks hstspreload.org) records the preload status as an observation; nothing is reported"
+    testable: true
+    note: "Covered: http.hsts.not-preloaded, from the opt-in http.hsts.preload check (it asks hstspreload.org)"
+    rules: [http.hsts.not-preloaded]
 
   - id: "V3.7.5"
     title: "Application behaves as documented (such as warning the user or blocking access) if the browser used to access the application does not… (L3)"
@@ -1817,8 +1819,8 @@ requirements:
   - id: "V14.2.6"
     title: "Application only returns the minimum required sensitive data for the application's functionality (L3)"
     testable: true
-    note: "Partly covered: auth.password-returned"
-    rules: [auth.password-returned]
+    note: "Partly covered: http.content.secret-field, auth.password-returned"
+    rules: [http.content.secret-field, auth.password-returned]
 
   - id: "V14.2.7"
     title: "Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… (L3)"

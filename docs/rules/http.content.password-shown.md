@@ -37,7 +37,9 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 - [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
 - [Obsolete Browser Plug-in Content](/rules/http.content.obsolete-plugin/) (`http.content.obsolete-plugin`)
 - [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)
+- [Secret Fields in an API Response](/rules/http.content.secret-field/) (`http.content.secret-field`)
 - [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
+- [State-Changing Form Sent With GET](/rules/http.csrf.get-state-change/) (`http.csrf.get-state-change`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

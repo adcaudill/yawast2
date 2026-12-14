@@ -15,6 +15,8 @@ import (
 
 func init() { engine.Register(HSTSPreload{}) }
 
+const ruleHSTSNotPreloaded = "http.hsts.not-preloaded"
+
 // hstsPreloadAPI is the HSTS preload list's status API; tests replace it.
 var hstsPreloadAPI = "https://hstspreload.org/api/v2/status?domain="
 
@@ -35,6 +37,7 @@ func (HSTSPreload) Meta() engine.Meta {
 		OptIn:         true,
 		Tags:          []string{"headers", "tls"},
 		Observes:      []string{"hsts.preload"},
+		Rules:         []string{ruleHSTSNotPreloaded},
 	}
 }
 
@@ -58,5 +61,10 @@ func (HSTSPreload) Run(ctx context.Context, env *engine.Env) error {
 	}
 	env.Observe(finding.Observation{Kind: "hsts.preload", Subject: domain, Value: st.Status,
 		Data: map[string]string{"source": "hstspreload.org"}})
+	if st.Status != "preloaded" && st.Status != "pending" && strings.EqualFold(env.Target.Scheme, "https") {
+		env.Emit(finding.Finding{RuleID: ruleHSTSNotPreloaded, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: env.Target.String()}, Key: domain,
+			Evidence: finding.Evidence{Data: map[string]string{"domain": domain, "status": st.Status, "source": "hstspreload.org"}}})
+	}
 	return nil
 }
