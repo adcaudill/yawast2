@@ -1,0 +1,7 @@
+services:
+  web:
+    image: acme/web:latest
+    environment:
+      DB_PASSWORD: made-up
+  db:
+    image: postgres:16

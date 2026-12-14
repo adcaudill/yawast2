@@ -1,0 +1,6 @@
+stages: [test, deploy]
+variables:
+  DEPLOY_HOST: deploy.lab.internal
+deploy:
+  stage: deploy
+  script: ["./deploy.sh"]

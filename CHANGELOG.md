@@ -274,6 +274,17 @@ applications, and cuts false positives. It also adds an HTML report.
   * quiet: Squid as a reverse proxy, Apache `ProxyPass`, nginx to a fixed upstream, and `fastcgi_param HTTP_PROXY ""`.
 * Shellshock (`apps.shellshock`, safe): CGI scripts (crawled ones under a cgi-bin directory or named `.cgi` or `.sh`, and common names under `/cgi-bin/`) are sent function definitions in headers that echo the product of two random numbers. A script is reported when the product comes back, since only a shell computes it. CVE-2014-6271 goes in User-Agent and X-Forwarded-For, and CVE-2014-6278 in a request of its own: once a bash patched for the first flaw refuses one definition, it imports no other. With `--oob`, a lookup finds scripts whose output doesn't show.
 * Optionsbleed (`http.optionsbleed`, CVE-2017-9798): a few OPTIONS requests to the target and crawled directories. It's reported certain for an Allow header holding bytes that are no method, and firm for empty entries. It's tentative where every OPTIONS fails while GET works, on an affected version: httpd 2.4.25 and later answer 500 rather than send unprintable leaked bytes. The leaked bytes are never kept; the evidence shows the methods and the size of the rest.
+* More files that shouldn't be served (`discovery.files`):
+  * Terraform state (`http.files.terraform-state`): `terraform.tfstate`, its backup, and `.terraform/terraform.tfstate`;
+  * a readable `WEB-INF` (`http.files.web-inf`): `/WEB-INF/web.xml`;
+  * JetBrains project files (`http.files.ide-config`): `.idea/workspace.xml` and `dataSources.xml`;
+  * configuration (`http.files.config`, each file reported): `.htaccess`, `web.config`, `appsettings.json` (and its environments), `phpunit.xml`, Spring's `application.properties` and `.yml`, Docker Compose, GitLab, Travis, and Bitbucket pipelines;
+  * Rails' `config/database.yml` with a password (`http.files.credentials`).
+
+  Each match needs the file's own structure, never an HTML page.
+* PHPUnit's `eval-stdin.php` (`apps.phpunit`, CVE-2017-9841, safe): PHP that echoes a product is posted to `vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php` at the root and under crawled directories. It's reported when the product comes back.
+
+  Validated in `test/labs/config-files`. nginx serving a project directory gave up every file; Apache httpd, which denies `.ht*`, gave up all but `.htaccess`. PHPUnit 5.6.2 in a served `vendor/` ran the code; 5.7.27 didn't. It also fixed `test-cgi`'s probe, which took the script's source (served as text when CGI is off) for its output.
 * Debug output and tools (`http.debug`, safe):
   * debug logs in response headers (`http.debug.log-headers`): ChromeLogger (`X-ChromeLogger-Data`, `X-ChromePhp-Data`) and FirePHP's Wildfire headers (asked for once with `X-FirePHP-Version`, since FirePHP answers only clients that announce it), decoded, with an excerpt;
   * debug toolbars and profilers announcing themselves (`http.debug.toolbar`): Symfony's profiler (`X-Debug-Token`), Clockwork (`X-Clockwork-Id`), PHP DebugBar and Laravel Debugbar (`phpdebugbar-id`, or the toolbar in a page), MiniProfiler (`X-MiniProfiler-Ids`), and Django Debug Toolbar (in a page).

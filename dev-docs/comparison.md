@@ -311,7 +311,7 @@ and checks it against the site's soft-404 page, so findings are rarely wrong.
 | Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Version control (Git, SVN, Mercurial, Bazaar, CVS) | ✅ all five | ✅ Git, SVN | 🟡 source disclosure | ✅ | ❌ | ✅ | – |
-| `.env` and config files | ✅ | ✅ | ❌ | ✅ 221 | ❌ | ✅ | P2 S: grow the list (`.idea`, Terraform state, `phpunit`, `WEB-INF`, `.htaccess`) |
+| `.env` and config files | ✅ `.env`, Terraform state, `WEB-INF/web.xml`, `.idea`, `.htaccess`, `web.config`, `appsettings.json`, `phpunit.xml`, Spring properties, Docker Compose and CI files, Rails' `database.yml`; PHPUnit's `eval-stdin.php` confirmed by running an echo (CVE-2017-9841) (`test/labs/config-files`) | ✅ | ❌ | ✅ 221 | ❌ | ✅ | P3 S: grow the list further from Nuclei's |
 | Credential files and private keys | ✅ | ❌ | ✅ | ✅ | ❌ | 🟡 | – |
 | Backups and archives | ✅ named after pages, plus archives and dumps | ✅ beta | ✅ | ✅ | ✅ | ✅ | – |
 | Directory listing | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |

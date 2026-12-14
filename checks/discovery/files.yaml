@@ -34,10 +34,34 @@ probes:
   - {path: /CVS/Root, rule: http.files.cvs, match: '^:(?:pserver|ext|local|gserver|sspi):', not_html: true}
   - {path: /CVS/Entries, rule: http.files.cvs, match: '^D?/[^/\n]+/[\d.]*/', not_html: true}
 
+  # Infrastructure state and configuration served as files.
+  - {path: /terraform.tfstate, rule: http.files.terraform-state, match: '(?s)"terraform_version"\s*:\s*"[^"]+".*"(?:resources|modules|outputs)"\s*:', not_html: true}
+  - {path: /terraform.tfstate.backup, rule: http.files.terraform-state, match: '(?s)"terraform_version"\s*:\s*"[^"]+".*"(?:resources|modules|outputs)"\s*:', not_html: true}
+  - {path: /.terraform/terraform.tfstate, rule: http.files.terraform-state, match: '(?s)"terraform_version"\s*:\s*"[^"]+".*"backend"\s*:\s*\{', not_html: true}
+  - {path: /WEB-INF/web.xml, rule: http.files.web-inf, match: '<web-app[\s>]', not_html: true}
+  - {path: /.idea/workspace.xml, rule: http.files.ide-config, match: '(?s)<project version="\d+">.*<component name="', not_html: true}
+  - {path: /.idea/dataSources.xml, rule: http.files.ide-config, match: '<component name="DataSourceManagerImpl"', not_html: true}
+  - {path: /.htaccess, rule: http.files.config, match: '(?mi)^\s*(?:RewriteEngine\s+On|RewriteRule\s|RewriteCond\s|Options\s+[+-]|Order\s+(?:allow|deny)|Deny\s+from\s|Allow\s+from\s|AuthType\s|AuthUserFile\s|Require\s+(?:all|valid-user)|<IfModule\s)', not_html: true, each: true}
+  - {path: /web.config, rule: http.files.config, match: '(?s)<configuration>.*<system\.(?:web|webServer)>', not_html: true, each: true}
+  - {path: /appsettings.json, rule: http.files.config, match: '"(?:ConnectionStrings|Logging|AllowedHosts|Kestrel)"\s*:', not_html: true, each: true}
+  - {path: /appsettings.Development.json, rule: http.files.config, match: '"(?:ConnectionStrings|Logging|AllowedHosts|Kestrel)"\s*:', not_html: true, each: true}
+  - {path: /appsettings.Production.json, rule: http.files.config, match: '"(?:ConnectionStrings|Logging|AllowedHosts|Kestrel)"\s*:', not_html: true, each: true}
+  - {path: /phpunit.xml, rule: http.files.config, match: '<phpunit[\s>]', not_html: true, each: true}
+  - {path: /phpunit.xml.dist, rule: http.files.config, match: '<phpunit[\s>]', not_html: true, each: true}
+  - {path: /application.properties, rule: http.files.config, match: '(?m)^(?:spring|server|management|logging)\.[a-z.-]+\s*[=:]', not_html: true, each: true}
+  - {path: /config/application.properties, rule: http.files.config, match: '(?m)^(?:spring|server|management|logging)\.[a-z.-]+\s*[=:]', not_html: true, each: true}
+  - {path: /application.yml, rule: http.files.config, match: '(?m)^(?:spring|server|management):\s*$', not_html: true, each: true}
+  - {path: /docker-compose.yml, rule: http.files.config, match: '(?m)^services:\s*$', not_html: true, each: true}
+  - {path: /docker-compose.yaml, rule: http.files.config, match: '(?m)^services:\s*$', not_html: true, each: true}
+  - {path: /.gitlab-ci.yml, rule: http.files.config, match: '(?m)^(?:stages|before_script|variables|include|default|workflow):', not_html: true, each: true}
+  - {path: /.travis.yml, rule: http.files.config, match: '(?m)^(?:language|script|install|dist|jobs):', not_html: true, each: true}
+  - {path: /bitbucket-pipelines.yml, rule: http.files.config, match: '(?m)^pipelines:\s*$', not_html: true, each: true}
+  - {path: /config/database.yml, rule: http.files.credentials, match: '(?s)adapter:.*\bpassword:[ \t]*\S', not_html: true, each: true}
+
   # Sample CGI scripts that print their environment.
   - {path: /cgi-bin/printenv, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
   - {path: /cgi-bin/printenv.pl, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
-  - {path: /cgi-bin/test-cgi, rule: http.files.cgi-env, match: 'CGI/1\.0 test script report:', not_html: true}
+  - {path: /cgi-bin/test-cgi, rule: http.files.cgi-env, match: '(?s)CGI/1\.0 test script report:.*SERVER_SOFTWARE = [^$\s]', not_html: true}
   - {path: /cgi-bin/env.cgi, rule: http.files.cgi-env, match: '(?m)^SERVER_SOFTWARE\s*=\s*\S', not_html: true}
 
   - {path: /nginx_status, rule: http.files.nginx-status, match: 'Active connections:\s*\d+', tech: server:nginx}
