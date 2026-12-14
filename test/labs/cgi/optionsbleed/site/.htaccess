@@ -1,0 +1,5 @@
+# A <Limit> for a method httpd does not know: the trigger for Optionsbleed.
+# -----
+<Limit ABCDEFG>
+    Require all granted
+</Limit>

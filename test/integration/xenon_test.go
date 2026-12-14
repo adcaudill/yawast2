@@ -22,6 +22,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
+	"github.com/adcaudill/yawast2/checks/apps"
 	"github.com/adcaudill/yawast2/checks/auth"
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/inject/code"
@@ -577,9 +578,10 @@ func TestXenonBlind(t *testing.T) {
 	}
 }
 
-// TestXenonHeaders scans xenon's header scenarios with an out-of-band
-// session: a CGI page whose client takes the Proxy header as its proxy
-// (httpoxy), and a link checker fetching the Referer. xenon reports the
+// TestXenonHeaders scans xenon's out-of-band scenarios beyond injection:
+// a CGI page whose client takes the Proxy header as its proxy (httpoxy), a
+// link checker fetching the Referer, and a Java search page interpolating
+// its query with Commons Text (Text4Shell). xenon reports the
 // host each names (Options.Lookup) as the lookup it simulates. The safe
 // twins must stay quiet.
 func TestXenonHeaders(t *testing.T) {
@@ -596,9 +598,14 @@ func TestXenonHeaders(t *testing.T) {
 		Lookup: func(host string) { oobSrv.HitAll(host, "dns", "192.0.2.9") }}))
 	defer srv.Close()
 	var all []finding.Finding
-	for _, page := range []string{"/legacy/rates", "/safe/legacy/rates", "/blog/", "/safe/blog/"} {
+	for _, page := range []string{"/legacy/rates", "/safe/legacy/rates", "/blog/", "/safe/blog/", "/java/search?q=shoes", "/safe/java/search?q=shoes"} {
+		u, err := url.Parse(srv.URL + page)
+		if err != nil {
+			t.Fatal(err)
+		}
 		rep := enginetest.RunWith(t, srv.URL+page, engine.Safe,
-			engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond}, web.Httpoxy{}, ssrf.Check{})
+			engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond},
+			recon.Root{}, enginetest.Seed{Points: inject.FromURL(u, "test")}, web.Httpoxy{}, ssrf.Check{}, apps.Text4Shell{})
 		for _, f := range rep.Findings {
 			if strings.HasPrefix(page, "/safe/") {
 				t.Errorf("false positive on the safe twin: %s %s", f.RuleID, f.Location.URL)

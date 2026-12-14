@@ -47,6 +47,7 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [API Description Published](/rules/http.files.api-description/) (`http.files.api-description`)
 - [ASP.NET Trace Viewer Exposed](/rules/http.files.aspnet-trace/) (`http.files.aspnet-trace`)
 - [Bazaar Repository Exposed](/rules/http.files.bzr/) (`http.files.bzr`)
+- [CGI Environment Script Exposed](/rules/http.files.cgi-env/) (`http.files.cgi-env`)
 - [Credentials or Private Key Exposed](/rules/http.files.credentials/) (`http.files.credentials`)
 - [Permissive Cross-Domain Policy](/rules/http.files.crossdomain-permissive/) (`http.files.crossdomain-permissive`)
 - [CVS Metadata Exposed](/rules/http.files.cvs/) (`http.files.cvs`)

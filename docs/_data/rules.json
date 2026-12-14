@@ -105,6 +105,62 @@
     ]
   },
   {
+    "id": "app.bash.shellshock",
+    "name": "Bash Shellshock in a CGI Script (CVE-2014-6271)",
+    "severity": "critical",
+    "description": "A CGI script runs under a bash from before its September 2014 patches, which executes the commands after a function definition in an environment variable; CGI servers put every request header in the environment. A header holding a function definition and an echo of a product came back with the product, which only a shell computes (or, out of band, made the server look up a host). The evidence names the header and the flaw: CVE-2014-6271, or CVE-2014-6278, the parser bug the first patches left. Anyone can run commands on the server as the web server's user, without signing in.",
+    "remediation": "Update bash (every 4.3 release from patch 27 on, and later majors are fixed), and remove CGI scripts that aren't needed; scripts that are should not run bash, directly or through system() where /bin/sh is bash.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "apps",
+      "rce",
+      "cgi"
+    ],
+    "references": [
+      {
+        "title": "CVE-2014-6271",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-6271"
+      },
+      {
+        "title": "CVE-2014-6278",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2014-6278"
+      },
+      {
+        "title": "CISA - GNU Bourne-Again Shell (Bash) 'Shellshock' Vulnerability",
+        "url": "https://www.cisa.gov/news-events/alerts/2014/09/25/gnu-bourne-again-shell-bash-shellshock-vulnerability-cve-2014-6271cve-2014-7169-cve-2014-7186-cve"
+      }
+    ]
+  },
+  {
+    "id": "app.commons-text.cve-2022-42889",
+    "name": "Apache Commons Text Interpolation (Text4Shell, CVE-2022-42889)",
+    "severity": "critical",
+    "description": "The application expands Apache Commons Text lookups in user input: ${url:UTF-8:http://\u003chost\u003e/} in an input made the server fetch an out-of-band host (a lookup alone is firm). StringSubstitutor's default interpolator in Commons Text 1.5 to 1.9 includes the script lookup, which runs JavaScript on the server for anyone who can reach the input, as well as dns and url lookups to any host. yawast sends no script lookup.",
+    "remediation": "Update Apache Commons Text to 1.10.0 or later, in every application and dependency that bundles it, and don't interpolate user input with StringSubstitutor.createInterpolator().",
+    "cwe": [
+      94,
+      917
+    ],
+    "tags": [
+      "apps",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Apache Commons Text - CVE-2022-42889",
+        "url": "https://lists.apache.org/thread/n2bd4vdsgkqh2tm14l1wyc3jyol7s1om"
+      },
+      {
+        "title": "CVE-2022-42889",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-42889"
+      }
+    ]
+  },
+  {
     "id": "app.debug-mode",
     "name": "Framework Debug Mode Enabled",
     "severity": "medium",
@@ -1975,6 +2031,32 @@
     ]
   },
   {
+    "id": "http.apache.optionsbleed",
+    "name": "Apache httpd Optionsbleed (CVE-2017-9798)",
+    "severity": "high",
+    "description": "Apache httpd builds the Allow header of its answers to OPTIONS from freed memory: up to 2.4.27 and 2.2.34, a \u003cLimit\u003e for a method it doesn't know (in any directory's .htaccess, which a site's users may write, or the server's configuration) leaves a dangling pointer. The header came back holding bytes that are no method (certain), or empty entries, the flaw's milder sign (firm). Repeated OPTIONS requests leak pieces of other requests in flight, with their cookies and credentials, and of the server's memory. yawast keeps only the methods and the size of the rest.",
+    "remediation": "Update Apache httpd to 2.4.28 or later (2.2.35 for 2.2), and remove \u003cLimit\u003e sections for methods httpd doesn't know.",
+    "cwe": [
+      416,
+      200
+    ],
+    "tags": [
+      "apache",
+      "disclosure",
+      "memory"
+    ],
+    "references": [
+      {
+        "title": "Optionsbleed (Hanno Böck)",
+        "url": "https://blog.fuzzing-project.org/60-Optionsbleed-HTTP-OPTIONS-method-can-leak-Apaches-server-memory.html"
+      },
+      {
+        "title": "CVE-2017-9798",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-9798"
+      }
+    ]
+  },
+  {
     "id": "http.cache-deception",
     "name": "Web Cache Deception",
     "severity": "high",
@@ -2818,6 +2900,22 @@
     "tags": [
       "files",
       "disclosure"
+    ]
+  },
+  {
+    "id": "http.files.cgi-env",
+    "name": "CGI Environment Script Exposed",
+    "severity": "medium",
+    "description": "A sample CGI script that prints its environment (Apache's printenv or test-cgi, or one like it) runs and is served: it shows the server's software and paths, the client's address as the server sees it, and any request header passed to scripts (cookies and Authorization included, which helps an attacker steal them through a page that makes the visitor's browser request it). It also shows CGI runs, the precondition for Shellshock and other CGI flaws.",
+    "remediation": "Remove sample CGI scripts, and turn off CGI where nothing needs it.",
+    "cwe": [
+      200,
+      538
+    ],
+    "tags": [
+      "files",
+      "disclosure",
+      "cgi"
     ]
   },
   {

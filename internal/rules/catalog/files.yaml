@@ -112,6 +112,21 @@ rules:
     cwe: [200]
     tags: [files, disclosure]
 
+  - id: http.files.cgi-env
+    name: CGI Environment Script Exposed
+    severity: medium
+    description: >-
+      A sample CGI script that prints its environment (Apache's printenv or
+      test-cgi, or one like it) runs and is served: it shows the server's
+      software and paths, the client's address as the server sees it, and
+      any request header passed to scripts (cookies and Authorization
+      included, which helps an attacker steal them through a page that
+      makes the visitor's browser request it). It also shows CGI runs, the
+      precondition for Shellshock and other CGI flaws.
+    remediation: Remove sample CGI scripts, and turn off CGI where nothing needs it.
+    cwe: [200, 538]
+    tags: [files, disclosure, cgi]
+
   - id: http.files.ds-store
     name: .DS_Store File Exposed
     severity: low

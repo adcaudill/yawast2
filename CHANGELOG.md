@@ -269,9 +269,19 @@ applications, and cuts false positives. It also adds an HTML report.
 * Httpoxy (`http.httpoxy`, with `--oob`): a `Proxy` header naming a callback host, which CGI-style servers hand to the application as `HTTP_PROXY`, on the target and a few pages.
 * SSRF through headers (`inject.ssrf`, with `--oob`): Referer, X-Forwarded-For, X-Forwarded-Host, X-Real-IP, True-Client-IP, X-Client-IP, Forwarded, and X-Wap-Profile, each with a callback host of its own, each reported once.
 
-  Validated in `test/labs/proxy`, where dnsmasq and a self-hosted interactsh-server keep everything on the Docker network:
+  Validated in `test/labs/open-proxy`, where dnsmasq and a self-hosted interactsh-server keep everything on the Docker network:
   * found: Squid with `http_access allow all`; Squid that tunnels to any port and forwards nothing else (found by `CONNECT`, metadata included); Apache with `ProxyRequests On`; nginx with `proxy_pass http://$host` (routing and proxy); PHP 7.0.8 FPM with Guzzle 6.2.0 (httpoxy, firm, since the proxied request carries the real host); a blog whose link checker fetches the Referer (certain) and whose stats resolve X-Forwarded-For (firm);
   * quiet: Squid as a reverse proxy, Apache `ProxyPass`, nginx to a fixed upstream, and `fastcgi_param HTTP_PROXY ""`.
+* Shellshock (`apps.shellshock`, safe): CGI scripts (crawled ones under a cgi-bin directory or named `.cgi` or `.sh`, and common names under `/cgi-bin/`) are sent function definitions in headers that echo the product of two random numbers. A script is reported when the product comes back, since only a shell computes it. CVE-2014-6271 goes in User-Agent and X-Forwarded-For, and CVE-2014-6278 in a request of its own: once a bash patched for the first flaw refuses one definition, it imports no other. With `--oob`, a lookup finds scripts whose output doesn't show.
+* Optionsbleed (`http.optionsbleed`, CVE-2017-9798): a few OPTIONS requests to the target and crawled directories. It's reported certain for an Allow header holding bytes that are no method, and firm for empty entries. It's tentative where every OPTIONS fails while GET works, on an affected version: httpd 2.4.25 and later answer 500 rather than send unprintable leaked bytes. The leaked bytes are never kept; the evidence shows the methods and the size of the rest.
+* Text4Shell (`apps.text4shell`, CVE-2022-42889, with `--oob`): `${url:UTF-8:http://<host>/}` in each input where the stack shows Java. No script lookup is ever sent.
+* Sample CGI scripts that print their environment (`http.files.cgi-env`): Apache's `printenv` and `test-cgi`, and `env.cgi`.
+
+  Validated in `test/labs/cgi` and `test/labs/oob`:
+  * Shellshock: Apache running a script under bash 4.3 as released (found by CVE-2014-6271), and with patch 26 (found by CVE-2014-6278); the image's patched bash was quiet.
+  * Optionsbleed: httpd 2.4.27, with `.htaccess` files that `<Limit>` an unknown method, under traffic. It showed every tier as its method table filled: empty entries (firm), then leaked bytes (certain), then nothing but 500s (tentative). httpd 2.4.28 was quiet under the same traffic.
+  * Text4Shell: a Java search page on Commons Text 1.9 was found certain; 1.10 was quiet.
+* The open proxy lab added in this release had overwritten `test/labs/proxy`, the reverse proxy lab; it now lives in `test/labs/open-proxy`, and `test/labs/proxy` is restored.
 
 **Signed-in scans and CI**
 

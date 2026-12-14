@@ -490,6 +490,57 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-55183
 
   # Log4j.
+  - id: app.bash.shellshock
+    name: Bash Shellshock in a CGI Script (CVE-2014-6271)
+    severity: critical
+    description: >-
+      A CGI script runs under a bash from before its September 2014 patches,
+      which executes the commands after a function definition in an
+      environment variable; CGI servers put every request header in the
+      environment. A header holding a function definition and an echo of a
+      product came back with the product, which only a shell computes (or,
+      out of band, made the server look up a host). The evidence names the
+      header and the flaw: CVE-2014-6271, or CVE-2014-6278, the parser bug
+      the first patches left. Anyone can run commands on the server as the
+      web server's user, without signing in.
+    remediation: >-
+      Update bash (every 4.3 release from patch 27 on, and later majors are
+      fixed), and remove CGI scripts that aren't needed; scripts that are
+      should not run bash, directly or through system() where /bin/sh is
+      bash.
+    cwe: [78]
+    tags: [apps, rce, cgi]
+    references:
+      - title: CVE-2014-6271
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-6271
+      - title: CVE-2014-6278
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-6278
+      - title: CISA - GNU Bourne-Again Shell (Bash) 'Shellshock' Vulnerability
+        url: https://www.cisa.gov/news-events/alerts/2014/09/25/gnu-bourne-again-shell-bash-shellshock-vulnerability-cve-2014-6271cve-2014-7169-cve-2014-7186-cve
+
+  - id: app.commons-text.cve-2022-42889
+    name: Apache Commons Text Interpolation (Text4Shell, CVE-2022-42889)
+    severity: critical
+    description: >-
+      The application expands Apache Commons Text lookups in user input:
+      ${url:UTF-8:http://<host>/} in an input made the server fetch an
+      out-of-band host (a lookup alone is firm). StringSubstitutor's default
+      interpolator in Commons Text 1.5 to 1.9 includes the script lookup,
+      which runs JavaScript on the server for anyone who can reach the
+      input, as well as dns and url lookups to any host. yawast sends no
+      script lookup.
+    remediation: >-
+      Update Apache Commons Text to 1.10.0 or later, in every application
+      and dependency that bundles it, and don't interpolate user input with
+      StringSubstitutor.createInterpolator().
+    cwe: [94, 917]
+    tags: [apps, java, rce, oob]
+    references:
+      - title: Apache Commons Text - CVE-2022-42889
+        url: https://lists.apache.org/thread/n2bd4vdsgkqh2tm14l1wyc3jyol7s1om
+      - title: CVE-2022-42889
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-42889
+
   - id: app.log4j.cve-2021-44228
     name: Log4j Message Lookups (Log4Shell, CVE-2021-44228)
     severity: critical

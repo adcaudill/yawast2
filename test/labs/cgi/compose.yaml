@@ -1,0 +1,24 @@
+# CGI and Apache httpd flaws: Shellshock (bash 4.3, from GNU's release,
+# unpatched and with the first patches) and its fixed bash, the stock
+# printenv and test-cgi scripts, and Optionsbleed (httpd 2.4.27, and
+# 2.4.28 fixed). See README.md. Bound to 127.0.0.1.
+services:
+  bash43:            # bash 4.3 as released: CVE-2014-6271 and CVE-2014-6278
+    build: {context: ./bash, args: {PATCHES: "0"}}
+    ports: ["127.0.0.1:9190:80"]
+  bash43-p26:        # bash 4.3 patch 26: CVE-2014-6278 only
+    build: {context: ./bash, args: {PATCHES: "26"}}
+    ports: ["127.0.0.1:9191:80"]
+  bash-fixed:        # the image's bash; printenv and test-cgi run too
+    build: {context: ./bash, args: {PATCHES: "system"}}
+    ports: ["127.0.0.1:9192:80"]
+  optionsbleed:      # httpd 2.4.27, .htaccess files with a <Limit> for an unknown method
+    image: httpd:2.4.27
+    command: ["sh", "-c", "sed -i 's/AllowOverride None/AllowOverride All/' conf/httpd.conf && exec httpd-foreground"]
+    volumes: ["./optionsbleed/site:/usr/local/apache2/htdocs:ro"]
+    ports: ["127.0.0.1:9193:80"]
+  optionsbleed-fixed: # httpd 2.4.28, the same configuration
+    image: httpd:2.4.28
+    command: ["sh", "-c", "sed -i 's/AllowOverride None/AllowOverride All/' conf/httpd.conf && exec httpd-foreground"]
+    volumes: ["./optionsbleed/site:/usr/local/apache2/htdocs:ro"]
+    ports: ["127.0.0.1:9194:80"]

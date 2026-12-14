@@ -1,101 +1,81 @@
-# Open proxies, routing-based SSRF, httpoxy, and SSRF through headers, for
-# http.open-proxy, http.host-routing, http.httpoxy, and inject.ssrf. Nothing
-# leaves the Docker network: dnsmasq answers example.com and info.cern.ch
-# with a stand-in for their pages and sends *.oast.lab to a self-hosted interactsh-server; a fake
-# metadata service sits at 169.254.169.254 (made-up values). See README.md.
-# Bound to 127.0.0.1.
-networks:
-  lab:
-    ipam:
-      config: [{subnet: 172.31.41.0/24}]
-  meta:
-    ipam:
-      config: [{subnet: 169.254.169.0/24}]
-x-target: &target
-  dns: [172.31.41.11]
-  depends_on: [dns, interactsh]
+# Reverse proxies in front of servers, and the servers alone, for
+# recon.proxy and the stack profile's tiers: see README.md. Bound to
+# 127.0.0.1.
+#   docker compose -f test/labs/proxy/compose.yaml up -d --build
 services:
-  interactsh:
-    image: projectdiscovery/interactsh-server:latest
-    command: ["-d", "oast.lab", "-ip", "172.31.41.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
-    networks: {lab: {ipv4_address: 172.31.41.10}}
-    ports: ["127.0.0.1:9170:80"]
-  dns:               # example.com and info.cern.ch to the stand-in, oast.lab to interactsh, nothing else
-    build: ./dns
-    networks: {lab: {ipv4_address: 172.31.41.11}}
-  example:           # stands in for IANA's example domain and CERN's first website
-    build: ./example
-    networks: {lab: {ipv4_address: 172.31.41.12}}
-  metadata:          # AWS IMDSv1's index, made-up values (the ssrf lab's)
-    build: ../ssrf/metadata
-    networks: {meta: {ipv4_address: 169.254.169.254}}
-  app:               # the site behind the reverse proxies
-    build: ./example
-    environment: {SITE_TITLE: "Acme Intranet"}
-    networks: {lab: {ipv4_address: 172.31.41.13}}
+  apache:
+    image: httpd:2.4
+  apache2449:
+    image: httpd:2.4.49
+  nginx:
+    image: nginx:1.27-alpine
+  tomcat:
+    image: tomcat:10.1
+  express:
+    build: express
 
-  squid-open:        # Squid with http_access allow all: forwards anything, tunnels anywhere
-    <<: *target
-    image: ubuntu/squid:latest
-    volumes: ["./squid/open.conf:/etc/squid/squid.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9171:3128"]
-  squid-accel:       # Squid as a reverse proxy (accel) for the app only
-    <<: *target
-    image: ubuntu/squid:latest
-    volumes: ["./squid/accel.conf:/etc/squid/squid.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9172:3128"]
-  squid-connect:     # CONNECT to any host and port, nothing else forwarded
-    <<: *target
-    image: ubuntu/squid:latest
-    volumes: ["./squid/connect.conf:/etc/squid/squid.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9180:3128"]
-  apache-open:       # a site with ProxyRequests On and AllowCONNECT
-    <<: *target
+  nginx-apache:      # nginx -> Apache httpd
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "apache:80"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8581:80"]
+  nginx-apache2449:  # nginx -> Apache httpd 2.4.49
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "apache2449:80"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [apache2449]
+    restart: on-failure
+    ports: ["127.0.0.1:8582:80"]
+  haproxy-apache:    # HAProxy -> Apache httpd
+    image: haproxy:3.0
+    volumes: ["./conf/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8583:80"]
+  envoy-nginx:       # Envoy -> nginx
+    image: envoyproxy/envoy:v1.31-latest
+    volumes: ["./conf/envoy.yaml:/etc/envoy/envoy.yaml:ro"]
+    depends_on: [nginx]
+    restart: on-failure
+    ports: ["127.0.0.1:8584:80"]
+  varnish-apache:    # Varnish -> Apache httpd
+    image: varnish:7.6
+    volumes: ["./conf/varnish.vcl:/etc/varnish/default.vcl:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8585:80"]
+  apache-tomcat:     # Apache httpd (mod_proxy) -> Tomcat
     image: httpd:2.4
-    volumes: ["./apache/open.conf:/usr/local/apache2/conf/httpd.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9173:80"]
-  apache-reverse:    # ProxyPass / to the app, ProxyRequests Off
-    <<: *target
+    command: ["sh", "-c", "echo 'Include conf/proxy.conf' >> conf/httpd.conf && httpd-foreground"]
+    volumes: ["./conf/httpd-proxy.conf:/usr/local/apache2/conf/proxy.conf:ro"]
+    depends_on: [tomcat]
+    restart: on-failure
+    ports: ["127.0.0.1:8586:80"]
+  nginx-tomcat:      # nginx -> Tomcat
+    image: nginx:1.27-alpine
+    environment: {ORIGIN: "tomcat:8080"}
+    volumes: ["./conf/nginx-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [tomcat]
+    restart: on-failure
+    ports: ["127.0.0.1:8587:80"]
+  squid-apache:      # Squid (accelerator) -> Apache httpd
+    image: ubuntu/squid:latest
+    volumes: ["./conf/squid.conf:/etc/squid/squid.conf:ro"]
+    depends_on: [apache]
+    restart: on-failure
+    ports: ["127.0.0.1:8588:80"]
+
+  apache-alone:
     image: httpd:2.4
-    volumes: ["./apache/reverse.conf:/usr/local/apache2/conf/httpd.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9174:80"]
-  nginx-routing:     # proxy_pass http://$host: routes by the Host header
-    <<: *target
+    ports: ["127.0.0.1:8589:80"]
+  nginx-alone:
     image: nginx:1.27-alpine
-    volumes: ["./nginx/routing.conf:/etc/nginx/conf.d/default.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9175:80"]
-  nginx-fixed:       # proxy_pass to the app, whatever the Host
-    <<: *target
-    image: nginx:1.27-alpine
-    volumes: ["./nginx/fixed.conf:/etc/nginx/conf.d/default.conf:ro"]
-    networks: [lab, meta]
-    ports: ["127.0.0.1:9176:80"]
-  httpoxy-fpm:       # PHP 7.0.8 FPM with Guzzle 6.2.0 behind nginx, which passes Proxy as HTTP_PROXY
-    <<: *target
-    build: ./httpoxy
-    networks: [lab]
-  httpoxy:
-    <<: *target
-    image: nginx:1.27-alpine
-    volumes: ["./httpoxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
-    networks: [lab]
-    ports: ["127.0.0.1:9177:80"]
-    depends_on: [httpoxy-fpm]
-  httpoxy-fixed:     # the same, with fastcgi_param HTTP_PROXY ""
-    <<: *target
-    image: nginx:1.27-alpine
-    volumes: ["./httpoxy/nginx-fixed.conf:/etc/nginx/conf.d/default.conf:ro"]
-    networks: [lab]
-    ports: ["127.0.0.1:9178:80"]
-    depends_on: [httpoxy-fpm]
-  referer:           # a blog whose link checker fetches the Referer and whose geo lookup resolves X-Forwarded-For
-    <<: *target
-    build: ./referer
-    networks: [lab]
-    ports: ["127.0.0.1:9179:8000"]
+    ports: ["127.0.0.1:8590:80"]
+  tomcat-alone:
+    image: tomcat:10.1
+    ports: ["127.0.0.1:8591:8080"]
+  express-alone:
+    build: express
+    ports: ["127.0.0.1:8592:8080"]

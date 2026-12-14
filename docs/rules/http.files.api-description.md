@@ -47,6 +47,7 @@ The [`discovery.wsdl`](/checks/#discovery.wsdl) check (SOAP operations (WSDL)): 
 - [Server Version on Error Pages](/rules/http.errors.version-disclosure/) (`http.errors.version-disclosure`)
 - [ASP.NET Trace Viewer Exposed](/rules/http.files.aspnet-trace/) (`http.files.aspnet-trace`)
 - [Bazaar Repository Exposed](/rules/http.files.bzr/) (`http.files.bzr`)
+- [CGI Environment Script Exposed](/rules/http.files.cgi-env/) (`http.files.cgi-env`)
 - [Credentials or Private Key Exposed](/rules/http.files.credentials/) (`http.files.credentials`)
 - [Permissive Cross-Domain Policy](/rules/http.files.crossdomain-permissive/) (`http.files.crossdomain-permissive`)
 - [CVS Metadata Exposed](/rules/http.files.cvs/) (`http.files.cvs`)
