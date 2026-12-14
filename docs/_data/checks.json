@@ -1010,7 +1010,7 @@
   {
     "id": "http.cookies",
     "name": "Cookie attributes",
-    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
+    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set twice in one response, passwords kept in cookies, and session cookies without a __Host- or __Secure- prefix.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -1028,7 +1028,8 @@
       "http.cookies.prefix-invalid",
       "http.cookies.domain-broad",
       "http.cookies.duplicate",
-      "http.cookies.password"
+      "http.cookies.password",
+      "http.cookies.prefix-missing"
     ]
   },
   {

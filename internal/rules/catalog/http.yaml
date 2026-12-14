@@ -1522,6 +1522,32 @@ rules:
       - title: MDN - Cookie prefixes
         url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#cookie_prefixes
 
+  - id: http.cookies.prefix-missing
+    name: Session Cookie Without __Host- or __Secure- Prefix
+    severity: info
+    description: >-
+      A session cookie is set over HTTPS, with Secure, but its name has no
+      __Host- or __Secure- prefix. The prefixes make browsers enforce what the
+      name promises: a __Secure- cookie can only be set by an HTTPS page, with
+      Secure, so a plain-HTTP page or a network attacker can't plant or
+      overwrite it; a __Host- cookie must also be for this host alone and the
+      whole site, so a subdomain (a forgotten or taken-over one included)
+      can't set it either, which defeats session fixation through cookie
+      tossing. OWASP ASVS asks for __Secure- at level 1 (V3.3.1) and __Host-
+      at level 2 (V3.3.3), unless the cookie is meant to be shared with other
+      hosts. The finding suggests the prefix the cookie can take as it is set.
+    remediation: >-
+      Rename the session cookie to __Host-<name>, and set it with Secure,
+      Path=/, and no Domain attribute; if it must be shared with subdomains,
+      use __Secure-<name> with Secure.
+    cwe: [565]
+    tags: [cookies, session]
+    references:
+      - title: OWASP ASVS 5.0 - V3.3 Cookie Setup
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+      - title: MDN - Cookie prefixes
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes
+
   - id: http.cookies.domain-broad
     name: Session Cookie Shared With Subdomains
     severity: low
