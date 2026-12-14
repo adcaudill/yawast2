@@ -4,8 +4,10 @@ import (
 	"crypto/md5" //nolint:gosec // making test tokens as DVWA does
 	"crypto/rand"
 	"crypto/sha1" //nolint:gosec // making test tokens
+	"encoding/base32"
 	"encoding/hex"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -55,6 +57,13 @@ func TestAnalyzeTokens(t *testing.T) {
 		}), "hashed timestamp"},
 		{"six random hex", series(20, random(3)), "short"},
 		{"a random UUID-length hex", series(20, random(16)), ""},
+		// 64 to 127 bits: unguessable, but under what ASVS asks.
+		{"twelve random bytes", series(20, random(12)), "under-128"},
+		{"ASP.NET session ID", series(20, func(int) string {
+			b := make([]byte, 15)
+			_, _ = rand.Read(b)
+			return strings.ToLower(base32.StdEncoding.EncodeToString(b))[:24]
+		}), "under-128"},
 		{"the same each time", series(20, func(int) string { return "low" }), ""},
 		// A large random number isn't a counter.
 		{"random numbers", series(20, func(i int) string { return strconv.Itoa(98765432 * (i*7919%13 + 1)) }), "short"},

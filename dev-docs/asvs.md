@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 36 | 20 | 2 | 12 |
+| L1 | 70 | 37 | 19 | 2 | 12 |
 | L2 | 183 | 35 | 35 | 12 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 81 | 64 | 29 | 171 |
+| All | 345 | 82 | 63 | 29 | 171 |
 
 ## Next
 
@@ -42,9 +42,7 @@ Each one is a separate change.
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-2. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
-   64 bits.
-3. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+2. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -128,7 +126,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 |---|---|---|---|
 | V7.2.1 | Application performs all session token verification using a trusted, backend service | ⛔ | internal implementation, not visible from outside |
 | V7.2.2 | Application uses either self-contained or reference tokens that are dynamically generated for session management, i.e | ⛔ | internal implementation, not visible from outside |
-| V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | 🟡 | `auth.session.short` (under 64 bits; ASVS asks 128), `auth.session.predictable` |
+| V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.short` (under 64 bits), `auth.session.under-128-bits` (under 128), `auth.session.predictable` |
 | V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation` |
 | V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout` |
 | V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | ⛔ | admin function |
