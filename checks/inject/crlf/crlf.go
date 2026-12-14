@@ -4,6 +4,7 @@ package crlf
 
 import (
 	"context"
+	"mime"
 	"net/http"
 	"strings"
 
@@ -20,6 +21,7 @@ const (
 	rule              = "inject.crlf"
 	ruleCookieAttr    = "inject.cookie.attribute"
 	ruleCookieWritten = "inject.cookie.reflected"
+	ruleDisposition   = "inject.content-disposition"
 )
 
 // breaks are the line breaks tried: CR LF, a bare LF or CR (which some
@@ -56,7 +58,7 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "crlf", "headers", "cookies"},
-		Rules:         []string{rule, ruleCookieAttr, ruleCookieWritten},
+		Rules:         []string{rule, ruleCookieAttr, ruleCookieWritten, ruleDisposition},
 	}
 }
 
@@ -131,7 +133,46 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 			Evidence: ev,
 		}
 	}
+	if strings.Contains(ex.Response.Header.Get("Content-Disposition"), marker) {
+		if f := dispositionTest(ctx, env, p, marker); f != nil {
+			return f
+		}
+	}
 	return cookieTest(ctx, env, p, ex, marker)
+}
+
+// dispositionTest tries, for a value written into Content-Disposition (a
+// download's file name), a quote and a parameter of its own: the header
+// then parsing with that parameter means the value can end the file name
+// and add others (a filename* with another name and extension, the
+// download's type), as the RFC 6266 encoding would have stopped.
+func dispositionTest(ctx context.Context, env *engine.Env, p inject.Point, marker string) *finding.Finding {
+	name, value := "x"+inject.Letters(6), inject.Letters(8)
+	// A quoted name (the server's closing quote ends ours), then a bare
+	// one.
+	var ex *httpx.Exchange
+	var payload, cd string
+	for _, pl := range []string{marker + `";` + name + `="` + value, marker + ";" + name + "=" + value} {
+		e, err := send(ctx, env, p, pl)
+		if err != nil {
+			continue
+		}
+		h := e.Response.Header.Get("Content-Disposition")
+		if _, params, err := mime.ParseMediaType(h); err == nil && params[name] == value {
+			ex, payload, cd = e, pl, h
+			break
+		}
+	}
+	if ex == nil {
+		return nil
+	}
+	ev := ex.Evidence()
+	ev.Payload = payload
+	ev.Highlight = "Content-Disposition: " + cd
+	ev.Data = map[string]string{"header": cd}
+	return &finding.Finding{RuleID: ruleDisposition, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+		Evidence: ev}
 }
 
 // setCookieWith returns the Set-Cookie header holding s, and the cookie's

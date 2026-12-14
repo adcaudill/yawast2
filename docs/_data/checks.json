@@ -2620,7 +2620,8 @@
     "rules": [
       "inject.crlf",
       "inject.cookie.attribute",
-      "inject.cookie.reflected"
+      "inject.cookie.reflected",
+      "inject.content-disposition"
     ],
     "escalates": [
       {
@@ -2942,6 +2943,25 @@
       {
         "level": "intrusive",
         "adds": "Expression language payloads that wait, for blind injection."
+      }
+    ]
+  },
+  {
+    "id": "inject.type",
+    "name": "Type confusion",
+    "description": "Sends each query and form parameter as an array (name[]=value) and reports those where the response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection"
+    ],
+    "rules": [
+      "inject.type-confusion"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
     ]
   },
@@ -3274,7 +3294,8 @@
     "rules": [
       "auth.session.fixation",
       "auth.session.logout",
-      "auth.session.storage-kept"
+      "auth.session.storage-kept",
+      "auth.session.no-sign-out"
     ]
   },
   {

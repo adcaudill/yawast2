@@ -2219,6 +2219,26 @@
     ]
   },
   {
+    "id": "auth.session.no-sign-out",
+    "name": "No Sign-Out Control on Signed-In Pages",
+    "severity": "low",
+    "description": "yawast found no way to sign out on the pages a signed-in user lands on (no link or button labeled sign out, log out, or log off, in the rendered page). Users who can't find how to sign out leave sessions open, on shared and public computers too. OWASP ASVS asks for easy and visible access to sign-out on every page that needs authentication (V7.4.4). Tentative: a control behind a menu, or labeled another way (an icon alone), isn't recognized.",
+    "remediation": "Put a clearly labeled sign-out link or button on every signed-in page (in the header or the account menu), with an accessible name such as \"Sign out\".",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.4.4",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ]
+  },
+  {
     "id": "auth.session.predictable",
     "name": "Predictable Session Token",
     "severity": "high",
@@ -5820,6 +5840,36 @@
     }
   },
   {
+    "id": "inject.content-disposition",
+    "name": "File Name Injection in Content-Disposition",
+    "severity": "medium",
+    "description": "A parameter is written into a download's Content-Disposition header without encoding: a quote in it ends the file name, and what follows becomes parameters of the header's own. An attacker's link can then choose the downloaded file's name and extension (a filename* naming an .html or .exe file), so a file served from the site is saved, and opened, as something else: the start of reflected file download attacks. OWASP ASVS asks for file names in headers to be encoded (V5.4.2) and user-supplied file names to be validated or ignored (V5.4.1).",
+    "remediation": "Don't take download file names from the request; if you must, keep only safe characters and encode the name as RFC 6266 describes (filename=\"...\" with quotes and backslashes escaped, and filename* in RFC 8187 encoding for anything else), with the framework's helper for it.",
+    "cwe": [
+      113,
+      116
+    ],
+    "tags": [
+      "injection",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "RFC 6266 - Content-Disposition in HTTP",
+        "url": "https://www.rfc-editor.org/rfc/rfc6266"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V5.4 File Download",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "inject.cookie.attribute",
     "name": "Cookie Attribute Injection",
     "severity": "medium",
@@ -6752,6 +6802,31 @@
     ],
     "impact": "Template engines give templates access to the application's objects, and usually a way from there to the runtime, so server-side template injection typically becomes remote code execution on the server.",
     "details": "The application builds a template from user input (for example, rendering\n`\"Hello \" + name` as a template) instead of passing the input to a fixed\ntemplate as data. yawast sends expressions that multiply two random numbers in\nthe syntax of common engines and finds their product in the response; the\nfinding names the syntax that worked and the engines that use it.\n\n## How to fix it\n\nKeep templates fixed and pass input as context:\n\n```python\n# Jinja2: vulnerable\nrender_template_string(\"Hello \" + name)\n# safe\nrender_template_string(\"Hello {{ name }}\", name=name)\n```\n\nIf users must author templates (email designers, CMS themes), use a\nlogic-less format (Mustache) or the engine's sandbox, and treat sandbox\nescapes as a known risk: keep the engine updated.",
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "inject.type-confusion",
+    "name": "Input Type Not Checked",
+    "severity": "low",
+    "description": "A parameter sent as an array (name[]=value) where the application expects a string reaches code that fails on it: the response shows the runtime's type error (PHP, Node.js, Python, or Ruby). The application uses input without checking its type, so an array or object can reach comparisons and lookups that mean something else for it: a loose comparison that an array always passes, a token check skipped, or a NoSQL query operator. The error message itself also discloses code paths. OWASP ASVS asks for strict type checks (V15.3.5).",
+    "remediation": "Check each input's type before using it (validation schemas, typed request binding), and reject arrays and objects where a string is expected; compare with strict equality.",
+    "cwe": [
+      843,
+      20
+    ],
+    "tags": [
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V15.3.5",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md"
+      }
+    ],
     "compliance": {
       "pci-dss": [
         "6.2.4"

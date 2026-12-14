@@ -923,6 +923,55 @@ rules:
       - title: OWASP ASVS 5.0 - V15.3.7
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
 
+  - id: inject.content-disposition
+    name: File Name Injection in Content-Disposition
+    severity: medium
+    description: >-
+      A parameter is written into a download's Content-Disposition header
+      without encoding: a quote in it ends the file name, and what follows
+      becomes parameters of the header's own. An attacker's link can then
+      choose the downloaded file's name and extension (a filename* naming an
+      .html or .exe file), so a file served from the site is saved, and
+      opened, as something else: the start of reflected file download
+      attacks. OWASP ASVS asks for file names in headers to be encoded
+      (V5.4.2) and user-supplied file names to be validated or ignored
+      (V5.4.1).
+    remediation: >-
+      Don't take download file names from the request; if you must, keep only
+      safe characters and encode the name as RFC 6266 describes
+      (filename="..." with quotes and backslashes escaped, and filename* in
+      RFC 8187 encoding for anything else), with the framework's helper for
+      it.
+    cwe: [113, 116]
+    tags: [injection, headers]
+    references:
+      - title: RFC 6266 - Content-Disposition in HTTP
+        url: https://www.rfc-editor.org/rfc/rfc6266
+      - title: OWASP ASVS 5.0 - V5.4 File Download
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md
+
+  - id: inject.type-confusion
+    name: Input Type Not Checked
+    severity: low
+    description: >-
+      A parameter sent as an array (name[]=value) where the application
+      expects a string reaches code that fails on it: the response shows the
+      runtime's type error (PHP, Node.js, Python, or Ruby). The application
+      uses input without checking its type, so an array or object can reach
+      comparisons and lookups that mean something else for it: a loose
+      comparison that an array always passes, a token check skipped, or a
+      NoSQL query operator. The error message itself also discloses code
+      paths. OWASP ASVS asks for strict type checks (V15.3.5).
+    remediation: >-
+      Check each input's type before using it (validation schemas, typed
+      request binding), and reject arrays and objects where a string is
+      expected; compare with strict equality.
+    cwe: [843, 20]
+    tags: [injection]
+    references:
+      - title: OWASP ASVS 5.0 - V15.3.5
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
+
   - id: inject.crlf
     name: CRLF Injection (HTTP Response Splitting)
     severity: medium

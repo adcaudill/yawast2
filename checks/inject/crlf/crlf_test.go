@@ -98,3 +98,33 @@ func TestCookieInjection(t *testing.T) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
+
+// TestContentDisposition: a file name written raw into Content-Disposition
+// takes parameters; one escaped as RFC 6266 says, or URL-encoded, doesn't.
+func TestContentDisposition(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/raw?name=a.txt">a</a> <a href="/escaped?name=a.txt">b</a> <a href="/encoded?name=a.txt">c</a>`)
+	})
+	mux.HandleFunc("/raw", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="`+r.URL.Query().Get("name")+`"`)
+	})
+	mux.HandleFunc("/escaped", func(w http.ResponseWriter, r *http.Request) {
+		n := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(r.URL.Query().Get("name"))
+		w.Header().Set("Content-Disposition", `attachment; filename="`+n+`"`)
+	})
+	mux.HandleFunc("/encoded", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(r.URL.Query().Get("name")))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, crlf.Check{})
+	var got []string
+	for _, f := range enginetest.Find(rep, "inject.content-disposition") {
+		u, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+		got = append(got, u)
+	}
+	if fmt.Sprint(got) != "[/raw]" {
+		t.Errorf("findings: %v (all: %v)", got, enginetest.RuleIDs(rep))
+	}
+}
