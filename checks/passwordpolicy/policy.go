@@ -75,7 +75,7 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits the registration form, with one field spoiled so no account is made, to see which passwords the server itself refuses."}},
 		Tags:          []string{"auth", "browser", "passwords"},
-		Rules: []string{ruleComposition, ruleMinLength, ruleMinSingle, ruleMinPCI, ruleMaxLength, ruleCharacters, ruleManagers,
+		Rules: []string{ruleComposition, ruleCommon, ruleMinLength, ruleMinSingle, ruleMinPCI, ruleMaxLength, ruleCharacters, ruleManagers,
 			ruleKBA},
 	}
 }
@@ -538,7 +538,7 @@ func report(env *engine.Env, at finding.Location, base map[string]string, role s
 			data[k] = v
 		}
 		data["enforced_by"] = by(inClient, inServer, server.ok, role)
-		if rule == ruleMinLength || rule == ruleMinSingle || rule == ruleMinPCI { // a password taken, not refused
+		if rule == ruleMinLength || rule == ruleMinSingle || rule == ruleMinPCI || rule == ruleCommon { // a password taken, not refused
 			data["taken_by"] = data["enforced_by"]
 			delete(data, "enforced_by")
 		}
@@ -622,6 +622,14 @@ func report(env *engine.Env, at finding.Location, base map[string]string, role s
 		}
 		add(ruleMaxLength, "max-length", maxShown, "Verifiers and CSPs SHOULD permit a maximum password length of at least 64 characters.",
 			c.truncated > 0 || c.maxLen > 0, s.maxLen > 0, extra)
+	}
+
+	// A common password the server took: blocklists are the server's (a
+	// page's own taking one says nothing), so only its verdict counts.
+	if server.ok && s.common != "" {
+		add(ruleCommon, "common", fmt.Sprintf("the server took %q, one of the most common passwords in breaches", s.common),
+			"If the chosen password is found on the blocklist, the CSP or verifier [...] SHALL require the subscriber to select a different password.",
+			false, true, map[string]string{"password": s.common})
 	}
 
 	// Characters.

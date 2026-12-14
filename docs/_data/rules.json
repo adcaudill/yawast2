@@ -1609,6 +1609,34 @@
     ]
   },
   {
+    "id": "auth.password-policy.common",
+    "name": "Common Password Accepted",
+    "severity": "medium",
+    "description": "Registration takes one of the most common passwords, one found in every list of breached passwords (such as \"password\" or \"Password1!\"), that fits the form's own rules: the server checks new passwords against no blocklist. Attackers try exactly these first, in credential stuffing and password spraying, so accounts given them fall quickly. NIST SP 800-63B and OWASP ASVS (V6.2.4, V6.2.12) require new passwords to be checked against lists of common and breached ones. yawast tests it on the server at --level intrusive, with one field spoiled so no account is made.",
+    "remediation": "Check new and changed passwords against a blocklist of common and breached passwords: at least the most common 3,000 that meet your rules, or the Have I Been Pwned Pwned Passwords range API (k-anonymity: only the first five characters of the password's SHA-1 hash leave the server), and say why a password was refused.",
+    "cwe": [
+      521
+    ],
+    "tags": [
+      "auth",
+      "passwords"
+    ],
+    "references": [
+      {
+        "title": "NIST SP 800-63B-4 - Password Verifiers",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V6.2 Password Security",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      },
+      {
+        "title": "Have I Been Pwned - Pwned Passwords",
+        "url": "https://haveibeenpwned.com/Passwords"
+      }
+    ]
+  },
+  {
     "id": "auth.password-policy.composition",
     "name": "Password Composition Rules",
     "severity": "medium",

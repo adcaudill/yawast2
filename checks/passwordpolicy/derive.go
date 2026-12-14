@@ -140,6 +140,10 @@ type policy struct {
 	truncated  int // the field keeps only this many characters (maxlength)
 	noSpaces   bool
 	noUnicode  bool
+	// common is a very common password the form took, one that fits its
+	// rules (no blocklist); commonTried, whether any was tried.
+	common      string
+	commonTried bool
 	// Evidence, by rule: what was refused, and the message.
 	refused  map[string]string
 	messages map[string]string
@@ -163,7 +167,57 @@ const (
 	ruleMinLength   = "auth.password-policy.min-length"
 	ruleMaxLength   = "auth.password-policy.max-length"
 	ruleCharacters  = "auth.password-policy.characters"
+	ruleCommon      = "auth.password-policy.common"
 )
+
+// commonPasswords are among the most used passwords in public lists of
+// breached ones (NCSC's top 100,000, SecLists' and NordPass's), from short
+// to long, plain to "complex": derive tries the first two that fit a
+// form's rules, so a form with any rules gets ones it would take but a
+// blocklist wouldn't.
+var commonPasswords = []string{
+	"password", "12345678", "123456789", "qwerty123", "password1", "1234567890", "iloveyou",
+	"Password1", "Password123", "Qwerty123", "Welcome1",
+	"Password1!", "P@ssw0rd", "Passw0rd!", "Password123!", "Welcome1!", "Qwerty123!", "Admin@123", "P@ssw0rd123",
+	"passwordpassword", "1234567890123456", "qwertyuiopasdfgh", "Password1234567!", "P@ssw0rd12345678",
+}
+
+// fits reports a password the policy's rules take.
+func (p *policy) fits(pw string) bool {
+	minLen := p.minLen
+	if minLen == 0 {
+		minLen = 8
+	}
+	if len(pw) < minLen || (p.maxLen > 0 && len(pw) > p.maxLen) || (p.truncated > 0 && len(pw) > p.truncated) {
+		return false
+	}
+	has := map[string]bool{}
+	for _, r := range pw {
+		switch {
+		case r >= 'a' && r <= 'z':
+			has[clsLower.name] = true
+		case r >= 'A' && r <= 'Z':
+			has[clsUpper.name] = true
+		case r >= '0' && r <= '9':
+			has[clsDigit.name] = true
+		case r == ' ':
+			if p.noSpaces {
+				return false
+			}
+		default:
+			has[clsSymbol.name] = true
+		}
+	}
+	for _, need := range p.required {
+		if !has[need] {
+			return false
+		}
+	}
+	if len(has) < p.atLeast || (p.notNumeric && len(has) == 1 && has[clsDigit.name]) {
+		return false
+	}
+	return true
+}
 
 // derive works out a form's rules from what it takes: first a length it
 // takes for a password of every type (16, then others, twice: if none, the
@@ -342,6 +396,23 @@ func derive(try oracle, k int) (policy, bool) {
 		if v, y, ok := got(i + 1); ok && !y {
 			p.noUnicode = true
 			p.note(ruleCharacters+"/unicode", unicoded, v)
+		}
+	}
+
+	// Common passwords that fit the rules: a blocklist refuses them.
+	var common []string
+	for _, pw := range commonPasswords {
+		if len(common) < 2 && p.fits(pw) {
+			common = append(common, pw)
+		}
+	}
+	if len(common) > 0 {
+		p.commonTried = true
+		for i, a := range try(common) {
+			if a.ok && a.v.accepted {
+				p.common = common[i]
+				break
+			}
 		}
 	}
 	return p, true

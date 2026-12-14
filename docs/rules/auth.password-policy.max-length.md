@@ -30,6 +30,7 @@ The [`auth.password-policy`](/checks/#auth.password-policy) check (Password rule
 ## Related findings
 
 - [Password Characters Refused](/rules/auth.password-policy.characters/) (`auth.password-policy.characters`)
+- [Common Password Accepted](/rules/auth.password-policy.common/) (`auth.password-policy.common`)
 - [Password Composition Rules](/rules/auth.password-policy.composition/) (`auth.password-policy.composition`)
 - [Security Questions or Password Hints](/rules/auth.password-policy.kba/) (`auth.password-policy.kba`)
 - [Password Minimum Length Under 8 Characters](/rules/auth.password-policy.min-length/) (`auth.password-policy.min-length`)

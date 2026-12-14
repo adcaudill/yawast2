@@ -29,6 +29,7 @@ The [`auth.password-policy`](/checks/#auth.password-policy) check (Password rule
 
 ## Related findings
 
+- [Common Password Accepted](/rules/auth.password-policy.common/) (`auth.password-policy.common`)
 - [Password Composition Rules](/rules/auth.password-policy.composition/) (`auth.password-policy.composition`)
 - [Security Questions or Password Hints](/rules/auth.password-policy.kba/) (`auth.password-policy.kba`)
 - [Password Maximum Length Under 64 Characters](/rules/auth.password-policy.max-length/) (`auth.password-policy.max-length`)
