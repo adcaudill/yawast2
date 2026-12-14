@@ -33,6 +33,7 @@ const (
 	ruleCookieBigIP        = "http.cookies.bigip.ip-disclosure"
 	ruleCookieNetScaler    = "http.cookies.netscaler.ip-disclosure"
 	ruleCookiePrefix       = "http.cookies.prefix-invalid"
+	ruleCookieNoPrefix     = "http.cookies.prefix-missing"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
 	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
@@ -47,13 +48,13 @@ func (Cookies) Meta() engine.Meta {
 		Name: "Cookie attributes",
 		Description: "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, " +
 			"attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set " +
-			"twice in one response, and passwords kept in cookies.",
+			"twice in one response, passwords kept in cookies, and session cookies without a __Host- or __Secure- prefix.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
 			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
-			ruleCookieDuplicate, ruleCookiePassword},
+			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix},
 	}
 }
 
@@ -67,6 +68,13 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 	password := ""
 	if pw := env.Settings.Auth.Primary().Password(); len(pw) >= minPasswordLen {
 		password = pw
+	}
+	// The session's cookies, by name: signing in set them.
+	session := map[string]bool{}
+	if info, ok := engine.Get(env.KB, facts.Session); ok {
+		for name := range cookieNames(info.Cookie) {
+			session[name] = true
+		}
 	}
 	for _, ex := range pages(env) {
 		https := strings.EqualFold(ex.Request.URL.Scheme, "https")
@@ -141,6 +149,9 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 			if problems := prefixProblems(c, https); len(problems) > 0 {
 				emit(ruleCookiePrefix, map[string]string{"problems": strings.Join(problems, "; ")})
+			}
+			if https && c.Secure && (session[c.Name] || sessionCookie.MatchString(c.Name)) && !prefixed(c.Name) {
+				emit(ruleCookieNoPrefix, map[string]string{"suggested": prefixFor(c)})
 			}
 			if c.Domain != "" && sessionCookie.MatchString(c.Name) {
 				emit(ruleCookieDomain, map[string]string{"domain": c.Domain})
@@ -472,4 +483,32 @@ func parseSetCookie(raw string) (*http.Cookie, error) {
 		}
 	}
 	return c, nil
+}
+
+// prefixed reports a cookie name with a __Host- or __Secure- prefix (any
+// case: browsers since 2024 match them so).
+func prefixed(name string) bool {
+	n := strings.ToLower(name)
+	return strings.HasPrefix(n, "__host-") || strings.HasPrefix(n, "__secure-")
+}
+
+// prefixFor is the prefix a cookie could take as it is set: __Host- when
+// it's for this host alone (no Domain) and the whole site (Path=/), which
+// also keeps subdomains from setting or overwriting it; else __Secure-.
+func prefixFor(c *http.Cookie) string {
+	if c.Domain == "" && c.Path == "/" {
+		return "__Host-"
+	}
+	return "__Secure-"
+}
+
+// cookieNames returns the names in a Cookie header value.
+func cookieNames(header string) map[string]bool {
+	out := map[string]bool{}
+	for _, part := range strings.Split(header, ";") {
+		if name, _, ok := strings.Cut(strings.TrimSpace(part), "="); ok && name != "" {
+			out[name] = true
+		}
+	}
+	return out
 }

@@ -154,3 +154,32 @@ func TestInternalIPExamples(t *testing.T) {
 		t.Errorf("reported %v", got)
 	}
 }
+
+// TestCookiePrefixMissing: session cookies over HTTPS without a prefix are
+// reported, with the prefix each can take; other cookies, prefixed ones,
+// and cookies over plain HTTP aren't.
+func TestCookiePrefixMissing(t *testing.T) {
+	t.Parallel()
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "sessionid=a1; Path=/; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "auth_token=b2; Path=/; Domain=example.test; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "__Host-sid=c3; Path=/; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "theme=dark; Path=/; Secure; SameSite=Lax")
+	})
+	tls := httptest.NewTLSServer(h)
+	defer tls.Close()
+	rep := enginetest.Run(t, tls.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
+	got := map[string]string{}
+	for _, f := range enginetest.Find(rep, "http.cookies.prefix-missing") {
+		got[f.Key] = f.Evidence.Data["suggested"]
+	}
+	if len(got) != 2 || got["sessionid"] != "__Host-" || got["auth_token"] != "__Secure-" {
+		t.Errorf("https: %v", got)
+	}
+	plain := httptest.NewServer(h)
+	defer plain.Close()
+	rep = enginetest.Run(t, plain.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
+	if fs := enginetest.Find(rep, "http.cookies.prefix-missing"); len(fs) != 0 {
+		t.Errorf("http: %+v", fs)
+	}
+}
