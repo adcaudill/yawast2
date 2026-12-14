@@ -14,6 +14,7 @@ nothing leaves the Docker network. yawast reads interactions from its API on
 | 9143 | the same with `LOG4J_FORMAT_MSG_NO_LOOKUPS=true` | not vulnerable |
 | 9148 | Java search page interpolating `?q=` with Apache Commons Text 1.9 (`StringSubstitutor.createInterpolator()`) | vulnerable |
 | 9149 | the same with Commons Text 1.10 | not vulnerable |
+| 9155 | Flask and PyJWT: an RS256 session cookie whose `jku` names the site's key set; `/account` verifies with the key set the token's `jku` names (`PyJWKClient`), `/safe/account` with its own | vulnerable, safe |
 | 9144 | Python: `/jinja`, `/mako`, `/tornado` (`?name=` in the template's source, rendered for an email nothing shows); `/safe/jinja` (a variable) | vulnerable, safe |
 | 9145 | PHP: `/twig`, `/smarty` (Smarty 5); `/safe/twig` | vulnerable, safe |
 | 9146 | Node.js: `/nunjucks`, `/ejs`, `/pug`; `/safe/nunjucks` | vulnerable, safe |
@@ -30,6 +31,9 @@ for x in xml safe/xml; do
 done
 for p in 9142 9143; do yawast scan http://127.0.0.1:$p/ $O --checks 'recon.*,discovery.crawl,apps.log4shell'; done
 for p in 9148 9149; do yawast scan http://127.0.0.1:$p/ $O --checks 'recon.*,discovery.crawl,apps.text4shell'; done
+T=$(curl -s -o /dev/null -D - http://127.0.0.1:9155/ | sed -n 's/^[Ss]et-[Cc]ookie: auth=\([^;]*\).*/\1/p')
+for p in account safe/account; do
+  yawast scan http://127.0.0.1:9155/$p $O --cookie "auth=$T" --checks 'recon.*,discovery.crawl,http.jwt.forgery'; done
 for u in 9150/silent 9151/silent 9152/silent 9153/silent 9154/silent; do
   yawast scan "http://127.0.0.1:$u?name=World" $O --checks 'recon.root,inject.code'; done
 for u in 9144/jinja 9144/mako 9144/tornado 9145/twig 9145/smarty 9146/nunjucks 9146/ejs 9146/pug 9147/erb 9144/safe/jinja; do
@@ -46,11 +50,14 @@ docker compose -f test/labs/oob/compose.yaml down
 | `/xml` | `inject.xxe` (general entity) | certain | DNS, HTTP |
 | 9142 `X-Api-Version` | `app.log4j.cve-2021-44228` | certain | DNS, LDAP |
 | 9148 `/search` `q` | `app.commons-text.cve-2022-42889` | certain | DNS, HTTP |
+| 9155 `/account`, Cookie `auth` | `http.jwt.key-url-fetched` (`jku`) | certain | DNS, HTTP |
 | 9150-9153 `/silent` `name` | `inject.code` (PHP, Python, Ruby, Perl; single-quoted string, out of band) | firm | DNS |
 | 9154 `/silent` | nothing: Node.js's `vm.runInNewContext` has no `process`, so no lookup reaches DNS | | |
 | 9144 `/jinja`, `/mako`, `/tornado`; 9145 `/twig`; 9146 `/nunjucks`, `/ejs`, `/pug`; 9147 `/erb` | `inject.ssti` (the engine named) | firm for a lookup, certain where the target connected (Twig fetches the URL) | DNS, or HTTP |
 | 9145 `/smarty` | nothing: Smarty 5 refuses PHP functions in templates unless they're registered | | |
 | `/safe/*`, 9143, 9149 | nothing | | |
+
+The crawl doesn't carry cookies the site sets, so the JWT scan is given the session the way a user would give theirs, with `--cookie`.
 
 Notes:
 

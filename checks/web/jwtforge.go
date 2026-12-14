@@ -24,6 +24,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -34,6 +35,7 @@ const (
 	ruleJWTNoneOK      = "http.jwt.none-accepted"
 	ruleJWTEmbeddedKey = "http.jwt.embedded-key-accepted"
 	ruleJWTKidPath     = "http.jwt.kid-path-traversal"
+	ruleJWTKeyURL      = "http.jwt.key-url-fetched"
 )
 
 // Bounds on the work per scan.
@@ -48,7 +50,13 @@ const (
 // reports the alterations the server accepts: a token whose signature is
 // wrong, an unsigned token (alg "none"), one signed with a key embedded in
 // its own header (jwk), and one signed with an empty key that its kid
-// header points at /dev/null. Only endpoints where the token matters are
+// header points at /dev/null. With --oob, it also sends tokens whose jku
+// (a JWK Set) or x5u (an X.509 chain) header names a URL on an
+// out-of-band host, signed with a key of ours, and reports the server
+// fetching it (looking it up only: firm): it takes its keys from where the
+// token says, so a key set an attacker serves there signs any token. The
+// out-of-band server serves no keys, so none of these tokens is accepted;
+// each token is tried once. Only endpoints where the token matters are
 // used: the response with the real token must be stable, and differ from
 // the response with a malformed one. A forged token is accepted when its
 // response matches the real token's. Claims are never changed: a forged
@@ -60,11 +68,12 @@ func (JWTForgery) Meta() engine.Meta {
 		ID:   "http.jwt.forgery",
 		Name: "JWT verification",
 		Description: "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key " +
-			"embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts.",
+			"embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, " +
+			"jku and x5u headers naming an out-of-band URL, reported when the server fetches it.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "jwt"},
-		Rules:         []string{ruleJWTUnverified, ruleJWTNoneOK, ruleJWTEmbeddedKey, ruleJWTKidPath},
+		Rules:         []string{ruleJWTUnverified, ruleJWTNoneOK, ruleJWTEmbeddedKey, ruleJWTKidPath, ruleJWTKeyURL},
 	}
 }
 
@@ -261,7 +270,39 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 	if ex, ok := accepted(t); ok {
 		emit(ruleJWTKidPath, ex, h)
 	}
+	keyURLs(ctx, env, u, req, f, reported)
 	return true
+}
+
+// keyURLs sends, once per token, tokens whose jku and x5u headers name a
+// URL on an out-of-band host of their own (with --oob).
+func keyURLs(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) {
+	if env.Settings.OOB == nil || reported["key-url|"+u.token] {
+		return
+	}
+	reported["key-url|"+u.token] = true
+	for _, k := range []struct{ field, path string }{{"jku", "/.well-known/jwks.json"}, {"x5u", "/cert.pem"}} {
+		sent := &inject.OOBProbe{}
+		var header string
+		host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+			ev := inject.OOBEvidence(sent, header, is, map[string]string{"token_in": u.where, "header": k.field,
+				"how": "the server fetched the URL the token's " + k.field + " header named, to find the key to verify it with"})
+			ev.Label = "Forged token"
+			return finding.Finding{RuleID: ruleJWTKeyURL, Confidence: inject.OOBConfidence(is),
+				Location: finding.Location{URL: req.url, Method: req.method}, Key: u.where + " " + k.field, Evidence: ev}, true
+		})
+		if !ok {
+			return
+		}
+		t, h := f.keyURL(k.field, "http://"+host+k.path)
+		if t == "" {
+			return
+		}
+		header = h
+		if ex, err := send(ctx, env, u, req, t); err == nil {
+			sent.Sent(ex)
+		}
+	}
 }
 
 // forger builds altered versions of a token, with the same claims.
@@ -344,6 +385,24 @@ func (f *forger) embeddedKey() (string, string) {
 	}
 	jwk := map[string]any{"kty": "RSA", "n": b64url(key.N.Bytes()), "e": b64url(big.NewInt(int64(key.E)).Bytes())}
 	enc, h := f.encodeHeader(map[string]any{"alg": "RS256", "jwk": jwk, "kid": nil, "jku": nil, "x5u": nil})
+	sum := sha256.Sum256([]byte(enc + "." + f.claims))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
+	if err != nil {
+		return "", ""
+	}
+	return enc + "." + f.claims + "." + b64url(sig), h
+}
+
+// keyURL signs RS256 with a key of ours, its field header (jku or x5u)
+// naming u, and the other key headers removed.
+func (f *forger) keyURL(field, u string) (string, string) {
+	key := forgeKey()
+	if key == nil {
+		return "", ""
+	}
+	set := map[string]any{"alg": "RS256", "jwk": nil, "jku": nil, "x5u": nil, "x5c": nil, "kid": "yawast-" + inject.Letters(8)}
+	set[field] = u
+	enc, h := f.encodeHeader(set)
 	sum := sha256.Sum256([]byte(enc + "." + f.claims))
 	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
 	if err != nil {

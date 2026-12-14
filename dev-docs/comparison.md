@@ -197,7 +197,7 @@ the target's name.
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ✅ form fields and header tokens (altered, removed, and replayed as a cross-site form would), real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
 | JWT: unsigned, weak secret | ✅ passive: yawast's defaults, then wallarm/jwt-secrets' 100,000 | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
-| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal (`jku`/`x5u` need OAST) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P3 S: `jku` and `x5u` with `--oob` |
+| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal; with `--oob`, `jku` and `x5u` naming the callback host, reported when the server fetches them (`test/labs/oob`: PyJWT's `PyJWKClient` given the token's `jku`) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
 | Predictable session tokens | ✅ twenty of each session or token cookie (from new visits, and at intrusive from forms with nothing to fill in): counters, the time, a hash of either, or under 64 bits (`auth.session-tokens`) | 🟡 Token Generation and Analysis (beta add-on), run by hand | 🟡 Sequencer, run by hand | ❌ | ❌ | ❌ | – |
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
 | Password returned in a later response | ✅ passive, signed in: the sign-in password in any page, field, or API response, as is or escaped; never shown in the evidence | ❌ | ✅ | ❌ | ❌ | ❌ | – |
@@ -484,14 +484,14 @@ What would make it a better partner:
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
-   injected keys.~~ Done; `jku` and `x5u` wait for OAST.
+   injected keys.~~ Done, with `jku` and `x5u` out of band.
 4. **The declarative check format** (M), then a curated set: high-impact CVEs
    (the Nuclei KEV set as a guide; React2Shell and Spring4Shell are done, each validated against a lab in `test/labs/`), admin
    consoles, install wizards, default logins. Users can write their own.
 5. ~~**Out-of-band testing** (L): SSRF, blind XXE, blind command injection,
-   Log4Shell~~ (done, with `--oob`). Next on it (S each): Text4Shell, blind
-   ~~SSTI and code injection~~ (done), email headers, `jku` and `x5u`, SSRF payloads in
-   headers. ~~SQL injection out of band, and second-order~~ (done).
+   Log4Shell~~ (done, with `--oob`). Next on it (S each): ~~Text4Shell, blind
+   SSTI and code injection~~ (done), email headers, ~~`jku` and `x5u`, SSRF payloads in
+   headers~~ (done). ~~SQL injection out of band, and second-order~~ (done).
 6. ~~**Stored XSS** (M)~~ (done).
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
