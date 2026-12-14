@@ -41,6 +41,14 @@ const maxCORSPages = 50
 //     checked by suffix), and a subdomain's name followed by another domain
 //     (https://<random>.example.com.<random>.example.net, a subdomain
 //     pattern not anchored at the end, as Python's re.match is);
+//   - where the page allows the site's own origin (it runs an allow-list),
+//     the site's name followed by a character browsers accept in host
+//     names and another domain (https://example.com_.<random>.example.net:
+//     "_" in every browser; "`", "!", "~", and others in Safari), which
+//     passes a pattern that ends the name with a word boundary or "not a
+//     dot", and the site's name with the dot before its domain as a letter
+//     (https://apixexample.com, a domain anyone can register, for a pattern
+//     whose dots aren't escaped);
 //   - failing those, any subdomain of the site's domain (one taken over, or
 //     with an XSS, reads the site as its users), and, on HTTPS, the site's
 //     own name over http:// (an attacker on the network can answer for it).
@@ -51,8 +59,8 @@ func (CORS) Meta() engine.Meta {
 		ID:   "http.cors",
 		Name: "CORS policy",
 		Description: "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike " +
-			"(prefix and suffix matches), subdomain, and http:// origins, to find those allowed together " +
-			"with Access-Control-Allow-Credentials.",
+			"(prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, " +
+			"and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"cors", "headers"},
@@ -115,6 +123,39 @@ func corsOrigins(page *url.URL) (anyone, trusted []corsOrigin) {
 	return anyone, trusted
 }
 
+// hostChars are characters browsers accept in a host name after the site's
+// own: "_" in every browser, the rest in Safari.
+var hostChars = []struct{ char, browsers string }{
+	{"_", "every browser"},
+	{"`", "Safari"}, {"!", "Safari"}, {"~", "Safari"}, {"$", "Safari"}, {"&", "Safari"}, {"'", "Safari"},
+	{"(", "Safari"}, {")", "Safari"}, {"*", "Safari"}, {"+", "Safari"}, {",", "Safari"}, {";", "Safari"},
+	{"=", "Safari"}, {"{", "Safari"}, {"}", "Safari"}, {"|", "Safari"},
+}
+
+// lookAlikes are the origins that pass a pattern for the site's name that
+// ends it badly (a character browsers accept in host names after it), or
+// doesn't escape its dots (the dot before the site's domain as a letter: a
+// domain anyone can register).
+func lookAlikes(page *url.URL) []corsOrigin {
+	host := strings.ToLower(page.Hostname())
+	scheme := strings.ToLower(page.Scheme)
+	var out []corsOrigin
+	if domain := siteDomain(host); domain != "" && host != domain && strings.HasSuffix(host, "."+domain) {
+		sub := strings.TrimSuffix(host, "."+domain)
+		out = append(out, corsOrigin{scheme + "://" + sub + "x" + domain, ruleCORSReflected,
+			"the site's name with a letter for the dot before its domain, a domain anyone can register (a pattern whose dots aren't escaped)"})
+	}
+	// The site's own origin as the allow-list has it: its host, and port
+	// if it has one.
+	name := strings.ToLower(page.Host)
+	for _, c := range hostChars {
+		out = append(out, corsOrigin{scheme + "://" + name + c.char + "." + inject.Token(8) + ".example.net", ruleCORSReflected,
+			"the site's name followed by \"" + c.char + "\" and another domain, a host name " + c.browsers +
+				" accepts (a pattern that ends the name with a word boundary or \"not a dot\")"})
+	}
+	return out
+}
+
 // siteDomain is the registrable domain of host (example.com for
 // www.example.com), or host itself when it has none (an intranet name, or
 // localhost); "" for an IP address.
@@ -145,6 +186,19 @@ func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange) {
 		if r := probeOrigin(ctx, env, page.Request.URL.String(), o.origin); r != nil {
 			report(o, r)
 			return // any origin an attacker likes: the narrower ones add nothing
+		}
+	}
+	// The look-alikes an allow-list's pattern may pass, where there is one.
+	own := strings.ToLower(page.Request.URL.Scheme + "://" + page.Request.URL.Host)
+	if probeOrigin(ctx, env, page.Request.URL.String(), own) != nil {
+		for _, o := range lookAlikes(page.Request.URL) {
+			if ctx.Err() != nil {
+				return
+			}
+			if r := probeOrigin(ctx, env, page.Request.URL.String(), o.origin); r != nil {
+				report(o, r)
+				break
+			}
 		}
 	}
 	for _, o := range trusted {

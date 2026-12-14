@@ -20,7 +20,7 @@ Allow only https:// origins. HSTS with includeSubDomains (and preload) keeps bro
 
 ## How yawast finds it
 
-The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials. It runs at the safe level.
+The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials. It runs at the safe level.
 
 ## References
 

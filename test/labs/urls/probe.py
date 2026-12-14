@@ -8,7 +8,9 @@ CORS (http.cors): Express's cors package, Flask-CORS, and nginx, over HTTP
 and HTTPS, scanned as localhost so subdomain origins (*.localhost) exist.
 Each endpoint's cell is what was allowed with credentials: A any origin,
 N null, P a prefix look-alike, S a suffix look-alike, U a subdomain
-look-alike under another domain (http.cors.origin-reflected), D any
+look-alike under another domain, C the site's name followed by a
+character browsers accept in host names, X its dots unescaped
+(http.cors.origin-reflected), D any
 subdomain (http.cors.subdomain-trusted), H the site over
 http:// (http.cors.http-origin-trusted), - nothing.
 
@@ -36,7 +38,8 @@ CORS = {  # service: (port, scheme)
     "flask http": (8403, "http"), "flask https": (8404, "https"),
     "nginx http": (8405, "http"), "nginx https": (8406, "https"),
 }
-ENDPOINTS = ["reflect", "null", "suffix", "prefix", "unanchored", "subdomains", "any-scheme", "exact", "no-credentials"]
+ENDPOINTS = ["reflect", "null", "suffix", "prefix", "unanchored", "boundary", "not-a-dot", "subdomains", "any-scheme", "exact",
+             "no-credentials"]
 LETTER = {"any origin": "A", "null origin": "N",
           "the site's name followed by another domain (an allow-list checked by prefix)": "P",
           "another domain ending in the site's (an allow-list checked by suffix)": "S",
@@ -82,7 +85,12 @@ def scan_cors(yawast, name, out_dir):
         if not f["rule_id"].startswith("http.cors.") or f["rule_id"] == "http.cors.wildcard":
             continue
         path = f["location"]["url"].split(str(port), 1)[1].strip("/")
-        letter = LETTER.get(f.get("evidence", {}).get("data", {}).get("allowed", ""), "?")
+        allowed = f.get("evidence", {}).get("data", {}).get("allowed", "")
+        letter = LETTER.get(allowed, "?")
+        if allowed.startswith("the site's name followed by \""):
+            letter = "C"
+        elif allowed.startswith("the site's name with a letter for the dot"):
+            letter = "X"
         cells[path] = "".join(sorted(cells.get(path, "") + letter))
     return name, cells
 

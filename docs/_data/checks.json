@@ -2071,7 +2071,7 @@
   {
     "id": "http.cors",
     "name": "CORS policy",
-    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

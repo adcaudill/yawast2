@@ -259,7 +259,7 @@ response *should* have been allowed needs to know who's asking.
 | Any origin reflected with credentials | ✅ including `null` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | All subdomains, or `http://` origins, trusted | ✅ | 🟡 | ✅ | 🟡 | ❌ | ❌ | – |
-| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ validated on Express `cors`, Flask-CORS, nginx | 🟡 prefix and a backtick, not suffix | ❌ | ✅ prefix, suffix, and characters browsers allow in names | ❌ | ❌ | P3 S: Nuclei's special-character variants |
+| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ prefix, suffix, unanchored subdomains, the site's name followed by characters browsers accept in host names (`_`, and Safari's `` ` `` and others), and unescaped dots, the last two only where a page allows the site's own origin; validated on Express `cors`, Flask-CORS, nginx | 🟡 prefix and a backtick, not suffix | ❌ | ✅ prefix, suffix, and characters browsers allow in names | ❌ | ❌ | – |
 | JSONP endpoints | ✅ from URLs in pages and scripts, and a callback tried on JSON endpoints; one that writes back any callback is reported with the CSP trusting `'self'` it defeats (`http.jsonp`) | ❌ | ❌ | 🟡 known third-party endpoints, as CSP bypass gadgets | ❌ | ❌ | – |
 | Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Cross-domain Referer leakage | ✅ only where the referrer policy sends the full URL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
