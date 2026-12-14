@@ -43,13 +43,25 @@ func TestHeadersHSTS(t *testing.T) {
 		t.Errorf("expected HSTS finding, got %v", enginetest.RuleIDs(rep))
 	}
 
-	present := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
-	}))
-	defer present.Close()
-	rep = enginetest.Run(t, present.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
-	if len(rep.Findings) != 0 {
-		t.Errorf("expected no findings, got %v", enginetest.RuleIDs(rep))
+	for _, c := range []struct{ hsts, problem string }{
+		{"max-age=31536000; includeSubDomains", ""},
+		{"max-age=63072000; includeSubDomains; preload", ""},
+		{"max-age=31536000", "no includeSubDomains: the site's subdomains aren't covered"},
+		{"max-age=15768000; includeSubDomains", "max-age is 182 days, under a year"},
+	} {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Strict-Transport-Security", c.hsts)
+		}))
+		rep = enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, web.Headers{})
+		srv.Close()
+		f := enginetest.Find(rep, "http.headers.hsts.partial")
+		if c.problem == "" {
+			if len(rep.Findings) != 0 {
+				t.Errorf("%s: expected no findings, got %v", c.hsts, enginetest.RuleIDs(rep))
+			}
+		} else if len(f) != 1 || f[0].Evidence.Data["problem"] != c.problem || len(rep.Findings) != 1 {
+			t.Errorf("%s: got %v %v", c.hsts, enginetest.RuleIDs(rep), f)
+		}
 	}
 
 	short := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

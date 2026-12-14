@@ -1106,6 +1106,7 @@
     "rules": [
       "http.headers.hsts.missing",
       "http.headers.hsts.weak",
+      "http.headers.hsts.partial",
       "http.headers.x-frame-options.missing",
       "http.headers.x-frame-options.allow-from",
       "http.headers.x-frame-options.invalid",
