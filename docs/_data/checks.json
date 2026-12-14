@@ -2382,6 +2382,22 @@
     ]
   },
   {
+    "id": "http.http2-headers",
+    "name": "HTTP/2 forbidden header fields",
+    "description": "Over HTTP/2, sends a request with connection-specific header fields, and one with a line break in a header value, and reports a server that answers either as it answers a plain request; also connection-specific fields in its responses.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "http2",
+      "headers"
+    ],
+    "rules": [
+      "http.http2.connection-header",
+      "http.http2.connection-header-sent",
+      "http.http2.crlf-header"
+    ]
+  },
+  {
     "id": "http.httpoxy",
     "name": "Httpoxy (Proxy header taken as HTTP_PROXY)",
     "description": "Sends a Proxy header naming an out-of-band host, and reports the server sending its own requests through it (needs --oob).",

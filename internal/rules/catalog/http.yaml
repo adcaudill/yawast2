@@ -1845,6 +1845,74 @@ rules:
       - title: PortSwigger Research - HTTP/2, the sequel is always worse
         url: https://portswigger.net/research/http2
 
+  - id: http.http2.connection-header
+    name: HTTP/2 Request With Connection-Specific Headers Accepted
+    severity: low
+    description: >-
+      Over HTTP/2, the server answered a request carrying connection-specific
+      header fields (connection, keep-alive) as it answers a plain one. RFC
+      9113 makes such a request malformed, to be refused: HTTP/2 has no
+      connection options, and a front end that turns HTTP/2 into HTTP/1.1 for
+      the server behind it passes them on, where they do mean something
+      (with transfer-encoding, the start of HTTP/2 request smuggling, which
+      yawast doesn't try). OWASP ASVS asks that such messages be neither
+      sent nor accepted (V4.2.3).
+    remediation: >-
+      Reject HTTP/2 requests with connection-specific header fields
+      (connection, keep-alive, proxy-connection, transfer-encoding, upgrade),
+      as current versions of nginx, Envoy, HAProxy, and Go do: update the
+      server or front end, or configure it to.
+    cwe: [444]
+    tags: [http2, headers]
+    references:
+      - title: RFC 9113 - 8.2.2 Connection-Specific Header Fields
+        url: https://www.rfc-editor.org/rfc/rfc9113#section-8.2.2
+      - title: OWASP ASVS 5.0 - V4.2 HTTP Message Structure Validation
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x13-V4-API-and-Web-Service.md
+
+  - id: http.http2.connection-header-sent
+    name: HTTP/2 Response With Connection-Specific Headers
+    severity: info
+    description: >-
+      The server's HTTP/2 responses carry connection-specific header fields
+      (such as connection or keep-alive), which RFC 9113 forbids: clients
+      must treat such a response as malformed, so strict ones fail, and a
+      downgrading intermediary may act on them. OWASP ASVS asks that such
+      messages not be sent (V4.2.3).
+    remediation: >-
+      Remove connection-specific header fields from HTTP/2 responses: an
+      application setting Connection or Keep-Alive itself, or a proxy
+      passing them from an HTTP/1.1 backend, is the usual cause.
+    cwe: [444]
+    tags: [http2, headers]
+    references:
+      - title: RFC 9113 - 8.2.2 Connection-Specific Header Fields
+        url: https://www.rfc-editor.org/rfc/rfc9113#section-8.2.2
+
+  - id: http.http2.crlf-header
+    name: HTTP/2 Header Value With a Line Break Accepted
+    severity: medium
+    description: >-
+      Over HTTP/2, the server answered a request whose header value holds a
+      line break followed by another header (CR LF, then a name and value)
+      as it answers a plain one. RFC 9113 makes such a request malformed:
+      HTTP/2 carries header values as binary, and a front end that writes
+      them out as HTTP/1.1 for the server behind it turns the line break into
+      a new header, or worse (HTTP/2 request splitting and smuggling). yawast
+      sent only a harmless header of its own after the line break. OWASP ASVS
+      asks that such requests be refused (V4.2.4).
+    remediation: >-
+      Reject HTTP/2 requests with CR, LF, or NUL in header names or values,
+      as RFC 9113 requires: update the server or front end, which recent
+      versions do by default.
+    cwe: [113, 444]
+    tags: [http2, headers]
+    references:
+      - title: RFC 9113 - 8.2.1 Field Validity
+        url: https://www.rfc-editor.org/rfc/rfc9113#section-8.2.1
+      - title: PortSwigger - HTTP/2 request smuggling (request splitting via CRLF injection)
+        url: https://portswigger.net/web-security/request-smuggling/advanced
+
   - id: http.cache-deception
     name: Web Cache Deception
     severity: high

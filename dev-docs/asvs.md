@@ -28,20 +28,16 @@ clean result says yawast found none, not that the requirement is met.
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
 | L2 | 183 | 40 | 37 | 5 | 101 |
-| L3 | 92 | 18 | 10 | 6 | 58 |
-| All | 345 | 95 | 66 | 13 | 171 |
+| L3 | 92 | 20 | 10 | 4 | 58 |
+| All | 345 | 97 | 66 | 11 | 171 |
 
 ## Next
 
 The ❌ items left, and why each waits.
 
-1. **HTTP/2 framing (L3):** connection-specific headers and CR/LF in header
-   values sent over HTTP/2 (V4.2.3, V4.2.4) need a raw HTTP/2 client (Go's
-   refuses to send them), and close to request smuggling: a batch of its
-   own.
-2. **DOM clobbering (L3, V3.2.3):** named elements reaching a sink, which
+1. **DOM clobbering (L3, V3.2.3):** named elements reaching a sink, which
    the DOM taint tracker would need to model.
-3. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
+2. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
    an application that passes input to them and shows the result; OAuth code
    lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
    tokens; SAML replay (V6.8.3) a SAML sign-in; archive uploads (V5.2.5,
@@ -514,8 +510,8 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V4.1.4 | Only HTTP methods that are explicitly supported by the application or its API (including OPTIONS during preflight requests) can be used… | 🟡 | `http.methods.risky-allowed`, `.trace`, `.webdav`, `.put-writable` |
 | V4.1.5 | Per-message digital signatures are used to provide additional assurance on top of transport protections for requests or transactions… | ⛔ | design |
 | V4.2.2 | When generating HTTP messages, the Content-Length header field does not conflict with the length of the content as determined by the… | ✅ | `http.smuggling` |
-| V4.2.3 | Application does not send nor accept HTTP/2 or HTTP/3 messages with connection-specific header fields such as Transfer-Encoding to… | ❌ | HTTP/2 connection-specific headers (H2 downgrade smuggling) |
-| V4.2.4 | Application only accepts HTTP/2 and HTTP/3 requests where the header fields and values do not contain any CR (\r), LF (\n), or CRLF… | ❌ | CR/LF in HTTP/2 header values |
+| V4.2.3 | Application does not send nor accept HTTP/2 or HTTP/3 messages with connection-specific header fields such as Transfer-Encoding to… | ✅ | `http.http2.connection-header` (taken in requests), `http.http2.connection-header-sent` (in responses); transfer-encoding isn't sent, as it could smuggle a request behind a downgrading front end |
+| V4.2.4 | Application only accepts HTTP/2 and HTTP/3 requests where the header fields and values do not contain any CR (\r), LF (\n), or CRLF… | ✅ | `http.http2.crlf-header`: a line break and a harmless header in an HTTP/2 header value, taken |
 | V4.2.5 | Verify that, if the application (backend or frontend) builds and sends requests, it uses validation, sanitization, or other mechanisms… | 🟡 | `inject.ssrf`, `inject.crlf` |
 
 ### V5 File Handling
