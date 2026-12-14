@@ -1255,6 +1255,55 @@
     }
   },
   {
+    "id": "auth.mass-assignment.field",
+    "name": "Mass Assignment",
+    "severity": "medium",
+    "description": "An update API saves fields its own page never sends: a field of the record (yawast sets a text field, such as a bio, to a random marker on the scan's own account) is taken from the request and stored, so the API binds whatever the request names to the record instead of an allow-list of the fields the user may change. A request can then set any of the record's fields, which often include ones that matter, such as a role, an owner, a balance, or whether the account is verified. yawast set the field back afterwards.",
+    "remediation": "Bind only an explicit allow-list of fields for each action (data transfer objects, strong parameters, or a framework's mass assignment protection), and ignore or reject the rest; never bind a request body to a model directly.",
+    "cwe": [
+      915
+    ],
+    "tags": [
+      "auth",
+      "api"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V15.3.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md"
+      },
+      {
+        "title": "OWASP Mass Assignment Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "auth.mass-assignment.privilege",
+    "name": "Mass Assignment of Privileges",
+    "severity": "high",
+    "description": "An update API lets a user grant themselves rights: a field the page never sends that controls what the account may do (a role, an is_admin flag) was taken from the request and stored when yawast raised it on the scan's own account, at --level dangerous. Any user can make themselves an administrator. yawast set the field back afterwards.",
+    "remediation": "Bind only an allow-list of the fields the user may change, and change roles and permissions only through an administrator's function that checks the caller's rights.",
+    "cwe": [
+      915,
+      269
+    ],
+    "tags": [
+      "auth",
+      "api"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V8.2.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x17-V8-Authorization.md"
+      },
+      {
+        "title": "OWASP API Security Top 10 - Broken Object Property Level Authorization",
+        "url": "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+      }
+    ]
+  },
+  {
     "id": "auth.oauth.code-injection",
     "name": "OAuth Code Not Bound to the Session That Asked for It",
     "severity": "high",
