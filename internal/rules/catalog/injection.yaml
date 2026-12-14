@@ -550,6 +550,34 @@ rules:
     cwe: [20]
     tags: [injection, javascript]
 
+  - id: inject.dom.clobbering
+    name: DOM Clobbering Gadget
+    severity: low
+    description: >-
+      A script reads a global it may not find (window.config || {}, or
+      document.settings ?? a default) and uses what it reads in a sink: as
+      HTML, as a script's or link's URL, or as a navigation. An element with
+      that id or name, in markup an attacker can get onto the page (a
+      comment, a profile, HTML a sanitizer lets through, which keeps id and
+      name), takes the global's place: the anchor's href becomes the URL the
+      script loads or navigates to (DOM clobbering), turning harmless HTML
+      injection into script execution. Found by static analysis: another
+      script may define the global first, hence tentative. OWASP ASVS asks
+      for scripts written to avoid DOM clobbering (V3.2.3).
+    remediation: >-
+      Declare the page's configuration explicitly (const config = {...} in a
+      script, or read it from a data attribute or JSON script element), check
+      its type before use (config instanceof Object, typeof url ===
+      "string"), and don't look globals up on window or document; configure
+      HTML sanitizers to drop id and name, or namespace them.
+    cwe: [79, 471]
+    tags: [injection, xss, javascript]
+    references:
+      - title: PortSwigger - DOM clobbering
+        url: https://portswigger.net/web-security/dom-based/dom-clobbering
+      - title: OWASP DOM Clobbering Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/DOM_Clobbering_Prevention_Cheat_Sheet.html
+
   - id: inject.dom.document-domain.flow
     name: Possible DOM-Based document.domain Manipulation (Source to document.domain)
     severity: info

@@ -28,12 +28,14 @@ const (
 	ruleStorageFlow   = "inject.dom.storage.flow"
 	ruleWebSocketFlow = "inject.dom.websocket-url.flow"
 	ruleDomainFlow    = "inject.dom.document-domain.flow"
+	ruleClobbering    = "inject.dom.clobbering"
 )
 
 // flowRules maps flow kinds to their rules.
 var flowRules = map[string]string{
 	domtaint.KindXSS: ruleXSSFlow, domtaint.KindRedirect: ruleRedirectFlow, domtaint.KindCookie: ruleCookieFlow,
 	domtaint.KindStorage: ruleStorageFlow, domtaint.KindWebSocket: ruleWebSocketFlow, domtaint.KindDomain: ruleDomainFlow,
+	domtaint.KindClobber: ruleClobbering,
 }
 
 // Limits on what the static analysis reads.
@@ -60,7 +62,7 @@ func (Static) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"injection", "xss", "javascript"},
 		Rules: []string{ruleXSSFlow, ruleRedirectFlow, ruleCookieFlow, ruleStorageFlow, ruleWebSocketFlow,
-			ruleDomainFlow},
+			ruleDomainFlow, ruleClobbering},
 	}
 }
 
