@@ -31,7 +31,47 @@ const (
 	KindStorage   = "storage"         // localStorage, sessionStorage
 	KindWebSocket = "websocket-url"   // new WebSocket(url), with the host attacker-chosen
 	KindDomain    = "document-domain" // document.domain
+	// KindClobber is a global the script reads with a fallback
+	// (window.config || {}), reaching a sink: an element with that id or
+	// name, in markup an attacker can inject (DOM clobbering), supplies it.
+	KindClobber = "dom-clobbering"
 )
+
+// clobberPrefix marks a clobberable source: "clobber:window.config".
+const clobberPrefix = "clobber:"
+
+// knownGlobals are globals browsers or common libraries define, which an
+// element can't clobber (or which aren't the page's own configuration).
+var knownGlobals = map[string]bool{
+	"location": true, "document": true, "navigator": true, "history": true, "console": true, "localStorage": true,
+	"sessionStorage": true, "performance": true, "screen": true, "crypto": true, "fetch": true, "JSON": true,
+	"Math": true, "Promise": true, "Symbol": true, "Intl": true, "jQuery": true, "$": true, "_": true,
+	"dataLayer": true, "gtag": true, "ga": true, "requestAnimationFrame": true, "matchMedia": true,
+	"getComputedStyle": true, "innerWidth": true, "innerHeight": true, "devicePixelRatio": true, "opener": true,
+	"parent": true, "top": true, "self": true, "frames": true, "origin": true, "name": true, "body": true,
+	"head": true, "documentElement": true, "cookie": true, "readyState": true, "currentScript": true,
+	"activeElement": true, "title": true, "domain": true, "referrer": true, "URL": true, "forms": true,
+	"images": true, "links": true, "scripts": true, "defaultView": true, "fonts": true, "hidden": true,
+}
+
+// clobberable returns the global a fallback expression's left side reads
+// on window or document (window.config, document.settings), when an
+// element could supply it; "" otherwise.
+func (a *analyzer) clobberable(e js.IExpr) string {
+	dot, ok := e.(*js.DotExpr)
+	if !ok {
+		return ""
+	}
+	root, ok := dot.X.(*js.Var)
+	if !ok || canonical(root).Decl != js.NoDecl {
+		return ""
+	}
+	r, name := string(root.Data), dot.Y.String()
+	if (r != "window" && r != "document" && r != "self") || knownGlobals[name] || a.globals[name] {
+		return ""
+	}
+	return r + "." + name
+}
 
 // SourceMessage is the source of a web message's data, in a handler that
 // never checks the message's origin or source.
@@ -55,7 +95,14 @@ func Analyze(src string) []Flow {
 	if err != nil {
 		return nil
 	}
-	a := &analyzer{taint: map[*js.Var]string{}, seen: map[string]bool{}, messages: map[*js.Var]bool{}}
+	a := &analyzer{taint: map[*js.Var]string{}, seen: map[string]bool{}, messages: map[*js.Var]bool{}, globals: map[string]bool{}}
+	// Top-level var and function declarations are properties of window,
+	// which an element can't take the place of.
+	for _, v := range ast.Declared {
+		if v.Decl == js.VariableDecl || v.Decl == js.FunctionDecl {
+			a.globals[string(v.Data)] = true
+		}
+	}
 	js.Walk(collector{a}, ast)
 	for range 10 { // propagate to a fixpoint
 		changed := false
@@ -98,6 +145,7 @@ type analyzer struct {
 	// messages are the event parameters of message handlers that never
 	// read the event's origin or source.
 	messages map[*js.Var]bool
+	globals  map[string]bool // the script's top-level var and function names
 }
 
 // collector records assignments to variables.
@@ -299,6 +347,11 @@ func (a *analyzer) source(e js.IExpr) string {
 			if s := a.source(x.X); s != "" {
 				return s
 			}
+			if x.Op == js.OrToken || x.Op == js.NullishToken {
+				if g := a.clobberable(x.X); g != "" {
+					return clobberPrefix + g
+				}
+			}
 			return a.source(x.Y)
 		case js.EqToken, js.AddEqToken:
 			return a.source(x.Y)
@@ -361,6 +414,9 @@ func render(n js.INode) string {
 }
 
 func (a *analyzer) add(kind, sink, src string, n js.INode) {
+	if strings.HasPrefix(src, clobberPrefix) {
+		kind, src = KindClobber, strings.TrimPrefix(src, clobberPrefix)
+	}
 	code := render(n)
 	k := kind + "|" + sink + "|" + code
 	if a.seen[k] {
@@ -434,6 +490,11 @@ func (f sinkFinder) Enter(n js.INode) js.IVisitor {
 		default:
 			if dot, ok := x.X.(*js.DotExpr); ok && htmlProps[dot.Y.String()] {
 				a.add(KindXSS, dot.Y.String(), src, x)
+			} else if dot, ok := x.X.(*js.DotExpr); ok && strings.HasPrefix(src, clobberPrefix) &&
+				(dot.Y.String() == "src" || dot.Y.String() == "href") {
+				// script.src = config.url: a clobbering anchor's href loads
+				// the attacker's script.
+				a.add(KindClobber, dot.Y.String(), src, x)
 			} else if isLocation(target) && attackerURL(src) {
 				a.add(KindRedirect, "location", src, x)
 			}

@@ -7,8 +7,10 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
+	"hash"
 	"maps"
 	"math/big"
 	"net/http"
@@ -18,6 +20,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -36,6 +39,7 @@ const (
 	ruleJWTEmbeddedKey = "http.jwt.embedded-key-accepted"
 	ruleJWTKidPath     = "http.jwt.kid-path-traversal"
 	ruleJWTKeyURL      = "http.jwt.key-url-fetched"
+	ruleJWTExpiredOK   = "http.jwt.expired-accepted"
 )
 
 // Bounds on the work per scan.
@@ -73,7 +77,7 @@ func (JWTForgery) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "jwt"},
-		Rules:         []string{ruleJWTUnverified, ruleJWTNoneOK, ruleJWTEmbeddedKey, ruleJWTKidPath, ruleJWTKeyURL},
+		Rules:         []string{ruleJWTUnverified, ruleJWTNoneOK, ruleJWTEmbeddedKey, ruleJWTKidPath, ruleJWTKeyURL, ruleJWTExpiredOK},
 	}
 }
 
@@ -270,8 +274,54 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 	if ex, ok := accepted(t); ok {
 		emit(ruleJWTKidPath, ex, h)
 	}
+	if t, h := f.expired(); t != "" {
+		if ex, ok := accepted(t); ok {
+			emit(ruleJWTExpiredOK, ex, h)
+		}
+	}
 	keyURLs(ctx, env, u, req, f, reported)
 	return true
+}
+
+// expired is the token with its claims' exp an hour past (and iat before
+// it), signed with its own HMAC secret, when that is a common one: a server
+// that takes it doesn't check expiry. "" when the secret isn't known.
+func (f *forger) expired() (string, string) {
+	alg, _ := f.header["alg"].(string)
+	if !f.cracked {
+		f.cracked = true
+		parts := strings.Split(f.token, ".")
+		if sig, err := base64.RawURLEncoding.DecodeString(parts[2]); err == nil {
+			f.secret, f.known = crackHMAC(f.token, alg, sig)
+		}
+	}
+	if !f.known {
+		return "", ""
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(f.claims)
+	if err != nil {
+		return "", ""
+	}
+	var claims map[string]any
+	if json.Unmarshal(raw, &claims) != nil || claims == nil {
+		return "", ""
+	}
+	now := time.Now()
+	claims["exp"] = now.Add(-time.Hour).Unix()
+	claims["iat"] = now.Add(-2 * time.Hour).Unix()
+	if _, ok := claims["nbf"]; ok {
+		claims["nbf"] = now.Add(-2 * time.Hour).Unix()
+	}
+	cb, _ := json.Marshal(claims)
+	enc, h := f.encodeHeader(nil)
+	signed := enc + "." + b64url(cb)
+	newHash := map[string]func() hash.Hash{"HS256": sha256.New, "HS384": sha512.New384, "HS512": sha512.New}[alg]
+	if newHash == nil {
+		return "", ""
+	}
+	m := hmac.New(newHash, []byte(f.secret))
+	m.Write([]byte(signed))
+	return signed + "." + b64url(m.Sum(nil)), h + `, claims with exp an hour past, signed with the token's common secret`
 }
 
 // keyURLs sends, once per token, tokens whose jku and x5u headers name a
@@ -310,6 +360,12 @@ type forger struct {
 	header map[string]any
 	claims string // the encoded claims, as in the token
 	sigLen int
+	token  string
+	// secret is the token's HMAC secret, when it is a common one (cracked
+	// once, on first use); cracked says it was tried.
+	secret  string
+	known   bool // secret was found (it may be empty)
+	cracked bool
 }
 
 func newForger(token string) *forger {
@@ -321,7 +377,7 @@ func newForger(token string) *forger {
 	if err != nil {
 		return nil
 	}
-	f := &forger{claims: parts[1]}
+	f := &forger{claims: parts[1], token: token}
 	if json.Unmarshal(h, &f.header) != nil {
 		return nil
 	}

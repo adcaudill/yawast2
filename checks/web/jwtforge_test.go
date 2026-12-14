@@ -1,12 +1,16 @@
 package web
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
@@ -49,5 +53,62 @@ func TestJWTForgeryCookieAndIgnoredToken(t *testing.T) {
 	}
 	if len(rep.Findings) != 1 {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+// TestJWTExpiredAccepted: with the token's HMAC secret a common one, a
+// server that checks the signature but not exp takes the expired copy; one
+// that checks exp doesn't.
+func TestJWTExpiredAccepted(t *testing.T) {
+	t.Parallel()
+	enc := base64.RawURLEncoding
+	sign := func(claims string) string {
+		s := enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." + enc.EncodeToString([]byte(claims))
+		m := hmac.New(sha256.New, []byte("secret"))
+		m.Write([]byte(s))
+		return s + "." + enc.EncodeToString(m.Sum(nil))
+	}
+	verify := func(tok string, checkExp bool) bool {
+		i := strings.LastIndexByte(tok, '.')
+		if i < 0 {
+			return false
+		}
+		m := hmac.New(sha256.New, []byte("secret"))
+		m.Write([]byte(tok[:i]))
+		if enc.EncodeToString(m.Sum(nil)) != tok[i+1:] {
+			return false
+		}
+		if !checkExp {
+			return true
+		}
+		parts := strings.Split(tok, ".")
+		b, _ := enc.DecodeString(parts[1])
+		var c struct {
+			Exp int64 `json:"exp"`
+		}
+		return json.Unmarshal(b, &c) == nil && c.Exp > time.Now().Unix()
+	}
+	for _, c := range []struct {
+		path string
+		want bool
+	}{{"/lax", true}, {"/strict", false}} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintf(w, `<a href="%s">a</a>`, c.path) })
+		mux.HandleFunc(c.path, func(w http.ResponseWriter, r *http.Request) {
+			if !verify(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), c.path == "/strict") {
+				http.Error(w, "sign in", http.StatusUnauthorized)
+				return
+			}
+			fmt.Fprint(w, "account for alice")
+		})
+		srv := httptest.NewServer(mux)
+		opts := httpx.DefaultOptions()
+		opts.Headers = http.Header{"Authorization": {"Bearer " + sign(fmt.Sprintf(`{"sub":"alice","exp":%d}`, time.Now().Add(time.Hour).Unix()))}}
+		rep := enginetest.RunWithOptions(t, srv.URL+"/", engine.Safe, engine.Settings{}, opts,
+			recon.Root{}, discovery.Crawl{MaxPages: 5}, JWTForgery{})
+		srv.Close()
+		if got := len(rules(rep)[ruleJWTExpiredOK]) == 1; got != c.want {
+			t.Errorf("%s: expired accepted %v (findings %v)", c.path, got, enginetest.RuleIDs(rep))
+		}
 	}
 }

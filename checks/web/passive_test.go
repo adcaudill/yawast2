@@ -551,3 +551,33 @@ func TestDirListingTomcatEncoded(t *testing.T) {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+// TestFrameAncestorsAndCOOP: framing blocked by X-Frame-Options alone, and
+// COOP set to unsafe-none, are reported; frame-ancestors, and same-origin,
+// aren't.
+func TestFrameAncestorsAndCOOP(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		h    http.Handler
+		want []string
+	}{
+		{"xfo only", page("<p>hi</p>", "X-Frame-Options", "DENY"), []string{ruleFrameAncestors}},
+		{"frame-ancestors", page("<p>hi</p>", "Content-Security-Policy", "frame-ancestors 'none'"), nil},
+		{"coop unsafe-none", page("<p>hi</p>", "X-Frame-Options", "DENY", "Content-Security-Policy", "frame-ancestors 'self'",
+			"Cross-Origin-Opener-Policy", "unsafe-none"), []string{ruleCOOPUnsafe}},
+		{"coop same-origin", page("<p>hi</p>", "Content-Security-Policy", "frame-ancestors 'self'",
+			"Cross-Origin-Opener-Policy", "same-origin"), nil},
+	} {
+		got := rules(scan(t, c.h, true, Headers{}))
+		var ids []string
+		for _, id := range []string{ruleFrameAncestors, ruleCOOPUnsafe} {
+			if len(got[id]) > 0 {
+				ids = append(ids, id)
+			}
+		}
+		if fmt.Sprint(ids) != fmt.Sprint(c.want) {
+			t.Errorf("%s: %v, want %v", c.name, ids, c.want)
+		}
+	}
+}

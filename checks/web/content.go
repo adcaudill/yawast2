@@ -3,6 +3,8 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -16,6 +18,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -27,6 +30,8 @@ const (
 	ruleInsecureForm   = "http.content.insecure-form"
 	rulePasswordShown  = "http.content.password-shown" //nolint:gosec // a rule ID, not a credential
 	ruleObsoletePlugin = "http.content.obsolete-plugin"
+	ruleGetStateChange = "http.csrf.get-state-change"
+	ruleSecretField    = "http.content.secret-field"
 	ruleSRIMissing     = "http.content.sri-missing"
 	ruleInternalIP     = "http.content.internal-ip"
 	ruleRefererLeak    = "http.content.referer-leak"
@@ -57,7 +62,7 @@ func (Content) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
 		Rules: []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak,
-			ruleCardNumber, rulePasswordShown, ruleObsoletePlugin},
+			ruleCardNumber, rulePasswordShown, ruleObsoletePlugin, ruleGetStateChange, ruleSecretField},
 	}
 }
 
@@ -119,6 +124,20 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 
+		if strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json") && once(ruleSecretField+"|"+page.Path) {
+			if fields := secretFields(ex.Body); len(fields) > 0 {
+				ev := ex.Evidence()
+				ev.Highlight = fields[0]
+				ev.Data = map[string]string{"fields": strings.Join(fields, ", ")}
+				// The values are secrets: masked in the response kept.
+				if ev.Response != nil {
+					ev.Response.Body = maskSecretFields(ev.Response.Body)
+				}
+				env.Emit(finding.Finding{RuleID: ruleSecretField, Confidence: finding.ConfidenceFirm, Location: location(ex),
+					Key: page.Path, Evidence: ev})
+			}
+		}
+
 		if isHTML(ex) && once(ruleObsoletePlugin+"|"+page.Path) {
 			if tech, match := obsoletePlugin(ex.Body); tech != "" {
 				ev := ex.Evidence()
@@ -132,6 +151,17 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 		if isHTML(ex) {
 			_, forms := htmlx.Parse(page, ex.Body)
 			for _, f := range forms {
+				// A form that changes something, sent with GET: its request
+				// is a link, which any page, image, or prefetch can make.
+				if f.Method == http.MethodGet && f.Action != nil {
+					if h := inject.FormHazard(f); h.Found() && !h.SignOut && once(ruleGetStateChange+"|"+f.Action.Path) {
+						ev := ex.Evidence()
+						ev.Highlight = h.Word
+						ev.Data = map[string]string{"action": f.Action.String(), "looks_like": h.String()}
+						env.Emit(finding.Finding{RuleID: ruleGetStateChange, Confidence: finding.ConfidenceTentative,
+							Location: finding.Location{URL: f.Action.String(), Method: http.MethodGet}, Key: f.Action.Path, Evidence: ev})
+					}
+				}
 				for _, fl := range f.Fields {
 					if passwordShown(fl) && once(rulePasswordShown+"|"+page.Path+"|"+fl.Name) {
 						conf := finding.ConfidenceFirm
@@ -476,3 +506,59 @@ func obsoletePlugin(body []byte) (string, string) {
 
 // commentOrScript is an HTML comment or a script element.
 var commentOrScript = regexp.MustCompile(`(?is)<!--.*?-->|<script\b.*?</script\s*>`)
+
+// secretField names JSON fields that hold what no client needs: password
+// hashes and salts, one-time password and MFA secrets, private and client
+// secrets. (A field named password alone is auth.password-returned's.)
+var secretField = regexp.MustCompile(`(?i)^(?:password_?hash|passwd_?hash|hashed_?password|encrypted_?password|pass_?hash|` +
+	`salt|password_?salt|otp_?secret|totp_?secret|mfa_?secret|two_?factor_?secret|recovery_?codes|private_?key|` +
+	`client_?secret|api_?secret|secret_?key|signing_?key)$`)
+
+// secretFields lists the secret fields a JSON body holds with a value, by
+// path ("user.password_hash").
+func secretFields(body []byte) []string {
+	var v any
+	if json.Unmarshal(body, &v) != nil {
+		return nil
+	}
+	var out []string
+	var walk func(any, string, int)
+	walk = func(v any, at string, depth int) {
+		if depth > 8 || len(out) >= 10 {
+			return
+		}
+		switch x := v.(type) {
+		case map[string]any:
+			for _, k := range slices.Sorted(maps.Keys(x)) {
+				p := k
+				if at != "" {
+					p = at + "." + k
+				}
+				if s, ok := x[k].(string); ok && secretField.MatchString(k) && len(strings.TrimSpace(s)) >= 4 {
+					out = append(out, p)
+					continue
+				}
+				walk(x[k], p, depth+1)
+			}
+		case []any:
+			for i, e := range x {
+				if i >= 20 {
+					break
+				}
+				walk(e, at+"[]", depth+1)
+			}
+		}
+	}
+	walk(v, "", 0)
+	return slices.Compact(out)
+}
+
+// secretValue finds a secret field's value in JSON text.
+var secretValue = regexp.MustCompile(`(?i)("(?:password_?hash|passwd_?hash|hashed_?password|encrypted_?password|pass_?hash|` +
+	`salt|password_?salt|otp_?secret|totp_?secret|mfa_?secret|two_?factor_?secret|private_?key|client_?secret|api_?secret|` +
+	`secret_?key|signing_?key)"\s*:\s*")[^"]*(")`)
+
+// maskSecretFields replaces secret fields' values in a JSON body.
+func maskSecretFields(body string) string {
+	return secretValue.ReplaceAllString(body, "${1}[masked]${2}")
+}

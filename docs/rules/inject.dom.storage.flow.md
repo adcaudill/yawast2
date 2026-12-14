@@ -28,6 +28,7 @@ The [`inject.dom.static`](/checks/#inject.dom.static) check (DOM-based XSS and o
 
 ## Related findings
 
+- [DOM Clobbering Gadget](/rules/inject.dom.clobbering/) (`inject.dom.clobbering`)
 - [Possible DOM-Based Cookie Manipulation (Source to document.cookie)](/rules/inject.dom.cookie.flow/) (`inject.dom.cookie.flow`)
 - [Possible DOM-Based document.domain Manipulation (Source to document.domain)](/rules/inject.dom.document-domain.flow/) (`inject.dom.document-domain.flow`)
 - [Possible DOM-Based WebSocket URL Poisoning (Source to WebSocket Host)](/rules/inject.dom.websocket-url.flow/) (`inject.dom.websocket-url.flow`)

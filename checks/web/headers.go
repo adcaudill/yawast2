@@ -40,6 +40,8 @@ const (
 	ruleXAspNetMvcVersion = "http.headers.x-aspnetmvc-version.disclosure"
 	ruleIsolationMissing  = "http.headers.cross-origin-isolation.missing"
 	ruleIsolationInvalid  = "http.headers.cross-origin-isolation.invalid"
+	ruleFrameAncestors    = "http.headers.frame-ancestors.missing"
+	ruleCOOPUnsafe        = "http.headers.coop.unsafe-none"
 )
 
 // isolationValues are the values browsers recognize for the cross-origin
@@ -90,7 +92,7 @@ func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
-	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleHSTSPartial, ruleXFOMissing, ruleXFOAllowFrom, ruleXFOInvalid, ruleXCTOMissing,
+	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleHSTSPartial, ruleFrameAncestors, ruleCOOPUnsafe, ruleXFOMissing, ruleXFOAllowFrom, ruleXFOInvalid, ruleXCTOMissing,
 		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection, ruleIsolationMissing, ruleIsolationInvalid}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
@@ -186,6 +188,10 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 				// ALLOWALL (Rails), conflicting values, or a typo: browsers
 				// ignore the header, so the page can be framed.
 				emitHeader(env, page, ruleXFOInvalid, v, "X-Frame-Options: "+v, map[string]string{"value": v})
+			case validXFO(v):
+				// Framing is blocked, by the older header alone: CSP's
+				// frame-ancestors is the standard, and can allow chosen sites.
+				emitHeader(env, page, ruleFrameAncestors, "", "X-Frame-Options: "+v, map[string]string{"x_frame_options": v})
 			}
 		}
 		if v := h.Get("X-Content-Type-Options"); !strings.EqualFold(strings.TrimSpace(v), "nosniff") {
@@ -196,6 +202,9 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 		}
 		if h.Get("Permissions-Policy") == "" && h.Get("Feature-Policy") == "" {
 			emitHeader(env, page, rulePermissionsMiss, "", "", nil)
+		}
+		if v := h.Get("Cross-Origin-Opener-Policy"); isolationValue(v) == "unsafe-none" {
+			emitHeader(env, page, ruleCOOPUnsafe, "", "Cross-Origin-Opener-Policy: "+v, map[string]string{"value": v})
 		}
 		// COOP and CORP protect any page; COEP only matters for pages that
 		// need cross-origin isolation, so its absence alone is not reported.

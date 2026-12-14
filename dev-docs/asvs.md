@@ -27,17 +27,15 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
-| L2 | 183 | 40 | 37 | 5 | 101 |
-| L3 | 92 | 20 | 10 | 4 | 58 |
-| All | 345 | 97 | 66 | 11 | 171 |
+| L2 | 183 | 42 | 35 | 5 | 101 |
+| L3 | 92 | 23 | 8 | 3 | 58 |
+| All | 345 | 102 | 62 | 10 | 171 |
 
 ## Next
 
 The ❌ items left, and why each waits.
 
-1. **DOM clobbering (L3, V3.2.3):** named elements reaching a sink, which
-   the DOM taint tracker would need to model.
-2. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
+1. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
    an application that passes input to them and shows the result; OAuth code
    lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
    tokens; SAML replay (V6.8.3) a SAML sign-in; archive uploads (V5.2.5,
@@ -83,7 +81,7 @@ below, so a change here belongs there too.
 | V3.4.2 | Cross-Origin Resource Sharing (CORS) Access-Control-Allow-Origin header field is a fixed value by the application, or if the Origin HTTP… | ✅ | `http.cors.*` |
 | V3.5.1 | Verify that, if the application does not rely on the CORS preflight mechanism to prevent disallowed cross-origin requests to use… | ✅ | `http.csrf.*` |
 | V3.5.2 | Verify that, if the application relies on the CORS preflight mechanism to prevent disallowed cross-origin use of sensitive… | 🟡 | `http.csrf.header-not-validated`, `http.graphql.csrf` |
-| V3.5.3 | HTTP requests to sensitive functionality use appropriate HTTP methods such as POST, PUT, PATCH, or DELETE, and not methods defined by… | 🟡 | `http.graphql.csrf` (mutations over GET); forms that change state over GET not tested |
+| V3.5.3 | HTTP requests to sensitive functionality use appropriate HTTP methods such as POST, PUT, PATCH, or DELETE, and not methods defined by… | 🟡 | `http.csrf.get-state-change` (GET forms that look state-changing, tentative), `http.graphql.csrf` (mutations over GET); Sec-Fetch-* enforcement not tested |
 
 ### V4 API and Web Service
 
@@ -146,7 +144,7 @@ below, so a change here belongs there too.
 | V9.1.1 | Self-contained tokens are validated using their digital signature or MAC to protect against tampering before accepting the token's contents | ✅ | `http.jwt.signature-not-verified` |
 | V9.1.2 | Only algorithms on an allowlist can be used to create and verify self-contained tokens, for a given context | ✅ | `http.jwt.alg-none`, `.none-accepted`, `.embedded-key-accepted` |
 | V9.1.3 | Key material that is used to validate self-contained tokens is from trusted pre-configured sources for the token issuer, preventing… | ✅ | `http.jwt.key-url-fetched` (jku, x5u), `.embedded-key-accepted`, `.kid-path-traversal` |
-| V9.2.1 | Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… | 🟡 | `http.jwt.no-expiry`; expired tokens accepted is not tested |
+| V9.2.1 | Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… | 🟡 | `http.jwt.no-expiry`, `http.jwt.expired-accepted` (an expired copy accepted, when the token's HMAC secret is a common one) |
 
 ### V10 OAuth and OIDC
 
@@ -193,7 +191,7 @@ below, so a change here belongs there too.
 |---|---|---|---|
 | V15.1.1 | Application documentation defines risk based remediation time frames for 3rd party component versions with vulnerabilities and for… | ⛔ | documentation or process |
 | V15.2.1 | Application only contains components which have not breached the documented update and remediation time frames | ✅ | `software.outdated`, `software.unsupported`, `js.vulnerable.*`, the app CVE checks |
-| V15.3.1 | Application only returns the required subset of fields from a data object | 🟡 | `auth.password-returned`; excess fields in API responses not reported |
+| V15.3.1 | Application only returns the required subset of fields from a data object | 🟡 | `http.content.secret-field` (password hashes, salts, MFA and client secrets in API responses), `auth.password-returned`; other excess fields not judged |
 
 ## Level 2
 
@@ -245,7 +243,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V3.4.3 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and… | ✅ | `http.headers.csp.missing`, `http.csp.*` |
 | V3.4.4 | All HTTP responses contain an 'X-Content-Type-Options: nosniff' header field | ✅ | `http.headers.x-content-type-options.missing` |
 | V3.4.5 | Application sets a referrer policy to prevent leakage of technically sensitive data to third-party services via the 'Referer' HTTP… | ✅ | `http.headers.referrer-policy.missing`, `http.content.referer-leak` |
-| V3.4.6 | Web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it… | 🟡 | `http.headers.x-frame-options.*` accepts X-Frame-Options or frame-ancestors; ASVS asks for frame-ancestors |
+| V3.4.6 | Web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it… | ✅ | `http.headers.frame-ancestors.missing` (X-Frame-Options alone), `http.headers.x-frame-options.*` |
 | V3.5.4 | Separate applications are hosted on different hostnames to leverage the restrictions provided by same-origin policy, including how… | ⛔ | architecture |
 | V3.5.5 | Messages received by the postMessage interface are discarded if the origin of the message is not trusted, or if the syntax of the… | ✅ | `inject.xss.dom`, `inject.dom.*`: data from message handlers that never check the origin is a taint source, reported where it reaches a sink |
 | V3.7.1 | Application only uses client-side technologies which are still supported and considered secure | ✅ | `http.content.obsolete-plugin` (Flash, Silverlight, Java applets, ActiveX in pages), `http.files.crossdomain-permissive` |
@@ -255,7 +253,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
-| V4.1.2 | Only user-facing endpoints (intended for manual web-browser access) automatically redirect from HTTP to HTTPS, while other services or… | 🟡 | `http.https.no-redirect` (user-facing pages); APIs that redirect HTTP to HTTPS not reported |
+| V4.1.2 | Only user-facing endpoints (intended for manual web-browser access) automatically redirect from HTTP to HTTPS, while other services or… | ✅ | `http.https.no-redirect` (pages), `http.https.api-redirect` (API endpoints that redirect instead of refusing) |
 | V4.1.3 | Any HTTP header field used by the application and set by an intermediary layer, such as a load balancer, a web proxy, or a… | ✅ | `http.client-ip.spoofable`, `http.host-header.*`, `http.forbidden.bypass`, `http.httpoxy` |
 | V4.2.1 | All application components (including load balancers, firewalls, and application servers) determine boundaries of incoming HTTP messages… | ✅ | `http.smuggling`, `http.desync.*` |
 | V4.3.1 | A query allowlist, depth limiting, amount limiting, or query cost analysis is used to prevent GraphQL or data layer expression Denial of… | 🟡 | `http.graphql.batching`; depth and cost limits not tested |
@@ -417,7 +415,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V14.2.3 | Defined sensitive data is not sent to untrusted parties (e.g., user trackers) to prevent unwanted collection of data outside of the… | ✅ | `privacy.leak.*` |
 | V14.2.4 | Controls around sensitive data related to encryption, integrity verification, retention, how the data is to be logged, access controls… | ⛔ | documentation or process |
 | V14.3.2 | Application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not… | ✅ | `http.headers.cache-control.personal-cacheable`, `.cookie-cacheable` |
-| V14.3.3 | Data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the… | 🟡 | `inject.dom.storage` (taint into storage); tokens and personal data in storage not reported |
+| V14.3.3 | Data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the… | 🟡 | `inject.dom.storage` (taint into storage); ASVS allows session tokens there (`auth.session.token-in-storage` follows OWASP's stricter cheat sheet); personal data in storage not reported |
 
 ### V15 Secure Coding and Architecture
 
@@ -491,16 +489,16 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V3.1.1 | Application documentation states the expected security features that browsers using the application must support (such as HTTPS, HTTP… | ⛔ | documentation or process |
-| V3.2.3 | Application avoids DOM clobbering when using client-side JavaScript by employing explicit variable declarations, performing strict type… | ❌ | DOM clobbering |
+| V3.2.3 | Application avoids DOM clobbering when using client-side JavaScript by employing explicit variable declarations, performing strict type… | ✅ | `inject.dom.clobbering` (static analysis, tentative): a global read with a fallback (window.config || {}) reaching a sink |
 | V3.3.5 | When the application writes a cookie, the cookie name and value length combined are not over 4096 bytes | ✅ | `http.cookies.too-large` |
 | V3.4.7 | Content-Security-Policy header field specifies a location to report violations | ✅ | `http.csp.no-reporting` |
-| V3.4.8 | All HTTP responses that initiate a document rendering (such as responses with Content-Type text/html), include the… | 🟡 | `http.headers.cross-origin-isolation.*` (COOP or CORP); the COOP value is not held to same-origin |
+| V3.4.8 | All HTTP responses that initiate a document rendering (such as responses with Content-Type text/html), include the… | ✅ | `http.headers.coop.unsafe-none`, `http.headers.cross-origin-isolation.*` |
 | V3.5.6 | JSONP functionality is not enabled anywhere across the application to avoid Cross-Site Script Inclusion (XSSI) attacks | ✅ | `http.jsonp.arbitrary`, `.callback` |
 | V3.5.7 | Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… | ✅ | `auth.xssi`: a script naming the signed-in account with the session and not without it (signed-in scans) |
 | V3.5.8 | Authenticated resources (such as images, videos, scripts, and other documents) can be loaded or embedded on behalf of the user only when… | 🟡 | `http.headers.cross-origin-isolation.missing` (CORP); Sec-Fetch-* enforcement not tested |
 | V3.6.1 | Client-side assets, such as JavaScript libraries, CSS, or web fonts, are only hosted externally (e.g., on a Content Delivery Network) if… | ✅ | `http.content.sri-missing`, `http.payment.script-integrity` |
 | V3.7.3 | Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… | ⛔ | a UI behavior to judge by hand |
-| V3.7.4 | Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) | 🟡 | the `http.hsts.preload` check (opt-in: it asks hstspreload.org) records the preload status as an observation; nothing is reported |
+| V3.7.4 | Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) | ✅ | `http.hsts.not-preloaded`, from the opt-in `http.hsts.preload` check (it asks hstspreload.org) |
 | V3.7.5 | Application behaves as documented (such as warning the user or blocking access) if the browser used to access the application does not… | ⛔ | documentation or process |
 
 ### V4 API and Web Service
@@ -610,7 +608,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V14.2.5 | Caching mechanisms are configured to only cache responses which have the expected content type for that resource and do not contain… | ✅ | `http.cache-deception`, `http.cache-poisoning` |
-| V14.2.6 | Application only returns the minimum required sensitive data for the application's functionality | 🟡 | `auth.password-returned` |
+| V14.2.6 | Application only returns the minimum required sensitive data for the application's functionality | 🟡 | `http.content.secret-field`, `auth.password-returned` |
 | V14.2.7 | Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… | ⛔ | retention |
 | V14.2.8 | Sensitive information is removed from the metadata of user-submitted files unless storage is consented to by the user | ✅ | `http.upload.metadata-kept`: an uploaded JPEG served back with its EXIF |
 

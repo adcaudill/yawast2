@@ -1008,7 +1008,9 @@
       "http.content.referer-leak",
       "http.content.card-number",
       "http.content.password-shown",
-      "http.content.obsolete-plugin"
+      "http.content.obsolete-plugin",
+      "http.csrf.get-state-change",
+      "http.content.secret-field"
     ]
   },
   {
@@ -1114,6 +1116,8 @@
       "http.headers.hsts.missing",
       "http.headers.hsts.weak",
       "http.headers.hsts.partial",
+      "http.headers.frame-ancestors.missing",
+      "http.headers.coop.unsafe-none",
       "http.headers.x-frame-options.missing",
       "http.headers.x-frame-options.allow-from",
       "http.headers.x-frame-options.invalid",
@@ -1146,6 +1150,9 @@
       "headers",
       "tls"
     ],
+    "rules": [
+      "http.hsts.not-preloaded"
+    ],
     "observes": [
       "hsts.preload"
     ],
@@ -1166,6 +1173,20 @@
     ],
     "observes": [
       "http2"
+    ]
+  },
+  {
+    "id": "http.https-api",
+    "name": "API endpoints redirecting HTTP to HTTPS",
+    "description": "Requests a few of the site's API endpoints over plain HTTP, and reports those that redirect to HTTPS instead of refusing.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "transport",
+      "deployment"
+    ],
+    "rules": [
+      "http.https.api-redirect"
     ]
   },
   {
@@ -1236,7 +1257,8 @@
       "inject.dom.cookie.flow",
       "inject.dom.storage.flow",
       "inject.dom.websocket-url.flow",
-      "inject.dom.document-domain.flow"
+      "inject.dom.document-domain.flow",
+      "inject.dom.clobbering"
     ]
   },
   {
@@ -2442,7 +2464,8 @@
       "http.jwt.none-accepted",
       "http.jwt.embedded-key-accepted",
       "http.jwt.kid-path-traversal",
-      "http.jwt.key-url-fetched"
+      "http.jwt.key-url-fetched",
+      "http.jwt.expired-accepted"
     ]
   },
   {
@@ -3380,7 +3403,8 @@
       "auth.session.fixation",
       "auth.session.logout",
       "auth.session.storage-kept",
-      "auth.session.no-sign-out"
+      "auth.session.no-sign-out",
+      "auth.session.token-in-storage"
     ]
   },
   {

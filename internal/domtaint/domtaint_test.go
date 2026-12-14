@@ -83,3 +83,32 @@ func TestAnalyze(t *testing.T) {
 		})
 	}
 }
+
+func TestClobbering(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, src, sink string
+	}{
+		{"script src", `var cfg = window.config || {}; var s = document.createElement("script"); s.src = cfg.url; document.body.appendChild(s);`, "src"},
+		{"innerHTML", `let defaults = document.defaults ?? {}; el.innerHTML = defaults.banner;`, "innerHTML"},
+		{"navigation", `var next = window.nextPage || "/home"; location = next;`, "location"},
+		// Not clobberable, or no sink.
+		// A global the script declares (top-level var): window.config is the
+		// variable. Inside a function, the same var is local, and clobberable.
+		{"declared", `var config = {url: "/x.js"}; var cfg = window.config || config; s.src = cfg.url;`, ""},
+		{"local var", `function init() { var config = window.config || {}; s.src = config.url; }`, "src"},
+		{"known global", `var nav = window.navigator || {}; el.innerHTML = nav.userAgent;`, ""},
+		{"no fallback", `var cfg = window.config; s.src = cfg.url;`, ""},
+		{"no sink", `var cfg = window.config || {}; console.log(cfg.url);`, ""},
+	} {
+		var got string
+		for _, f := range Analyze(c.src) {
+			if f.Kind == KindClobber {
+				got = f.Sink
+			}
+		}
+		if got != c.sink {
+			t.Errorf("%s: sink %q, want %q", c.name, got, c.sink)
+		}
+	}
+}
