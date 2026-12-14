@@ -65,16 +65,28 @@ const maxDisclosed = 5
 const maxAttempts = 4
 
 // budget counts each username's submissions, by kind of form: failed
-// sign-ins count toward a lockout, reset requests toward the mail sent.
-type budget map[string]int
+// sign-ins count toward a lockout (shared with the scan's other checks
+// that guess passwords), reset requests toward the mail sent.
+type budget struct {
+	guesses *signinBudget
+	resets  map[string]int
+}
 
-func (b budget) left(kind, u string) int { return maxAttempts - b[kind+"|"+u] }
+func (b budget) left(kind, u string) int {
+	if kind == "login" {
+		return b.guesses.left(u)
+	}
+	return maxAttempts - b.resets[u]
+}
 
 func (b budget) take(kind, u string) bool {
-	if b[kind+"|"+u] >= maxAttempts {
+	if kind == "login" {
+		return b.guesses.take(u)
+	}
+	if b.resets[u] >= maxAttempts {
 		return false
 	}
-	b[kind+"|"+u]++
+	b.resets[u]++
 	return true
 }
 
@@ -86,8 +98,11 @@ func (UserEnum) Meta() engine.Meta {
 			"compares responses and response times.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
-		Tags:          []string{"auth"},
-		Rules:         []string{ruleResponse, ruleTiming},
+		// After default credentials: they share the budget of guessed
+		// sign-ins, and a product's default account goes first.
+		After: []string{"auth.default-credentials"},
+		Tags:  []string{"auth"},
+		Rules: []string{ruleResponse, ruleTiming},
 	}
 }
 
@@ -97,7 +112,7 @@ type target struct {
 }
 
 func (UserEnum) Run(ctx context.Context, env *engine.Env) error {
-	b := budget{}
+	b := budget{guesses: guessBudget(env), resets: map[string]int{}}
 	resetSkipped := false
 	test := func(t target) *finding.Finding {
 		if t.kind == "reset" && len(env.Settings.Usernames) == 0 {
@@ -298,10 +313,11 @@ func send(ctx context.Context, env *engine.Env, p inject.Point, username string)
 
 func testForm(ctx context.Context, env *engine.Env, t target, b budget) *finding.Finding {
 	cands := candidates(env, t.kind)
-	if f := responseBased(ctx, env, t, cands, b); f != nil {
+	f, probes := responseBased(ctx, env, t, cands, b)
+	if f != nil {
 		return f
 	}
-	return timingBased(ctx, env, t, cands, b)
+	return timingBased(ctx, env, t, cands, b, probes)
 }
 
 // sendCand submits a real username, within its budget.
@@ -333,7 +349,11 @@ func newFinding(t target, rule, username string, ex *httpx.Exchange, data map[st
 	}
 }
 
-func responseBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget) *finding.Finding {
+// responseBased compares each candidate's response with impossible
+// accounts'. It also returns each candidate's first response that matched
+// them, a timed sample timingBased needn't send again.
+func responseBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget) (*finding.Finding, map[string]*httpx.Exchange) {
+	probes := map[string]*httpx.Exchange{}
 	type baseline struct {
 		cmp  *inject.Comparer
 		ex   *httpx.Exchange
@@ -359,7 +379,7 @@ func responseBased(ctx context.Context, env *engine.Env, t target, cands []strin
 
 	for _, cand := range cands {
 		if ctx.Err() != nil {
-			return nil
+			return nil, probes
 		}
 		bl := getBaseline(cand)
 		if bl == nil {
@@ -369,7 +389,11 @@ func responseBased(ctx context.Context, env *engine.Env, t target, cands []strin
 			continue // no room to confirm
 		}
 		r1, err := sendCand(ctx, env, t, cand, b)
-		if err != nil || bl.cmp.Same(r1, bl.ex, cand, bl.name) {
+		if err != nil {
+			continue
+		}
+		if bl.cmp.Same(r1, bl.ex, cand, bl.name) {
+			probes[cand] = r1
 			continue
 		}
 		// Confirm: the candidate repeats, a fresh control matches the
@@ -386,10 +410,10 @@ func responseBased(ctx context.Context, env *engine.Env, t target, cands []strin
 				"control":        fresh,
 				"status":         strconv.Itoa(r2.Response.StatusCode),
 				"control_status": strconv.Itoa(c3.Response.StatusCode),
-			})
+			}), probes
 		}
 	}
-	return nil
+	return nil, probes
 }
 
 const minTimingGap = 25 * time.Millisecond
@@ -404,21 +428,36 @@ const (
 	controlSamples   = 7
 )
 
-func timingBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget) *finding.Finding {
+func timingBased(ctx context.Context, env *engine.Env, t target, cands []string, b budget, probes map[string]*httpx.Exchange) *finding.Finding {
 	for _, cand := range cands {
 		if ctx.Err() != nil {
 			return nil
 		}
-		if b.left(t.kind, cand) < minTimingSamples {
+		// The response check's probe is the first sample, if it sent one:
+		// one guessed sign-in fewer for the account.
+		probe := probes[cand]
+		have := 0
+		if probe != nil {
+			have = 1
+		}
+		if b.left(t.kind, cand)+have < minTimingSamples {
 			continue
 		}
 		ctl := control(cand)
 		var cs, ks []time.Duration
 		var last *httpx.Exchange
 		pair := func() bool {
-			a, err1 := sendCand(ctx, env, t, cand, b)
-			k, err2 := send(ctx, env, t.point, ctl)
-			if err1 != nil || err2 != nil {
+			a := probe
+			if a != nil {
+				probe = nil
+			} else {
+				var err error
+				if a, err = sendCand(ctx, env, t, cand, b); err != nil {
+					return false
+				}
+			}
+			k, err := send(ctx, env, t.point, ctl)
+			if err != nil {
 				return false
 			}
 			cs, ks, last = append(cs, a.Duration), append(ks, k.Duration), a

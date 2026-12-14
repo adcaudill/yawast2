@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 35 | 20 | 3 | 12 |
+| L1 | 70 | 36 | 19 | 3 | 12 |
 | L2 | 183 | 34 | 31 | 17 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 79 | 60 | 35 | 171 |
+| All | 345 | 80 | 59 | 35 | 171 |
 
 ## Next
 
@@ -37,25 +37,22 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V6.3.2, V13.2.3 (L1, L2): default credentials.** A handful of
-   default accounts on discovered sign-in forms and admin consoles, at
-   `--level intrusive`, stopping before any lockout.
-2. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
+1. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
    The password-policy check already registers accounts with chosen
    passwords.
-3. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
+2. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
    and ActiveX objects in pages.
-4. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
+3. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
    `is_admin`) accepted on the scan account's own updates.
-5. **V15.3.7 (L2): HTTP parameter pollution.**
-6. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+4. **V15.3.7 (L2): HTTP parameter pollution.**
+5. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-7. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+6. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-8. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+7. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -129,7 +126,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 | V6.2.7 | "paste" functionality, browser password helpers, and external password managers are permitted | ✅ | `auth.password-policy.password-managers` |
 | V6.2.8 | Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… | 🟡 | `auth.password-policy.max-length` sees truncation; case folding not tested |
 | V6.3.1 | Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… | ✅ | `auth.lockout.missing` |
-| V6.3.2 | Default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled | 🟡 | `app.tomcat.manager-password`, `app.jenkins.script-console`, `app.solr.admin-unauthenticated`; no default-credential test of discovered sign-in forms |
+| V6.3.2 | Default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled | ✅ | `auth.default-credentials` (intrusive): products' documented defaults and five generic pairs on sign-in forms, one guess per account, admin consoles first; `app.tomcat.manager-password` |
 | V6.4.1 | System generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire… | ⛔ | initial passwords and activation codes are sent out of band |
 | V6.4.2 | Password hints or knowledge-based authentication (so-called "secret questions") are not present | ✅ | `auth.password-policy.kba` |
 
@@ -411,7 +408,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V13.1.1 | All communication needs for the application are documented | ⛔ | documentation or process |
 | V13.2.1 | Communications between backend application components that don't support the application's standard user session mechanism, including… | ⛔ | internal |
 | V13.2.2 | Communications between backend application components, including local or operating system services, APIs, middleware, and data layers,… | ⛔ | internal |
-| V13.2.3 | If a credential has to be used for service authentication, the credential being used by the consumer is not a default credential (e.g.,… | 🟡 | `app.tomcat.manager-password`; other services' defaults not tested |
+| V13.2.3 | If a credential has to be used for service authentication, the credential being used by the consumer is not a default credential (e.g.,… | 🟡 | `auth.default-credentials` on sign-in forms, `app.tomcat.manager-password`; other services' defaults (databases, brokers) not tested |
 | V13.2.4 | An allowlist is used to define the external resources or systems with which the application is permitted to communicate (e.g., for… | ⛔ | internal |
 | V13.2.5 | Web or application server is configured with an allowlist of resources or systems to which the server can send requests or load data or… | 🟡 | `inject.ssrf` shows outbound requests aren't restricted |
 | V13.3.1 | A secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets | ⛔ | internal |

@@ -313,6 +313,28 @@ func WithSession(ctx context.Context, s *Session) context.Context {
 	return context.WithValue(context.WithValue(ctx, sessionCtxKey{}, &s), guardCtxKey{}, true)
 }
 
+// ownSignOutKey marks a sign-out of a session the check made (OwnSignOut).
+type ownSignOutKey struct{}
+
+// OwnSignOut returns a context for ending a session the check itself made
+// (signing in as a default account it found): Options.Harmful doesn't hold
+// its request, when the request carries that session (WithSession) and
+// Options.SignsOut recognizes it as a sign-out. Nothing else gets past
+// Harmful this way.
+func OwnSignOut(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownSignOutKey{}, true)
+}
+
+// ownSignOut reports a request OwnSignOut lets through Harmful.
+func (c *Client) ownSignOut(req *http.Request) bool {
+	ctx := req.Context()
+	if ctx.Value(ownSignOutKey{}) == nil || c.opts.SignsOut == nil || !c.opts.SignsOut(req.Method, req.URL) {
+		return false
+	}
+	s, _ := ctx.Value(sessionCtxKey{}).(**Session)
+	return s != nil && *s != nil
+}
+
 // anonymousCtxKey marks requests sent without any credentials (Anonymous).
 type anonymousCtxKey struct{}
 
@@ -646,7 +668,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		ctx.Value(anonymousCtxKey{}) == nil && c.opts.SignsOut(req.Method, req.URL) {
 		return nil, ErrSignsOut
 	}
-	if c.harmful.Load() != nil || c.opts.Harmful != nil {
+	if (c.harmful.Load() != nil || c.opts.Harmful != nil) && !c.ownSignOut(req) {
 		if c.isHarmful(req.Method, req.URL) {
 			c.harmfulCount.Add(1)
 			return nil, ErrHarmful

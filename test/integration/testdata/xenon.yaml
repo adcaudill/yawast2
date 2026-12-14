@@ -192,6 +192,7 @@ expected:
   - {scenario: ldap-login-oracle, rule: inject.ldap, path: /directory/login, method: POST, parameter: username, data: {technique: condition}}
   - {scenario: privacy-replay-inputs, rule: privacy.leak.credential, path: /join, parameter: password, browser: true}
   - {scenario: privacy-replay-inputs, rule: http.content.password-shown, path: /join, parameter: password}
+  - {scenario: default-credentials, rule: auth.default-credentials, path: /console/login, data: {username: admin, password: admin}}
   - {scenario: privacy-replay-inputs, rule: privacy.leak.pii, path: /join, parameter: email, browser: true}
   - {scenario: privacy-replay-inputs, rule: privacy.leak.pii, path: /join, parameter: full_name, browser: true}
   - {scenario: privacy-token-analytics, rule: privacy.leak.secret, path: /password/new, parameter: URL parameter token, browser: true, data: {held: "answered in the browser: this request never left"}}
