@@ -20,7 +20,7 @@ Issue a new session ID when the user signs in (and when their privileges change)
 
 ## How yawast finds it
 
-The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation) and that signing out ends the session on the server. Needs --login-user. It runs at the safe level.
+The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token in the browser's storage. Needs --login-user. It runs at the safe level.
 
 ## References
 
@@ -30,6 +30,7 @@ The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in
 ## Related findings
 
 - [Session Still Valid After Signing Out](/rules/auth.session.logout/) (`auth.session.logout`)
+- [Token Left in Browser Storage After Signing Out](/rules/auth.session.storage-kept/) (`auth.session.storage-kept`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}
