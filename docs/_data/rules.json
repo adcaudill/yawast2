@@ -1206,6 +1206,30 @@
     }
   },
   {
+    "id": "auth.default-credentials",
+    "name": "Default Credentials Accepted",
+    "severity": "high",
+    "description": "A sign-in form accepted a default account: a product's documented default (such as Grafana's admin/admin), or a generic one installers and appliances ship with (admin/admin, administrator/administrator, root/root, test/test, guest/guest). These lists are public and are among the first things attackers try, so anyone can sign in with that account's rights, often an administrator's. yawast confirmed the sign-in (the page it led to showed a sign-out control that the same page without the session didn't, and no password form), then signed that session out and did nothing else with it.",
+    "remediation": "Change the account's password to a strong, unique one now, or disable the account, and check its activity for sign-ins you don't recognize. Make installation require a new password instead of shipping one, and apply the same rule to every appliance and service account.",
+    "cwe": [
+      1392,
+      798
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.3.2",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      },
+      {
+        "title": "OWASP Testing Guide - Testing for Default Credentials",
+        "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/02-Testing_for_Default_Credentials"
+      }
+    ]
+  },
+  {
     "id": "auth.lockout.missing",
     "name": "No Lockout After Repeated Wrong Passwords",
     "severity": "medium",

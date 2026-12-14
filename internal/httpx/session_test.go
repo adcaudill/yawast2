@@ -228,3 +228,37 @@ func TestBrowserCredentials(t *testing.T) {
 		t.Fatalf("a session the browser holds was handed over: %+v", b)
 	}
 }
+
+// TestOwnSignOut: OwnSignOut lets a sign-out with the check's own session
+// past Harmful; without that session, or for another harmful request, it
+// changes nothing.
+func TestOwnSignOut(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	opts := DefaultOptions()
+	opts.SignsOut = func(_ string, u *url.URL) bool { return strings.HasSuffix(u.Path, "/logout") }
+	opts.Harmful = func(_ string, u *url.URL) bool {
+		return strings.HasSuffix(u.Path, "/logout") || strings.HasSuffix(u.Path, "/delete")
+	}
+	c, _ := New(opts)
+	own := WithSession(context.Background(), &Session{Cookie: "sid=mine"})
+	for _, tc := range []struct {
+		name string
+		ctx  context.Context
+		path string
+		sent bool
+	}{
+		{"own session, sign-out", OwnSignOut(own), "/logout", true},
+		{"own session, not marked", own, "/logout", false},
+		{"marked, no session", OwnSignOut(Anonymous(context.Background())), "/logout", false},
+		{"marked, the client's session", OwnSignOut(context.Background()), "/logout", false},
+		{"own session, not a sign-out", OwnSignOut(own), "/delete", false},
+	} {
+		req, _ := http.NewRequestWithContext(tc.ctx, http.MethodGet, srv.URL+tc.path, nil)
+		_, err := c.Do(req)
+		if sent := err == nil; sent != tc.sent {
+			t.Errorf("%s: sent %v (%v)", tc.name, sent, err)
+		}
+	}
+}

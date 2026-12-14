@@ -1993,6 +1993,19 @@
     ]
   },
   {
+    "id": "auth.default-credentials",
+    "name": "Default credentials",
+    "description": "Tries a product's documented default account, where the sign-in page names it, and a few generic ones (admin/admin, administrator/administrator, root/root, test/test, guest/guest) on the site's sign-in forms, one guess per account, within a budget shared with user enumeration that stays under account lockout. A sign-in is confirmed, then signed out.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.default-credentials"
+    ]
+  },
+  {
     "id": "auth.oauth",
     "name": "OAuth 2.0 and OpenID Connect",
     "description": "Finds the authorization requests the site sends browsers to (in its pages, redirects, and sign-in links) and the provider's metadata; reports a request without state or PKCE, a provider offering the implicit flow, the password grant, plain PKCE, or open client registration; and asks the provider for codes sent to redirect URIs other than the client's.",
@@ -2077,6 +2090,9 @@
     "rules": [
       "auth.user-enum.response",
       "auth.user-enum.timing"
+    ],
+    "after": [
+      "auth.default-credentials"
     ]
   },
   {
