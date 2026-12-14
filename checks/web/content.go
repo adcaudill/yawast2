@@ -22,13 +22,14 @@ import (
 func init() { engine.Register(Content{}) }
 
 const (
-	ruleMixedContent  = "http.content.mixed-content"
-	ruleInsecureLink  = "http.content.insecure-link"
-	ruleInsecureForm  = "http.content.insecure-form"
-	rulePasswordShown = "http.content.password-shown" //nolint:gosec // a rule ID, not a credential
-	ruleSRIMissing    = "http.content.sri-missing"
-	ruleInternalIP    = "http.content.internal-ip"
-	ruleRefererLeak   = "http.content.referer-leak"
+	ruleMixedContent   = "http.content.mixed-content"
+	ruleInsecureLink   = "http.content.insecure-link"
+	ruleInsecureForm   = "http.content.insecure-form"
+	rulePasswordShown  = "http.content.password-shown" //nolint:gosec // a rule ID, not a credential
+	ruleObsoletePlugin = "http.content.obsolete-plugin"
+	ruleSRIMissing     = "http.content.sri-missing"
+	ruleInternalIP     = "http.content.internal-ip"
+	ruleRefererLeak    = "http.content.referer-leak"
 )
 
 // ipv4Pattern finds dotted quads not embedded in longer dotted numbers
@@ -51,12 +52,12 @@ func (Content) Meta() engine.Meta {
 		Description: "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts " +
 			"without Subresource Integrity, private IP addresses in responses, pages whose referrer policy " +
 			"sends their full URL, query string included, to other sites, payment card numbers in pages, and password " +
-			"fields that show what's typed.",
+			"fields that show what's typed, and Flash, Silverlight, Java applets, or ActiveX controls in pages.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
 		Rules: []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak,
-			ruleCardNumber, rulePasswordShown},
+			ruleCardNumber, rulePasswordShown, ruleObsoletePlugin},
 	}
 }
 
@@ -115,6 +116,16 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 					!paymentProvider(r.URL.Hostname()) && once(ruleSRIMissing+"|"+r.URL.String()) {
 					emit(ex, ruleSRIMissing, r.URL.String(), `<script src="`+r.URL.String()+`">`, nil)
 				}
+			}
+		}
+
+		if isHTML(ex) && once(ruleObsoletePlugin+"|"+page.Path) {
+			if tech, match := obsoletePlugin(ex.Body); tech != "" {
+				ev := ex.Evidence()
+				ev.Highlight = match
+				ev.Data = map[string]string{"technology": tech}
+				env.Emit(finding.Finding{RuleID: ruleObsoletePlugin, Confidence: finding.ConfidenceFirm, Location: location(ex),
+					Key: page.Path, Evidence: ev})
 			}
 		}
 
@@ -434,3 +445,34 @@ func passwordShown(f htmlx.Field) bool {
 	}
 	return named
 }
+
+// obsoletePlugins recognize content for browser plug-ins no browser runs
+// any more, in a page's markup.
+var obsoletePlugins = []struct {
+	tech string
+	re   *regexp.Regexp
+}{
+	{"Adobe Flash", regexp.MustCompile(`(?i)<(?:object|embed|param)\b[^>]*(?:application/x-shockwave-flash|application/futuresplash|clsid:d27cdb6e-ae6d-11cf-96b8-444553540000|\.swf(?:["'?#\s]|$))`)},
+	{"Microsoft Silverlight", regexp.MustCompile(`(?i)<object\b[^>]*application/x-silverlight`)},
+	{"Java applet", regexp.MustCompile(`(?i)<applet\b|<(?:object|embed)\b[^>]*application/x-java-(?:applet|bean)|clsid:8ad9c840-044e-11d1-b3e9-00805f499d93`)},
+	{"ActiveX control", regexp.MustCompile(`(?i)<object\b[^>]*\bclassid\s*=\s*["']?clsid:`)},
+}
+
+// obsoletePlugin names the first obsolete plug-in a page embeds, and the
+// markup that shows it. Scripts and comments don't count: a page that only
+// mentions one doesn't use it.
+func obsoletePlugin(body []byte) (string, string) {
+	page := commentOrScript.ReplaceAll(body, nil)
+	for _, p := range obsoletePlugins {
+		if m := p.re.Find(page); m != nil {
+			if len(m) > 120 {
+				m = m[:120]
+			}
+			return p.tech, string(m)
+		}
+	}
+	return "", ""
+}
+
+// commentOrScript is an HTML comment or a script element.
+var commentOrScript = regexp.MustCompile(`(?is)<!--.*?-->|<script\b.*?</script\s*>`)

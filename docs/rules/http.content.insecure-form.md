@@ -20,7 +20,7 @@ Submit forms to HTTPS URLs.
 
 ## How yawast finds it
 
-The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, payment card numbers in pages, and password fields that show what's typed. It runs at the passive level.
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, payment card numbers in pages, and password fields that show what's typed, and Flash, Silverlight, Java applets, or ActiveX controls in pages. It runs at the passive level.
 
 ## References
 
@@ -32,6 +32,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 - [Links to the Site Over Plain HTTP](/rules/http.content.insecure-link/) (`http.content.insecure-link`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
 - [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)
+- [Obsolete Browser Plug-in Content](/rules/http.content.obsolete-plugin/) (`http.content.obsolete-plugin`)
 - [Password Field Shows the Password](/rules/http.content.password-shown/) (`http.content.password-shown`)
 - [Full URL Sent to Other Sites](/rules/http.content.referer-leak/) (`http.content.referer-leak`)
 - [Cross-Origin Script Without Subresource Integrity](/rules/http.content.sri-missing/) (`http.content.sri-missing`)
