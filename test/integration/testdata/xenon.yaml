@@ -374,6 +374,7 @@ expected:
 
   # Legacy cookies.
   - {scenario: cookie-legacy, rule: http.cookies.bigip.ip-disclosure, path: /legacy/default.aspx, data: {ip: 10.1.1.100, port: "80"}}
+  - {scenario: cookie-legacy, rule: http.cookies.netscaler.ip-disclosure, path: /legacy/default.aspx, data: {ip: 10.15.204.104, port: "80", vserver: vserver_web}}
   - {scenario: cookie-legacy, rule: http.cookies.samesite.none-insecure, path: /legacy/default.aspx, key: ASP.NET_SessionId}
   - {scenario: cookie-legacy, rule: http.cookies.httponly.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}
   - {scenario: cookie-legacy, rule: http.cookies.samesite.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}

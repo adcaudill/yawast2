@@ -981,7 +981,7 @@
   {
     "id": "http.cookies",
     "name": "Cookie attributes",
-    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
+    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -995,6 +995,7 @@
       "http.cookies.samesite.none-insecure",
       "http.cookies.secure.over-http",
       "http.cookies.bigip.ip-disclosure",
+      "http.cookies.netscaler.ip-disclosure",
       "http.cookies.prefix-invalid",
       "http.cookies.domain-broad",
       "http.cookies.duplicate",

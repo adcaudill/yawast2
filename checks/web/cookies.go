@@ -31,6 +31,7 @@ const (
 	ruleCookieNoneInsecure = "http.cookies.samesite.none-insecure"
 	ruleCookieSecureHTTP   = "http.cookies.secure.over-http"
 	ruleCookieBigIP        = "http.cookies.bigip.ip-disclosure"
+	ruleCookieNetScaler    = "http.cookies.netscaler.ip-disclosure"
 	ruleCookiePrefix       = "http.cookies.prefix-invalid"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
@@ -45,13 +46,13 @@ func (Cookies) Meta() engine.Meta {
 		ID:   "http.cookies",
 		Name: "Cookie attributes",
 		Description: "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, " +
-			"attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set " +
+			"attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set " +
 			"twice in one response, and passwords kept in cookies.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
-			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookiePrefix, ruleCookieDomain,
+			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
 			ruleCookieDuplicate, ruleCookiePassword},
 	}
 }
@@ -157,6 +158,9 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 				if ip, port, ok := decodeBigIP(c.Value); ok && internalAddr(ip) {
 					emit(ruleCookieBigIP, map[string]string{"ip": ip.String(), "port": strconv.Itoa(port)})
 				}
+			}
+			if vserver, ip, port, ok := decodeNetScaler(c.Name, c.Value); ok && internalAddr(ip) {
+				emit(ruleCookieNetScaler, map[string]string{"ip": ip.String(), "port": strconv.Itoa(port), "vserver": vserver})
 			}
 		}
 	}
@@ -308,6 +312,44 @@ var (
 	bigIPv6     = regexp.MustCompile(`^vi([0-9a-f]{32})\.(\d{1,5})$`)
 	bigIPRDIPv6 = regexp.MustCompile(`^rd\d+o([0-9a-f]{32})o(\d{1,5})$`)
 )
+
+// netScalerValue is a Citrix NetScaler (ADC) persistence cookie's value:
+// eight characters, the service's IPv4 address XORed with 0x03081e11, a
+// fixed run, and its port XORed with 0x3630, in hex.
+var netScalerValue = regexp.MustCompile(`^[0-9a-f]{8}([0-9a-f]{8})[0-9a-f]{24}([0-9a-f]{4})$`)
+
+// decodeNetScaler decodes a NetScaler persistence cookie (NSC_<name>): the
+// virtual server's name, each letter shifted one place on (CVE-2007-6192),
+// and the service's address and port. Encrypted cookies (the recommended
+// configuration) do not match and are ignored.
+func decodeNetScaler(name, value string) (string, net.IP, int, bool) {
+	if !strings.HasPrefix(name, "NSC_") {
+		return "", nil, 0, false
+	}
+	m := netScalerValue.FindStringSubmatch(strings.ToLower(strings.TrimSpace(value)))
+	if m == nil {
+		return "", nil, 0, false
+	}
+	ipEnc, err1 := strconv.ParseUint(m[1], 16, 32)
+	portEnc, err2 := strconv.ParseUint(m[2], 16, 16)
+	if err1 != nil || err2 != nil {
+		return "", nil, 0, false
+	}
+	ip := make(net.IP, 4)
+	binary.BigEndian.PutUint32(ip, uint32(ipEnc)^0x03081e11)
+	vserver := []rune(strings.TrimPrefix(name, "NSC_"))
+	for i, r := range vserver {
+		switch {
+		case r == 'a':
+			vserver[i] = 'z'
+		case r == 'A':
+			vserver[i] = 'Z'
+		case r > 'a' && r <= 'z', r > 'A' && r <= 'Z':
+			vserver[i] = r - 1
+		}
+	}
+	return string(vserver), ip, int(uint16(portEnc) ^ 0x3630), true
+}
 
 // decodeBigIP decodes the F5 BIG-IP persistence cookie formats. Encrypted
 // cookies (the recommended configuration) do not match and are ignored.

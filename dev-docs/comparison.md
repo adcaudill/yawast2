@@ -247,7 +247,7 @@ response *should* have been allowed needs to know who's asking.
 | SameSite (missing, None, None without Secure) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | – |
 | `__Host-` and `__Secure-` prefixes | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scoped to the parent domain | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Internal address in load balancer cookies | ✅ F5 BIG-IP | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | P3 S: NetScaler |
+| Internal address in load balancer cookies | ✅ F5 BIG-IP, Citrix NetScaler (the virtual server's name too) | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | – |
 | Duplicate cookies | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Password stored in a cookie | ✅ by name, or the sign-in password (plain, URL or Base64 encoded) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Cookie values reflected or injectable | ❌ | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | P3 S |

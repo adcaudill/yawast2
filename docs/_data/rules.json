@@ -2329,6 +2329,30 @@
     "details": "The `HttpOnly` attribute hides a cookie from JavaScript (`document.cookie`)\nwhile browsers still send it with requests. Session and authentication\ncookies almost never need to be read by scripts.\n\n## How to fix it\n\nSet `HttpOnly` on every cookie scripts don't need to read:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_HTTPONLY = True` (Django, the default),\n`cookie: { httpOnly: true }` (express-session), `HttpOnly = true` in\nASP.NET's cookie options."
   },
   {
+    "id": "http.cookies.netscaler.ip-disclosure",
+    "name": "Internal Address in Citrix NetScaler Cookie",
+    "severity": "low",
+    "description": "A Citrix NetScaler (ADC) persistence cookie (NSC_...) encodes the backend service's address and port with a fixed XOR key, and the virtual server's name shifted one letter on (CVE-2007-6192): anyone can decode them. The evidence shows the internal address, port, and virtual server name it gives away.",
+    "remediation": "Turn on cookie encryption for persistence cookies on the NetScaler (set ns param -cookieversion 1 with encryption, or the HTTP profile's encrypted persistence cookie option).",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "cookies",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "NetScaler - How to secure the persistence cookie (CTX220162)",
+        "url": "https://support.citrix.com/s/article/CTX220162-how-to-secure-netscaler-persistent-cookie"
+      },
+      {
+        "title": "CVE-2007-6192",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2007-6192"
+      }
+    ]
+  },
+  {
     "id": "http.cookies.password",
     "name": "Password Stored in a Cookie",
     "severity": "medium",
