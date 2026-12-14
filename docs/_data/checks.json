@@ -2536,6 +2536,24 @@
     ]
   },
   {
+    "id": "http.smuggling.h2",
+    "name": "HTTP/2 request smuggling (H2.TE)",
+    "description": "At --level dangerous, for test systems: over HTTP/2, sends transfer-encoding: chunked with an unfinished chunked body and times the answer, then confirms by leaving the start of a request for a random path behind a finished one and finding its response in a following request's.",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "smuggling",
+      "http2",
+      "deployment"
+    ],
+    "rules": [
+      "http.smuggling"
+    ],
+    "after": [
+      "http.http2-headers"
+    ]
+  },
+  {
     "id": "http.soap-action",
     "name": "SOAP action spoofing",
     "description": "Sends a read-only SOAP operation's body with another read-only operation's action, and reports a server that runs either rather than refusing the mismatch.",
