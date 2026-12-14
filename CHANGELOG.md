@@ -250,9 +250,6 @@ applications, and cuts false positives. It also adds an HTML report.
 * Every rule has a page on yawast.com with what it means and how to fix it. SARIF results link to these pages.
 * The JSON report schema is published at https://yawast.com/schema/report.json. Report schema 1.6.0 adds the scan level, failed request counts, and rule impact and details.
 * Boolean-based SQL injection findings include every response that was compared.
-
-**Signed-in scans and CI**
-
 * In-band SSRF (`inject.ssrf`, no `--oob` needed): inputs that hold a URL or a host are given URLs whose content only a fetch could show:
   * the target's own page (its title), directly and through the loopback address on the target's port and common internal ones, then 127.0.0.1 written other ways (`127.1`, decimal, hex, `[::1]`, `0`) when the usual forms are refused;
   * an outside page (IANA's example domain);
@@ -266,6 +263,18 @@ applications, and cuts false positives. It also adds an HTML report.
   * code where nothing shows, in PHP, Python, Ruby, and Perl, each named correctly;
   * templates rendered for an email in Jinja2, Mako, Tornado, Twig, Nunjucks, EJS, Pug, and ERB;
   * safe twins quiet; Smarty 5, which refuses PHP functions by default, safe.
+* Open proxies (`http.open-proxy`, safe): the server is sent requests for other hosts, by absolute URL (`GET http://example.com/`) and through `CONNECT` tunnels, and reported when it answers with IANA's example domain and CERN's first website, both pages its own answers lack. Requiring two pages on unrelated hosting (Cloudflare, CERN's own servers) keeps a CDN edge, which serves its other customers by host, from looking like a proxy. With `--oob`, a proxy that reaches only the callback host is found too.
+* Routing-based SSRF (`http.host-routing`, safe): the target is requested with another host in the Host header, and reported when the front end answers with that host's page (the same two outside pages), or, with `--oob`, connects to the callback host.
+* Cloud metadata through an open proxy, a tunnel, or Host routing (`inject.ssrf.cloud-metadata`): a proxy without internet access may still reach 169.254.169.254.
+* Httpoxy (`http.httpoxy`, with `--oob`): a `Proxy` header naming a callback host, which CGI-style servers hand to the application as `HTTP_PROXY`, on the target and a few pages.
+* SSRF through headers (`inject.ssrf`, with `--oob`): Referer, X-Forwarded-For, X-Forwarded-Host, X-Real-IP, True-Client-IP, X-Client-IP, Forwarded, and X-Wap-Profile, each with a callback host of its own, each reported once.
+
+  Validated in `test/labs/proxy`, where dnsmasq and a self-hosted interactsh-server keep everything on the Docker network:
+  * found: Squid with `http_access allow all`; Squid that tunnels to any port and forwards nothing else (found by `CONNECT`, metadata included); Apache with `ProxyRequests On`; nginx with `proxy_pass http://$host` (routing and proxy); PHP 7.0.8 FPM with Guzzle 6.2.0 (httpoxy, firm, since the proxied request carries the real host); a blog whose link checker fetches the Referer (certain) and whose stats resolve X-Forwarded-For (firm);
+  * quiet: Squid as a reverse proxy, Apache `ProxyPass`, nginx to a fixed upstream, and `fastcgi_param HTTP_PROXY ""`.
+
+**Signed-in scans and CI**
+
 * OAuth 2.0 and OpenID Connect (`auth.oauth`, safe): yawast finds the flows a site sends browsers through. It looks at crawled pages and redirects, sign-in links and entry points (following their redirects), and sign-in forms that post to an SSO action, plus the provider's discovery metadata. It reports:
   * the provider sending a client's code to another site's redirect URI (another host, the host as a prefix, userinfo), or to one near the client's (a subdomain, another port, an extra path, path traversal, plain HTTP); certain when it redirects there;
   * an authorization request without `state` or without PKCE;

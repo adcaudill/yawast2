@@ -17,30 +17,6 @@ import (
 
 const ruleMetadata = "inject.ssrf.cloud-metadata"
 
-// metadataService is a cloud's instance metadata index, reachable without a
-// header (the clouds that need one, Google's and Azure's, can't be reached
-// through a URL alone), and the entries only its index lists. Only the
-// index is read: never credentials or user data.
-type metadataService struct {
-	provider, url string
-	has           []*regexp.Regexp
-}
-
-// Each must show two entries only its index lists, as words (an app may
-// wrap the listing in markup).
-var metadataServices = []metadataService{
-	{"AWS (IMDSv1)", "http://169.254.169.254/latest/meta-data/",
-		[]*regexp.Regexp{regexp.MustCompile(`\bami-launch-index\b`), regexp.MustCompile(`\binstance-id\b`)}},
-	{"Alibaba Cloud", "http://100.100.100.200/latest/meta-data/",
-		[]*regexp.Regexp{regexp.MustCompile(`\bimage-id\b`), regexp.MustCompile(`\bserial-number\b`)}},
-	{"DigitalOcean", "http://169.254.169.254/metadata/v1/",
-		[]*regexp.Regexp{regexp.MustCompile(`\bvendor-data\b`), regexp.MustCompile(`\bfloating_ip/`)}},
-	{"OpenStack", "http://169.254.169.254/openstack/latest/meta_data.json",
-		[]*regexp.Regexp{regexp.MustCompile(`"uuid"\s*:`), regexp.MustCompile(`"availability_zone"\s*:`)}},
-	{"Oracle Cloud", "http://169.254.169.254/opc/v1/instance/",
-		[]*regexp.Regexp{regexp.MustCompile(`"compartmentId"\s*:`), regexp.MustCompile(`"availabilityDomain"\s*:`)}},
-}
-
 // localFiles are files every system of a kind has, by file: URL.
 var localFiles = []struct {
 	name, url string
@@ -191,39 +167,39 @@ var metadataForms = []struct{ name, host string }{
 // metadata asks for each cloud's metadata index, and AWS's with the
 // address written other ways.
 func (t *inbandTester) metadata(ctx context.Context) {
-	try := func(m metadataService, u, form string) bool {
+	try := func(m inject.MetadataService, u, form string) bool {
 		ex, err := t.send(ctx, u)
 		if err != nil {
 			return false
 		}
 		body := string(ex.Body)
-		for _, re := range m.has {
+		for _, re := range m.Has {
 			if !t.shows(body, re) {
 				return false
 			}
 		}
-		data := map[string]string{"provider": m.provider, "how": "the response holds the cloud's instance metadata index"}
+		data := map[string]string{"provider": m.Provider, "how": "the response holds the cloud's instance metadata index"}
 		if form != "" {
 			data["technique"] = "address written " + form
 			data["how"] += ", fetched by its address written " + form + ", past whatever refuses 169.254.169.254"
 		}
-		t.env.Emit(*t.finding(ruleMetadata, finding.ConfidenceCertain, ex, u, m.has[0].FindString(body), data))
+		t.env.Emit(*t.finding(ruleMetadata, finding.ConfidenceCertain, ex, u, m.Has[0].FindString(body), data))
 		return true
 	}
-	for _, m := range metadataServices {
+	for _, m := range inject.MetadataServices {
 		if ctx.Err() != nil {
 			return
 		}
-		if try(m, m.url, "") {
+		if try(m, m.URL, "") {
 			return
 		}
 	}
-	aws := metadataServices[0]
+	aws := inject.MetadataServices[0]
 	for _, f := range metadataForms {
 		if ctx.Err() != nil {
 			return
 		}
-		if try(aws, strings.Replace(aws.url, "169.254.169.254", f.host, 1), f.name) {
+		if try(aws, strings.Replace(aws.URL, "169.254.169.254", f.host, 1), f.name) {
 			return
 		}
 	}
@@ -295,10 +271,10 @@ func (t *inbandTester) content(ctx context.Context, cans []canary) *finding.Find
 	}
 	// An outside page whose text is known: the server fetches URLs, even
 	// where it can't reach itself.
-	if !outside.has.MatchString(t.base) && !outside.has.MatchString(t.control) {
-		if ex, err := t.send(ctx, outside.url); err == nil && t.shows(string(ex.Body), outside.has) {
-			return t.finding(rule, finding.ConfidenceCertain, ex, outside.url, outside.has.FindString(string(ex.Body)),
-				map[string]string{"technique": "an outside page", "fetched": outside.url,
+	if !inject.OutsidePage.Has.MatchString(t.base) && !inject.OutsidePage.Has.MatchString(t.control) {
+		if ex, err := t.send(ctx, inject.OutsidePage.URL); err == nil && t.shows(string(ex.Body), inject.OutsidePage.Has) {
+			return t.finding(rule, finding.ConfidenceCertain, ex, inject.OutsidePage.URL, inject.OutsidePage.Has.FindString(string(ex.Body)),
+				map[string]string{"technique": "an outside page", "fetched": inject.OutsidePage.URL,
 					"how": "the response holds the text of the outside page the URL named (IANA's example domain)"})
 		}
 	}
@@ -308,13 +284,6 @@ func (t *inbandTester) content(ctx context.Context, cans []canary) *finding.Find
 // internalPorts are the ports an application commonly listens on behind a
 // proxy or in a container.
 var internalPorts = []string{"8080", "8000", "3000", "5000", "8888"}
-
-// outside is a page outside the target whose text is known and unchanging:
-// IANA's example domain.
-var outside = struct {
-	url string
-	has *regexp.Regexp
-}{"http://example.com/", regexp.MustCompile(`Example Domain`)}
 
 // connectionError asks for a closed port on the loopback address: an HTTP
 // client's connection error shows the server made the request.

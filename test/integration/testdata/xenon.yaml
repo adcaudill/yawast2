@@ -63,6 +63,16 @@ expected:
   # constructs only it parses.
   - {scenario: code-injection-php-blind-oob, rule: inject.code, path: /jobs/greeting, parameter: name, data: {language: PHP, technique: out-of-band, context: single-quoted string}, test: TestXenonBlind}
   - {scenario: ssti-jinja-blind-oob, rule: inject.ssti, path: /mail/welcome, parameter: name, data: {engines: Jinja2, technique: out-of-band}, test: TestXenonBlind}
+  # A front end that is an open proxy and routes by Host (xenon's
+  # Options.Proxy, server-wide): canned pages for example.com and
+  # info.cern.ch, and a fake metadata index.
+  - {scenario: open-proxy, rule: http.open-proxy, path: /, data: {technique: absolute URL}}
+  - {scenario: open-proxy, rule: inject.ssrf.cloud-metadata, path: /, data: {technique: open proxy}}
+  - {scenario: host-routing, rule: http.host-header.routing, path: /, parameter: Host, data: {technique: outside page}}
+  - {scenario: host-routing, rule: inject.ssrf.cloud-metadata, path: /latest/meta-data/, parameter: Host, data: {technique: Host header routing}}
+  # Headers taken as URLs, out of band (the host reported by Options.Lookup).
+  - {scenario: httpoxy, rule: http.httpoxy, path: /legacy/rates, parameter: Proxy, test: TestXenonHeaders}
+  - {scenario: ssrf-header-referer, rule: inject.ssrf, path: /blog/, parameter: Referer, test: TestXenonHeaders}
   - {scenario: ssrf-inband-preview, rule: inject.ssrf, path: /tools/fetch, parameter: url}
   - {scenario: ssrf-inband-preview, rule: inject.ssrf.cloud-metadata, path: /tools/fetch, parameter: url, data: {provider: AWS (IMDSv1)}}
   - {scenario: rfi-pages, rule: inject.rfi, path: /pages/view, parameter: page, data: {technique: data URL}}

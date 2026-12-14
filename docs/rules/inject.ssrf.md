@@ -20,7 +20,7 @@ Fetch only URLs on an allowlist of hosts, compared after parsing and resolving t
 
 ## How yawast finds it
 
-The [`inject.ssrf`](/checks/#inject.ssrf) check (Server-side request forgery): Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, reported when the server looks it up or fetches it. It runs at the safe level.
+The [`inject.ssrf`](/checks/#inject.ssrf) check (Server-side request forgery): Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, in inputs and in the headers servers fetch or look up (Referer, the forwarding headers, X-Wap-Profile), reported when the server looks it up or fetches it. It runs at the safe level.
 
 ## References
 

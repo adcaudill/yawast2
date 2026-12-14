@@ -20,7 +20,11 @@ Fetch only URLs on an allow-list of hosts, resolve them and refuse private, loop
 
 ## How yawast finds it
 
-The [`inject.ssrf`](/checks/#inject.ssrf) check (Server-side request forgery): Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, reported when the server looks it up or fetches it. It runs at the safe level.
+The [`http.host-routing`](/checks/#http.host-routing) check (Routing-based SSRF (Host header)): Requests the target with another host in the Host header, and reports the front end fetching that host: an outside page, a cloud metadata index, or (with --oob) an out-of-band host. It runs at the safe level.
+
+The [`http.open-proxy`](/checks/#http.open-proxy) check (Open proxy): Sends requests for other hosts (absolute URLs, and CONNECT) and reports the server fetching an outside page, a cloud metadata index, or (with --oob) an out-of-band host for them. It runs at the safe level.
+
+The [`inject.ssrf`](/checks/#inject.ssrf) check (Server-side request forgery): Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what only a fetch could show; with --oob, an out-of-band host, in inputs and in the headers servers fetch or look up (Referer, the forwarding headers, X-Wap-Profile), reported when the server looks it up or fetches it. It runs at the safe level.
 
 ## References
 
@@ -30,6 +34,8 @@ The [`inject.ssrf`](/checks/#inject.ssrf) check (Server-side request forgery): G
 
 ## Related findings
 
+- [Routing-Based SSRF (Host Header)](/rules/http.host-header.routing/) (`http.host-header.routing`)
+- [Open Proxy](/rules/http.open-proxy/) (`http.open-proxy`)
 - [Server-Side Request Forgery](/rules/inject.ssrf/) (`inject.ssrf`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

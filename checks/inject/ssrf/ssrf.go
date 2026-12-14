@@ -36,7 +36,8 @@ func (Check) Meta() engine.Meta {
 		Name: "Server-side request forgery",
 		Description: "Gives inputs that hold a URL or a host the target's own pages (directly and through the loopback " +
 			"address, with filter bypasses), file: URLs, the clouds' metadata indexes, and a closed local port, reporting what " +
-			"only a fetch could show; with --oob, an out-of-band host, reported when the server looks it up or fetches it.",
+			"only a fetch could show; with --oob, an out-of-band host, in inputs and in the headers servers fetch or look up " +
+			"(Referer, the forwarding headers, X-Wap-Profile), reported when the server looks it up or fetches it.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation},
@@ -60,6 +61,9 @@ func candidate(p inject.Point) bool {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	if env.Settings.OOB != nil {
+		headerProbes(ctx, env)
+	}
 	cans := canaries(env)
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
