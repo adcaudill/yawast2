@@ -29,6 +29,7 @@ password, answer, or key is ever sent.
 | `ssh.auth` | The sign-in methods offered, and the message shown before signing in; password sign-in (keyboard-interactive counts unless it asks only for a one-time code), and sign-in without any credential |
 | `ssh.vulnerabilities` | Known vulnerabilities of the version: OpenSSH regreSSHion (CVE-2024-6387), the 9.1p1 double free (CVE-2023-25136), the ping exhaustion (CVE-2025-26466), and user enumeration (CVE-2018-15473, CVE-2016-6210); libssh's authentication bypass (CVE-2018-10933); Erlang/OTP's pre-authentication code execution (CVE-2025-32433); and Dropbear before 2016.74 |
 | `ssh.software` | OpenSSH or Dropbear older than the latest release (`software.outdated`) |
+| `ssh.sshole` | **`--level dangerous` only.** CVE-2026-123158 ("sshole"): sshd before 10.6p2 on musl without PAM (Alpine) signs in an account whose password field is `*` with any password of 257 to 1024 bytes. Where the version and password sign-in allow it, it sends `alpine` and `root` a short wrong password and then 300 random bytes on one connection; a sign-in is reported and the connection closed at once, with no session opened |
 | `ssh.sshfp` | For a host name: no SSHFP records, records matching none of the host keys, or records in a zone without DNSSEC |
 
 Observations record the server (`ssh.server`), every algorithm it offers
@@ -46,6 +47,25 @@ regreSSHion: Debian 12's `2+deb12u3`, and Ubuntu 22.04's, 23.10's, and
 the vendor. Recent OpenSSH identifications also leave out the portable patch
 level (`OpenSSH_9.9`, not `9.9p2`): where that decides, the finding is
 tentative too.
+
+## CVE-2026-123158 (sshole)
+
+Only a sign-in shows it: the banner can't show musl, and Alpine's fixed
+packages keep the upstream version. So at every level, a server whose
+version is before 10.6p2, whose banner names no glibc distribution, and that
+offers password sign-in is reported as tentative. With `--level dangerous`,
+`ssh.sshole` tries the two accounts the researchers name as having `*` on
+Alpine (`alpine`, in its tiny-cloud images, and `root`, which takes
+passwords only with `PermitRootLogin yes`). A sign-in makes the finding
+certain; yawast disconnects at once and does nothing with it. A real
+password never matches 300 random bytes, so no other account can be let in;
+the attempts do show in the server's logs as two failed sign-ins per
+account.
+
+OpenSSH 9.8 and later penalize an address that fails to sign in, or asks
+about a user who doesn't exist, by dropping its connections for a while
+(`PerSourcePenalties`). yawast waits that out and tries again, and says so
+when it couldn't test an account.
 
 ## Options
 

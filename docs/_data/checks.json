@@ -1284,25 +1284,6 @@
     ]
   },
   {
-    "id": "ssh.vulnerabilities",
-    "name": "SSH server vulnerabilities by version",
-    "description": "Reports known vulnerabilities of the server's version: OpenSSH (CVE-2024-6387, CVE-2023-25136, CVE-2025-26466, user enumeration), libssh (CVE-2018-10933), Erlang/OTP (CVE-2025-32433), and Dropbear.",
-    "phase": "analysis",
-    "intrusiveness": "passive",
-    "tags": [
-      "ssh"
-    ],
-    "rules": [
-      "ssh.openssh.cve-2024-6387",
-      "ssh.openssh.cve-2023-25136",
-      "ssh.openssh.cve-2025-26466",
-      "ssh.openssh.user-enumeration",
-      "ssh.libssh.cve-2018-10933",
-      "ssh.erlang.cve-2025-32433",
-      "ssh.dropbear.cve-2016-7406"
-    ]
-  },
-  {
     "id": "tls.opossum",
     "name": "Opossum (HTTP upgrade to TLS)",
     "description": "Sends an RFC 2817 Upgrade: TLS/1.0 request to the HTTP port (port 80 for HTTPS targets) and checks for 101 Switching Protocols.",
@@ -3046,6 +3027,9 @@
     ],
     "observes": [
       "ssh.auth"
+    ],
+    "after": [
+      "ssh.hostkeys"
     ]
   },
   {
@@ -3395,6 +3379,46 @@
     ],
     "observes": [
       "technology"
+    ]
+  },
+  {
+    "id": "ssh.sshole",
+    "name": "OpenSSH sshole (CVE-2026-123158)",
+    "description": "Where the version and password sign-in allow it, signs in to alpine and root with a 300-byte random password after a wrong one, and reports a sign-in (closed at once, nothing done).",
+    "phase": "final",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "ssh",
+      "cve"
+    ],
+    "rules": [
+      "ssh.openssh.cve-2026-123158"
+    ],
+    "after": [
+      "ssh.auth"
+    ]
+  },
+  {
+    "id": "ssh.vulnerabilities",
+    "name": "SSH server vulnerabilities by version",
+    "description": "Reports known vulnerabilities of the server's version: OpenSSH (CVE-2024-6387, CVE-2023-25136, CVE-2025-26466, user enumeration), libssh (CVE-2018-10933), Erlang/OTP (CVE-2025-32433), and Dropbear.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "ssh"
+    ],
+    "rules": [
+      "ssh.openssh.cve-2024-6387",
+      "ssh.openssh.cve-2023-25136",
+      "ssh.openssh.cve-2025-26466",
+      "ssh.openssh.user-enumeration",
+      "ssh.libssh.cve-2018-10933",
+      "ssh.erlang.cve-2025-32433",
+      "ssh.dropbear.cve-2016-7406",
+      "ssh.openssh.cve-2026-123158"
+    ],
+    "after": [
+      "ssh.sshole"
     ]
   }
 ]

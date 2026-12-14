@@ -52,7 +52,8 @@ applications, and cuts false positives. It also adds an HTML report.
   * its host keys: fingerprints, RSA under 2048 bits, DSA, ROCA, and Debian's weak keys;
   * the sign-in methods it offers, learned without sending a credential: password sign-in, and sign-in without any;
   * SSHFP records: missing, not matching, or unsigned;
-  * SSH protocol 1.
+  * SSH protocol 1;
+  * CVE-2026-123158 ("sshole", OpenSSH before 10.6p2 on musl without PAM). By version and password sign-in it's tentative. With `--level dangerous`, `ssh.sshole` signs in to `alpine` and `root` with a 300-byte random password after a wrong one: a sign-in is certain, and the connection is closed at once. It waits out OpenSSH's per-source penalties, which drop a scanner's connections after failed or invalid-user sign-ins. Validated on OpenSSH 10.6p1 built on Alpine (found, certain) and 10.6p2 (refused).
 
   Validated in `test/labs/ssh`. OpenSSH 9.3p1 built from source with an old-client configuration showed regreSSHion, Terrapin, the weak algorithms, and its 1024-bit key. Debian 12's and Ubuntu 22.04's packages were recognized as fixed for regreSSHion. An Erlang/OTP 27.3.2 daemon showed CVE-2025-32433. Current Alpine OpenSSH and Dropbear were checked too. See [SSH servers](https://yawast.com/ssh/).
 * Compliance framing (`--compliance pci-dss`), starting with PCI DSS v4.0.1. The report gains a section listing each requirement yawast knows about: a potential violation (its findings, linked), tested without findings, not tested, or not testable by yawast. Rules carry their requirements in JSON (`compliance`, schema 1.7.0) and as SARIF tags (`pci-dss:4.2.1`). The mapping is a scheme file in the rule catalog (`catalog/compliance/pci-dss.yaml`), checked at load so a renamed rule can't silently drop out. More schemes can follow the same way. See [Compliance](https://yawast.com/compliance/). New checks for it:

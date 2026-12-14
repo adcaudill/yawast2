@@ -232,6 +232,36 @@ rules:
       - title: CVE-2024-6387
         url: https://nvd.nist.gov/vuln/detail/CVE-2024-6387
 
+  - id: ssh.openssh.cve-2026-123158
+    name: OpenSSH Password Bypass on musl (sshole, CVE-2026-123158)
+    severity: critical
+    description: >-
+      sshd before OpenSSH 10.6p2, on systems with musl libc that check
+      passwords without PAM (Alpine Linux, and musl builds such as OpenWrt
+      and Yocto images), lets in any account whose password field is "*"
+      (Alpine's root, its tiny-cloud images' alpine user, and key-only
+      service accounts) for a password of 257 to 1024 bytes: musl's crypt()
+      returns "*" for a key that long, and sshd takes it for a match. Certain
+      when yawast's dangerous test signed in (and disconnected at once);
+      tentative when the version (before 10.6p2, a banner naming no glibc
+      distribution) and password sign-in only say it may be: Alpine's fixed
+      packages keep the upstream version.
+    remediation: >-
+      Update OpenSSH to 10.6p2, or Alpine's fixed package (3.21: 9.9_p2-r1;
+      3.22: 10.0_p1-r11; 3.23: 10.2_p1-r1; 3.24: 10.3_p1-r2; and the other
+      branches' advisories), and restart sshd. Meanwhile, set
+      PasswordAuthentication no (and KbdInteractiveAuthentication no), and
+      check sshd's logs for password sign-ins to accounts without one.
+    cwe: [394, 287]
+    tags: [ssh, cve]
+    references:
+      - title: sshole (CVE-2026-123158)
+        url: https://sshole.eu/en/
+      - title: Ethiack - sshole research
+        url: https://ethiack.com/info-hub/research/sshole-cve-2026-123158
+      - title: CVE-2026-123158
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-123158
+
   - id: ssh.openssh.cve-2023-25136
     name: OpenSSH 9.1p1 Pre-Authentication Double Free (CVE-2023-25136)
     severity: high

@@ -32,9 +32,13 @@ func (Auth) Meta() engine.Meta {
 			"without sending a credential, and reports password sign-in and sign-in without any.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
-		Tags:          []string{"ssh"},
-		Rules:         []string{ruleAuthPassword, ruleAuthNone},
-		Observes:      []string{"ssh.auth"},
+		// After the host keys: OpenSSH 9.8 and later penalize an address
+		// that asks about a user who doesn't exist, dropping its next
+		// connections for a while.
+		After:    []string{"ssh.hostkeys"},
+		Tags:     []string{"ssh"},
+		Rules:    []string{ruleAuthPassword, ruleAuthNone},
+		Observes: []string{"ssh.auth"},
 	}
 }
 
@@ -48,6 +52,7 @@ func (Auth) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("authentication methods not read: " + err.Error())
 		return nil
 	}
+	engine.Set(env.KB, authFact, a)
 	data := map[string]string{"methods": strings.Join(a.Methods, ", "), "user": user}
 	if a.Banner != "" {
 		data["banner"] = a.Banner

@@ -133,3 +133,51 @@ func Methods(ctx context.Context, dial Dial, user string, timeout time.Duration)
 	slices.Sort(a.Methods)
 	return a, nil
 }
+
+// PasswordsAccepted reports whether the server lets user in with any of
+// passwords, tried in order on one connection (some servers' first
+// attempt always fails). On success the connection is closed at once: no
+// session or channel is opened, nothing is run.
+func PasswordsAccepted(ctx context.Context, dial Dial, user string, passwords []string, timeout time.Duration) (bool, error) {
+	c, err := dial(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(timeout))
+	stop := context.AfterFunc(ctx, func() { _ = c.SetDeadline(time.Unix(1, 0)) })
+	defer stop()
+	i := 0
+	cfg := &ssh.ClientConfig{
+		Config:        algorithms(),
+		User:          user,
+		ClientVersion: ClientBanner,
+		Auth: []ssh.AuthMethod{ssh.RetryableAuthMethod(ssh.PasswordCallback(func() (string, error) {
+			if i >= len(passwords) {
+				return "", errStop
+			}
+			i++
+			return passwords[i-1], nil
+		}), len(passwords))},
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // nothing is trusted to the connection: it's closed on success
+		Timeout:         timeout,
+	}
+	conn, chans, reqs, err := ssh.NewClientConn(c, c.RemoteAddr().String(), cfg)
+	if err != nil {
+		// Refused: the passwords didn't sign in. Anything else (a dropped
+		// connection, as OpenSSH's per-source penalties drop one) means
+		// they weren't tried.
+		if strings.Contains(err.Error(), "unable to authenticate") {
+			return false, nil
+		}
+		return false, err
+	}
+	go ssh.DiscardRequests(reqs)
+	go func() {
+		for ch := range chans {
+			_ = ch.Reject(ssh.Prohibited, "")
+		}
+	}()
+	_ = conn.Close()
+	return true, nil
+}

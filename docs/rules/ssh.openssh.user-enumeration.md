@@ -35,6 +35,7 @@ The [`ssh.vulnerabilities`](/checks/#ssh.vulnerabilities) check (SSH server vuln
 - [OpenSSH 9.1p1 Pre-Authentication Double Free (CVE-2023-25136)](/rules/ssh.openssh.cve-2023-25136/) (`ssh.openssh.cve-2023-25136`)
 - [OpenSSH regreSSHion (CVE-2024-6387)](/rules/ssh.openssh.cve-2024-6387/) (`ssh.openssh.cve-2024-6387`)
 - [OpenSSH Pre-Authentication Resource Exhaustion (CVE-2025-26466)](/rules/ssh.openssh.cve-2025-26466/) (`ssh.openssh.cve-2025-26466`)
+- [OpenSSH Password Bypass on musl (sshole, CVE-2026-123158)](/rules/ssh.openssh.cve-2026-123158/) (`ssh.openssh.cve-2026-123158`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

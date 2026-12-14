@@ -18,6 +18,8 @@ import (
 var (
 	serverFact   = engine.NewKey[*sshx.Server]("ssh.server")
 	hostKeysFact = engine.NewKey[[]gossh.PublicKey]("ssh.hostkeys")
+	authFact     = engine.NewKey[*sshx.Auth]("ssh.auth")
+	ssholeFact   = engine.NewKey[*ssholeResult]("ssh.sshole")
 )
 
 // timeout bounds each connection.

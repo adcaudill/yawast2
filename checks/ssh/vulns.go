@@ -124,10 +124,14 @@ func (Vulnerabilities) Meta() engine.Meta {
 		Name: "SSH server vulnerabilities by version",
 		Description: "Reports known vulnerabilities of the server's version: OpenSSH (CVE-2024-6387, CVE-2023-25136, " +
 			"CVE-2025-26466, user enumeration), libssh (CVE-2018-10933), Erlang/OTP (CVE-2025-32433), and Dropbear.",
-		Phase:         engine.PhaseAnalysis,
+		// Final: after the sign-in methods (CVE-2026-123158 needs password
+		// sign-in) and the dangerous test of it.
+		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Passive,
+		After:         []string{"ssh.sshole"},
 		Tags:          []string{"ssh"},
-		Rules:         []string{ruleRegreSSHion, ruleOpenSSHFree, ruleOpenSSHDoS, ruleOpenSSHEnum, ruleLibSSHBypass, ruleErlangRCE, ruleDropbearFormat},
+		Rules: []string{ruleRegreSSHion, ruleOpenSSHFree, ruleOpenSSHDoS, ruleOpenSSHEnum, ruleLibSSHBypass, ruleErlangRCE,
+			ruleDropbearFormat, ruleSSHole},
 	}
 }
 
@@ -148,6 +152,7 @@ func (Vulnerabilities) Run(_ context.Context, env *engine.Env) error {
 		return nil
 	}
 	assess(env, s.Banner)
+	assessSSHole(env, s.Banner)
 	return nil
 }
 
