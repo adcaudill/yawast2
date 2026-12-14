@@ -162,14 +162,11 @@ func gifWith(marker string) []byte {
 	return b
 }
 
-func (u *uploader) run(ctx context.Context) {
-	stem := "yawast-" + strings.ToLower(inject.Letters(10))
-	marker := "yw" + strings.ToLower(inject.Letters(12))
-	// An image the form takes: a GIF, else a PNG or a JPEG (DVWA's medium
-	// level takes image/jpeg and image/png alone).
-	var base upload
-	var ex, served *httpx.Exchange
-	var where string
+// baseline uploads an image holding marker, as the form takes one (a GIF,
+// else a PNG or a JPEG: DVWA's medium level takes image/jpeg and image/png
+// alone), and learns where the site serves uploads: u.ctype, u.dir, and
+// u.renamed are set. It returns the upload and where it's served, or nil.
+func (u *uploader) baseline(ctx context.Context, stem, marker string) (base upload, ex, served *httpx.Exchange, where string) {
 	for _, img := range []struct{ ext, ctype string }{{".gif", "image/gif"}, {".png", "image/png"}, {".jpg", "image/jpeg"}} {
 		base = upload{name: stem + img.ext, ctype: img.ctype, content: imageWith(img.ctype, marker)}
 		if ex, where, served = u.try(ctx, base, marker); served != nil {
@@ -177,12 +174,22 @@ func (u *uploader) run(ctx context.Context) {
 		}
 	}
 	if served == nil {
-		return
+		return base, nil, nil, ""
 	}
 	u.ctype = base.ctype
 	u.stored = append(u.stored, where)
 	dir, file := path.Split(mustPath(where))
 	u.dir, u.renamed = dir, file != base.name
+	return base, ex, served, where
+}
+
+func (u *uploader) run(ctx context.Context) {
+	stem := "yawast-" + strings.ToLower(inject.Letters(10))
+	marker := "yw" + strings.ToLower(inject.Letters(12))
+	base, ex, served, where := u.baseline(ctx, stem, marker)
+	if served == nil {
+		return
+	}
 	defer func() {
 		u.env.Note("uploaded test files through " + u.form.action.Path + " (inert: markers, and comment-only pages); " +
 			"remove them: " + strings.Join(u.stored, ", "))
