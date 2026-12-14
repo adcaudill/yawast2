@@ -115,7 +115,7 @@ func TestDerive(t *testing.T) {
 		if s := strings.Join(got, " "); s != tt.want {
 			t.Errorf("%s: %s, want %s", tt.name, s, tt.want)
 		}
-		if calls > 32 {
+		if calls > 34 {
 			t.Errorf("%s: %d tries", tt.name, calls)
 		}
 	}
@@ -150,6 +150,47 @@ func TestRole(t *testing.T) {
 	for i, tt := range tests {
 		if got, _, _ := tt.f.role(tt.page); got != tt.want {
 			t.Errorf("%d: %q, want %q", i, got, tt.want)
+		}
+	}
+}
+
+// TestDeriveCommon: the common passwords tried fit the form's rules, and
+// one taken is recorded; a form with a blocklist takes none.
+func TestDeriveCommon(t *testing.T) {
+	blocked := map[string]bool{}
+	for _, pw := range commonPasswords {
+		blocked[pw] = true
+	}
+	for _, tt := range []struct {
+		name      string
+		r         rules
+		blocklist bool
+		want      string
+	}{
+		{"no rules", rules{}, false, "password"},
+		{"django", rules{min: 8, notNumeric: true}, false, "password"},
+		{"gitea complex", rules{min: 10, need: "LUDS"}, false, "Password1!"},
+		{"long minimum", rules{min: 15}, false, "passwordpassword"},
+		{"keycloak strict", rules{min: 10, max: 20, need: "UDS"}, false, "Password1!"},
+		{"a blocklist", rules{min: 8}, true, ""},
+	} {
+		calls := 0
+		inner := tt.r.oracle(&calls)
+		try := inner
+		if tt.blocklist {
+			try = func(pws []string) []answer {
+				as := inner(pws)
+				for i, pw := range pws {
+					if blocked[pw] {
+						as[i].v = verdict{message: "That password is too common."}
+					}
+				}
+				return as
+			}
+		}
+		p, ok := derive(try, 3)
+		if !ok || !p.commonTried || p.common != tt.want {
+			t.Errorf("%s: common %q (tried %v), want %q", tt.name, p.common, p.commonTried, tt.want)
 		}
 	}
 }

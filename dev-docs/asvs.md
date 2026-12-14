@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 36 | 19 | 3 | 12 |
-| L2 | 183 | 34 | 31 | 17 | 101 |
+| L1 | 70 | 36 | 20 | 2 | 12 |
+| L2 | 183 | 34 | 32 | 16 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 80 | 59 | 35 | 171 |
+| All | 345 | 80 | 61 | 33 | 171 |
 
 ## Next
 
@@ -37,22 +37,19 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
-   The password-policy check already registers accounts with chosen
-   passwords.
-2. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
+1. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
    and ActiveX objects in pages.
-3. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
+2. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
    `is_admin`) accepted on the scan account's own updates.
-4. **V15.3.7 (L2): HTTP parameter pollution.**
-5. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+3. **V15.3.7 (L2): HTTP parameter pollution.**
+4. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-6. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+5. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-7. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+6. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -120,7 +117,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 | V6.2.1 | User set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended | ✅ | `auth.password-policy.min-length`, `.min-length-single-factor` |
 | V6.2.2 | Users can change their password | 🟡 | the password-change check finds the form; no rule when there is none |
 | V6.2.3 | Password change functionality requires the user's current and new password | ✅ | `auth.password-change.no-current` |
-| V6.2.4 | Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… | ❌ | common passwords accepted at registration or change |
+| V6.2.4 | Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… | 🟡 | `auth.password-policy.common` (registration, on the server at `--level intrusive`): two of the most common passwords that fit the form's rules; password changes aren't sent (they could change the password) |
 | V6.2.5 | Passwords of any composition can be used, without rules limiting the type of characters permitted | ✅ | `auth.password-policy.composition`, `.characters` |
 | V6.2.6 | Password input fields use type=password to mask the entry | ✅ | `http.content.password-shown` |
 | V6.2.7 | "paste" functionality, browser password helpers, and external password managers are permitted | ✅ | `auth.password-policy.password-managers` |
@@ -294,7 +291,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.2.9 | Passwords of at least 64 characters are permitted | ✅ | `auth.password-policy.max-length` |
 | V6.2.10 | A user's password stays valid until it is discovered to be compromised or the user rotates it | ⛔ | needs time |
 | V6.2.11 | Documented list of context specific words is used to prevent easy to guess passwords being created | ⛔ | documentation or process |
-| V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | ❌ | breached passwords accepted at registration or change |
+| V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`: the most common breached passwords, at registration; a full breached-password check (as Pwned Passwords does) isn't tried |
 | V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | ⛔ | policy (yawast sees TOTP when it's there) |
 | V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
 | V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | 🟡 | `auth.totp.bypass`; reset with MFA on not tested |
