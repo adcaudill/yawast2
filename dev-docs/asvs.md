@@ -27,29 +27,31 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
-| L2 | 183 | 38 | 37 | 7 | 101 |
-| L3 | 92 | 17 | 9 | 8 | 58 |
-| All | 345 | 92 | 65 | 17 | 171 |
+| L2 | 183 | 39 | 37 | 6 | 101 |
+| L3 | 92 | 16 | 10 | 8 | 58 |
+| All | 345 | 92 | 66 | 16 | 171 |
 
 ## Next
 
 The ❌ items worth building, grouped into batches (one pull request each),
 highest first: lower levels first, then what a scan can show reliably.
 
-1. **More injection (L2):** format strings (V1.3.10), memcached commands
-   (V1.3.9), and LaTeX (V1.2.8), each confirmed by a response only the
-   interpreter gives; uploads served back without a malware scan (V5.4.3,
-   the harmless EICAR test file).
-2. **ASVS as a compliance scheme:** `--compliance asvs`, like `pci-dss`,
-   framing findings by ASVS requirement from this mapping.
-3. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
+1. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
    in uploaded images (V14.2.8), HTTP/2 connection-specific headers and
    CR/LF in HTTP/2 header values (V4.2.3, V4.2.4), DOM clobbering (V3.2.3).
-4. **Rarely reachable:** OAuth code lifetime and refresh-token replay
-   (V10.4.3, V10.4.5) need a client's tokens; SAML replay (V6.8.3) a SAML
-   sign-in; archive uploads (V5.2.5, V5.3.3) and CSV exports (V1.2.10) a
-   feature that takes or makes them; WebRTC (V17.1.1, V17.2.2) a media
-   server.
+2. **Needs a decision:** uploads served back without a malware scan (V5.4.3)
+   means sending and fetching the EICAR test string, which endpoint security
+   on the scanning machine or in CI may flag as malware: opt-in at least.
+3. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
+   an application that passes input to them and shows the result; OAuth code
+   lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
+   tokens; SAML replay (V6.8.3) a SAML sign-in; archive uploads (V5.2.5,
+   V5.3.3) and CSV exports (V1.2.10) a feature that takes or makes them;
+   WebRTC (V17.1.1, V17.2.2) a media server.
+
+`--compliance asvs` frames a report by this mapping: its scheme,
+`internal/rules/catalog/compliance/asvs.yaml`, is generated from the tables
+below, so a change here belongs there too.
 
 ## Level 1
 
@@ -219,7 +221,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V1.3.7 | Application protects against template injection attacks by not allowing templates to be built based on untrusted input | ✅ | `inject.ssti`, `inject.csti` |
 | V1.3.8 | Application appropriately sanitizes untrusted input before use in Java Naming and Directory Interface (JNDI) queries and that JNDI is… | 🟡 | `app.log4j.cve-2021-44228` only |
 | V1.3.9 | Application sanitizes content before it is sent to memcache to prevent injection attacks | ❌ | memcached command injection |
-| V1.3.10 | Format strings which might resolve in an unexpected or malicious way when used are sanitized before being processed | ❌ | format-string injection |
+| V1.3.10 | Format strings which might resolve in an unexpected or malicious way when used are sanitized before being processed | ✅ | `inject.format-string`: printf directives and Python str.format fields evaluated, or format errors |
 | V1.3.11 | Application sanitizes user input before passing to mail systems to protect against SMTP or IMAP injection | 🟡 | `inject.email-header` (SMTP headers); IMAP not tested |
 | V1.4.1 | Application uses memory-safe string, safer memory copy and pointer arithmetic to detect or prevent stack, buffer, or heap overflows | ⛔ | internal implementation, not visible from outside (memory safety) |
 | V1.4.2 | Sign, range, and input validation techniques are used to prevent integer overflows | ⛔ | internal implementation, not visible from outside |
@@ -503,7 +505,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V3.5.8 | Authenticated resources (such as images, videos, scripts, and other documents) can be loaded or embedded on behalf of the user only when… | 🟡 | `http.headers.cross-origin-isolation.missing` (CORP); Sec-Fetch-* enforcement not tested |
 | V3.6.1 | Client-side assets, such as JavaScript libraries, CSS, or web fonts, are only hosted externally (e.g., on a Content Delivery Network) if… | ✅ | `http.content.sri-missing`, `http.payment.script-integrity` |
 | V3.7.3 | Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… | ⛔ | a UI behavior to judge by hand |
-| V3.7.4 | Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) | ✅ | `http.hsts.preload` check |
+| V3.7.4 | Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) | 🟡 | the `http.hsts.preload` check (opt-in: it asks hstspreload.org) records the preload status as an observation; nothing is reported |
 | V3.7.5 | Application behaves as documented (such as warning the user or blocking access) if the browser used to access the application does not… | ⛔ | documentation or process |
 
 ### V4 API and Web Service

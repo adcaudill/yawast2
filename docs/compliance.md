@@ -1,9 +1,9 @@
 ---
 layout: doc
-title: Compliance (PCI DSS)
+title: Compliance (PCI DSS, OWASP ASVS)
 permalink: /compliance/
-description: How yawast frames its findings by a compliance scheme's requirements, starting with PCI DSS v4.0.1.
-lede: "`--compliance pci-dss` adds a section to the report that groups findings by the PCI DSS requirements they may violate."
+description: How yawast frames its findings by a compliance scheme's requirements, PCI DSS v4.0.1 and OWASP ASVS 5.0.
+lede: "`--compliance pci-dss` or `--compliance asvs` adds a section to the report that groups findings by the requirements they may fail."
 ---
 
 Some teams need findings framed by a standard: an assessor asks which
@@ -32,12 +32,33 @@ A scan can't establish compliance: PCI DSS is assessed by a QSA, and its
 quarterly external scans (11.3.2) by an Approved Scanning Vendor, which
 yawast isn't. Findings are potential violations to confirm.
 
-## What yawast tests
+## OWASP ASVS
+
+`--compliance asvs` frames the report by the 345 requirements of OWASP ASVS
+5.0.0, each named with its level (L1, L2, L3), so a team working to a level
+sees what the scan showed of it:
+
+```sh
+yawast scan https://app.example.com/ --compliance asvs --format html -o asvs.html
+yawast scan https://app.example.com/ --level intrusive --config login.yaml \
+  --compliance asvs --format json -o asvs.json
+```
+
+ASVS is written for review of the code and documentation as well as testing
+from outside: about half of it (documentation, logging, cryptographic
+internals, process) is out of any scanner's reach, and listed as not
+testable by yawast, with a note saying why. Of the rest, a signed-in scan
+(`--config` or `--login-user`) at `--level intrusive` covers the most:
+sessions, sign-in, password rules, access control, and the forms behind
+sign-in. Rules carry their ASVS requirements as they do PCI DSS's
+(`{"asvs": ["V3.4.1"]}`, and the SARIF tag `asvs:V3.4.1`).
+
+## What yawast tests (PCI DSS)
 
 | Requirement | How |
 |---|---|
 | 1.4.2 Inbound traffic restricted | databases (MySQL, PostgreSQL, SQL Server, Oracle, MongoDB, Redis, Elasticsearch, CouchDB, Cassandra, Memcached) and remote desktops (RDP, VNC) reachable from the scan: the port scan, `--enable network.ports` |
-| 2.2.2 Vendor default accounts | default credentials that sign in (Tomcat Manager) |
+| 2.2.2 Vendor default accounts | default credentials that sign in: products' documented defaults and a few generic accounts on sign-in forms (`--level intrusive`, one guess per account), and Tomcat Manager |
 | 2.2.4 Only necessary functions | debug modes and toolbars, sample applications, status pages, risky methods, open proxies |
 | 2.2.7 Administrative access encrypted | telnet, FTP, rlogin, rsh reachable: the port scan |
 | 3.3.1 Sensitive authentication data not kept | card security codes (cvv, cvc, ...) in URLs, which logs keep |

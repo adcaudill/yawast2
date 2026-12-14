@@ -11,7 +11,13 @@
     "tags": [
       "apps",
       "admin"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V8.2.1",
+        "V15.2.3"
+      ]
+    }
   },
   {
     "id": "app.apache.cve-2021-40438",
@@ -100,6 +106,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -153,6 +162,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.5"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -185,6 +197,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.2"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -205,6 +220,10 @@
       "debug"
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2",
+        "V16.5.1"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -291,6 +310,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -323,6 +345,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.8"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -585,6 +610,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.5"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -618,6 +646,9 @@
     "impact": "Anyone who can reach the endpoint can run commands on the server, as the user Tomcat runs as, without signing in: read the application's configuration and secrets, its data, reach internal systems, and leave a web shell behind. Public exploits are widely used.",
     "details": "Spring MVC fills a handler's object from the request's parameters, following\ndotted names through its properties: `name=x` sets `getName`, `address.city=x`\nsets `getAddress().setCity(x)`. Every Java object has a `getClass()`, and from\nJDK 9 a class has a `getModule()`, which has a `getClassLoader()`. Spring\nblocked `class.classLoader`, but not `class.module.classLoader`, so a\nparameter can walk from the handler's object into the class loader. On Tomcat,\na WAR's class loader leads to the web application's context, and from there\nto the access log valve, whose pattern, directory, and file suffix the public\nexploit sets so that the next request writes a JSP file into the web\napplication.\n\nyawast confirms the whole path without setting anything. On an endpoint that\nbinds parameters to an object, it adds one parameter at a time:\n\n1. `class.module.classLoader.DefaultAssertionStatus=yawast`: a class loader\n   property, with a value that isn't a boolean. Binding reaches it, the\n   conversion fails, and the server answers 400.\n2. `class.module.classLoader.\u003crandom\u003e=1`: an unknown property, which Spring\n   ignores: the normal response.\n3. `class.module.classLoader.resources.context.parent.pipeline.first.rotatable=yawast`:\n   the access log valve's `rotatable` property, again a value that isn't a\n   boolean: 400.\n4. An unknown property of the valve: the normal response.\n\nA fixed Spring, JDK 8, Tomcat 9.0.62 and later, and Spring Boot's executable\nJAR each fail step 1 or 3. The evidence holds each request and response.\n\n## How to fix it\n\nUpdate Spring Framework to **5.3.18** or **5.2.20** or later; for Spring Boot,\n**2.6.6** or **2.5.12** or later:\n\n```xml\n\u003c!-- Maven, with the Spring Boot parent --\u003e\n\u003cparent\u003e\n  \u003cgroupId\u003eorg.springframework.boot\u003c/groupId\u003e\n  \u003cartifactId\u003espring-boot-starter-parent\u003c/artifactId\u003e\n  \u003cversion\u003e2.7.18\u003c/version\u003e\n\u003c/parent\u003e\n```\n\n```groovy\n// Gradle\nimplementation platform('org.springframework:spring-framework-bom:5.3.39')\n```\n\nUpdating Tomcat to 9.0.62, 8.5.78, or 10.0.20 or later also closes the path the\nexploit uses, but not the binding itself; update Spring too.\n\nWhere updating takes time, stop binding these fields with an `@InitBinder` in\na `@ControllerAdvice`:\n\n```java\n@InitBinder\npublic void initBinder(WebDataBinder binder) {\n    binder.setDisallowedFields(\"class.*\", \"Class.*\", \"*.class.*\", \"*.Class.*\");\n}\n```\n\nIf the endpoint was reachable while vulnerable, look for JSP files in the\napplication that you didn't deploy, and check the access log valve's settings\nin `server.xml` and its log directory.",
     "compliance": {
+      "asvs": [
+        "V1.3.2"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -637,6 +668,9 @@
       "struts"
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.3"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -665,6 +699,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -749,6 +786,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V5.3.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -805,6 +845,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.3"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -859,6 +902,10 @@
       "auth"
     ],
     "compliance": {
+      "asvs": [
+        "V6.3.2",
+        "V13.2.3"
+      ],
       "pci-dss": [
         "2.2.2"
       ]
@@ -889,6 +936,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V5.3.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -1080,6 +1130,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -1147,7 +1200,12 @@
     "tags": [
       "apps",
       "wordpress"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.8"
+      ]
+    }
   },
   {
     "id": "auth.access.idor",
@@ -1170,6 +1228,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V8.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1200,6 +1261,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V8.2.1",
+        "V8.3.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1227,7 +1292,16 @@
         "title": "OWASP Testing Guide - Testing for Default Credentials",
         "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/02-Testing_for_Default_Credentials"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.2",
+        "V13.2.3"
+      ],
+      "pci-dss": [
+        "2.2.2"
+      ]
+    }
   },
   {
     "id": "auth.lockout.missing",
@@ -1249,6 +1323,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V6.3.1",
+        "V2.4.1"
+      ],
       "pci-dss": [
         "8.3.4"
       ]
@@ -1276,7 +1354,12 @@
         "title": "OWASP Mass Assignment Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V15.3.3"
+      ]
+    }
   },
   {
     "id": "auth.mass-assignment.privilege",
@@ -1301,7 +1384,12 @@
         "title": "OWASP API Security Top 10 - Broken Object Property Level Authorization",
         "url": "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V8.2.3"
+      ]
+    }
   },
   {
     "id": "auth.oauth.client-auth-shared-secret",
@@ -1323,6 +1411,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.16"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1349,6 +1440,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.1.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1374,6 +1468,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1399,6 +1496,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.4",
+        "V10.6.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1424,6 +1525,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1449,6 +1553,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.3.5",
+        "V10.4.14"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1474,6 +1582,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.7"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1499,6 +1610,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.13"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1524,6 +1638,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1553,6 +1670,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.2.1",
+        "V10.4.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1578,6 +1699,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.2.1",
+        "V10.4.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1603,6 +1728,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.2.1",
+        "V10.4.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1632,6 +1761,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1657,6 +1789,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.4.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1683,6 +1818,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.2.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1709,6 +1847,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V10.1.2",
+        "V10.2.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -1735,7 +1877,13 @@
         "title": "CWE-620 - Unverified Password Change",
         "url": "https://cwe.mitre.org/data/definitions/620.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.3",
+        "V7.5.1"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.characters",
@@ -1755,7 +1903,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.5"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.common",
@@ -1783,7 +1936,13 @@
         "title": "Have I Been Pwned - Pwned Passwords",
         "url": "https://haveibeenpwned.com/Passwords"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.4",
+        "V6.2.12"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.composition",
@@ -1803,7 +1962,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.5"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.kba",
@@ -1824,7 +1988,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.4.2"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.max-length",
@@ -1844,7 +2013,13 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.8",
+        "V6.2.9"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.min-length",
@@ -1866,6 +2041,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V6.2.1"
+      ],
       "pci-dss": [
         "8.3.6"
       ]
@@ -1889,7 +2067,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.1"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.password-managers",
@@ -1909,7 +2092,12 @@
         "title": "NIST SP 800-63B-4, 3.1.1.2 Password Verifiers",
         "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.7"
+      ]
+    }
   },
   {
     "id": "auth.password-policy.pci-min-length",
@@ -2022,7 +2210,12 @@
         "title": "OWASP Forgot Password Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.4.3"
+      ]
+    }
   },
   {
     "id": "auth.password-reset.token-leaked",
@@ -2105,7 +2298,12 @@
         "title": "OWASP Forgot Password Cheat Sheet - URL tokens",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html#url-tokens"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.5.1"
+      ]
+    }
   },
   {
     "id": "auth.password-returned",
@@ -2129,6 +2327,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.3.1",
+        "V14.2.6"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -2153,6 +2355,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V14.2.1"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -2176,7 +2381,12 @@
         "title": "OWASP Session Management Cheat Sheet - Renew the session ID after any privilege level change",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.2.4"
+      ]
+    }
   },
   {
     "id": "auth.session.in-url",
@@ -2196,7 +2406,13 @@
         "title": "OWASP Session Management Cheat Sheet - Session ID Exchange Mechanism",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-exchange-mechanism"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.1",
+        "V3.3.4"
+      ]
+    }
   },
   {
     "id": "auth.session.logout",
@@ -2216,7 +2432,12 @@
         "title": "OWASP Session Management Cheat Sheet - Manual session expiration",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.4.1"
+      ]
+    }
   },
   {
     "id": "auth.session.no-sign-out",
@@ -2236,7 +2457,12 @@
         "title": "OWASP ASVS 5.0 - V7.4.4",
         "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.4.4"
+      ]
+    }
   },
   {
     "id": "auth.session.predictable",
@@ -2261,7 +2487,13 @@
         "title": "CWE-330 - Use of Insufficiently Random Values",
         "url": "https://cwe.mitre.org/data/definitions/330.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.2.3",
+        "V11.5.1"
+      ]
+    }
   },
   {
     "id": "auth.session.short",
@@ -2281,7 +2513,12 @@
         "title": "OWASP Session Management Cheat Sheet - Session ID Entropy",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-entropy"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.2.3"
+      ]
+    }
   },
   {
     "id": "auth.session.storage-kept",
@@ -2310,7 +2547,12 @@
         "title": "OWASP HTML5 Security Cheat Sheet - Local Storage",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.3.1"
+      ]
+    }
   },
   {
     "id": "auth.session.under-128-bits",
@@ -2334,7 +2576,12 @@
         "title": "OWASP Session Management Cheat Sheet - Session ID Entropy",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-entropy"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.2.3"
+      ]
+    }
   },
   {
     "id": "auth.totp.bypass",
@@ -2355,7 +2602,12 @@
         "title": "OWASP Multifactor Authentication Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.4.3"
+      ]
+    }
   },
   {
     "id": "auth.totp.code-reuse",
@@ -2375,7 +2627,12 @@
         "title": "RFC 6238 section 5.2",
         "url": "https://www.rfc-editor.org/rfc/rfc6238#section-5.2"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.5.1"
+      ]
+    }
   },
   {
     "id": "auth.totp.disable-without-reauth",
@@ -2396,7 +2653,12 @@
         "title": "OWASP Multifactor Authentication Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.5.1"
+      ]
+    }
   },
   {
     "id": "auth.totp.no-lockout",
@@ -2418,6 +2680,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V6.6.3"
+      ],
       "pci-dss": [
         "8.3.4"
       ]
@@ -2441,7 +2706,12 @@
         "title": "OWASP Multifactor Authentication Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.5.1"
+      ]
+    }
   },
   {
     "id": "auth.totp.secret-leaked",
@@ -2503,7 +2773,13 @@
         "title": "RFC 4226 section 4",
         "url": "https://www.rfc-editor.org/rfc/rfc4226#section-4"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.5.3",
+        "V6.5.4"
+      ]
+    }
   },
   {
     "id": "auth.totp.window",
@@ -2523,7 +2799,12 @@
         "title": "RFC 6238 section 5.2",
         "url": "https://www.rfc-editor.org/rfc/rfc6238#section-5.2"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.5.5"
+      ]
+    }
   },
   {
     "id": "auth.user-enum.response",
@@ -2542,7 +2823,12 @@
         "title": "OWASP - Authentication Cheat Sheet (Authentication and Error Messages)",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.8"
+      ]
+    }
   },
   {
     "id": "auth.user-enum.timing",
@@ -2555,7 +2841,12 @@
     ],
     "tags": [
       "auth"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.8"
+      ]
+    }
   },
   {
     "id": "dns.caa.missing",
@@ -2612,7 +2903,12 @@
         "title": "OWASP ASVS 5.0 - V12.1.5",
         "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x21-V12-Secure-Communication.md"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.5"
+      ]
+    }
   },
   {
     "id": "dns.takeover",
@@ -2669,6 +2965,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2731,6 +3030,11 @@
     "impact": "An attacker who gets a signed-in user to open a link (in an email, a chat, an image on a forum) can then read that user's page from your cache: their personal details, orders, balances, and any API keys or CSRF tokens on it.",
     "details": "A cache decides what to store from the URL: `/account;x.css` ends in\n`.css`, so it looks like a stylesheet anyone may share. The application\nreads the same URL differently, and answers it with the visitor's account\npage. Whoever requests the URL next gets the stored copy.\n\nyawast starts from the site's personal pages: those whose answer with the\nbrowser's cookies (the scan's session, or the cookies the site's own pages\nset) says something, the same each time, that the answer without them\ndoesn't. It requests each URL below with the cookies, and needs the\npersonal page, then with no credentials at all: the personal page again\nmeans the cache stored it. Every URL holds a random name, so the cache\nentry is the scan's own, and no visitor's page is replaced:\n\n- **Path mapping**: `/account/\u003crandom\u003e.css`, for applications that answer\n  anything below a page's path (PHP's `PATH_INFO`, REST-style routes).\n- **Delimiters**: `/account;\u003crandom\u003e.css`, and `%00`, `%0a`, `%23`, `%3f`\n  and others, where the application stops reading the path (Spring's\n  matrix variables, OpenLiteSpeed's `%00`).\n- **Normalization by the application**: `/static/\u003crandom\u003e/..%2f..%2faccount`,\n  which a cache rule for `/static/` stores and a web server that decodes\n  and resolves paths (nginx, IIS) answers with `/account`.\n- **Normalization by the cache**: `/account;%2f%2e%2e%2fstatic/\u003crandom\u003e`,\n  which a cache resolves to `/static/\u003crandom\u003e` while the application stops\n  at the delimiter.\n- **Fixed names**: `robots.txt`, `favicon.ico`, and formats an application\n  serves its pages in (a Rails action without `respond_to` answers\n  `/account.css`). These have no room for a random name in the path, so\n  they're tried only when the cache is shown to key on the query string,\n  and with a random query.\n\nThe `technique` field of the evidence says which one worked.\n\n## How to fix it\n\nMark personal responses as not storable, and make the cache honor that for\nevery URL, static-looking or not:\n\n```http\nCache-Control: no-store\n```\n\n```nginx\n# nginx: don't override the application's headers for assets\nlocation ~* \\.(css|js|png)$ {\n    proxy_cache assets;\n    # no proxy_ignore_headers Cache-Control Set-Cookie;\n}\n```\n\nThen close the discrepancy where it starts:\n\n- Answer only the paths the application serves: 404 for `/account/x.css`\n  (turn off `PATH_INFO` with `AcceptPathInfo Off`, or `cgi.fix_pathinfo=0`\n  behind nginx), and formats it doesn't render (`respond_to` in Rails).\n- Store a static-looking URL only when the response's `Content-Type` is\n  what the extension says (Cloudflare's Cache Deception Armor), or only\n  from the directories that hold static files, matched on the path the\n  application will see.\n- Key the cache on the session (`Vary: Cookie`) for responses that use it,\n  as Flask does.",
     "compliance": {
+      "asvs": [
+        "V14.2.2",
+        "V1.5.3",
+        "V14.2.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2757,6 +3061,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V14.2.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2781,7 +3088,13 @@
         "title": "MDN - X-Forwarded-For (security and privacy concerns)",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For#security_and_privacy_concerns"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.1.3",
+        "V15.3.4"
+      ]
+    }
   },
   {
     "id": "http.content.api-key",
@@ -2845,6 +3158,9 @@
       "privacy"
     ],
     "compliance": {
+      "asvs": [
+        "V14.2.1"
+      ],
       "pci-dss": [
         "3.3.1"
       ]
@@ -2864,6 +3180,9 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -2911,6 +3230,9 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -2938,7 +3260,12 @@
         "title": "Adobe - Flash Player end of life",
         "url": "https://www.adobe.com/products/flashplayer/end-of-life-alternative.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.7.1"
+      ]
+    }
   },
   {
     "id": "http.content.password-shown",
@@ -2962,7 +3289,12 @@
         "title": "CWE-549 Missing Password Field Masking",
         "url": "https://cwe.mitre.org/data/definitions/549.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.6"
+      ]
+    }
   },
   {
     "id": "http.content.referer-leak",
@@ -2983,7 +3315,12 @@
         "title": "MDN - Referrer-Policy",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.5"
+      ]
+    }
   },
   {
     "id": "http.content.secret",
@@ -3021,7 +3358,12 @@
         "title": "OWASP - Information exposure through query strings in URL",
         "url": "https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.1"
+      ]
+    }
   },
   {
     "id": "http.content.sri-missing",
@@ -3040,7 +3382,12 @@
         "title": "MDN - Subresource Integrity",
         "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.6.1"
+      ]
+    }
   },
   {
     "id": "http.cookies.bigip.ip-disclosure",
@@ -3095,7 +3442,12 @@
       "cookies"
     ],
     "impact": "Scripts can read the cookie, so any cross-site scripting flaw can steal it; for a session cookie, that means taking over the user's session from anywhere.",
-    "details": "The `HttpOnly` attribute hides a cookie from JavaScript (`document.cookie`)\nwhile browsers still send it with requests. Session and authentication\ncookies almost never need to be read by scripts.\n\n## How to fix it\n\nSet `HttpOnly` on every cookie scripts don't need to read:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_HTTPONLY = True` (Django, the default),\n`cookie: { httpOnly: true }` (express-session), `HttpOnly = true` in\nASP.NET's cookie options."
+    "details": "The `HttpOnly` attribute hides a cookie from JavaScript (`document.cookie`)\nwhile browsers still send it with requests. Session and authentication\ncookies almost never need to be read by scripts.\n\n## How to fix it\n\nSet `HttpOnly` on every cookie scripts don't need to read:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_HTTPONLY = True` (Django, the default),\n`cookie: { httpOnly: true }` (express-session), `HttpOnly = true` in\nASP.NET's cookie options.",
+    "compliance": {
+      "asvs": [
+        "V3.3.4"
+      ]
+    }
   },
   {
     "id": "http.cookies.netscaler.ip-disclosure",
@@ -3165,7 +3517,12 @@
         "title": "MDN - Cookie prefixes",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#cookie_prefixes"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.1"
+      ]
+    }
   },
   {
     "id": "http.cookies.prefix-missing",
@@ -3189,7 +3546,13 @@
         "title": "MDN - Cookie prefixes",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.1",
+        "V3.3.3"
+      ]
+    }
   },
   {
     "id": "http.cookies.samesite.missing",
@@ -3204,7 +3567,12 @@
       "cookies"
     ],
     "impact": "Without SameSite, browsers that don't default to Lax send the cookie with requests that other sites trigger, which is what cross-site request forgery needs: another site can submit forms to yours as a signed-in user.",
-    "details": "`SameSite` controls whether a cookie is sent with cross-site requests.\n`Lax` (sent on top-level navigation, not on cross-site form posts or\nsubrequests) suits most session cookies; `Strict` sends it only from your own\nsite.\n\n## How to fix it\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nUse `SameSite=None; Secure` only for cookies that must work in cross-site\ncontexts (embedded widgets, some single sign-on flows), and protect those\nendpoints with CSRF tokens."
+    "details": "`SameSite` controls whether a cookie is sent with cross-site requests.\n`Lax` (sent on top-level navigation, not on cross-site form posts or\nsubrequests) suits most session cookies; `Strict` sends it only from your own\nsite.\n\n## How to fix it\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nUse `SameSite=None; Secure` only for cookies that must work in cross-site\ncontexts (embedded widgets, some single sign-on flows), and protect those\nendpoints with CSRF tokens.",
+    "compliance": {
+      "asvs": [
+        "V3.3.2"
+      ]
+    }
   },
   {
     "id": "http.cookies.samesite.none",
@@ -3217,7 +3585,12 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.2"
+      ]
+    }
   },
   {
     "id": "http.cookies.samesite.none-insecure",
@@ -3230,7 +3603,12 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.2"
+      ]
+    }
   },
   {
     "id": "http.cookies.secure.missing",
@@ -3245,7 +3623,12 @@
       "cookies"
     ],
     "impact": "The browser also sends the cookie over plain HTTP, where anyone on the network can read it: a single unencrypted request (an `http://` link, an image) is enough to expose a session cookie.",
-    "details": "The `Secure` attribute tells browsers to send a cookie only over HTTPS.\n\n## How to fix it\n\nSet `Secure` on every cookie of an HTTPS site:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_SECURE = True` and `CSRF_COOKIE_SECURE = True`\n(Django), `cookie: { secure: true }` (express-session, with\n`app.set(\"trust proxy\", 1)` behind a proxy). The `__Host-` name prefix makes\nbrowsers require it."
+    "details": "The `Secure` attribute tells browsers to send a cookie only over HTTPS.\n\n## How to fix it\n\nSet `Secure` on every cookie of an HTTPS site:\n\n```text\nSet-Cookie: session=…; Path=/; Secure; HttpOnly; SameSite=Lax\n```\n\nIn frameworks: `SESSION_COOKIE_SECURE = True` and `CSRF_COOKIE_SECURE = True`\n(Django), `cookie: { secure: true }` (express-session, with\n`app.set(\"trust proxy\", 1)` behind a proxy). The `__Host-` name prefix makes\nbrowsers require it.",
+    "compliance": {
+      "asvs": [
+        "V3.3.1"
+      ]
+    }
   },
   {
     "id": "http.cookies.secure.over-http",
@@ -3282,7 +3665,12 @@
         "title": "RFC 6265bis - Limits",
         "url": "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis#name-limits"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.5"
+      ]
+    }
   },
   {
     "id": "http.cors.http-origin-trusted",
@@ -3304,6 +3692,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3330,6 +3721,9 @@
     "impact": "Any website a signed-in user visits can read your API's responses as that user (personal data, tokens, anything the API returns) because your server tells the browser that every origin, or one an attacker can register, is trusted with credentials.",
     "details": "The server allows, with `Access-Control-Allow-Credentials: true`, an origin\nany attacker can have. yawast tries a random foreign origin, `null` (which\nsandboxed frames and local files send), and three look-alikes of the site's\nown: its name followed by another domain (`https://example.com.\u003crandom\u003e.example.net`,\nwhich an allow-list checked with `startsWith` lets in), another domain\nending in it (`https://\u003crandom\u003eexample.com`, which `endsWith` lets in), and a\nsubdomain's name followed by another domain\n(`https://\u003crandom\u003e.example.com.\u003crandom\u003e.example.net`, which a subdomain\npattern without `$` lets in, as Python's `re.match` and Flask-CORS's\npatterns are anchored only at the start). The `allowed` field of the\nevidence says which one worked.\n\n## How to fix it\n\nAllow only the origins that need access, compared exactly:\n\n```javascript\n// Express (cors)\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));\n```\n\nDon't match origins with `startsWith`, `endsWith`, or regular expressions\nnot anchored at both ends (`evilexample.com`, `example.com.evil.net`, and\n`www.example.com.evil.net` slip through), and never allow `null` with\ncredentials.",
     "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3354,6 +3748,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3370,7 +3767,12 @@
     ],
     "tags": [
       "cors"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ]
+    }
   },
   {
     "id": "http.csp.allowlist-bypass",
@@ -3390,7 +3792,12 @@
         "title": "CSP Is Dead, Long Live CSP! (Weichselbaum et al., CCS 2016)",
         "url": "https://research.google/pubs/csp-is-dead-long-live-csp-on-the-insecurity-of-whitelists-and-the-future-of-content-security-policy/"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.base-uri",
@@ -3404,7 +3811,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.deprecated",
@@ -3415,7 +3827,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.no-reporting",
@@ -3439,7 +3856,13 @@
         "title": "OWASP ASVS 5.0 - V3.4.7",
         "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3",
+        "V3.4.7"
+      ]
+    }
   },
   {
     "id": "http.csp.no-script-restriction",
@@ -3453,7 +3876,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.nonce",
@@ -3467,7 +3895,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.object-src",
@@ -3481,7 +3914,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.report-only",
@@ -3495,7 +3933,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.syntax",
@@ -3509,7 +3952,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.unsafe-eval",
@@ -3523,7 +3971,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.unsafe-inline",
@@ -3537,7 +3990,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csp.wildcard",
@@ -3551,7 +4009,12 @@
     "tags": [
       "headers",
       "csp"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.csrf.header-not-validated",
@@ -3572,6 +4035,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.1",
+        "V3.5.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3597,6 +4064,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3622,6 +4092,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3652,6 +4125,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -3683,6 +4159,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -3710,6 +4189,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.2"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -3739,6 +4221,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V4.2.1",
+        "V1.5.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3774,6 +4260,10 @@
     "impact": "A page on any site a visitor opens can make their browser send a request to your server, pause, and send the rest: your server then reads the rest as the visitor's next request on that connection, so the attacker chooses what the visitor's browser gets back (a stored XSS payload, a redirect), or captures the visitor's next request with its cookies. Behind a front end that forwards bodies late, the same happens between visitors.",
     "details": "When a request announces a body (`Content-Length`) and the body doesn't\ncome, a server must either keep waiting or give up and close the\nconnection: it can't know where the next request starts. A server that\nanswers once its timeout passes and keeps the connection open reads\nwhatever arrives next, the rest of that body, as a new request.\n\nyawast sends POSTs that announce a body and never send it, to the\nendpoints servers often answer themselves (the target, a redirect the crawl\nfollowed, a static file, a missing one), all at once, and waits up to 75\nseconds, longer than common server timeouts. It reports a server that\nanswered after waiting and kept the connection open. Nothing else is sent,\nso nothing can reach another visitor's request. At `--level dangerous`\n(`http.desync.confirm`, for test systems), it then sends the body, a GET of\na random path, and a GET of the site after it, on the same connection:\nwhen the second gets the random path's answer, the finding is certain.\n\nA server that answers before the body arrives isn't reported by this\nrule: nginx does so for some requests and discards the body as it comes.\nOne that instead reads the body as a request is a client-side desync\n(`http.desync.client`), which can only be shown by sending the body, at\n`--level dangerous`.\n\n## How to fix it\n\n- Upgrade: Apache httpd 2.4.53 (CVE-2022-22720) and Varnish 7.0.2 and\n  6.0.10 (CVE-2022-23959) close the connection.\n- Until then, close the connection yourself when a request with a body is\n  answered without reading it:\n\n```apache\n# Apache httpd: mod_reqtimeout closes connections whose body times out\nRequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500\n```\n\n```vcl\n# Varnish: from VSV00008\nsub vcl_synth {\n    if (req.proto != \"HTTP/2.0\" \u0026\u0026 (req.http.Content-Length || req.http.Transfer-Encoding)) {\n        set resp.http.Connection = \"close\";\n    }\n}\n```",
     "compliance": {
+      "asvs": [
+        "V4.2.1",
+        "V1.5.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -3797,7 +4287,12 @@
         "title": "OWASP - Error Handling Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V16.5.1"
+      ]
+    }
   },
   {
     "id": "http.errors.version-disclosure",
@@ -3811,7 +4306,12 @@
     "tags": [
       "disclosure",
       "deployment"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.6"
+      ]
+    }
   },
   {
     "id": "http.files.api-description",
@@ -3826,7 +4326,12 @@
       "files",
       "disclosure",
       "api"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.5"
+      ]
+    }
   },
   {
     "id": "http.files.aspnet-trace",
@@ -3859,7 +4364,12 @@
     "tags": [
       "files",
       "backup"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.backup.archive",
@@ -3873,7 +4383,12 @@
     "tags": [
       "files",
       "backup"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.backup.source",
@@ -3888,7 +4403,12 @@
     "tags": [
       "files",
       "backup"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.bzr",
@@ -3902,7 +4422,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.1"
+      ]
+    }
   },
   {
     "id": "http.files.cgi-env",
@@ -3938,7 +4463,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.credentials",
@@ -3968,7 +4498,12 @@
     "tags": [
       "files",
       "cors"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.7.1"
+      ]
+    }
   },
   {
     "id": "http.files.cvs",
@@ -3982,7 +4517,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.1"
+      ]
+    }
   },
   {
     "id": "http.files.directory-listing",
@@ -3996,7 +4536,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.3"
+      ]
+    }
   },
   {
     "id": "http.files.ds-store",
@@ -4045,7 +4590,12 @@
       "disclosure"
     ],
     "impact": "An attacker reads the application's configuration: database passwords, API keys, signing secrets, and cloud credentials, which often give direct access to data and infrastructure.",
-    "details": "The site serves a `.env` file (environment variables for the application),\nusually because the project directory is the web root.\n\n## How to fix it\n\nServe only a public directory (`public/`, `dist/`, `static/`), not the project\nroot, and block dotfiles at the web server:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nRotate every secret the file contained, and check access logs for earlier\ndownloads."
+    "details": "The site serves a `.env` file (environment variables for the application),\nusually because the project directory is the web root.\n\n## How to fix it\n\nServe only a public directory (`public/`, `dist/`, `static/`), not the project\nroot, and block dotfiles at the web server:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nRotate every secret the file contained, and check access logs for earlier\ndownloads.",
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.git",
@@ -4061,7 +4611,12 @@
       "disclosure"
     ],
     "impact": "An attacker can download the repository: the application's full source code and history, which often includes credentials, API keys, and internal details committed at some point, and makes finding other flaws much easier.",
-    "details": "The site serves its `.git` directory, usually because the site was deployed\nwith `git clone` or `git pull` into the web root. Tools can rebuild the whole\nrepository from these files, even without directory listings.\n\n## How to fix it\n\nDeploy build artifacts rather than a checkout, or keep `.git` outside the web\nroot. Block dotfiles at the web server as a safety net:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nThen assume everything in the repository's history is public: rotate any\ncredentials that were ever committed."
+    "details": "The site serves its `.git` directory, usually because the site was deployed\nwith `git clone` or `git pull` into the web root. Tools can rebuild the whole\nrepository from these files, even without directory listings.\n\n## How to fix it\n\nDeploy build artifacts rather than a checkout, or keep `.git` outside the web\nroot. Block dotfiles at the web server as a safety net:\n\n```nginx\nlocation ~ /\\.(?!well-known) { deny all; }\n```\n\nThen assume everything in the repository's history is public: rotate any\ncredentials that were ever committed.",
+    "compliance": {
+      "asvs": [
+        "V13.4.1"
+      ]
+    }
   },
   {
     "id": "http.files.hg",
@@ -4075,7 +4630,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.1"
+      ]
+    }
   },
   {
     "id": "http.files.ide-config",
@@ -4089,7 +4649,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.metrics",
@@ -4111,6 +4676,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.5"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -4168,6 +4736,9 @@
       "disclosure"
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.5"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -4185,7 +4756,12 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.1"
+      ]
+    }
   },
   {
     "id": "http.files.terraform-state",
@@ -4243,7 +4819,12 @@
         "title": "Jakarta Servlet Specification - Directory structure (WEB-INF)",
         "url": "https://jakarta.ee/specifications/servlet/6.0/jakarta-servlet-spec-6.0#directory-structure"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.7"
+      ]
+    }
   },
   {
     "id": "http.files.wordlist",
@@ -4293,6 +4874,11 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V8.2.1",
+        "V8.3.1",
+        "V4.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -4316,7 +4902,12 @@
         "title": "OWASP GraphQL Cheat Sheet - Batching attacks",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html#batching-attacks"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.3.1"
+      ]
+    }
   },
   {
     "id": "http.graphql.csrf",
@@ -4337,7 +4928,13 @@
         "title": "Apollo Server - Preventing Cross-Site Request Forgery (CSRF)",
         "url": "https://www.apollographql.com/docs/apollo-server/security/cors#preventing-cross-site-request-forgery-csrf"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.5.2",
+        "V3.5.3"
+      ]
+    }
   },
   {
     "id": "http.graphql.ide",
@@ -4353,6 +4950,9 @@
       "graphql"
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.5"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -4376,7 +4976,12 @@
         "title": "OWASP GraphQL Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.3.2"
+      ]
+    }
   },
   {
     "id": "http.graphql.suggestions",
@@ -4396,7 +5001,12 @@
         "title": "OWASP GraphQL Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.3.2"
+      ]
+    }
   },
   {
     "id": "http.headers.cache-control.cookie-cacheable",
@@ -4410,7 +5020,12 @@
     "tags": [
       "headers",
       "cache"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.3.2"
+      ]
+    }
   },
   {
     "id": "http.headers.cache-control.personal-cacheable",
@@ -4425,7 +5040,13 @@
     "tags": [
       "headers",
       "cache"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.2",
+        "V14.3.2"
+      ]
+    }
   },
   {
     "id": "http.headers.content-type.charset-missing",
@@ -4438,7 +5059,12 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.1.1"
+      ]
+    }
   },
   {
     "id": "http.headers.content-type.missing",
@@ -4451,7 +5077,13 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.2.1",
+        "V4.1.1"
+      ]
+    }
   },
   {
     "id": "http.headers.cross-origin-isolation.invalid",
@@ -4464,7 +5096,12 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.8"
+      ]
+    }
   },
   {
     "id": "http.headers.cross-origin-isolation.missing",
@@ -4487,7 +5124,13 @@
         "title": "web.dev - Making your website cross-origin isolated",
         "url": "https://web.dev/articles/coop-coep"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.8",
+        "V3.5.8"
+      ]
+    }
   },
   {
     "id": "http.headers.csp.missing",
@@ -4513,7 +5156,12 @@
       }
     ],
     "impact": "Without a Content-Security-Policy, any script that gets into a page (through cross-site scripting or a compromised third-party script) runs with the page's full privileges, and nothing limits where the page loads code from or sends data to.",
-    "details": "A Content-Security-Policy tells browsers which scripts, styles, frames, and\nconnections a page may use. It is a second line of defense: it doesn't fix\nXSS, but a strict policy stops most injected scripts from running.\n\n## How to fix it\n\nStart with a nonce-based policy, which works with most applications:\n\n```text\nContent-Security-Policy: script-src 'nonce-{random}' 'strict-dynamic'; object-src 'none'; base-uri 'none'\n```\n\nGenerate a new random nonce for each response and add it to your `\u003cscript\u003e`\ntags (`\u003cscript nonce=\"{random}\"\u003e`). `'strict-dynamic'` lets those scripts\nload others. Roll it out with `Content-Security-Policy-Report-Only` first to\nsee what would break. Avoid `'unsafe-inline'` and `'unsafe-eval'` in\n`script-src`: they disable most of the protection. yawast's `http.csp.*`\nrules review a policy you already have."
+    "details": "A Content-Security-Policy tells browsers which scripts, styles, frames, and\nconnections a page may use. It is a second line of defense: it doesn't fix\nXSS, but a strict policy stops most injected scripts from running.\n\n## How to fix it\n\nStart with a nonce-based policy, which works with most applications:\n\n```text\nContent-Security-Policy: script-src 'nonce-{random}' 'strict-dynamic'; object-src 'none'; base-uri 'none'\n```\n\nGenerate a new random nonce for each response and add it to your `\u003cscript\u003e`\ntags (`\u003cscript nonce=\"{random}\"\u003e`). `'strict-dynamic'` lets those scripts\nload others. Roll it out with `Content-Security-Policy-Report-Only` first to\nsee what would break. Avoid `'unsafe-inline'` and `'unsafe-eval'` in\n`script-src`: they disable most of the protection. yawast's `http.csp.*`\nrules review a policy you already have.",
+    "compliance": {
+      "asvs": [
+        "V3.4.3"
+      ]
+    }
   },
   {
     "id": "http.headers.duplicate",
@@ -4549,7 +5197,12 @@
       }
     ],
     "impact": "Users who type your address, or follow an `http://` link, first connect over plain HTTP; an attacker on their network (public Wi-Fi, a compromised router) can intercept that request and keep them on an unencrypted copy of the site (SSL stripping), reading and changing everything.",
-    "details": "`Strict-Transport-Security` tells browsers to use HTTPS for your site for a\nperiod of time, so after the first visit they never connect over plain HTTP.\n\n## How to fix it\n\nSend it on every HTTPS response:\n\n```nginx\nadd_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n```\n\n```javascript\n// Express, with helmet\napp.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }));\n```\n\nMake sure every subdomain serves HTTPS before adding `includeSubDomains`.\nTo protect first visits too, add `preload` and submit the domain at\nhstspreload.org, once you're sure HTTPS is permanent: removal from the list\nis slow."
+    "details": "`Strict-Transport-Security` tells browsers to use HTTPS for your site for a\nperiod of time, so after the first visit they never connect over plain HTTP.\n\n## How to fix it\n\nSend it on every HTTPS response:\n\n```nginx\nadd_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\n```\n\n```javascript\n// Express, with helmet\napp.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }));\n```\n\nMake sure every subdomain serves HTTPS before adding `includeSubDomains`.\nTo protect first visits too, add `preload` and submit the domain at\nhstspreload.org, once you're sure HTTPS is permanent: removal from the list\nis slow.",
+    "compliance": {
+      "asvs": [
+        "V3.4.1"
+      ]
+    }
   },
   {
     "id": "http.headers.hsts.partial",
@@ -4574,7 +5227,12 @@
         "title": "RFC 6797 - HTTP Strict Transport Security",
         "url": "https://www.rfc-editor.org/rfc/rfc6797"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.1"
+      ]
+    }
   },
   {
     "id": "http.headers.hsts.weak",
@@ -4595,7 +5253,12 @@
         "title": "RFC 6797 - HTTP Strict Transport Security",
         "url": "https://www.rfc-editor.org/rfc/rfc6797"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.1"
+      ]
+    }
   },
   {
     "id": "http.headers.permissions-policy.missing",
@@ -4621,7 +5284,12 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.5"
+      ]
+    }
   },
   {
     "id": "http.headers.server.version-disclosure",
@@ -4636,7 +5304,12 @@
       "headers",
       "disclosure",
       "deployment"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.6"
+      ]
+    }
   },
   {
     "id": "http.headers.via.disclosure",
@@ -4709,7 +5382,13 @@
       "headers"
     ],
     "impact": "Browsers may guess (\"sniff\") a response's type from its content, so a file served as text or an image can be run as a script or rendered as HTML; with user uploads, that can become cross-site scripting.",
-    "details": "`X-Content-Type-Options: nosniff` tells browsers to trust the\n`Content-Type` header and not to guess.\n\n## How to fix it\n\nSend it on every response, and send accurate `Content-Type` headers:\n\n```nginx\nadd_header X-Content-Type-Options \"nosniff\" always;\n```\n\nMost frameworks' security middleware (helmet, Django's `SecurityMiddleware`,\nSpring Security) adds it by default."
+    "details": "`X-Content-Type-Options: nosniff` tells browsers to trust the\n`Content-Type` header and not to guess.\n\n## How to fix it\n\nSend it on every response, and send accurate `Content-Type` headers:\n\n```nginx\nadd_header X-Content-Type-Options \"nosniff\" always;\n```\n\nMost frameworks' security middleware (helmet, Django's `SecurityMiddleware`,\nSpring Security) adds it by default.",
+    "compliance": {
+      "asvs": [
+        "V3.2.1",
+        "V3.4.4"
+      ]
+    }
   },
   {
     "id": "http.headers.x-frame-options.allow-from",
@@ -4722,7 +5401,12 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.6"
+      ]
+    }
   },
   {
     "id": "http.headers.x-frame-options.invalid",
@@ -4735,7 +5419,12 @@
     ],
     "tags": [
       "headers"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.6"
+      ]
+    }
   },
   {
     "id": "http.headers.x-frame-options.missing",
@@ -4756,7 +5445,12 @@
       }
     ],
     "impact": "Another site can load your pages in a hidden frame and trick users into clicking buttons on them (clickjacking): changing settings, confirming payments, or granting permissions while they think they're using the other site.",
-    "details": "Pages that may not be framed should say so, with `X-Frame-Options` or the\nContent-Security-Policy `frame-ancestors` directive, which supersedes it.\n\n## How to fix it\n\n```text\nContent-Security-Policy: frame-ancestors 'none'\nX-Frame-Options: DENY\n```\n\nUse `frame-ancestors 'self'` (and `X-Frame-Options: SAMEORIGIN`) if your own\npages frame each other, or list the origins that may frame you. Sending both\nheaders covers older browsers."
+    "details": "Pages that may not be framed should say so, with `X-Frame-Options` or the\nContent-Security-Policy `frame-ancestors` directive, which supersedes it.\n\n## How to fix it\n\n```text\nContent-Security-Policy: frame-ancestors 'none'\nX-Frame-Options: DENY\n```\n\nUse `frame-ancestors 'self'` (and `X-Frame-Options: SAMEORIGIN`) if your own\npages frame each other, or list the origins that may frame you. Sending both\nheaders covers older browsers.",
+    "compliance": {
+      "asvs": [
+        "V3.4.6"
+      ]
+    }
   },
   {
     "id": "http.headers.x-pingback.disclosure",
@@ -4784,7 +5478,12 @@
     "tags": [
       "headers",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.4.6"
+      ]
+    }
   },
   {
     "id": "http.headers.x-runtime.disclosure",
@@ -4834,6 +5533,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V4.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -4864,6 +5566,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V4.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -4916,7 +5621,12 @@
         "title": "CVE-2016-5385",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-5385"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.1.3"
+      ]
+    }
   },
   {
     "id": "http.https.missing",
@@ -4932,6 +5642,9 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -4951,6 +5664,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.1",
+        "V4.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -4994,6 +5711,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5019,6 +5739,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5044,6 +5767,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5069,6 +5795,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.2",
+        "V9.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5100,6 +5830,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5126,6 +5859,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5145,6 +5881,11 @@
       "jwt"
     ],
     "compliance": {
+      "asvs": [
+        "V9.2.1",
+        "V7.3.1",
+        "V7.3.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5171,6 +5912,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.2",
+        "V6.8.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5200,6 +5945,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V9.1.1",
+        "V6.8.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5241,6 +5990,9 @@
       "methods"
     ],
     "compliance": {
+      "asvs": [
+        "V4.1.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5259,6 +6011,9 @@
       "methods"
     ],
     "compliance": {
+      "asvs": [
+        "V4.1.4"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -5277,6 +6032,10 @@
       "methods"
     ],
     "compliance": {
+      "asvs": [
+        "V13.4.4",
+        "V4.1.4"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -5295,6 +6054,9 @@
       "methods"
     ],
     "compliance": {
+      "asvs": [
+        "V4.1.4"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -5392,6 +6154,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.6.1"
+      ],
       "pci-dss": [
         "6.4.3"
       ]
@@ -5494,6 +6259,11 @@
     "impact": "An attacker can attach part of their own request to the next visitor's request on the connection your front end shares with the server: to read that visitor's request (with their session cookie), serve them a response of the attacker's choosing, poison your cache, or reach paths the front end is meant to block.",
     "details": "HTTP/1.1 gives a request's body length two ways, `Content-Length` and\n`Transfer-Encoding: chunked`, and a front end (load balancer, CDN, reverse\nproxy) and the server behind it must agree on which one ends the request.\nWhen they don't, the bytes one of them thinks are the end of a body, the\nother reads as the start of the next request.\n\nyawast tests this without sending anything that could reach another\nvisitor's request, by timing alone, as PortSwigger's research describes:\n\n- **CL.TE**: `Content-Length: 4` and the chunked body `1\\r\\nA\\r\\nX`. A front\n  end reading Content-Length forwards `1\\r\\nA`, and a server reading chunks\n  waits for the next one; a front end reading chunks rejects the `X` at\n  once.\n- **TE.CL**: `Content-Length: 6` and `0\\r\\n\\r\\nX`. A front end reading\n  chunks forwards `0\\r\\n\\r\\n`, and a server reading Content-Length waits for\n  the sixth byte. This probe is sent only after the CL.TE probe was\n  answered in time, because against a CL.TE pair its `X` would be left on\n  the shared connection.\n\nEach is tried with `Transfer-Encoding` as written and in forms that front\nends and servers have read differently: a vertical tab or form feed before\nthe value (CVE-2019-18277 in HAProxy's legacy mode), tabs, spaces, case, a\nsecond header, a folded line. A probe is reported when it is slow three\ntimes, each time after the site answers a plain request in time again and\nafter a control with the same headers (and a body complete either way) is\nanswered at once. The `type` and `transfer_encoding` fields of the evidence\nsay which probe and which form of the header.\n\nSmuggling in the other direction, where the front end reads more than the\nserver (HAProxy's CVE-2021-40346, CL.0), can only be shown by leaving a\nrequest on the shared connection, so yawast doesn't try it.\n\n## How to fix it\n\n- Upgrade the front end and the server: most desynchronizations are\n  parsing bugs that have been fixed (HAProxy 2.0.6 and later for\n  CVE-2019-18277).\n- Have the front end reject requests with both `Content-Length` and\n  `Transfer-Encoding`, or with any `Transfer-Encoding` it doesn't read\n  exactly, as RFC 9112 requires, and normalize what it forwards:\n\n```haproxy\n# HAProxy: HTX mode (the default since 2.0) re-frames requests\ndefaults\n    mode http\n    option http-use-htx\n```\n\n- Speak HTTP/2 to the server behind the front end, or don't reuse the front\n  end's connections to it for different clients.",
     "compliance": {
+      "asvs": [
+        "V4.2.1",
+        "V1.5.3",
+        "V4.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5548,7 +6318,12 @@
         "title": "OWASP - SQL Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V1.2.4"
+      ]
+    }
   },
   {
     "id": "http.upload.active-content",
@@ -5565,6 +6340,11 @@
       "xss"
     ],
     "compliance": {
+      "asvs": [
+        "V3.2.1",
+        "V5.2.2",
+        "V1.3.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5583,6 +6363,9 @@
       "upload"
     ],
     "compliance": {
+      "asvs": [
+        "V5.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5612,6 +6395,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.3.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5632,6 +6419,9 @@
       "java"
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5658,6 +6448,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5694,6 +6487,9 @@
     "impact": "Any website a signed-in user visits can open your WebSocket as that user, then read everything it sends them (messages, account data, live updates) and send anything they could, because the socket trusts the browser's cookies and doesn't check which site's page is connecting.",
     "details": "A WebSocket handshake is an ordinary GET request that browsers send from\nany page, to any site, with that site's cookies, and the same-origin\npolicy doesn't apply to the connection that follows: the page that opened\nit reads every message. The only thing that tells the server which site's\npage is connecting is the `Origin` header, which a page can't forge.\n\nyawast finds the site's WebSockets (those its pages open in the browser,\nthose in its scripts, including socket.io, SignalR, ActionCable, Phoenix,\nSockJS, STOMP, and GraphQL subscription clients, and a few usual paths),\nopens each as the site's own page would, with the browser's cookies and\nthe framework's first message, and then from other origins: a random one,\n`null`, look-alikes of the site's name, a subdomain, and `http://`. An\norigin is accepted when its conversation matches the site's own, so a\nserver that switches protocols and then closes the connection, or answers\nwith an error, isn't reported. It's hijacking when the socket depends on\nthe cookies: from the same origin without them, the answer differs. The\nevidence names the cookies it depends on and their SameSite attribute.\n\n## How to fix it\n\nCheck `Origin` against the site's own origins, exactly, before switching\nprotocols, and refuse others with 403:\n\n```javascript\n// ws (Node)\nconst wss = new WebSocketServer({\n  noServer: true,\n  verifyClient: ({ origin }) =\u003e origin === \"https://app.example.com\",\n});\n\n// Socket.IO: the cors option doesn't apply to WebSockets\nconst io = new Server(server, {\n  allowRequest: (req, cb) =\u003e cb(null, req.headers.origin === \"https://app.example.com\"),\n});\n```\n\n```python\n# Django Channels\napplication = ProtocolTypeRouter({\n    \"websocket\": AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(routes))),\n})\n```\n\n```go\n// gorilla/websocket: the zero Upgrader checks the origin; don't replace\n// CheckOrigin with one that returns true.\nvar upgrader = websocket.Upgrader{}\n```\n\n```java\n// Spring: the default allows the same origin only; name others exactly\nregistry.addEndpoint(\"/stomp\").setAllowedOrigins(\"https://app.example.com\");\n```\n\n```csharp\n// ASP.NET Core SignalR: CORS applies only to negotiate\nvar ws = new WebSocketOptions();\nws.AllowedOrigins.Add(\"https://app.example.com\");\napp.UseWebSockets(ws);\n```\n\n```ruby\n# Rails ActionCable: keep the default, or list origins exactly\nconfig.action_cable.allowed_request_origins = [\"https://app.example.com\"]\n# and don't set disable_request_forgery_protection\n```\n\nBetter still, don't let cookies alone authenticate a socket: have the page\nsend a token (the CSRF token, or a short-lived ticket from an\nauthenticated request) in the first message, and close the connection\nwithout it. Session cookies with `SameSite=Lax` or `Strict` keep other\nsites' pages from sending them, but not the site's own subdomains.",
     "compliance": {
+      "asvs": [
+        "V4.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5752,6 +6548,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V4.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5781,6 +6580,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V4.4.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5808,6 +6610,9 @@
     "impact": "An attacker runs operating-system commands on the server with the application's privileges: reading files and secrets, installing malware or cryptominers, and moving on to other systems the server can reach. This is usually a complete compromise of the server.",
     "details": "The application passes the parameter to a shell (`sh -c`, `cmd.exe /c`,\n`system()`, backticks, `exec` with a command string), and shell syntax in the\nvalue (`;`, `|`, `\u0026\u0026`, `$(...)`, backticks) runs commands of the attacker's\nchoice. yawast confirms it by having the shell join a split marker, which\nplain reflection cannot produce, or, for blind injection, with a delay.\n\n## How to fix it\n\nAvoid the shell: call the program directly with an argument list, so the\nvalue is one argument whatever it contains.\n\n```python\nsubprocess.run([\"ping\", \"-c\", \"1\", host], check=True)   # not shell=True\n```\n\n```javascript\nexecFile(\"ping\", [\"-c\", \"1\", host]);                     // not exec(`ping ${host}`)\n```\n\nValidate the value against what it should be (a host name, an IP address)\nbefore using it, and add `--` before user-supplied arguments so they cannot be\nread as options. Better still, use a library for the task (DNS lookups, image\nconversion) instead of a command.",
     "compliance": {
+      "asvs": [
+        "V1.2.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5834,6 +6639,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5864,6 +6672,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V5.4.1",
+        "V5.4.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5954,6 +6766,10 @@
     "impact": "An attacker adds headers to responses for links they send: a `Set-Cookie` that fixes the victim's session, a redirect, or, with a blank line, a response body of their own (cross-site scripting). Behind a cache, the forged response can be served to everyone.",
     "details": "The application copies the parameter into a response header (a redirect's\n`Location`, a cookie, a language header) without removing line breaks, so a\nCR LF in the value starts a new header. yawast confirms it by adding a header\nof its own and finding it in the response.\n\n## How to fix it\n\nUse the framework's functions to set headers and redirects, which reject or\nstrip line breaks (current versions of most frameworks do), and reject CR and\nLF in values you put into headers yourself. Values that end up in headers\nshould be validated for what they are (a language code, a path) rather than\npassed through.",
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V4.2.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5983,6 +6799,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V1.3.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6014,6 +6834,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.7"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6039,6 +6862,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6058,6 +6884,9 @@
       "deserialization"
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6078,6 +6907,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6098,6 +6930,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6117,6 +6952,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6136,6 +6974,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6155,6 +6996,10 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5",
+        "V14.3.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6174,6 +7019,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6194,6 +7042,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6214,6 +7065,9 @@
       "javascript"
     ],
     "compliance": {
+      "asvs": [
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6239,6 +7093,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6268,6 +7125,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.11"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6294,6 +7154,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6347,6 +7210,37 @@
     }
   },
   {
+    "id": "inject.format-string",
+    "name": "Format String Injection",
+    "severity": "medium",
+    "description": "A parameter is used as a format string: a printf directive (%08x) or a Python str.format field ({0.__class__.__name__}) sent in it came back replaced by its output, or caused the runtime's error about missing format arguments. In C, printf-style formats read the stack (and %n writes memory, which yawast never sends); in Python, str.format fields reach the object's attributes, and through them the application's globals and secrets (a {0.__init__.__globals__} field); elsewhere, errors and disclosure. OWASP ASVS asks for format strings to be sanitized (V1.3.10).",
+    "remediation": "Never use input as a format string: pass it as an argument (printf(\"%s\", input), \"{}\".format(input), String.format(\"%s\", input)), or use a template engine that escapes.",
+    "cwe": [
+      134
+    ],
+    "tags": [
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Format string attack",
+        "url": "https://owasp.org/www-community/attacks/Format_string_attack"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V1.3.10",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V1.3.10"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "inject.hpp.client",
     "name": "HTTP Parameter Pollution (Client-Side)",
     "severity": "medium",
@@ -6370,6 +7264,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.2",
+        "V15.3.7"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6395,6 +7293,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6414,6 +7315,9 @@
       "redirect"
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6439,6 +7343,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6467,6 +7374,9 @@
     "impact": "An attacker reads any file the application can: source code, configuration with database passwords and API keys, private keys, and other users' files. Where the file is included as code (PHP `include`), it can lead to remote code execution.",
     "details": "The application builds a file path from the parameter, and `../` sequences\n(or an absolute path) in it reach files outside the intended directory.\nyawast confirms it by reading a file every system has (`/etc/passwd`,\n`win.ini`) and finding its content in the response; the finding's `technique`\nnames how, including filter bypasses such as `....//` or encoded slashes. On\nJava sites it also reads the application's `/WEB-INF/web.xml`: a servlet's\nown file lookups (`getResourceAsStream`, `getRealPath`) can't leave the\napplication, but reach `WEB-INF`, with its configuration, classes, and\nlibraries (techniques `java-root` and `java-relative-1` to `-4`, the\ndirectories climbed).\n\n## How to fix it\n\nDo not build paths from input. Map what the user may choose to files you\ncontrol: an ID or a name looked up in a table or an allowlist. When a path is\nunavoidable, resolve it and check that the result is inside the base\ndirectory:\n\n```python\nbase = Path(\"/srv/downloads\").resolve()\ntarget = (base / name).resolve()\nif not target.is_relative_to(base):\n    abort(404)\n```\n\n```go\n// Go 1.24+: os.Root confines every open to the directory.\nroot, _ := os.OpenRoot(\"/srv/downloads\")\nf, err := root.Open(name)\n```\n\nNever pass input to `include`, `require`, or template loaders.",
     "compliance": {
+      "asvs": [
+        "V5.3.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6492,6 +7402,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.3.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6511,6 +7424,9 @@
       "redirect"
     ],
     "compliance": {
+      "asvs": [
+        "V3.7.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6557,6 +7473,9 @@
     "impact": "Links on your trusted domain send users to a site of the attacker's choice: phishing pages that look like yours, malware downloads, or, in OAuth and single sign-on flows, a host that receives users' tokens.",
     "details": "The application redirects to a URL taken from a parameter (`?next=`,\n`?url=`, `?returnTo=`) without checking where it points. yawast confirms a\nredirect to a host of its choosing, by the `Location` header, a meta refresh,\nor script.\n\n## How to fix it\n\nRedirect only to paths on your own site, or to an allowlist of hosts:\n\n```python\nfrom urllib.parse import urlparse\ntarget = request.args.get(\"next\", \"/\")\nu = urlparse(target)\nif u.scheme or u.netloc or not target.startswith(\"/\") or target.startswith(\"//\"):\n    target = \"/\"\n```\n\nWatch for `//evil.example` and `/\\evil.example`, which browsers treat as\nother hosts. Better, pass an identifier (`?next=orders`) and map it to a path.",
     "compliance": {
+      "asvs": [
+        "V3.7.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6582,6 +7501,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V3.7.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6610,6 +7532,10 @@
     "impact": "Anyone can slow the server down or stop it with a few small requests: each one keeps a worker matching a regular expression for seconds, minutes, or longer as the input grows by a few characters. On Node.js, where the match runs on the only thread, the whole site stops answering until it ends.",
     "details": "A regular expression on the server backtracks over the input. Patterns with\na repeated group that can match the same text in more than one way, such as\n`^(\\w+\\s?)*$` or `^([a-zA-Z0-9]+[-.]?)*@`, try every way of splitting a long\nrun of letters when the text after it doesn't match, so each character more\ndoubles the time. yawast sends such runs (`aaaa…!`), a little longer each\ntime, stopping once a response is a few hundred milliseconds slower than a\nsame-length control. It reports only when the time grows with the length as\nbacktracking does, the control stays fast, and the slowest input is slow\nagain when repeated. The `timings` in the evidence show the growth.\n\nFor headers, yawast tests two framework bugs: a form's `Content-Type` with\na quoted option of backslashes (python-multipart before 0.0.7 under FastAPI\nand Starlette, CVE-2024-24762), and `If-None-Match` with a long run of spaces,\nwhich `split(/\\s*,\\s*/)` takes quadratic time over (Rails before 7.0.4.1 on\nRuby before 3.2, CVE-2023-22795; Express before 4.15.5, CVE-2017-16119).\n\n## How to fix it\n\nWrite the pattern so each character can be matched only one way:\n\n```javascript\n/^(\\w+\\s?)*$/          // backtracks: \"aaaa\" can be split into words many ways\n/^\\w+(?:\\s\\w+)*$/      // doesn't: a space must come between words\n```\n\nCheck the length before matching, and validate with a library's\nwell-tested function where one exists. Where patterns come from many\nplaces, use an engine that runs in linear time: RE2 (Go's `regexp`,\n`re2` for Python, `re2js`), Rust's `regex`, or .NET's\n`RegexOptions.NonBacktracking`; or set a match timeout (.NET's\n`matchTimeout`, Ruby's `Regexp.timeout`). Ruby 3.2 and later memoize most\npatterns, and Java's engine resists most nested quantifiers, but neither is\nimmune.\n\nFor the framework bugs, update python-multipart to 0.0.7 or later (FastAPI\n0.109.1), Rails to 7.0.4.1 or later (or Ruby to 3.2), and Express to 4.15.5 or\nlater.",
     "compliance": {
+      "asvs": [
+        "V1.2.9",
+        "V1.3.12"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6639,6 +7565,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6666,6 +7595,9 @@
     "impact": "An attacker can read data the application never meant to show (other users' records, password hashes, secrets in the database), change or delete it, and sometimes bypass sign-in. Depending on the database and its privileges, SQL injection can also read files or run commands on the database server.",
     "details": "The application builds a SQL query by inserting the parameter's value into the\nquery text, so characters in the value (a quote, a comment, `OR 1=1`) change\nthe query itself. yawast confirms it in one of three ways, named in the\nfinding's `technique`: a database error caused by a quote (error-based),\nresponses that follow true and false conditions (boolean-based), or a delay\nthe database was told to make (time-based).\n\n## How to fix it\n\nUse parameterized queries (prepared statements) everywhere input reaches SQL;\nthe database then treats the value as data, never as SQL.\n\n```python\n# Python (DB-API)\ncursor.execute(\"SELECT * FROM products WHERE id = %s\", (product_id,))\n```\n\n```javascript\n// Node.js (pg)\nawait client.query(\"SELECT * FROM products WHERE id = $1\", [productId]);\n```\n\n```java\n// Java (JDBC)\nPreparedStatement ps = conn.prepareStatement(\"SELECT * FROM products WHERE id = ?\");\nps.setInt(1, productId);\n```\n\nORMs are safe when used as intended, but not their raw-SQL escape hatches\n(string-built `whereRaw`, `.raw()`, `execute()`): pass values as parameters\nthere too. Identifiers (table and column names, `ORDER BY` columns) cannot be\nparameters, so map them from an allowlist. Run the application's database\naccount with the least privilege it needs.",
     "compliance": {
+      "asvs": [
+        "V1.2.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6696,6 +7628,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.4"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6721,6 +7656,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6746,6 +7684,12 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.6",
+        "V13.2.5",
+        "V15.3.2",
+        "V4.2.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6775,6 +7719,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.6"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6803,6 +7750,10 @@
     "impact": "Template engines give templates access to the application's objects, and usually a way from there to the runtime, so server-side template injection typically becomes remote code execution on the server.",
     "details": "The application builds a template from user input (for example, rendering\n`\"Hello \" + name` as a template) instead of passing the input to a fixed\ntemplate as data. yawast sends expressions that multiply two random numbers in\nthe syntax of common engines and finds their product in the response; the\nfinding names the syntax that worked and the engines that use it.\n\n## How to fix it\n\nKeep templates fixed and pass input as context:\n\n```python\n# Jinja2: vulnerable\nrender_template_string(\"Hello \" + name)\n# safe\nrender_template_string(\"Hello {{ name }}\", name=name)\n```\n\nIf users must author templates (email designers, CMS themes), use a\nlogic-less format (Mustache) or the engine's sandbox, and treat sandbox\nescapes as a known risk: keep the engine updated.",
     "compliance": {
+      "asvs": [
+        "V1.3.2",
+        "V1.3.7"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6828,6 +7779,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.3.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6848,6 +7802,9 @@
       "xml"
     ],
     "compliance": {
+      "asvs": [
+        "V1.5.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6886,6 +7843,9 @@
       "xml"
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.7"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6905,6 +7865,9 @@
       "xml"
     ],
     "compliance": {
+      "asvs": [
+        "V1.3.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6932,6 +7895,12 @@
     "impact": "As with reflected XSS, an attacker's script runs in the victim's session on your site; with DOM-based XSS the payload often travels in the URL fragment, which never reaches the server, so server-side filters and logs do not see it.",
     "details": "The page's own JavaScript takes a value an attacker controls (a source such\nas `location.hash`, `location.search`, or `postMessage` data) and passes it to\na sink that interprets it as HTML or code: `innerHTML`, `outerHTML`,\n`document.write`, `insertAdjacentHTML`, `eval`, `setTimeout` with a string,\nor a `javascript:` URL. The finding names the source and sink yawast traced.\n\n## How to fix it\n\nWrite text as text: use `textContent` or `innerText` instead of `innerHTML`,\nand `element.setAttribute` for attributes. When HTML is needed, sanitize it\nwith a maintained library such as DOMPurify. Never pass strings to `eval`,\n`new Function`, or string forms of `setTimeout` and `setInterval`. Trusted\nTypes (`require-trusted-types-for 'script'` in the CSP) makes browsers refuse\nstrings at these sinks, which finds the remaining cases.",
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V1.2.2",
+        "V3.2.2",
+        "V3.5.5"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6957,6 +7926,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V3.2.2"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6984,6 +7957,10 @@
     "impact": "An attacker who gets a user to open a crafted link runs their own script in that user's session on your site: they can read what the user sees, act as the user (change their email or password, make purchases), and steal tokens that scripts can reach.",
     "details": "The page writes the parameter's value into its HTML without encoding it for\nwhere it lands, so markup or script in the value becomes part of the page.\nyawast reports the context it confirmed (`html`, `attribute`, `raw-text` for\na script block, and so on) with a payload that breaks out of it.\n\n## How to fix it\n\nEncode output for its context, which templating engines do by default:\nReact, Vue, and Angular escape interpolated values, as do Jinja2, Django,\nERB, and Razor. The bugs come from bypassing that:\n\n- `dangerouslySetInnerHTML`, `v-html`, `[innerHTML]`, `{% autoescape off %}`, `|safe`, `html_safe`, `@Html.Raw`;\n- values written into `\u003cscript\u003e` blocks or event-handler attributes, where HTML encoding is not enough: serialize data as JSON into a `data-` attribute or a `\u003cscript type=\"application/json\"\u003e` block instead;\n- user-supplied URLs in `href` or `src`: allow only `http:` and `https:` schemes.\n\nA Content-Security-Policy without `'unsafe-inline'` (with nonces or hashes)\nstops most injected scripts from running, as a second layer.",
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V1.2.3"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -7010,6 +7987,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V1.2.1",
+        "V1.3.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -7038,6 +8019,9 @@
     "impact": "An attacker reads files from the server, makes it send requests to internal services (server-side request forgery, including cloud metadata endpoints that hand out credentials), and can exhaust it with entity expansion.",
     "details": "The application parses XML with external entities enabled: a document can\ndeclare an entity that the parser fills from a file or URL. yawast sends a\ndocument whose entity reads `/etc/passwd` or `win.ini` and finds the file in\nthe response. A `technique` of `content-type-switch` means an endpoint that\nexpects JSON also accepted XML.\n\n## How to fix it\n\nTurn off DTDs (or at least external entities) in the parser:\n\n```java\nDocumentBuilderFactory f = DocumentBuilderFactory.newInstance();\nf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true);\n```\n\n```python\n# Python: use defusedxml instead of xml.etree / lxml for untrusted input\nfrom defusedxml.ElementTree import fromstring\n```\n\nIn .NET, `XmlReaderSettings.DtdProcessing = DtdProcessing.Prohibit` (the\ndefault since .NET 4.5.2 for `XmlReader`). Endpoints that only need JSON\nshould reject other content types.",
     "compliance": {
+      "asvs": [
+        "V1.5.1"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -7077,6 +8061,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -7102,6 +8089,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -7127,6 +8117,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -7166,7 +8159,12 @@
     "tags": [
       "mail",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ]
+    }
   },
   {
     "id": "mail.client.cert-invalid",
@@ -7180,7 +8178,12 @@
     "tags": [
       "mail",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ]
+    }
   },
   {
     "id": "mail.client.no-tls",
@@ -7200,7 +8203,12 @@
         "title": "RFC 8314",
         "url": "https://www.rfc-editor.org/rfc/rfc8314"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ]
+    }
   },
   {
     "id": "mail.client.plaintext-auth",
@@ -7216,6 +8224,9 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -7230,7 +8241,12 @@
     "tags": [
       "mail",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ]
+    }
   },
   {
     "id": "mail.dane.unsigned",
@@ -7297,7 +8313,12 @@
     "tags": [
       "mail",
       "dns"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.4.1"
+      ]
+    }
   },
   {
     "id": "mail.dkim.testing",
@@ -7593,7 +8614,12 @@
       "mail",
       "smtp",
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ]
+    }
   },
   {
     "id": "mail.smtp.open-relay",
@@ -7757,6 +8783,9 @@
       "exposure"
     ],
     "compliance": {
+      "asvs": [
+        "V12.3.1"
+      ],
       "pci-dss": [
         "2.2.7"
       ]
@@ -7827,6 +8856,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V14.2.3"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -7844,7 +8876,12 @@
     "tags": [
       "privacy",
       "client-side"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.3"
+      ]
+    }
   },
   {
     "id": "privacy.leak.secret",
@@ -7865,7 +8902,12 @@
         "title": "Cross-domain leakage of password reset tokens (GitHub Security Bug Bounty)",
         "url": "https://bounty.github.com/2016/07/27/cross-domain-leakage-of-password-reset-tokens.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.3"
+      ]
+    }
   },
   {
     "id": "privacy.leak.sensitive",
@@ -7885,7 +8927,12 @@
         "title": "HHS guidance on online tracking technologies by HIPAA covered entities",
         "url": "https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/hipaa-online-tracking/index.html"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.3"
+      ]
+    }
   },
   {
     "id": "software.outdated",
@@ -7901,6 +8948,9 @@
       "versions"
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -7926,6 +8976,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V15.2.1"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -7973,7 +9026,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2"
+      ]
+    }
   },
   {
     "id": "ssh.cipher.weak",
@@ -7987,7 +9045,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2"
+      ]
+    }
   },
   {
     "id": "ssh.dropbear.cve-2016-7406",
@@ -8041,7 +9104,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.4.1"
+      ]
+    }
   },
   {
     "id": "ssh.hostkey.debian-weak",
@@ -8061,7 +9129,12 @@
         "title": "CVE-2008-0166",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2008-0166"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.1"
+      ]
+    }
   },
   {
     "id": "ssh.hostkey.roca",
@@ -8081,7 +9154,12 @@
         "title": "CVE-2017-15361",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-15361"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.1"
+      ]
+    }
   },
   {
     "id": "ssh.hostkey.weak",
@@ -8095,7 +9173,13 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.2.3",
+        "V11.6.1"
+      ]
+    }
   },
   {
     "id": "ssh.kex.no-post-quantum",
@@ -8109,7 +9193,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "ssh.kex.weak",
@@ -8123,7 +9212,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "ssh.libssh.cve-2018-10933",
@@ -8157,7 +9251,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.5"
+      ]
+    }
   },
   {
     "id": "ssh.mac.weak",
@@ -8171,7 +9270,12 @@
     "tags": [
       "ssh",
       "crypto"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.5"
+      ]
+    }
   },
   {
     "id": "ssh.openssh.cve-2023-25136",
@@ -8285,7 +9389,12 @@
         "title": "CVE-2018-15473",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-15473"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.8"
+      ]
+    }
   },
   {
     "id": "ssh.protocol.v1",
@@ -8403,6 +9512,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.2.5"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8508,6 +9620,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.6.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8527,6 +9642,9 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8548,6 +9666,9 @@
     "impact": "Browsers and other clients refuse the connection with a full-page error, so the site is effectively down for users, and people who click through warnings learn to ignore them.",
     "details": "The server presents a certificate whose validity period has ended (or, for\nan intermediate, a CA certificate that has).\n\n## How to fix it\n\nRenew the certificate and install it, with its current intermediates.\nAutomate renewal (ACME clients such as certbot, Caddy, or your platform's\nmanaged certificates), and monitor expiry so a failed renewal is noticed;\ncertificate lifetimes are getting shorter (200 days from March 2026, 100\nfrom March 2027).",
     "compliance": {
+      "asvs": [
+        "V12.2.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8581,6 +9702,9 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8625,7 +9749,12 @@
     "tags": [
       "tls",
       "certificate"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.4"
+      ]
+    }
   },
   {
     "id": "tls.cert.no-san",
@@ -8705,6 +9834,9 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V12.1.4"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8730,6 +9862,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.6.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8749,6 +9884,10 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V11.4.1",
+        "V11.4.3"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8768,6 +9907,10 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V11.4.1",
+        "V11.4.3"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8787,6 +9930,9 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V12.2.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8831,6 +9977,10 @@
       "certificate"
     ],
     "compliance": {
+      "asvs": [
+        "V11.2.3",
+        "V11.6.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8849,6 +9999,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8865,7 +10019,14 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2",
+        "V11.3.5"
+      ]
+    }
   },
   {
     "id": "tls.cipher.ccm8",
@@ -8875,7 +10036,13 @@
     "remediation": "Prefer suites with full-length tags (AES-GCM, ChaCha20-Poly1305, AES-CCM).",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ]
+    }
   },
   {
     "id": "tls.cipher.client-order",
@@ -8885,7 +10052,13 @@
     "remediation": "Configure the server to prefer its own cipher order, or enable only strong suites.",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ]
+    }
   },
   {
     "id": "tls.cipher.des-rc2-idea",
@@ -8900,6 +10073,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8918,6 +10095,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8936,6 +10117,11 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V11.3.3",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8952,7 +10138,14 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V11.3.3",
+        "V12.1.2"
+      ]
+    }
   },
   {
     "id": "tls.cipher.no-forward-secrecy",
@@ -8965,7 +10158,13 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ]
+    }
   },
   {
     "id": "tls.cipher.null-anon",
@@ -8980,6 +10179,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8998,6 +10201,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9074,6 +10281,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9096,7 +10306,12 @@
         "title": "Raccoon attack",
         "url": "https://raccoon-attack.com/"
       }
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "tls.dh.known-prime",
@@ -9109,7 +10324,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "tls.dh.weak",
@@ -9124,6 +10344,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.2.3",
+        "V11.6.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9181,7 +10405,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "tls.ecdh.weak-group",
@@ -9196,6 +10425,10 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V11.2.3",
+        "V11.6.2"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9257,7 +10490,12 @@
     "remediation": "Enable X25519MLKEM768 (supported by current OpenSSL, BoringSSL, Go, and others).",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.6.2"
+      ]
+    }
   },
   {
     "id": "tls.npn",
@@ -9277,7 +10515,12 @@
     "remediation": "Enable OCSP stapling (nginx ssl_stapling, Apache SSLUseStapling).",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.4"
+      ]
+    }
   },
   {
     "id": "tls.opossum",
@@ -9334,6 +10577,9 @@
     "impact": "Clients that negotiate TLS 1.0 or 1.1 use protocol versions with known weaknesses and without modern cipher suites, and the server's support for them may fail compliance requirements (PCI DSS requires their removal).",
     "details": "TLS 1.0 and 1.1 were deprecated by RFC 8996 in 2021, and current browsers no\nlonger support them. Every supported client speaks TLS 1.2 or 1.3.\n\n## How to fix it\n\nAllow only TLS 1.2 and 1.3:\n\n```nginx\nssl_protocols TLSv1.2 TLSv1.3;\n```\n\n```apache\nSSLProtocol -all +TLSv1.2 +TLSv1.3\n```\n\nOn load balancers and CDNs, choose a security policy with a TLS 1.2 minimum.",
     "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9347,7 +10593,12 @@
     "remediation": "Update the TLS library or the load balancer or middlebox in front of the server.",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.no-downgrade-sentinel",
@@ -9360,7 +10611,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.no-fallback-scsv",
@@ -9373,7 +10629,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.no-modern",
@@ -9386,7 +10647,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.no-tls13",
@@ -9396,7 +10662,12 @@
     "remediation": "Enable TLS 1.3.",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ]
+    }
   },
   {
     "id": "tls.protocol.sslv2",
@@ -9417,6 +10688,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9435,6 +10709,9 @@
       "tls"
     ],
     "compliance": {
+      "asvs": [
+        "V12.1.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9490,6 +10767,10 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.3.1",
+        "V11.2.5"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9514,6 +10795,9 @@
       }
     ],
     "compliance": {
+      "asvs": [
+        "V11.4.1"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -9530,7 +10814,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.4.1"
+      ]
+    }
   },
   {
     "id": "tls.sigalg.tls13-pkcs1",
@@ -9543,7 +10832,12 @@
     ],
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.4.1"
+      ]
+    }
   },
   {
     "id": "tls.ticketbleed",

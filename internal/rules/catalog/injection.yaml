@@ -972,6 +972,31 @@ rules:
       - title: OWASP ASVS 5.0 - V15.3.5
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
 
+  - id: inject.format-string
+    name: Format String Injection
+    severity: medium
+    description: >-
+      A parameter is used as a format string: a printf directive (%08x) or a
+      Python str.format field ({0.__class__.__name__}) sent in it came back
+      replaced by its output, or caused the runtime's error about missing
+      format arguments. In C, printf-style formats read the stack (and %n
+      writes memory, which yawast never sends); in Python, str.format fields
+      reach the object's attributes, and through them the application's
+      globals and secrets (a {0.__init__.__globals__} field); elsewhere,
+      errors and disclosure. OWASP ASVS asks for format strings to be
+      sanitized (V1.3.10).
+    remediation: >-
+      Never use input as a format string: pass it as an argument
+      (printf("%s", input), "{}".format(input), String.format("%s", input)),
+      or use a template engine that escapes.
+    cwe: [134]
+    tags: [injection]
+    references:
+      - title: OWASP - Format string attack
+        url: https://owasp.org/www-community/attacks/Format_string_attack
+      - title: OWASP ASVS 5.0 - V1.3.10
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md
+
   - id: inject.crlf
     name: CRLF Injection (HTTP Response Splitting)
     severity: medium

@@ -122,7 +122,7 @@ var Options = []Option{
 	{Name: "param", Kind: Strings, Modes: webOnly,
 		Usage: "test only parameters with these names (query, form, and JSON fields by path, such as filter.limit)"},
 	{Name: "compliance", Kind: String,
-		Usage: "frame the report by a compliance scheme's requirements (pci-dss): each one a potential violation, tested without findings, not tested, or not testable from outside"},
+		Usage: "frame the report by a compliance scheme's requirements (pci-dss, asvs): each one a potential violation, tested without findings, not tested, or not testable from outside"},
 	{Name: "profile", Kind: String, Enum: []string{"app"}, Modes: webOnly,
 		Usage: "app: test the application only, for an app running in the CI job: skip deployment checks (TLS, DNS, HSTS, server banners, proxies and caches); a target on this machine is scanned without a rate limit with or without it"},
 	{Name: "wait", Kind: Duration, Default: time.Duration(0), Modes: webOnly,
