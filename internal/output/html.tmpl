@@ -25,6 +25,7 @@ th { color: var(--muted); font-weight: 600; } td.url, .facts td { word-break: br
 .sev { display: inline-block; font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; padding: 4px 7px; border-radius: 4px; color: #fff; vertical-align: 2px; }
 .sev-critical { background: var(--critical); } .sev-high { background: var(--high); } .sev-medium { background: var(--medium); } .sev-low { background: var(--low); } .sev-info { background: var(--info); }
 .state { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+.req-potential-violation td:nth-child(2) { color: var(--high); font-weight: 600; } .req-not-testable, .req-not-tested { color: var(--muted); }
 .finding { border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin: 0 0 22px; break-inside: auto; }
 .finding.quiet { opacity: .8; }
 code, pre { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -87,6 +88,23 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
   <p>No findings.</p>
   {{- end}}
 </section>
+
+{{- if .Requirements}}
+<section id="compliance">
+  <h2>{{.ComplianceTitle}}</h2>
+  <p>{{.ComplianceCounts}}. {{.Compliance.Notice}}</p>
+  <table>
+    <thead><tr><th>Requirement</th><th>Status</th><th>Findings</th></tr></thead>
+    <tbody>
+    {{- range .Requirements}}
+      <tr class="req req-{{.Status}}"><td><b>{{.ID}}</b> {{.Title}}{{with .Note}}<br><small>{{.}}</small>{{end}}</td>
+        <td>{{.Label}}</td>
+        <td>{{range $i, $l := .Links}}{{if $i}}, {{end}}<a href="#{{$l.Anchor}}">{{$l.Title}}</a>{{end}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>
+</section>
+{{- end}}
 
 {{- if .Findings}}
 <section id="findings">

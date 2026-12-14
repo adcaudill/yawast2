@@ -21,7 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
-//go:embed catalog/*.yaml catalog/details/*.md
+//go:embed catalog/*.yaml catalog/details/*.md catalog/compliance/*.yaml
 var catalogFS embed.FS
 
 // idPattern enforces lowercase dotted IDs with at least two segments.
@@ -29,7 +29,8 @@ var idPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9
 
 // Catalog is an immutable, indexed set of rules.
 type Catalog struct {
-	byID map[string]finding.Rule
+	byID    map[string]finding.Rule
+	schemes map[string]*Scheme
 }
 
 var (
@@ -77,6 +78,9 @@ func Load(fsys fs.FS) (*Catalog, error) {
 		}
 	}
 	if err := loadDetails(fsys, c); err != nil {
+		return nil, err
+	}
+	if err := loadSchemes(fsys, c); err != nil {
 		return nil, err
 	}
 	return c, nil

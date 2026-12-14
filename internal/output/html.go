@@ -58,13 +58,27 @@ type htmlFinding struct {
 	Status   string // suppressed, unchanged, or new
 }
 
+// htmlRequirement is a compliance requirement and links to its findings.
+type htmlRequirement struct {
+	finding.ComplianceRequirement
+	Label string
+	Links []htmlLink
+}
+
+type htmlLink struct{ Anchor, Title string }
+
 type htmlReport struct {
 	*finding.Report
-	Findings     []htmlFinding
-	Counts       [][2]string // severity, count, most severe first
-	Active       int
-	Duration     string
-	Observations []finding.Observation
+	Findings []htmlFinding
+	// Compliance is the report framed by a compliance scheme, its
+	// requirements linked to their findings.
+	ComplianceTitle  string
+	ComplianceCounts string
+	Requirements     []htmlRequirement
+	Counts           [][2]string // severity, count, most severe first
+	Active           int
+	Duration         string
+	Observations     []finding.Observation
 }
 
 func (h *htmlWriter) Finish(r *finding.Report) error {
@@ -122,6 +136,22 @@ func (h *htmlWriter) Finish(r *finding.Report) error {
 	for s := finding.SeverityCritical; s >= finding.SeverityInfo; s-- {
 		if counts[s] > 0 {
 			view.Counts = append(view.Counts, [2]string{s.String(), fmt.Sprint(counts[s])})
+		}
+	}
+	if c := r.Compliance; c != nil {
+		view.ComplianceTitle, view.ComplianceCounts = complianceTitle(c), complianceCounts(c)
+		byPrint := map[string]htmlFinding{}
+		for _, f := range view.Findings {
+			byPrint[f.Fingerprint] = f
+		}
+		for _, req := range c.Requirements {
+			hr := htmlRequirement{ComplianceRequirement: req, Label: complianceLabel(req.Status)}
+			for _, fp := range req.Findings {
+				if f, ok := byPrint[fp]; ok {
+					hr.Links = append(hr.Links, htmlLink{Anchor: f.Anchor, Title: f.Title})
+				}
+			}
+			view.Requirements = append(view.Requirements, hr)
 		}
 	}
 	return htmlTmpl.Execute(h.w, view)

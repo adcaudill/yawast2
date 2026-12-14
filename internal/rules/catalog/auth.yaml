@@ -432,6 +432,42 @@ rules:
       - title: NIST SP 800-63B-4, 3.1.1.2 Password Verifiers
         url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
 
+  - id: auth.password-policy.pci-min-length
+    name: Password Minimum Length Under 12 Characters
+    severity: low
+    description: >-
+      The form takes passwords of 8 to 11 characters. PCI DSS (requirement
+      8.3.6) requires at least 12 characters for accounts with access to
+      cardholder data or the systems around it (8 only where a system can't
+      take 12). yawast typed passwords of every character type, and the
+      evidence gives the shortest the form took.
+    remediation: Require at least 12 characters (better, 15, as NIST SP 800-63B-4 asks where a password is the only factor).
+    cwe: [521]
+    tags: [auth, password-policy]
+    references:
+      - title: PCI DSS v4.0.1 - Requirement 8.3.6
+        url: https://www.pcisecuritystandards.org/document_library/
+
+  - id: auth.lockout.missing
+    name: No Lockout After Repeated Wrong Passwords
+    severity: medium
+    description: >-
+      An account the scan registered signed in with its right password after
+      11 wrong ones in a row: the site doesn't lock an account after 10
+      failed attempts, so passwords can be guessed one after another (and
+      leaked ones tried). PCI DSS (requirement 8.3.4) requires locking an
+      account after no more than 10 attempts, for at least 30 minutes or
+      until an administrator unlocks it.
+    remediation: >-
+      Lock an account (or require a second factor, or slow sign-in attempts
+      sharply) after no more than 10 failed attempts, for at least 30
+      minutes, and tell its owner.
+    cwe: [307]
+    tags: [auth, brute-force]
+    references:
+      - title: OWASP - Blocking Brute Force Attacks
+        url: https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks
+
   - id: auth.password-policy.min-length-single-factor
     name: Password Minimum Length Under 15 Characters
     severity: low

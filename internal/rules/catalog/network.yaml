@@ -1,0 +1,41 @@
+rules:
+  - id: network.service.database
+    name: Database Reachable From the Internet
+    severity: high
+    description: >-
+      A database server's port answers from where the scan ran: MySQL or
+      MariaDB, PostgreSQL, SQL Server, Oracle, MongoDB, Redis, Elasticsearch,
+      CouchDB, Cassandra, or Memcached. Anyone who can reach it can try its
+      credentials (or, for Redis, Memcached, and older MongoDB and
+      Elasticsearch defaults, none), and attack its known flaws. The
+      evidence names the service and port.
+    remediation: >-
+      Let only the application servers that need the database reach it: bind
+      it to a private address, and deny its port at the firewall.
+    cwe: [284, 668]
+    tags: [network, exposure]
+
+  - id: network.service.remote-access
+    name: Remote Desktop Reachable From the Internet
+    severity: medium
+    description: >-
+      A remote desktop service answers from where the scan ran: Microsoft
+      Remote Desktop (RDP) or VNC. They're the usual way into a network for
+      password guessing and their own flaws (BlueKeep, among others), and
+      access to them belongs behind a VPN or a bastion host.
+    remediation: >-
+      Deny the port at the firewall and reach the service through a VPN or a
+      bastion host, with multi-factor authentication.
+    cwe: [284, 668]
+    tags: [network, exposure]
+
+  - id: network.service.cleartext
+    name: Cleartext Administration or File Transfer Service
+    severity: high
+    description: >-
+      A service that sends credentials and data in cleartext answers from
+      where the scan ran: telnet, FTP, rlogin, or rsh. Anyone on the path
+      between an administrator and the server reads the password.
+    remediation: Turn the service off, and use SSH (or SFTP) instead.
+    cwe: [319]
+    tags: [network, exposure]

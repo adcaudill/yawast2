@@ -96,6 +96,17 @@ func (m *markdownWriter) Finish(r *finding.Report) error {
 	if len(failed) > 0 {
 		fmt.Fprintf(&b, "\nChecks that failed: %s\n", strings.Join(failed, ", "))
 	}
+	if c := r.Compliance; c != nil {
+		fmt.Fprintf(&b, "\n### %s\n\n%s\n\n%s\n\n| Requirement | Status | Findings |\n|---|---|---|\n",
+			mdCell(complianceTitle(c)), mdCell(complianceCounts(c)), mdCell(c.Notice))
+		for _, req := range c.Requirements {
+			found := ""
+			if len(req.Rules) > 0 {
+				found = fmt.Sprintf("%d: `%s`", len(req.Findings), strings.Join(req.Rules, "`, `"))
+			}
+			fmt.Fprintf(&b, "| %s %s | %s | %s |\n", mdCell(req.ID), mdCell(req.Title), complianceLabel(req.Status), found)
+		}
+	}
 	_, err := io.WriteString(m.w, b.String())
 	return err
 }

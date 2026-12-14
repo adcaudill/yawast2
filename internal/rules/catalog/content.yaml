@@ -46,6 +46,73 @@ rules:
       - title: MDN - Subresource Integrity
         url: https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity
 
+  - id: http.content.card-security-code
+    name: Card Security Code in a URL
+    severity: high
+    description: >-
+      A URL the site links to, redirects to, or requests carries a card
+      security code (a parameter named cvv, cvc, cvv2, csc, security_code,
+      or the like, holding three or four digits). URLs are kept in server
+      and proxy logs, browser history, and Referer headers sent to other
+      sites; PCI DSS forbids keeping the code after authorization at all.
+    remediation: >-
+      Send card data only in the body of a POST over HTTPS, ideally straight
+      to the payment provider (its hosted fields), never in a URL.
+    cwe: [598, 359]
+    tags: [content, disclosure, privacy]
+
+  - id: http.payment.script-integrity
+    name: Payment Page Loads Scripts Without Integrity Checks
+    severity: medium
+    description: >-
+      A payment page (one with card fields, or one that embeds a payment
+      provider's form) loads scripts from other sites without Subresource
+      Integrity. Whoever controls those sites, or compromises them, changes
+      the scripts that run beside the card form: the way card skimmers
+      (Magecart) are planted. PCI DSS (requirement 6.4.3) requires every
+      script on a payment page to be authorized, its integrity assured, and
+      inventoried. The evidence lists the scripts.
+    remediation: >-
+      Load third-party scripts on payment pages only where they're needed,
+      with integrity attributes (or served from the site after review), and
+      keep an inventory of each with the reason it's there.
+    cwe: [829, 353]
+    tags: [content, payment, supply-chain]
+    references:
+      - title: PCI SSC - Guidance for PCI DSS Requirements 6.4.3 and 11.6.1
+        url: https://www.pcisecuritystandards.org/document_library/
+
+  - id: http.payment.no-csp
+    name: Payment Page Without a Script-Restricting Content Security Policy
+    severity: medium
+    description: >-
+      A payment page has no Content-Security-Policy that restricts where
+      scripts come from (none, report-only, or one that allows any source),
+      so an injected or changed script runs, and sends what's typed into the
+      card form wherever it likes, without the browser blocking or
+      reporting it. PCI DSS (requirement 11.6.1) requires detecting
+      unauthorized changes to payment pages' headers and contents; a
+      restrictive policy with reporting is the usual way.
+    remediation: >-
+      Send a Content-Security-Policy on payment pages that lists the script
+      sources allowed (with nonces or hashes for inline scripts) and where to
+      report violations, and watch the reports.
+    cwe: [1021, 829]
+    tags: [content, payment, csp]
+
+  - id: http.payment.insecure
+    name: Payment Page or Card Form Over HTTP
+    severity: high
+    description: >-
+      A payment page is served over plain HTTP, or its card form posts to an
+      http:// address: card numbers and security codes cross the network
+      unencrypted, readable and changeable by anyone on the path. PCI DSS
+      (requirement 4.2.1) requires strong cryptography for card data on
+      public networks.
+    remediation: Serve payment pages only over HTTPS (with HSTS), and post card forms only to https:// addresses.
+    cwe: [319]
+    tags: [content, payment]
+
   - id: http.content.card-number
     name: Payment Card Numbers in a Page
     severity: low

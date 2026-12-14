@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -133,7 +134,7 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 			FullDescription:  sarifText{rule.Description},
 			Help:             sarifText{rule.Remediation},
 			Properties: map[string]any{
-				"tags":              append([]string{"security"}, rule.Tags...),
+				"tags":              append(append([]string{"security"}, rule.Tags...), complianceTags(rule)...),
 				"security-severity": securitySeverity[rule.Severity],
 			},
 		}
@@ -187,4 +188,17 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 		Version: "2.1.0",
 		Runs:    []sarifRun{{Tool: sarifTool{Driver: driver}, Invocations: []sarifInvocation{inv}, Results: results}},
 	})
+}
+
+// complianceTags are a rule's compliance requirements as tags
+// ("pci-dss:4.2.1"), sorted.
+func complianceTags(rule finding.Rule) []string {
+	var out []string
+	for scheme, reqs := range rule.Compliance {
+		for _, r := range reqs {
+			out = append(out, scheme+":"+r)
+		}
+	}
+	sort.Strings(out)
+	return out
 }

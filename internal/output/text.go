@@ -116,6 +116,7 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	}
 
 	t.writeObservations(&b, r.Observations)
+	t.writeCompliance(&b, r.Compliance)
 
 	var errored, skipped, optIn []finding.CheckResult
 	for _, c := range r.Checks {
@@ -258,4 +259,22 @@ func checkName(c finding.CheckResult) string {
 		return c.ID + " @ " + c.Target
 	}
 	return c.ID
+}
+
+// writeCompliance prints the report framed by a compliance scheme: each
+// requirement with its status, findings, and note.
+func (t *textWriter) writeCompliance(b *strings.Builder, c *finding.ComplianceReport) {
+	if c == nil {
+		return
+	}
+	b.WriteString(t.paint(styleBold, complianceTitle(c)+":") + " " + complianceCounts(c) + "\n")
+	b.WriteString(t.paint(styleDim, "  "+c.Notice) + "\n")
+	for _, r := range c.Requirements {
+		label := complianceLabel(r.Status)
+		if r.Status == finding.CompliancePotentialViolation {
+			label = t.paint(styleBold, label) + fmt.Sprintf(" (%d: %s)", len(r.Findings), strings.Join(r.Rules, ", "))
+		}
+		fmt.Fprintf(b, "  %-7s %s: %s\n", r.ID, r.Title, label)
+	}
+	b.WriteByte('\n')
 }
