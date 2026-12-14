@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 36 | 20 | 2 | 12 |
-| L2 | 183 | 35 | 34 | 13 | 101 |
+| L2 | 183 | 35 | 35 | 12 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 81 | 63 | 30 | 171 |
+| All | 345 | 81 | 64 | 29 | 171 |
 
 ## Next
 
@@ -37,15 +37,14 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V15.3.7 (L2): HTTP parameter pollution.**
-2. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+1. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-3. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+2. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-4. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+3. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -59,7 +58,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V1.2.1 | Output encoding for an HTTP response, HTML document, or XML document is relevant for the context required, such as encoding the relevant… | ✅ | `inject.xss.*` (HTML, attribute, script, URL contexts), `inject.crlf`, `inject.css.reflected` |
-| V1.2.2 | When dynamically building URLs, untrusted data is encoded according to its context (e.g., URL encoding or base64url encoding for query… | 🟡 | `inject.link.reflected`, `inject.xss.dom` (javascript: URLs); no general check of URL building |
+| V1.2.2 | When dynamically building URLs, untrusted data is encoded according to its context (e.g., URL encoding or base64url encoding for query… | 🟡 | `inject.hpp.client` (values not URL-encoded in links), `inject.link.reflected`, `inject.xss.dom` (javascript: URLs) |
 | V1.2.3 | Output encoding or escaping is used when dynamically building JavaScript content (including JSON), to avoid changing the message or… | 🟡 | `inject.xss.reflected` in script contexts, JSON served as HTML; no JSON-structure injection check |
 | V1.2.4 | Data selection or database queries (e.g., SQL, HQL, NoSQL, Cypher) use parameterized queries, ORMs, entity frameworks, or are otherwise… | ✅ | `inject.sqli`, `inject.sqli.second-order`, `inject.nosqli`, `http.sql-statement` |
 | V1.2.5 | Application protects against OS command injection and that operating system calls use parameterized OS queries or use contextual command… | ✅ | `inject.cmdi`, `app.bash.shellshock` |
@@ -436,7 +435,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
 | V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | ❌ | type juggling (arrays, booleans, numbers where strings are expected) |
 | V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | 🟡 | `inject.prototype-pollution.client`; server-side not tested |
-| V15.3.7 | Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… | ❌ | HTTP parameter pollution |
+| V15.3.7 | Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… | 🟡 | `inject.hpp.client`: input written into links and form actions without URL encoding; server-side pollution (a parameter added to the backend's own requests) not tested |
 
 ### V16 Security Logging and Error Handling
 
