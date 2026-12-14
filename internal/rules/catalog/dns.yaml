@@ -1,4 +1,25 @@
 rules:
+  - id: dns.ech.missing
+    name: No Encrypted Client Hello
+    severity: info
+    description: >-
+      The host publishes no Encrypted Client Hello (ECH) configuration in a
+      DNS HTTPS record, so browsers send the site's name unencrypted at the
+      start of every TLS connection (server name indication), where anyone on
+      the network path can see which site a user visits, and block or log it.
+      OWASP ASVS asks for ECH at level 3 (V12.1.5).
+    remediation: >-
+      Enable ECH where your CDN or TLS terminator supports it (Cloudflare,
+      and recent nginx, BoringSSL, and OpenSSL builds), which publishes the
+      configuration in the host's HTTPS record; with DNSSEC, ideally.
+    cwe: [200]
+    tags: [dns, tls]
+    references:
+      - title: IETF - TLS Encrypted Client Hello
+        url: https://datatracker.ietf.org/doc/draft-ietf-tls-esni/
+      - title: OWASP ASVS 5.0 - V12.1.5
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x21-V12-Secure-Communication.md
+
   - id: dns.caa.missing
     name: No CAA Records
     severity: low

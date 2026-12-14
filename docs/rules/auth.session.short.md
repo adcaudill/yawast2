@@ -30,6 +30,7 @@ The [`auth.session-tokens`](/checks/#auth.session-tokens) check (Predictable ses
 ## Related findings
 
 - [Predictable Session Token](/rules/auth.session.predictable/) (`auth.session.predictable`)
+- [Session Token Under 128 Bits](/rules/auth.session.under-128-bits/) (`auth.session.under-128-bits`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

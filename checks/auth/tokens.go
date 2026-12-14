@@ -20,8 +20,9 @@ import (
 func init() { engine.Register(SessionTokens{}) }
 
 const (
-	ruleTokenPredictable = "auth.session.predictable" //nolint:gosec // a rule ID, not a credential
-	ruleTokenShort       = "auth.session.short"       //nolint:gosec // a rule ID, not a credential
+	ruleTokenPredictable = "auth.session.predictable"    //nolint:gosec // a rule ID, not a credential
+	ruleTokenShort       = "auth.session.short"          //nolint:gosec // a rule ID, not a credential
+	ruleTokenUnder128    = "auth.session.under-128-bits" //nolint:gosec // a rule ID, not a credential
 )
 
 // Budgets and pacing.
@@ -61,7 +62,7 @@ func (SessionTokens) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits forms that have nothing to fill in, to see whether they issue a new session token."}},
 		Tags:          []string{"auth", "session"},
-		Rules:         []string{ruleTokenPredictable, ruleTokenShort},
+		Rules:         []string{ruleTokenPredictable, ruleTokenShort, ruleTokenUnder128},
 	}
 }
 
@@ -268,8 +269,11 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 	}
 	rule := ruleTokenPredictable
 	conf := finding.ConfidenceCertain
-	if p.kind == "short" {
+	switch p.kind {
+	case "short":
 		rule, conf = ruleTokenShort, finding.ConfidenceFirm
+	case "under-128":
+		rule, conf = ruleTokenUnder128, finding.ConfidenceFirm
 	}
 	ev := first.Evidence()
 	ev.Highlight = src.name + "=" + values[0]
@@ -285,7 +289,7 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 		}
 		ev.Data["hashed"] = strings.Join(pre, ", ")
 	}
-	if p.kind == "short" {
+	if p.kind == "short" || p.kind == "under-128" {
 		ev.Data["bits"] = strconv.Itoa(int(p.bits))
 	}
 	return &finding.Finding{RuleID: rule, Confidence: conf,

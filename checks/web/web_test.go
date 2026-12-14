@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -181,5 +182,21 @@ func TestCookiePrefixMissing(t *testing.T) {
 	rep = enginetest.Run(t, plain.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
 	if fs := enginetest.Find(rep, "http.cookies.prefix-missing"); len(fs) != 0 {
 		t.Errorf("http: %+v", fs)
+	}
+}
+
+// TestCookieTooLarge: a cookie over 4,096 bytes (name and value) is
+// reported; one at the limit isn't.
+func TestCookieTooLarge(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "big="+strings.Repeat("a", 4094)+"; Path=/; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "edge="+strings.Repeat("b", 4092)+"; Path=/; HttpOnly; SameSite=Lax")
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
+	fs := enginetest.Find(rep, "http.cookies.too-large")
+	if len(fs) != 1 || fs[0].Key != "big" || fs[0].Evidence.Data["bytes"] != "4097" {
+		t.Errorf("%+v", fs)
 	}
 }

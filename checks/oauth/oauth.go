@@ -19,6 +19,8 @@ import (
 	"strconv"
 	"strings"
 
+	"golang.org/x/net/publicsuffix"
+
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -38,6 +40,10 @@ const (
 	ruleOpenRegistration = "auth.oauth.open-registration"
 	ruleRedirectURI      = "auth.oauth.redirect-uri"
 	ruleRedirectLoose    = "auth.oauth.redirect-uri-loose"
+	ruleNoIss            = "auth.oauth.no-iss-parameter"
+	ruleNoPAR            = "auth.oauth.par-not-required"
+	ruleNoSenderBound    = "auth.oauth.no-sender-constrained-tokens"
+	ruleSharedSecretAuth = "auth.oauth.client-auth-shared-secret" //nolint:gosec // a rule ID, not a credential
 )
 
 // maxFlows bounds the flows (provider and client) tested.
@@ -61,7 +67,7 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "oauth"},
 		Rules: []string{ruleStateMissing, rulePKCEMissing, rulePKCEPlain, ruleImplicit, rulePasswordGrant, ruleOpenRegistration,
-			ruleRedirectURI, ruleRedirectLoose},
+			ruleRedirectURI, ruleRedirectLoose, ruleNoIss, ruleNoPAR, ruleNoSenderBound, ruleSharedSecretAuth},
 		Observes: []string{"auth.oauth"},
 	}
 }
@@ -100,7 +106,12 @@ type metadata struct {
 	GrantTypes             []string `json:"grant_types_supported"`
 	CodeChallengeMethods   []string `json:"code_challenge_methods_supported"`
 	TokenEndpointAuthTypes []string `json:"token_endpoint_auth_methods_supported"`
-	ex                     *httpx.Exchange
+	// Hardening (RFC 9207, 9126, 9449, 8705).
+	IssParameter  bool     `json:"authorization_response_iss_parameter_supported"`
+	RequirePAR    bool     `json:"require_pushed_authorization_requests"`
+	DPoPAlgs      []string `json:"dpop_signing_alg_values_supported"`
+	TLSBoundToken bool     `json:"tls_client_certificate_bound_access_tokens"`
+	ex            *httpx.Exchange
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
@@ -529,6 +540,7 @@ func checkRequest(env *engine.Env, f flow) {
 // client seen: a provider lists them whether or not that client may use
 // them, as Keycloak does.)
 func checkMetadata(ctx context.Context, env *engine.Env, m *metadata) {
+	hardening(env, m)
 	if m.RegistrationEndpoint != "" {
 		if open, ex := registrationOpen(ctx, env, m.RegistrationEndpoint); open {
 			ev := ex.Evidence()
@@ -918,4 +930,57 @@ func testPasswordGrant(ctx context.Context, env *engine.Env, f flow, metas []*me
 	env.Emit(finding.Finding{RuleID: rulePasswordGrant, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: m.TokenEndpoint, Method: http.MethodPost, Parameter: "grant_type", ParameterIn: "body"},
 		Key:      f.key(), Evidence: ev})
+}
+
+// ownProvider reports metadata the target's site publishes: a provider on
+// another site (Google's, GitHub's) isn't the site's to change.
+func ownProvider(env *engine.Env, m *metadata) bool {
+	u, err := url.Parse(m.url)
+	if err != nil {
+		return false
+	}
+	a, b := strings.ToLower(u.Hostname()), strings.ToLower(env.Target.Hostname())
+	if a == b {
+		return true
+	}
+	da, err1 := publicsuffix.EffectiveTLDPlusOne(a)
+	db, err2 := publicsuffix.EffectiveTLDPlusOne(b)
+	return err1 == nil && err2 == nil && da == db
+}
+
+// publicKeyAuth are client authentication methods that use a key pair or
+// a certificate, not a shared secret.
+var publicKeyAuth = []string{"private_key_jwt", "tls_client_auth", "self_signed_tls_client_auth"}
+
+// hardening reports, for the site's own provider, defenses its metadata
+// doesn't offer: the iss parameter (mix-up), required pushed authorization
+// requests, sender-constrained tokens, and client authentication by key.
+func hardening(env *engine.Env, m *metadata) {
+	if !ownProvider(env, m) || m.AuthorizationEndpoint == "" {
+		return
+	}
+	emit := func(rule, how string) {
+		ev := m.ex.Evidence()
+		ev.Data = map[string]string{"metadata": m.url, "how": how}
+		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceFirm,
+			Location: finding.Location{URL: m.url, Method: http.MethodGet}, Key: m.url, Evidence: ev})
+	}
+	if !m.IssParameter {
+		emit(ruleNoIss, "authorization_response_iss_parameter_supported isn't true: authorization responses don't name "+
+			"the issuer (RFC 9207), so a client using more than one provider can't tell them apart (mix-up)")
+	}
+	if !m.RequirePAR {
+		emit(ruleNoPAR, "require_pushed_authorization_requests isn't true: authorization requests can still be sent "+
+			"through the browser instead of pushed to the provider first (RFC 9126)")
+	}
+	if len(m.DPoPAlgs) == 0 && !m.TLSBoundToken {
+		emit(ruleNoSenderBound, "neither dpop_signing_alg_values_supported nor tls_client_certificate_bound_access_tokens: "+
+			"access tokens are bearer tokens, usable by whoever holds one (RFC 9449, RFC 8705)")
+	}
+	if len(m.TokenEndpointAuthTypes) > 0 && !slices.ContainsFunc(m.TokenEndpointAuthTypes, func(t string) bool {
+		return slices.Contains(publicKeyAuth, t)
+	}) {
+		emit(ruleSharedSecretAuth, "token_endpoint_auth_methods_supported offers only "+strings.Join(m.TokenEndpointAuthTypes, ", ")+
+			": clients authenticate with shared secrets, never a key pair or certificate (private_key_jwt, tls_client_auth)")
+	}
 }

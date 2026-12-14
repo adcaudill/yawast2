@@ -32,6 +32,7 @@ const (
 	ruleCSPNonce         = "http.csp.nonce"
 	ruleCSPSyntax        = "http.csp.syntax"
 	ruleCSPDeprecated    = "http.csp.deprecated"
+	ruleCSPNoReporting   = "http.csp.no-reporting"
 	minNonceLength       = 8 // base64 characters (48 bits), as Google's CSP Evaluator
 	cspObservationKind   = "http.csp"
 	cspReportOnlyHeader  = "Content-Security-Policy-Report-Only"
@@ -59,7 +60,7 @@ func (CSP) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers", "csp"},
-		Rules: []string{ruleCSPMissing, ruleCSPReportOnly, ruleCSPNoScript, ruleCSPUnsafeInline, ruleCSPWildcard, ruleCSPBypass,
+		Rules: []string{ruleCSPMissing, ruleCSPReportOnly, ruleCSPNoReporting, ruleCSPNoScript, ruleCSPUnsafeInline, ruleCSPWildcard, ruleCSPBypass,
 			ruleCSPUnsafeEval, ruleCSPObjectSrc, ruleCSPBaseURI, ruleCSPNonce, ruleCSPSyntax, ruleCSPDeprecated},
 		Observes: []string{cspObservationKind},
 	}
@@ -125,6 +126,8 @@ func (CSP) Run(ctx context.Context, env *engine.Env) error {
 		} else {
 			emitHeader(env, first.ex, ruleCSPMissing, "", "", nil)
 		}
+	} else if !reports(first) {
+		emitHeader(env, first.ex, ruleCSPNoReporting, "", "Content-Security-Policy: "+first.enforced[0].Raw, nil)
 	}
 
 	// Each distinct policy set, on the first page that sends it.
@@ -374,4 +377,15 @@ func syntax(found *issues, pp pagePolicies, pages int) {
 	if len(deprecated) > 0 {
 		found.add(pp.ex, ruleCSPDeprecated, strings.Join(deprecated, "; "), "", map[string]string{"directives": strings.Join(deprecated, "; "), "policy": policy}, pages)
 	}
+}
+
+// reports says whether a page's policies (from headers: a meta policy's
+// report-uri is ignored) say where to report violations.
+func reports(pp pagePolicies) bool {
+	for _, p := range append(slices.Clone(pp.enforced), pp.reportOnly...) {
+		if !p.Meta && (p.Get("report-uri") != nil || p.Get("report-to") != nil) {
+			return true
+		}
+	}
+	return false
 }

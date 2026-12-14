@@ -34,6 +34,7 @@ const (
 	ruleCookieNetScaler    = "http.cookies.netscaler.ip-disclosure"
 	ruleCookiePrefix       = "http.cookies.prefix-invalid"
 	ruleCookieNoPrefix     = "http.cookies.prefix-missing"
+	ruleCookieTooLarge     = "http.cookies.too-large"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
 	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
@@ -54,7 +55,7 @@ func (Cookies) Meta() engine.Meta {
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
 			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
-			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix},
+			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix, ruleCookieTooLarge},
 	}
 }
 
@@ -155,6 +156,11 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 			if c.Domain != "" && sessionCookie.MatchString(c.Name) {
 				emit(ruleCookieDomain, map[string]string{"domain": c.Domain})
+			}
+			// Browsers store a cookie whose name and value are at most 4,096
+			// bytes (RFC 6265bis), and drop a larger one without a word.
+			if n := len(c.Name) + len(c.Value); n > 4096 {
+				emit(ruleCookieTooLarge, map[string]string{"bytes": strconv.Itoa(n)})
 			}
 			if n := count[c.Name+"|"+strings.ToLower(c.Domain)+"|"+c.Path]; n > 1 {
 				emit(ruleCookieDuplicate, map[string]string{"times": strconv.Itoa(n)})

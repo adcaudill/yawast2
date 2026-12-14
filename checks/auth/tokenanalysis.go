@@ -17,7 +17,7 @@ import (
 // tokenPattern is what a series of a token's values shows about how it is
 // made: kind is "" when nothing predictable was found.
 type tokenPattern struct {
-	kind   string // counter, timestamp, hashed counter, hashed timestamp, short
+	kind   string // counter, timestamp, hashed counter, hashed timestamp, short, under-128
 	detail string // a sentence for the report
 	bits   float64
 	// preimages are the values hashed, for hashed kinds (sample -> input).
@@ -36,7 +36,7 @@ const maxHashedCounter = 100000
 // at the times given: the part that changes from one value to the next is
 // a counter, a Unix time, or an MD5, SHA-1, SHA-256, or SHA-512 hash of a
 // small counter or of the time; or it is too short to be unguessable
-// (under 64 bits).
+// (under 64 bits), or shorter than ASVS asks (under 128).
 func analyzeTokens(values []string, at []time.Time) tokenPattern {
 	if len(values) < 2 {
 		return tokenPattern{}
@@ -78,6 +78,12 @@ func analyzeTokens(values []string, at []time.Time) tokenPattern {
 	if bits < 64 {
 		return tokenPattern{kind: "short", bits: bits, detail: "the part that changes" + where + " holds about " +
 			strconv.Itoa(int(bits)) + " bits: few enough to guess"}
+	}
+	// keyspaceBits is the most the values can hold: under 128 is under
+	// what ASVS asks of session tokens, whatever the generator.
+	if bits < 128 {
+		return tokenPattern{kind: "under-128", bits: bits, detail: "the part that changes" + where + " holds at most " +
+			strconv.Itoa(int(bits)) + " bits, under the 128 OWASP ASVS asks of session tokens"}
 	}
 	return tokenPattern{bits: bits}
 }
