@@ -2490,7 +2490,7 @@
   {
     "id": "http.websocket",
     "name": "Cross-site WebSocket hijacking",
-    "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor.",
+    "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor; and, on HTTPS sites, sockets that also open, or that the site's code opens, over unencrypted ws://.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2501,7 +2501,8 @@
     "rules": [
       "http.websocket.cswsh",
       "http.websocket.cswsh-same-site",
-      "http.websocket.origin-not-checked"
+      "http.websocket.origin-not-checked",
+      "http.websocket.unencrypted"
     ],
     "observes": [
       "websocket"

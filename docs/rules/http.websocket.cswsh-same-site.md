@@ -20,7 +20,7 @@ Check the Origin header of every WebSocket handshake against an exact list of th
 
 ## How yawast finds it
 
-The [`http.websocket`](/checks/#http.websocket) check (Cross-site WebSocket hijacking): Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor. It runs at the safe level.
+The [`http.websocket`](/checks/#http.websocket) check (Cross-site WebSocket hijacking): Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor; and, on HTTPS sites, sockets that also open, or that the site's code opens, over unencrypted ws://. It runs at the safe level.
 
 ## References
 
@@ -33,6 +33,7 @@ The [`http.websocket`](/checks/#http.websocket) check (Cross-site WebSocket hija
 
 - [Cross-Site WebSocket Hijacking](/rules/http.websocket.cswsh/) (`http.websocket.cswsh`)
 - [WebSocket Accepts Any Origin](/rules/http.websocket.origin-not-checked/) (`http.websocket.origin-not-checked`)
+- [WebSocket Over Unencrypted ws://](/rules/http.websocket.unencrypted/) (`http.websocket.unencrypted`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

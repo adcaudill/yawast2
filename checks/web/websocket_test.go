@@ -178,3 +178,77 @@ func TestWSKind(t *testing.T) {
 		}
 	}
 }
+
+// fakePlainWS is a ticker socket at /live, on a page whose script opens it
+// as script says.
+func fakePlainWS(script string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			fmt.Fprint(w, `<html><body><script>`+script+`</script></body></html>`)
+		case "/live":
+			if c := httpxtest.WSUpgrade(w, r, ""); c != nil {
+				defer c.Close()
+				_ = c.Send(`{"ticker":"XNN"}`)
+				_, _ = c.Read()
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// TestWSUnencrypted: on an HTTPS site, a socket that also opens over plain
+// ws:// is certain; one the code opens as ws:// that nothing answers is
+// tentative; a socket only over wss://, and a plain-HTTP site, aren't
+// reported.
+func TestWSUnencrypted(t *testing.T) { //nolint:paralleltest // overrides wsQuiet and wsPlainHost
+	old, oldPages, oldHost := wsQuiet, maxWSPages, wsPlainHost
+	wsQuiet, maxWSPages = 250*time.Millisecond, 0
+	t.Cleanup(func() { wsQuiet, maxWSPages, wsPlainHost = old, oldPages, oldHost })
+	relative := `new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live")`
+	for _, c := range []struct {
+		name       string
+		tls, plain bool // the site over TLS; the socket also over plain ws://
+		hardcoded  bool // the script names ws://host/live
+		want       string
+	}{
+		{"also over ws://", true, true, false, "certain"},
+		{"code says ws://, nothing there", true, false, true, "tentative"},
+		{"wss:// only", true, false, false, ""},
+		{"plain-HTTP site", false, true, false, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var plainHost string
+			if c.plain {
+				p := httptest.NewServer(fakePlainWS(""))
+				t.Cleanup(p.Close)
+				plainHost = strings.TrimPrefix(p.URL, "http://")
+			}
+			wsPlainHost = func(*url.URL) (string, bool) { return plainHost, plainHost != "" }
+			var srv *httptest.Server
+			script := relative
+			if c.tls {
+				srv = httptest.NewUnstartedServer(nil)
+				srv.StartTLS()
+			} else {
+				srv = httptest.NewUnstartedServer(nil)
+				srv.Start()
+			}
+			t.Cleanup(srv.Close)
+			if c.hardcoded {
+				script = `new WebSocket("ws://` + srv.Listener.Addr().String() + `/live")`
+			}
+			srv.Config.Handler = fakePlainWS(script)
+			rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, WebSocket{})
+			fs := enginetest.Find(rep, ruleWSUnencrypted)
+			got := ""
+			if len(fs) == 1 {
+				got = fs[0].Confidence.String()
+			}
+			if len(fs) > 1 || got != c.want {
+				t.Fatalf("got %+v", fs)
+			}
+		})
+	}
+}

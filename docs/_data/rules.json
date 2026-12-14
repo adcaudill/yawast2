@@ -5394,6 +5394,35 @@
     }
   },
   {
+    "id": "http.websocket.unencrypted",
+    "name": "WebSocket Over Unencrypted ws://",
+    "severity": "medium",
+    "description": "The site is served over HTTPS, but one of its WebSockets also opens over plain ws://, or the site's code opens it that way. Over ws://, the socket's messages, and the cookies sent with its handshake, cross the network unencrypted: anyone on the path can read and change them, or connect as the user. Browsers refuse ws:// from HTTPS pages as mixed content, so code that asks for it is also broken there; it works where the site is also served over HTTP. Certain when the socket answered over ws://; tentative when only the code names a ws:// URL.",
+    "remediation": "Use wss:// for every WebSocket: build its URL from the page's own scheme, or write wss:// in full. Serve the socket only over TLS: don't accept WebSocket upgrades on the plain-HTTP port, which should only redirect to HTTPS.",
+    "cwe": [
+      319
+    ],
+    "tags": [
+      "websocket",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V4.4.1",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x13-V4-API-and-Web-Service.md"
+      },
+      {
+        "title": "OWASP WebSocket Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "inject.cmdi",
     "name": "OS Command Injection",
     "severity": "critical",
