@@ -34,8 +34,11 @@ var ipv4Pattern = regexp.MustCompile(`(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?:$|
 
 // Content analyzes collected pages for mixed content, forms that submit over
 // plain HTTP, cross-origin scripts without Subresource Integrity, internal
-// IP addresses, and pages whose full URL (query string included) goes to
-// other sites in the Referer header.
+// IP addresses, pages whose full URL (query string included) goes to
+// other sites in the Referer header, and payment card numbers in pages
+// (15 or 16 digits that pass the Luhn check and start as a real card does;
+// providers' test numbers left out, and every number masked to its last
+// four digits in the evidence).
 type Content struct{}
 
 func (Content) Meta() engine.Meta {
@@ -43,12 +46,13 @@ func (Content) Meta() engine.Meta {
 		ID:   "http.content",
 		Name: "Page content",
 		Description: "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts " +
-			"without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy " +
-			"sends their full URL, query string included, to other sites.",
+			"without Subresource Integrity, private IP addresses in responses, pages whose referrer policy " +
+			"sends their full URL, query string included, to other sites, and payment card numbers in pages.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
-		Rules:         []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak},
+		Rules: []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak,
+			ruleCardNumber},
 	}
 }
 
@@ -134,6 +138,11 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			continue
 		}
 		text := responseText(ex)
+		if textual(ex) && once(ruleCardNumber+"|"+page.Path) {
+			if cards := cardNumbers(codeBlocks.ReplaceAllString(text, " ")); len(cards) > 0 {
+				emitCards(env, ex, cards)
+			}
+		}
 		// Examples in code (a page's <pre> and <code>) aren't the site's.
 		for _, ip := range privateIPs(codeBlocks.ReplaceAllString(text, " "), targetIP) {
 			if own[ip.String()] {
@@ -313,4 +322,52 @@ func localAddresses() map[string]bool {
 		}
 	}
 	return out
+}
+
+// textual reports a response a page's data is in: HTML, JSON, XML, CSV, or
+// plain text (not scripts or stylesheets, whose numbers are code).
+func textual(ex *httpx.Exchange) bool {
+	ct := strings.ToLower(ex.Response.Header.Get("Content-Type"))
+	for _, t := range []string{"html", "json", "xml", "csv", "text/plain"} {
+		if strings.Contains(ct, t) {
+			return true
+		}
+	}
+	return false
+}
+
+// emitCards reports the card numbers in a page, each masked to its last
+// four digits everywhere in the evidence: the report never holds one.
+func emitCards(env *engine.Env, ex *httpx.Exchange, cards []cardHit) {
+	ev := ex.Evidence()
+	mask := func(s string) string {
+		for _, c := range cards {
+			s = strings.ReplaceAll(s, c.written, c.masked)
+		}
+		return s
+	}
+	if ev.Response != nil {
+		ev.Response.Body = mask(ev.Response.Body)
+		for k, vs := range ev.Response.Headers {
+			for i, v := range vs {
+				ev.Response.Headers[k][i] = mask(v)
+			}
+		}
+	}
+	var masked, issuers []string
+	seenIssuer := map[string]bool{}
+	for _, c := range cards {
+		if len(masked) < 5 {
+			masked = append(masked, c.masked)
+		}
+		if !seenIssuer[c.issuer] {
+			seenIssuer[c.issuer] = true
+			issuers = append(issuers, c.issuer)
+		}
+	}
+	ev.Highlight = cards[0].masked
+	ev.Data = map[string]string{"count": strconv.Itoa(len(cards)), "issuers": strings.Join(issuers, ", "),
+		"numbers": strings.Join(masked, ", ")}
+	env.Emit(finding.Finding{RuleID: ruleCardNumber, Confidence: finding.ConfidenceFirm, Location: location(ex),
+		Key: ex.Request.URL.Path, Evidence: ev})
 }

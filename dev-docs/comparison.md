@@ -294,7 +294,7 @@ response *should* have been allowed needs to know who's asking.
 | Private IP addresses | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Full filesystem paths | 🟡 in error messages | 🟡 alpha | ❌ | ❌ | ✅ | ❌ | P3 S |
 | Credentials, keys, connection strings | ✅ masked | 🟡 | ✅ | ✅ | ❌ | 🟡 | – |
-| Personal data (card numbers, SSNs, emails) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: informational |
+| Personal data (card numbers, SSNs, emails) | 🟡 card numbers: 15 or 16 digits that pass the Luhn check and start as a real card does, providers' test numbers and placeholders left out, masked in the evidence | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: SSNs, emails; informational |
 | Suspicious comments in HTML | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (noisy) |
 | Hashes, Base64, timestamps | ❌ | ✅ | ✅ Base64 | ❌ | ❌ | ❌ | – (noisy) |
 | Sensitive data in URLs or Referer | ✅ tokens, keys, JWTs, emails, card numbers; where the page sends its URL to other sites | ✅ | ✅ | ❌ | ❌ | ❌ | – |
