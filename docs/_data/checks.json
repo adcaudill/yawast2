@@ -2128,6 +2128,19 @@
     ]
   },
   {
+    "id": "auth.xssi",
+    "name": "Cross-site script inclusion",
+    "description": "In signed-in scans, finds the site's scripts that name the signed-in account (its username or email address) with the session and not without it: another site's page can include them and read it.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.xssi"
+    ]
+  },
+  {
     "id": "discovery.backups",
     "name": "Backup files",
     "description": "Requests backup and editor copies of crawled pages, archives of crawled directories, and site archives and database dumps in the web root. Off by default: it sends many requests.",
@@ -2533,7 +2546,26 @@
     "rules": [
       "http.upload.executed",
       "http.upload.active-content",
-      "http.upload.anonymous"
+      "http.upload.anonymous",
+      "http.upload.metadata-kept"
+    ]
+  },
+  {
+    "id": "http.upload-scan",
+    "name": "Uploads scanned for malware",
+    "description": "Uploads the EICAR anti-malware test file through each upload form, and reports one that serves it back unchanged (opt-in: anti-malware on the scanning machine or network may flag it).",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.no-malware-scan"
+    ],
+    "opt_in": true,
+    "after": [
+      "http.upload"
     ]
   },
   {

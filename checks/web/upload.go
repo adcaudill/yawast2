@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -32,6 +33,7 @@ const (
 	ruleUploadExecuted  = "http.upload.executed"
 	ruleUploadActive    = "http.upload.active-content"
 	ruleUploadAnonymous = "http.upload.anonymous"
+	ruleUploadMetadata  = "http.upload.metadata-kept"
 )
 
 // maxUploadForms bounds the upload forms tested.
@@ -57,7 +59,7 @@ func (Upload) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"upload", "forms"},
-		Rules:         []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous},
+		Rules:         []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata},
 	}
 }
 
@@ -70,6 +72,19 @@ type uploadForm struct {
 }
 
 func (Upload) Run(ctx context.Context, env *engine.Env) error {
+	for _, f := range uploadForms(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		u := &uploader{env: env, form: f, profile: stack.Of(env)}
+		u.run(ctx)
+	}
+	return nil
+}
+
+// uploadForms are the site's upload forms to test (multipart, with a file
+// field, not held by the safety filter), up to maxUploadForms.
+func uploadForms(env *engine.Env) []uploadForm {
 	var forms []uploadForm
 	seen := map[string]bool{}
 	var held facts.Held
@@ -99,14 +114,7 @@ func (Upload) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	held.Note(env, "were not submitted")
-	for _, f := range forms {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		u := &uploader{env: env, form: f, profile: stack.Of(env)}
-		u.run(ctx)
-	}
-	return nil
+	return forms
 }
 
 type uploader struct {
@@ -196,6 +204,49 @@ func (u *uploader) run(ctx context.Context) {
 	if f := u.executable(ctx, stem); f != nil {
 		u.env.Emit(*f)
 	}
+	if f := u.metadata(ctx, stem); f != nil {
+		u.env.Emit(*f)
+	}
+}
+
+// jpegWithExif is a 1x1 JPEG whose EXIF ImageDescription is marker, as a
+// camera writes a photo's details (and its location) into its EXIF.
+func jpegWithExif(marker string) []byte {
+	var img bytes.Buffer
+	_ = jpeg.Encode(&img, image.NewGray(image.Rect(0, 0, 1, 1)), nil)
+	desc := append([]byte(marker), 0)
+	tiff := []byte{'I', 'I', 42, 0, 8, 0, 0, 0, 1, 0, // little-endian, IFD at 8, one entry
+		0x0E, 0x01, 2, 0} // ImageDescription, ASCII
+	tiff = binary.LittleEndian.AppendUint32(tiff, uint32(len(desc))) //nolint:gosec // a marker's length
+	tiff = binary.LittleEndian.AppendUint32(tiff, 26)                // where the text starts
+	tiff = binary.LittleEndian.AppendUint32(tiff, 0)                 // no next IFD
+	tiff = append(tiff, desc...)
+	app1 := append([]byte("Exif\x00\x00"), tiff...)
+	seg := []byte{0xFF, 0xE1}
+	seg = binary.BigEndian.AppendUint16(seg, uint16(len(app1)+2)) //nolint:gosec // a short segment
+	seg = append(seg, app1...)
+	b := img.Bytes()
+	return append(append(append([]byte{}, b[:2]...), seg...), b[2:]...)
+}
+
+// metadata uploads a JPEG whose EXIF holds a marker: served back with it,
+// the site keeps what uploaded files' metadata say (in real photos, where
+// and when they were taken, and on what device).
+func (u *uploader) metadata(ctx context.Context, stem string) *finding.Finding {
+	marker := "yw" + strings.ToLower(inject.Letters(12))
+	up := upload{name: stem + "-photo.jpg", ctype: "image/jpeg", content: jpegWithExif(marker)}
+	ex, where, served := u.try(ctx, up, marker)
+	if served == nil || !bytes.Contains(served.Body, []byte("Exif\x00\x00")) {
+		return nil // not stored, or stored without its metadata
+	}
+	u.stored = append(u.stored, where)
+	ev := served.Evidence()
+	ev.Payload = up.name + ": a JPEG whose EXIF ImageDescription is " + marker
+	ev.Highlight = marker
+	ev.Data = map[string]string{"stored_at": where, "form": u.form.page.String(),
+		"how": "the uploaded JPEG was served back with its EXIF metadata, the marker in it included"}
+	ev.Related = []finding.Exchange{ex.Exchange("The upload")}
+	return &finding.Finding{RuleID: ruleUploadMetadata, Confidence: finding.ConfidenceFirm, Location: u.location(), Evidence: ev}
 }
 
 func (u *uploader) location() finding.Location {

@@ -1,7 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"fmt"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -154,14 +156,14 @@ func TestUpload(t *testing.T) {
 			what += " " + l + " " + f.Evidence.Data["extension"]
 		}
 		got[path] = append(got[path], what)
-		if f.Confidence != finding.ConfidenceCertain || f.Evidence.Data["stored_at"] == "" {
+		if (f.Confidence != finding.ConfidenceCertain && f.RuleID != ruleUploadMetadata) || f.Evidence.Data["stored_at"] == "" {
 			t.Errorf("%s %s: %s, stored at %q", path, f.RuleID, f.Confidence, f.Evidence.Data["stored_at"])
 		}
 	}
 	want := map[string]string{
-		"/open":     "http.upload.active-content, http.upload.anonymous, http.upload.executed PHP .php",
+		"/open":     "http.upload.active-content, http.upload.anonymous, http.upload.executed PHP .php, http.upload.metadata-kept",
 		"/renamed":  "http.upload.anonymous",
-		"/download": "http.upload.anonymous",
+		"/download": "http.upload.anonymous, http.upload.metadata-kept",
 	}
 	for p, w := range want {
 		sort.Strings(got[p])
@@ -216,5 +218,18 @@ func TestNoScript(t *testing.T) {
 		if got := noScript(ex); got != tt.want {
 			t.Errorf("%q: %v", tt.csp, got)
 		}
+	}
+}
+
+// TestJPEGWithExif: the test JPEG still decodes, and holds its marker in an
+// EXIF segment.
+func TestJPEGWithExif(t *testing.T) {
+	t.Parallel()
+	b := jpegWithExif("ywmarker")
+	if _, err := jpeg.Decode(bytes.NewReader(b)); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b, []byte("Exif\x00\x00")) || !bytes.Contains(b, []byte("ywmarker\x00")) {
+		t.Errorf("% x", b[:64])
 	}
 }

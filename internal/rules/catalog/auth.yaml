@@ -362,6 +362,30 @@ rules:
       - title: OWASP API Security Top 10 - Broken Object Property Level Authorization
         url: https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/
 
+  - id: auth.xssi
+    name: Signed-In Data in a Script (Cross-Site Script Inclusion)
+    severity: medium
+    description: >-
+      A script of the site's names the signed-in account (its username or
+      email address) when fetched with the session, and not without it: the
+      script carries the user's data. Any website can include a script with
+      a <script> tag, and the visitor's browser sends the site's cookies with
+      that request, so a page on another site runs the script as the user and
+      reads the values it defines (cross-site script inclusion). OWASP ASVS
+      asks that data requiring authorization not be in script responses
+      (V3.5.7).
+    remediation: >-
+      Serve user data as JSON from an API (with Content-Type:
+      application/json and X-Content-Type-Options: nosniff), fetched by the
+      page's own script, never as JavaScript; keep scripts static and the
+      same for every user, and check Sec-Fetch-Dest or a token on endpoints
+      that must stay scripts.
+    cwe: [200, 346]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V3.5.7
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+
   - id: auth.session.logout
     name: Session Still Valid After Signing Out
     severity: medium

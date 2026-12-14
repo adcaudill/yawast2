@@ -27,21 +27,20 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
-| L2 | 183 | 39 | 37 | 6 | 101 |
-| L3 | 92 | 16 | 10 | 8 | 58 |
-| All | 345 | 92 | 66 | 16 | 171 |
+| L2 | 183 | 40 | 37 | 5 | 101 |
+| L3 | 92 | 18 | 10 | 6 | 58 |
+| All | 345 | 95 | 66 | 13 | 171 |
 
 ## Next
 
-The ❌ items worth building, grouped into batches (one pull request each),
-highest first: lower levels first, then what a scan can show reliably.
+The ❌ items left, and why each waits.
 
-1. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
-   in uploaded images (V14.2.8), HTTP/2 connection-specific headers and
-   CR/LF in HTTP/2 header values (V4.2.3, V4.2.4), DOM clobbering (V3.2.3).
-2. **Needs a decision:** uploads served back without a malware scan (V5.4.3)
-   means sending and fetching the EICAR test string, which endpoint security
-   on the scanning machine or in CI may flag as malware: opt-in at least.
+1. **HTTP/2 framing (L3):** connection-specific headers and CR/LF in header
+   values sent over HTTP/2 (V4.2.3, V4.2.4) need a raw HTTP/2 client (Go's
+   refuses to send them), and close to request smuggling: a batch of its
+   own.
+2. **DOM clobbering (L3, V3.2.3):** named elements reaching a sink, which
+   the DOM taint tracker would need to model.
 3. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
    an application that passes input to them and shows the result; OAuth code
    lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
@@ -277,7 +276,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V5.2.3 | Application checks compressed files (e.g., zip, gz, docx, odt) against maximum allowed uncompressed size and against maximum number of… | ⛔ | needs a decompression bomb |
 | V5.4.1 | Application validates or ignores user-submitted filenames, including in a JSON, JSONP, or URL parameter and specifies a filename in the… | 🟡 | `inject.content-disposition` (file names taken from the request, unencoded); downloads without a file name not reported |
 | V5.4.2 | File names served (e.g., in HTTP response header fields or email attachments) are encoded or sanitized (e.g., following RFC 6266) to… | ✅ | `inject.content-disposition`: a file name in Content-Disposition a quote can end |
-| V5.4.3 | Files obtained from untrusted sources are scanned by antivirus scanners to prevent serving of known malicious content | ❌ | uploads not scanned (an EICAR test file served back) |
+| V5.4.3 | Files obtained from untrusted sources are scanned by antivirus scanners to prevent serving of known malicious content | ✅ | `http.upload.no-malware-scan`, from the opt-in `http.upload-scan` check (the EICAR test file stored and served back) |
 
 ### V6 Authentication
 
@@ -501,7 +500,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V3.4.7 | Content-Security-Policy header field specifies a location to report violations | ✅ | `http.csp.no-reporting` |
 | V3.4.8 | All HTTP responses that initiate a document rendering (such as responses with Content-Type text/html), include the… | 🟡 | `http.headers.cross-origin-isolation.*` (COOP or CORP); the COOP value is not held to same-origin |
 | V3.5.6 | JSONP functionality is not enabled anywhere across the application to avoid Cross-Site Script Inclusion (XSSI) attacks | ✅ | `http.jsonp.arbitrary`, `.callback` |
-| V3.5.7 | Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… | ❌ | signed-in data in script responses (XSSI) |
+| V3.5.7 | Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… | ✅ | `auth.xssi`: a script naming the signed-in account with the session and not without it (signed-in scans) |
 | V3.5.8 | Authenticated resources (such as images, videos, scripts, and other documents) can be loaded or embedded on behalf of the user only when… | 🟡 | `http.headers.cross-origin-isolation.missing` (CORP); Sec-Fetch-* enforcement not tested |
 | V3.6.1 | Client-side assets, such as JavaScript libraries, CSS, or web fonts, are only hosted externally (e.g., on a Content Delivery Network) if… | ✅ | `http.content.sri-missing`, `http.payment.script-integrity` |
 | V3.7.3 | Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… | ⛔ | a UI behavior to judge by hand |
@@ -617,7 +616,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V14.2.5 | Caching mechanisms are configured to only cache responses which have the expected content type for that resource and do not contain… | ✅ | `http.cache-deception`, `http.cache-poisoning` |
 | V14.2.6 | Application only returns the minimum required sensitive data for the application's functionality | 🟡 | `auth.password-returned` |
 | V14.2.7 | Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… | ⛔ | retention |
-| V14.2.8 | Sensitive information is removed from the metadata of user-submitted files unless storage is consented to by the user | ❌ | metadata (EXIF) kept in uploaded files |
+| V14.2.8 | Sensitive information is removed from the metadata of user-submitted files unless storage is consented to by the user | ✅ | `http.upload.metadata-kept`: an uploaded JPEG served back with its EXIF |
 
 ### V15 Secure Coding and Architecture
 
