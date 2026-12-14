@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 36 | 20 | 2 | 12 |
-| L2 | 183 | 34 | 32 | 16 | 101 |
+| L2 | 183 | 35 | 32 | 15 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 80 | 61 | 33 | 171 |
+| All | 345 | 81 | 61 | 32 | 171 |
 
 ## Next
 
@@ -37,19 +37,17 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
-   and ActiveX objects in pages.
-2. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
+1. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
    `is_admin`) accepted on the scan account's own updates.
-3. **V15.3.7 (L2): HTTP parameter pollution.**
-4. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+2. **V15.3.7 (L2): HTTP parameter pollution.**
+3. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-5. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+4. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-6. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+5. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -256,7 +254,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V3.4.6 | Web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it… | 🟡 | `http.headers.x-frame-options.*` accepts X-Frame-Options or frame-ancestors; ASVS asks for frame-ancestors |
 | V3.5.4 | Separate applications are hosted on different hostnames to leverage the restrictions provided by same-origin policy, including how… | ⛔ | architecture |
 | V3.5.5 | Messages received by the postMessage interface are discarded if the origin of the message is not trusted, or if the syntax of the… | ✅ | `inject.xss.dom`, `inject.dom.*`: data from message handlers that never check the origin is a taint source, reported where it reaches a sink |
-| V3.7.1 | Application only uses client-side technologies which are still supported and considered secure | ❌ | Flash, Silverlight, Java applets, ActiveX in pages (only `http.files.crossdomain-permissive` today) |
+| V3.7.1 | Application only uses client-side technologies which are still supported and considered secure | ✅ | `http.content.obsolete-plugin` (Flash, Silverlight, Java applets, ActiveX in pages), `http.files.crossdomain-permissive` |
 | V3.7.2 | Application will only automatically redirect the user to a different hostname or domain (which is not controlled by the application)… | ✅ | `inject.redirect.open`, `.open.form`, `.dom` |
 
 ### V4 API and Web Service
