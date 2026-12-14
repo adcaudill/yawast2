@@ -2007,6 +2007,26 @@
     ]
   },
   {
+    "id": "auth.mass-assignment",
+    "name": "Mass assignment",
+    "description": "On the scan's own account (signed in), adds to a JSON update request a text field the record shows but the page never sends, set to a random marker, checks whether it was saved, and restores it.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.mass-assignment.field",
+      "auth.mass-assignment.privilege"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Also tries a field that grants rights (role, is_admin) on the scan's account, raising it one step, then restores it."
+      }
+    ]
+  },
+  {
     "id": "auth.oauth",
     "name": "OAuth 2.0 and OpenID Connect",
     "description": "Finds the authorization requests the site sends browsers to (in its pages, redirects, and sign-in links) and the provider's metadata; reports a request without state or PKCE, a provider offering the implicit flow, the password grant, plain PKCE, or open client registration; and asks the provider for codes sent to redirect URIs other than the client's.",

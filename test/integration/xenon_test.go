@@ -302,7 +302,7 @@ func TestXenonAuthenticated(t *testing.T) {
 			settings := engine.Settings{TimeDelay: time.Second, Browsers: pool, Auth: authcfg.Accounts(authcfg.FormLogin("admin", "admin123", ""), authcfg.FormLogin("test@example.com", "test", ""))}
 			rep := enginetest.RunWith(t, srv.URL, engine.Intrusive, settings,
 				recon.Root{}, auth.Login{}, discovery.Crawl{}, discovery.Render{}, sqli.Check{}, xss.Stored{}, auth.PasswordReturned{},
-				auth.CrossAccount{}, auth.AnonymousAccess{})
+				auth.CrossAccount{}, auth.AnonymousAccess{}, auth.MassAssignment{})
 			if s := enginetest.Observations(rep, "auth.session"); len(s) != 1 {
 				t.Fatalf("not signed in: %+v", rep.Checks)
 			}

@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 36 | 20 | 2 | 12 |
-| L2 | 183 | 35 | 32 | 15 | 101 |
+| L2 | 183 | 35 | 34 | 13 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 81 | 61 | 32 | 171 |
+| All | 345 | 81 | 63 | 30 | 171 |
 
 ## Next
 
@@ -37,17 +37,15 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
-   `is_admin`) accepted on the scan account's own updates.
-2. **V15.3.7 (L2): HTTP parameter pollution.**
-3. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+1. **V15.3.7 (L2): HTTP parameter pollution.**
+2. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-4. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+3. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-5. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+4. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
    (V4.2.3, V4.2.4).
 
@@ -329,7 +327,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V8.1.2 | Authorization documentation defines rules for field-level access restrictions (both read and write) based on consumer permissions and… | ⛔ | documentation or process |
-| V8.2.3 | Application ensures that field-level access is restricted to consumers with explicit permissions to specific fields to mitigate broken… | ❌ | field-level authorization (BOPLA): extra fields accepted on update |
+| V8.2.3 | Application ensures that field-level access is restricted to consumers with explicit permissions to specific fields to mitigate broken… | 🟡 | `auth.mass-assignment.privilege` (`--level dangerous`): a role or admin field set through the scan's own record; fields a response shows but shouldn't aren't judged |
 | V8.4.1 | Multi-tenant applications use cross-tenant controls to ensure consumer operations will never affect tenants with which they do not have… | ⛔ | needs tenants |
 
 ### V9 Self-contained Tokens
@@ -434,7 +432,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.2.2 | Application has implemented defenses against loss of availability due to functionality which is time-consuming or resource-demanding,… | ⛔ | needs load |
 | V15.2.3 | Production environment only includes functionality that is required for the application to function, and does not expose extraneous… | 🟡 | `app.tomcat.examples`, `app.struts.sample`, `app.admin-panel`, debug endpoints |
 | V15.3.2 | Where the application backend makes calls to external URLs, it is configured to not follow redirects unless it is intended functionality | 🟡 | `inject.ssrf` (redirect-based payloads) |
-| V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | ❌ | mass assignment |
+| V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | 🟡 | `auth.mass-assignment.field` (signed in, intrusive): a JSON update API on the scan's own record saves a field its page doesn't send; form posts not tested |
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
 | V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | ❌ | type juggling (arrays, booleans, numbers where strings are expected) |
 | V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | 🟡 | `inject.prototype-pollution.client`; server-side not tested |
