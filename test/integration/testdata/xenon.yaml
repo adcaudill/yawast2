@@ -593,6 +593,16 @@ allowed:
   # certificate used as the leaf. Both findings are correct.
   - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}
   - {rule: tls.cert.usage, scheme: https}
+  # xenon's upload forms store files as sent and scan nothing: the
+  # uploaded JPEG keeps its EXIF, and the EICAR test file is served back
+  # (http.upload-scan is opt-in, but the integration scan runs every
+  # check). Both correct; the safe twins' forms refuse the files.
+  - {rule: http.upload.metadata-kept, path: /photos/upload}
+  - {rule: http.upload.metadata-kept, path: /profile/photo}
+  - {rule: http.upload.metadata-kept, path: /support/attach}
+  - {rule: http.upload.no-malware-scan, path: /photos/upload}
+  - {rule: http.upload.no-malware-scan, path: /profile/photo}
+  - {rule: http.upload.no-malware-scan, path: /support/attach}
   # Over HTTPS, xenon's session cookies have Secure but no __Host- or
   # __Secure- prefix, the safe twins' too: correct (informational).
   - {rule: http.cookies.prefix-missing, scheme: https}

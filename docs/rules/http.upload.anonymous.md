@@ -30,6 +30,7 @@ The [`http.upload`](/checks/#http.upload) check (Unrestricted file upload): Uplo
 
 - [Uploaded HTML or SVG Served From the Site](/rules/http.upload.active-content/) (`http.upload.active-content`)
 - [File Upload Runs Server Code](/rules/http.upload.executed/) (`http.upload.executed`)
+- [Uploaded Image Metadata Kept](/rules/http.upload.metadata-kept/) (`http.upload.metadata-kept`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

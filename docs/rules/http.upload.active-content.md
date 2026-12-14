@@ -31,6 +31,7 @@ The [`http.upload`](/checks/#http.upload) check (Unrestricted file upload): Uplo
 
 - [Anonymous File Upload Served by the Site](/rules/http.upload.anonymous/) (`http.upload.anonymous`)
 - [File Upload Runs Server Code](/rules/http.upload.executed/) (`http.upload.executed`)
+- [Uploaded Image Metadata Kept](/rules/http.upload.metadata-kept/) (`http.upload.metadata-kept`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

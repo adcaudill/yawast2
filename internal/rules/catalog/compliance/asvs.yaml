@@ -697,8 +697,9 @@ requirements:
 
   - id: "V5.4.3"
     title: "Files obtained from untrusted sources are scanned by antivirus scanners to prevent serving of known malicious content (L2)"
-    testable: false
-    note: "yawast doesn't test this yet: uploads not scanned (an EICAR test file served back)"
+    testable: true
+    note: "Covered: http.upload.no-malware-scan, from the opt-in http.upload-scan check (the EICAR test file stored and served back)"
+    rules: [http.upload.no-malware-scan]
 
   - id: "V6.1.2"
     title: "A list of context-specific words is documented in order to prevent their use in passwords (L2)"
@@ -1474,8 +1475,9 @@ requirements:
 
   - id: "V3.5.7"
     title: "Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: signed-in data in script responses (XSSI)"
+    testable: true
+    note: "Covered: auth.xssi: a script naming the signed-in account with the session and not without it (signed-in scans)"
+    rules: [auth.xssi]
 
   - id: "V3.5.8"
     title: "Authenticated resources (such as images, videos, scripts, and other documents) can be loaded or embedded on behalf of the user only when… (L3)"
@@ -1823,8 +1825,9 @@ requirements:
 
   - id: "V14.2.8"
     title: "Sensitive information is removed from the metadata of user-submitted files unless storage is consented to by the user (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: metadata (EXIF) kept in uploaded files"
+    testable: true
+    note: "Covered: http.upload.metadata-kept: an uploaded JPEG served back with its EXIF"
+    rules: [http.upload.metadata-kept]
 
   - id: "V15.1.4"
     title: "Application documentation highlights third-party libraries which are considered to be \"risky components\" (L3)"

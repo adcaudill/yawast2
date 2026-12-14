@@ -2849,6 +2849,31 @@
     }
   },
   {
+    "id": "auth.xssi",
+    "name": "Signed-In Data in a Script (Cross-Site Script Inclusion)",
+    "severity": "medium",
+    "description": "A script of the site's names the signed-in account (its username or email address) when fetched with the session, and not without it: the script carries the user's data. Any website can include a script with a \u003cscript\u003e tag, and the visitor's browser sends the site's cookies with that request, so a page on another site runs the script as the user and reads the values it defines (cross-site script inclusion). OWASP ASVS asks that data requiring authorization not be in script responses (V3.5.7).",
+    "remediation": "Serve user data as JSON from an API (with Content-Type: application/json and X-Content-Type-Options: nosniff), fetched by the page's own script, never as JavaScript; keep scripts static and the same for every user, and check Sec-Fetch-Dest or a token on endpoints that must stay scripts.",
+    "cwe": [
+      200,
+      346
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V3.5.7",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.5.7"
+      ]
+    }
+  },
+  {
     "id": "dns.caa.missing",
     "name": "No CAA Records",
     "severity": "low",
@@ -6398,6 +6423,69 @@
       "asvs": [
         "V5.2.2",
         "V5.3.1"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.metadata-kept",
+    "name": "Uploaded Image Metadata Kept",
+    "severity": "low",
+    "description": "An upload form stored a JPEG and served it back with its EXIF metadata intact (yawast's held a marker). Photos people upload carry, in their metadata, where and when they were taken (GPS coordinates), the device and its serial number, and sometimes the author's name: anyone who can see the file can read them. OWASP ASVS asks for such metadata to be removed from user-submitted files unless the user consents to keeping it (V14.2.8).",
+    "remediation": "Strip metadata from uploaded images when storing them (re-encode the image, or remove EXIF, XMP, and IPTC segments with a library such as exiftool or the image processing library already in use), or ask the user before keeping it.",
+    "cwe": [
+      359,
+      212
+    ],
+    "tags": [
+      "upload",
+      "privacy"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V14.2.8",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V14.2.8"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.no-malware-scan",
+    "name": "Uploads Not Scanned for Malware",
+    "severity": "low",
+    "description": "An upload form stored the EICAR test file, the harmless file every anti-malware product detects by agreement, and the site served it back unchanged: uploads aren't scanned for malware, so the site can be used to host and spread malicious files to its own users. OWASP ASVS asks for files from untrusted sources to be scanned (V5.4.3). Found by the opt-in http.upload-scan check.",
+    "remediation": "Scan uploads with an anti-malware engine before storing or serving them (ClamAV, a cloud storage provider's scanning, or a commercial engine), and refuse or quarantine what it flags.",
+    "cwe": [
+      434,
+      509
+    ],
+    "tags": [
+      "upload"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V5.4.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md"
+      },
+      {
+        "title": "EICAR - Anti-malware test file",
+        "url": "https://www.eicar.org/download-anti-malware-testfile/"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2",
+        "V5.4.3"
       ],
       "pci-dss": [
         "6.2.4"
