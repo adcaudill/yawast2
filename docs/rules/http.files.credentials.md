@@ -4,7 +4,7 @@ title: "Credentials or Private Key Exposed"
 permalink: /rules/http.files.credentials/
 section: reference
 rule: http.files.credentials
-description: "A file holding credentials or a private key is publicly accessible: an Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials, an SFTP configuration from an editor (.vscode/sftp.json), or an SSH private key."
+description: "A file holding credentials or a private key is publicly accessible: an Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials, an SFTP configuration from an editor (.vscode/sftp.json), Rails' config/database.yml with a password, or an SSH private key."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A file holding credentials or a private key is publicly accessible
 
 ## What it means
 
-A file holding credentials or a private key is publicly accessible: an Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials, an SFTP configuration from an editor (.vscode/sftp.json), or an SSH private key. These are usually copied into the web root by mistake, with a home directory or a project folder.
+A file holding credentials or a private key is publicly accessible: an Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials, an SFTP configuration from an editor (.vscode/sftp.json), Rails' config/database.yml with a password, or an SSH private key. These are usually copied into the web root by mistake, with a home directory or a project folder.
 
 ## How to fix it
 
@@ -48,18 +48,22 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [ASP.NET Trace Viewer Exposed](/rules/http.files.aspnet-trace/) (`http.files.aspnet-trace`)
 - [Bazaar Repository Exposed](/rules/http.files.bzr/) (`http.files.bzr`)
 - [CGI Environment Script Exposed](/rules/http.files.cgi-env/) (`http.files.cgi-env`)
+- [Configuration File Exposed](/rules/http.files.config/) (`http.files.config`)
 - [Permissive Cross-Domain Policy](/rules/http.files.crossdomain-permissive/) (`http.files.crossdomain-permissive`)
 - [CVS Metadata Exposed](/rules/http.files.cvs/) (`http.files.cvs`)
 - [ELMAH Error Log Exposed](/rules/http.files.elmah/) (`http.files.elmah`)
 - [Environment File Exposed](/rules/http.files.env/) (`http.files.env`)
 - [Git Repository Exposed](/rules/http.files.git/) (`http.files.git`)
 - [Mercurial Repository Exposed](/rules/http.files.hg/) (`http.files.hg`)
+- [IDE Project Files Exposed](/rules/http.files.ide-config/) (`http.files.ide-config`)
 - [Monitoring Metrics Exposed](/rules/http.files.metrics/) (`http.files.metrics`)
 - [nginx Status Page Exposed](/rules/http.files.nginx-status/) (`http.files.nginx-status`)
 - [phpinfo() Page Exposed](/rules/http.files.phpinfo/) (`http.files.phpinfo`)
 - [Server Status Page Exposed](/rules/http.files.server-status/) (`http.files.server-status`)
 - [Subversion Metadata Exposed](/rules/http.files.svn/) (`http.files.svn`)
+- [Terraform State File Exposed](/rules/http.files.terraform-state/) (`http.files.terraform-state`)
 - [Version-Revealing File Exposed](/rules/http.files.version-file/) (`http.files.version-file`)
+- [WEB-INF Directory Readable](/rules/http.files.web-inf/) (`http.files.web-inf`)
 - [WS_FTP Log Exposed](/rules/http.files.ws-ftp-log/) (`http.files.ws-ftp-log`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

@@ -135,6 +135,37 @@ func TestBigIPDecode(t *testing.T) {
 	}
 }
 
+func TestNetScalerDecode(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, value, vserver, ip string
+		port                     int
+		ok                       bool
+	}{
+		// 10.15.204.104:80: 0x0a0fcc68^0x03081e11, 0x0050^0x3630.
+		{"NSC_wtfswfs_xfc", "ffffffff0907d27945525d5f4f58455e445a4a423660", "vserver_web", "10.15.204.104", 80, true},
+		// The write-up's example, 107.180.47.61:80; "b" back to "a", "a" to "z".
+		{"NSC_Bbqq-OBNF", "ffffffff68bc312c45525d5f4f58455e445a4a423660", "Aapp-NAME", "107.180.47.61", 80, true},
+		{"NSC_xxx", "!encrypted==", "", "", 0, false},
+		{"session", "ffffffff0907d27945525d5f4f58455e445a4a423660", "", "", 0, false},
+	}
+	for _, tt := range tests {
+		vs, ip, port, ok := decodeNetScaler(tt.name, tt.value)
+		if ok != tt.ok || (ok && (vs != tt.vserver || !ip.Equal(net.ParseIP(tt.ip)) || port != tt.port)) {
+			t.Errorf("%s=%s: got %q %v:%d %v", tt.name, tt.value, vs, ip, port, ok)
+		}
+	}
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "NSC_wtfswfs_xfc=ffffffff0907d27945525d5f4f58455e445a4a423660;path=/;secure;httponly")
+		w.Header().Add("Set-Cookie", "NSC_qvcmjd=ffffffff68bc312c45525d5f4f58455e445a4a423660;path=/;secure;httponly") // public: not reported
+		fmt.Fprint(w, "ok")
+	})
+	got := rules(scan(t, h, false, Cookies{}))
+	if f := got[ruleCookieNetScaler]; len(f) != 1 || f[0].Evidence.Data["ip"] != "10.15.204.104" || f[0].Evidence.Data["vserver"] != "vserver_web" {
+		t.Errorf("NetScaler: %+v", f)
+	}
+}
+
 func TestBigIPOnlyInternal(t *testing.T) {
 	t.Parallel()
 	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

@@ -57,7 +57,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; API docs as targets | Burp, Nuclei | Level; behind only on SOAP action spoofing |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets | Burp, Nuclei | Level |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes | ZAP | Ahead |
@@ -197,7 +197,7 @@ the target's name.
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ✅ form fields and header tokens (altered, removed, and replayed as a cross-site form would), real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
 | JWT: unsigned, weak secret | ✅ passive: yawast's defaults, then wallarm/jwt-secrets' 100,000 | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
-| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal (`jku`/`x5u` need OAST) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | P3 S: `jku` and `x5u` with `--oob` |
+| JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal; with `--oob`, `jku` and `x5u` naming the callback host, reported when the server fetches them (`test/labs/oob`: PyJWT's `PyJWKClient` given the token's `jku`) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
 | Predictable session tokens | ✅ twenty of each session or token cookie (from new visits, and at intrusive from forms with nothing to fill in): counters, the time, a hash of either, or under 64 bits (`auth.session-tokens`) | 🟡 Token Generation and Analysis (beta add-on), run by hand | 🟡 Sequencer, run by hand | ❌ | ❌ | ❌ | – |
 | Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
 | Password returned in a later response | ✅ passive, signed in: the sign-in password in any page, field, or API response, as is or escaped; never shown in the evidence | ❌ | ✅ | ❌ | ❌ | ❌ | – |
@@ -247,10 +247,10 @@ response *should* have been allowed needs to know who's asking.
 | SameSite (missing, None, None without Secure) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | – |
 | `__Host-` and `__Secure-` prefixes | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scoped to the parent domain | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Internal address in load balancer cookies | ✅ F5 BIG-IP | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | P3 S: NetScaler |
+| Internal address in load balancer cookies | ✅ F5 BIG-IP, Citrix NetScaler (the virtual server's name too) | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | – |
 | Duplicate cookies | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Password stored in a cookie | ✅ by name, or the sign-in password (plain, URL or Base64 encoded) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
-| Cookie values reflected or injectable | ❌ | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Cookie values reflected or injectable | ✅ cookies as injection points, wherever a page reads them (the site's own, and form fields tried as cookies), for every injection check; request input written into Set-Cookie, with attributes (a semicolon unencoded) or the value alone (`test/labs/cookie-injection`: PHP, Flask, Express) | ✅ cookie poisoning | ❌ | ✅ | ❌ | ❌ | – |
 
 ## CORS and cross-domain
 
@@ -259,7 +259,7 @@ response *should* have been allowed needs to know who's asking.
 | Any origin reflected with credentials | ✅ including `null` | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | Wildcard origin | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | – |
 | All subdomains, or `http://` origins, trusted | ✅ | 🟡 | ✅ | 🟡 | ❌ | ❌ | – |
-| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ validated on Express `cors`, Flask-CORS, nginx | 🟡 prefix and a backtick, not suffix | ❌ | ✅ prefix, suffix, and characters browsers allow in names | ❌ | ❌ | P3 S: Nuclei's special-character variants |
+| Look-alike origins (prefix, suffix, unanchored subdomain patterns) | ✅ prefix, suffix, unanchored subdomains, the site's name followed by characters browsers accept in host names (`_`, and Safari's `` ` `` and others), and unescaped dots, the last two only where a page allows the site's own origin; validated on Express `cors`, Flask-CORS, nginx | 🟡 prefix and a backtick, not suffix | ❌ | ✅ prefix, suffix, and characters browsers allow in names | ❌ | ❌ | – |
 | JSONP endpoints | ✅ from URLs in pages and scripts, and a callback tried on JSON endpoints; one that writes back any callback is reported with the CSP trusting `'self'` it defeats (`http.jsonp`) | ❌ | ❌ | 🟡 known third-party endpoints, as CSP bypass gadgets | ❌ | ❌ | – |
 | Flash and Silverlight policies | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Cross-domain Referer leakage | ✅ only where the referrer policy sends the full URL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
@@ -294,13 +294,13 @@ response *should* have been allowed needs to know who's asking.
 | Private IP addresses | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Full filesystem paths | 🟡 in error messages | 🟡 alpha | ❌ | ❌ | ✅ | ❌ | P3 S |
 | Credentials, keys, connection strings | ✅ masked | 🟡 | ✅ | ✅ | ❌ | 🟡 | – |
-| Personal data (card numbers, SSNs, emails) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: informational |
+| Personal data (card numbers, SSNs, emails) | 🟡 card numbers: 15 or 16 digits that pass the Luhn check and start as a real card does, providers' test numbers and placeholders left out, masked in the evidence | ✅ | ✅ | ✅ | ❌ | ❌ | P3 S: SSNs, emails; informational |
 | Suspicious comments in HTML | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (noisy) |
 | Hashes, Base64, timestamps | ❌ | ✅ | ✅ Base64 | ❌ | ❌ | ❌ | – (noisy) |
 | Sensitive data in URLs or Referer | ✅ tokens, keys, JWTs, emails, card numbers; where the page sends its URL to other sites | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Sensitive data sent to third parties (analytics, session replay, error reporting, ad pixels) | ✅ in the browser: made-up personal, financial, and health data typed into fields by their meaning, and the scan's own password, session, and URL and storage tokens, found in every request the page sends (beacons, pixels, WebSockets; decoded from JSON, base64, gzip, zlib, lz-string), by vendor; requests carrying the scan's own secrets are held in the browser; validated on PostHog, Sentry, Segment, Mixpanel, Datadog RUM, rrweb, and GA4 (`test/labs/privacy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | ViewState without MAC, JSF ViewState | ✅ ASP.NET `__VIEWSTATE` parsed for a MAC (Microsoft's format, and Mono's); JSF client-side state that is a plain Java serialized object (`test/labs/viewstate`) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Debug headers (X-Debug-Token, ChromeLogger) | 🟡 Symfony profiler | ✅ | ❌ | ✅ | ❌ | ❌ | P3 S |
+| Debug headers (X-Debug-Token, ChromeLogger) | ✅ ChromeLogger and FirePHP logs in headers (FirePHP asked for), decoded; Symfony's profiler, Clockwork, PHP DebugBar, MiniProfiler, and Django Debug Toolbar, and whether their stored request records can be read by the ID a response gives (`test/labs/debug-tools`: each on its real framework) | ✅ | ❌ | ✅ | ❌ | ❌ | – |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
 
 ## Exposed files and paths
@@ -311,7 +311,7 @@ and checks it against the site's soft-404 page, so findings are rarely wrong.
 | Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Version control (Git, SVN, Mercurial, Bazaar, CVS) | ✅ all five | ✅ Git, SVN | 🟡 source disclosure | ✅ | ❌ | ✅ | – |
-| `.env` and config files | ✅ | ✅ | ❌ | ✅ 221 | ❌ | ✅ | P2 S: grow the list (`.idea`, Terraform state, `phpunit`, `WEB-INF`, `.htaccess`) |
+| `.env` and config files | ✅ `.env`, Terraform state, `WEB-INF/web.xml`, `.idea`, `.htaccess`, `web.config`, `appsettings.json`, `phpunit.xml`, Spring properties, Docker Compose and CI files, Rails' `database.yml`; PHPUnit's `eval-stdin.php` confirmed by running an echo (CVE-2017-9841) (`test/labs/config-files`) | ✅ | ❌ | ✅ 221 | ❌ | ✅ | P3 S: grow the list further from Nuclei's |
 | Credential files and private keys | ✅ | ❌ | ✅ | ✅ | ❌ | 🟡 | – |
 | Backups and archives | ✅ named after pages, plus archives and dumps | ✅ beta | ✅ | ✅ | ✅ | ✅ | – |
 | Directory listing | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | – |
@@ -366,7 +366,7 @@ read a safe subset of Nuclei templates (MIT licensed).
 | Queries over GET, or any content type (CSRF) | ✅ `mutation { __typename }` as a form post, multipart, text/plain, and GET; found on GraphQL Yoga's defaults, express-graphql, and graphene-django with `csrf_exempt` | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Injection through GraphQL arguments | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | OpenAPI published | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | – |
-| SOAP action spoofing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3, with WSDL import |
+| SOAP action spoofing | ✅ a read-only operation's body with another read-only operation's action; reports the server running either rather than a fault (`test/labs/soap`: PHP's SoapServer and spyne run the body's, Apache CXF refuses) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## TLS
 
@@ -484,14 +484,14 @@ What would make it a better partner:
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
    imports; OAuth2 client credentials; TOTP.
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
-   injected keys.~~ Done; `jku` and `x5u` wait for OAST.
+   injected keys.~~ Done, with `jku` and `x5u` out of band.
 4. **The declarative check format** (M), then a curated set: high-impact CVEs
    (the Nuclei KEV set as a guide; React2Shell and Spring4Shell are done, each validated against a lab in `test/labs/`), admin
    consoles, install wizards, default logins. Users can write their own.
 5. ~~**Out-of-band testing** (L): SSRF, blind XXE, blind command injection,
-   Log4Shell~~ (done, with `--oob`). Next on it (S each): Text4Shell, blind
-   ~~SSTI and code injection~~ (done), email headers, `jku` and `x5u`, SSRF payloads in
-   headers. ~~SQL injection out of band, and second-order~~ (done).
+   Log4Shell~~ (done, with `--oob`). Next on it (S each): ~~Text4Shell, blind
+   SSTI and code injection~~ (done), email headers, ~~`jku` and `x5u`, SSRF payloads in
+   headers~~ (done). ~~SQL injection out of band, and second-order~~ (done).
 6. ~~**Stored XSS** (M)~~ (done).
 7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~

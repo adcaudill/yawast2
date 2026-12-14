@@ -705,6 +705,26 @@ rules:
       - title: Spring Boot - Production-ready Features (Endpoints)
         url: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html
 
+  - id: app.phpunit.cve-2017-9841
+    name: PHPUnit eval-stdin.php Runs Posted Code (CVE-2017-9841)
+    severity: critical
+    description: >-
+      A Composer project's vendor directory is served, with a PHPUnit
+      before 4.8.28 or 5.6.3: its src/Util/PHP/eval-stdin.php runs the PHP
+      in a request's body. Code that echoes a product, posted to it, came
+      back with the product. Anyone can run code on the server, without
+      signing in; the file has been mass-exploited since 2017.
+    remediation: >-
+      Never serve the vendor directory (point the web root at the
+      project's public directory), keep development dependencies such as
+      PHPUnit out of production installs (composer install --no-dev), and
+      update PHPUnit.
+    cwe: [94]
+    tags: [apps, php, rce]
+    references:
+      - title: CVE-2017-9841
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-9841
+
   - id: app.symfony.profiler
     name: Symfony Profiler Exposed
     severity: high

@@ -346,6 +346,31 @@ rules:
       - title: PortSwigger Web Security Academy - JWT authentication bypass via jwk header injection
         url: https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jwk-header-injection
 
+  - id: http.jwt.key-url-fetched
+    name: JSON Web Token Key Fetched From a URL in the Token
+    severity: high
+    description: >-
+      The server fetches the key to verify a JSON Web Token from the URL the
+      token's own header names: given a token whose jku (a JWK Set) or x5u
+      (an X.509 certificate chain) header pointed at an out-of-band host, it
+      connected to that host (a lookup alone is firm). The host served no
+      keys, so the token wasn't accepted; but an attacker who serves a key
+      set of their own there can sign tokens naming any user or role. The
+      fetch alone also makes the server request any URL an attacker names
+      (server-side request forgery). The evidence names the header.
+    remediation: >-
+      Verify tokens only with keys the server trusts (its own, or its
+      identity provider's published set, fetched from a configured URL),
+      and ignore the jku and x5u headers, or allow only exact, configured
+      URLs in them.
+    cwe: [347, 918]
+    tags: [auth, jwt, oob]
+    references:
+      - title: PortSwigger Web Security Academy - JWT authentication bypass via jku header injection
+        url: https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-jku-header-injection
+      - title: RFC 7515 - JSON Web Signature, section 4.1.2 (jku) and 4.1.5 (x5u)
+        url: https://www.rfc-editor.org/rfc/rfc7515#section-4.1.2
+
   - id: http.jwt.kid-path-traversal
     name: JSON Web Token Key Chosen by a Path in kid
     severity: high

@@ -46,6 +46,34 @@ rules:
       - title: MDN - Subresource Integrity
         url: https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity
 
+  - id: http.content.card-number
+    name: Payment Card Numbers in a Page
+    severity: low
+    description: >-
+      A page holds what look like payment card numbers: 15 or 16 digits,
+      plain or in the usual groups, that pass the Luhn check and start the
+      way a real card of that length does (American Express, Visa,
+      Mastercard, Discover, JCB, UnionPay). Payment providers' published
+      test numbers, and placeholders of a few repeated digits, are left
+      out. A page anyone can reach that shows full card numbers exposes
+      them to everyone, and puts the site in scope for PCI DSS, which
+      allows at most the first six and last four digits to be shown. An
+      order or account number can pass these tests by chance, so check the
+      page. The evidence names the issuers and shows each number masked to
+      its last four digits; the full numbers are never kept.
+    remediation: >-
+      Don't show full card numbers: mask them to the last four digits
+      (PCI DSS requirement 3.4), keep them only where a payment provider
+      tokenizes them, and never in pages, logs, or responses a client
+      doesn't need.
+    cwe: [359, 312]
+    tags: [content, disclosure, privacy]
+    references:
+      - title: PCI Security Standards Council - PCI DSS
+        url: https://www.pcisecuritystandards.org/document_library/
+      - title: CWE-359 - Exposure of Private Personal Information
+        url: https://cwe.mitre.org/data/definitions/359.html
+
   - id: http.content.internal-ip
     name: Internal IP Address Disclosed
     severity: low

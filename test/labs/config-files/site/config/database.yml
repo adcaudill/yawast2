@@ -1,0 +1,6 @@
+production:
+  adapter: postgresql
+  host: db.lab.internal
+  database: acme
+  username: acme
+  password: made-up

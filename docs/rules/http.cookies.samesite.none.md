@@ -20,7 +20,7 @@ Use SameSite=Lax or Strict unless the cookie must be sent cross-site.
 
 ## How yawast finds it
 
-The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies. It runs at the passive level.
+The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies. It runs at the passive level.
 
 ## References
 
@@ -32,6 +32,7 @@ The [`http.cookies`](/checks/#http.cookies) check (Cookie attributes): Checks co
 - [Session Cookie Shared With Subdomains](/rules/http.cookies.domain-broad/) (`http.cookies.domain-broad`)
 - [Cookie Set Twice in One Response](/rules/http.cookies.duplicate/) (`http.cookies.duplicate`)
 - [Cookie Missing HttpOnly Flag](/rules/http.cookies.httponly.missing/) (`http.cookies.httponly.missing`)
+- [Internal Address in Citrix NetScaler Cookie](/rules/http.cookies.netscaler.ip-disclosure/) (`http.cookies.netscaler.ip-disclosure`)
 - [Password Stored in a Cookie](/rules/http.cookies.password/) (`http.cookies.password`)
 - [Cookie Prefix Requirements Not Met](/rules/http.cookies.prefix-invalid/) (`http.cookies.prefix-invalid`)
 - [Cookie Missing SameSite Attribute](/rules/http.cookies.samesite.missing/) (`http.cookies.samesite.missing`)

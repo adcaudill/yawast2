@@ -1,0 +1,19 @@
+# Configuration and state files served from a project directory, for
+# discovery.files, and PHPUnit's eval-stdin.php in a served vendor/ for
+# apps.phpunit. Every value in the files is made up. See README.md. Bound
+# to 127.0.0.1.
+services:
+  nginx:          # the project directory as the web root
+    image: nginx:1.27-alpine
+    volumes: ["./site:/srv/site:ro", "./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:9206:80"]
+  apache:         # the same directory under Apache httpd, which denies .ht* files
+    image: httpd:2.4
+    volumes: ["./site:/usr/local/apache2/htdocs:ro"]
+    ports: ["127.0.0.1:9207:80"]
+  phpunit:        # PHPUnit 5.6.2 (CVE-2017-9841) in a served vendor/
+    build: {context: ./phpunit, args: {PHPUNIT: "5.6.2"}}
+    ports: ["127.0.0.1:9208:80"]
+  phpunit-fixed:  # PHPUnit 5.7.27: eval-stdin.php reads php://stdin
+    build: {context: ./phpunit, args: {PHPUNIT: "5.7.27"}}
+    ports: ["127.0.0.1:9209:80"]

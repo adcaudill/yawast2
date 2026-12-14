@@ -18,6 +18,13 @@ const configs = {
   subdomains: { origin: /^https:\/\/([a-z0-9-]+\.)*localhost(:\d+)?$/ },
   // The scheme left optional: http://localhost is trusted.
   "any-scheme": { origin: /^https?:\/\/localhost(:\d+)?$/ },
+  // The name must not be followed by a dot or a word character (to stop
+  // localhost.evil.net and localhostevil): a character Safari accepts in
+  // host names, such as a backtick, passes.
+  boundary: { origin: /^https?:\/\/localhost(:\d+)?(?![.\w:-])/ },
+  // The name must not be followed by a dot: "_", which every browser
+  // accepts in host names, passes.
+  "not-a-dot": { origin: /^https?:\/\/localhost(:\d+)?(?!\.)/ },
   // Exact origins: safe.
   exact: { origin: ["https://app.localhost", "https://localhost"] },
 };

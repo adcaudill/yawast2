@@ -20,7 +20,7 @@ Submit forms to HTTPS URLs.
 
 ## How yawast finds it
 
-The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy sends their full URL, query string included, to other sites. It runs at the passive level.
+The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, and payment card numbers in pages. It runs at the passive level.
 
 ## References
 
@@ -28,6 +28,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 
 ## Related findings
 
+- [Payment Card Numbers in a Page](/rules/http.content.card-number/) (`http.content.card-number`)
 - [Links to the Site Over Plain HTTP](/rules/http.content.insecure-link/) (`http.content.insecure-link`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
 - [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)

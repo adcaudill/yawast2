@@ -35,13 +35,18 @@ passed through.
 
 ## How yawast finds it
 
-The [`inject.crlf`](/checks/#inject.crlf) check (CRLF injection): For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting). It runs at the safe level.
+The [`inject.crlf`](/checks/#inject.crlf) check (CRLF and cookie injection): For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting); for those written into a Set-Cookie header, an attribute after a semicolon (cookie attribute injection), or the value alone (cookie poisoning). It runs at the safe level.
 
 ## References
 
 - [OWASP - CRLF Injection](https://owasp.org/www-community/vulnerabilities/CRLF_Injection)
 - [CWE-93](https://cwe.mitre.org/data/definitions/93.html)
 - [CWE-113](https://cwe.mitre.org/data/definitions/113.html)
+
+## Related findings
+
+- [Cookie Attribute Injection](/rules/inject.cookie.attribute/) (`inject.cookie.attribute`)
+- [Request Input Sets a Cookie](/rules/inject.cookie.reflected/) (`inject.cookie.reflected`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

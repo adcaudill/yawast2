@@ -32,6 +32,12 @@ services:
     ports: ["127.0.0.1:9143:8080"]
     depends_on: [interactsh]
 
+  jwt:               # PyJWT: /account takes its key set from the token's jku; /safe/account doesn't
+    build: ./jwt
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.34}}
+    ports: ["127.0.0.1:9155:8000"]
+    depends_on: [interactsh]
   text4shell:        # Commons Text 1.9 interpolating the search query
     build: {context: ./text4shell, args: {TEXT: "1.9"}}
     dns: [172.31.40.10]

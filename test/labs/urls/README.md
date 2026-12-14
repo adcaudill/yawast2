@@ -12,7 +12,7 @@ exist.
 
 | Service | Port | What |
 |---|---|---|
-| express | 8401 (HTTP), 8402 (HTTPS, through nginx) | the `cors` package 2.8.5 with credentials: `origin: true` (`/reflect`), a list with `"null"` (`/null`), `/localhost(:\d+)?$/` (`/suffix`), a `startsWith` function (`/prefix`), anchored subdomains (`/subdomains`), `^https?://` (`/any-scheme`), an exact list (`/exact`); and `/no-credentials` |
+| express | 8401 (HTTP), 8402 (HTTPS, through nginx) | the `cors` package 2.8.5 with credentials: `origin: true` (`/reflect`), a list with `"null"` (`/null`), `/localhost(:\d+)?$/` (`/suffix`), a `startsWith` function (`/prefix`), the name not followed by a dot or word character (`/boundary`), or not by a dot (`/not-a-dot`), anchored subdomains (`/subdomains`), `^https?://` (`/any-scheme`), an exact list (`/exact`); and `/no-credentials` |
 | flask | 8403 (HTTP), 8404 (HTTPS, through nginx) | Flask-CORS 5.0.1 with `supports_credentials`: `origins="*"` (`/reflect`), `https://.*\.localhost(:\d+)?` (`/subdomains`), `https?://localhost(:\d+)?` (`/any-scheme`), an exact list (`/exact`) |
 | nginx | 8405 (HTTP), 8406 (HTTPS) | `add_header` with `$http_origin` (`/reflect`), a `map` matching `localhost` anywhere (`/unanchored`), anchored subdomains (`/subdomains`), an optional scheme (`/any-scheme`), an exact `map` (`/exact`) |
 | php | 8407 | PHP 8.4 (production settings): `/trans-sid/` with `session.use_trans_sid` on (PHP adds `PHPSESSID` to links), `/cookies-only/` (defaults); sign-in forms with `method="get"`, no method, and `method="post"`, and one that redirects to `welcome.php?user=...&password=...`, for the account `alice` / `Lab-Password-1`; links with an email address, an API key, and a password-reset token |
@@ -38,6 +38,8 @@ docker compose -f test/labs/urls/compose.yaml down
 | P | the site's name followed by another domain (a prefix match) |
 | S | another domain ending in the site's (a suffix match) |
 | U | a subdomain's name followed by another domain (a subdomain pattern not anchored at the end) |
+| C | the site's name followed by a character browsers accept in host names, and another domain |
+| X | the site's name with a letter for the dot before its domain (dots unescaped) |
 | D | any subdomain (`http.cors.subdomain-trusted`) |
 | H | the site over `http://`, on HTTPS (`http.cors.http-origin-trusted`) |
 | - | nothing |
@@ -57,6 +59,8 @@ baseline.
 | /suffix | S | S | - | - | - | - |
 | /prefix | P | P | - | - | - | - |
 | /unanchored | - | - | - | - | P | P |
+| /boundary | C | CH | - | - | - | - |
+| /not-a-dot | C | CH | - | - | - | - |
 | /subdomains | D | D | U | U | D | D |
 | /any-scheme | - | H | P | P | - | H |
 | /exact | - | - | - | - | - | - |
@@ -68,6 +72,14 @@ baseline.
   `https?://localhost` allows `https://localhost.attacker.example.net`:
   domains anyone can register. Both are reported as `origin-reflected`, not
   as trusting subdomains or `http://`. A pattern needs `$` at the end.
+- `/boundary` (`(?![.\w:-])` after the name) passed with a backtick,
+  which Safari accepts in host names; `/not-a-dot` (`(?!\.)`) passed with
+  `_`, which every browser accepts. Both are tried only on pages that
+  allow the site's own origin. (A first try at `/boundary` left `:` out
+  of the class, so the optional port backtracked and `_` passed there too.)
+- X needs a host with a subdomain (`api.example.com` becomes
+  `apixexample.com`); the lab's `localhost` has none, so it's covered by
+  unit test only.
 - `origins="*"` with `supports_credentials` reflects the request's origin
   rather than sending `*`.
 - Where an attacker's origin is allowed, the narrower findings (subdomains,

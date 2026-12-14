@@ -505,6 +505,11 @@
       "http.files.hg",
       "http.files.bzr",
       "http.files.cvs",
+      "http.files.terraform-state",
+      "http.files.web-inf",
+      "http.files.ide-config",
+      "http.files.config",
+      "http.files.credentials",
       "http.files.cgi-env",
       "http.files.nginx-status",
       "http.files.crossdomain-permissive",
@@ -518,7 +523,6 @@
       "app.struts.sample",
       "app.jira.detected",
       "app.jira.signup",
-      "http.files.credentials",
       "app.werkzeug.console",
       "app.spring.actuator",
       "app.symfony.profiler",
@@ -963,7 +967,7 @@
   {
     "id": "http.content",
     "name": "Page content",
-    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, and pages whose referrer policy sends their full URL, query string included, to other sites.",
+    "description": "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts without Subresource Integrity, private IP addresses in responses, pages whose referrer policy sends their full URL, query string included, to other sites, and payment card numbers in pages.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -975,13 +979,14 @@
       "http.content.insecure-link",
       "http.content.sri-missing",
       "http.content.internal-ip",
-      "http.content.referer-leak"
+      "http.content.referer-leak",
+      "http.content.card-number"
     ]
   },
   {
     "id": "http.cookies",
     "name": "Cookie attributes",
-    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
+    "description": "Checks cookies for missing Secure, HttpOnly, and SameSite attributes, SameSite=None, attributes browsers reject or ignore, F5 BIG-IP and Citrix NetScaler cookies that encode internal addresses, cookies set twice in one response, and passwords kept in cookies.",
     "phase": "analysis",
     "intrusiveness": "passive",
     "tags": [
@@ -995,6 +1000,7 @@
       "http.cookies.samesite.none-insecure",
       "http.cookies.secure.over-http",
       "http.cookies.bigip.ip-disclosure",
+      "http.cookies.netscaler.ip-disclosure",
       "http.cookies.prefix-invalid",
       "http.cookies.domain-broad",
       "http.cookies.duplicate",
@@ -1395,6 +1401,29 @@
       }
     ],
     "opt_in": true
+  },
+  {
+    "id": "apps.phpunit",
+    "name": "PHPUnit eval-stdin.php (CVE-2017-9841)",
+    "description": "POSTs PHP that echoes a product to vendor/phpunit/.../eval-stdin.php at the root and under crawled directories, and reports the product in the response.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.phpunit.cve-2017-9841"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ]
   },
   {
     "id": "apps.rails",
@@ -2070,7 +2099,7 @@
   {
     "id": "http.cors",
     "name": "CORS policy",
-    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2097,6 +2126,24 @@
     "rules": [
       "http.csrf.token-not-validated",
       "http.csrf.header-not-validated"
+    ]
+  },
+  {
+    "id": "http.debug",
+    "name": "Debug output and tools",
+    "description": "Finds debug logs in response headers (ChromeLogger, FirePHP), and debug toolbars and profilers (Symfony, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar), and checks whether the request data they store can be read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "debug",
+      "headers",
+      "disclosure"
+    ],
+    "rules": [
+      "http.debug.log-headers",
+      "http.debug.toolbar",
+      "http.debug.data-readable",
+      "app.symfony.profiler"
     ]
   },
   {
@@ -2226,7 +2273,7 @@
   {
     "id": "http.jwt.forgery",
     "name": "JWT verification",
-    "description": "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts.",
+    "description": "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, jku and x5u headers naming an out-of-band URL, reported when the server fetches it.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2237,7 +2284,8 @@
       "http.jwt.signature-not-verified",
       "http.jwt.none-accepted",
       "http.jwt.embedded-key-accepted",
-      "http.jwt.kid-path-traversal"
+      "http.jwt.kid-path-traversal",
+      "http.jwt.key-url-fetched"
     ]
   },
   {
@@ -2331,6 +2379,20 @@
     ]
   },
   {
+    "id": "http.soap-action",
+    "name": "SOAP action spoofing",
+    "description": "Sends a read-only SOAP operation's body with another read-only operation's action, and reports a server that runs either rather than refusing the mismatch.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "soap"
+    ],
+    "rules": [
+      "http.soap.action-spoofing"
+    ]
+  },
+  {
     "id": "http.upload",
     "name": "Unrestricted file upload",
     "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",
@@ -2416,17 +2478,20 @@
   },
   {
     "id": "inject.crlf",
-    "name": "CRLF injection",
-    "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting).",
+    "name": "CRLF and cookie injection",
+    "description": "For parameters written into response headers, injects line breaks followed by a header, and reports those where the header appears (HTTP response splitting); for those written into a Set-Cookie header, an attribute after a semicolon (cookie attribute injection), or the value alone (cookie poisoning).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
       "injection",
       "crlf",
-      "headers"
+      "headers",
+      "cookies"
     ],
     "rules": [
-      "inject.crlf"
+      "inject.crlf",
+      "inject.cookie.attribute",
+      "inject.cookie.reflected"
     ],
     "escalates": [
       {

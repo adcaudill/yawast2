@@ -1,0 +1,24 @@
+# Debug output and tools left on: Django Debug Toolbar, Laravel with
+# Debugbar and Clockwork, Symfony's profiler, ChromePhp and FirePHP, and
+# rack-mini-profiler; Django with DEBUG off as the safe twin. See
+# README.md. Bound to 127.0.0.1.
+services:
+  django:        # django-debug-toolbar, shown to everyone
+    build: ./django
+    ports: ["127.0.0.1:9200:8000"]
+  django-off:    # the same with DEBUG off
+    build: ./django
+    environment: {DEBUG: "0"}
+    ports: ["127.0.0.1:9205:8000"]
+  laravel:       # APP_DEBUG=true with barryvdh/laravel-debugbar and itsgoingd/clockwork
+    build: ./laravel
+    ports: ["127.0.0.1:9201:8000"]
+  symfony:       # APP_ENV=dev with symfony/profiler-pack
+    build: ./symfony
+    ports: ["127.0.0.1:9202:8000"]
+  phplog:        # ChromePhp and FirePHP logging to the browser
+    build: ./phplog
+    ports: ["127.0.0.1:9203:80"]
+  miniprofiler:  # Sinatra with rack-mini-profiler, authorization_mode :allow_all
+    build: ./miniprofiler
+    ports: ["127.0.0.1:9204:4567"]

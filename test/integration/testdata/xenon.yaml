@@ -63,6 +63,9 @@ expected:
   # constructs only it parses.
   - {scenario: code-injection-php-blind-oob, rule: inject.code, path: /jobs/greeting, parameter: name, data: {language: PHP, technique: out-of-band, context: single-quoted string}, test: TestXenonBlind}
   - {scenario: ssti-jinja-blind-oob, rule: inject.ssti, path: /mail/welcome, parameter: name, data: {engines: Jinja2, technique: out-of-band}, test: TestXenonBlind}
+  # Debug output and tools left on.
+  - {scenario: debug-chromelogger, rule: http.debug.log-headers, path: /reports/daily, data: {tool: ChromeLogger}}
+  - {scenario: debug-clockwork, rule: http.debug.data-readable, data: {tool: Clockwork}}
   # A CGI script under bash before its 2014 patches.
   - {scenario: shellshock-cgi, rule: app.bash.shellshock, path: /legacy/cgi-bin/status.cgi, parameter: User-Agent, data: {cve: CVE-2014-6271}}
   # A front end that is an open proxy and routes by Host (xenon's
@@ -117,6 +120,8 @@ expected:
   - {scenario: cmdi-blind-slow, rule: inject.cmdi, path: /tools/connectivity, method: POST, parameter: host, data: {technique: time-based}}
   # A cookie only a form opened by a script sets, read by the page beside it.
   - {scenario: sqli-cookie-member, rule: inject.sqli, path: /directory/lookup/, parameter: member}
+  # The form stores the field in the cookie the page beside it reads: cookie poisoning, by design.
+  - {scenario: sqli-cookie-member, rule: inject.cookie.reflected, path: /directory/lookup/set, method: POST, parameter: member}
 
   # Injection through path segments: an id in a crawled path, and an OpenAPI
   # path parameter.
@@ -331,6 +336,8 @@ expected:
   # A SOAP service found through its WSDL (?wsdl), whose address names another host.
   - {scenario: soap-sqli, rule: inject.sqli, path: /soap/inventory.asmx, method: POST, parameter: GetItem/id, data: {technique: error-based}}
   - {scenario: soap-sqli, rule: http.files.api-description, path: /soap/inventory.asmx, data: {spec_version: WSDL 1.1}}
+  - {scenario: soap-action-spoofing, rule: http.soap.action-spoofing, path: /soap/catalog.asmx, method: POST, data: {behavior: "the body's operation ran: the action is ignored"}}
+  - {scenario: soap-action-spoofing, rule: http.files.api-description, path: /soap/catalog.asmx, data: {spec_version: WSDL 1.1}}
   - {scenario: csrf-token-ignored, rule: http.csrf.token-not-validated, path: /prefs/email, data: {accepted: "altered, removed"}}
   - {scenario: csrf-token-optional, rule: http.csrf.token-not-validated, path: /prefs/alerts, data: {accepted: removed}}
   # Requests the notifications app sends while rendered.
@@ -374,6 +381,7 @@ expected:
 
   # Legacy cookies.
   - {scenario: cookie-legacy, rule: http.cookies.bigip.ip-disclosure, path: /legacy/default.aspx, data: {ip: 10.1.1.100, port: "80"}}
+  - {scenario: cookie-legacy, rule: http.cookies.netscaler.ip-disclosure, path: /legacy/default.aspx, data: {ip: 10.15.204.104, port: "80", vserver: vserver_web}}
   - {scenario: cookie-legacy, rule: http.cookies.samesite.none-insecure, path: /legacy/default.aspx, key: ASP.NET_SessionId}
   - {scenario: cookie-legacy, rule: http.cookies.httponly.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}
   - {scenario: cookie-legacy, rule: http.cookies.samesite.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web}
@@ -560,6 +568,7 @@ allowed:
   - {rule: http.csp.object-src, path: /safe/weather/}
   # The safe SOAP service publishes its WSDL too.
   - {rule: http.files.api-description, path: /safe/soap/inventory.asmx}
+  - {rule: http.files.api-description, path: /safe/soap/catalog.asmx}
   # Over HTTPS, xenon uses Go's built-in test certificate: a self-signed CA
   # certificate used as the leaf. Both findings are correct.
   - {rule: tls.cert.untrusted, scheme: https, data: {reason: self-signed certificate}}

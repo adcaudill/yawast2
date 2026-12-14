@@ -50,14 +50,86 @@ rules:
     cwe: [538]
     tags: [files, disclosure]
 
+  - id: http.files.terraform-state
+    name: Terraform State File Exposed
+    severity: high
+    description: >-
+      A Terraform state file is publicly accessible (terraform.tfstate, its
+      backup, or .terraform/terraform.tfstate). State records every
+      resource Terraform manages, with its attributes in plain text:
+      database passwords, access keys, private keys, and tokens, along with
+      the account's infrastructure, its addresses, and how it fits
+      together. The local .terraform file names the remote state backend
+      and often its credentials.
+    remediation: >-
+      Remove the file from the web root, keep state in a remote backend
+      with access control and encryption (never in a deployed directory),
+      and rotate every secret it recorded.
+    cwe: [538, 312]
+    tags: [files, disclosure, secrets]
+    references:
+      - title: Terraform - Sensitive data in state
+        url: https://developer.hashicorp.com/terraform/language/state/sensitive-data
+
+  - id: http.files.web-inf
+    name: WEB-INF Directory Readable
+    severity: high
+    description: >-
+      A Java web application's /WEB-INF/web.xml is served: the directory
+      the servlet specification keeps private is readable, usually because
+      a front end serves the application's files itself. The deployment
+      descriptor lists the application's servlets, filters, and security
+      constraints, and the same directory holds its compiled classes
+      (WEB-INF/classes), libraries (WEB-INF/lib), and configuration, often
+      with database credentials: its source, in effect.
+    remediation: >-
+      Never let a web server or proxy serve the application's directory
+      directly; deny /WEB-INF/ and /META-INF/ at the front end, and let the
+      servlet container serve the application.
+    cwe: [538, 548]
+    tags: [files, disclosure, java]
+    references:
+      - title: Jakarta Servlet Specification - Directory structure (WEB-INF)
+        url: https://jakarta.ee/specifications/servlet/6.0/jakarta-servlet-spec-6.0#directory-structure
+
+  - id: http.files.ide-config
+    name: IDE Project Files Exposed
+    severity: low
+    description: >-
+      A JetBrains IDE's project folder (.idea) is served: workspace.xml
+      names the project's files, run configurations, and recent changes;
+      dataSources.xml names its database connections, with their hosts and
+      users. The folder was deployed with the code.
+    remediation: Keep .idea (and other editor folders) out of deployments, and block dotfiles at the web server.
+    cwe: [538]
+    tags: [files, disclosure]
+
+  - id: http.files.config
+    name: Configuration File Exposed
+    severity: medium
+    description: >-
+      An application or deployment configuration file is served as a file:
+      an Apache .htaccess, an ASP.NET web.config or appsettings.json, a
+      PHPUnit configuration, a Spring application.properties or .yml, a
+      Docker Compose file, or a CI pipeline (GitLab, Travis, Bitbucket).
+      These describe how the application is built and run, its paths,
+      services, and access rules, and often hold connection strings, keys,
+      and passwords. The evidence names the file.
+    remediation: >-
+      Keep configuration out of the web root (or deny it at the web
+      server: .htaccess, web.config, and dotfiles), and rotate any secret
+      the file held.
+    cwe: [538, 200]
+    tags: [files, disclosure]
+
   - id: http.files.credentials
     name: Credentials or Private Key Exposed
     severity: high
     description: >-
       A file holding credentials or a private key is publicly accessible: an
       Apache password file (.htpasswd), Git, AWS, npm, or Docker credentials,
-      an SFTP configuration from an editor (.vscode/sftp.json), or an SSH
-      private key. These are usually copied into the web root by mistake,
+      an SFTP configuration from an editor (.vscode/sftp.json), Rails'
+      config/database.yml with a password, or an SSH private key. These are usually copied into the web root by mistake,
       with a home directory or a project folder.
     remediation: >-
       Remove the file from the web root and block access to dotfiles; treat
