@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 34 | 20 | 4 | 12 |
+| L1 | 70 | 35 | 20 | 3 | 12 |
 | L2 | 183 | 34 | 31 | 17 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 78 | 60 | 36 | 171 |
+| All | 345 | 79 | 60 | 35 | 171 |
 
 ## Next
 
@@ -37,32 +37,30 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V4.4.1 (L1): WebSockets over ws://.** The WebSocket check already
-   finds the URLs.
-2. **V3.3.1, V3.3.3 (L1, L2): session cookies without `__Host-` or
+1. **V3.3.1, V3.3.3 (L1, L2): session cookies without `__Host-` or
    `__Secure-`.** Low severity, for session cookies only, to keep it
    quiet.
-3. **V6.3.2, V13.2.3 (L1, L2): default credentials.** A handful of
+2. **V6.3.2, V13.2.3 (L1, L2): default credentials.** A handful of
    default accounts on discovered sign-in forms and admin consoles, at
    `--level intrusive`, stopping before any lockout.
-4. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
+3. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
    The password-policy check already registers accounts with chosen
    passwords.
-5. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
+4. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
    and ActiveX objects in pages.
-6. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
+5. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
    `is_admin`) accepted on the scan account's own updates.
-7. **V15.3.7 (L2): HTTP parameter pollution.**
-8. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+6. **V15.3.7 (L2): HTTP parameter pollution.**
+7. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-9. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+8. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
    64 bits.
-10. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
-    (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
-    (V4.2.3, V4.2.4).
+9. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+   (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
+   (V4.2.3, V4.2.4).
 
 This mapping could also become a `--compliance asvs` scheme, like
 `pci-dss`, to frame findings by ASVS requirement.
@@ -109,7 +107,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V4.1.1 | Every HTTP response with a message body contains a Content-Type header field that matches the actual content of the response, including… | ✅ | `http.headers.content-type.missing`, `.content-type.charset-missing` |
-| V4.4.1 | WebSocket over TLS (WSS) is used for all WebSocket connections | ❌ | ws:// WebSockets (websocket discovery finds them; no rule) |
+| V4.4.1 | WebSocket over TLS (WSS) is used for all WebSocket connections | ✅ | `http.websocket.unencrypted`: on HTTPS sites, sockets that also open over ws://, or that the code opens over ws:// |
 
 ### V5 File Handling
 

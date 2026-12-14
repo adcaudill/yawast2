@@ -26,6 +26,7 @@ const (
 	ruleCSWSH          = "http.websocket.cswsh"
 	ruleCSWSHSameSite  = "http.websocket.cswsh-same-site"
 	ruleWSOriginNotChk = "http.websocket.origin-not-checked"
+	ruleWSUnencrypted  = "http.websocket.unencrypted"
 )
 
 // Budgets for http.websocket.
@@ -80,11 +81,12 @@ func (WebSocket) Meta() engine.Meta {
 		Name: "Cross-site WebSocket hijacking",
 		Description: "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and " +
 			"opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the " +
-			"browser's cookies, to find sockets another site's page can use as its visitor.",
+			"browser's cookies, to find sockets another site's page can use as its visitor; and, on HTTPS sites, " +
+			"sockets that also open, or that the site's code opens, over unencrypted ws://.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"websocket", "cors", "csrf"},
-		Rules:         []string{ruleCSWSH, ruleCSWSHSameSite, ruleWSOriginNotChk},
+		Rules:         []string{ruleCSWSH, ruleCSWSHSameSite, ruleWSOriginNotChk, ruleWSUnencrypted},
 		Observes:      []string{"websocket"},
 	}
 }
@@ -95,6 +97,9 @@ type wsEndpoint struct {
 	kind      string   // websocket, socket.io, signalr, actioncable, phoenix, sockjs, stomp, graphql
 	protocols []string
 	source    string
+	// plain is where the site's code gives the socket's URL as ws://,
+	// on an HTTPS site.
+	plain string
 }
 
 func (WebSocket) Run(ctx context.Context, env *engine.Env) error {
@@ -165,6 +170,10 @@ func wsEndpoints(env *engine.Env, browsed []browser.Request) (eps []wsEndpoint, 
 		if err != nil {
 			return
 		}
+		plain := ""
+		if strings.EqualFold(u.Scheme, "ws") && strings.EqualFold(env.Target.Scheme, "https") {
+			plain = source
+		}
 		switch strings.ToLower(u.Scheme) {
 		case "http", "ws":
 			u.Scheme = "ws"
@@ -172,6 +181,9 @@ func wsEndpoints(env *engine.Env, browsed []browser.Request) (eps []wsEndpoint, 
 			u.Scheme = "wss"
 		default:
 			return
+		}
+		if plain != "" {
+			u.Scheme = "wss" // the HTTPS site's socket is tested as it should be; wsUnencrypted reports the ws://
 		}
 		if !strings.EqualFold(u.Host, env.Target.Host) {
 			// The site's other hosts are noted; others (a library's
@@ -190,6 +202,9 @@ func wsEndpoints(env *engine.Env, browsed []browser.Request) (eps []wsEndpoint, 
 		}
 		k := u.Path + "?" + u.RawQuery
 		if i, ok := seen[k]; ok {
+			if eps[i].plain == "" {
+				eps[i].plain = plain
+			}
 			if len(eps[i].protocols) == 0 {
 				eps[i].protocols = protocols
 			}
@@ -199,7 +214,7 @@ func wsEndpoints(env *engine.Env, browsed []browser.Request) (eps []wsEndpoint, 
 			return
 		}
 		seen[k] = len(eps)
-		eps = append(eps, wsEndpoint{u: u, kind: kind, protocols: protocols, source: source})
+		eps = append(eps, wsEndpoint{u: u, kind: kind, protocols: protocols, source: source, plain: plain})
 	}
 	// Sockets the pages opened in the browser come first: they are real.
 	for _, r := range append(engine.Slice(env.KB, facts.APIRequests), browsed...) {
@@ -656,6 +671,7 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 		env.Log.Debug("websocket refused the site's own origin", "url", ep.u)
 		return
 	}
+	wsUnencrypted(ctx, env, ep, protocols, origin, cookies, base)
 	// What changes from one connection to the next: when the server's
 	// answers differ for the same origin and cookies, only their shape is
 	// compared.
@@ -878,4 +894,62 @@ func wsText(t *wsTalk) string {
 		b.WriteByte('\n')
 	}
 	return b.String()
+}
+
+// wsPlainHost is where a wss:// socket would be over plain ws://: the
+// same host on port 80. A socket on another port shares it with TLS, and
+// has none.
+var wsPlainHost = func(u *url.URL) (string, bool) {
+	if u.Port() == "" || u.Port() == "443" {
+		return u.Hostname(), true
+	}
+	return "", false
+}
+
+// wsUnencrypted reports, on an HTTPS site, a socket that also opens over
+// plain ws:// (its messages, and the cookies sent with its handshake,
+// readable and changeable on the network), or that the site's code opens
+// over ws:// (refused by browsers on HTTPS pages as mixed content, or
+// working where the site is also served over HTTP). base is the site's
+// own conversation, which opened.
+func wsUnencrypted(ctx context.Context, env *engine.Env, ep wsEndpoint, protocols []string, origin, cookies string, base *wsTalk) {
+	if !strings.EqualFold(env.Target.Scheme, "https") {
+		return // a plain-HTTP site's sockets are as plain as it is (http.https.missing)
+	}
+	var opened *wsTalk
+	var at *url.URL
+	switch host, ok := wsPlainHost(ep.u); {
+	case strings.EqualFold(ep.u.Scheme, "ws"):
+		opened, at = base, ep.u
+	case ok:
+		u := *ep.u
+		u.Scheme, u.Host = "ws", host
+		plain := ep
+		plain.u = &u
+		if t := talk(ctx, env, plain, protocols, origin, cookies); t.open() && !t.refused() {
+			opened, at = t, &u
+		}
+	}
+	if opened == nil && ep.plain == "" {
+		return
+	}
+	data := map[string]string{"socket": ep.u.String(), "kind": ep.kind}
+	conf := finding.ConfidenceTentative
+	loc := ep.u.String()
+	var ev finding.Evidence
+	if opened != nil {
+		conf, loc = finding.ConfidenceCertain, at.String()
+		data["how"] = "the socket opens over unencrypted " + at.String()
+		if opened.ex != nil {
+			ev = opened.ex.Evidence()
+		}
+	} else {
+		data["how"] = "the site's code opens it over ws://, which browsers refuse on HTTPS pages; nothing answered there"
+	}
+	if ep.plain != "" {
+		data["ws_url_in"] = ep.plain
+	}
+	ev.Data = data
+	env.Emit(finding.Finding{RuleID: ruleWSUnencrypted, Confidence: conf, Location: finding.Location{URL: loc},
+		Key: ep.u.Path, Evidence: ev})
 }
