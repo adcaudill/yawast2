@@ -384,6 +384,27 @@ rules:
       - title: OWASP Session Management Cheat Sheet - Manual session expiration
         url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration
 
+  - id: auth.session.no-sign-out
+    name: No Sign-Out Control on Signed-In Pages
+    severity: low
+    description: >-
+      yawast found no way to sign out on the pages a signed-in user lands on
+      (no link or button labeled sign out, log out, or log off, in the
+      rendered page). Users who can't find how to sign out leave sessions
+      open, on shared and public computers too. OWASP ASVS asks for easy and
+      visible access to sign-out on every page that needs authentication
+      (V7.4.4). Tentative: a control behind a menu, or labeled another way
+      (an icon alone), isn't recognized.
+    remediation: >-
+      Put a clearly labeled sign-out link or button on every signed-in page
+      (in the header or the account menu), with an accessible name such as
+      "Sign out".
+    cwe: [613]
+    tags: [auth, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.4.4
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
   - id: auth.session.storage-kept
     name: Token Left in Browser Storage After Signing Out
     severity: medium
