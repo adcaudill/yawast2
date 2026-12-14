@@ -2715,6 +2715,25 @@
     ]
   },
   {
+    "id": "inject.format",
+    "name": "Format string injection",
+    "description": "For parameters the page shows, sends a printf directive (%08x) and a Python str.format field between markers, and reports those whose output replaces them, or that cause format errors.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection"
+    ],
+    "rules": [
+      "inject.format-string"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
     "id": "inject.hpp",
     "name": "HTTP parameter pollution (client side)",
     "description": "For parameters written into a page's links or form actions, appends an encoded \"\u0026\" and a parameter of its own, and reports those where the links or form actions get it as a separate parameter.",
