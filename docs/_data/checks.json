@@ -3192,7 +3192,7 @@
   {
     "id": "auth.sessions",
     "name": "Session handling",
-    "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation) and that signing out ends the session on the server. Needs --login-user.",
+    "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token in the browser's storage. Needs --login-user.",
     "phase": "final",
     "intrusiveness": "safe",
     "tags": [
@@ -3202,7 +3202,8 @@
     ],
     "rules": [
       "auth.session.fixation",
-      "auth.session.logout"
+      "auth.session.logout",
+      "auth.session.storage-kept"
     ]
   },
   {

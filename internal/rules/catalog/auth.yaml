@@ -290,6 +290,34 @@ rules:
       - title: OWASP Session Management Cheat Sheet - Manual session expiration
         url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration
 
+  - id: auth.session.storage-kept
+    name: Token Left in Browser Storage After Signing Out
+    severity: medium
+    description: >-
+      After signing out, the browser still holds a token the site kept in
+      localStorage or sessionStorage while signed in: the session's own
+      token, or a JSON Web Token. Signing out should leave nothing on the
+      device that signs in again. Whoever uses the browser next (on a shared
+      or public computer), malware, or any script that runs on the site can
+      read it, and where the server hasn't ended the session too
+      (auth.session.logout), use it. Only tokens are reported: names and
+      preferences an app keeps on purpose aren't.
+    remediation: >-
+      Remove the site's tokens and signed-in data from localStorage and
+      sessionStorage when the user signs out, in the sign-out code, and send
+      Clear-Site-Data: "cookies", "storage" with the sign-out response so the
+      browser clears them even if the script doesn't run. Prefer an HttpOnly
+      cookie to browser storage for tokens.
+    cwe: [613, 922]
+    tags: [auth, session]
+    references:
+      - title: OWASP ASVS 5.0 - V14.3.1 Client-side Data Protection
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md
+      - title: MDN - Clear-Site-Data
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data
+      - title: OWASP HTML5 Security Cheat Sheet - Local Storage
+        url: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage
+
   - id: http.jwt.signature-not-verified
     name: JSON Web Token Signature Not Verified
     severity: high

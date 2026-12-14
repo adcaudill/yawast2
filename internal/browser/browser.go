@@ -134,6 +134,9 @@ type Request struct {
 	Headers     map[string]string
 	Page        string // the page that made it
 	Status      int    // the response's status, once received (0 before)
+	// ClearSiteData is the response's Clear-Site-Data header, from any hop
+	// of a redirect.
+	ClearSiteData string
 	// Cookie is the browser's cookies for the request's URL when it was
 	// collected, as a Cookie header value: the request's headers don't
 	// include them. Set by the caller (Tab.Cookies).
@@ -279,6 +282,9 @@ func (t *Tab) observe(ev any) {
 		if e.RedirectResponse != nil {
 			if i, ok := t.byID[e.RequestID]; ok && i < len(t.requests) {
 				t.requests[i].Status = int(e.RedirectResponse.Status)
+				if v := header(e.RedirectResponse.Headers, "Clear-Site-Data"); v != "" {
+					t.requests[i].ClearSiteData = v
+				}
 			}
 		}
 		if e.Type == "XHR" || e.Type == "Fetch" ||
@@ -326,6 +332,9 @@ func (t *Tab) observe(ev any) {
 	case *network.EventResponseReceived:
 		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) {
 			t.requests[i].Status = int(e.Response.Status)
+			if v := header(e.Response.Headers, "Clear-Site-Data"); v != "" {
+				t.requests[i].ClearSiteData = v
+			}
 		}
 	case *network.EventLoadingFinished:
 		if t.inflight[e.RequestID] {
@@ -432,4 +441,41 @@ func (t *Tab) Requests() []Request {
 	out := t.requests
 	t.requests, t.byID = nil, nil
 	return out
+}
+
+// header finds a header in DevTools' headers, whatever its case.
+func header(h network.Headers, name string) string {
+	for k, v := range h {
+		if strings.EqualFold(k, name) {
+			s, _ := v.(string)
+			return s
+		}
+	}
+	return ""
+}
+
+// StorageEntry is one item in a page's localStorage or sessionStorage.
+type StorageEntry struct {
+	Area  string `json:"area"` // localStorage or sessionStorage
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+// readStorage lists both storage areas of the page's origin. An area the
+// page can't read (a sandboxed or opaque origin) is skipped.
+const readStorage = `(() => {
+  const out = [];
+  for (const area of ['localStorage', 'sessionStorage']) {
+    try {
+      const s = window[area];
+      for (let i = 0; i < s.length; i++) { const k = s.key(i); out.push({area, key: k, value: String(s.getItem(k))}); }
+    } catch (e) {}
+  }
+  return out;
+})()`
+
+// Storage returns what the current page's origin keeps in localStorage and
+// sessionStorage.
+func (t *Tab) Storage() ([]StorageEntry, error) {
+	return Evaluate[[]StorageEntry](t, readStorage)
 }

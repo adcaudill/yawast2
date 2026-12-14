@@ -494,6 +494,7 @@ expected:
   # Signing in to the portal (--login-url /xenon-portal/login).
   - {scenario: session-fixation, rule: auth.session.fixation, path: /xenon-portal/login, test: TestXenonSessions}
   - {scenario: session-logout, rule: auth.session.logout, path: /xenon-portal/logout, test: TestXenonSessions}
+  - {scenario: session-storage-kept, rule: auth.session.storage-kept, path: /xenon-portal/logout, test: TestXenonSessions}
   # Forged bearer tokens (a token from /xenon-jwt/token in --header).
   - {scenario: jwt-signature-unverified, rule: http.jwt.signature-not-verified, path: /xenon-jwt/api/me, key: Authorization, test: TestXenonJWT}
   - {scenario: jwt-none-accepted, rule: http.jwt.none-accepted, path: /xenon-jwt/api/legacy, key: Authorization, test: TestXenonJWT}

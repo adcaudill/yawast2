@@ -22,6 +22,7 @@ func init() { engine.Register(Sessions{}) }
 const (
 	ruleFixation = "auth.session.fixation"
 	ruleLogout   = "auth.session.logout"
+	ruleStorage  = "auth.session.storage-kept"
 )
 
 // Sessions tests how the application handles the sessions it issues, in a
@@ -31,7 +32,9 @@ const (
 //   - session fixation: cookies the browser had before signing in that
 //     keep their values afterwards, and that alone are still signed in;
 //   - sign-out: after clicking the application's sign-out control (and
-//     seeing the browser signed out), the session from before still works.
+//     seeing the browser signed out), the session from before still works;
+//   - and the browser still holds a token in localStorage or
+//     sessionStorage that it held signed in (ASVS V14.3.1).
 //
 // Whether a request is signed in is decided on one page: --login-check-url
 // (with --logged-in-match or --logged-out-match, if given), or the first of
@@ -45,11 +48,12 @@ func (Sessions) Meta() engine.Meta {
 		ID:   "auth.sessions",
 		Name: "Session handling",
 		Description: "Signs in again, in a session of its own, and checks that signing in issues a new session ID " +
-			"(session fixation) and that signing out ends the session on the server. Needs --login-user.",
+			"(session fixation), that signing out ends the session on the server, and that it leaves no token in " +
+			"the browser's storage. Needs --login-user.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "browser", "session"},
-		Rules:         []string{ruleFixation, ruleLogout},
+		Rules:         []string{ruleFixation, ruleLogout, ruleStorage},
 	}
 }
 
@@ -203,6 +207,7 @@ func testFixation(ctx context.Context, env *engine.Env, in *signedIn, o *oracle)
 // browser is signed out, then replays the session from before.
 func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle) {
 	var so *browser.SignOut
+	var stored []browser.StorageEntry // the browser's storage, signed in
 	for _, page := range slices.Compact([]string{in.landing, o.url, env.Target.String()}) {
 		if page == "" || ctx.Err() != nil {
 			continue
@@ -210,6 +215,7 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 		if err := tab.Navigate(ctx, page); err != nil {
 			continue
 		}
+		stored, _ = tab.Storage()
 		if s, err := tab.ClickSignOut(ctx); err == nil && s != nil {
 			so = s
 			break
@@ -232,6 +238,7 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 		env.Note("clicking " + so.Control + " did not sign the browser out; signing out not tested")
 		return
 	}
+	testStorageKept(ctx, env, tab, in, so, stored)
 	ex, err := o.get(ctx, env, in.session)
 	if err != nil || !o.isSignedIn(ex) {
 		return // the session ended
@@ -265,17 +272,111 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 			ev.Data["still_signed_in_alone"] = strings.Join(alone, ", ")
 		}
 	}
-	// The finding is at the sign-out request: the first that looks like
-	// one, or else the first the click made.
-	at := so.Requests[0]
-	for _, r := range so.Requests {
-		if signOutURL.MatchString(r.URL) {
-			at = r
-			break
-		}
-	}
+	at := signOutAt(so)
 	env.Emit(finding.Finding{RuleID: ruleLogout, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: at.URL, Method: at.Method}, Evidence: ev})
+}
+
+// signOutAt is where a sign-out finding goes: the first request that looks
+// like signing out, or else the first the click made.
+func signOutAt(so *browser.SignOut) browser.Request {
+	for _, r := range so.Requests {
+		if signOutURL.MatchString(r.URL) {
+			return r
+		}
+	}
+	return so.Requests[0]
+}
+
+// jwtValue finds a JSON Web Token in a stored value (alone, or in JSON).
+var jwtValue = regexp.MustCompile(`eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*`)
+
+// storedToken says which token a stored value holds: one of the session's
+// own (its cookie values, its bearer token), or a JSON Web Token.
+func storedToken(v string, in *signedIn) string {
+	if bearer := strings.TrimSpace(strings.TrimPrefix(in.session.Headers.Get("Authorization"), "Bearer ")); len(bearer) >= 16 &&
+		strings.Contains(v, bearer) {
+		return "the session's bearer token"
+	}
+	for name, c := range cookieMap(in.session.Cookie) {
+		if len(c) >= 16 && strings.Contains(v, c) {
+			return "the value of the session cookie " + name
+		}
+	}
+	if jwtValue.MatchString(v) {
+		return "a JSON Web Token"
+	}
+	return ""
+}
+
+// testStorageKept looks, after signing out, for tokens the browser kept in
+// localStorage or sessionStorage: ones it held signed in (stored), still
+// there. Whoever uses the browser next can read them, as can any script on
+// the site. Names and preferences an app keeps on purpose aren't tokens,
+// and aren't reported.
+func testStorageKept(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, so *browser.SignOut, stored []browser.StorageEntry) {
+	if len(stored) == 0 {
+		return
+	}
+	// Storage belongs to an origin: read the target's, going back to it if
+	// signing out ended elsewhere (an identity provider).
+	same := func(loc string) bool {
+		u, err := url.Parse(loc)
+		return err == nil && strings.EqualFold(u.Scheme, env.Target.Scheme) && strings.EqualFold(u.Host, env.Target.Host)
+	}
+	if _, loc, err := tab.Snapshot(); err != nil || !same(loc) {
+		if err := tab.Navigate(ctx, env.Target.String()); err != nil {
+			return
+		}
+		if _, loc, err := tab.Snapshot(); err != nil || !same(loc) {
+			env.Note("after signing out the browser was not on the site; its storage was not checked")
+			return
+		}
+	}
+	after, err := tab.Storage()
+	if err != nil {
+		return
+	}
+	was := map[string]bool{}
+	for _, e := range stored {
+		was[e.Area+"\x00"+e.Key] = true
+	}
+	clear := "none"
+	for _, r := range so.Requests {
+		if r.ClearSiteData != "" {
+			clear = r.ClearSiteData
+		}
+	}
+	var kept []string
+	var first browser.StorageEntry
+	var kind string
+	for _, e := range after {
+		k := storedToken(e.Value, in)
+		if k == "" || !was[e.Area+"\x00"+e.Key] {
+			continue
+		}
+		if kind == "" {
+			first, kind = e, k
+		}
+		kept = append(kept, e.Area+"."+e.Key)
+	}
+	if kind == "" {
+		return
+	}
+	at := signOutAt(so)
+	env.Emit(finding.Finding{RuleID: ruleStorage, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: at.URL, Method: at.Method},
+		Evidence: finding.Evidence{Highlight: first.Key, Data: map[string]string{
+			"signed_out_with": so.Control, "kept": strings.Join(kept, ", "), "token": kind,
+			"value": mask(first.Value), "clear_site_data": clear}}})
+}
+
+// mask shows the start of a stored token, enough to recognize it.
+func mask(v string) string {
+	if len(v) <= 12 {
+		return strings.Repeat("*", len(v))
+	}
+	return v[:12] + "…"
 }
 
 // signOutURL recognizes sign-out URLs.
