@@ -2704,6 +2704,25 @@
     ]
   },
   {
+    "id": "inject.hpp",
+    "name": "HTTP parameter pollution (client side)",
+    "description": "For parameters written into a page's links or form actions, appends an encoded \"\u0026\" and a parameter of its own, and reports those where the links or form actions get it as a separate parameter.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection"
+    ],
+    "rules": [
+      "inject.hpp.client"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
     "id": "inject.ldap",
     "name": "LDAP injection",
     "description": "Sends LDAP filter syntax in parameters: a broken filter's error, conditions true and false, and an RFC 4515 escape and a wildcard that only an LDAP filter reads, each against a value that finds an entry.",
