@@ -1304,6 +1304,31 @@
     ]
   },
   {
+    "id": "auth.oauth.client-auth-shared-secret",
+    "name": "OAuth Clients Authenticate Only With Shared Secrets",
+    "severity": "info",
+    "description": "The site's authorization server offers only shared-secret client authentication at its token endpoint (client_secret_basic, client_secret_post, client_secret_jwt, or none), never a key pair or a certificate. A shared secret is stored on both sides and can leak from either. OWASP ASVS asks for authentication by public-key cryptography at level 3 (V10.4.16).",
+    "remediation": "Support private_key_jwt or mutual TLS (tls_client_auth, self_signed_tls_client_auth) client authentication, and move confidential clients to it.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 7523 - JWT Profile for OAuth 2.0 Client Authentication",
+        "url": "https://www.rfc-editor.org/rfc/rfc7523"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "auth.oauth.code-injection",
     "name": "OAuth Code Not Bound to the Session That Asked for It",
     "severity": "high",
@@ -1380,6 +1405,56 @@
     }
   },
   {
+    "id": "auth.oauth.no-iss-parameter",
+    "name": "OAuth Provider Without Issuer Identification (Mix-Up Defense)",
+    "severity": "low",
+    "description": "The site's authorization server doesn't say, in its metadata, that its authorization responses name the issuer (the iss parameter of RFC 9207). A client that uses more than one provider then can't tell which one a response came from, and an attacker's provider can trick it into sending a code from the honest provider to the attacker (a mix-up attack). OWASP ASVS asks clients to defend against mix-up (V10.2.2), which needs this from the provider.",
+    "remediation": "Return iss in every authorization response, set authorization_response_iss_parameter_supported to true in the metadata, and have clients check it.",
+    "cwe": [
+      345
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9207 - OAuth 2.0 Authorization Server Issuer Identification",
+        "url": "https://www.rfc-editor.org/rfc/rfc9207"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "auth.oauth.no-sender-constrained-tokens",
+    "name": "OAuth Provider Without Sender-Constrained Tokens",
+    "severity": "info",
+    "description": "The site's authorization server offers neither DPoP (RFC 9449) nor certificate-bound access tokens (mutual TLS, RFC 8705), so its access tokens are bearer tokens: whoever obtains one (from a log, a leak, or a compromised client) can use it. OWASP ASVS asks for sender-constrained tokens at level 3 (V10.3.5, V10.4.14).",
+    "remediation": "Support DPoP or mutual-TLS-bound access tokens, advertise them in the metadata, and require them for clients that handle sensitive data.",
+    "cwe": [
+      294
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9449 - OAuth 2.0 Demonstrating Proof of Possession (DPoP)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9449"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "auth.oauth.open-registration",
     "name": "OAuth Client Registration Open to Anyone",
     "severity": "medium",
@@ -1396,6 +1471,31 @@
       {
         "title": "RFC 7591 - OAuth 2.0 Dynamic Client Registration",
         "url": "https://www.rfc-editor.org/rfc/rfc7591"
+      }
+    ],
+    "compliance": {
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "auth.oauth.par-not-required",
+    "name": "OAuth Provider Doesn't Require Pushed Authorization Requests",
+    "severity": "info",
+    "description": "The site's authorization server accepts authorization requests sent through the browser instead of requiring them to be pushed to it first (pushed authorization requests, RFC 9126): the request's parameters can be read and changed on the way, and the provider can't authenticate the client before the user sees anything. OWASP ASVS requires PAR with the code flow at level 3 (V10.4.13).",
+    "remediation": "Offer a pushed authorization request endpoint, set require_pushed_authorization_requests to true, and have clients use it.",
+    "cwe": [
+      345
+    ],
+    "tags": [
+      "auth",
+      "oauth"
+    ],
+    "references": [
+      {
+        "title": "RFC 9126 - OAuth 2.0 Pushed Authorization Requests",
+        "url": "https://www.rfc-editor.org/rfc/rfc9126"
       }
     ],
     "compliance": {
@@ -2471,6 +2571,30 @@
     ]
   },
   {
+    "id": "dns.ech.missing",
+    "name": "No Encrypted Client Hello",
+    "severity": "info",
+    "description": "The host publishes no Encrypted Client Hello (ECH) configuration in a DNS HTTPS record, so browsers send the site's name unencrypted at the start of every TLS connection (server name indication), where anyone on the network path can see which site a user visits, and block or log it. OWASP ASVS asks for ECH at level 3 (V12.1.5).",
+    "remediation": "Enable ECH where your CDN or TLS terminator supports it (Cloudflare, and recent nginx, BoringSSL, and OpenSSL builds), which publishes the configuration in the host's HTTPS record; with DNSSEC, ideally.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "dns",
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "IETF - TLS Encrypted Client Hello",
+        "url": "https://datatracker.ietf.org/doc/draft-ietf-tls-esni/"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V12.1.5",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x21-V12-Secure-Communication.md"
+      }
+    ]
+  },
+  {
     "id": "dns.takeover",
     "name": "Subdomain Takeover",
     "severity": "high",
@@ -3118,6 +3242,29 @@
     ]
   },
   {
+    "id": "http.cookies.too-large",
+    "name": "Cookie Too Large for Browsers",
+    "severity": "low",
+    "description": "The site sets a cookie whose name and value together are over 4,096 bytes. Browsers keep only cookies within that size (RFC 6265bis) and silently drop larger ones, so the cookie is never sent back: a session or token kept in it is lost, and users can be signed out or kept from using the site without any error (OWASP ASVS V3.3.5).",
+    "remediation": "Keep cookies small: store the data on the server and put only an identifier in the cookie, or split it across cookies and keep each under 4,096 bytes with its name.",
+    "cwe": [
+      400
+    ],
+    "tags": [
+      "cookies"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V3.3.5",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md"
+      },
+      {
+        "title": "RFC 6265bis - Limits",
+        "url": "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis#name-limits"
+      }
+    ]
+  },
+  {
     "id": "http.cors.http-origin-trusted",
     "name": "CORS Trusts an http:// Origin with Credentials",
     "severity": "low",
@@ -3248,6 +3395,30 @@
     "tags": [
       "headers",
       "csp"
+    ]
+  },
+  {
+    "id": "http.csp.no-reporting",
+    "name": "Content-Security-Policy Without Violation Reports",
+    "severity": "info",
+    "description": "The site enforces a Content-Security-Policy but none of its policies says where to report violations (report-uri or report-to). Browsers block what the policy forbids without telling anyone, so an injected script the policy stopped, an attack in progress, or a page the policy breaks goes unnoticed. OWASP ASVS asks for a reporting location at level 3 (V3.4.7).",
+    "remediation": "Add report-to with a Reporting-Endpoints header (and report-uri for browsers without the Reporting API), pointing at an endpoint you monitor, or a reporting service.",
+    "cwe": [
+      778
+    ],
+    "tags": [
+      "headers",
+      "csp"
+    ],
+    "references": [
+      {
+        "title": "MDN - CSP report-to",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V3.4.7",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md"
+      }
     ]
   },
   {

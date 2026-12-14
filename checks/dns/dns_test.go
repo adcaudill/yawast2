@@ -193,3 +193,18 @@ func TestDNSKEYBits(t *testing.T) {
 		t.Errorf("RSA key: %d bits", b)
 	}
 }
+
+// TestRecordsECH: an HTTPS site whose host publishes no ECH configuration
+// is reported; one that does, and a plain-HTTP site, aren't.
+func TestRecordsECH(t *testing.T) {
+	s, _ := settings(t)
+	for _, c := range []struct {
+		target string
+		want   int
+	}{{"https://www.example.com/", 0}, {"https://plain.org/", 1}, {"http://plain.org/", 0}} {
+		rep := enginetest.RunWith(t, c.target, engine.Passive, s, Records{})
+		if fs := enginetest.Find(rep, ruleNoECH); len(fs) != c.want {
+			t.Errorf("%s: %+v", c.target, fs)
+		}
+	}
+}

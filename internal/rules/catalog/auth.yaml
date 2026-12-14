@@ -1149,6 +1149,84 @@ rules:
       - title: RFC 9700 - OAuth 2.0 Security Best Current Practice, 2.4
         url: https://www.rfc-editor.org/rfc/rfc9700#section-2.4
 
+  - id: auth.oauth.no-iss-parameter
+    name: OAuth Provider Without Issuer Identification (Mix-Up Defense)
+    severity: low
+    description: >-
+      The site's authorization server doesn't say, in its metadata, that its
+      authorization responses name the issuer (the iss parameter of RFC
+      9207). A client that uses more than one provider then can't tell which
+      one a response came from, and an attacker's provider can trick it into
+      sending a code from the honest provider to the attacker (a mix-up
+      attack). OWASP ASVS asks clients to defend against mix-up (V10.2.2),
+      which needs this from the provider.
+    remediation: >-
+      Return iss in every authorization response, set
+      authorization_response_iss_parameter_supported to true in the metadata,
+      and have clients check it.
+    cwe: [345]
+    tags: [auth, oauth]
+    references:
+      - title: RFC 9207 - OAuth 2.0 Authorization Server Issuer Identification
+        url: https://www.rfc-editor.org/rfc/rfc9207
+
+  - id: auth.oauth.par-not-required
+    name: OAuth Provider Doesn't Require Pushed Authorization Requests
+    severity: info
+    description: >-
+      The site's authorization server accepts authorization requests sent
+      through the browser instead of requiring them to be pushed to it first
+      (pushed authorization requests, RFC 9126): the request's parameters can
+      be read and changed on the way, and the provider can't authenticate the
+      client before the user sees anything. OWASP ASVS requires PAR with the
+      code flow at level 3 (V10.4.13).
+    remediation: >-
+      Offer a pushed authorization request endpoint, set
+      require_pushed_authorization_requests to true, and have clients use it.
+    cwe: [345]
+    tags: [auth, oauth]
+    references:
+      - title: RFC 9126 - OAuth 2.0 Pushed Authorization Requests
+        url: https://www.rfc-editor.org/rfc/rfc9126
+
+  - id: auth.oauth.no-sender-constrained-tokens
+    name: OAuth Provider Without Sender-Constrained Tokens
+    severity: info
+    description: >-
+      The site's authorization server offers neither DPoP (RFC 9449) nor
+      certificate-bound access tokens (mutual TLS, RFC 8705), so its access
+      tokens are bearer tokens: whoever obtains one (from a log, a leak, or a
+      compromised client) can use it. OWASP ASVS asks for sender-constrained
+      tokens at level 3 (V10.3.5, V10.4.14).
+    remediation: >-
+      Support DPoP or mutual-TLS-bound access tokens, advertise them in the
+      metadata, and require them for clients that handle sensitive data.
+    cwe: [294]
+    tags: [auth, oauth]
+    references:
+      - title: RFC 9449 - OAuth 2.0 Demonstrating Proof of Possession (DPoP)
+        url: https://www.rfc-editor.org/rfc/rfc9449
+
+  - id: auth.oauth.client-auth-shared-secret
+    name: OAuth Clients Authenticate Only With Shared Secrets
+    severity: info
+    description: >-
+      The site's authorization server offers only shared-secret client
+      authentication at its token endpoint (client_secret_basic,
+      client_secret_post, client_secret_jwt, or none), never a key pair or a
+      certificate. A shared secret is stored on both sides and can leak from
+      either. OWASP ASVS asks for authentication by public-key cryptography
+      at level 3 (V10.4.16).
+    remediation: >-
+      Support private_key_jwt or mutual TLS (tls_client_auth,
+      self_signed_tls_client_auth) client authentication, and move
+      confidential clients to it.
+    cwe: [287]
+    tags: [auth, oauth]
+    references:
+      - title: RFC 7523 - JWT Profile for OAuth 2.0 Client Authentication
+        url: https://www.rfc-editor.org/rfc/rfc7523
+
   - id: auth.oauth.open-registration
     name: OAuth Client Registration Open to Anyone
     severity: medium

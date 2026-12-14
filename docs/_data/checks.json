@@ -108,6 +108,9 @@
     "tags": [
       "dns"
     ],
+    "rules": [
+      "dns.ech.missing"
+    ],
     "observes": [
       "dns.address",
       "dns.record"
@@ -1030,7 +1033,8 @@
       "http.cookies.domain-broad",
       "http.cookies.duplicate",
       "http.cookies.password",
-      "http.cookies.prefix-missing"
+      "http.cookies.prefix-missing",
+      "http.cookies.too-large"
     ]
   },
   {
@@ -1046,6 +1050,7 @@
     "rules": [
       "http.headers.csp.missing",
       "http.csp.report-only",
+      "http.csp.no-reporting",
       "http.csp.no-script-restriction",
       "http.csp.unsafe-inline",
       "http.csp.wildcard",
@@ -2044,7 +2049,11 @@
       "auth.oauth.password-grant",
       "auth.oauth.open-registration",
       "auth.oauth.redirect-uri",
-      "auth.oauth.redirect-uri-loose"
+      "auth.oauth.redirect-uri-loose",
+      "auth.oauth.no-iss-parameter",
+      "auth.oauth.par-not-required",
+      "auth.oauth.no-sender-constrained-tokens",
+      "auth.oauth.client-auth-shared-secret"
     ],
     "observes": [
       "auth.oauth"

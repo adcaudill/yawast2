@@ -27,27 +27,34 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 37 | 19 | 2 | 12 |
-| L2 | 183 | 35 | 35 | 12 | 101 |
-| L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 82 | 63 | 29 | 171 |
+| L2 | 183 | 36 | 35 | 11 | 101 |
+| L3 | 92 | 17 | 9 | 8 | 58 |
+| All | 345 | 90 | 63 | 21 | 171 |
 
 ## Next
 
-The ❌ and 🟡 items worth building, highest first: lower levels first
-(every application is held to L1), then the ones a scan can show reliably.
-Each one is a separate change.
+The ❌ items worth building, grouped into batches (one pull request each),
+highest first: lower levels first, then what a scan can show reliably.
 
-1. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
-   (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
-   metadata: PAR not required, no sender-constrained tokens, weak client
-   authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
-   (V10.2.2).
-2. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
-   (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
-   (V4.2.3, V4.2.4).
-
-This mapping could also become a `--compliance asvs` scheme, like
-`pci-dss`, to frame findings by ASVS requirement.
+1. **Signed-in pages, downloads, and input types (L2):** signed-in pages
+   without a sign-out control (V7.4.4); downloads without a
+   Content-Disposition filename, and filename injection into it (V5.4.1,
+   V5.4.2); type juggling: an array, a boolean, or a number where a string
+   is expected, on sign-in and lookup inputs (V15.3.5).
+2. **More injection (L2):** format strings (V1.3.10), memcached commands
+   (V1.3.9), and LaTeX (V1.2.8), each confirmed by a response only the
+   interpreter gives; uploads served back without a malware scan (V5.4.3,
+   the harmless EICAR test file).
+3. **ASVS as a compliance scheme:** `--compliance asvs`, like `pci-dss`,
+   framing findings by ASVS requirement from this mapping.
+4. **L3:** signed-in data in script responses (XSSI, V3.5.7), metadata kept
+   in uploaded images (V14.2.8), HTTP/2 connection-specific headers and
+   CR/LF in HTTP/2 header values (V4.2.3, V4.2.4), DOM clobbering (V3.2.3).
+5. **Rarely reachable:** OAuth code lifetime and refresh-token replay
+   (V10.4.3, V10.4.5) need a client's tokens; SAML replay (V6.8.3) a SAML
+   sign-in; archive uploads (V5.2.5, V5.3.3) and CSV exports (V1.2.10) a
+   feature that takes or makes them; WebRTC (V17.1.1, V17.2.2) a media
+   server.
 
 ## Level 1
 
@@ -342,7 +349,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V10.1.1 | Tokens are only sent to components that strictly need them | ⛔ | architecture |
 | V10.1.2 | Client only accepts values from the authorization server (such as the authorization code or ID Token) if these values result from an… | ✅ | `auth.oauth.code-injection`, `.state-unchecked` |
 | V10.2.1 | Verify that, if the code flow is used, the OAuth client has protection against browser-based request forgery attacks, commonly known as… | ✅ | `auth.oauth.state-missing`, `.state-unchecked`, `.pkce-*` |
-| V10.2.2 | Verify that, if the OAuth client can interact with more than one authorization server, it has a defense against mix-up attacks | ❌ | OAuth mix-up (no iss in the authorization response) |
+| V10.2.2 | Verify that, if the OAuth client can interact with more than one authorization server, it has a defense against mix-up attacks | ✅ | `auth.oauth.no-iss-parameter`: the site's provider doesn't name the issuer in responses (RFC 9207), which clients need against mix-up |
 | V10.3.1 | Resource server only accepts access tokens that are intended for use with that service (audience) | ⛔ | needs tokens for another audience |
 | V10.3.2 | Resource server enforces authorization decisions based on claims from the access token that define delegated authorization | ⛔ | needs delegated tokens |
 | V10.3.3 | If an access control decision requires identifying a unique user from an access token (JWT or related token introspection response), the… | ⛔ | internal implementation, not visible from outside |
@@ -493,8 +500,8 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 |---|---|---|---|
 | V3.1.1 | Application documentation states the expected security features that browsers using the application must support (such as HTTPS, HTTP… | ⛔ | documentation or process |
 | V3.2.3 | Application avoids DOM clobbering when using client-side JavaScript by employing explicit variable declarations, performing strict type… | ❌ | DOM clobbering |
-| V3.3.5 | When the application writes a cookie, the cookie name and value length combined are not over 4096 bytes | ❌ | cookie name and value over 4096 bytes |
-| V3.4.7 | Content-Security-Policy header field specifies a location to report violations | ❌ | CSP with no report-uri or report-to (the CSP parser already reads them) |
+| V3.3.5 | When the application writes a cookie, the cookie name and value length combined are not over 4096 bytes | ✅ | `http.cookies.too-large` |
+| V3.4.7 | Content-Security-Policy header field specifies a location to report violations | ✅ | `http.csp.no-reporting` |
 | V3.4.8 | All HTTP responses that initiate a document rendering (such as responses with Content-Type text/html), include the… | 🟡 | `http.headers.cross-origin-isolation.*` (COOP or CORP); the COOP value is not held to same-origin |
 | V3.5.6 | JSONP functionality is not enabled anywhere across the application to avoid Cross-Site Script Inclusion (XSSI) attacks | ✅ | `http.jsonp.arbitrary`, `.callback` |
 | V3.5.7 | Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… | ❌ | signed-in data in script responses (XSSI) |
@@ -563,12 +570,12 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V10.2.3 | OAuth client only requests the required scopes (or other authorization parameters) in requests to the authorization server | ⛔ | needs the needed scopes |
-| V10.3.5 | Resource server prevents the use of stolen access tokens or replay of access tokens (from unauthorized parties) by requiring… | ❌ | access tokens not sender-constrained (DPoP or mTLS, from server metadata) |
+| V10.3.5 | Resource server prevents the use of stolen access tokens or replay of access tokens (from unauthorized parties) by requiring… | ✅ | `auth.oauth.no-sender-constrained-tokens` (no DPoP or mTLS-bound tokens in the site's provider's metadata) |
 | V10.4.12 | For a given client, the authorization server only allows the 'response_mode' value that this client needs to use | ⛔ | per-client configuration |
-| V10.4.13 | Grant type 'code' is always used together with pushed authorization requests (PAR) | ❌ | PAR not required (server metadata) |
-| V10.4.14 | Authorization server issues only sender-constrained (Proof-of-Possession) access tokens, either with certificate-bound access tokens… | ❌ | no sender-constrained tokens (server metadata) |
+| V10.4.13 | Grant type 'code' is always used together with pushed authorization requests (PAR) | ✅ | `auth.oauth.par-not-required` |
+| V10.4.14 | Authorization server issues only sender-constrained (Proof-of-Possession) access tokens, either with certificate-bound access tokens… | ✅ | `auth.oauth.no-sender-constrained-tokens` |
 | V10.4.15 | Verify that, for a server-side client (which is not executed on the end-user device), the authorization server ensures that the… | ⛔ | internal implementation, not visible from outside |
-| V10.4.16 | Client is confidential and the authorization server requires the use of strong client authentication methods (based on public-key… | ❌ | weak client authentication methods offered (server metadata) |
+| V10.4.16 | Client is confidential and the authorization server requires the use of strong client authentication methods (based on public-key… | ✅ | `auth.oauth.client-auth-shared-secret` |
 
 ### V11 Cryptography
 
@@ -590,7 +597,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V12.1.4 | Proper certification revocation, such as Online Certificate Status Protocol (OCSP) Stapling, is enabled and configured | ✅ | `tls.ocsp.no-stapling`, `tls.cert.no-revocation-info`, `.revoked` |
-| V12.1.5 | Encrypted Client Hello (ECH) is enabled in the application's TLS settings to prevent exposure of sensitive metadata, such as the Server… | ❌ | Encrypted Client Hello (the DNS HTTPS record's ech key) |
+| V12.1.5 | Encrypted Client Hello (ECH) is enabled in the application's TLS settings to prevent exposure of sensitive metadata, such as the Server… | ✅ | `dns.ech.missing` (no ech in the host's HTTPS record) |
 | V12.3.5 | Services communicating internally within a system (intra-service communications) use strong authentication to ensure that each endpoint… | ⛔ | internal |
 
 ### V13 Configuration

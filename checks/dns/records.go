@@ -13,6 +13,8 @@ import (
 
 func init() { engine.Register(Records{}) }
 
+const ruleNoECH = "dns.ech.missing"
+
 // Records records the target host name's addresses (with reverse DNS and
 // network owner) and HTTPS record (with any Encrypted Client Hello
 // configuration), and the TXT, MX, and NS records of the host name and its
@@ -29,6 +31,7 @@ func (Records) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"dns"},
 		Observes:      []string{"dns.address", "dns.record"},
+		Rules:         []string{ruleNoECH},
 	}
 }
 
@@ -47,8 +50,22 @@ func (Records) Run(ctx context.Context, env *engine.Env) error {
 	}
 	db := owners(env)
 
-	if rrs, err := c.Records(ctx, host, dns.TypeHTTPS); err == nil && len(rrs) > 0 {
-		env.Observe(httpsRecord(host, rrs))
+	rrs, err := c.Records(ctx, host, dns.TypeHTTPS)
+	ech := false
+	if err == nil && len(rrs) > 0 {
+		o := httpsRecord(host, rrs)
+		ech = o.Data["ech"] == "true"
+		env.Observe(o)
+	}
+	// Without an ECH configuration, the name a browser connects to crosses
+	// the network in the clear (TLS's server name indication).
+	if err == nil && !ech && strings.EqualFold(env.Target.Scheme, "https") {
+		how := "the host has no HTTPS record"
+		if len(rrs) > 0 {
+			how = "the host's HTTPS record has no ech parameter"
+		}
+		env.Emit(finding.Finding{RuleID: ruleNoECH, Confidence: finding.ConfidenceFirm, Location: finding.Location{URL: env.Target.String()},
+			Key: host, Evidence: finding.Evidence{Data: map[string]string{"host": host, "how": how}}})
 	}
 	if target, ok := c.CNAME(ctx, host); ok {
 		env.Observe(finding.Observation{Kind: "dns.record", Subject: host, Value: "CNAME", Items: []string{target}})

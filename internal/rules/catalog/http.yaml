@@ -581,6 +581,28 @@ rules:
       - title: Mitigate cross-site scripting with a strict CSP (web.dev)
         url: https://web.dev/articles/strict-csp
 
+  - id: http.csp.no-reporting
+    name: Content-Security-Policy Without Violation Reports
+    severity: info
+    description: >-
+      The site enforces a Content-Security-Policy but none of its policies
+      says where to report violations (report-uri or report-to). Browsers
+      block what the policy forbids without telling anyone, so an injected
+      script the policy stopped, an attack in progress, or a page the policy
+      breaks goes unnoticed. OWASP ASVS asks for a reporting location at
+      level 3 (V3.4.7).
+    remediation: >-
+      Add report-to with a Reporting-Endpoints header (and report-uri for
+      browsers without the Reporting API), pointing at an endpoint you
+      monitor, or a reporting service.
+    cwe: [778]
+    tags: [headers, csp]
+    references:
+      - title: MDN - CSP report-to
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to
+      - title: OWASP ASVS 5.0 - V3.4.7
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+
   - id: http.csp.report-only
     name: Content-Security-Policy Only in Report-Only Mode
     severity: low
@@ -1547,6 +1569,27 @@ rules:
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
       - title: MDN - Cookie prefixes
         url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes
+
+  - id: http.cookies.too-large
+    name: Cookie Too Large for Browsers
+    severity: low
+    description: >-
+      The site sets a cookie whose name and value together are over 4,096
+      bytes. Browsers keep only cookies within that size (RFC 6265bis) and
+      silently drop larger ones, so the cookie is never sent back: a session
+      or token kept in it is lost, and users can be signed out or kept from
+      using the site without any error (OWASP ASVS V3.3.5).
+    remediation: >-
+      Keep cookies small: store the data on the server and put only an
+      identifier in the cookie, or split it across cookies and keep each
+      under 4,096 bytes with its name.
+    cwe: [400]
+    tags: [cookies]
+    references:
+      - title: OWASP ASVS 5.0 - V3.3.5
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+      - title: RFC 6265bis - Limits
+        url: https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis#name-limits
 
   - id: http.cookies.domain-broad
     name: Session Cookie Shared With Subdomains

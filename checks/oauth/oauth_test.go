@@ -23,7 +23,7 @@ type opts struct {
 	noPKCE    bool   // the client sends no PKCE challenge
 	plainPKCE bool   // the client's PKCE method is plain
 	implicit  bool   // the provider grants response_type token to the client
-	lax       bool   // the metadata lists the password grant, plain PKCE, token responses, and an open registration endpoint; the provider takes plain PKCE and the password grant from the client
+	lax       bool   // the metadata lists the password grant, plain PKCE, token responses, and an open registration endpoint, and none of iss, PAR, DPoP, or client authentication by key; the provider takes plain PKCE and the password grant from the client
 	formStart bool   // signing in starts with a form posted to /sso/start (with a token), not a link
 }
 
@@ -114,8 +114,16 @@ func app(t *testing.T, o opts) *httptest.Server {
 	mux.HandleFunc("GET /.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
 		m := map[string]any{"issuer": srv.URL, "authorization_endpoint": srv.URL + "/oauth/authorize", "token_endpoint": srv.URL + "/oauth/token",
 			"response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token"},
-			"code_challenge_methods_supported": []string{"S256"}}
+			"code_challenge_methods_supported": []string{"S256"},
+			// Hardened: iss, PAR, DPoP, and client authentication by key.
+			"authorization_response_iss_parameter_supported": true, "require_pushed_authorization_requests": true,
+			"dpop_signing_alg_values_supported": []string{"ES256"}, "token_endpoint_auth_methods_supported": []string{"private_key_jwt"}}
 		if o.lax {
+			for _, k := range []string{"authorization_response_iss_parameter_supported", "require_pushed_authorization_requests",
+				"dpop_signing_alg_values_supported"} {
+				delete(m, k)
+			}
+			m["token_endpoint_auth_methods_supported"] = []string{"client_secret_basic", "client_secret_post"}
 			m["response_types_supported"] = []string{"code", "token", "id_token token"}
 			m["grant_types_supported"] = []string{"authorization_code", "refresh_token", "password", "implicit"}
 			m["code_challenge_methods_supported"] = []string{"plain", "S256"}
@@ -177,6 +185,11 @@ func TestOAuth(t *testing.T) {
 				"auth.oauth.password-grant":     "",
 				"auth.oauth.open-registration":  "",
 				"auth.oauth.implicit":           "",
+				// Hardening the metadata doesn't offer.
+				"auth.oauth.no-iss-parameter":             "",
+				"auth.oauth.par-not-required":             "",
+				"auth.oauth.no-sender-constrained-tokens": "",
+				"auth.oauth.client-auth-shared-secret":    "",
 			}},
 		{"signing in starts with a form", opts{match: "exact", formStart: true}, map[string]string{}},
 		{"any path on the host, plain PKCE", opts{match: "host", plainPKCE: true},

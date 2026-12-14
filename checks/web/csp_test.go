@@ -16,10 +16,36 @@ func ruleSet(t *testing.T, h http.Handler) string {
 	rep := scan(t, h, false, CSP{})
 	var ids []string
 	for _, f := range rep.Findings {
-		ids = append(ids, f.RuleID)
+		if f.RuleID != ruleCSPNoReporting { // TestCSPReporting's
+			ids = append(ids, f.RuleID)
+		}
 	}
 	sort.Strings(ids)
 	return strings.Join(ids, " ")
+}
+
+// TestCSPReporting: an enforced policy with nowhere to report violations
+// is reported once; report-uri or report-to (in the policy or a
+// report-only one) is enough, and a meta policy's doesn't count.
+func TestCSPReporting(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		h    http.Handler
+		want int
+	}{
+		{"none", page("<p>hi</p>", "Content-Security-Policy", "default-src 'self'"), 1},
+		{"report-uri", page("<p>hi</p>", "Content-Security-Policy", "default-src 'self'; report-uri /csp"), 0},
+		{"report-to", page("<p>hi</p>", "Content-Security-Policy", "default-src 'self'; report-to csp"), 0},
+		{"in the report-only policy", page("<p>hi</p>", "Content-Security-Policy", "default-src 'self'",
+			"Content-Security-Policy-Report-Only", "script-src 'self'; report-uri /csp"), 0},
+		{"meta only", page(`<html><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; report-uri /csp"></head><body>hi</body></html>`), 1},
+		{"no policy", page("<p>hi</p>"), 0},
+	} {
+		if fs := rules(scan(t, c.h, false, CSP{}))[ruleCSPNoReporting]; len(fs) != c.want {
+			t.Errorf("%s: %d findings", c.name, len(fs))
+		}
+	}
 }
 
 func TestCSPPolicies(t *testing.T) {
