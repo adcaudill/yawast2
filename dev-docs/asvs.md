@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 33 | 21 | 4 | 12 |
+| L1 | 70 | 34 | 20 | 4 | 12 |
 | L2 | 183 | 34 | 31 | 17 | 101 |
 | L3 | 92 | 10 | 9 | 15 | 58 |
-| All | 345 | 77 | 61 | 36 | 171 |
+| All | 345 | 78 | 60 | 36 | 171 |
 
 ## Next
 
@@ -37,32 +37,30 @@ The ❌ and 🟡 items worth building, highest first: lower levels first
 (every application is held to L1), then the ones a scan can show reliably.
 Each one is a separate change.
 
-1. **V3.4.1 (L1, L2): HSTS shorter than a year.** `hsts.weak` stops at 180
-   days; ASVS wants a year, and includeSubDomains at L2.
-2. **V4.4.1 (L1): WebSockets over ws://.** The WebSocket check already
+1. **V4.4.1 (L1): WebSockets over ws://.** The WebSocket check already
    finds the URLs.
-3. **V3.3.1, V3.3.3 (L1, L2): session cookies without `__Host-` or
+2. **V3.3.1, V3.3.3 (L1, L2): session cookies without `__Host-` or
    `__Secure-`.** Low severity, for session cookies only, to keep it
    quiet.
-4. **V6.3.2, V13.2.3 (L1, L2): default credentials.** A handful of
+3. **V6.3.2, V13.2.3 (L1, L2): default credentials.** A handful of
    default accounts on discovered sign-in forms and admin consoles, at
    `--level intrusive`, stopping before any lockout.
-5. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
+4. **V6.2.4, V6.2.12 (L1, L2): common and breached passwords accepted.**
    The password-policy check already registers accounts with chosen
    passwords.
-6. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
+5. **V3.7.1 (L2): obsolete plug-ins.** Flash, Silverlight, Java applets,
    and ActiveX objects in pages.
-7. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
+6. **V8.2.3, V15.3.3 (L2): mass assignment.** Extra fields (`role`,
    `is_admin`) accepted on the scan account's own updates.
-8. **V15.3.7 (L2): HTTP parameter pollution.**
-9. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
+7. **V15.3.7 (L2): HTTP parameter pollution.**
+8. **L3, small:** cookies over 4096 bytes (V3.3.5), CSP without reporting
    (V3.4.7), no Encrypted Client Hello (V12.1.5), and from OAuth server
    metadata: PAR not required, no sender-constrained tokens, weak client
    authentication (V10.3.5, V10.4.13, V10.4.14, V10.4.16), mix-up defense
    (V10.2.2).
-10. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
-    64 bits.
-11. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
+9. **V7.2.3 (L1): 128-bit session tokens.** `auth.session.short` stops at
+   64 bits.
+10. **Later:** XSSI (V3.5.7), upload metadata (V14.2.8), Content-Disposition
     (V5.4.1, V5.4.2), SAML (V6.8.2, V6.8.3), HTTP/2 header checks
     (V4.2.3, V4.2.4).
 
@@ -100,7 +98,7 @@ This mapping could also become a `--compliance asvs` scheme, like
 | V3.2.1 | Security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context… | 🟡 | `http.headers.x-content-type-options.missing`, `http.headers.content-type.missing`, JSON served as HTML, `http.upload.active-content` |
 | V3.2.2 | Content intended to be displayed as text, rather than rendered as HTML, is handled using safe rendering functions (such as… | ✅ | `inject.xss.dom`, `inject.xss.dom.flow` (browser taint tracking) |
 | V3.3.1 | Cookies have the 'Secure' attribute set, and if the '\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be… | 🟡 | `http.cookies.secure.missing`, `.prefix-invalid`; nothing reports a missing `__Secure-` or `__Host-` prefix |
-| V3.4.1 | A Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy | 🟡 | `http.headers.hsts.missing`, `.hsts.weak` (under 180 days; ASVS wants a year, and includeSubDomains at L2) |
+| V3.4.1 | A Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy | ✅ | `http.headers.hsts.missing`, `.hsts.weak` (under 180 days), `.hsts.partial` (under a year, or no includeSubDomains) |
 | V3.4.2 | Cross-Origin Resource Sharing (CORS) Access-Control-Allow-Origin header field is a fixed value by the application, or if the Origin HTTP… | ✅ | `http.cors.*` |
 | V3.5.1 | Verify that, if the application does not rely on the CORS preflight mechanism to prevent disallowed cross-origin requests to use… | ✅ | `http.csrf.*` |
 | V3.5.2 | Verify that, if the application relies on the CORS preflight mechanism to prevent disallowed cross-origin use of sensitive… | 🟡 | `http.csrf.header-not-validated`, `http.graphql.csrf` |

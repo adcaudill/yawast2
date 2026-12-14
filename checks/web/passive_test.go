@@ -60,7 +60,7 @@ func TestSecurityHeadersPresent(t *testing.T) {
 		"Cross-Origin-Opener-Policy", `same-origin; report-to="coop"`,
 		"Cross-Origin-Resource-Policy", "same-site",
 		"X-XSS-Protection", "0", // recommended value
-		"Strict-Transport-Security", "max-age=31536000")
+		"Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 	rep := scan(t, h, true, Headers{})
 	if len(rep.Findings) != 0 {
 		t.Errorf("unexpected findings: %v", enginetest.RuleIDs(rep))

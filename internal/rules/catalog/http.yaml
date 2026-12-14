@@ -190,6 +190,28 @@ rules:
       - title: RFC 6797 - HTTP Strict Transport Security
         url: https://www.rfc-editor.org/rfc/rfc6797
 
+  - id: http.headers.hsts.partial
+    name: Strict-Transport-Security Below a Full Policy
+    severity: info
+    description: >-
+      The Strict-Transport-Security header works, but falls short of a full
+      policy: its max-age is under a year, or it has no includeSubDomains, so
+      the site's subdomains (and cookies they could set for it) aren't
+      covered and can still be reached over plain HTTP. OWASP ASVS (V3.4.1)
+      asks for at least a year, and includeSubDomains from level 2; both are
+      also needed to join the browsers' HSTS preload list. A max-age under
+      180 days is reported as weak instead.
+    remediation: >-
+      Send "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+      on all HTTPS responses, once every subdomain is served over HTTPS.
+    cwe: [319]
+    tags: [headers, tls, deployment]
+    references:
+      - title: OWASP ASVS 5.0 - V3.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+      - title: RFC 6797 - HTTP Strict Transport Security
+        url: https://www.rfc-editor.org/rfc/rfc6797
+
   - id: http.headers.x-powered-by.disclosure
     name: Technology Disclosure via X-Powered-By
     severity: low

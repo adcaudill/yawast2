@@ -22,6 +22,7 @@ func init() { engine.Register(Headers{}) }
 const (
 	ruleHSTSMissing       = "http.headers.hsts.missing"
 	ruleHSTSWeak          = "http.headers.hsts.weak"
+	ruleHSTSPartial       = "http.headers.hsts.partial"
 	ruleXFOMissing        = "http.headers.x-frame-options.missing"
 	ruleXFOAllowFrom      = "http.headers.x-frame-options.allow-from"
 	ruleXFOInvalid        = "http.headers.x-frame-options.invalid"
@@ -89,7 +90,7 @@ func nonEmpty(v string) bool { return strings.TrimSpace(v) != "" }
 type Headers struct{}
 
 func (Headers) Meta() engine.Meta {
-	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleXFOMissing, ruleXFOAllowFrom, ruleXFOInvalid, ruleXCTOMissing,
+	rules := []string{ruleHSTSMissing, ruleHSTSWeak, ruleHSTSPartial, ruleXFOMissing, ruleXFOAllowFrom, ruleXFOInvalid, ruleXCTOMissing,
 		ruleReferrerMissing, rulePermissionsMiss, ruleXSSProtection, ruleIsolationMissing, ruleIsolationInvalid}
 	for _, d := range disclosure {
 		rules = append(rules, d.rule)
@@ -154,6 +155,10 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 			if problem := hstsProblem(d["max_age"]); problem != "" {
 				emitHeader(env, root, ruleHSTSWeak, "", "Strict-Transport-Security: "+v,
 					map[string]string{"max_age": d["max_age"], "problem": problem})
+			} else if short := hstsShortfalls(d); len(short) > 0 {
+				emitHeader(env, root, ruleHSTSPartial, "", "Strict-Transport-Security: "+v,
+					map[string]string{"max_age": d["max_age"], "include_subdomains": d["include_subdomains"],
+						"problem": strings.Join(short, "; ")})
 			}
 		}
 	}
@@ -282,6 +287,23 @@ func hstsProblem(maxAge string) string {
 		return fmt.Sprintf("max-age is %d seconds (%s), below 180 days", n, ageText(n))
 	}
 	return ""
+}
+
+// hstsFullAge is the max-age of a full policy: a year, as OWASP ASVS
+// (V3.4.1) and the browsers' preload list ask.
+const hstsFullAge = 365 * 24 * 60 * 60
+
+// hstsShortfalls lists how a working HSTS policy falls short of a full
+// one: under a year, or not covering subdomains.
+func hstsShortfalls(d map[string]string) []string {
+	var out []string
+	if n, err := strconv.ParseUint(d["max_age"], 10, 64); err == nil && n < hstsFullAge {
+		out = append(out, fmt.Sprintf("max-age is %s, under a year", ageText(n)))
+	}
+	if d["include_subdomains"] != "true" {
+		out = append(out, "no includeSubDomains: the site's subdomains aren't covered")
+	}
+	return out
 }
 
 // ageText renders a duration in seconds as days, hours, or seconds.
