@@ -1,8 +1,10 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"net"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -20,12 +22,13 @@ import (
 func init() { engine.Register(Content{}) }
 
 const (
-	ruleMixedContent = "http.content.mixed-content"
-	ruleInsecureLink = "http.content.insecure-link"
-	ruleInsecureForm = "http.content.insecure-form"
-	ruleSRIMissing   = "http.content.sri-missing"
-	ruleInternalIP   = "http.content.internal-ip"
-	ruleRefererLeak  = "http.content.referer-leak"
+	ruleMixedContent  = "http.content.mixed-content"
+	ruleInsecureLink  = "http.content.insecure-link"
+	ruleInsecureForm  = "http.content.insecure-form"
+	rulePasswordShown = "http.content.password-shown" //nolint:gosec // a rule ID, not a credential
+	ruleSRIMissing    = "http.content.sri-missing"
+	ruleInternalIP    = "http.content.internal-ip"
+	ruleRefererLeak   = "http.content.referer-leak"
 )
 
 // ipv4Pattern finds dotted quads not embedded in longer dotted numbers
@@ -47,12 +50,13 @@ func (Content) Meta() engine.Meta {
 		Name: "Page content",
 		Description: "Finds HTTPS pages that load resources or submit forms over HTTP, cross-origin scripts " +
 			"without Subresource Integrity, private IP addresses in responses, pages whose referrer policy " +
-			"sends their full URL, query string included, to other sites, and payment card numbers in pages.",
+			"sends their full URL, query string included, to other sites, payment card numbers in pages, and password " +
+			"fields that show what's typed.",
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
 		Rules: []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak,
-			ruleCardNumber},
+			ruleCardNumber, rulePasswordShown},
 	}
 }
 
@@ -110,6 +114,29 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 				if r.Tag == "script" && r.Integrity == "" && r.URL.Host != "" && !strings.EqualFold(r.URL.Host, page.Host) &&
 					!paymentProvider(r.URL.Hostname()) && once(ruleSRIMissing+"|"+r.URL.String()) {
 					emit(ex, ruleSRIMissing, r.URL.String(), `<script src="`+r.URL.String()+`">`, nil)
+				}
+			}
+		}
+
+		if isHTML(ex) {
+			_, forms := htmlx.Parse(page, ex.Body)
+			for _, f := range forms {
+				for _, fl := range f.Fields {
+					if passwordShown(fl) && once(rulePasswordShown+"|"+page.Path+"|"+fl.Name) {
+						conf := finding.ConfidenceFirm
+						// Masked by CSS (-webkit-text-security) instead of
+						// by the field's type: shown to assistive tools and
+						// copyable, but not on screen.
+						if bytes.Contains(ex.Body, []byte("text-security")) {
+							conf = finding.ConfidenceTentative
+						}
+						ev := ex.Evidence()
+						ev.Highlight = `name="` + fl.Name + `"`
+						ev.Data = map[string]string{"field": fl.Name, "type": fl.Type, "autocomplete": fl.Autocomplete}
+						env.Emit(finding.Finding{RuleID: rulePasswordShown, Confidence: conf, Location: finding.Location{
+							URL: page.String(), Method: http.MethodGet, Parameter: fl.Name, ParameterIn: "form"},
+							Key: page.Path + "|" + fl.Name, Evidence: ev})
+					}
 				}
 			}
 		}
@@ -372,4 +399,38 @@ func emitCards(env *engine.Env, ex *httpx.Exchange, cards []cardHit) {
 		"numbers": strings.Join(masked, ", ")}
 	env.Emit(finding.Finding{RuleID: ruleCardNumber, Confidence: finding.ConfidenceFirm, Location: location(ex),
 		Key: ex.Request.URL.Path, Evidence: ev})
+}
+
+// passwordWords name a password field (English, German, Spanish,
+// Portuguese, French).
+var passwordWords = map[string]bool{"password": true, "passwd": true, "pwd": true, "passwort": true, "contrasena": true,
+	"senha": true, "motdepasse": true, "passphrase": true}
+
+// notPasswordWords are words that make a password-named field something else:
+// a hint, a reset token, the policy, a question.
+var notPasswordWords = map[string]bool{"hint": true, "reminder": true, "strength": true, "policy": true, "question": true,
+	"less": true, "length": true, "token": true, "forgot": true, "recovery": true, "expires": true, "expiry": true,
+	"expire": true, "age": true, "changed": true, "date": true, "show": true, "visible": true, "toggle": true}
+
+// passwordShown reports a field that takes a password but shows it: an
+// editable text input the page marks as a password (autocomplete
+// current-password or new-password), or names one.
+func passwordShown(f htmlx.Field) bool {
+	if f.ReadOnly || (f.Type != "text" && f.Type != "") {
+		return false
+	}
+	if strings.Contains(f.Autocomplete, "current-password") || strings.Contains(f.Autocomplete, "new-password") {
+		return true
+	}
+	words := strings.FieldsFunc(strings.ToLower(f.Name), func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	})
+	named := len(words) == 1 && words[0] == "pass"
+	for _, w := range words {
+		if notPasswordWords[w] {
+			return false
+		}
+		named = named || passwordWords[w]
+	}
+	return named
 }
