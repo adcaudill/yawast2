@@ -1174,6 +1174,33 @@ rules:
     cwe: [614]
     tags: [cookies]
 
+  - id: http.breach
+    name: BREACH (Compressed Responses With a Secret and Reflected Input)
+    severity: medium
+    description: >-
+      Over HTTPS, a page is compressed with gzip or deflate, and its body
+      holds both a secret (an anti-forgery token) and a value from the
+      request (a query parameter). An attacker who can make the victim's
+      browser send such requests (from any site), and can watch the
+      encrypted traffic's sizes, guesses the secret a character at a time:
+      a guess that matches compresses better, and the response shrinks
+      (BREACH, CVE-2013-3587). TLS can't hide lengths, so encryption doesn't
+      help.
+    remediation: >-
+      Don't compress responses that carry secrets together with request
+      input: turn compression off for them, or mask the token on every
+      response (XOR it with a fresh random value, as Rails and Django do),
+      separate secrets from reflected input, and require SameSite cookies
+      so cross-site requests carry no session. Rate-limiting requests helps
+      too.
+    cwe: [200, 203]
+    tags: [tls, http]
+    references:
+      - title: BREACH (Wikipedia)
+        url: https://en.wikipedia.org/wiki/BREACH
+      - title: CVE-2013-3587
+        url: https://www.cve.org/CVERecord?id=CVE-2013-3587
+
   - id: http.cookies.ecb
     name: Cookie Encrypted in ECB Mode
     severity: medium

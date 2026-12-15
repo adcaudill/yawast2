@@ -1,0 +1,11 @@
+# BREACH: Caddy serving a page with an anti-forgery token that echoes a
+# query parameter, compressed (9443) and not (9444), and a compressed page
+# that echoes the parameter with no secret on it (9445). See README.md.
+services:
+  caddy:
+    image: caddy:2.10
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - ./plain:/srv/plain:ro
+    ports: ["127.0.0.1:9443:9443", "127.0.0.1:9444:9444", "127.0.0.1:9445:9445"]

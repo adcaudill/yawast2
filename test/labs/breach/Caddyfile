@@ -1,0 +1,25 @@
+{
+	auto_https disable_redirects
+	local_certs
+	skip_install_trust
+}
+# A page with an anti-forgery token that echoes ?q=, gzip-compressed: BREACH.
+https://localhost:9443 {
+	root * /srv/site
+	templates
+	encode gzip
+	file_server
+}
+# The same page, not compressed: not BREACH.
+https://localhost:9444 {
+	root * /srv/site
+	templates
+	file_server
+}
+# Compressed and echoing ?q=, but no secret on the page: not BREACH.
+https://localhost:9445 {
+	root * /srv/plain
+	templates
+	encode gzip
+	file_server
+}
