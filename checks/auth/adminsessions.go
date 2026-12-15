@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -57,7 +58,8 @@ func (AdminSessions) Meta() engine.Meta {
 // tried after the administration area the crawl found.
 var userListPaths = []string{"/admin/users", "/-/admin/users", "/admin/users/", "/users", "/admin/user", "/settings/users",
 	"/wp-admin/users.php", "/administrator/index.php?option=com_users&view=users", "/admin_console/user_management/users",
-	"/a/users", "/admin/accounts", "/admin/people", "/admin/members", "/manage/users", "/admin/user/list", "/admin/auth/user/"}
+	"/a/users", "/admin/accounts", "/admin/people", "/admin/members", "/manage/users", "/admin/user/list", "/admin/auth/user/",
+	"/admin#/users"}
 
 // userListLinks finds a page's links to its user list, same-origin, at
 // most four.
@@ -69,7 +71,7 @@ const userListLinks = `(() => { const out = [];
   return JSON.stringify(out); })()`
 
 // maxAdminPages bounds the pages searched for the user.
-const maxAdminPages = 16
+const maxAdminPages = 26
 
 func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 	cfg, in := env.Settings.Auth, env.Settings.Inbox
@@ -111,7 +113,7 @@ func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 			" signed in from not; it remains on the site")
 		return nil
 	}
-	l.oracle = o
+	l.oracle, l.other = o, first
 	signedIn := func(s *signedIn) bool {
 		ex, err := o.get(ctx, env, s.session)
 		return err == nil && o.isSignedIn(ex)
@@ -124,11 +126,17 @@ func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 	defer tab.Close()
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
-	if _, problem := signInTab(ctx, env, tab, admin); problem != "" {
+	if _, problem := signInTabWaiting(ctx, env, tab, admin); problem != "" {
 		env.Note("an administrator ending a user's sessions not tested: " + admin.Name + " didn't sign in (" + problem + ")")
 		return nil
 	}
-	page, list := findUserPage(ctx, env, tab, id)
+	page, list, query := findUserPage(ctx, env, tab, id)
+	if page == "" && list != "" {
+		// A list whose rows hold the actions, with no page per user
+		// (Nextcloud's): only those.
+		rowOnly(ctx, env, tab, l, o, admin, acct, id, list, query, first)
+		return nil
+	}
 	if page == "" {
 		env.Note("an administrator ending a user's sessions not tested: " + acct.EmailOf() + " not found in the site's " +
 			"administration (its user lists, searched for the address); it remains on the site")
@@ -195,6 +203,12 @@ func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 			return nil
 		}
 	}
+	// The account must sign in now, for its not signing in afterwards to
+	// say it was disabled (and the oracle is checked against it).
+	if !l.baseline(ctx) {
+		env.Note("an administrator disabling a user not tested: " + acct.EmailOf() + " didn't sign in before anything was pressed")
+		return nil
+	}
 	how := "disabled"
 	steps = act("disable")
 	if steps == nil && list != "" && tab.Navigate(ctx, list) == nil {
@@ -234,17 +248,29 @@ func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 // findUserPage finds the user's page in the administration: on the user
 // lists (the area the crawl found, the usual paths, and the lists those
 // link to), as shown or searched for its address, then its username. It
-// returns the page, and the list (searched) it was opened from.
-func findUserPage(ctx context.Context, env *engine.Env, tab *browser.Tab, id browser.Identity) (string, string) {
+// returns the page, and the list (searched) it was opened from; with no
+// page, a list whose row shows the user, and what it was searched for.
+func findUserPage(ctx context.Context, env *engine.Env, tab *browser.Tab, id browser.Identity) (string, string, string) {
 	var pages []string
 	if a := facts.AdminArea(env); a != nil && a.Hub != "" {
 		pages = append(pages, a.Hub)
+	}
+	// A forum's or community's own profile page, which holds an
+	// administrator's controls for the user (Flarum's /u/<name>): before
+	// the lists, whose number would use up the pages tried.
+	if id.Username != "" {
+		for _, p := range []string{"/u/", "/users/", "/user/", "/@", "/profile/", "/members/"} {
+			if u, err := env.Target.Parse(p + url.PathEscape(id.Username)); err == nil {
+				pages = append(pages, u.String())
+			}
+		}
 	}
 	for _, p := range userListPaths {
 		if u, err := env.Target.Parse(p); err == nil {
 			pages = append(pages, u.String())
 		}
 	}
+	rowList, rowQuery := "", ""
 	seen := map[string]bool{}
 	for i := 0; i < len(pages) && len(seen) < maxAdminPages && ctx.Err() == nil; i++ {
 		p := pages[i]
@@ -255,8 +281,16 @@ func findUserPage(ctx context.Context, env *engine.Env, tab *browser.Tab, id bro
 		if tab.Navigate(ctx, p) != nil {
 			continue
 		}
+		// The user's own page, reached at its address, when it holds an
+		// administrator's controls (a public profile doesn't).
+		if tab.IsUserPage(id) && !tab.HasUserRow(id) && tab.OffersUserActions(ctx, id) {
+			return here(tab), "", ""
+		}
+		if tab.Navigate(ctx, p) != nil {
+			continue
+		}
 		if tab.OpenUser(ctx, id) {
-			return here(tab), p
+			return here(tab), p, ""
 		}
 		for _, q := range []string{id.Email, id.Username} {
 			if q == "" {
@@ -266,8 +300,15 @@ func findUserPage(ctx context.Context, env *engine.Env, tab *browser.Tab, id bro
 				break
 			}
 			list := here(tab)
+			// The row, before anything is pressed (a list that draws only
+			// the rows in view, and keeps its search out of the address,
+			// shows it only now: Nextcloud's).
+			hasRow := tab.HasUserRow(id)
 			if tab.OpenUser(ctx, id) {
-				return here(tab), list
+				return here(tab), list, ""
+			}
+			if hasRow && rowList == "" {
+				rowList, rowQuery = list, q
 			}
 		}
 		_ = tab.Navigate(ctx, p)
@@ -282,7 +323,84 @@ func findUserPage(ctx context.Context, env *engine.Env, tab *browser.Tab, id bro
 			}
 		}
 	}
-	return "", ""
+	return "", rowList, rowQuery
+}
+
+// rowOnly tests what a user list's row offers, for a site with no page
+// per user: ending the user's sessions, then disabling (or deleting) it,
+// from the row's own controls or menu.
+func rowOnly(ctx context.Context, env *engine.Env, tab *browser.Tab, l *lifecycle, o *oracle, admin, acct *auth.Account,
+	id browser.Identity, list, query string, first *signedIn) {
+	// The list, showing the user's row: searched again when it doesn't
+	// (one that draws only the rows in view, its search not in its address).
+	openRow := func() bool {
+		if tab.Navigate(ctx, list) != nil {
+			return false
+		}
+		return tab.HasUserRow(id) || (query != "" && tab.SearchUsers(ctx, query) && tab.HasUserRow(id))
+	}
+	at := finding.Location{URL: list}
+	signedIn := func(s *signedIn) bool {
+		ex, err := o.get(ctx, env, s.session)
+		return err == nil && o.isSignedIn(ex)
+	}
+	var steps []string
+	if openRow() {
+		steps = tab.RowAction(ctx, "revoke", admin.Password(), id)
+	}
+	revokeAll := steps == nil && openRow() && tab.HasRevokeAll()
+	env.Log.Debug("admin: ending the user's sessions, from its row", "steps", strings.Join(steps, "; "), "revoke_all", revokeAll)
+	switch {
+	case revokeAll:
+		env.Note("the site's user list (" + list + ") has a control that ends every user's sessions; not pressed")
+	case steps == nil:
+		env.Emit(finding.Finding{RuleID: ruleAdminNoSessionEnder, Confidence: finding.ConfidenceTentative, Location: at,
+			Evidence: finding.Evidence{Data: map[string]string{"page": list,
+				"how": "the user's row in the site's administration has no control that ends the user's sessions"}}})
+	case signedIn(first):
+		env.Emit(finding.Finding{RuleID: ruleAdminRevokeFails, Confidence: finding.ConfidenceFirm, Location: at,
+			Evidence: finding.Evidence{Data: map[string]string{"page": list, "steps": strings.Join(steps, "; "), "checked_at": o.url,
+				"how": "after the administrator ended the user's sessions, a session the user had signed in is still signed in"}}})
+	}
+	before := first
+	if steps != nil {
+		var problem string
+		if before, problem = signInAccount(ctx, env, acct, signInApart); problem != "" {
+			return
+		}
+	}
+	if !l.baseline(ctx) {
+		env.Note("an administrator disabling a user not tested: " + acct.EmailOf() + " didn't sign in before anything was pressed")
+		return
+	}
+	how := "disabled"
+	steps = nil
+	if openRow() {
+		steps = tab.RowAction(ctx, "disable", admin.Password(), id)
+	}
+	if steps == nil && openRow() {
+		how = "deleted"
+		steps = tab.RowAction(ctx, "delete", admin.Password(), id)
+	}
+	env.Log.Debug("admin: disabling the user, from its row", "how", how, "steps", strings.Join(steps, "; "))
+	if steps == nil {
+		env.Note("an administrator disabling a user not tested: the user's row on " + list + " has no control that disables or deletes it; " +
+			acct.EmailOf() + " remains on the site")
+		return
+	}
+	if !l.signsInNoMore(ctx) {
+		env.Note("an administrator disabling a user: the row on " + list + " offered to (" + strings.Join(steps, "; ") +
+			"), but " + acct.EmailOf() + " still signs in afterwards; it remains on the site")
+		return
+	}
+	env.Note("the account the scan registered to test an administrator's actions (" + acct.EmailOf() + ") was " + how +
+		" by " + admin.Name + ", from its row at " + list)
+	if signedIn(before) {
+		env.Emit(finding.Finding{RuleID: ruleDisabledSession, Confidence: finding.ConfidenceFirm, Location: at,
+			Evidence: finding.Evidence{Data: map[string]string{"page": list, "action": how, "steps": strings.Join(steps, "; "),
+				"checked_at": o.url, "how": "a session signed in before an administrator " + how +
+					" the account is still signed in after it (the account no longer signs in)"}}})
+	}
 }
 
 func here(tab *browser.Tab) string {

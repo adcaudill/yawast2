@@ -877,6 +877,10 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 			time.Sleep(time.Second) // the app's route, drawn by its script
 			f, err = tab.FindLogin()
 		}
+		// A control that opens the form on the same page (a dialog).
+		if err == nil && !f.Found && tab.PressLoginControl(ctx) {
+			f, err = tab.FindLogin()
+		}
 		// A passkey sign-in: a passkey button, or a sign-in already done
 		// (the page asked for the passkey as it loaded).
 		if passkey && err == nil && (tab.HasPasskeyButton() || tab.PasskeyUsed() > 0) {

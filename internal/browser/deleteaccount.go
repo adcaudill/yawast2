@@ -46,6 +46,11 @@ const deleteConfirm = `((pw, email, user, pre, start) => { const vis = e => !!(e
   const ctl = document.querySelector('[data-yawast=acctdel]');
   const dialog = Array.from(document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], .modal')).filter(vis).pop();
   if (start && !dialog && location.href === start) return '';
+  // Another page, after an administrator's action: only one that asks to
+  // confirm it (not the list a save returned to, with its search box).
+  const said = (document.body ? document.body.innerText : '') + ' ' +
+    Array.from(document.querySelectorAll('button, input[type=submit], input[type=button]')).filter(vis).map(e => (e.textContent || '') + ' ' + (e.value || '')).join(' ');
+  if (start && !dialog && !/are you sure|confirm|can.?not be undone|permanent|really|irreversible/i.test(said)) return '';
   const root = pre ? (ctl && ctl.form) : (dialog || document);
   if (!root) return '';
   if (!pre) document.querySelectorAll('[data-yawast=acctdel]').forEach(e => e.removeAttribute('data-yawast'));

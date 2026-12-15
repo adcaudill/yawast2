@@ -86,8 +86,11 @@ const resetLinksJS = `(() => {
   const out = [];
   for (const a of document.querySelectorAll('a[href]')) {
     const text = (a.textContent + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).trim();
-    // Not a fragment of this page: a control that shows the form in place.
-    if (!re.test(text) || a.origin !== location.origin || out.includes(a.href) || (a.getAttribute('href') || '').startsWith('#')) continue;
+    // Not a fragment of this page, nor the page itself (Nextcloud's
+    // href=""): a control that shows the form in place.
+    const h = (a.getAttribute('href') || '').trim();
+    if (!re.test(text) || a.origin !== location.origin || out.includes(a.href) || h === '' || h.startsWith('#') ||
+      (a.pathname === location.pathname && a.search === location.search)) continue;
     out.push(a.href);
     if (out.length === 3) break;
   }
@@ -193,6 +196,7 @@ type resetter struct {
 	// that shows the form in place (Wiki.js).
 	via      *url.URL
 	viaClick bool
+	viaLogin bool // the control is in the sign-in dialog, opened first (Flarum)
 
 	// issued are the reset links emailed to the account, in order, with
 	// their tokens and when they came.
@@ -286,13 +290,20 @@ func (r *resetter) find(ctx context.Context) string {
 				continue
 			}
 		}
-		// A control that shows the form on the same page.
-		if tab.PressResetControl(ctx) {
+		// A control that shows the form on the same page; or one in the
+		// sign-in dialog, opened first (Flarum's "Forgot password?").
+		for _, login := range []bool{false, true} {
+			if login && (tab.Navigate(ctx, u.String()) != nil || !tab.PressLoginControl(ctx)) {
+				break
+			}
+			if !tab.PressResetControl(ctx) {
+				continue
+			}
 			if f, err := tab.WaitReset(ctx, 3*time.Second); err == nil && f.Found {
 				if f.Captcha {
 					return "the reset form at " + u.String() + " has a CAPTCHA"
 				}
-				r.page, r.field, r.via, r.viaClick = u, f.Name, u, true
+				r.page, r.field, r.via, r.viaClick, r.viaLogin = u, f.Name, u, true, login
 				return ""
 			}
 		}
@@ -333,6 +344,9 @@ func (r *resetter) openForm(ctx context.Context, tab *browser.Tab) error {
 	if r.viaClick && r.via != nil {
 		if err := tab.Navigate(ctx, r.via.String()); err != nil {
 			return err
+		}
+		if r.viaLogin && !tab.PressLoginControl(ctx) {
+			return browser.ErrNoReset
 		}
 		if !tab.PressResetControl(ctx) {
 			return browser.ErrNoReset
@@ -380,7 +394,9 @@ func (r *resetter) send(ctx context.Context, c *capture, edit func(*http.Request
 			return nil, errNoVariant
 		}
 	}
-	req, err := http.NewRequestWithContext(httpx.Anonymous(ctx), c.method, c.url, bytes.NewReader(b))
+	// Slow: many sites send the email before they answer (Nextcloud takes
+	// most of a minute).
+	req, err := http.NewRequestWithContext(httpx.Slow(httpx.Anonymous(ctx)), c.method, c.url, bytes.NewReader(b))
 	if err != nil {
 		return nil, err
 	}

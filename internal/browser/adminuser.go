@@ -14,15 +14,37 @@ import (
 // false when the page has none.
 func (t *Tab) SearchUsers(ctx context.Context, query string) bool {
 	q, _ := json.Marshal(query)
-	ok, _ := Evaluate[bool](t, `((q) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
-  const e = Array.from(document.querySelectorAll('input')).filter(vis).find(e => e.type === 'search' ||
-    /search|filter|query|^q$|name/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || '')) && ['text', 'search', ''].includes(e.type));
+	find := `((q) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const hint = e => (e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' +
+    (e.labels ? Array.from(e.labels).map(l => l.innerText).join(' ') : '');
+  // Not a box for something else on the page (Nextcloud's "Search
+  // groups…" beside its user list).
+  const other = /group|tag|file|contact|project|channel|document|team|role|permission|setting/i;
+  const boxes = Array.from(document.querySelectorAll('input')).filter(vis).filter(e => !other.test(hint(e)) && (e.type === 'search' ||
+    /search|filter|query|^q$|name/i.test(hint(e)) && ['text', 'search', ''].includes(e.type)));
+  // One that names users first (Mattermost's "Search users", after its
+  // sidebar's "Find settings").
+  const e = boxes.find(e => /user|account|member|people|person/i.test(hint(e))) || boxes[0];
   if (!e) return false;
   const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value'); d.set.call(e, q);
   e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
-  e.setAttribute('data-yawast', 'usersearch'); return true; })(`+string(q)+`)`)
+  e.setAttribute('data-yawast', 'usersearch'); return true; })(` + string(q) + `)`
+	ok, _ := Evaluate[bool](t, find)
 	if !ok {
-		return false
+		// A search behind a button (Nextcloud's "Unified search", which
+		// opens "Search in current app").
+		pressed, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const b = Array.from(document.querySelectorAll('button, [role=button], a[href="#"]')).filter(vis).find(e => {
+    const t = ((e.textContent || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
+    return /^(unified )?search$|search (users|accounts|people|members)/i.test(t) && !/group|contact|file/i.test(t); });
+  if (!b) return false; b.setAttribute('data-yawast', 'searchgo'); return true; })()`)
+		if !pressed || !t.clickMarked(ctx, "searchgo") {
+			return false
+		}
+		time.Sleep(500 * time.Millisecond)
+		if ok, _ = Evaluate[bool](t, find); !ok {
+			return false
+		}
 	}
 	_, _ = Evaluate[bool](t, `(() => { const e = document.querySelector('[data-yawast=usersearch]'); if (!e) return false;
   e.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true}));
@@ -76,6 +98,14 @@ func (t *Tab) OpenUser(ctx context.Context, id Identity) bool {
 	return after != before && t.IsUserPage(id)
 }
 
+// HasUserRow says the page (a user list) shows the user's row.
+func (t *Tab) HasUserRow(id Identity) bool {
+	email, _ := json.Marshal(id.Email)
+	user, _ := json.Marshal(id.Username)
+	how, _ := Evaluate[string](t, userRow+"("+string(email)+", "+string(user)+")")
+	return how != ""
+}
+
 // IsUserPage says the page is one user's, the one given: it shows the
 // address (or the username), and no more than one other address (the
 // administrator's own, in the header); a list shows many.
@@ -106,22 +136,58 @@ const userAction = `((kind) => { const vis = e => !!(e.offsetWidth || e.offsetHe
     disable: /^(lock|unlock-no|deactivate|disable|suspend|block|ban)\b|\b(lock|deactivate|disable|suspend|block|ban)\b[^.]{0,12}\b(user|account|this user|login)\b|prohibit (sign-?in|log-?in)/i,
     delete: /^(delete|remove|destroy)\b(?![^.]*\b(sessions?|email|address|key|token|avatar|photo|picture|2fa|two.factor)\b)|\b(delete|remove)\b[^.]{0,12}\b(user|account)\b/i,
   }[kind];
-  const chrome = e => !!e.closest('header, nav, [role=banner], [role=navigation], .navbar, .header, #header, .topbar');
+  const chrome = e => { if (e.closest('nav, [role=banner], [role=navigation], .navbar, #header, .topbar')) return true; const h = e.closest('header, .header'); return !!h && /\b(log ?out|sign ?out|log ?off)\b/i.test(h.textContent || ''); };
   const all = Array.from(document.querySelectorAll('button, a, input[type=submit], input[type=button], [role=button], [role=menuitem], [role=option]'))
     .filter(vis).filter(e => !chrome(e) && text(e).length < 60);
-  let e = all.find(e => res.test(text(e)));
-  if (e && kind === 'revoke' && /^(log|sign) ?(out|off)$/i.test(text(e)) && /\b(logout|signout|sign_out|log_out|logoff)\b/i.test(e.getAttribute('href') || '')) e = null;
+  // Not the administrator's own sign-out (a bare "Sign out" to /logout):
+  // passed over, and the search goes on.
+  const ownSignOut = e => kind === 'revoke' && /^(log|sign) ?(out|off)$/i.test(text(e)) && /\b(logout|signout|sign_out|log_out|logoff)\b/i.test(e.getAttribute('href') || '');
+  const e = all.find(e => res.test(text(e)) && !ownSignOut(e));
   if (!e) return '';
   e.setAttribute('data-yawast', 'acctdel');
   return text(e); })`
 
+// OffersUserActions says the user's page has a control for an action on
+// the user (ending its sessions, disabling, or deleting it), shown or in a
+// menu of actions (opened; nothing in it pressed): a public profile page
+// (Nextcloud's /u/<name>) has none, an administrator's view of one
+// (Flarum's) has.
+func (t *Tab) OffersUserActions(ctx context.Context, id Identity) bool {
+	if !t.IsUserPage(id) {
+		return false
+	}
+	has := func() bool {
+		for _, k := range []string{"disable", "delete", "revoke"} {
+			if s, _ := Evaluate[string](t, userAction+`("`+k+`")`); s != "" {
+				return true
+			}
+		}
+		return false
+	}
+	if has() {
+		return true
+	}
+	for i := 0; i < 2; i++ {
+		if ok, _ := Evaluate[bool](t, userMenus); !ok || !t.clickMarked(ctx, "usermenu") {
+			break
+		}
+		if has() {
+			return true
+		}
+	}
+	return false
+}
+
 // userMenus opens the page's menus of actions ("Manage user", "Actions",
 // a "..." button) so the controls in them can be found.
 const userMenus = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const chrome = e => { if (e.closest('nav, [role=banner], [role=navigation], .navbar, #header, .topbar')) return true; const h = e.closest('header, .header'); return !!h && /\b(log ?out|sign ?out|log ?off)\b/i.test(h.textContent || ''); };
   const text = e => ((e.textContent || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
-  const m = Array.from(document.querySelectorAll('button, [role=button], a[href="#"], summary')).filter(vis).filter(e => !e.closest('header, nav, [role=banner], [role=navigation]'))
-    .find(e => !e.hasAttribute('data-yawast-pressed') && (/^(manage( user)?|user actions|actions?|more( actions| options)?|options|⋮|…|\.\.\.)$/i.test(text(e)) ||
-      (e.getAttribute('aria-haspopup') && /action|manage|more|option/i.test(text(e)))));
+  const m = Array.from(document.querySelectorAll('button, [role=button], a[href="#"], summary')).filter(vis).filter(e => !chrome(e))
+    .find(e => !e.hasAttribute('data-yawast-pressed') && (/^(manage( user)?|user actions|actions?|controls|more( actions| options)?|options|\u22ee|\u2026|\.\.\.)$/i.test((e.textContent || '').replace(/\s+/g, ' ').trim()) ||
+      // A menu button named for what it holds (Flarum's "Controls": its
+      // aria-label "Toggle user controls dropdown menu").
+      (e.getAttribute('aria-haspopup') && /action|manage|more|option|control/i.test(text(e)) && !/notification|session options|account menu/i.test(text(e)))));
   if (!m) return false; m.setAttribute('data-yawast', 'usermenu'); return true; })()`
 
 // disableBox marks a checkbox or switch that keeps the user able to sign
@@ -209,7 +275,8 @@ func (t *Tab) UserAction(ctx context.Context, kind, adminPassword string, id Ide
 // userEdit marks the user's page's link to its edit page ("Edit",
 // "Edit user", an address ending /edit), same-origin.
 const userEdit = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
-  const a = Array.from(document.querySelectorAll('a[href]')).filter(vis).filter(a => a.origin === location.origin && a.href !== location.href && !a.closest('header, nav, [role=banner], [role=navigation]'))
+  const chrome = e => { if (e.closest('nav, [role=banner], [role=navigation], .navbar, #header, .topbar')) return true; const h = e.closest('header, .header'); return !!h && /\b(log ?out|sign ?out|log ?off)\b/i.test(h.textContent || ''); };
+  const a = Array.from(document.querySelectorAll('a[href]')).filter(vis).filter(a => a.origin === location.origin && a.href !== location.href && !chrome(a))
     .find(a => /^(edit|edit (user|account|profile)|manage)$/i.test((a.textContent || '').replace(/\s+/g, ' ').trim()) || /\/edit\/?$/.test(a.pathname));
   if (!a) return false; a.setAttribute('data-yawast', 'useredit'); return true; })()`
 
@@ -233,8 +300,10 @@ const rowAction = `((email, user, kind) => {
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const who = new RegExp((email ? esc(email) : '') + (email && user ? '|' : '') + (user ? '(^|[^\\w.+-])' + esc(user) + '($|[^\\w.+-])' : ''), 'i');
   const re = {disable: /^(lock|deactivate|disable|suspend|block|ban)\b/i, delete: /^(delete|remove)( user| account| permanently)?$/i, revoke: /\b(revoke|end|terminate|destroy)\b.{0,12}\bsessions?\b|\b(log|sign) ?out everywhere\b/i}[kind];
-  const rows = Array.from(document.querySelectorAll('tr, li, [role=row]')).filter(r => who.test(r.textContent || '') && (r.textContent || '').length < 1500);
-  rows.sort((a, b) => (a.textContent || '').length - (b.textContent || '').length);
+  // innerText: a row's cells apart (textContent runs them together, and a
+  // username then has no edge to match on).
+  const rows = Array.from(document.querySelectorAll('tr, li, [role=row]')).filter(r => who.test(r.innerText || '') && (r.innerText || '').length < 1500);
+  rows.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
   document.querySelectorAll('[data-yawast=rowmenu]').forEach(e => e.removeAttribute('data-yawast'));
   const label = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim();
   for (const r of rows) {
@@ -253,9 +322,19 @@ const rowAction = `((email, user, kind) => {
 const menuItem = `((kind) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast=acctdel]').forEach(e => e.removeAttribute('data-yawast'));
   const re = {disable: /^(lock|deactivate|disable|suspend|block|ban)\b/i, delete: /^(delete|remove)( user| account| permanently)?$/i, revoke: /\b(revoke|end|terminate|destroy)\b.{0,12}\bsessions?\b|\b(log|sign) ?out everywhere\b/i}[kind];
-  const items = Array.from(document.querySelectorAll('[role=menuitem], [role=menu] li, [role=menu] button, .dropdown-menu a, .dropdown-menu button, [role=listbox] [role=option]')).filter(vis);
-  const e = items.find(e => re.test((e.textContent || '').replace(/\s+/g, ' ').trim()));
-  if (!e) return false; e.setAttribute('data-yawast', 'acctdel'); return true; })`
+  // What a click acts on: a button or link (Nextcloud wraps each in an
+  // <li role=presentation> that a click doesn't reach), then a bare item.
+  const items = Array.from(document.querySelectorAll('[role=menuitem], [role=menu] button, [role=menu] a, .dropdown-menu a, .dropdown-menu button, [role=listbox] [role=option], [role=menu] li')).filter(vis);
+  // Never a wipe of the user's devices or data (Nextcloud's "Disconnect
+  // all devices and delete local data").
+  const wipe = /wipe|delete (local |all )?data|erase (all )?data|factory/i;
+  const ok = e => re.test((e.textContent || '').replace(/\s+/g, ' ').trim()) && !wipe.test(e.textContent || '');
+  // In page order, a wrapper comes before what it wraps: the clickable one
+  // first.
+  const e = items.find(e => ok(e) && e.tagName !== 'LI') || items.find(ok);
+  if (!e) return false;
+  const target = e.tagName === 'LI' ? (e.querySelector('button, a, [role=menuitem]') || e) : e;
+  target.setAttribute('data-yawast', 'acctdel'); return true; })`
 
 // HasRevokeAll says the page (a user list) has a control that ends every
 // user's sessions ("Revoke All Sessions"). It is never pressed: that
@@ -276,7 +355,20 @@ func (t *Tab) RowAction(ctx context.Context, kind, adminPassword string, id Iden
 	email, _ := json.Marshal(id.Email)
 	user, _ := json.Marshal(id.Username)
 	k, _ := json.Marshal(kind)
+	// A list that draws a row's controls only once it's in view
+	// (Nextcloud's): the row scrolled to first.
+	_, _ = Evaluate[bool](t, `((email, user) => { const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const who = new RegExp((email ? esc(email) : '') + (email && user ? '|' : '') + (user ? '(^|[^\\w.+-])' + esc(user) + '($|[^\\w.+-])' : ''), 'i');
+  const r = Array.from(document.querySelectorAll('tr, li, [role=row]')).filter(r => who.test(r.innerText || '') && (r.innerText || '').length < 1500)
+    .sort((a, b) => (a.innerText || '').length - (b.innerText || '').length)[0];
+  if (!r) return false; r.scrollIntoView({block: 'center'}); return true; })(`+string(email)+", "+string(user)+")")
+	time.Sleep(500 * time.Millisecond)
 	target, _ := Evaluate[string](t, rowAction+"("+string(email)+", "+string(user)+", "+string(k)+")")
+	// A row drawn before its controls: a moment more.
+	for i := 0; target == "" && i < 4 && ctx.Err() == nil; i++ {
+		time.Sleep(time.Second)
+		target, _ = Evaluate[string](t, rowAction+"("+string(email)+", "+string(user)+", "+string(k)+")")
+	}
 	if target == "" {
 		return nil
 	}
@@ -317,7 +409,12 @@ const userPasswordField = `(() => { const vis = e => !!(e.offsetWidth || e.offse
   // _autofill_dummy_password, out of the tab order).
   const decoy = e => !!e.closest('[aria-hidden=true]') || e.tabIndex < 0 || /dummy|decoy|autofill|honeypot/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.className || ''));
   const e = Array.from(document.querySelectorAll('input')).filter(vis).find(e => !decoy(e) &&
-    (e.type === 'password' || /new-password/.test(e.autocomplete || '')) && !/\b(your|current|old|existing|admin|own)\b|confirm (your|with)/i.test(own(e)));
+    (e.type === 'password' || /new-password/.test(e.autocomplete || '') ||
+      // A text input for it (Paperless's admin): named or labelled
+      // password alone, not a hint or an expiry.
+      (['text', ''].includes(e.type) && (/^(new_?)?password\d?$/i.test(e.name || '') ||
+        /^\s*(new )?password:?\s*$/i.test(e.labels ? Array.from(e.labels).map(l => l.innerText).join(' ') : '')))) &&
+    !/\b(your|current|old|existing|admin|own)\b|confirm (your|with)/i.test(own(e)));
   return e ? own(e).trim().slice(0, 80) || 'a password input' : ''; })()`
 
 // setPasswordControl marks a control on a user's page that shows a way to
@@ -326,9 +423,13 @@ const userPasswordField = `(() => { const vis = e => !!(e.offsetWidth || e.offse
 //
 //nolint:gosec // page script that finds a password input, not a credential
 const setPasswordControl = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const chrome = e => { if (e.closest('nav, [role=banner], [role=navigation], .navbar, #header, .topbar')) return true; const h = e.closest('header, .header'); return !!h && /\b(log ?out|sign ?out|log ?off)\b/i.test(h.textContent || ''); };
   document.querySelectorAll('[data-yawast=setpw]').forEach(e => e.removeAttribute('data-yawast'));
-  const b = Array.from(document.querySelectorAll('button, a, [role=button], [role=menuitem]')).filter(vis).filter(e => !e.closest('header, nav, [role=banner], [role=navigation]'))
-    .find(e => /^(set|reset|change|update|generate)( new| user'?s?)? password$/i.test((e.textContent || '').replace(/\s+/g, ' ').trim()));
+  const b = Array.from(document.querySelectorAll('button, a, [role=button], [role=menuitem]')).filter(vis).filter(e => !chrome(e))
+    .find(e => /^(set|reset|change|update|generate)( new| user'?s?)? password$/i.test((e.textContent || '').replace(/\s+/g, ' ').trim()) ||
+      // Django's admin: "you can change the password using this form",
+      // a link to the user's password page.
+      (e.tagName === 'A' && /\/password\/?$/.test(e.getAttribute('href') || '') && /this form|password/i.test(e.textContent || '')));
   if (!b) return false; b.setAttribute('data-yawast', 'setpw'); return true; })()`
 
 // UserPasswordField says what input on the user's page (the page must be

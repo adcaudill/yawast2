@@ -108,6 +108,7 @@ const (
 // Client is safe for concurrent use.
 type Client struct {
 	hc      *http.Client
+	slowHC  *http.Client // hc, with a longer timeout (Slow)
 	opts    Options
 	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
@@ -313,6 +314,17 @@ func WithSession(ctx context.Context, s *Session) context.Context {
 	return context.WithValue(context.WithValue(ctx, sessionCtxKey{}, &s), guardCtxKey{}, true)
 }
 
+// slowTimeout is how long a request marked Slow may take.
+const slowTimeout = 90 * time.Second
+
+type slowKey struct{}
+
+// Slow marks a request the server may take long to answer, by design: a
+// password reset that sends its email before it answers (Nextcloud takes
+// most of a minute). It may take up to slowTimeout, or the client's own
+// timeout if that is longer.
+func Slow(ctx context.Context) context.Context { return context.WithValue(ctx, slowKey{}, true) }
+
 // ownSignOutKey marks a sign-out of a session the check made (OwnSignOut).
 type ownSignOutKey struct{}
 
@@ -489,7 +501,9 @@ func New(opts Options) (*Client, error) {
 	if !opts.FollowRedirects {
 		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
-	c := &Client{hc: hc, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
+	slow := *hc
+	slow.Timeout = max(opts.Timeout, slowTimeout)
+	c := &Client{hc: hc, slowHC: &slow, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
@@ -766,9 +780,13 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if _, set := req.Header["Accept-Language"]; !set {
 		req.Header.Set("Accept-Language", "en-US,en;q=0.9")
 	}
+	hc := c.hc
+	if ctx.Value(slowKey{}) != nil && c.slowHC != nil {
+		hc = c.slowHC
+	}
 	c.count.Add(1)
 	start := time.Now()
-	resp, err := c.hc.Do(req) //nolint:gosec,bodyclose // requesting scan URLs is this client's purpose; each body is closed, in the throttle loop or below
+	resp, err := hc.Do(req) //nolint:gosec,bodyclose // requesting scan URLs is this client's purpose; each body is closed, in the throttle loop or below
 	for attempt := 1; err != nil && attempt <= maxRetries && retryable(req, err); attempt++ {
 		select {
 		case <-ctx.Done():
@@ -784,7 +802,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		c.count.Add(1)
 		start = time.Now()
-		resp, err = c.hc.Do(req) //nolint:gosec,bodyclose // as above
+		resp, err = hc.Do(req) //nolint:gosec,bodyclose // as above
 	}
 	// Refused as one too many: wait as the target asks, slower, and ask
 	// again (see throttle).
@@ -808,7 +826,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		c.count.Add(1)
 		start = time.Now()
-		resp, err = c.hc.Do(req) //nolint:gosec // as above
+		resp, err = hc.Do(req) //nolint:gosec // as above
 	}
 	if err != nil {
 		if ctx.Err() == nil {

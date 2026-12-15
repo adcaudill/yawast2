@@ -39,6 +39,9 @@ type lifeOpts struct {
 	lockEnds    bool   // locking a user ends its sessions
 	adminSetsPW bool   // the user's page has a field where the administrator sets its password
 	emailNotice bool   // changing the account's address emails the old one
+	// adminRowOnly: the user list's rows hold the actions, in a menu, and
+	// there's no page per user (Nextcloud's).
+	adminRowOnly bool
 }
 
 // lifeAdmin is lifeApp's administrator.
@@ -281,7 +284,12 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		a.mu.Lock()
 		for _, u := range a.users {
 			if !u.admin && (q == "" || strings.Contains(u.email, q)) {
-				fmt.Fprintf(&rows, `<tr><td>%s</td><td><a href="/admin/users/%d">Edit</a></td></tr>`, u.email, u.id)
+				if o.adminRowOnly {
+					fmt.Fprintf(&rows, `<tr><td>%s</td><td><button aria-haspopup="menu" onclick="this.nextElementSibling.hidden = false">Actions</button>`+
+						`<div role="menu" hidden><form method="post" action="/admin/users/%d/lock"><button role="menuitem">Disable account</button></form></div></td></tr>`, u.email, u.id)
+				} else {
+					fmt.Fprintf(&rows, `<tr><td>%s</td><td><a href="/admin/users/%d">Edit</a></td></tr>`, u.email, u.id)
+				}
 			}
 		}
 		a.mu.Unlock()

@@ -56,8 +56,8 @@ var (
 	// sessionListWords: a page of the account's sessions or devices.
 	sessionListWords = regexp.MustCompile(`(?i)\b(active|current|your|open|browser|other|web) sessions\b|\bsigned[- ]in devices\b|\bdevice activity\b|` +
 		`\bwhere you'?re (signed|logged) in\b|\b(log|sign) ?out (of )?(all )?(other|your other) (sessions|devices|browsers)\b|` +
-		`\b(log|sign) ?out everywhere\b|\bmanage (your )?(sessions|devices)\b|\brecent (devices|sign-?ins)\b`)
-	sessionListPath = regexp.MustCompile(`(?i)(device[-_]?activity|active[-_]?sessions|/(users?/me|me|account|profile|self|settings|security)/(sessions|devices)\b)`)
+		`\b(log|sign) ?out everywhere\b|\bmanage (your )?(sessions|devices)\b|\brecent (devices|sign-?ins)\b|\bdevices? (&|and) sessions\b|\bsessions management\b`)
+	sessionListPath = regexp.MustCompile(`(?i)(device[-_]?activity|active[-_]?sessions|/(users?/me|me|my|account|accounts|profile|self|settings|security)/(sessions|devices)\b)`)
 	// mfaWords: a second factor to set up.
 	mfaWords = regexp.MustCompile(`(?i)\btwo[- ]?factor\b|\b2fa\b|\bmulti[- ]?factor\b|\bmfa\b|\bauthenticator( app)?\b|\bsecurity keys?\b|\bpasskeys?\b|` +
 		`\bone[- ]time (password|code)s?\b|\btotp\b|\btwo[- ]step\b|\b2-step\b|\bwebauthn\b`)
@@ -114,7 +114,10 @@ type seenText struct {
 var accountPages = []string{"/account", "/settings", "/profile", "/account/settings", "/settings/account", "/settings/security",
 	"/user/settings", "/users/edit", "/user/edit", "/profile/edit", "/account/edit", "/account/security", "/me", "/my-account",
 	"/my/account", "/user/profile", "/settings/profile", "/security", "/p", "/index.php?option=com_users&view=profile&layout=edit",
-	"/index.php/component/users/profile?layout=edit"}
+	"/index.php/component/users/profile?layout=edit",
+	// django-allauth's second factor and sessions; Nextcloud's security
+	// settings; OpenProject's sessions.
+	"/accounts/2fa/", "/accounts/mfa/", "/accounts/sessions/", "/settings/user/security", "/my/sessions"}
 
 // signInButton is a sign-in form's button.
 var signInButton = regexp.MustCompile(`(?is)<(button|input)[^>]*>?[^<]{0,40}\b(log ?in|sign ?in)\b`)
@@ -131,7 +134,7 @@ func onlySignIn(body []byte) bool {
 // (Mattermost's "View and Log Out of Active Sessions"): one answering
 // with JSON is the list.
 var sessionAPIs = []string{"/api/v4/users/me/sessions", "/api/v1/users/me/sessions", "/api/user/sessions", "/api/me/sessions",
-	"/api/account/sessions", "/api/sessions"}
+	"/api/account/sessions", "/api/sessions", "/api/access-tokens"}
 
 // sessionAPISeen says one of sessionAPIs answers the scan's session with
 // JSON.
@@ -162,6 +165,11 @@ func sessionAPISeen(ctx context.Context, env *engine.Env) string {
 			if _, ok := t["sessions"]; ok {
 				return u.String()
 			}
+			// A JSON:API list of the user's tokens and sessions (Flarum's
+			// /api/access-tokens).
+			if _, ok := t["data"].([]any); ok && strings.Contains(p, "token") {
+				return u.String()
+			}
 		}
 	}
 	return ""
@@ -183,8 +191,17 @@ func (s *seenText) visitAccountPages(ctx context.Context, env *engine.Env) {
 		s.paths = append(s.paths, u.Path)
 		s.text.WriteString(visibleText(string(ex.Body)))
 		s.text.WriteString("\n")
+		// A list a script draws: its container, named for what it holds
+		// (Nextcloud's id="security-authtokens", its "app_tokens" state).
+		if sessionContainer.Match(ex.Body) {
+			s.text.WriteString("active sessions\n")
+		}
 	}
 }
+
+// sessionContainer is an element named for the account's sessions,
+// devices, or sign-in tokens, in an account page's markup.
+var sessionContainer = regexp.MustCompile(`(?i)\b(id|class|data-[\w-]+)\s*=\s*["'][^"']*\b(sessions|session-list|devices|authtokens|auth-tokens|app_tokens)\b`)
 
 func (s *seenText) has(words, path *regexp.Regexp) bool {
 	if words.MatchString(s.text.String()) {
