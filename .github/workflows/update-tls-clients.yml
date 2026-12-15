@@ -1,0 +1,68 @@
+name: update-tls-clients
+
+# Captures the ClientHellos of current TLS clients on Linux, macOS, and
+# Windows (scripts/capture-tls-clients.sh: browsers, the platforms' TLS
+# stacks, Java, OpenSSL, Python, Node.js, and Go, as the runners have them),
+# merges them into internal/tlsprobe/data/clients.json for the client
+# simulation (tls.clients), and opens a pull request when a client offers
+# something new. A client a run couldn't capture keeps its last profile.
+# Requires the repository setting "Allow GitHub Actions to create and
+# approve pull requests". Pull requests created with GITHUB_TOKEN do not
+# trigger other workflows; close and reopen the pull request (or push to
+# it) to run CI.
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'  # Mondays 07:00 UTC, after update-data
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Capture
+        shell: bash
+        run: ./scripts/capture-tls-clients.sh profiles
+      - uses: actions/upload-artifact@v7
+        with:
+          name: profiles-${{ matrix.os }}
+          path: profiles/
+
+  merge:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: profiles-*
+          path: profiles
+      - name: Merge
+        run: |
+          go run ./scripts/tlsclients merge -into internal/tlsprobe/data/clients.json profiles/*
+          go test ./internal/tlsprobe/ ./checks/tls/
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: auto/update-tls-clients
+          commit-message: Update the TLS client profiles
+          title: Update the TLS client profiles
+          body: Automated capture of current TLS clients' ClientHellos on Linux, macOS, and Windows, for the client simulation (tls.clients).
+          add-paths: internal/tlsprobe/data/clients.json
