@@ -81,6 +81,13 @@ func TestLegacyConfiguration(t *testing.T) {
 	if f := enginetest.Find(rep, ruleRC4); len(f) != 1 || !strings.Contains(f[0].Evidence.Data["suites"], "TLS_RSA_WITH_RC4_128_MD5 (SSL 3.0)") {
 		t.Errorf("RC4 finding: %+v", f)
 	}
+	// The attacks each weakness enables, named.
+	for rule, attack := range map[string]string{ruleExport: "FREAK", rule3DES: "SWEET32", ruleRC4: "Bar Mitzvah", ruleCBC: "LUCKY13",
+		ruleDHWeak: "Logjam", ruleDHReuse: "Raccoon"} {
+		if f := enginetest.Find(rep, rule); len(f) == 0 || !strings.Contains(f[0].Evidence.Data["attack"], attack) {
+			t.Errorf("%s: attack %+v, want %s", rule, f, attack)
+		}
+	}
 	if p := enginetest.Observations(rep, "tls.profile"); len(p) != 1 || p[0].Value != "none" {
 		t.Errorf("profile: %+v", p)
 	}

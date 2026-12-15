@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -119,7 +120,7 @@ func (Config) Run(ctx context.Context, env *engine.Env) error {
 }
 
 func (r *configRun) emit(rule, key, highlight string, data map[string]string) {
-	r.env.Emit(finding.Finding{
+	emit(r.env, finding.Finding{
 		RuleID:     rule,
 		Confidence: finding.ConfidenceCertain,
 		Location:   finding.Location{URL: siteURL(r.env, r.addr)},
@@ -144,7 +145,11 @@ func (r *configRun) protocols() {
 	}
 	for _, v := range []uint16{tlsprobe.TLS10, tlsprobe.TLS11} {
 		if res.Supports(v) {
-			r.emit(ruleDeprecated, tlsprobe.VersionName(v), tlsprobe.VersionName(v), nil)
+			var data map[string]string
+			if v == tlsprobe.TLS10 && len(r.suitesWhere(func(s tlsprobe.Suite, sv uint16) bool { return sv == tlsprobe.TLS10 && s.CBC })) > 0 {
+				data = map[string]string{"attack": "BEAST (CVE-2011-3389): CBC suites in TLS 1.0"}
+			}
+			r.emit(ruleDeprecated, tlsprobe.VersionName(v), tlsprobe.VersionName(v), data)
 		}
 	}
 	switch {
@@ -212,7 +217,11 @@ func (r *configRun) ciphers() {
 	}
 	for _, c := range categories {
 		if suites := r.suitesWhere(c.f); len(suites) > 0 {
-			r.emit(c.rule, "", "", map[string]string{"suites": strings.Join(suites, "; "), "count": strconv.Itoa(len(suites))})
+			data := map[string]string{"suites": strings.Join(suites, "; "), "count": strconv.Itoa(len(suites))}
+			if a := r.attacks(c.rule); a != "" {
+				data["attack"] = a
+			}
+			r.emit(c.rule, "", "", data)
 		}
 	}
 	if r.res.Supports(tlsprobe.TLS12) && len(r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && s.AEAD })) == 0 {
@@ -228,6 +237,31 @@ func (r *configRun) ciphers() {
 	}
 }
 
+// attacks names the published attacks a weakness enables, for the
+// finding's data (SSL Labs and testssl.sh report them by these names).
+func (r *configRun) attacks(rule string) string {
+	switch rule {
+	case rule3DES:
+		return "SWEET32 (CVE-2016-2183)"
+	case ruleRC4:
+		return "Bar Mitzvah and NOMORE (CVE-2013-2566, CVE-2015-2808)"
+	case ruleCBC:
+		return "LUCKY13 (CVE-2013-0169)"
+	case ruleExport:
+		var out []string
+		if len(r.suitesWhere(func(s tlsprobe.Suite, _ uint16) bool { return s.Export && s.KeyExchange == "RSA" })) > 0 {
+			out = append(out, "FREAK (CVE-2015-0204)")
+		}
+		if len(r.suitesWhere(func(s tlsprobe.Suite, _ uint16) bool { return s.Export && s.DHE() })) > 0 {
+			out = append(out, "Logjam (CVE-2015-4000)")
+		}
+		return strings.Join(out, ", ")
+	case ruleDHBroken, ruleDHWeak:
+		return "Logjam (CVE-2015-4000)"
+	}
+	return ""
+}
+
 func (r *configRun) keyExchange() {
 	res := r.res
 	if dh := res.DH; dh != nil {
@@ -235,17 +269,22 @@ func (r *configRun) keyExchange() {
 		if dh.Known != nil {
 			data["group"] = dh.Known.Name
 		}
+		with := func(attack string) map[string]string {
+			d := maps.Clone(data)
+			d["attack"] = attack
+			return d
+		}
 		switch {
 		case dh.Bits < 1024:
-			r.emit(ruleDHBroken, "", strconv.Itoa(dh.Bits)+" bits", data)
+			r.emit(ruleDHBroken, "", strconv.Itoa(dh.Bits)+" bits", with(r.attacks(ruleDHBroken)))
 		case dh.Bits < 2048:
-			r.emit(ruleDHWeak, "", strconv.Itoa(dh.Bits)+" bits", data)
+			r.emit(ruleDHWeak, "", strconv.Itoa(dh.Bits)+" bits", with(r.attacks(ruleDHWeak)))
 		}
 		if dh.Known != nil && dh.Bits < 2048 {
-			r.emit(ruleDHKnown, "", dh.Known.Name, data)
+			r.emit(ruleDHKnown, "", dh.Known.Name, with(r.attacks(ruleDHWeak)))
 		}
 		if dh.Reused {
-			r.emit(ruleDHReuse, "", "", data)
+			r.emit(ruleDHReuse, "", "", with("Raccoon (CVE-2020-1968)"))
 		}
 	}
 	if res.ECDHReuse != nil && *res.ECDHReuse {
