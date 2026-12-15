@@ -1,4 +1,4 @@
-# Eight apps with open sign-up, each its own way, sending their mail to
+# Twelve apps with open sign-up, each its own way, sending their mail to
 # Mailpit, whose POP3 serves every message it receives (any address, so
 # plus-addresses reach the scan's mailbox). See README.md.
 #
@@ -10,6 +10,10 @@
 #   Keycloak 26 :9022  the lab realm's account console: username, email, names, password twice; an emailed link
 #   Mattermost  :9023  email, username, password; an emailed verification link (amd64 image, emulated on arm64)
 #   Wiki.js 2.5 :9024  email, password twice, name; an emailed verification link
+#   Nextcloud 30 :9025 the Registration app: an address, an emailed link, then a username and password
+#   OpenProject 15 :9026 login, password twice, names, email; an emailed activation link
+#   Paperless-ngx 2.17 :9027 django-allauth: username, email, password twice; an emailed verification link (optional)
+#   Flarum 1.8  :9028  username, email, password, in a dialog; an emailed confirmation link
 services:
   mail:
     image: axllent/mailpit:v1.27
@@ -194,6 +198,80 @@ services:
       DB_NAME: wiki
     depends_on: {wikidb: {condition: service_healthy}, mail: {condition: service_started}}
     ports: ["127.0.0.1:9024:3000"]
+
+  nextcloud:
+    image: nextcloud:30-apache
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: siteadmin
+      NEXTCLOUD_ADMIN_PASSWORD: Siteadmin-pass-12345
+      NEXTCLOUD_TRUSTED_DOMAINS: 127.0.0.1 localhost
+      OVERWRITEHOST: 127.0.0.1:9025
+      OVERWRITEPROTOCOL: http
+      OVERWRITECLIURL: http://127.0.0.1:9025
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_SECURE: ""
+      MAIL_FROM_ADDRESS: nextcloud
+      MAIL_DOMAIN: lab.test
+    depends_on: [mail]
+    ports: ["127.0.0.1:9025:80"]
+
+  openproject:
+    image: openproject/openproject:15
+    environment:
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_HOST__NAME: 127.0.0.1:9026
+      OPENPROJECT_SECRET_KEY_BASE: lab-only-secret-key-base-openproject-0123456789abcdef
+      OPENPROJECT_DEFAULT__LANGUAGE: en
+      OPENPROJECT_SEED_ADMIN_USER_PASSWORD: Siteadmin-pass-12345
+      OPENPROJECT_SEED_ADMIN_USER_PASSWORD_RESET: "false"
+      OPENPROJECT_SEED_ADMIN_USER_MAIL: siteadmin@lab.test
+      OPENPROJECT_EMAIL__DELIVERY__METHOD: smtp
+      OPENPROJECT_SMTP__ADDRESS: mail
+      OPENPROJECT_SMTP__PORT: "1025"
+      OPENPROJECT_SMTP__AUTHENTICATION: none
+      OPENPROJECT_SMTP__ENABLE__STARTTLS__AUTO: "false"
+      OPENPROJECT_MAIL__FROM: openproject@lab.test
+    depends_on: [mail]
+    ports: ["127.0.0.1:9026:80"]
+
+  paperlessredis:
+    image: redis:7-alpine
+
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:2.17
+    environment:
+      PAPERLESS_REDIS: redis://paperlessredis:6379
+      PAPERLESS_URL: http://127.0.0.1:9027
+      PAPERLESS_SECRET_KEY: lab-only-secret-key-paperless-0123456789abcdef
+      PAPERLESS_ADMIN_USER: siteadmin
+      PAPERLESS_ADMIN_PASSWORD: Siteadmin-pass-12345
+      PAPERLESS_ADMIN_MAIL: siteadmin@lab.test
+      PAPERLESS_ACCOUNT_ALLOW_SIGNUPS: "true"
+      # mandatory needs an address required, which Paperless doesn't let
+      # be set: optional still emails a verification link.
+      PAPERLESS_ACCOUNT_EMAIL_VERIFICATION: optional
+      PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL: http
+      PAPERLESS_EMAIL_HOST: mail
+      PAPERLESS_EMAIL_PORT: "1025"
+      PAPERLESS_EMAIL_FROM: paperless@lab.test
+      PAPERLESS_EMAIL_USE_TLS: "false"
+    depends_on: [paperlessredis, mail]
+    ports: ["127.0.0.1:9027:8000"]
+
+  flarum:
+    image: crazymax/flarum:1.8.9
+    environment:
+      FLARUM_BASE_URL: http://127.0.0.1:9028
+      FLARUM_FORUM_TITLE: Register Lab
+      DB_HOST: mariadb
+      DB_NAME: flarum
+      DB_USER: lab
+      DB_PASSWORD: lab-only-db
+      DB_NOPREFIX: "true"
+    depends_on: {mariadb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9028:8000"]
 
 volumes:
   wp:

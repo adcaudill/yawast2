@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -218,8 +219,10 @@ func testActivationTokens(env *engine.Env, acts []activation) {
 	}
 	p := analyzeTokens(values, at)
 	// Under 128 bits is a session token's bar; random activation tokens
-	// of fewer (WordPress's 20 characters, about 119) are not weak.
-	if p.kind == "" || p.kind == "under-128" {
+	// of fewer (WordPress's 20 characters, about 119) are not weak, nor is
+	// a short random code of 32 bits or more (Nextcloud's ten letters and
+	// digits, about 59), which no one guesses online.
+	if p.kind == "" || p.kind == "under-128" || (p.kind == "short" && p.bits >= 32) {
 		return
 	}
 	data := map[string]string{"pattern": p.kind, "detail": p.detail, "what": what, "values": strconv.Itoa(len(values)),
@@ -452,20 +455,66 @@ func (l *lifecycle) testDelete(ctx context.Context) {
 	env.Emit(finding.Finding{RuleID: ruleDeletedSession, Confidence: conf, Location: finding.Location{URL: page}, Evidence: ev})
 }
 
+// signInTabWaiting signs acct in, in tab, waiting out a site's stated
+// limit on sign-ins once ("try again in 44 seconds").
+func signInTabWaiting(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account) (*signedIn, string) {
+	in, problem := signInTab(ctx, env, tab, acct)
+	if m := askedWait.FindStringSubmatch(problem); m != nil {
+		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+			select {
+			case <-ctx.Done():
+				return nil, problem
+			case <-time.After(d + time.Second):
+			}
+			in, problem = signInTab(ctx, env, tab, acct)
+		}
+	}
+	return in, problem
+}
+
 // baseline signs the account in once, before an action that should stop
-// it: false if it doesn't. When the oracle page doesn't take that new
-// session for signed in (a site that ties its sessions to the browser:
+// it: false if it doesn't. The oracle page must take that new session for
+// signed in, to judge later sign-ins: a page with tokens of each session
+// (Gitea's) learns what differs between two sessions, or is judged by its
+// status; failing that (a site that ties its sessions to the browser:
 // Joomla), later sign-ins are judged by the sign-in alone.
 func (l *lifecycle) baseline(ctx context.Context) bool {
 	in, problem := signInAccount(ctx, l.env, l.acct, signInApart)
 	if problem != "" {
 		return false
 	}
-	if l.oracle != nil {
-		if ex, err := l.oracle.get(ctx, l.env, in.session); err != nil || !l.oracle.isSignedIn(ex) {
-			l.distrustOracle = true
+	o := l.oracle
+	if o == nil {
+		return true
+	}
+	b, err := o.get(ctx, l.env, in.session)
+	if err == nil && o.isSignedIn(b) {
+		return true
+	}
+	if err == nil && l.other != nil {
+		if a, err := o.get(ctx, l.env, l.other.session); err == nil {
+			if o.in == nil {
+				o.cmp.Learn(a, b)
+			}
+			if c, err := o.get(ctx, l.env, in.session); err == nil && o.isSignedIn(c) {
+				return true
+			}
+			// By status: a page that refuses a visitor, and answers both
+			// sessions 200.
+			if n, err := o.get(ctx, l.env, nil); err == nil && a.Response.StatusCode == http.StatusOK && b.Response.StatusCode == http.StatusOK &&
+				(n.Response.StatusCode == http.StatusUnauthorized || n.Response.StatusCode == http.StatusForbidden ||
+					(n.Response.StatusCode >= 300 && n.Response.StatusCode < 400) ||
+					(n.Response.StatusCode == http.StatusOK && passwordInput.Match(n.Body))) {
+				o.byStatus = true
+				if o.isSignedIn(a) && o.isSignedIn(b) && !o.isSignedIn(n) {
+					return true
+				}
+				o.byStatus = false
+			}
 		}
 	}
+	l.distrustOracle = true
+	l.env.Log.Debug("the oracle page doesn't take a new session for signed in: judging by the sign-in alone", "oracle", o.url)
 	return true
 }
 
@@ -479,16 +528,7 @@ func (l *lifecycle) signedInTab(ctx context.Context) (*browser.Tab, string) {
 	}
 	site := l.env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
-	in, problem := signInTab(ctx, l.env, tab, l.acct)
-	if m := askedWait.FindStringSubmatch(problem); m != nil {
-		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
-			select {
-			case <-ctx.Done():
-			case <-time.After(d + time.Second):
-			}
-			in, problem = signInTab(ctx, l.env, tab, l.acct)
-		}
-	}
+	in, problem := signInTabWaiting(ctx, l.env, tab, l.acct)
 	if problem != "" {
 		tab.Close()
 		return nil, problem

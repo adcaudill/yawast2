@@ -404,3 +404,23 @@ func (t *Tab) PassInterstitial(ctx context.Context) bool {
   if (!b) return false; b.setAttribute('data-yawast', 'interstitial'); return true; })()`)
 	return ok && t.clickMarked(ctx, "interstitial")
 }
+
+// PressLoginControl presses the page's control that opens a sign-in form
+// on the same page (Flarum's "Log In" button, which opens a dialog; a
+// link to a fragment of the page): true if it pressed one.
+func (t *Tab) PressLoginControl(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=logingo]').forEach(e => e.removeAttribute('data-yawast'));
+  const e = Array.from(document.querySelectorAll('button, [role=button], a')).filter(vis).find(e => {
+    if (!/^\s*(log ?in|sign ?in)\s*$/i.test(e.textContent || '')) return false;
+    if (e.tagName !== 'A') return true;
+    const h = (e.getAttribute('href') || '').trim();
+    return h === '' || h.startsWith('#') || h.startsWith('javascript:');
+  });
+  if (!e) return false; e.setAttribute('data-yawast', 'logingo'); return true; })()`)
+	if !ok || !t.clickMarked(ctx, "logingo") {
+		return false
+	}
+	time.Sleep(500 * time.Millisecond) // a dialog drawn by the page's script
+	return true
+}

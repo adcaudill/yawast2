@@ -121,6 +121,10 @@ var (
 	// alnumRe is a code of letters and digits, 6 to 10 long, in capitals.
 	alnumRe = regexp.MustCompile(`\b([A-Z0-9]{6,10})\b`)
 	yearRe  = regexp.MustCompile(`^(19|20)\d\d$`)
+	// labelledCode is the value after "code:" (or "token:", "PIN:"): 4 to
+	// 12 letters and digits, alone at the end of the line or before a
+	// space.
+	labelledCode = regexp.MustCompile(`(?i)\b(?:code|token|pin|passcode)\s*:\s*([A-Za-z0-9]{4,12})(?:\s|$|\.\s|\.$)`)
 )
 
 // Code returns the one-time code the message carries: a run of 4 to 8
@@ -155,6 +159,15 @@ func (m *Message) Code() string {
 				if strings.ContainsAny(c, "0123456789") && strings.ContainsAny(c, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
 					cands = append(cands, cand{c, base + 8})
 				}
+			}
+			// A code the line names, after a colon, in letters of either
+			// case and digits (Nextcloud's "Verification code: pCgypdPW6d").
+			// Letters with a digit, or of both cases (Nextcloud's codes may
+			// have no digit: "pCgypdPWxk"); not a word ("Code: hello").
+			if g := labelledCode.FindStringSubmatch(line); g != nil &&
+				((strings.ContainsAny(g[1], "0123456789") && strings.ContainsAny(g[1], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")) ||
+					(len(g[1]) >= 6 && strings.ToLower(g[1]) != g[1] && strings.ToUpper(g[1]) != g[1])) {
+				cands = append(cands, cand{g[1], base + 12})
 			}
 		}
 	}

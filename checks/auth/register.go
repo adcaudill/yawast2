@@ -143,6 +143,14 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 			return nil, "entering the code the site emails after signing up failed (" + err.Error() + ")"
 		}
 		s.confirmed = true
+		// The rest of the sign-up after the code (Nextcloud: an address
+		// and its code first, then a username and password).
+		if f, ferr := tab.FindSignup(); ferr == nil && f.Found {
+			if problem := s.fill(ctx); problem != "" {
+				return nil, problem
+			}
+			env.HTTP.AddSecrets(s.password)
+		}
 	}
 
 	// A confirmation link, if the site sends one, followed in the same
@@ -529,12 +537,34 @@ func findSignupPage(ctx context.Context, env *engine.Env, tab *browser.Tab, conf
 			var links []string
 			if raw, err := browser.Evaluate[string](tab, signupLinks); err == nil && json.Unmarshal([]byte(raw), &links) == nil {
 				var found []*url.URL
+				here, _ := browser.Evaluate[string](tab, "location.href")
+				hu, _ := url.Parse(here)
 				for _, l := range links {
-					if lu, err := url.Parse(l); err == nil && strings.EqualFold(lu.Host, env.Target.Host) {
-						found = append(found, lu)
+					lu, err := url.Parse(l)
+					if err != nil || !strings.EqualFold(lu.Host, env.Target.Host) {
+						continue
 					}
+					// Not the page itself: a site named "Register Lab" links
+					// its home page by that name.
+					if hu != nil && strings.TrimRight(lu.Path, "/") == strings.TrimRight(hu.Path, "/") && lu.RawQuery == hu.RawQuery {
+						continue
+					}
+					found = append(found, lu)
 				}
 				candidates = append(append(append([]*url.URL{}, candidates[:i+1]...), found...), candidates[i+1:]...)
+				if len(found) > 0 {
+					continue
+				}
+			}
+			// A control that opens the form on the same page (a dialog).
+			if tab.PressSignupControl(ctx) {
+				if f, err := tab.FindSignup(); err == nil && f.Found {
+					loc, _ := browser.Evaluate[string](tab, "location.href")
+					if p, err := url.Parse(loc); err == nil {
+						return p
+					}
+					return u
+				}
 			}
 		}
 	}

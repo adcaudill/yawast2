@@ -1,6 +1,6 @@
 # Registration: accounts the scan makes, confirmed by email
 
-Eight apps with open sign-up, each its own way, send their mail to
+Twelve apps with open sign-up, each its own way, send their mail to
 [Mailpit](https://github.com/axllent/mailpit). Mailpit's POP3 serves every
 message it receives, so plus-addresses (`scan+<tag>@lab.test`) reach the
 scan's mailbox.
@@ -15,6 +15,10 @@ scan's mailbox.
 | Keycloak 26.4 | 9022 | the `lab` realm's account console (`/realms/lab/account/`): username, email, names, password twice | Keycloak's default | an email verification link |
 | Mattermost 10.11 | 9023 | email, username, password (after a "View in Browser" page) | Mattermost's default | an email verification link |
 | Wiki.js 2.5 | 9024 | email, password twice, name | Wiki.js's default | an email verification link |
+| Nextcloud 30 | 9025 | the Registration app: an address, then a username and password | Nextcloud's default | an emailed code (or link) |
+| OpenProject 15 | 9026 | login, password twice, names, email | OpenProject's default | an activation link |
+| Paperless-ngx 2.17 | 9027 | django-allauth: username, email, password twice | Django's validators | a verification link (optional: Paperless can't require an address) |
+| Flarum 1.8 | 9028 | username, email, password, in a dialog the "Sign Up" button opens | Flarum's default | a confirmation link |
 
 ```sh
 docker compose -f test/labs/register/compose.yaml up -d
@@ -32,8 +36,8 @@ docker compose -f test/labs/register/compose.yaml down -v
 ```
 
 Mailpit's web view is at http://127.0.0.1:8026/. Each app's administrator
-is `siteadmin` / `Siteadmin-pass-12345` (Redmine's is `admin`; BookStack's
-and Wiki.js's sign in as `siteadmin@lab.test`). Mattermost's image is built
+is `siteadmin` / `Siteadmin-pass-12345` (Redmine's and OpenProject's is
+`admin`; BookStack's and Wiki.js's sign in as `siteadmin@lab.test`). Mattermost's image is built
 for amd64 only, and runs emulated on an arm64 Mac (slowly, but it works).
 
 ## Results
@@ -315,4 +319,56 @@ value was read as the button's text ("Cancel ... profile"). A button's
 value is no longer read as its label, a bare "Cancel" or "Close" is no
 longer a deletion control, and the account must sign in just before the
 deletion for its not signing in afterwards to count.
+
+## Nextcloud, OpenProject, Paperless-ngx, Flarum
+
+Four more apps, on stacks the others don't cover: Nextcloud (PHP, its
+pages drawn largely by Vue), OpenProject (Rails), Paperless-ngx (Django
+and django-allauth, with Django's admin), and Flarum (a single-page
+forum, its sign-up and sign-in in dialogs).
+
+Things they needed:
+- **Nextcloud** emails a code of mixed-case letters, sometimes with no
+  digit (`pCgypdPWxk`): a value labelled "code:" is now read in either
+  case. Its sign-up then asks for a username and password on a second
+  form, now filled after the code. Its user list is drawn by its script,
+  only the rows in view, and searched from the header's "Unified search"
+  (which opens "Search in current app"; the page's own box searches
+  groups): the search opens through that button, a box meant for
+  something else is passed over, the list is searched again whenever the
+  row isn't shown, and the row is scrolled into view before its menu is
+  opened. Each of the menu's items is a button inside an
+  `<li role="presentation">` a click doesn't reach: the button is
+  pressed. Its "Disconnect all devices and delete local data" (a remote
+  wipe) is never pressed. Its public profile (`/u/<name>`) isn't taken for
+  the user's administration page, since it offers no control. Its
+  brute-force protection slows every request after the scans' wrong
+  passwords, so `setup.sh` turns it off. It sends at most five reset
+  emails per user every 30 minutes, then answers as if it sent one, so
+  the reset check's later tests go without email there.
+- **OpenProject** registered and signed in as it came. Its sessions page
+  is `/my/sessions`.
+- **Paperless-ngx** has django-allauth's pages for a second factor and
+  sessions (`/accounts/2fa/`, `/accounts/sessions/`), now among the account
+  pages fetched. Its Django admin sets a user's password in a text input
+  labelled "Password", now taken for the field.
+- **Flarum**'s home page links its title, "Register Lab", which read as a
+  sign-up link and sent the search for the form back to the same page: a
+  link to the page itself no longer counts. Its "Sign Up" and "Log In"
+  buttons open dialogs, now pressed, and its "Forgot password?" is in the
+  sign-in dialog, opened first. An administrator's controls for a user are
+  on the user's forum profile, behind a "Controls" menu whose label is its
+  aria-label ("Toggle user controls dropdown menu"), in the profile's
+  banner (a `<header>`, which isn't the site's header).
+
+| App | Session list | Second factor | Reset | Administrator's actions |
+|---|---|---|---|---|
+| Nextcloud 30 | seen ("Devices & sessions", by its container's name) | none without the TOTP app (`mfa.not-offered`) | its limit of five emails reached (see above) | no way to end a user's sessions; "Disable account" from the row's menu ended its session |
+| OpenProject 15 | seen (`/my/sessions`) | seen | `no-notification` | `sets-user-password`, no way to end sessions; "Lock" ended the session |
+| Paperless-ngx 2.17 | seen (allauth's sessions) | seen (allauth's) | `no-notification`, `token-not-revoked` | `sets-user-password`, no way to end sessions; unticking "Active" ended the session |
+| Flarum 1.8 | seen (its access tokens) | none (`mfa.not-offered`) | `no-notification`, `sessions-kept`, `token-not-revoked` | no way to end sessions or to disable a user: "Delete" from the profile's "Controls" ended the session |
+
+OpenProject didn't tell the old address of an email change
+(`email-change.no-notification`). Self-service deletion: OpenProject has
+it off by default; the others offer none.
 

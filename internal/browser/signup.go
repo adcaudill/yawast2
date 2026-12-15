@@ -442,3 +442,24 @@ func (t *Tab) Text(n int) string {
 	s, _ := Evaluate[string](t, fmt.Sprintf("document.body ? document.body.innerText.slice(0, %d) : ''", n))
 	return s
 }
+
+// PressSignupControl presses the page's control that opens a sign-up
+// form on the same page (Flarum's "Sign Up" button, which opens a
+// dialog; a link to a fragment of the page): true if it pressed one.
+func (t *Tab) PressSignupControl(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=signupgo]').forEach(e => e.removeAttribute('data-yawast'));
+  const re = /^\s*(sign ?up|register|create (an |your )?account|join( now)?|get started)\s*$/i;
+  const e = Array.from(document.querySelectorAll('button, [role=button], a')).filter(vis).find(e => {
+    if (!re.test(e.textContent || '')) return false;
+    if (e.tagName !== 'A') return true;
+    const h = (e.getAttribute('href') || '').trim();
+    return h === '' || h.startsWith('#') || h.startsWith('javascript:');
+  });
+  if (!e) return false; e.setAttribute('data-yawast', 'signupgo'); return true; })()`)
+	if !ok || !t.clickMarked(ctx, "signupgo") {
+		return false
+	}
+	time.Sleep(500 * time.Millisecond) // a dialog drawn by the page's script
+	return true
+}
