@@ -68,8 +68,8 @@ J
 		mkdir -p "$tmp/j$v" && "$h/bin/javac" -d "$tmp/j$v" "$tmp/C.java" &&
 			capture "java$v" "Java $v ($("$h/bin/java" -version 2>&1 | head -1 | grep -oE '"[^"]+"' | tr -d '"'))" "'$h/bin/java' -cp '$tmp/j$v' C"
 	done
-	if command -v curl >/dev/null && openssl version | grep -q '^OpenSSL 3\.0'; then
-		capture openssl30 "OpenSSL $(openssl version | awk '{print $2}') (curl, $(. /etc/os-release && echo "$PRETTY_NAME"))" 'curl -sk https://localhost:$PORT/'
+	if command -v curl >/dev/null; then
+		capture openssl "OpenSSL $(openssl version | awk '{print $2}') (curl, $(. /etc/os-release && echo "$PRETTY_NAME"))" 'curl -sk https://localhost:$PORT/'
 	fi
 	if command -v python3 >/dev/null; then
 		capture python "Python $(python3 -c 'import platform; print(platform.python_version())') (urllib, $(python3 -c 'import ssl; print(ssl.OPENSSL_VERSION)'))" \
@@ -78,10 +78,12 @@ try: urllib.request.urlopen(\"https://localhost:\" + os.environ[\"PORT\"] + \"/\
 except Exception: pass'"
 	fi
 	if command -v docker >/dev/null; then
+		capture openssl30 "OpenSSL 3.0 (Ubuntu 22.04, curl)" \
+			"docker run --rm --network host -e PORT ubuntu:22.04 sh -c 'apt-get -qq update && apt-get -qq install -y curl >/dev/null && curl -sk https://localhost:\$PORT/'"
 		capture openssl111 "OpenSSL 1.1.1 (Ubuntu 20.04, curl)" \
-			"docker run --rm --network host ubuntu:20.04 sh -c 'apt-get -qq update && apt-get -qq install -y curl >/dev/null && curl -sk https://localhost:\$PORT/' "
+			"docker run --rm --network host -e PORT ubuntu:20.04 sh -c 'apt-get -qq update && apt-get -qq install -y curl >/dev/null && curl -sk https://localhost:\$PORT/'"
 		capture openssl101 "OpenSSL 1.0.1 (Ubuntu 14.04)" \
-			"docker run --rm --network host ubuntu:14.04 sh -c 'echo | openssl s_client -connect localhost:\$PORT -servername example.com'"
+			"docker run --rm --network host -e PORT ubuntu:14.04 sh -c 'echo | openssl s_client -connect localhost:\$PORT -servername example.com'"
 	fi
 	;;
 macos)
@@ -94,7 +96,7 @@ windows)
 		capture edge "Edge $(powershell -NoProfile -Command "(Get-Item '$(cygpath -w "$edge")').VersionInfo.ProductVersion" | tr -d '\r')" "$(browse "$edge")"
 	fi
 	capture schannel "Windows SChannel ($(powershell -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).Caption' | tr -d '\r'), .NET Framework)" \
-		'powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 https://localhost:$env:PORT/ } catch {}"'
+		'powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 https://localhost:\$env:PORT/ } catch {}"'
 	;;
 esac
 
