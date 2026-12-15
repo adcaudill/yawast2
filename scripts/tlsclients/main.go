@@ -3,6 +3,7 @@
 //
 //	go run ./scripts/tlsclients -listen 127.0.0.1:8443 -id openssl30 -name "OpenSSL 3.0" -out openssl30.json
 //	go run ./scripts/tlsclients merge -into internal/tlsprobe/data/clients.json DIR...
+//	go run ./scripts/tlsclients stale -into internal/tlsprobe/data/clients.json -days 21
 //
 // Capturing, it accepts connections until one sends a ClientHello, records
 // the versions, cipher suites, groups, and signature algorithms it offers
@@ -25,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -130,8 +132,13 @@ var order = []string{"chrome", "firefox", "edge", "apple", "schannel", "java21",
 
 func main() {
 	run := capture
-	if len(os.Args) > 1 && os.Args[1] == "merge" {
-		run = merge
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "merge":
+			run = merge
+		case "stale":
+			run = stale
+		}
 	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -234,4 +241,41 @@ func merge() error {
 func sameOffer(a, b Profile) bool {
 	return a.Name == b.Name && slices.Equal(a.Versions, b.Versions) && slices.Equal(a.Suites, b.Suites) &&
 		slices.Equal(a.Groups, b.Groups) && slices.Equal(a.SigAlgs, b.SigAlgs)
+}
+
+// stale lists each profile's capture date, and fails when one is older
+// than -days: a client that keeps failing to capture is kept, so its
+// profile ages instead of disappearing, and this makes that visible.
+func stale() error {
+	fs := flag.NewFlagSet("stale", flag.ContinueOnError)
+	into := fs.String("into", "internal/tlsprobe/data/clients.json", "the clients file")
+	days := fs.Int("days", 21, "the oldest a profile may be")
+	if err := fs.Parse(os.Args[2:]); err != nil {
+		return err
+	}
+	b, err := os.ReadFile(*into)
+	if err != nil {
+		return err
+	}
+	var doc struct {
+		Clients []Profile `json:"clients"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		return err
+	}
+	cutoff := time.Now().UTC().AddDate(0, 0, -*days)
+	var old []string
+	for _, p := range doc.Clients {
+		at, err := time.Parse("2006-01-02", p.Captured)
+		mark := ""
+		if err != nil || at.Before(cutoff) {
+			old = append(old, p.ID+" ("+p.Captured+")")
+			mark = "  <- stale"
+		}
+		fmt.Printf("%-12s %s  %s%s\n", p.ID, p.Captured, p.Name, mark)
+	}
+	if len(old) > 0 {
+		return fmt.Errorf("profiles not captured in %d days: %s", *days, strings.Join(old, ", "))
+	}
+	return nil
 }

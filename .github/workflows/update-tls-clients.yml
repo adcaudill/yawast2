@@ -5,7 +5,9 @@ name: update-tls-clients
 # stacks, Java, OpenSSL, Python, Node.js, and Go, as the runners have them),
 # merges them into internal/tlsprobe/data/clients.json for the client
 # simulation (tls.clients), and opens a pull request when a client offers
-# something new. A client a run couldn't capture keeps its last profile.
+# something new. A client a run couldn't capture keeps its last profile; it
+# is a warning on the run and in the job summary, and once a profile is
+# three weeks old the run fails.
 # Requires the repository setting "Allow GitHub Actions to create and
 # approve pull requests". Pull requests created with GITHUB_TOKEN do not
 # trigger other workflows; close and reopen the pull request (or push to
@@ -66,3 +68,7 @@ jobs:
           title: Update the TLS client profiles
           body: Automated capture of current TLS clients' ClientHellos on Linux, macOS, and Windows, for the client simulation (tls.clients).
           add-paths: internal/tlsprobe/data/clients.json
+      # A client that keeps failing keeps its old profile: fail the run once
+      # one is three weeks old, so it doesn't go unnoticed.
+      - name: Check every profile is fresh
+        run: go run ./scripts/tlsclients stale -into internal/tlsprobe/data/clients.json -days 21

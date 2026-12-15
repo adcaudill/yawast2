@@ -23,6 +23,12 @@ case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) os=windows exe=.exe ;; Darwin) o
 go build -o "$tmp/tlsclients$exe" ./scripts/tlsclients || exit 1
 port=18450
 ok=0
+failed=""
+# report LINE: to the log, and to the job's summary on GitHub Actions.
+report() {
+	echo "$1"
+	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "- $1" >> "$GITHUB_STEP_SUMMARY"; fi
+}
 
 # capture ID NAME COMMAND: runs COMMAND (with the server's port in $PORT)
 # and keeps the profile it sent.
@@ -37,9 +43,12 @@ capture() {
 	local cpid=$!
 	if wait "$pid"; then
 		ok=$((ok + 1))
-		echo "captured $id: $name"
+		report "captured $id: $name"
 	else
-		echo "no ClientHello from $id ($name)" >&2
+		failed="$failed $id"
+		report "**not captured: $id** ($name); its last profile is kept"
+		# A warning annotation on the run, so a failure isn't only in the log.
+		if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning title=TLS client not captured::$id ($name)"; fi
 	fi
 	kill "$cpid" 2>/dev/null
 	wait "$cpid" 2>/dev/null
@@ -64,7 +73,13 @@ public class C { public static void main(String[] a) throws Exception {
 J
 	for v in 21 17 11 8; do
 		h=$(printenv "JAVA_HOME_${v}_X64" || true)
-		[ -n "$h" ] || continue
+		if [ -z "$h" ]; then
+			# Not installed (the runners dropped Java 8): in Docker.
+			command -v docker >/dev/null || continue
+			capture "java$v" "Java $v (Temurin, HttpsURLConnection)" \
+				"docker run --rm --network host -e PORT -v '$tmp:/c:ro' eclipse-temurin:$v-jdk sh -c 'mkdir -p /o && javac -d /o /c/C.java && java -cp /o C'"
+			continue
+		fi
 		mkdir -p "$tmp/j$v" && "$h/bin/javac" -d "$tmp/j$v" "$tmp/C.java" &&
 			capture "java$v" "Java $v ($("$h/bin/java" -version 2>&1 | head -1 | grep -oE '"[^"]+"' | tr -d '"'))" "'$h/bin/java' -cp '$tmp/j$v' C"
 	done
@@ -117,5 +132,5 @@ func main() { _, _ = http.Get("https://localhost:" + os.Getenv("PORT") + "/") }
 GO
 	(cd "$tmp" && go build -o goclient goclient.go) && capture go "Go $(go env GOVERSION | sed 's/^go//') (net/http)" "'$tmp/goclient'"
 fi
-echo "$ok clients captured on $os"
+report "$ok clients captured on $os${failed:+; not captured:$failed}"
 [ "$ok" -gt 0 ]
