@@ -1329,6 +1329,22 @@
     ]
   },
   {
+    "id": "tls.clients",
+    "name": "TLS client simulation",
+    "description": "Works out, from the enumeration (nothing sent), the protocol, suite, and group each of a set of real clients would negotiate (their ClientHellos captured from the clients), and reports current clients that can't connect.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.client.cannot-connect"
+    ],
+    "observes": [
+      "tls.clients"
+    ]
+  },
+  {
     "id": "tls.opossum",
     "name": "Opossum (HTTP upgrade to TLS)",
     "description": "Sends an RFC 2817 Upgrade: TLS/1.0 request to the HTTP port (port 80 for HTTPS targets) and checks for 101 Switching Protocols.",
@@ -2229,6 +2245,20 @@
         ],
         "evidence": true
       }
+    ]
+  },
+  {
+    "id": "http.breach",
+    "name": "BREACH (HTTP compression)",
+    "description": "Fetches HTTPS pages that hold an anti-forgery token again, asking for gzip, with a marker in a query parameter, and reports those compressed with the marker and the token in the same body.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "rules": [
+      "http.breach"
     ]
   },
   {
@@ -3781,6 +3811,19 @@
     ],
     "after": [
       "ssh.sshole"
+    ]
+  },
+  {
+    "id": "tls.grade",
+    "name": "TLS grade",
+    "description": "Rates the TLS configuration by SSL Labs' SSL Server Rating Guide (2009r), from what the other TLS checks found: a letter grade with the score and the rules that capped it (an observation).",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls"
+    ],
+    "observes": [
+      "tls.grade"
     ]
   }
 ]

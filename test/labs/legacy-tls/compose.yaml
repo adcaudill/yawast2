@@ -13,3 +13,8 @@ services:
     command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "ec.crt", "-key", "ec.key",
               "-dcert", "rsa.crt", "-dkey", "rsa.key"]
     ports: ["127.0.0.1:8902:8443"]
+  # Export suites, RSA (FREAK) and DHE (Logjam), with a 512-bit DH group:
+  # OpenSSL 1.0.1f, the last that serves them.
+  export:
+    build: ./export
+    ports: ["127.0.0.1:8903:8443"]

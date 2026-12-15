@@ -1,0 +1,36 @@
+# Servers for the TLS client simulation; see README.md.
+x-server: &server
+  build: .
+services:
+  # TLS 1.3 only, OpenSSL's defaults.
+  modern:
+    <<: *server
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/rsa.crt", "-key", "/rsa.key", "-tls1_3"]
+    ports: ["127.0.0.1:9461:8443"]
+  # TLS 1.2 only, the server's order: AES-256-GCM, then AES-128-GCM, then
+  # a CBC suite without forward secrecy.
+  server-order:
+    <<: *server
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/rsa.crt", "-key", "/rsa.key", "-tls1_2", "-serverpref",
+              "-cipher", "ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-GCM-SHA256:AES128-SHA"]
+    ports: ["127.0.0.1:9462:8443"]
+  # TLS 1.2 only, the client's order, ECDHE on P-384 alone.
+  client-order:
+    <<: *server
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/rsa.crt", "-key", "/rsa.key", "-tls1_2",
+              "-cipher", "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305:AES256-SHA",
+              "-groups", "P-384"]
+    ports: ["127.0.0.1:9463:8443"]
+  # TLS 1.3 only, ChaCha20 alone, P-521 alone: Chrome, which has no P-521,
+  # can't connect.
+  p521:
+    <<: *server
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/ec.crt", "-key", "/ec.key", "-tls1_3",
+              "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256", "-groups", "P-521"]
+    ports: ["127.0.0.1:9464:8443"]
+  # TLS 1.0 only, with 3DES and AES-CBC: current clients can't connect.
+  legacy:
+    build: ../legacy-tls/export
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem", "-tls1",
+              "-cipher", "DES-CBC3-SHA:AES128-SHA"]
+    ports: ["127.0.0.1:9465:8443"]

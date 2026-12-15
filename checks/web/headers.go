@@ -149,12 +149,16 @@ func (Headers) Run(_ context.Context, env *engine.Env) error {
 	all := pages(env)
 
 	if strings.EqualFold(root.Request.URL.Scheme, "https") {
+		// The verdict tls.grade reads (SSL Labs' A+ needs HSTS).
+		engine.Append(env.KB, facts.TLSRules, "hsts:checked")
 		if v := root.Response.Header.Get("Strict-Transport-Security"); v == "" {
+			engine.Append(env.KB, facts.TLSRules, ruleHSTSMissing)
 			emitHeader(env, root, ruleHSTSMissing, "", "", nil)
 		} else {
 			d := parseHSTS(v)
 			env.Observe(finding.Observation{Kind: "hsts", Subject: root.Request.URL.String(), Value: v, Data: d})
 			if problem := hstsProblem(d["max_age"]); problem != "" {
+				engine.Append(env.KB, facts.TLSRules, ruleHSTSWeak)
 				emitHeader(env, root, ruleHSTSWeak, "", "Strict-Transport-Security: "+v,
 					map[string]string{"max_age": d["max_age"], "problem": problem})
 			} else if short := hstsShortfalls(d); len(short) > 0 {

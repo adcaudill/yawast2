@@ -89,6 +89,10 @@ var (
 	// PhaseRecon by tls.config, for HTTPS targets.
 	TLSScan = engine.NewKey[*tlsprobe.Result]("tls.scan")
 
+	// TLSRules are the TLS rules the scan reported (tls.*), and the HSTS
+	// header's verdict ("hsts:checked", and its rules), for tls.grade.
+	TLSRules = engine.NewKey[[]string]("tls.rules")
+
 	// LinkedPaths are the paths of same-origin links, form actions, and
 	// redirects the crawler saw, whether or not it fetched them. Appended
 	// in PhaseDiscovery.

@@ -3763,6 +3763,31 @@
     }
   },
   {
+    "id": "http.breach",
+    "name": "BREACH (Compressed Responses With a Secret and Reflected Input)",
+    "severity": "medium",
+    "description": "Over HTTPS, a page is compressed with gzip or deflate, and its body holds both a secret (an anti-forgery token) and a value from the request (a query parameter). An attacker who can make the victim's browser send such requests (from any site), and can watch the encrypted traffic's sizes, guesses the secret a character at a time: a guess that matches compresses better, and the response shrinks (BREACH, CVE-2013-3587). TLS can't hide lengths, so encryption doesn't help.",
+    "remediation": "Don't compress responses that carry secrets together with request input: turn compression off for them, or mask the token on every response (XOR it with a fresh random value, as Rails and Django do), separate secrets from reflected input, and require SameSite cookies so cross-site requests carry no session. Rate-limiting requests helps too.",
+    "cwe": [
+      200,
+      203
+    ],
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "references": [
+      {
+        "title": "BREACH (Wikipedia)",
+        "url": "https://en.wikipedia.org/wiki/BREACH"
+      },
+      {
+        "title": "CVE-2013-3587",
+        "url": "https://www.cve.org/CVERecord?id=CVE-2013-3587"
+      }
+    ]
+  },
+  {
     "id": "http.cache-deception",
     "name": "Web Cache Deception",
     "severity": "high",
@@ -11859,6 +11884,25 @@
         "4.2.1"
       ]
     }
+  },
+  {
+    "id": "tls.client.cannot-connect",
+    "name": "Current Clients Can't Connect",
+    "severity": "info",
+    "description": "Simulated from the server's protocols, cipher suites, and groups, one or more current clients (browsers, Apple's platforms, Java, OpenSSL, Python, Node.js, or Go, as their ClientHellos were captured) share no protocol, suite, or group with the server, so their users can't connect. Often a configuration tightened past what clients support (TLS 1.3 alone with suites or groups they don't offer), or left too old (no TLS 1.2). The tls.clients observation lists every client's result.",
+    "remediation": "Offer TLS 1.2 and 1.3 with Mozilla's intermediate suites and the common groups (X25519, P-256, P-384), unless the clients that can't connect are known not to matter.",
+    "cwe": [
+      1188
+    ],
+    "tags": [
+      "tls"
+    ],
+    "references": [
+      {
+        "title": "Mozilla Server Side TLS",
+        "url": "https://wiki.mozilla.org/Security/Server_Side_TLS"
+      }
+    ]
   },
   {
     "id": "tls.compression",

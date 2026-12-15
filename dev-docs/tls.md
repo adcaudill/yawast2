@@ -26,8 +26,7 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** on client simulation (which real clients can connect), a letter
-  grade, BREACH, a real ECH handshake, a few STARTTLS protocols (MySQL, RDP,
+- **Behind** on a real ECH handshake, a few STARTTLS protocols (MySQL, RDP,
   LMTP, NNTP, Sieve, IRC, MS-SQL), and more than two root stores.
 
 ## How yawast tests
@@ -238,8 +237,8 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | POODLE (TLS) | ✅ | ❌ (a stub) | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ? | – |
 | Padding oracles (GOLDENDOODLE, Zombie and Sleeping POODLE, CVE-2016-2107) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | 🟡 | ? | – |
 | CRIME (TLS compression) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ? | – |
-| BREACH (HTTP compression with secrets) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | P2 S: compressed responses that reflect input beside a secret (a CSRF token, the session) |
-| BEAST, LUCKY13, SWEET32, FREAK, Logjam | 🟡 by their preconditions (TLS 1.0 and CBC, CBC, 3DES, export, weak DH), not by name | ✅ (LUCKY13 🟡) | 🟡 | 🟡 | 🟡 | ❌ | ✅ | ✅ | ? | P3 S: name them in the findings |
+| BREACH (HTTP compression with secrets) | ✅ a compressed page holding an anti-forgery token and echoing a query parameter (`http.breach`, `test/labs/breach`) | 🟡 compression alone | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
+| BEAST, LUCKY13, SWEET32, FREAK, Logjam | ✅ by their preconditions (TLS 1.0 and CBC, CBC, 3DES, export, weak DH), each named in the finding | ✅ (LUCKY13 🟡) | 🟡 | 🟡 | 🟡 | ❌ | ✅ | ✅ | ? | – |
 | DROWN | 🟡 this server's SSL 2.0 | 🟡 + a Censys link | 🟡 | 🟡 | ✅ | 🟡 | ✅ | ✅ | ? | P3 M: the key's other hosts (CT, or given addresses) |
 | Raccoon | ✅ by DH key reuse | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 DH reuse | ❌ | ? | – |
 | ALPACA | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | – |
@@ -261,7 +260,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Intolerance (GREASE, size, future version) | ✅ | ✅ (more cases: >128 suites, an empty last extension) | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | P3 S: testssl.sh's further cases |
 | ECH | 🟡 configuration in DNS | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | P3 M: an ECH handshake, retry configs |
 | HSTS, preload | ✅ (preload opt-in) | ✅ | 🟡 | ❌ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | – |
-| Client simulation (which real clients connect, with what) | ❌ | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | **P2 M**: the protocol, suite, and group each of a set of current and older clients would negotiate, from the enumeration already made (no extra handshakes) |
+| Client simulation (which real clients connect, with what) | ✅ the real clients' ClientHellos, captured weekly on Linux, macOS, and Windows (`update-tls-clients.yml`), checked against their real handshakes (`tls.clients`) | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S: Android, which no runner has |
 
 ### Beyond HTTPS
 
@@ -276,7 +275,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Letter grade | ❌ (Mozilla's profiles instead) | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | **P2 S**: a grade by SSL Labs' published guide (2009r), with its caps named, beside the profile |
+| Letter grade | ✅ SSL Labs' guide (2009r), with the score and the caps named (`tls.grade`), beside Mozilla's profiles | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | – |
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
 | Compliance framing | ✅ PCI DSS, OWASP ASVS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | – |
@@ -302,24 +301,18 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 ## Gaps, in order
 
-1. **Client simulation** (P2 M). Which current and older clients (browsers,
-   Java, Android, OpenSSL, curl) can connect, and with what protocol, suite,
-   and group, computed from the enumeration `tls.config` already makes. It
-   answers the question asked whenever a configuration is tightened: who
-   breaks?
-2. **A grade** (P2 S). SSL Labs' rating guide is published (2009r); a grade
-   with its caps named (T for trust, the protocol and key caps), beside the
-   Mozilla profile, gives the one-line answer people expect.
-3. **BREACH** (P2 S). Responses compressed with gzip or Brotli that reflect
-   request input in the same body as a secret.
+1. ~~**Client simulation**~~ (done: `tls.clients`, captured weekly; Android
+   still to come).
+2. ~~**A grade**~~ (done: `tls.grade`).
+3. ~~**BREACH**~~ (done: `http.breach`).
 4. **More STARTTLS protocols** (P3 S each): MySQL, RDP, LMTP, NNTP, Sieve,
    MS-SQL.
 5. **More root stores** (P3 S): Apple, Microsoft, Android, and Java, each
    reported, so a chain trusted by one platform and not another shows.
 6. **ECH handshake** (P3 M): a real handshake with the DNS configuration,
    and the server's retry configurations, as SSLyze does.
-7. **Smaller** (P3 S): name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in the
-   findings whose preconditions they are; testssl.sh's further intolerance
+7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
+   the findings whose preconditions they are~~ (done); testssl.sh's further intolerance
    cases; QUIC/HTTP3 observed; pwnedkeys (opt-in); CT policy compliance
    (SCT counts for Chrome and Apple); Winshock; STARTTLS injection
    (CVE-2011-0411); a target list for `yawast tls`.

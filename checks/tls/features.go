@@ -81,7 +81,7 @@ func (Features) Run(ctx context.Context, env *engine.Env) error {
 	env.Log.Debug("TLS features", "handshakes", p.Handshakes)
 
 	emit := func(rule, highlight string, data map[string]string) {
-		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: siteURL(env, addr)},
+		emit(env, finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: siteURL(env, addr)},
 			Evidence: finding.Evidence{Highlight: highlight, Data: data}})
 	}
 	legacy := map[string]string{"version": tlsprobe.VersionName(f.Legacy)}
