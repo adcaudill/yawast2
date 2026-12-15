@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 46 | 13 | 2 | 9 |
-| L2 | 183 | 53 | 29 | 5 | 96 |
+| L1 | 70 | 47 | 12 | 2 | 9 |
+| L2 | 183 | 55 | 27 | 5 | 96 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 130 | 50 | 7 | 158 |
+| All | 345 | 133 | 47 | 7 | 158 |
 
 ## Next
 
@@ -75,7 +75,7 @@ below, so a change here belongs there too.
 |---|---|---|---|
 | V3.2.1 | Security controls are in place to prevent browsers from rendering content or functionality in HTTP responses in an incorrect context… | 🟡 | `http.headers.x-content-type-options.missing`, `http.headers.content-type.missing`, JSON served as HTML, `http.upload.active-content` |
 | V3.2.2 | Content intended to be displayed as text, rather than rendered as HTML, is handled using safe rendering functions (such as… | ✅ | `inject.xss.dom`, `inject.xss.dom.flow` (browser taint tracking) |
-| V3.3.1 | Cookies have the 'Secure' attribute set, and if the '\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be… | 🟡 | `http.cookies.secure.missing`, `.prefix-invalid`, `.prefix-missing` (session cookies only, to keep it quiet; ASVS asks it of every cookie) |
+| V3.3.1 | Cookies have the 'Secure' attribute set, and if the '\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be… | ✅ | `http.cookies.secure.missing`, `.prefix-invalid`, `.prefix-missing` (session cookies), `.prefix-missing-other` (every other cookie, listed once, info) |
 | V3.4.1 | A Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy | ✅ | `http.headers.hsts.missing`, `.hsts.weak` (under 180 days), `.hsts.partial` (under a year, or no includeSubDomains) |
 | V3.4.2 | Cross-Origin Resource Sharing (CORS) Access-Control-Allow-Origin header field is a fixed value by the application, or if the Origin HTTP… | ✅ | `http.cors.*` |
 | V3.5.1 | Verify that, if the application does not rely on the CORS preflight mechanism to prevent disallowed cross-origin requests to use… | ✅ | `http.csrf.*` |
@@ -237,7 +237,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V3.3.2 | Each cookie's 'SameSite' attribute value is set according to the purpose of the cookie, to limit exposure to user interface redress… | ✅ | `http.cookies.samesite.missing`, `.samesite.none`, `.samesite.none-insecure` |
-| V3.3.3 | Cookies have the '__Host-' prefix for the cookie name unless they are explicitly designed to be shared with other hosts | 🟡 | `http.cookies.prefix-missing` suggests `__Host-` for session cookies set for this host alone; other cookies not reported |
+| V3.3.3 | Cookies have the '__Host-' prefix for the cookie name unless they are explicitly designed to be shared with other hosts | ✅ | `http.cookies.prefix-missing` and `.prefix-missing-other` suggest `__Host-` for cookies set for this host alone, `http.cookies.domain-broad` reports sharing |
 | V3.3.4 | If the value of a cookie is not meant to be accessible to client-side scripts (such as a session token), the cookie must have the… | ✅ | `http.cookies.httponly.missing`, `auth.session.in-url` |
 | V3.4.3 | HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and… | ✅ | `http.headers.csp.missing`, `http.csp.*` |
 | V3.4.4 | All HTTP responses contain an 'X-Content-Type-Options: nosniff' header field | ✅ | `http.headers.x-content-type-options.missing` |
@@ -354,7 +354,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V10.5.3 | Client rejects attempts by a malicious authorization server to impersonate another authorization server through authorization server… | ⛔ | client-side |
 | V10.5.4 | Client validates that the ID Token is intended to be used for that client (audience) by checking that the 'aud' claim from the token is… | ⛔ | client-side |
 | V10.5.5 | Verify that, when using OIDC back-channel logout, the relying party mitigates denial of service through forced logout and cross-JWT… | ⛔ | client-side |
-| V10.6.1 | OpenID Provider only allows values 'code', 'ciba', 'id_token', or 'id_token code' for response mode | 🟡 | `auth.oauth.implicit` (response types); response modes not checked |
+| V10.6.1 | OpenID Provider only allows values 'code', 'ciba', 'id_token', or 'id_token code' for response mode | ✅ | `auth.oauth.implicit`: response types with token (any implicit flow, hybrid ones included) that a client asks for, or that the provider takes when asked (where its metadata offers them) |
 | V10.6.2 | OpenID Provider mitigates denial of service through forced logout | ⛔ | needs a logout flow |
 | V10.7.1 | Authorization server ensures that the user consents to each authorization request | ⛔ | UI |
 | V10.7.2 | When the authorization server prompts for user consent, it presents sufficient and clear information about what is being consented to | ⛔ | UI |

@@ -1039,6 +1039,7 @@
       "http.cookies.samesite.none-insecure",
       "http.cookies.secure.over-http",
       "http.cookies.ecb",
+      "http.cookies.prefix-missing-other",
       "http.cookies.bigip.ip-disclosure",
       "http.cookies.netscaler.ip-disclosure",
       "http.cookies.prefix-invalid",

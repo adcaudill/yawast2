@@ -177,6 +177,10 @@ func TestCookiePrefixMissing(t *testing.T) {
 	if len(got) != 2 || got["sessionid"] != "__Host-" || got["auth_token"] != "__Secure-" {
 		t.Errorf("https: %v", got)
 	}
+	// The other cookies, in one finding.
+	if fs := enginetest.Find(rep, "http.cookies.prefix-missing-other"); len(fs) != 1 || fs[0].Evidence.Data["cookies"] != "theme (__Host-)" {
+		t.Errorf("others: %+v", fs)
+	}
 	plain := httptest.NewServer(h)
 	defer plain.Close()
 	rep = enginetest.Run(t, plain.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})

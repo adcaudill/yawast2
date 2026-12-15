@@ -98,8 +98,8 @@ requirements:
   - id: "V3.3.1"
     title: "Cookies have the 'Secure' attribute set, and if the '\\__Host-' prefix is not used for the cookie name, the '__Secure-' prefix must be… (L1)"
     testable: true
-    note: "Partly covered: http.cookies.secure.missing, .prefix-invalid, .prefix-missing (session cookies only, to keep it quiet; ASVS asks it of every cookie)"
-    rules: [http.cookies.secure.missing, http.cookies.prefix-invalid, http.cookies.prefix-missing]
+    note: "Covered: http.cookies.secure.missing, .prefix-invalid, .prefix-missing (session cookies), .prefix-missing-other (every other cookie, listed once, info)"
+    rules: [http.cookies.secure.missing, http.cookies.prefix-invalid, http.cookies.prefix-missing, http.cookies.prefix-missing-other]
 
   - id: "V3.4.1"
     title: "A Strict-Transport-Security header field is included on all responses to enforce an HTTP Strict Transport Security (HSTS) policy (L1)"
@@ -575,8 +575,8 @@ requirements:
   - id: "V3.3.3"
     title: "Cookies have the '__Host-' prefix for the cookie name unless they are explicitly designed to be shared with other hosts (L2)"
     testable: true
-    note: "Partly covered: http.cookies.prefix-missing suggests __Host- for session cookies set for this host alone; other cookies not reported"
-    rules: [http.cookies.prefix-missing]
+    note: "Covered: http.cookies.prefix-missing and .prefix-missing-other suggest __Host- for cookies set for this host alone, http.cookies.domain-broad reports sharing"
+    rules: [http.cookies.prefix-missing, http.cookies.prefix-missing-other, http.cookies.domain-broad]
 
   - id: "V3.3.4"
     title: "If the value of a cookie is not meant to be accessible to client-side scripts (such as a session token), the cookie must have the… (L2)"
@@ -1028,7 +1028,7 @@ requirements:
   - id: "V10.6.1"
     title: "OpenID Provider only allows values 'code', 'ciba', 'id_token', or 'id_token code' for response mode (L2)"
     testable: true
-    note: "Partly covered: auth.oauth.implicit (response types); response modes not checked"
+    note: "Covered: auth.oauth.implicit: response types with token (any implicit flow, hybrid ones included) that a client asks for, or that the provider takes when asked (where its metadata offers them)"
     rules: [auth.oauth.implicit]
 
   - id: "V10.6.2"

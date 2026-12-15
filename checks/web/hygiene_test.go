@@ -38,6 +38,7 @@ func TestCookiePrefixAndDomain(t *testing.T) {
 		"http.cookies.secure.missing __Secure-id": "",
 		"http.cookies.domain-broad sessionid":     "example.com",
 		"http.cookies.prefix-missing sessionid":   "", // a session cookie, unprefixed
+		"http.cookies.prefix-missing-other other": "", // theme, listed
 	}
 	for k, v := range want {
 		if g, ok := got[k]; !ok || g != v {
