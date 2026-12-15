@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 38 | 19 | 2 | 11 |
+| L1 | 70 | 40 | 17 | 2 | 11 |
 | L2 | 183 | 44 | 34 | 5 | 100 |
-| L3 | 92 | 27 | 7 | 1 | 57 |
-| All | 345 | 109 | 60 | 8 | 168 |
+| L3 | 92 | 28 | 7 | 1 | 56 |
+| All | 345 | 112 | 58 | 8 | 167 |
 
 ## Next
 
@@ -105,13 +105,13 @@ below, so a change here belongs there too.
 |---|---|---|---|
 | V6.1.1 | Application documentation defines how controls such as rate limiting, anti-automation, and adaptive response, are used to defend against… | ⛔ | documentation or process |
 | V6.2.1 | User set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended | ✅ | `auth.password-policy.min-length`, `.min-length-single-factor` |
-| V6.2.2 | Users can change their password | 🟡 | the password-change check finds the form; no rule when there is none |
+| V6.2.2 | Users can change their password | ✅ | `auth.password-change.missing` (tentative: no change form in a signed-in crawl) |
 | V6.2.3 | Password change functionality requires the user's current and new password | ✅ | `auth.password-change.no-current` |
 | V6.2.4 | Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… | 🟡 | `auth.password-policy.common` (registration, on the server at `--level intrusive`): two of the most common passwords that fit the form's rules; password changes aren't sent (they could change the password) |
 | V6.2.5 | Passwords of any composition can be used, without rules limiting the type of characters permitted | ✅ | `auth.password-policy.composition`, `.characters` |
 | V6.2.6 | Password input fields use type=password to mask the entry | ✅ | `http.content.password-shown` |
 | V6.2.7 | "paste" functionality, browser password helpers, and external password managers are permitted | ✅ | `auth.password-policy.password-managers` |
-| V6.2.8 | Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… | 🟡 | `auth.password-policy.max-length` sees truncation; case folding not tested |
+| V6.2.8 | Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… | ✅ | `auth.password.case-insensitive`, `auth.password.truncated` (the scan's account, password varied), `auth.password-policy.max-length` |
 | V6.3.1 | Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… | ✅ | `auth.lockout.missing` |
 | V6.3.2 | Default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled | ✅ | `auth.default-credentials` (intrusive): products' documented defaults and five generic pairs on sign-in forms, one guess per account, admin consoles first; `app.tomcat.manager-password` |
 | V6.4.1 | System generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire… | ⛔ | initial passwords and activation codes are sent out of band |
@@ -311,7 +311,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | 🟡 | `auth.password-reset.sessions-kept` |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ⛔ | admin function |
-| V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; email and phone changes not tested |
+| V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
 | V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ⛔ | account feature |
 | V7.6.1 | Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… | ⛔ | federation |
 | V7.6.2 | Creation of a session requires either the user's consent or an explicit action, preventing the creation of new application sessions… | ⛔ | federation |
@@ -526,7 +526,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V6.3.5 | Users are notified of suspicious authentication attempts (successful or unsuccessful) | ⛔ | notifications |
-| V6.3.6 | Email is not used as either a single-factor or multi-factor authentication mechanism | ⛔ | needs mailbox access |
+| V6.3.6 | Email is not used as either a single-factor or multi-factor authentication mechanism | ✅ | `auth.email-factor`: the scan's account signs in by an emailed link or code, alone or after the password (with an inbox) |
 | V6.3.7 | Users are notified after updates to authentication details, such as credential resets or modification of the username or email address | ⛔ | notifications |
 | V6.3.8 | Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… | ✅ | `auth.user-enum.response`, `.timing`, `app.wordpress.user-enum`, `ssh.openssh.user-enumeration` |
 | V6.4.5 | Renewal instructions for authentication mechanisms which expire are sent with enough time to be carried out before the old… | ⛔ | process |

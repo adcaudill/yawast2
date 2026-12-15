@@ -170,6 +170,9 @@ func TestLoginEmailCode(t *testing.T) {
 	if len(enginetest.Find(rep, "inject.sqli")) != 1 {
 		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
 	}
+	if len(enginetest.Find(rep, "auth.email-factor")) != 1 {
+		t.Errorf("email as the second factor not reported: %v", enginetest.RuleIDs(rep))
+	}
 }
 
 // No email arrives: the sign-in fails, saying so.

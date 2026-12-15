@@ -174,6 +174,9 @@ func TestLoginMagicLink(t *testing.T) {
 	if len(enginetest.Find(rep, "inject.sqli")) != 1 {
 		t.Fatalf("findings: %v\nnotes: %s", enginetest.RuleIDs(rep), notes(rep))
 	}
+	if len(enginetest.Find(rep, "auth.email-factor")) != 1 {
+		t.Errorf("email as the only factor not reported: %v", enginetest.RuleIDs(rep))
+	}
 }
 
 // A code emailed instead of a link.

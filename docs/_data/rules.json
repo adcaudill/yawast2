@@ -1304,6 +1304,55 @@
     }
   },
   {
+    "id": "auth.email-change.no-reauth",
+    "name": "Email Address Changed Without Re-Authentication",
+    "severity": "low",
+    "description": "A form on the account's settings holds the account's email address, for changing it, and asks for no password. Whoever has the session (a stolen cookie, an unlocked computer, an XSS flaw) can then point the account's email elsewhere and take it over with a password reset. OWASP ASVS asks for full re-authentication before changing what authentication depends on, the email address included (V7.5.1). Tentative: the site may confirm the change by email, or ask again on a later step.",
+    "remediation": "Ask for the current password (and a second factor, where there is one) before changing the email address or phone number, and notify the old address of the change.",
+    "cwe": [
+      620,
+      306
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.5.1",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.5.1"
+      ]
+    }
+  },
+  {
+    "id": "auth.email-factor",
+    "name": "Email Used as an Authentication Factor",
+    "severity": "low",
+    "description": "The scan's account signs in with something the site emails: a link or code alone (email is the only factor), or a code after the password (email is the second factor). Whoever can read the mailbox (a compromised or shared email account, a forwarding rule, a reused email password) then has that factor, and email travels and is stored with little protection. OWASP ASVS asks that email be used as neither a single nor a second factor at level 3 (V6.3.6).",
+    "remediation": "Offer an authenticator app (TOTP), passkeys, or security keys as the second factor, and keep emailed links for verifying addresses and recovery, with care.",
+    "cwe": [
+      308
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.3.6",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.6"
+      ]
+    }
+  },
+  {
     "id": "auth.lockout.missing",
     "name": "No Lockout After Repeated Wrong Passwords",
     "severity": "medium",
@@ -1857,6 +1906,31 @@
     }
   },
   {
+    "id": "auth.password-change.missing",
+    "name": "No Way to Change the Password Found",
+    "severity": "info",
+    "description": "A signed-in scan found no form that sets a new password for the account (registration and reset forms aside). Users who can't change their password keep one they know has leaked, or reset it by email every time. OWASP ASVS asks that users can change their password (V6.2.2). Tentative: the form may be on a page the crawl didn't reach, or drawn by a script.",
+    "remediation": "Offer a password change, in the account's settings, asking for the current password and the new one.",
+    "cwe": [
+      620
+    ],
+    "tags": [
+      "auth",
+      "passwords"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.2.2",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.2"
+      ]
+    }
+  },
+  {
     "id": "auth.password-change.no-current",
     "name": "Password Change Without the Current Password",
     "severity": "medium",
@@ -2337,6 +2411,32 @@
     }
   },
   {
+    "id": "auth.password.case-insensitive",
+    "name": "Password Case Not Checked",
+    "severity": "medium",
+    "description": "The scan's account signed in with its password's letters' case swapped: the server folds case before comparing (or stores the password folded), so \"Secret\" and \"sECRET\" are the same password. Every letter then counts for half as much, and the passwords an attacker must try fall by a factor of two for each letter. OWASP ASVS asks that the password be verified exactly as received (V6.2.8).",
+    "remediation": "Hash and compare the password exactly as the user typed it, with no case change, trimming, or truncation; rehash existing passwords as users next sign in.",
+    "cwe": [
+      178,
+      521
+    ],
+    "tags": [
+      "auth",
+      "passwords"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.2.8",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.8"
+      ]
+    }
+  },
+  {
     "id": "auth.password.in-url",
     "name": "Password in a URL",
     "severity": "medium",
@@ -2360,6 +2460,31 @@
       ],
       "pci-dss": [
         "8.3.1"
+      ]
+    }
+  },
+  {
+    "id": "auth.password.truncated",
+    "name": "Password Compared Only in Part",
+    "severity": "medium",
+    "description": "The scan's account signed in with its password and an extra character added: the server compares only the start of what is typed (it truncates the password, or hashes it with an algorithm that does: bcrypt reads 72 bytes, and older DES crypt reads 8). Longer passwords then add no strength past that length, and users who believe theirs long are guessed at the length the server keeps. OWASP ASVS asks that the password be verified exactly as received, with no truncation (V6.2.8).",
+    "remediation": "Compare the whole password: pre-hash long passwords (with a keyed hash) before bcrypt, or use a password hash without a length limit (Argon2id, scrypt), and stop truncating the input.",
+    "cwe": [
+      521
+    ],
+    "tags": [
+      "auth",
+      "passwords"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.2.8",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.8"
       ]
     }
   },

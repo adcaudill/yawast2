@@ -96,6 +96,9 @@ applications, and cuts false positives. It also adds an HTML report.
   * Active JWT tests (`http.jwt.forgery`): a server that accepts a wrong signature, `alg: none`, an embedded key, or a `kid` path to `/dev/null`.
   * CSRF token validation (`http.csrf.validation`, intrusive): forms and header tokens the server accepts when altered or missing.
   * In signed-in scans: session fixation, and sessions that still work after signing out.
+  * Password compared exactly (`auth.password-exact`, intrusive, OWASP ASVS V6.2.8): the scan's account signs in with its password's case swapped (`auth.password.case-insensitive`), or with a character added (`auth.password.truncated`). Two wrong passwords for the scan's own account, each sent once.
+  * No password change found in a signed-in crawl (`auth.password-change.missing`, tentative, V6.2.2); a form on the account's settings that changes its email address without asking for the password (`auth.email-change.no-reauth`, tentative, V7.5.1); email as an authentication factor, alone (magic links) or as the second (an emailed code) (`auth.email-factor`, V6.3.6).
+  * A sign-in with a password chosen to be wrong (the lockout check's, and the new exact-password check's) is sent once: it had been retried up to three times, as a refused sign-in with the right password is, so the lockout check's eleven wrong passwords were 33.
   * More of OWASP ASVS, passive or with a request or two:
     * `http.methods.arbitrary`: a made-up HTTP method answered as GET is (V4.1.4).
     * `http.graphql.no-depth-limit`: a GraphQL query nested 13 levels deep answered, where introspection is on (V4.3.1).

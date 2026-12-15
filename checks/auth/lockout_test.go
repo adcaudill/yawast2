@@ -97,6 +97,10 @@ func TestLockout(t *testing.T) {
 			if c.note != "" && !strings.Contains(notes(rep), c.note) {
 				t.Errorf("notes: %s", notes(rep))
 			}
+			// Each wrong password is submitted once: no retries (signInOnce).
+			if c.registers && !c.locks && wrong() != 4 {
+				t.Errorf("%d wrong passwords submitted, want 4", wrong())
+			}
 			if !c.registers && wrong() != 0 {
 				t.Errorf("%d wrong passwords tried on an account the scan was given", wrong())
 			}

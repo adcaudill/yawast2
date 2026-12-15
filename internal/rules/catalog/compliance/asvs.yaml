@@ -180,8 +180,9 @@ requirements:
 
   - id: "V6.2.2"
     title: "Users can change their password (L1)"
-    testable: false
-    note: "Covered by checks without rules of their own: the password-change check finds the form; no rule when there is none"
+    testable: true
+    note: "Covered: auth.password-change.missing (tentative: no change form in a signed-in crawl)"
+    rules: [auth.password-change.missing]
 
   - id: "V6.2.3"
     title: "Password change functionality requires the user's current and new password (L1)"
@@ -216,8 +217,8 @@ requirements:
   - id: "V6.2.8"
     title: "Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… (L1)"
     testable: true
-    note: "Partly covered: auth.password-policy.max-length sees truncation; case folding not tested"
-    rules: [auth.password-policy.max-length]
+    note: "Covered: auth.password.case-insensitive, auth.password.truncated (the scan's account, password varied), auth.password-policy.max-length"
+    rules: [auth.password.case-insensitive, auth.password.truncated, auth.password-policy.max-length]
 
   - id: "V6.3.1"
     title: "Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… (L1)"
@@ -869,8 +870,8 @@ requirements:
   - id: "V7.5.1"
     title: "Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… (L2)"
     testable: true
-    note: "Partly covered: auth.password-change.no-current, auth.totp.disable-without-reauth; email and phone changes not tested"
-    rules: [auth.password-change.no-current, auth.totp.disable-without-reauth]
+    note: "Partly covered: auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth; phone number changes not tested"
+    rules: [auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth]
 
   - id: "V7.5.2"
     title: "Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions (L2)"
@@ -1575,8 +1576,9 @@ requirements:
 
   - id: "V6.3.6"
     title: "Email is not used as either a single-factor or multi-factor authentication mechanism (L3)"
-    testable: false
-    note: "Not observable from outside: needs mailbox access"
+    testable: true
+    note: "Covered: auth.email-factor: the scan's account signs in by an emailed link or code, alone or after the password (with an inbox)"
+    rules: [auth.email-factor]
 
   - id: "V6.3.7"
     title: "Users are notified after updates to authentication details, such as credential resets or modification of the username or email address (L3)"

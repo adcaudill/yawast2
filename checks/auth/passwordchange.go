@@ -16,7 +16,11 @@ import (
 
 func init() { engine.Register(PasswordChange{}) }
 
-const rulePasswordChangeNoCurrent = "auth.password-change.no-current"
+const (
+	rulePasswordChangeNoCurrent = "auth.password-change.no-current"
+	rulePasswordChangeMissing   = "auth.password-change.missing"
+	ruleEmailChangeNoReauth     = "auth.email-change.no-reauth"
+)
 
 // PasswordChange finds password change forms that don't ask for the
 // current password, from the forms the scan has seen: no requests of its
@@ -48,7 +52,7 @@ func (PasswordChange) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"authentication", "forms"},
-		Rules:         []string{rulePasswordChangeNoCurrent},
+		Rules:         []string{rulePasswordChangeNoCurrent, rulePasswordChangeMissing, ruleEmailChangeNoReauth},
 	}
 }
 
@@ -58,9 +62,16 @@ func (PasswordChange) Run(_ context.Context, env *engine.Env) error {
 	for _, ex := range facts.SortedPages(env.KB) {
 		pages[ex.Request.URL.String()] = ex
 	}
+	_, signedIn := engine.Get(env.KB, facts.Session)
+	email := accountEmail(env)
+	changeForm := false
 	for _, f := range engine.Slice(env.KB, facts.Forms) {
 		if f.Form.Action == nil {
 			continue
+		}
+		changeForm = changeForm || isChangeForm(f.Page, f.Form)
+		if signedIn && email != "" {
+			emailChange(env, f, email, pages, seen)
 		}
 		key := f.Form.Method + " " + f.Form.Action.Scheme + "://" + f.Form.Action.Host + f.Form.Action.Path
 		if seen[key] {
@@ -92,7 +103,93 @@ func (PasswordChange) Run(_ context.Context, env *engine.Env) error {
 			Evidence: ev,
 		})
 	}
+	// A signed-in scan that saw no way to change the password: one may be
+	// behind a page the crawl didn't reach, hence tentative.
+	if signedIn && !changeForm {
+		env.Emit(finding.Finding{RuleID: rulePasswordChangeMissing, Confidence: finding.ConfidenceTentative,
+			Location: finding.Location{URL: env.Target.String()}, Key: "missing",
+			Evidence: finding.Evidence{Data: map[string]string{
+				"how": "the signed-in crawl found no form that sets a new password (other than registration and reset)"}}})
+	}
 	return nil
+}
+
+// isChangeForm reports a form that sets a new password for an account
+// that has one: a new password and its confirmation (with or without the
+// current one), not registration or a one-time flow.
+func isChangeForm(page *url.URL, form htmlx.Form) bool {
+	var pws []htmlx.Field
+	for _, f := range form.Fields {
+		if (f.Type == "password" || strings.Contains(f.Autocomplete, "new-password")) && !decoyField.MatchString(f.Name) {
+			pws = append(pws, f)
+		}
+	}
+	if len(pws) < 2 || len(pws) > 3 || !slices.ContainsFunc(pws, isConfirm) {
+		return false
+	}
+	if !slices.ContainsFunc(pws, func(f htmlx.Field) bool {
+		return strings.Contains(f.Autocomplete, "new-password") || newPassword.MatchString(fieldText(f))
+	}) {
+		return false
+	}
+	text := strings.Join(form.Labels, " ") + " " + form.Action.Path
+	if page != nil {
+		text += " " + page.Path
+	}
+	return !registration.MatchString(text) && (page == nil || !oneTimeFlow.MatchString(page.Path+"?"+page.RawQuery))
+}
+
+// accountEmail is the scan's account's email address, lower case, or "".
+func accountEmail(env *engine.Env) string {
+	if env.Settings.Auth == nil {
+		return ""
+	}
+	a := env.Settings.Auth.Primary()
+	if a == nil {
+		return ""
+	}
+	for _, v := range []string{a.EmailOf(), a.User()} {
+		if v = strings.ToLower(strings.TrimSpace(v)); strings.Contains(v, "@") {
+			return v
+		}
+	}
+	return ""
+}
+
+// emailChange reports a form on the account's own settings that changes
+// its email address (the field holds the account's address) without a
+// password field: no re-authentication before changing what account
+// recovery goes to (ASVS V7.5.1).
+func emailChange(env *engine.Env, f facts.Form, email string, pages map[string]*httpx.Exchange, seen map[string]bool) {
+	var field string
+	for _, fl := range f.Form.Fields {
+		if fl.Type == "password" || strings.Contains(fl.Autocomplete, "password") {
+			return // it asks for a password
+		}
+		if (fl.Type == "email" || strings.Contains(strings.ToLower(fl.Name), "email")) && strings.EqualFold(strings.TrimSpace(fl.Value), email) {
+			field = fl.Name
+		}
+	}
+	if field == "" || f.Form.Method == "GET" {
+		return
+	}
+	if _, ok := facts.InAdminArea(env, "POST", f.Page); ok {
+		return // the administration edits other accounts
+	}
+	key := ruleEmailChangeNoReauth + "|" + f.Form.Action.Path
+	if seen[key] {
+		return
+	}
+	seen[key] = true
+	var ev finding.Evidence
+	if ex := pages[f.Page.String()]; ex != nil {
+		ev = ex.Evidence()
+	}
+	ev.Highlight = field
+	ev.Data = map[string]string{"form_action": f.Form.Action.String(), "email_field": field,
+		"how": "the form holds the account's email address, and asks for no password"}
+	env.Emit(finding.Finding{RuleID: ruleEmailChangeNoReauth, Confidence: finding.ConfidenceTentative,
+		Location: finding.Location{URL: f.Page.String(), Method: f.Form.Method}, Key: f.Form.Action.Path, Evidence: ev})
 }
 
 var (
