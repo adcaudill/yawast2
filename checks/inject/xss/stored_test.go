@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -46,7 +47,8 @@ func (a *storedApp) handler() http.Handler {
 	}
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		page(w, `<a href="/guestbook">g</a><a href="/comments">c</a><a href="/profile">p</a><a href="/members">m</a>`+
-			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`)
+			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`+
+			`<a href="/wiki">w</a><a href="/notes">n</a>`)
 	})
 	// Shown raw on the same page.
 	mux.HandleFunc("/guestbook", func(w http.ResponseWriter, r *http.Request) {
@@ -141,6 +143,29 @@ func (a *storedApp) handler() http.Handler {
 		}
 		page(w, `<form method="post"><textarea name="note"></textarea><button>Add</button></form>`+strings.Join(rows, "<br>"))
 	})
+	// Markdown: escaped, then links drawn; the wiki takes any scheme, the
+	// notes only http and https.
+	mdLink := regexp.MustCompile(`\[([^\]]*)\]\(([^)\s]*)\)`)
+	markdown := func(kind, field string, anyScheme bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				a.add(kind, r.FormValue(field))
+			}
+			var rows []string
+			for _, n := range a.list(kind) {
+				rows = append(rows, mdLink.ReplaceAllStringFunc(html.EscapeString(n), func(m string) string {
+					p := mdLink.FindStringSubmatch(m)
+					if !anyScheme && !strings.HasPrefix(p[2], "http://") && !strings.HasPrefix(p[2], "https://") {
+						return p[1]
+					}
+					return `<a href="` + p[2] + `">` + p[1] + `</a>`
+				}))
+			}
+			page(w, `<form method="post"><textarea name="`+field+`"></textarea><button>Save</button></form>`+strings.Join(rows, "<br>"))
+		}
+	}
+	mux.HandleFunc("/wiki", markdown("wiki", "body", true))
+	mux.HandleFunc("/notes", markdown("notes", "text", false))
 	// A sign-in: never seeded.
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -171,6 +196,7 @@ func TestStored(t *testing.T) {
 		"/profile display_name":  "/members raw-text inferred anyone",
 		"/pictures/preview text": "/pictures html seed anyone",
 		"/filters name":          "/filters/edit attribute  anyone",
+		"/wiki body":             "/wiki markup markdown anyone",
 	}
 	for k, w := range want {
 		if got[k] != w {

@@ -20,7 +20,7 @@ Encode stored data for the context it's written into, every time it's written (H
 
 ## How yawast finds it
 
-The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working; whether anyone sees it is checked without the scan's session. It runs at the intrusive level.
+The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. It runs at the intrusive level.
 
 ## References
 

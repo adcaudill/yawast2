@@ -58,8 +58,8 @@ func (Stored) Meta() engine.Meta {
 		Name: "Stored cross-site scripting",
 		Description: "Submits a character-survival probe through each field of each form, query, and JSON body, " +
 			"fetches the site's pages again to find where each is shown and what its filtering lets through, then " +
-			"confirms with inert markup that leaves the page working; whether anyone sees it is checked without " +
-			"the scan's session.",
+			"confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a " +
+			"BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"injection", "xss", "stored"},
@@ -370,7 +370,61 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			return finish(f, pl.sk.url, nil)
 		}
 	}
+	// Text a renderer may read as Markdown or BBCode: one link of each to
+	// a javascript: URL, where the seed showed as page text.
+	for _, pl := range places {
+		if sd.probe == nil || pl.r.kind != ctxHTML {
+			continue
+		}
+		if f, sub := st.tryMarkup(ctx, sd, pl.sk); f != nil {
+			return finish(f, pl.sk.url, sub)
+		}
+		break // one write
+	}
 	return nil
+}
+
+// markupLink finds a link to a javascript: URL that holds a marker, as
+// Markdown and BBCode renderers draw one.
+func markupLink(body []byte, marker string) string {
+	re := regexp.MustCompile(`(?i)<a\b[^>]*\bhref\s*=\s*["']?\s*javascript:` + regexp.QuoteMeta(marker) + `[^>]*>`)
+	return string(re.Find(body))
+}
+
+// tryMarkup submits a Markdown link and a BBCode link to javascript:
+// URLs (OWASP ASVS V1.3.5): a renderer that allows any scheme draws a link
+// that runs script when clicked. The URL names a marker, which does
+// nothing when run. It returns the finding and the submission.
+func (st *storedRun) tryMarkup(ctx context.Context, sd *seed, sk sink) (*finding.Finding, *httpx.Exchange) {
+	m := "yw" + inject.Letters(8)
+	payload := "[" + m + "](javascript:" + m + ") [url=javascript:" + m + "]" + m + "[/url]"
+	var sub *httpx.Exchange
+	if sd.sub.Kind == "json" {
+		ex, err := st.store.SendJSON(ctx, sd.point, payload)
+		if err != nil {
+			return nil, nil
+		}
+		sub = ex
+	} else {
+		sub, _ = st.store.Submit(ctx, sd.sub, map[string]string{sd.point.Name: payload})
+	}
+	page, err := st.shownAt(ctx, sk, payload)
+	if err != nil {
+		return nil, sub
+	}
+	link := markupLink(page.Body, m)
+	st.env.Log.Debug("stored markup", "field", sd.point.Name, "shown", bytes.Contains(page.Body, []byte(m)), "link", link)
+	if link == "" {
+		return nil, sub
+	}
+	ev := page.Evidence()
+	ev.Payload = payload
+	ev.Highlight = link
+	ev.Data = map[string]string{"context": "markup", "technique": "markdown",
+		"why": "a Markdown or BBCode link to a javascript: URL was drawn as a link (" + link + "): clicked, it runs script"}
+	return &finding.Finding{RuleID: ruleStored, Confidence: finding.ConfidenceCertain, Evidence: ev,
+		Location: finding.Location{URL: sd.point.URL.String(), Method: sd.point.Method, Parameter: sd.point.Name,
+			ParameterIn: string(sd.point.Location)}}, sub
 }
 
 // payloadMarker finds the marker a payload carries.
