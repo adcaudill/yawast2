@@ -35,8 +35,10 @@ type lifeOpts struct {
 	madePass    bool // sign up by email alone; the site emails a short password it made
 	// The administration (admin@notes.example): a user list with search,
 	// and each user's page.
-	revoke   string // the user's page's "Revoke sessions": "ends", "broken" (ends nothing), or "" (none)
-	lockEnds bool   // locking a user ends its sessions
+	revoke      string // the user's page's "Revoke sessions": "ends", "broken" (ends nothing), or "" (none)
+	lockEnds    bool   // locking a user ends its sessions
+	adminSetsPW bool   // the user's page has a field where the administrator sets its password
+	emailNotice bool   // changing the account's address emails the old one
 }
 
 // lifeAdmin is lifeApp's administrator.
@@ -184,7 +186,34 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		if o.noDelete {
 			del = ""
 		}
-		page(w, `<h1>Settings</h1><p>`+u.email+`</p>`+del)
+		page(w, `<h1>Settings</h1><form method="post" action="/settings/email"><label>Email <input type="email" name="email" value="`+u.email+`"></label>`+
+			`<label>Current password <input type="password" name="current"></label><button>Save</button></form>`+del)
+	})
+	mux.HandleFunc("POST /settings/email", func(w http.ResponseWriter, r *http.Request) {
+		u := current(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		addr := r.FormValue("email")
+		if r.FormValue("current") != u.password || addr == "" {
+			page(w, "<p>Your current password is needed.</p>")
+			return
+		}
+		a.mu.Lock()
+		old := u.email
+		delete(a.users, old)
+		u.email = addr
+		a.users[addr] = u
+		a.mu.Unlock()
+		if o.emailNotice {
+			msg := "From: Notes <no-reply@notes.example>\r\nTo: " + old + "\r\nSubject: Your email address was changed\r\nDate: " + time.Now().Format(time.RFC1123Z) +
+				"\r\nContent-Type: text/plain\r\n\r\nYour account's email address was changed. Not you? Contact us.\r\n"
+			if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
+				t.Error(err)
+			}
+		}
+		page(w, "<p>Saved.</p>")
 	})
 	mux.HandleFunc("GET /settings/delete", func(w http.ResponseWriter, r *http.Request) {
 		if current(r) == nil || o.noDelete {
@@ -267,7 +296,11 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		if o.revoke != "" {
 			rev = fmt.Sprintf(`<form method="post" action="/admin/users/%d/revoke"><button>Revoke sessions</button></form>`, u.id)
 		}
-		page(w, header+fmt.Sprintf(`<h1>User</h1><p>Email: %s</p>%s<form method="post" action="/admin/users/%d/lock" onsubmit="return confirm('Lock?')"><button>Lock user</button></form>`, u.email, rev, u.id))
+		pw := ""
+		if o.adminSetsPW {
+			pw = `<form method="post" action="#"><label>New password <input type="password" name="pw"></label><button>Set password</button></form>` //nolint:gosec // a test page's form, not a credential
+		}
+		page(w, header+fmt.Sprintf(`<h1>User</h1><p>Email: %s</p>%s%s<form method="post" action="/admin/users/%d/lock" onsubmit="return confirm('Lock?')"><button>Lock user</button></form>`, u.email, pw, rev, u.id))
 	})
 	mux.HandleFunc("POST /admin/users/{id}/revoke", func(w http.ResponseWriter, r *http.Request) {
 		u := byID(r)
@@ -325,11 +358,11 @@ func TestAccountLifecycle(t *testing.T) {
 		deleted int
 	}{
 		{"weak", lifeOpts{counter: true, mailPass: true},
-			[]string{"auth.activation.reusable", "auth.activation.weak-token", "auth.password.emailed", "auth.session.kept-after-delete"}, 1},
-		{"good", lifeOpts{singleUse: true, endSessions: true}, nil, 1},
-		{"no deletion", lifeOpts{singleUse: true, noDelete: true}, nil, 0},
-		{"link signs in again", lifeOpts{signInLink: true, endSessions: true}, []string{"auth.activation.login-reusable"}, 1},
-		{"password made and emailed", lifeOpts{madePass: true, singleUse: true, endSessions: true},
+			[]string{"auth.activation.reusable", "auth.activation.weak-token", "auth.email-change.no-notification", "auth.password.emailed", "auth.session.kept-after-delete"}, 1},
+		{"good", lifeOpts{singleUse: true, endSessions: true, emailNotice: true}, nil, 1},
+		{"no deletion", lifeOpts{singleUse: true, noDelete: true, emailNotice: true}, nil, 0},
+		{"link signs in again", lifeOpts{signInLink: true, endSessions: true, emailNotice: true}, []string{"auth.activation.login-reusable"}, 1},
+		{"password made and emailed", lifeOpts{madePass: true, singleUse: true, endSessions: true, emailNotice: true},
 			[]string{"auth.initial-password.reusable", "auth.initial-password.weak"}, 1},
 	}
 	for _, c := range cases {
@@ -341,7 +374,7 @@ func TestAccountLifecycle(t *testing.T) {
 			var got []string
 			for _, id := range enginetest.RuleIDs(rep) {
 				if strings.HasPrefix(id, "auth.activation.") || strings.HasPrefix(id, "auth.initial-password.") ||
-					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" {
+					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" {
 					got = append(got, id)
 				}
 			}

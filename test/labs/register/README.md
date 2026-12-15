@@ -78,11 +78,14 @@ yawast scan --config register.yaml --checks 'auth.login,auth.password-reset' --l
 
 | App | Found | Notes |
 |---|---|---|
-| Joomla 5.3 | `poisoned` (Host) | With no `live_site` in `configuration.php` (the default), Joomla builds the reset link from the Host header. |
-| Gitea 1.24 | `token-not-revoked`, `sessions-kept` | Gitea's reset codes are derived from the account, not stored, so an older code works until the password changes. Gitea sends at most one email per account every three minutes, saying nothing when it holds one back. Within the check's ten minutes of waiting, some variants (and, in some runs, the older-link test) go untested, and the report says so. |
-| BookStack 24.12 | `sessions-kept` | Laravel's reset throttle (a minute per address) answers just as a sent email does. The check waits it out. |
-| Redmine 6.0 | nothing | Older links are revoked, a used link fails, and other sessions end. |
-| WordPress 6.8 | nothing | WordPress revokes reset keys when the account signs in, so the check signs in before asking for the links it uses. |
+| Joomla 5.3 | `poisoned` (Host), `no-notification` | With no `live_site` in `configuration.php` (the default), Joomla builds the reset link from the Host header. |
+| Gitea 1.24 | `token-not-revoked`, `sessions-kept` (the notice not reached: see the note) | Gitea's reset codes are derived from the account, not stored, so an older code works until the password changes. Gitea sends at most one email per account every three minutes, saying nothing when it holds one back. Within the check's ten minutes of waiting, some variants (and, in some runs, the older-link test) go untested, and the report says so. |
+| BookStack 24.12 | `sessions-kept`, `no-notification` | Laravel's reset throttle (a minute per address) answers just as a sent email does. The check waits it out. |
+| Redmine 6.0 | nothing | Older links are revoked, a used link fails, and other sessions end. It emails a notice of the change. |
+| WordPress 6.8 | `no-notification` | WordPress revokes reset keys when the account signs in, so the check signs in before asking for the links it uses. Its notice of a reset goes to the site's administrator, not the user. |
+| Keycloak 26.4 | `token-not-revoked`, `sessions-kept`, `no-notification` | Its reset page's address is bound to the session that found it (`tab_id`), so the form is reached again through the sign-in page's link. Other sessions end only when the user ticks "Sign out from other devices". |
+| Mattermost 10.11 | nothing | Its reset page is drawn by the app after it loads (slowly, emulated), and is waited for. It emails a notice of the change. |
+| Wiki.js 2.5 | `token-not-revoked`, `sessions-kept`, `no-notification`, `weak-token` (126 bits) | "Forgot your password?" is a link to `#forgot` that shows the form on the sign-in page; it's pressed, not followed. |
 
 Things the apps needed:
 - BookStack's reset page asks for the address with the new password.
@@ -265,4 +268,51 @@ Things the apps needed:
 No app kept a session after ending it or disabling the account.
 `TestAdminSessions` (in `checks/auth/adminsessions_test.go`) covers the
 findings on a site that does.
+
+## Account security features, and more of the administrator's page
+
+`auth.account-security` reads the signed-in crawl (plus the usual account
+pages, fetched signed in, and the usual session-list APIs) for a session
+list, a second factor, and, on an OAuth authorization server, a page of
+authorized applications:
+
+```sh
+yawast scan --config register.yaml --checks 'recon.root,auth.login,discovery.crawl,discovery.render,auth.account-security'
+```
+
+| App | Session list | Second factor | Authorized applications |
+|---|---|---|---|
+| Gitea 1.24 | none (`no-session-list`) | seen | seen (it's an authorization server) |
+| BookStack 24.12 | none (`no-session-list`) | seen | not an authorization server |
+| Redmine 6.0 | none (`no-session-list`) | seen | not an authorization server |
+| WordPress 6.8 | seen ("Log Out Everywhere Else") | seen (Two Factor) | not an authorization server |
+| Joomla 5.3 | none (`no-session-list`) | seen, on the profile editor no link leads to (fetched at its usual address) | not an authorization server |
+| Keycloak 26.4 | seen (Device activity) | seen | seen (the account console's Applications) |
+| Mattermost 10.11 | seen: its sessions API answers (the list is drawn from a menu) | none: off by default (`mfa.not-offered`) | not an authorization server |
+| Wiki.js 2.5 | none (`no-session-list`) | none (`mfa.not-offered`) | not an authorization server |
+
+With `auth.admin-sessions`, the administrator's page for a user had a field
+to choose the user's password (`auth.admin.sets-user-password`) on Gitea,
+Redmine, BookStack, WordPress, Joomla, and Mattermost (behind its "Reset
+password" dialog); not on Wiki.js. Gitea's edit page also has a hidden
+decoy password input for the browser's password manager, which isn't
+taken for the field.
+
+The lifecycle check's address change (`auth.email-change.no-notification`):
+Redmine and WordPress tell the old address (WordPress once the link it
+emails the new address is followed, which the check does). Joomla (on its
+profile editor, which the check now tries) and Keycloak (its account
+console) don't. Keycloak changes the address at once and asks for it to be
+verified at the next sign-in, emailing a link whose page has only "Click
+here to proceed": the check follows it, and the account goes on to be
+deleted. Gitea, BookStack, Mattermost, and Wiki.js offered no field
+holding the address that the check could change (Gitea lists addresses to
+add).
+
+Testing the address change on Joomla turned up a false deletion: its
+profile editor's "Cancel" button sends `task=profile.cancel`, and that
+value was read as the button's text ("Cancel ... profile"). A button's
+value is no longer read as its label, a bare "Cancel" or "Close" is no
+longer a deletion control, and the account must sign in just before the
+deletion for its not signing in afterwards to count.
 

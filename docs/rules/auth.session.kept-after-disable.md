@@ -31,6 +31,7 @@ The [`auth.admin-sessions`](/checks/#auth.admin-sessions) check (Administrator e
 
 - [No Way for an Administrator to End a User's Sessions](/rules/auth.admin.no-session-revoke/) (`auth.admin.no-session-revoke`)
 - [Administrator's Session Revocation Doesn't End Sessions](/rules/auth.admin.session-revoke-ineffective/) (`auth.admin.session-revoke-ineffective`)
+- [Administrator Can Choose a User's Password](/rules/auth.admin.sets-user-password/) (`auth.admin.sets-user-password`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

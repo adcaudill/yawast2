@@ -34,6 +34,7 @@ const (
 	ruleResetNotRevoked = "auth.password-reset.token-not-revoked"
 	ruleResetReusable   = "auth.password-reset.token-reusable"
 	ruleResetSessions   = "auth.password-reset.sessions-kept"
+	ruleResetNoNotice   = "auth.password-reset.no-notification"
 )
 
 // PasswordReset follows the site's password reset for an account whose
@@ -68,7 +69,7 @@ func (PasswordReset) Meta() engine.Meta {
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth", "browser", "email"},
 		Rules: []string{ruleResetPoisoned, ruleResetOtherMail, ruleResetWeakToken, ruleResetHTTPLink, ruleResetLeaked,
-			ruleResetNotRevoked, ruleResetReusable, ruleResetSessions},
+			ruleResetNotRevoked, ruleResetReusable, ruleResetSessions, ruleResetNoNotice},
 	}
 }
 
@@ -85,7 +86,8 @@ const resetLinksJS = `(() => {
   const out = [];
   for (const a of document.querySelectorAll('a[href]')) {
     const text = (a.textContent + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).trim();
-    if (!re.test(text) || a.origin !== location.origin || out.includes(a.href)) continue;
+    // Not a fragment of this page: a control that shows the form in place.
+    if (!re.test(text) || a.origin !== location.origin || out.includes(a.href) || (a.getAttribute('href') || '').startsWith('#')) continue;
     out.push(a.href);
     if (out.length === 3) break;
   }
@@ -185,6 +187,12 @@ type resetter struct {
 	email string
 	page  *url.URL
 	field string // the reset form's input
+	// via is the page the form was reached from: its link (followed again
+	// for a fresh one, when the form's own address is bound to the
+	// session that found it: Keycloak's), or, with viaClick, its control
+	// that shows the form in place (Wiki.js).
+	via      *url.URL
+	viaClick bool
 
 	// issued are the reset links emailed to the account, in order, with
 	// their tokens and when they came.
@@ -236,6 +244,7 @@ func (r *resetter) find(ctx context.Context) string {
 		}
 	}
 	seen := map[string]bool{}
+	linkedFrom := map[string]*url.URL{}
 	for i := 0; i < len(candidates) && ctx.Err() == nil; i++ {
 		u := candidates[i]
 		if seen[u.String()] {
@@ -245,7 +254,11 @@ func (r *resetter) find(ctx context.Context) string {
 		if err := tab.Navigate(ctx, u.String()); err != nil {
 			continue
 		}
-		if f, err := tab.FindReset(); err == nil && f.Found {
+		wait := time.Duration(0)
+		if linkedFrom[u.String()] != nil || slices.Contains(resetPaths, u.Path) {
+			wait = 3 * time.Second // a page that should have the form: a single-page app draws it late
+		}
+		if f, err := tab.WaitReset(ctx, wait); err == nil && f.Found {
 			if f.Captcha {
 				return "the reset form at " + u.String() + " has a CAPTCHA"
 			}
@@ -254,7 +267,7 @@ func (r *resetter) find(ctx context.Context) string {
 					u = cu
 				}
 			}
-			r.page, r.field = u, f.Name
+			r.page, r.field, r.via = u, f.Name, linkedFrom[u.String()]
 			return ""
 		}
 		var links []string
@@ -263,9 +276,25 @@ func (r *resetter) find(ctx context.Context) string {
 			for _, l := range links {
 				if lu, err := url.Parse(l); err == nil && strings.EqualFold(lu.Host, r.env.Target.Host) {
 					found = append(found, lu)
+					if linkedFrom[lu.String()] == nil {
+						linkedFrom[lu.String()] = u
+					}
 				}
 			}
 			candidates = append(append(append([]*url.URL{}, candidates[:i+1]...), found...), candidates[i+1:]...)
+			if len(found) > 0 {
+				continue
+			}
+		}
+		// A control that shows the form on the same page.
+		if tab.PressResetControl(ctx) {
+			if f, err := tab.WaitReset(ctx, 3*time.Second); err == nil && f.Found {
+				if f.Captcha {
+					return "the reset form at " + u.String() + " has a CAPTCHA"
+				}
+				r.page, r.field, r.via, r.viaClick = u, f.Name, u, true
+				return ""
+			}
 		}
 	}
 	return "no password reset form (one address or username, on a page that says it resets a password) found on the " +
@@ -283,7 +312,7 @@ func (r *resetter) capture(ctx context.Context, identifier string) (*capture, er
 	defer tab.Close()
 	site := r.env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
-	if err := tab.Navigate(ctx, r.page.String()); err != nil {
+	if err := r.openForm(ctx, tab); err != nil {
 		return nil, err
 	}
 	h, err := tab.HoldSubmit(ctx, func() error { return tab.SubmitReset(ctx, identifier) },
@@ -293,6 +322,52 @@ func (r *resetter) capture(ctx context.Context, identifier string) (*capture, er
 	}
 	c := &capture{method: h.Method, url: h.URL, header: h.Header, body: h.Body, cookie: h.Cookie}
 	return c, nil
+}
+
+// openForm brings the tab to the reset form the way find reached it: its
+// address (waiting for a single-page app to draw it); failing that, the
+// page that linked to it, and its link again (a fresh one, for an address
+// bound to the session that found it); or the page's control that shows
+// it in place.
+func (r *resetter) openForm(ctx context.Context, tab *browser.Tab) error {
+	if r.viaClick && r.via != nil {
+		if err := tab.Navigate(ctx, r.via.String()); err != nil {
+			return err
+		}
+		if !tab.PressResetControl(ctx) {
+			return browser.ErrNoReset
+		}
+		if f, err := tab.WaitReset(ctx, 3*time.Second); err != nil || !f.Found {
+			return browser.ErrNoReset
+		}
+		return nil
+	}
+	if err := tab.Navigate(ctx, r.page.String()); err != nil {
+		return err
+	}
+	if f, err := tab.WaitReset(ctx, 5*time.Second); err == nil && f.Found {
+		return nil
+	}
+	if r.via == nil || tab.Navigate(ctx, r.via.String()) != nil {
+		return browser.ErrNoReset
+	}
+	var links []string
+	if raw, err := browser.Evaluate[string](tab, resetLinksJS); err == nil && json.Unmarshal([]byte(raw), &links) == nil {
+		for _, l := range links {
+			lu, err := url.Parse(l)
+			if err != nil || !strings.EqualFold(lu.Host, r.page.Host) || lu.Path != r.page.Path {
+				continue
+			}
+			if tab.Navigate(ctx, l) != nil {
+				break
+			}
+			if f, err := tab.WaitReset(ctx, 5*time.Second); err == nil && f.Found {
+				return nil
+			}
+			break
+		}
+	}
+	return browser.ErrNoReset
 }
 
 // send sends a captured request, as changed by edit (its headers, host)
@@ -950,6 +1025,8 @@ func (r *resetter) testUse(ctx context.Context) {
 		newer = nil
 	}
 	var used *resetMail
+	// Mail from here on: the notice that the password was reset.
+	noticeMark, markErr := r.in.Mark(ctx)
 	if r.resetWith(ctx, older.link) {
 		used = older
 		if newer != nil {
@@ -967,6 +1044,9 @@ func (r *resetter) testUse(ctx context.Context) {
 			"reusing a link, and sessions after a reset, not tested")
 		return
 	}
+	if markErr == nil {
+		r.testNotice(ctx, noticeMark, used)
+	}
 	if o != nil {
 		if ex, err := o.get(ctx, r.env, before.session); err == nil && o.isSignedIn(ex) {
 			ev := ex.Evidence()
@@ -982,6 +1062,40 @@ func (r *resetter) testUse(ctx context.Context) {
 		r.env.Emit(finding.Finding{RuleID: ruleResetReusable, Confidence: finding.ConfidenceCertain,
 			Location: r.location(used.ex), Evidence: ev})
 	}
+}
+
+// noticeWait is how long a notice of a reset password is waited for.
+const noticeWait = 45 * time.Second
+
+// noticeWords are what an email telling the user the password changed
+// says, in the past tense: a reset link's email ("Reset your password",
+// "Password reset") says what to do, not what was done.
+var noticeWords = regexp.MustCompile(`(?i)password (has been|was|has just been) (changed|reset|updated|set)|password (changed|updated)\b|` +
+	`(changed|updated) your password|(we|you) (have |just )?reset your password|security (alert|notice|notification)|account (was|has been) (updated|changed)`)
+
+// testNotice waits for the email telling the account its password was
+// reset (OWASP ASVS V6.3.7), since mark: none within noticeWait is
+// reported. A reset link (a newer request) isn't one.
+func (r *resetter) testNotice(ctx context.Context, mark inbox.Mark, used *resetMail) {
+	wctx, cancel := context.WithTimeout(ctx, noticeWait)
+	defer cancel()
+	_, err := r.in.Wait(wctx, mark, func(m *inbox.Message) bool {
+		if !m.SentTo(r.email) {
+			return false
+		}
+		return noticeWords.MatchString(m.Subject + " " + m.Plain())
+	})
+	if err == nil {
+		return
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	ev := used.ex.Evidence()
+	ev.Data = map[string]string{"email": r.email, "waited": noticeWait.String(),
+		"how": "after a reset link set the account's password, no email told the account its password was changed"}
+	r.env.Emit(finding.Finding{RuleID: ruleResetNoNotice, Confidence: finding.ConfidenceFirm,
+		Location: r.location(used.ex), Evidence: ev})
 }
 
 // resetWith opens link, sets a new password on the page it leads to, and

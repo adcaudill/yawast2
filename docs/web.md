@@ -232,6 +232,7 @@ At `--level intrusive`, with `register`, `auth.account-lifecycle` registers one 
 | `auth.initial-password.weak` | a password the site made and emailed: under eight characters, or digits alone |
 | `auth.initial-password.reusable` | that password signing in a second time, without asking for a new one |
 | `auth.password.emailed` | the confirmation email repeating the password typed into the sign-up form |
+| `auth.email-change.no-notification` | its address changed on its settings page to another the inbox reads (giving the current password if asked), and no email telling the old address within 45 seconds |
 | `auth.session.kept-after-delete` | a session signed in before the account was deleted, still signed in after it |
 
 To delete the account, yawast signs in twice. In one browser, it looks for the site's "delete my account" (or close, cancel, deactivate) control. It looks on the page signing in leads to, on the settings pages that page links to, and at the usual paths (`/account`, `/settings`, `/users/edit`, ...). Then it confirms as a person would: it accepts an "are you sure?" dialog, gives the password again, types what it's asked to ("type DELETE", the address, the username), ticks an "I understand" box, and presses the button that confirms. If the site emails a link to confirm the deletion, yawast follows it. The account is deleted when its password no longer signs in. yawast then checks the other session. If the site offers no deletion, or the account still signs in afterwards (a deletion that waits for a grace period), the scan says so, and the account remains on the site. A token comparison needs two accounts' emails: the one this check makes is enough with the default `count: 1`.
@@ -254,6 +255,7 @@ auth:
 |---|---|
 | `auth.admin.no-session-revoke` | the user's page in the administration has no control that ends the user's sessions (tentative) |
 | `auth.admin.session-revoke-ineffective` | that control ("Revoke sessions", "Log out everywhere") pressed, and the user's session still signed in |
+| `auth.admin.sets-user-password` | the user's page, or its edit page, has a field where the administrator chooses the user's password (shown, or behind a "Set password" button; nothing is submitted) |
 | `auth.session.kept-after-disable` | the user disabled (locked, deactivated, suspended, blocked, sign-in prohibited) or, with no way to disable it, deleted; it no longer signs in, but a session from before is still signed in |
 
 yawast signs the new account in, then signs the administrator in, in a browser of its own. It finds the user in the administration: on the area the crawl found, at the usual user lists (`/admin/users`, `/-/admin/users`, `/users`, `/settings/users`, `wp-admin/users.php`, Joomla's, Mattermost's, Wiki.js's, ...), and through their "Users" links. On a list, it searches for the account's address, then its username, and opens the user's page from its row. Nothing is pressed on a page that isn't the user's own: it must show the account's address or username, and no more than one other address.
@@ -297,9 +299,19 @@ At `--level intrusive`, `auth.password-reset` follows the site's password reset 
 - **Plain HTTP:** a link to `http://` from an HTTPS site.
 - **Leaked tokens:** the reset page sending its token to another site, in a URL, a body, or the Referer.
 
-For an account the scan registered, and only for one, it also resets the password. It signs in first, asks for two links, resets with the older one (the newer should have revoked it), tries the same link again, and checks the session from before. Each new password becomes the account's, so the rest of the scan keeps signing in. A given account's password is never changed.
+For an account the scan registered, and only for one, it also resets the password. It signs in first, asks for two links, resets with the older one (the newer should have revoked it), tries the same link again, and checks the session from before. It also waits up to 45 seconds for an email telling the account its password was changed (`auth.password-reset.no-notification`). Each new password becomes the account's, so the rest of the scan keeps signing in. A given account's password is never changed.
 
 Some sites limit how often they send reset emails. When one says so ("wait 3 minutes"), yawast waits that long. When an email doesn't come and the site answered as it does when one is sent, yawast waits a minute, then three. These waits total at most 10 minutes per scan, and the report notes any requests not tried.
+
+#### Account security features
+
+`auth.account-security` reads what a signed-in scan saw: its pages' text and links, the addresses crawled, a single-page app's routes, and the requests its scripts made. It also fetches the usual account pages the crawl didn't reach, signed in (`/account`, `/settings/security`, Joomla's profile editor, ...), and, for the session list, the site's scripts and the usual APIs that list a user's sessions (Mattermost's `/api/v4/users/me/sessions`). It reports a feature it never saw, tentatively:
+
+| Finding | What it looked for |
+|---|---|
+| `auth.session.no-session-list` | a list of the account's sessions or devices ("Active sessions", "Device activity", "Log out of other sessions") |
+| `auth.mfa.not-offered` | a second factor to set up: an authenticator app, a security key, a passkey (not reported when a scan account signs in with one) |
+| `auth.oauth.no-grant-revocation` | on a site that is an OAuth authorization server (its own discovery document), a page of the applications a user authorized, or its tokens |
 
 #### Email header injection
 

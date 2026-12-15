@@ -32,6 +32,7 @@ The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account a
 - [Account Activation Link Signs In Again](/rules/auth.activation.login-reusable/) (`auth.activation.login-reusable`)
 - [Account Activation Link Accepted Again](/rules/auth.activation.reusable/) (`auth.activation.reusable`)
 - [Predictable Account Activation Token](/rules/auth.activation.weak-token/) (`auth.activation.weak-token`)
+- [No Notice to the Old Address of an Email Change](/rules/auth.email-change.no-notification/) (`auth.email-change.no-notification`)
 - [Initial Password Not Changed After First Use](/rules/auth.initial-password.reusable/) (`auth.initial-password.reusable`)
 - [Weak Initial Password](/rules/auth.initial-password.weak/) (`auth.initial-password.weak`)
 - [Password Emailed to the User](/rules/auth.password.emailed/) (`auth.password.emailed`)

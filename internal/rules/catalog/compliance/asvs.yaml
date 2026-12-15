@@ -740,8 +740,9 @@ requirements:
 
   - id: "V6.3.3"
     title: "Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… (L2)"
-    testable: false
-    note: "Not observable from outside: policy (yawast sees TOTP when it's there)"
+    testable: true
+    note: "Partly covered: auth.mfa.not-offered (tentative, from the signed-in crawl); whether a second factor is required not tested"
+    rules: [auth.mfa.not-offered]
 
   - id: "V6.3.4"
     title: "Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… (L2)"
@@ -878,8 +879,9 @@ requirements:
 
   - id: "V7.5.2"
     title: "Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions (L2)"
-    testable: false
-    note: "Not observable from outside: account feature"
+    testable: true
+    note: "Partly covered: auth.session.no-session-list (tentative, from the signed-in crawl); ending a session, and asking for a factor first, not tested"
+    rules: [auth.session.no-session-list]
 
   - id: "V7.6.1"
     title: "Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… (L2)"
@@ -984,8 +986,9 @@ requirements:
 
   - id: "V10.4.9"
     title: "Refresh tokens and reference access tokens can be revoked by an authorized user using the authorization server user interface, to… (L2)"
-    testable: false
-    note: "Not observable from outside: admin function"
+    testable: true
+    note: "Partly covered: auth.oauth.no-grant-revocation (tentative: an authorization server whose signed-in pages show no authorized applications or tokens)"
+    rules: [auth.oauth.no-grant-revocation]
 
   - id: "V10.4.10"
     title: "Confidential client is authenticated for client-to-authorized server backchannel requests such as token requests, pushed authorization… (L2)"
@@ -1500,8 +1503,9 @@ requirements:
 
   - id: "V3.7.3"
     title: "Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… (L3)"
-    testable: false
-    note: "Not observable from outside: a UI behavior to judge by hand"
+    testable: true
+    note: "Partly covered: http.redirect.no-exit-warning: the site's own links that lead off-site through it (/out?url=), opened once each"
+    rules: [http.redirect.no-exit-warning]
 
   - id: "V3.7.4"
     title: "Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) (L3)"
@@ -1585,8 +1589,9 @@ requirements:
 
   - id: "V6.3.7"
     title: "Users are notified after updates to authentication details, such as credential resets or modification of the username or email address (L3)"
-    testable: false
-    note: "Not observable from outside: notifications"
+    testable: true
+    note: "Covered: with an inbox: auth.password-reset.no-notification (after a reset), auth.email-change.no-notification (an address change on an account the scan made); a username change not tested"
+    rules: [auth.password-reset.no-notification, auth.email-change.no-notification]
 
   - id: "V6.3.8"
     title: "Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… (L3)"
@@ -1601,8 +1606,9 @@ requirements:
 
   - id: "V6.4.6"
     title: "Administrative users can initiate the password reset process for the user, but that this does not allow them to change or choose the… (L3)"
-    testable: false
-    note: "Not observable from outside: admin function"
+    testable: true
+    note: "Covered: with an account with role: admin: auth.admin.sets-user-password (the administration's page for a user the scan made)"
+    rules: [auth.admin.sets-user-password]
 
   - id: "V6.5.6"
     title: "Any authentication factor (including physical devices) can be revoked in case of theft or other loss (L3)"

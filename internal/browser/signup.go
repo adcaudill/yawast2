@@ -415,13 +415,17 @@ func (t *Tab) fillPasswords(ctx context.Context, n int, password string, id Iden
 
 // PressOnly presses the page's one call to action when the page asks
 // nothing else (a one-time login link's "Log in", an activation page's
-// "Confirm"): a visible button or submit input with such words, on a page
+// "Confirm"): a visible button or submit input with such words (or a link
+// that is the page's one step: "Click here to proceed"), on a page
 // without text inputs to fill. It reports whether it pressed one.
 func (t *Tab) PressOnly(ctx context.Context) bool {
 	ok, err := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   if (Array.from(document.querySelectorAll('input')).some(e => vis(e) && ['text', 'email', 'password', ''].includes(e.type) && !e.value)) return false;
   const b = Array.from(document.querySelectorAll('button, input[type=submit]')).filter(vis).find(x =>
-    /^\s*(log ?in|sign ?in|continue|confirm|activate|verify|proceed)\b/i.test((x.textContent || '') + ' ' + (x.value || '')));
+    /^\s*(log ?in|sign ?in|continue|confirm|activate|verify|proceed)\b/i.test((x.textContent || '') + ' ' + (x.value || ''))) ||
+    // A link that is the page's one step (Keycloak's "» Click here to proceed").
+    Array.from(document.querySelectorAll('a[href]')).filter(vis).find(x => x.origin === location.origin &&
+      /^[\s\u00bb>]*(click here to (proceed|continue|confirm)|proceed|continue|confirm( (your )?e-?mail)?)\b/i.test(x.textContent || ''));
   if (!b) return false; b.click(); return true; })()`)
 	if err != nil || !ok {
 		return false

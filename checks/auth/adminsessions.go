@@ -19,6 +19,7 @@ const (
 	ruleDisabledSession     = "auth.session.kept-after-disable"
 	ruleAdminRevokeFails    = "auth.admin.session-revoke-ineffective"
 	ruleAdminNoSessionEnder = "auth.admin.no-session-revoke"
+	ruleAdminSetsPassword   = "auth.admin.sets-user-password" //nolint:gosec // a rule ID, not a credential
 )
 
 // AdminSessions tests what an administrator can do to a user's sessions,
@@ -48,7 +49,7 @@ func (AdminSessions) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth"},
-		Rules:         []string{ruleDisabledSession, ruleAdminRevokeFails, ruleAdminNoSessionEnder},
+		Rules:         []string{ruleDisabledSession, ruleAdminRevokeFails, ruleAdminNoSessionEnder, ruleAdminSetsPassword},
 	}
 }
 
@@ -150,6 +151,21 @@ func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 		}
 		return nil
 	}
+	// Choosing the user's password (V6.4.6): a field for it on the user's
+	// page or its edit page.
+	field := ""
+	if tab.Navigate(ctx, page) == nil {
+		field = tab.UserPasswordField(ctx, id)
+	}
+	if field == "" && tab.Navigate(ctx, page) == nil && tab.OpenUserEdit(ctx, id) {
+		field = tab.UserPasswordField(ctx, id)
+	}
+	if field != "" {
+		env.Emit(finding.Finding{RuleID: ruleAdminSetsPassword, Confidence: finding.ConfidenceFirm, Location: at,
+			Evidence: finding.Evidence{Data: map[string]string{"page": here(tab), "field": field,
+				"how": "the administration's page for a user has a field where the administrator chooses the user's password"}}})
+	}
+
 	steps := act("revoke")
 	if steps == nil && list != "" && tab.Navigate(ctx, list) == nil {
 		steps = tab.RowAction(ctx, "revoke", admin.Password(), id)
