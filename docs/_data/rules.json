@@ -4254,7 +4254,12 @@
     ],
     "tags": [
       "cookies"
-    ]
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.3"
+      ]
+    }
   },
   {
     "id": "http.cookies.duplicate",
@@ -4414,6 +4419,31 @@
       {
         "title": "MDN - Cookie prefixes",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.3.1",
+        "V3.3.3"
+      ]
+    }
+  },
+  {
+    "id": "http.cookies.prefix-missing-other",
+    "name": "Cookies Without __Host- or __Secure- Prefix",
+    "severity": "info",
+    "description": "Cookies other than the session's are set over HTTPS, with Secure, but their names have no __Host- or __Secure- prefix; the finding lists them, with the prefix each can take as it is set. OWASP ASVS asks the prefix of every cookie, not only the session's (V3.3.1: __Secure-, or __Host-; V3.3.3: __Host- unless the cookie is meant for other hosts too), so that a plain-HTTP page, a network attacker, or a subdomain can't plant or overwrite one (a CSRF token, a preference that changes what the page does).",
+    "remediation": "Rename each cookie to __Host-\u003cname\u003e (with Secure, Path=/, and no Domain), or __Secure-\u003cname\u003e (with Secure) where subdomains must read it, and update the code that reads it.",
+    "cwe": [
+      565
+    ],
+    "tags": [
+      "cookies"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V3.3 Cookie Setup",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md"
       }
     ],
     "compliance": {

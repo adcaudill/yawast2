@@ -116,6 +116,8 @@ func TestJWTExpiredAccepted(t *testing.T) {
 // TestJWTNaturalExpiry: the site's own token, with a secret yawast can't
 // find, sent again once its exp has passed: a server that doesn't check
 // exp still takes it; one that does, with its own "expired" error, doesn't.
+// The token lives 20 seconds: the crawl and the forgeries (slow under
+// -race) use it while it's valid, and the check then waits it out.
 func TestJWTNaturalExpiry(t *testing.T) {
 	enc := base64.RawURLEncoding
 	old := expiryGrace
@@ -157,7 +159,7 @@ func TestJWTNaturalExpiry(t *testing.T) {
 		})
 		srv := httptest.NewServer(mux)
 		opts := httpx.DefaultOptions()
-		opts.Headers = http.Header{"Authorization": {"Bearer " + sign(fmt.Sprintf(`{"sub":"alice","exp":%d}`, time.Now().Add(4*time.Second).Unix()))}}
+		opts.Headers = http.Header{"Authorization": {"Bearer " + sign(fmt.Sprintf(`{"sub":"alice","exp":%d}`, time.Now().Add(20*time.Second).Unix()))}}
 		rep := enginetest.RunWithOptions(t, srv.URL+"/", engine.Safe, engine.Settings{}, opts,
 			recon.Root{}, discovery.Crawl{MaxPages: 5}, JWTForgery{})
 		srv.Close()

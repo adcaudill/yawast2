@@ -37,6 +37,7 @@ const (
 	ruleCookieTooLarge     = "http.cookies.too-large"
 	ruleCookieLongLived    = "http.cookies.session-long-lived"
 	ruleCookieECB          = "http.cookies.ecb"
+	ruleCookieNoPrefixAny  = "http.cookies.prefix-missing-other"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
 	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
@@ -56,7 +57,7 @@ func (Cookies) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
-			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieECB, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
+			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieECB, ruleCookieNoPrefixAny, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
 			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix, ruleCookieTooLarge, ruleCookieLongLived},
 	}
 }
@@ -68,6 +69,10 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 	// without TLS), reported once listing the cookies.
 	var overHTTP []string
 	var overHTTPAt *httpx.Exchange
+	// Other cookies without a prefix (ASVS asks it of every cookie): one
+	// finding for the site, listing them, with the prefix each can take.
+	var others []string
+	var othersAt *httpx.Exchange
 	password := ""
 	if pw := env.Settings.Auth.Primary().Password(); len(pw) >= minPasswordLen {
 		password = pw
@@ -158,8 +163,15 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			if problems := prefixProblems(c, https); len(problems) > 0 {
 				emit(ruleCookiePrefix, map[string]string{"problems": strings.Join(problems, "; ")})
 			}
-			if https && c.Secure && (session[c.Name] || sessionCookie.MatchString(c.Name)) && !prefixed(c.Name) {
-				emit(ruleCookieNoPrefix, map[string]string{"suggested": prefixFor(c)})
+			if https && c.Secure && !prefixed(c.Name) {
+				if session[c.Name] || sessionCookie.MatchString(c.Name) {
+					emit(ruleCookieNoPrefix, map[string]string{"suggested": prefixFor(c)})
+				} else if !slices.Contains(others, c.Name+" ("+prefixFor(c)+")") {
+					others = append(others, c.Name+" ("+prefixFor(c)+")")
+					if othersAt == nil {
+						othersAt = ex
+					}
+				}
 			}
 			if c.Domain != "" && sessionCookie.MatchString(c.Name) {
 				emit(ruleCookieDomain, map[string]string{"domain": c.Domain})
@@ -216,6 +228,13 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 				})
 			}
 		}
+	}
+	if len(others) > 0 {
+		ev := othersAt.Evidence()
+		ev.Data = map[string]string{"cookies": strings.Join(others, ", "),
+			"how": "cookies set over HTTPS, with Secure, whose names have no __Host- or __Secure- prefix (the prefix each can take as it is set)"}
+		env.Emit(finding.Finding{RuleID: ruleCookieNoPrefixAny, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: othersAt.Request.URL.String(), Method: othersAt.Request.Method}, Key: "other", Evidence: ev})
 	}
 	if overHTTPAt != nil {
 		ev := overHTTPAt.Evidence()

@@ -609,6 +609,8 @@ allowed:
   # Over HTTPS, xenon's session cookies have Secure but no __Host- or
   # __Secure- prefix, the safe twins' too: correct (informational).
   - {rule: http.cookies.prefix-missing, scheme: https}
+  # Its other Secure cookies (preferences, CSRF), listed once: correct too.
+  - {rule: http.cookies.prefix-missing-other, scheme: https}
   # Go's default server configuration still enables two ECDHE CBC suites and
   # follows the client's suite order: both findings are correct.
   # The DOM page's hash-based policy has no base-uri: accurate.
