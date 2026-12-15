@@ -154,6 +154,9 @@ var ObservationKinds = map[string]string{
 	"tls.clients": "What real clients would negotiate with the server, simulated from its enumeration: one item per " +
 		"client (\"Chrome 143: TLS 1.3, TLS_AES_128_GCM_SHA256, X25519MLKEM768\", or why it can't connect). Subject: " +
 		"host:port. Data: the same, by client ID.",
+	"tls.trust": "Which root programs trust the certificate's chain: Mozilla's, Apple's, Google Chrome's, and " +
+		"Microsoft's root stores (from the CCADB). Subject: the certificate's SHA-256. Value: the programs that trust " +
+		"it. Data: each program's verdict.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +

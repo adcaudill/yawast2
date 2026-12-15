@@ -209,7 +209,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Dates, host name, self-signed | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | – |
-| Root stores | 🟡 Mozilla (with distrust dates) or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | P3 S: Apple, Microsoft, Android, Java, reported per store |
+| Root stores | ✅ Mozilla (with distrust dates), Apple, Chrome, and Microsoft (from the CCADB), each reported (`tls.trust`), or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | P3 S: Android and Java |
 | Incomplete chain, AIA completion | ✅ | ✅ | 🟡 order only | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | – |
 | Weak key, weak signature | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | ROCA | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ? | ✅ | ? | – |
@@ -307,8 +307,8 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 3. ~~**BREACH**~~ (done: `http.breach`).
 4. ~~**More STARTTLS protocols**~~ (done: LMTP, NNTP, ManageSieve, MySQL,
    RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
-5. **More root stores** (P3 S): Apple, Microsoft, Android, and Java, each
-   reported, so a chain trusted by one platform and not another shows.
+5. ~~**More root stores**~~ (done: Apple, Chrome, and Microsoft beside
+   Mozilla; Android and Java, which the CCADB doesn't report, are left).
 6. **ECH handshake** (P3 M): a real handshake with the DNS configuration,
    and the server's retry configurations, as SSLyze does.
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
