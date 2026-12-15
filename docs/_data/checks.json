@@ -3348,6 +3348,21 @@
     ]
   },
   {
+    "id": "auth.admin-sessions",
+    "name": "Administrator ending a user's sessions",
+    "description": "With register:, an inbox, and an account with role: admin, registers an account of its own, finds it in the site's administration, ends its sessions there and then disables it (or deletes it), and reports a session that survives either; and no way for an administrator to end a user's sessions.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.session.kept-after-disable",
+      "auth.admin.session-revoke-ineffective",
+      "auth.admin.no-session-revoke"
+    ]
+  },
+  {
     "id": "auth.ldap-login",
     "name": "LDAP injection in sign-in",
     "description": "Signs in with the configured account's name partly replaced by an LDAP wildcard and escape: a directory search built from the name unescaped finds the account anyway. Needs --login-user.",

@@ -375,7 +375,19 @@ func (l *lifecycle) testDelete(ctx context.Context) {
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 	in, problem := signInTab(ctx, env, tab, l.acct)
+	// A site that limits sign-ins, and says for how long: once more after.
+	if m := askedWait.FindStringSubmatch(problem); m != nil {
+		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+			select {
+			case <-ctx.Done():
+			case <-time.After(d + time.Second):
+			}
+			in, problem = signInTab(ctx, env, tab, l.acct)
+		}
+	}
 	if problem != "" {
+		env.Note("account deletion not tested: the account the scan registered for it didn't sign in in the browser (" +
+			problem + "); " + l.acct.EmailOf() + " remains on the site")
 		return
 	}
 	var pages []string
@@ -476,10 +488,20 @@ func (l *lifecycle) testDelete(ctx context.Context) {
 }
 
 // signsInNoMore says the account's password no longer signs in, twice
-// (each a single attempt): deleted, or disabled.
+// (each a single attempt): deleted, or disabled. A sign-in that seems to
+// work but whose session the oracle page doesn't take for signed in
+// (Gitea's "Sign-in prohibited" page, with no password input) counts as
+// none.
 func (l *lifecycle) signsInNoMore(ctx context.Context) bool {
 	for range 2 {
-		if _, problem := signInAccount(signInOnce(ctx), l.env, l.acct, signInApart); problem == "" {
+		in, problem := signInAccount(signInOnce(ctx), l.env, l.acct, signInApart)
+		if problem != "" {
+			continue
+		}
+		if l.oracle == nil {
+			return false
+		}
+		if ex, err := l.oracle.get(ctx, l.env, in.session); err == nil && l.oracle.isSignedIn(ex) {
 			return false
 		}
 	}

@@ -236,6 +236,30 @@ At `--level intrusive`, with `register`, `auth.account-lifecycle` registers one 
 
 To delete the account, yawast signs in twice. In one browser, it looks for the site's "delete my account" (or close, cancel, deactivate) control. It looks on the page signing in leads to, on the settings pages that page links to, and at the usual paths (`/account`, `/settings`, `/users/edit`, ...). Then it confirms as a person would: it accepts an "are you sure?" dialog, gives the password again, types what it's asked to ("type DELETE", the address, the username), ticks an "I understand" box, and presses the button that confirms. If the site emails a link to confirm the deletion, yawast follows it. The account is deleted when its password no longer signs in. yawast then checks the other session. If the site offers no deletion, or the account still signs in afterwards (a deletion that waits for a grace period), the scan says so, and the account remains on the site. A token comparison needs two accounts' emails: the one this check makes is enough with the default `count: 1`.
 
+#### An administrator's actions on a user
+
+At `--level intrusive`, with `register` and an account given with `role: admin`, `auth.admin-sessions` registers one more account, for itself. It then uses the administrator's account to act on it, and only on it:
+
+```yaml
+auth:
+  accounts:
+    - name: admin
+      role: admin
+      form: {user: siteadmin, password: {env: ADMIN_PASSWORD}}
+  inbox: {...}
+  register: {count: 1}
+```
+
+| Finding | What it tried |
+|---|---|
+| `auth.admin.no-session-revoke` | the user's page in the administration has no control that ends the user's sessions (tentative) |
+| `auth.admin.session-revoke-ineffective` | that control ("Revoke sessions", "Log out everywhere") pressed, and the user's session still signed in |
+| `auth.session.kept-after-disable` | the user disabled (locked, deactivated, suspended, blocked, sign-in prohibited) or, with no way to disable it, deleted; it no longer signs in, but a session from before is still signed in |
+
+yawast signs the new account in, then signs the administrator in, in a browser of its own. It finds the user in the administration: on the area the crawl found, at the usual user lists (`/admin/users`, `/-/admin/users`, `/users`, `/settings/users`, `wp-admin/users.php`, Joomla's, Mattermost's, Wiki.js's, ...), and through their "Users" links. On a list, it searches for the account's address, then its username, and opens the user's page from its row. Nothing is pressed on a page that isn't the user's own: it must show the account's address or username, and no more than one other address.
+
+On that page, or the edit page it links to, yawast looks for each control, in a menu of actions too ("Manage user"). To disable, it may tick a box ("Disable sign-in", "Blocked") or untick one ("Is active") and save. If the page has none, it looks in the user's row on the list, including links shown only on hover and a row's menu. It confirms as asked: an "are you sure?" dialog, the administrator's password, a confirmation page. A control that ends every user's sessions ("Revoke All Sessions") counts as a way to end sessions, but is never pressed. The account is disabled when its password no longer signs in, or signs in to a page that isn't signed in. yawast then checks the session from before. Accounts given to the scan, the administrator included, are never acted on.
+
 #### Authenticator apps on registered accounts
 
 With `register: {totp: true}`, yawast sets up an authenticator app (TOTP) on each account it makes, where the site offers one. It signs in, then finds the two-factor settings: at `totp_url`, from the links on the pages signing in led to, or at the usual paths. It works through the setup as a person would:
