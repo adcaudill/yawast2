@@ -26,8 +26,8 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** on a real ECH handshake, a few STARTTLS protocols (MySQL, RDP,
-  LMTP, NNTP, Sieve, IRC, MS-SQL), and more than two root stores.
+- **Behind** only at the edges: MS-SQL and IRC over STARTTLS, and Android's
+  and Java's root stores.
 
 ## How yawast tests
 
@@ -258,7 +258,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Resumption (IDs, tickets), 0-RTT | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | 🟡 | ? | – |
 | ALPN, NPN, heartbeat | ✅ | ✅ | 🟡 | ❌ | ✅ | ❌ | ✅ | 🟡 | ? | – |
 | Intolerance (GREASE, size, future version) | ✅ | ✅ (more cases: >128 suites, an empty last extension) | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | P3 S: testssl.sh's further cases |
-| ECH | 🟡 configuration in DNS | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | P3 M: an ECH handshake, retry configs |
+| ECH | ✅ the configuration in DNS, and a real handshake with it (`tls.ech`, `tls.ech.rejected`) | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | – |
 | HSTS, preload | ✅ (preload opt-in) | ✅ | 🟡 | ❌ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | – |
 | Client simulation (which real clients connect, with what) | ✅ the real clients' ClientHellos, captured weekly on Linux, macOS, and Windows (`update-tls-clients.yml`), checked against their real handshakes (`tls.clients`) | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S: Android, which no runner has |
 
@@ -309,8 +309,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
    RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
 5. ~~**More root stores**~~ (done: Apple, Chrome, and Microsoft beside
    Mozilla; Android and Java, which the CCADB doesn't report, are left).
-6. **ECH handshake** (P3 M): a real handshake with the DNS configuration,
-   and the server's retry configurations, as SSLyze does.
+6. ~~**ECH handshake**~~ (done: `tls.ech`).
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
    the findings whose preconditions they are~~ (done); testssl.sh's further intolerance
    cases; QUIC/HTTP3 observed; pwnedkeys (opt-in); CT policy compliance

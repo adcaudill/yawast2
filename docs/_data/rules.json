@@ -12149,6 +12149,30 @@
     }
   },
   {
+    "id": "tls.ech.rejected",
+    "name": "Published ECH Configuration Rejected",
+    "severity": "low",
+    "description": "The host's HTTPS record publishes an Encrypted Client Hello configuration, and the server rejected a handshake that used it: either the configuration is out of date (the server sent newer ones to retry with) or ECH is off on the server. Clients that follow the record make an extra round trip, or, without a retry, connect with the name they visit in the clear, which ECH was published to hide.",
+    "remediation": "Publish the configuration the server holds, and update the HTTPS record whenever the server's ECH keys change (before the old keys are retired); remove the ech parameter if ECH is turned off.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "tls",
+      "dns"
+    ],
+    "references": [
+      {
+        "title": "RFC 9460 (SVCB and HTTPS records)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9460"
+      },
+      {
+        "title": "TLS Encrypted Client Hello (IETF draft)",
+        "url": "https://datatracker.ietf.org/doc/draft-ietf-tls-esni/"
+      }
+    ]
+  },
+  {
     "id": "tls.ems.missing",
     "name": "Extended Master Secret Not Supported",
     "severity": "low",

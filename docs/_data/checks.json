@@ -718,6 +718,22 @@
     ]
   },
   {
+    "id": "tls.ech",
+    "name": "Encrypted Client Hello",
+    "description": "Connects with the Encrypted Client Hello configuration the host's HTTPS record publishes, and reports whether the server accepts it.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ech.rejected"
+    ],
+    "observes": [
+      "tls.ech"
+    ]
+  },
+  {
     "id": "tls.features",
     "name": "TLS protocol features",
     "description": "Checks compression, renegotiation, extended master secret, fallback protection, heartbeat, NPN and ALPN, session resumption, and TLS 1.3 early data.",
