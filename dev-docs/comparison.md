@@ -412,6 +412,8 @@ read a safe subset of Nuclei templates (MIT licensed).
 ## TLS
 
 No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
+`tls.md` goes further: every TLS check yawast makes, compared with
+testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 
 | Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
