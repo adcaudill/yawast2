@@ -96,3 +96,43 @@ jwt=$(gql '"mutation { authentication { login(username: \"siteadmin@lab.test\", 
 gql '"mutation { mail { updateConfig(senderName: \"Wiki.js\", senderEmail: \"wiki@lab.test\", host: \"mail\", port: 1025, name: \"wiki\", secure: false, verifySSL: false, user: \"\", pass: \"\", useDKIM: false, dkimDomainName: \"\", dkimKeySelector: \"\", dkimPrivateKey: \"\") { responseResult { succeeded } } } }"' "$jwt" >/dev/null
 gql '"mutation { authentication { updateStrategies(strategies: [{key: \"local\", strategyKey: \"local\", displayName: \"Local\", order: 0, isEnabled: true, config: [], selfRegistration: true, domainWhitelist: [], autoEnrollGroups: [2]}]) { responseResult { succeeded } } } }"' "$jwt" >/dev/null
 echo "wikijs:    http://127.0.0.1:9024/  sign-up, email verification (siteadmin@lab.test / Siteadmin-pass-12345)"
+
+# Nextcloud (installed by the image with its administrator): the
+# Registration app, an address first and an emailed link, then a username
+# and password; mail by SMTP.
+until docker compose exec -T -u www-data nextcloud php occ status 2>/dev/null | grep -q 'installed: true'; do sleep 3; done
+docker compose exec -T -u www-data nextcloud sh -c 'php occ app:install registration >/dev/null 2>&1 || php occ app:enable registration >/dev/null;
+  php occ config:app:set registration admin_approval_required --value=no >/dev/null
+  php occ config:app:set registration email_is_optional --value=no >/dev/null
+  php occ config:system:set mail_smtpmode --value=smtp >/dev/null
+  php occ config:system:set mail_smtphost --value=mail >/dev/null
+  php occ config:system:set mail_smtpport --value=1025 --type=integer >/dev/null
+  php occ config:system:set mail_from_address --value=nextcloud >/dev/null
+  php occ config:system:set mail_domain --value=lab.test >/dev/null
+  # Its brute-force protection slows every request from an address that
+  # sent wrong passwords; the scans send them on purpose, from one address.
+  php occ config:system:set auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null'
+echo "nextcloud: http://127.0.0.1:9025/  sign-up (the Registration app), email verification (siteadmin / Siteadmin-pass-12345)"
+
+# OpenProject (seeded with its administrator, admin / Siteadmin-pass-12345):
+# self-registration, activated by an emailed link.
+until curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9026/login | grep -q 200; do sleep 5; done
+docker compose exec -T openproject bash -c "cd /app && bundle exec rails runner 'Setting.self_registration = 1'" >/dev/null 2>&1
+echo "openproject: http://127.0.0.1:9026/  sign-up, activation by email (admin / Siteadmin-pass-12345)"
+
+# Paperless-ngx: sign-up and verification are set in compose.yaml; its
+# administrator is made from the environment.
+wait_for http://127.0.0.1:9027/accounts/signup/
+echo "paperless: http://127.0.0.1:9027/  sign-up (django-allauth), email verification (siteadmin / Siteadmin-pass-12345)"
+
+# Flarum (installed by the image with an administrator named flarum):
+# renamed siteadmin, with the lab's password, and mail by SMTP. Flarum
+# always asks a new account to confirm its address.
+wait_for http://127.0.0.1:9028/
+hash=$(docker compose exec -T flarum php -r 'echo password_hash("Siteadmin-pass-12345", PASSWORD_BCRYPT);')
+docker compose exec -T mariadb mariadb -ulab -plab-only-db flarum -e "
+  UPDATE users SET username = 'siteadmin', email = 'siteadmin@lab.test', password = '$hash' WHERE id = 1;
+  REPLACE INTO settings (\`key\`, value) VALUES ('mail_driver', 'smtp'), ('mail_host', 'mail'), ('mail_port', '1025'),
+    ('mail_encryption', ''), ('mail_username', ''), ('mail_password', ''), ('mail_from', 'flarum@lab.test');"
+docker compose exec -T flarum sh -c 'cd /opt/flarum && php flarum cache:clear' >/dev/null 2>&1
+echo "flarum:    http://127.0.0.1:9028/  sign-up, email confirmation (siteadmin / Siteadmin-pass-12345)"
