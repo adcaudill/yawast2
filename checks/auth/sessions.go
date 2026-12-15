@@ -150,6 +150,14 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 		// The app's own requests once signed in (a single-page app's API,
 		// whose pages anyone may load: Ghost's users/me).
 		candidates = append(candidates, in.gets...)
+		// Last, the usual account pages: a site whose other pages are the
+		// same to anyone (Wiki.js, readable by guests) refuses its
+		// profile page to a visitor.
+		for _, p := range accountPaths {
+			if u, err := env.Target.Parse(p); err == nil {
+				candidates = append(candidates, u.String())
+			}
+		}
 	}
 	seen := map[string]bool{}
 	for _, c := range candidates {
@@ -171,6 +179,9 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 	}
 	return nil
 }
+
+// accountPaths are pages only a signed-in user is served, on many sites.
+var accountPaths = []string{"/profile", "/account", "/p", "/me", "/settings", "/user/settings", "/my/account", "/settings/profile"}
 
 // testFixation sends only the cookies that kept their values through
 // signing in: if that is still signed in, the session ID the visitor had

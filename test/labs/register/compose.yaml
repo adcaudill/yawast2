@@ -1,4 +1,4 @@
-# Five apps with open sign-up, each its own way, sending their mail to
+# Eight apps with open sign-up, each its own way, sending their mail to
 # Mailpit, whose POP3 serves every message it receives (any address, so
 # plus-addresses reach the scan's mailbox). See README.md.
 #
@@ -8,6 +8,8 @@
 #   WordPress 6 :9018  username and email; an emailed link to set the password (a suggested one shown)
 #   Joomla 5    :9019  name, username, password twice (12+, two symbols, capitals, digits), email; an activation link
 #   Keycloak 26 :9022  the lab realm's account console: username, email, names, password twice; an emailed link
+#   Mattermost  :9023  email, username, password; an emailed verification link (amd64 image, emulated on arm64)
+#   Wiki.js 2.5 :9024  email, password twice, name; an emailed verification link
 services:
   mail:
     image: axllent/mailpit:v1.27
@@ -136,6 +138,62 @@ services:
     volumes: ["./keycloak-realm.json:/opt/keycloak/data/import/lab.json:ro"]
     depends_on: [mail]
     ports: ["127.0.0.1:9022:9022"]
+
+  mmdb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mattermost
+      POSTGRES_USER: mattermost
+      POSTGRES_PASSWORD: lab-only-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mattermost"]
+      interval: 3s
+      retries: 60
+
+  mattermost:
+    image: mattermost/mattermost-team-edition:release-10.11
+    platform: linux/amd64
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mattermost:lab-only-db@mmdb:5432/mattermost?sslmode=disable&connect_timeout=10
+      MM_SERVICESETTINGS_SITEURL: http://127.0.0.1:9023
+      MM_SERVICESETTINGS_ENABLELOCALMODE: "true"
+      MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
+      MM_EMAILSETTINGS_ENABLESIGNUPWITHEMAIL: "true"
+      MM_EMAILSETTINGS_REQUIREEMAILVERIFICATION: "true"
+      MM_EMAILSETTINGS_SENDEMAILNOTIFICATIONS: "true"
+      MM_EMAILSETTINGS_SMTPSERVER: mail
+      MM_EMAILSETTINGS_SMTPPORT: "1025"
+      MM_EMAILSETTINGS_CONNECTIONSECURITY: ""
+      MM_EMAILSETTINGS_ENABLESMTPAUTH: "false"
+      MM_EMAILSETTINGS_FEEDBACKEMAIL: mattermost@lab.test
+      MM_EMAILSETTINGS_FEEDBACKNAME: Mattermost
+      MM_LOGSETTINGS_CONSOLELEVEL: WARN
+    depends_on: {mmdb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9023:8065"]
+
+  wikidb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wiki
+      POSTGRES_USER: wiki
+      POSTGRES_PASSWORD: lab-only-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki"]
+      interval: 3s
+      retries: 60
+
+  wikijs:
+    image: ghcr.io/requarks/wiki:2.5
+    environment:
+      DB_TYPE: postgres
+      DB_HOST: wikidb
+      DB_PORT: "5432"
+      DB_USER: wiki
+      DB_PASS: lab-only-db
+      DB_NAME: wiki
+    depends_on: {wikidb: {condition: service_healthy}, mail: {condition: service_started}}
+    ports: ["127.0.0.1:9024:3000"]
 
 volumes:
   wp:

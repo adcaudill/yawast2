@@ -34,10 +34,14 @@ const deleteControl = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHei
 // to type, the address or username, a box to tick) and marks the button
 // that confirms; it returns what it did, or "" when the page asks nothing.
 // With pre, it fills only the form of the control FindDeleteAccount
-// marked (its fields sent with it), and leaves the mark.
-const deleteConfirm = `((pw, email, user, pre) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+// marked (its fields sent with it), and leaves the mark. With start (an
+// address), only a dialog, or a page other than start (a confirmation
+// page), is acted on: never the form the action was pressed on (a user's
+// edit page, whose password fields set a new one).
+const deleteConfirm = `((pw, email, user, pre, start) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const ctl = document.querySelector('[data-yawast=acctdel]');
   const dialog = Array.from(document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], .modal')).filter(vis).pop();
+  if (start && !dialog && location.href === start) return '';
   const root = pre ? (ctl && ctl.form) : (dialog || document);
   if (!root) return '';
   if (!pre) document.querySelectorAll('[data-yawast=acctdel]').forEach(e => e.removeAttribute('data-yawast'));
@@ -66,7 +70,7 @@ const deleteConfirm = `((pw, email, user, pre) => { const vis = e => !!(e.offset
   // section) would only fold away what it showed.
   const b = Array.from(root.querySelectorAll('button, input[type=submit], [role=button]')).filter(vis).find(e =>
     !e.hasAttribute('data-yawast-pressed') && !/^(cancel|no|keep|back|go back|never ?mind)\b/i.test(label(e)) &&
-    (/^(yes|confirm|delete|close|cancel my account|cancel account|deactivate|permanently|remove|continue|i understand|ok|submit|erase|terminate)\b/i.test(label(e)) ||
+    (/^(yes|confirm|delete|close|cancel my account|cancel account|deactivate|permanently|remove|continue|i understand|ok|submit|erase|terminate|revoke|lock|block|suspend|disable|log ?out|sign ?out)\b/i.test(label(e)) ||
      // Signing in again first (Keycloak's "re-authenticate to continue").
      (did.includes('password') && /^(sign ?in|log ?in|verify|authenticate|next)\b/i.test(label(e)))));
   if (!b) return did.length ? did.join(',') : '';
@@ -97,17 +101,27 @@ func (t *Tab) DeleteAccount(ctx context.Context, password string, id Identity) [
 	args := "(" + string(pw) + ", " + string(email) + ", " + string(user)
 	steps := []string{"pressed"}
 	// The control's own form's fields first: pressing it sends them.
-	if did, _ := Evaluate[string](t, deleteConfirm+args+", true)"); did != "" {
+	if did, _ := Evaluate[string](t, deleteConfirm+args+", true, '')"); did != "" {
 		steps = []string{did, "pressed"}
 	}
 	if !t.clickMarked(ctx, "acctdel") {
 		return nil
 	}
+	return append(steps, t.confirmSteps(ctx, args, "")...)
+}
+
+// confirmSteps works through up to four confirmation steps after a
+// control was pressed (deleteConfirm, with args its first three, and
+// start, if given, the page it was pressed on), and returns what each
+// did.
+func (t *Tab) confirmSteps(ctx context.Context, args, start string) []string {
+	st, _ := json.Marshal(start)
+	var steps []string
 	for range 4 {
 		if ctx.Err() != nil {
 			break
 		}
-		did, _ := Evaluate[string](t, deleteConfirm+args+", false)")
+		did, _ := Evaluate[string](t, deleteConfirm+args+", false, "+string(st)+")")
 		if did == "" {
 			break
 		}

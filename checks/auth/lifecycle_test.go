@@ -33,7 +33,17 @@ type lifeOpts struct {
 	noDelete    bool // no way to delete the account
 	signInLink  bool // the activation link signs in, every time
 	madePass    bool // sign up by email alone; the site emails a short password it made
+	// The administration (admin@notes.example): a user list with search,
+	// and each user's page.
+	revoke   string // the user's page's "Revoke sessions": "ends", "broken" (ends nothing), or "" (none)
+	lockEnds bool   // locking a user ends its sessions
 }
+
+// lifeAdmin is lifeApp's administrator.
+const (
+	lifeAdmin   = "admin@notes.example"
+	lifeAdminPW = "Admin-pass-12345"
+)
 
 // lifeApp lets anyone sign up (email and password), confirms the address
 // by an emailed link, and lets a signed-in user delete the account from
@@ -51,11 +61,14 @@ type lifeApp struct {
 type lifeUser struct {
 	email, password string
 	active, gone    bool
+	id              int
+	admin           bool
 }
 
 func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Server, *lifeApp) {
 	t.Helper()
 	a := &lifeApp{users: map[string]*lifeUser{}, tokens: map[string]*lifeUser{}, sessions: map[string]*lifeUser{}, next: 1000}
+	a.users[lifeAdmin] = &lifeUser{email: lifeAdmin, password: lifeAdminPW, active: true, id: 1, admin: true}
 	var srv *httptest.Server
 	page := func(w http.ResponseWriter, body string) {
 		w.Header().Set("Content-Type", "text/html")
@@ -92,7 +105,7 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			return
 		}
 		a.mu.Lock()
-		u := &lifeUser{email: email, password: pw}
+		u := &lifeUser{email: email, password: pw, id: a.next + 1}
 		a.users[email] = u
 		a.next++
 		tok := sessionID()
@@ -204,6 +217,82 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		}
 		a.mu.Unlock()
 		page(w, "<p>Your account has been deleted. Sorry to see you go.</p>")
+	})
+	endSessions := func(u *lifeUser) {
+		for k, v := range a.sessions {
+			if v == u {
+				delete(a.sessions, k)
+			}
+		}
+	}
+	byID := func(r *http.Request) *lifeUser {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		for _, u := range a.users {
+			if fmt.Sprint(u.id) == r.PathValue("id") && !u.admin {
+				return u
+			}
+		}
+		return nil
+	}
+	adminOnly := func(w http.ResponseWriter, r *http.Request) bool {
+		if u := current(r); u == nil || !u.admin {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return false
+		}
+		return true
+	}
+	header := `<header>` + lifeAdmin + ` <a href="/logout">Sign out</a></header>`
+	mux.HandleFunc("GET /admin/users", func(w http.ResponseWriter, r *http.Request) {
+		if !adminOnly(w, r) {
+			return
+		}
+		q := r.URL.Query().Get("q")
+		var rows strings.Builder
+		a.mu.Lock()
+		for _, u := range a.users {
+			if !u.admin && (q == "" || strings.Contains(u.email, q)) {
+				fmt.Fprintf(&rows, `<tr><td>%s</td><td><a href="/admin/users/%d">Edit</a></td></tr>`, u.email, u.id)
+			}
+		}
+		a.mu.Unlock()
+		page(w, header+`<h1>Users</h1><form method="get"><input name="q" placeholder="Search users"><button>Search</button></form><table>`+rows.String()+`</table>`)
+	})
+	mux.HandleFunc("GET /admin/users/{id}", func(w http.ResponseWriter, r *http.Request) {
+		u := byID(r)
+		if !adminOnly(w, r) || u == nil {
+			return
+		}
+		rev := ""
+		if o.revoke != "" {
+			rev = fmt.Sprintf(`<form method="post" action="/admin/users/%d/revoke"><button>Revoke sessions</button></form>`, u.id)
+		}
+		page(w, header+fmt.Sprintf(`<h1>User</h1><p>Email: %s</p>%s<form method="post" action="/admin/users/%d/lock" onsubmit="return confirm('Lock?')"><button>Lock user</button></form>`, u.email, rev, u.id))
+	})
+	mux.HandleFunc("POST /admin/users/{id}/revoke", func(w http.ResponseWriter, r *http.Request) {
+		u := byID(r)
+		if !adminOnly(w, r) || u == nil {
+			return
+		}
+		if o.revoke == "ends" {
+			a.mu.Lock()
+			endSessions(u)
+			a.mu.Unlock()
+		}
+		http.Redirect(w, r, fmt.Sprintf("/admin/users/%d", u.id), http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /admin/users/{id}/lock", func(w http.ResponseWriter, r *http.Request) {
+		u := byID(r)
+		if !adminOnly(w, r) || u == nil {
+			return
+		}
+		a.mu.Lock()
+		u.gone = true
+		if o.lockEnds {
+			endSessions(u)
+		}
+		a.mu.Unlock()
+		http.Redirect(w, r, fmt.Sprintf("/admin/users/%d", u.id), http.StatusSeeOther)
 	})
 	srv = httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

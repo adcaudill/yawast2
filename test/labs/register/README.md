@@ -1,6 +1,6 @@
 # Registration: accounts the scan makes, confirmed by email
 
-Six apps with open sign-up, each its own way, send their mail to
+Eight apps with open sign-up, each its own way, send their mail to
 [Mailpit](https://github.com/axllent/mailpit). Mailpit's POP3 serves every
 message it receives, so plus-addresses (`scan+<tag>@lab.test`) reach the
 scan's mailbox.
@@ -13,6 +13,8 @@ scan's mailbox.
 | WordPress 6.8 | 9018 | username and email, no password | (WordPress suggests one) | a link to set the password, a suggested one filled in |
 | Joomla 5.3 | 9019 | name, username, password twice, email twice | 12 or more, two symbols, two capitals, two digits | an activation link |
 | Keycloak 26.4 | 9022 | the `lab` realm's account console (`/realms/lab/account/`): username, email, names, password twice | Keycloak's default | an email verification link |
+| Mattermost 10.11 | 9023 | email, username, password (after a "View in Browser" page) | Mattermost's default | an email verification link |
+| Wiki.js 2.5 | 9024 | email, password twice, name | Wiki.js's default | an email verification link |
 
 ```sh
 docker compose -f test/labs/register/compose.yaml up -d
@@ -30,7 +32,9 @@ docker compose -f test/labs/register/compose.yaml down -v
 ```
 
 Mailpit's web view is at http://127.0.0.1:8026/. Each app's administrator
-is `siteadmin` / `Siteadmin-pass-12345` (Redmine's is `admin`).
+is `siteadmin` / `Siteadmin-pass-12345` (Redmine's is `admin`; BookStack's
+and Wiki.js's sign in as `siteadmin@lab.test`). Mattermost's image is built
+for amd64 only, and runs emulated on an arm64 Mac (slowly, but it works).
 
 ## Results
 
@@ -205,3 +209,60 @@ Things the apps needed:
   but V6.4.1 asks only that activation codes be securely random. Activation
   tokens are reported for counters, timestamps, and short codes, not for
   that.
+
+## An administrator's actions on a user
+
+`auth.admin-sessions` (`--level intrusive`, with `register:` and an
+account with `role: admin`) registers an account, finds it in the
+administration, ends its sessions, then disables (or deletes) it:
+
+```sh
+cat > admin.yaml <<'YAML'
+target: http://127.0.0.1:8998/
+auth:
+  accounts:
+    - {name: siteadmin, role: admin, form: {user: siteadmin, password: Siteadmin-pass-12345, url: /user/login}}
+  inbox:
+    address: scan@lab.test
+    pop3: {host: 127.0.0.1, port: 1110, user: scan, password: Scan-mail-12345, tls: none}
+  register: {count: 1}
+YAML
+yawast scan --config admin.yaml --level intrusive --checks 'recon.root,auth.login,auth.admin-sessions'
+```
+
+| App | Found the user | Ending its sessions | Disabling it |
+|---|---|---|---|
+| Gitea 1.24 | `/-/admin/users`, searched; its page, then "Edit" | none (`no-session-revoke`) | "Disable Sign-In" ticked and saved; the session ended |
+| Redmine 6.0 | `/users`, searched | none (`no-session-revoke`) | "Lock"; the session ended |
+| BookStack 24.12 | `/settings/users`, searched | none (`no-session-revoke`) | no way to disable: "Delete User", then its confirmation page; the session ended |
+| WordPress 6.8 | `wp-admin/users.php`, searched | "Log Out Everywhere" on the user's page: the session ended | no way to disable: the row's "Delete" (shown on hover), then "Confirm Deletion"; the session ended |
+| Joomla 5.3 | the administration's user list, searched | none (`no-session-revoke`) | "Block this User: Yes", then "Save" (in the toolbar, outside the form); the session ended |
+| Mattermost 10.11 | the System Console's users, searched | "Revoke All Sessions" on the list: noted, not pressed | "Deactivate", then its dialog; the session ended |
+| Wiki.js 2.5 | `/a/users`, searched; its rows open the page (not links) | none (`no-session-revoke`) | "Deactivate"; the session ended |
+
+Keycloak isn't in this table: its administrator belongs to another realm
+(`master`, at `/admin/master/console/`), and its user list's address names
+the realm (`#/lab/users`).
+
+Things the apps needed:
+- Gitea's user page shows the user; its controls are on the edit page it
+  links to. A box is matched by its own label: the container around
+  "Disable Sign-In" names "Is Administrator" too. Gitea answers a
+  prohibited user's sign-in with a page that has no password field, so a
+  sign-in after disabling is judged by the oracle page, not by the form
+  being gone.
+- WordPress has no disable, and its "Delete" link is in the user's row,
+  shown on hover.
+- Joomla's welcome tour sent the browser back to the dashboard from any
+  page. `setup.sh` turns it off.
+- Mattermost shows "View in Browser" before its sign-in form. Its
+  per-user actions are in each row's menu.
+- Wiki.js redirects a second after a successful sign-in, which was taken
+  for a refusal. Its pages are the same to a visitor, but its profile page
+  (`/p`) isn't, so the account pages are now among those that tell signed
+  in from not.
+
+No app kept a session after ending it or disabling the account.
+`TestAdminSessions` (in `checks/auth/adminsessions_test.go`) covers the
+findings on a site that does.
+

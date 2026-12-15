@@ -275,8 +275,8 @@ requirements:
   - id: "V7.4.2"
     title: "Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) (L1)"
     testable: true
-    note: "Partly covered: with register: and an inbox: auth.session.kept-after-delete (self-service deletion of an account the scan made); an administrator disabling an account not tested"
-    rules: [auth.session.kept-after-delete]
+    note: "Covered: with register: and an inbox: auth.session.kept-after-delete (self-service deletion); with an account with role: admin too, auth.session.kept-after-disable (an administrator disabling or deleting the account); both on accounts the scan made"
+    rules: [auth.session.kept-after-delete, auth.session.kept-after-disable]
 
   - id: "V8.1.1"
     title: "Authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and… (L1)"
@@ -866,8 +866,9 @@ requirements:
 
   - id: "V7.4.5"
     title: "Application administrators are able to terminate active sessions for an individual user or for all users (L2)"
-    testable: false
-    note: "Not observable from outside: admin function"
+    testable: true
+    note: "Covered: with register:, an inbox, and an account with role: admin: auth.admin.session-revoke-ineffective, auth.admin.no-session-revoke (tentative); a control that ends everyone's sessions is noted, not pressed"
+    rules: [auth.admin.session-revoke-ineffective, auth.admin.no-session-revoke]
 
   - id: "V7.5.1"
     title: "Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… (L2)"

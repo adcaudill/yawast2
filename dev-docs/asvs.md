@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 41 | 18 | 2 | 9 |
-| L2 | 183 | 44 | 34 | 5 | 100 |
+| L1 | 70 | 42 | 17 | 2 | 9 |
+| L2 | 183 | 45 | 34 | 5 | 99 |
 | L3 | 92 | 28 | 7 | 1 | 56 |
-| All | 345 | 113 | 59 | 8 | 165 |
+| All | 345 | 115 | 58 | 8 | 164 |
 
 ## Next
 
@@ -126,7 +126,7 @@ below, so a change here belongs there too.
 | V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.short` (under 64 bits), `auth.session.under-128-bits` (under 128), `auth.session.predictable` |
 | V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation` |
 | V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout` |
-| V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | 🟡 | with `register:` and an inbox: `auth.session.kept-after-delete` (self-service deletion of an account the scan made); an administrator disabling an account not tested |
+| V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | ✅ | with `register:` and an inbox: `auth.session.kept-after-delete` (self-service deletion); with an account with `role: admin` too, `auth.session.kept-after-disable` (an administrator disabling or deleting the account); both on accounts the scan made |
 
 ### V8 Authorization
 
@@ -310,7 +310,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.cookies.session-long-lived` (over a month), `http.jwt.long-lived` (over a month), `http.jwt.no-expiry`; the server's own absolute limit needs a long wait |
 | V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | 🟡 | `auth.password-reset.sessions-kept` |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
-| V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ⛔ | admin function |
+| V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ✅ | with `register:`, an inbox, and an account with `role: admin`: `auth.admin.session-revoke-ineffective`, `auth.admin.no-session-revoke` (tentative); a control that ends everyone's sessions is noted, not pressed |
 | V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
 | V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ⛔ | account feature |
 | V7.6.1 | Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… | ⛔ | federation |

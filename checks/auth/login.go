@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -470,6 +471,16 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 		if problem != "" {
 			tab.Close()
 			env.Log.Debug("signing in again failed", "attempt", attempt+1, "problem", problem)
+			// A site that limits sign-ins and says for how long (Wiki.js:
+			// "try again in 44 seconds"): waited out, within reason.
+			if m := askedWait.FindStringSubmatch(problem); m != nil && attempt+1 < attempts {
+				if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+					select {
+					case <-ctx.Done():
+					case <-time.After(d + time.Second):
+					}
+				}
+			}
 			continue
 		}
 		if how == signInApart {
@@ -489,6 +500,33 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 		return in, ""
 	}
 	return nil, problem
+}
+
+// maxSiteWait bounds the wait a site asks for between sign-ins that is
+// waited out.
+const maxSiteWait = 2 * time.Minute
+
+// askedWait finds the wait a refused sign-in's problem reports.
+var askedWait = regexp.MustCompile(`the site asks to wait (\S+): too many sign-ins`)
+
+// waitWords are what a page says when it limits requests, and for how
+// long: "Too many requests, please try again in 44 seconds".
+var waitWords = regexp.MustCompile(`(?i)(?:too many|rate.?limit|slow down|try again)[^.\n]{0,60}?\b(?:in|after)\s+(\d{1,4})\s*(seconds?|secs?|s|minutes?|mins?)\b`)
+
+// siteWait returns the wait a page asks for, or 0.
+func siteWait(text string) time.Duration {
+	m := waitWords.FindStringSubmatch(text)
+	if m == nil {
+		return 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		return 0
+	}
+	if strings.HasPrefix(strings.ToLower(m[2]), "m") {
+		return time.Duration(n) * time.Minute
+	}
+	return time.Duration(n) * time.Second
 }
 
 // cookieMap parses a Cookie header value.
@@ -660,6 +698,10 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			return nil, "signing in with the passkey at " + page.String() + " did not succeed (the site refused it, or still asks " +
 				"to sign in); check that the passkey is registered for this site's account"
 		}
+		if wait := siteWait(text); wait > 0 {
+			return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the site asks to wait " +
+				wait.String() + ": too many sign-ins)"
+		}
 		return nil, "signing in at " + page.String() + " as " + user + " did not succeed (the sign-in form is still shown, " +
 			"or the server refused it); check the credentials"
 	}
@@ -830,6 +872,11 @@ func findLoginPage(ctx context.Context, env *engine.Env, tab *browser.Tab, confi
 		// given, or one that says it signs in (an email box on a home
 		// page is a newsletter).
 		f, err := tab.FindLogin()
+		// A page before the site's own, asking where to open it.
+		if err == nil && !f.Found && tab.PassInterstitial(ctx) {
+			time.Sleep(time.Second) // the app's route, drawn by its script
+			f, err = tab.FindLogin()
+		}
 		// A passkey sign-in: a passkey button, or a sign-in already done
 		// (the page asked for the passkey as it loaded).
 		if passkey && err == nil && (tab.HasPasskeyButton() || tab.PasskeyUsed() > 0) {
