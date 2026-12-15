@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"net/http"
 	"slices"
@@ -32,7 +33,9 @@ const (
 	rule2FARecovery      = "auth.totp.recovery-reuse"
 	rule2FADisable       = "auth.totp.disable-without-reauth"
 	rule2FASecretShown   = "auth.totp.secret-shown-again" //nolint:gosec // a rule ID, not a credential
-	totpWindowOffsetStep = 4                              // two minutes, at 30s steps
+	rule2FAWeakRecovery  = ruleWeakCode
+	rule2FAResetBypass   = "auth.totp.reset-bypass" //nolint:gosec // a rule ID, not a credential
+	totpWindowOffsetStep = 4                        // two minutes, at 30s steps
 )
 
 // maxWrongCodes is how many wrong codes the lockout test enters (fewer in
@@ -52,7 +55,10 @@ var maxWrongCodes = 30
 //   - the secret is under 128 bits (RFC 4226), was sent to another site
 //     when it was set up (a QR code drawn by a web service), or is shown
 //     again on the settings page afterwards;
-//   - a recovery code signs in twice;
+//   - recovery codes under 20 bits (ASVS V6.5.4), or one that signs in
+//     twice;
+//   - a password reset (with an inbox) that signs the browser in, or turns
+//     the second factor off, without the code (ASVS V6.4.3);
 //   - the app can be removed without the password or a code.
 //
 // It runs last, and only on an account the scan made: thirty wrong codes
@@ -64,13 +70,16 @@ func (TOTPChecks) Meta() engine.Meta {
 		ID:   "auth.totp",
 		Name: "Two-factor authentication (TOTP)",
 		Description: "Signs in again and again with an account the scan registered and set up an authenticator app on " +
-			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice; and checks " +
-			"the secret and turning the app off. Needs register: {totp: true}.",
+			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, after a " +
+			"password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
-		Tags:          []string{"auth", "browser", "2fa"},
+		// After the reset check, which may reset the same account's
+		// password: never both at once.
+		After: []string{"auth.password-reset"},
+		Tags:  []string{"auth", "browser", "2fa"},
 		Rules: []string{rule2FABypass, rule2FAReuse, rule2FAWindow, rule2FANoLockout, rule2FAWeakSecret, rule2FASecretLeak,
-			rule2FARecovery, rule2FADisable, rule2FASecretShown},
+			rule2FARecovery, rule2FADisable, rule2FASecretShown, rule2FAWeakRecovery, rule2FAResetBypass},
 	}
 }
 
@@ -105,6 +114,9 @@ func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
 	t.testReuse(ctx)
 	t.testWindow(ctx)
 	t.testRecovery(ctx)
+	if t.testReset(ctx) {
+		return nil // the second factor is off: what's left tests it
+	}
 	if !t.testLockout(ctx) {
 		t.testDisable(ctx)
 	}
@@ -179,9 +191,10 @@ func (t *totpTester) emit(rule, key string, data map[string]string) {
 		Evidence: finding.Evidence{Data: data}})
 }
 
-// checkSecret reports a short secret, and one sent to another site or
-// shown again (from enrollment).
+// checkSecret reports a short secret, one sent to another site or shown
+// again (from enrollment), and short recovery codes.
 func (t *totpTester) checkSecret() {
+	emitWeakCode(t.env, t.acct.LoginURL(), "recovery", t.acct.Recovery)
 	if bits := len(t.key.Secret) * 8; bits < 128 {
 		t.emit(rule2FAWeakSecret, "", map[string]string{"bits": strconv.Itoa(bits),
 			"how": "the authenticator's secret is " + strconv.Itoa(bits) + " bits; RFC 4226 asks for at least 128"})
@@ -468,4 +481,145 @@ func (t *totpTester) crossSessionOracle(ctx context.Context, full *signedIn) *or
 	}
 	t.env.Note("two-factor tests judge sign-ins by the browser alone: " + o.url + " looks different in each session")
 	return nil
+}
+
+// minCodeBits is the least a recovery or emailed code may carry: ASVS
+// V6.5.4 asks for 20 bits, and counts six random digits (19.9) as enough.
+const minCodeBits = 19.5
+
+// codeBits estimates what each code carries: its length, less separators,
+// times the bits of the alphabet the codes draw from (digits; hex, told
+// only from several codes; one case of letters and digits; both cases).
+func codeBits(codes []string) (float64, string) {
+	shortest := 0
+	digits, hex, lower, upper := true, len(codes) > 1, false, false
+	for _, c := range codes {
+		n := 0
+		for _, r := range c {
+			switch {
+			case r >= '0' && r <= '9':
+			case r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F':
+				digits = false
+			case r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z':
+				digits, hex = false, false
+			default:
+				continue // a separator
+			}
+			lower = lower || r >= 'a' && r <= 'z'
+			upper = upper || r >= 'A' && r <= 'Z'
+			n++
+		}
+		if shortest == 0 || n < shortest {
+			shortest = n
+		}
+	}
+	size, name := 36.0, "letters and digits"
+	switch {
+	case digits:
+		size, name = 10, "digits"
+	case hex && (!lower || !upper):
+		size, name = 16, "hexadecimal"
+	case lower && upper:
+		size, name = 62, "letters of both cases and digits"
+	}
+	return float64(shortest) * math.Log2(size), name
+}
+
+// emitWeakCode reports codes under minCodeBits: what kind they are
+// ("recovery", "emailed sign-in"), at the sign-in page.
+func emitWeakCode(env *engine.Env, at, kind string, codes []string) {
+	bits, alphabet := codeBits(codes)
+	if len(codes) == 0 || bits >= minCodeBits {
+		return
+	}
+	b := strconv.FormatFloat(bits, 'f', 1, 64)
+	env.Emit(finding.Finding{RuleID: ruleWeakCode, Confidence: finding.ConfidenceFirm, Location: finding.Location{URL: at}, Key: kind,
+		Evidence: finding.Evidence{Data: map[string]string{"kind": kind, "bits": b, "alphabet": alphabet,
+			"length": strconv.Itoa(len(strings.Map(func(r rune) rune {
+				if r == '-' || r == ' ' {
+					return -1
+				}
+				return r
+			}, codes[0]))),
+			"how": "the " + kind + " codes carry about " + b + " bits each (" + alphabet + "); ASVS asks for at least 20"}}})
+}
+
+// testReset resets the account's password through its email (an inbox),
+// then signs in with the new password alone: a reset that leaves the
+// browser signed in, or after which no code is asked, gets past the second
+// factor with the email alone (ASVS V6.4.3). True when the second factor
+// is off: the tests after need it.
+func (t *totpTester) testReset(ctx context.Context) bool {
+	in := t.env.Settings.Inbox
+	email := t.acct.EmailOf()
+	if in == nil || email == "" || t.o == nil {
+		return false
+	}
+	r := &resetter{env: t.env, in: in, pool: t.pool, acct: t.acct, email: email}
+	if problem := r.find(ctx); problem != "" {
+		t.env.Note("a password reset with two-factor authentication on not tested: " + problem)
+		return false
+	}
+	m, problem := r.request(ctx, nil, nil, in.Timeout())
+	if problem == "" && m.link == "" {
+		problem = "the reset email had no link"
+	}
+	if problem != "" {
+		t.env.Note("a password reset with two-factor authentication on not tested: " + problem)
+		return false
+	}
+	pw, sess, ok := r.setPassword(ctx, m.link)
+	if !ok {
+		t.env.Note("a password reset with two-factor authentication on not tested: the reset link's page took no password")
+		return false
+	}
+	loc := r.location(m.ex)
+	emit := func(ex *httpx.Exchange, how string) {
+		ev := ex.Evidence()
+		ev.Data = map[string]string{"account": t.acct.Name, "email": email, "checked_at": t.o.url, "how": how}
+		t.env.Emit(finding.Finding{RuleID: rule2FAResetBypass, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev})
+	}
+	if sess != nil {
+		if ex, err := t.o.get(ctx, t.env, sess); err == nil && t.o.isSignedIn(ex) {
+			emit(ex, "setting a new password through the emailed reset link signed the browser in, without the code")
+		}
+	}
+	// The new password alone: a code asked is the second factor still on.
+	try := *t.acct
+	form := *t.acct.Form
+	form.Password = auth.NewSecret(pw)
+	try.Form = &form
+	tab, err := t.pool.NewIsolatedTab(ctx, nil)
+	if err != nil {
+		return false
+	}
+	defer tab.Close()
+	asked := false
+	stop := errors.New("stopped at the code prompt")
+	signed, problem := signInWith(withCode(ctx, func(context.Context) (string, error) {
+		asked = true
+		return "", stop
+	}), t.env, tab, &try, try.User(), pw, false)
+	if asked {
+		t.acct.Form.Password = auth.NewSecret(pw)
+		return false
+	}
+	if problem != "" || signed == nil {
+		t.env.Log.Debug("totp: signing in after a reset", "problem", problem)
+		// Not signed in, and no code asked: with the code, to keep the
+		// account's password right.
+		if _, p := signInAccount(ctx, t.env, &try, signInApart); p == "" {
+			t.acct.Form.Password = auth.NewSecret(pw)
+		} else {
+			t.env.Note("a password reset with two-factor authentication on not tested: the new password didn't sign in (" + p + ")")
+		}
+		return false
+	}
+	t.acct.Form.Password = auth.NewSecret(pw)
+	ex, err := t.o.get(ctx, t.env, signed.session)
+	if err != nil || !t.o.isSignedIn(ex) {
+		return false
+	}
+	emit(ex, "after the password was reset through the emailed link, the new password alone signed in: the reset turned two-factor authentication off")
+	return true
 }

@@ -73,7 +73,7 @@ func (Login) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"auth", "browser"},
 		Observes:      []string{"auth.session", "auth.registered"},
-		Rules:         []string{ruleEmailFactor},
+		Rules:         []string{ruleEmailFactor, ruleWeakCode},
 	}
 }
 
@@ -141,10 +141,17 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 	case in.codeSource == "email":
 		emitEmailFactor(env, subject, "the site's second factor is a code it emails, after the password")
 	}
+	// A short emailed code (ASVS V6.5.4).
+	if in.emailedCode != "" {
+		emitWeakCode(env, subject, "emailed sign-in", []string{in.emailedCode})
+	}
 	return nil
 }
 
-const ruleEmailFactor = "auth.email-factor"
+const (
+	ruleEmailFactor = "auth.email-factor"
+	ruleWeakCode    = "auth.mfa.weak-code"
+)
 
 func emitEmailFactor(env *engine.Env, at, how string) {
 	env.Emit(finding.Finding{RuleID: ruleEmailFactor, Confidence: finding.ConfidenceCertain,
@@ -415,6 +422,8 @@ type signedIn struct {
 	// codeSource, where it came from: totp, or email.
 	codeSent   bool
 	codeSource string
+	// emailedCode is the code the site emailed, that signed in.
+	emailedCode string
 	// served says the target page answered 2xx with the session when it
 	// was made (a direct sign-in).
 	served bool
@@ -645,9 +654,17 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	}
 	// A second factor: the code the account's authenticator shows now, or
 	// the one the site emails.
-	codeFrom := ""
+	codeFrom, emailed := "", ""
 	if attempt.CodeAsked {
 		code, source := codeSource(env, acct, mark)
+		if source == "email" {
+			read := code
+			code = func(ctx context.Context) (string, error) {
+				c, err := read(ctx)
+				emailed = c
+				return c, err
+			}
+		}
 		if f, ok := ctx.Value(codeOverrideKey{}).(func(context.Context) (string, error)); ok {
 			code, source = f, "chosen"
 		}
@@ -774,7 +791,7 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts), BrowserHeld: true}
 	in := &signedIn{session: session, page: page, cookies: names,
 		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite,
-		codeSent: attempt.CodeSent, codeSource: codeFrom}
+		codeSent: attempt.CodeSent, codeSource: codeFrom, emailedCode: emailed}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
 			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {

@@ -1683,6 +1683,36 @@
     }
   },
   {
+    "id": "auth.mfa.weak-code",
+    "name": "Short One-Time or Recovery Codes",
+    "severity": "medium",
+    "description": "A code that stands in for a second factor carries under 20 bits, by its length and the characters it uses: a code the site emailed to sign in (four digits, for instance), or the recovery (backup) codes shown when the authenticator app was set up. A short code can be guessed with the password in hand, more so where wrong codes aren't limited. ASVS counts six random digits as enough.",
+    "remediation": "Make emailed codes and recovery codes of at least 20 bits from a cryptographically secure random generator (six digits, or four letters and digits; recovery codes are better at 50 or more), and limit wrong guesses.",
+    "cwe": [
+      330,
+      521
+    ],
+    "tags": [
+      "auth",
+      "2fa"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.5.4",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      },
+      {
+        "title": "NIST SP 800-63B section 5.1.2 (look-up secrets)",
+        "url": "https://pages.nist.gov/800-63-3/sp800-63b.html#lookupsecrets"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.5.4"
+      ]
+    }
+  },
+  {
     "id": "auth.oauth.client-auth-shared-secret",
     "name": "OAuth Clients Authenticate Only With Shared Secrets",
     "severity": "info",
@@ -2976,6 +3006,36 @@
     }
   },
   {
+    "id": "auth.session.password-in-storage",
+    "name": "Password Kept in Browser Storage",
+    "severity": "medium",
+    "description": "While signed in, the site keeps the account's password in localStorage or sessionStorage (as it is, or URL or Base64 encoded, alone or inside a stored object). Any script that runs on the site can read browser storage (an XSS flaw, or a compromised third-party library), and localStorage outlives the session on a shared computer; the password, unlike a session, works anywhere and for as long as it's unchanged.",
+    "remediation": "Never keep the password in the browser after signing in: trade it for a session (an HttpOnly cookie), and for \"remember me\" use a separate, revocable token.",
+    "cwe": [
+      922,
+      312
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V14.3.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md"
+      },
+      {
+        "title": "OWASP HTML5 Security Cheat Sheet - Local Storage",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.3.3"
+      ]
+    }
+  },
+  {
     "id": "auth.session.predictable",
     "name": "Predictable Session Token",
     "severity": "high",
@@ -3246,6 +3306,37 @@
     "compliance": {
       "asvs": [
         "V6.5.1"
+      ]
+    }
+  },
+  {
+    "id": "auth.totp.reset-bypass",
+    "name": "Password Reset Gets Past Two-Factor Authentication",
+    "severity": "high",
+    "description": "With two-factor authentication on, the password reset emailed a link that, once it set a new password, either left the browser signed in without the code, or turned the second factor off, so the new password alone signed in. Anyone who reads the account's email (or takes it over) gets the whole account; the second factor was meant to stop exactly that.",
+    "remediation": "After a reset, send the user to sign in, and ask for the second factor as at any sign-in; keep it on through the reset. If the second factor is lost too, recover it through a separate, slower process.",
+    "cwe": [
+      287,
+      640
+    ],
+    "tags": [
+      "auth",
+      "2fa",
+      "password-reset"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.4.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      },
+      {
+        "title": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.4.3"
       ]
     }
   },
@@ -9257,7 +9348,8 @@
     "compliance": {
       "asvs": [
         "V1.2.1",
-        "V1.3.1"
+        "V1.3.1",
+        "V1.3.5"
       ],
       "pci-dss": [
         "6.2.4"

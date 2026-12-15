@@ -10,7 +10,8 @@
       "browser"
     ],
     "rules": [
-      "auth.email-factor"
+      "auth.email-factor",
+      "auth.mfa.weak-code"
     ],
     "observes": [
       "auth.session",
@@ -3155,7 +3156,7 @@
   {
     "id": "inject.xss.stored",
     "name": "Stored cross-site scripting",
-    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working; whether anyone sees it is checked without the scan's session.",
+    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3501,7 +3502,7 @@
   {
     "id": "auth.sessions",
     "name": "Session handling",
-    "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token in the browser's storage. Needs --login-user.",
+    "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token (nor, signed in, the password) in the browser's storage. Needs --login-user.",
     "phase": "final",
     "intrusiveness": "safe",
     "tags": [
@@ -3514,13 +3515,14 @@
       "auth.session.logout",
       "auth.session.storage-kept",
       "auth.session.no-sign-out",
-      "auth.session.token-in-storage"
+      "auth.session.token-in-storage",
+      "auth.session.password-in-storage"
     ]
   },
   {
     "id": "auth.totp",
     "name": "Two-factor authentication (TOTP)",
-    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice; and checks the secret and turning the app off. Needs register: {totp: true}.",
+    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, after a password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3537,7 +3539,12 @@
       "auth.totp.secret-leaked",
       "auth.totp.recovery-reuse",
       "auth.totp.disable-without-reauth",
-      "auth.totp.secret-shown-again"
+      "auth.totp.secret-shown-again",
+      "auth.mfa.weak-code",
+      "auth.totp.reset-bypass"
+    ],
+    "after": [
+      "auth.password-reset"
     ]
   },
   {

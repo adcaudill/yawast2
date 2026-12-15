@@ -27,5 +27,9 @@ The [`auth.login`](/checks/#auth.login) check (Sign in (authenticated scan)): Si
 - [OWASP ASVS 5.0 - V6.3.6](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md)
 - [CWE-308](https://cwe.mitre.org/data/definitions/308.html)
 
+## Related findings
+
+- [Short One-Time or Recovery Codes](/rules/auth.mfa.weak-code/) (`auth.mfa.weak-code`)
+
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

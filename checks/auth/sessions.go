@@ -2,6 +2,8 @@ package auth
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -25,6 +27,7 @@ const (
 	ruleStorage   = "auth.session.storage-kept"
 	ruleNoSignOut = "auth.session.no-sign-out"
 	ruleInStorage = "auth.session.token-in-storage"
+	rulePwStorage = "auth.session.password-in-storage" //nolint:gosec // a rule ID, not a credential
 )
 
 // Sessions tests how the application handles the sessions it issues, in a
@@ -36,7 +39,9 @@ const (
 //   - sign-out: after clicking the application's sign-out control (and
 //     seeing the browser signed out), the session from before still works;
 //   - and the browser still holds a token in localStorage or
-//     sessionStorage that it held signed in (ASVS V14.3.1).
+//     sessionStorage that it held signed in (ASVS V14.3.1);
+//   - and, signed in, the browser's storage holds the password (ASVS
+//     V14.3.3).
 //
 // Whether a request is signed in is decided on one page: --login-check-url
 // (with --logged-in-match or --logged-out-match, if given), or the first of
@@ -50,12 +55,12 @@ func (Sessions) Meta() engine.Meta {
 		ID:   "auth.sessions",
 		Name: "Session handling",
 		Description: "Signs in again, in a session of its own, and checks that signing in issues a new session ID " +
-			"(session fixation), that signing out ends the session on the server, and that it leaves no token in " +
+			"(session fixation), that signing out ends the session on the server, and that it leaves no token (nor, signed in, the password) in " +
 			"the browser's storage. Needs --login-user.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "browser", "session"},
-		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut, ruleInStorage},
+		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut, ruleInStorage, rulePwStorage},
 	}
 }
 
@@ -95,7 +100,7 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 	}
 	env.Note("signed in or not is judged on " + o.url)
 	testFixation(ctx, env, in, o)
-	testSignOut(ctx, env, tab, in, o)
+	testSignOut(ctx, env, tab, in, o, acct.Password())
 	return nil
 }
 
@@ -218,7 +223,7 @@ func testFixation(ctx context.Context, env *engine.Env, in *signedIn, o *oracle)
 
 // testSignOut clicks the application's sign-out control, checks that the
 // browser is signed out, then replays the session from before.
-func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle) {
+func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle, password string) {
 	var so *browser.SignOut
 	var stored []browser.StorageEntry // the browser's storage, signed in
 	var searched []string             // pages searched, without an error, and with no control
@@ -246,6 +251,7 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 		}
 	}
 	tokenInStorage(env, in, stored)
+	passwordInStorage(env, password, stored)
 	if so == nil {
 		env.Note("no sign-out control (a link or button labeled sign out, log out, or log off) found; signing out not tested")
 		// Only pages searched in full count: one that failed to load says
@@ -444,4 +450,80 @@ func tokenInStorage(env *engine.Env, in *signedIn, stored []browser.StorageEntry
 	env.Emit(finding.Finding{RuleID: ruleInStorage, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: env.Target.String()}, Key: "token-in-storage",
 		Evidence: finding.Evidence{Highlight: keys[0], Data: map[string]string{"kept": strings.Join(keys, ", "), "token": kind}}})
+}
+
+// minStoredPassword is the shortest password looked for in storage: a
+// shorter one is found in values by chance.
+const minStoredPassword = 6
+
+// passwordInStorage reports the account's password in localStorage or
+// sessionStorage while signed in, as it is, URL encoded, or in Base64 (ASVS
+// V14.3.3): any script on the site reads it there, and it outlives the
+// session.
+func passwordInStorage(env *engine.Env, password string, stored []browser.StorageEntry) {
+	keys := holding(password, stored)
+	if len(keys) == 0 {
+		return
+	}
+	env.Emit(finding.Finding{RuleID: rulePwStorage, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: env.Target.String()}, Key: "password-in-storage",
+		Evidence: finding.Evidence{Highlight: keys[0], Data: map[string]string{"kept": strings.Join(keys, ", "),
+			"how": "signed in, the browser's storage holds the account's password"}}})
+}
+
+// holding lists the storage entries (area.key) that hold password.
+func holding(password string, stored []browser.StorageEntry) []string {
+	if len(password) < minStoredPassword {
+		return nil
+	}
+	var keys []string
+	for _, e := range stored {
+		for _, d := range storedDecodings(e.Value) {
+			if strings.Contains(d, password) {
+				keys = append(keys, e.Area+"."+e.Key)
+				break
+			}
+		}
+	}
+	return keys
+}
+
+// storedDecodings returns a stored value as is, URL decoded, and Base64
+// decoded (either alphabet, padded or not), and the same for each string
+// in it that is JSON.
+func storedDecodings(v string) []string {
+	out := []string{v}
+	if u, err := url.QueryUnescape(v); err == nil && u != v {
+		out = append(out, u)
+	}
+	// A JSON object's strings: an encoded password inside a stored object.
+	var doc any
+	if json.Unmarshal([]byte(v), &doc) == nil {
+		var walk func(any)
+		walk = func(x any) {
+			switch t := x.(type) {
+			case string:
+				out = append(out, t)
+			case []any:
+				for _, e := range t {
+					walk(e)
+				}
+			case map[string]any:
+				for _, e := range t {
+					walk(e)
+				}
+			}
+		}
+		walk(doc)
+	}
+	for _, s := range slices.Clone(out) {
+		s = strings.TrimSpace(s)
+		for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.URLEncoding, base64.RawStdEncoding, base64.RawURLEncoding} {
+			if b, err := enc.DecodeString(s); err == nil {
+				out = append(out, string(b))
+				break
+			}
+		}
+	}
+	return out
 }

@@ -1118,32 +1118,10 @@ func (r *resetter) testNotice(ctx context.Context, mark inbox.Mark, used *resetM
 // signs in with it: true, with the account's password changed, if that
 // works.
 func (r *resetter) resetWith(ctx context.Context, link string) bool {
-	r.mu.Lock()
-	which := slices.IndexFunc(r.issued, func(l issuedLink) bool { return l.link == link })
-	r.mu.Unlock()
-	r.env.Log.Debug("resetting with a link", "issued", which, "of", len(r.issued), "token", truncate(linkToken(link, r.email, r.acct.Name), 6))
-	tab, err := r.pool.NewIsolatedTab(ctx, nil)
-	if err != nil {
+	pw, _, ok := r.setPassword(ctx, link)
+	if !ok {
 		return false
 	}
-	defer tab.Close()
-	site := r.env.Target.Hostname()
-	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
-	if err := tab.Navigate(ctx, link); err != nil {
-		return false
-	}
-	tab.PressOnly(ctx)
-	if lf, err := tab.FindLogin(); err == nil && lf.Found && lf.Identifier {
-		r.env.Log.Debug("reset link led to a sign-in page", "text", truncate(tab.Text(300), 300))
-		return false // a sign-in page: the link didn't work
-	}
-	pw := resetPassword(r.acct)
-	r.env.HTTP.AddSecrets(pw)
-	if set, err := tab.SetPassword(ctx, pw, browser.Identity{Email: r.email, Username: r.acct.Username}); !set {
-		r.env.Log.Debug("reset link's page took no password", "err", err, "text", truncate(tab.Text(300), 300))
-		return false
-	}
-	r.env.Log.Debug("reset link's page took the password", "text", truncate(tab.Text(300), 300))
 	try := *r.acct
 	form := *r.acct.Form
 	form.Password = auth.NewSecret(pw)
@@ -1154,6 +1132,52 @@ func (r *resetter) resetWith(ctx context.Context, link string) bool {
 	}
 	r.acct.Form.Password = auth.NewSecret(pw)
 	return true
+}
+
+// setPassword opens link and sets a new password on the page it leads to:
+// the password, and the browser's session once it was set (nil: none, or
+// the page asked for the authenticator's code too, which signs in rightly).
+// The account isn't changed: the caller signs in with the password first.
+func (r *resetter) setPassword(ctx context.Context, link string) (string, *httpx.Session, bool) {
+	r.mu.Lock()
+	which := slices.IndexFunc(r.issued, func(l issuedLink) bool { return l.link == link })
+	r.mu.Unlock()
+	r.env.Log.Debug("resetting with a link", "issued", which, "of", len(r.issued), "token", truncate(linkToken(link, r.email, r.acct.Name), 6))
+	tab, err := r.pool.NewIsolatedTab(ctx, nil)
+	if err != nil {
+		return "", nil, false
+	}
+	defer tab.Close()
+	site := r.env.Target.Hostname()
+	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+	if err := tab.Navigate(ctx, link); err != nil {
+		return "", nil, false
+	}
+	tab.PressOnly(ctx)
+	if lf, err := tab.FindLogin(); err == nil && lf.Found && lf.Identifier {
+		r.env.Log.Debug("reset link led to a sign-in page", "text", truncate(tab.Text(300), 300))
+		return "", nil, false // a sign-in page: the link didn't work
+	}
+	pw := resetPassword(r.acct)
+	r.env.HTTP.AddSecrets(pw)
+	id := browser.Identity{Email: r.email, Username: r.acct.Username}
+	coded := false
+	if key, ok := r.acct.TOTPKey(); ok {
+		id.Code = func(ctx context.Context) (string, error) {
+			coded = true
+			return currentCode(ctx, key)
+		}
+	}
+	if set, err := tab.SetPassword(ctx, pw, id); !set {
+		r.env.Log.Debug("reset link's page took no password", "err", err, "text", truncate(tab.Text(300), 300))
+		return "", nil, false
+	}
+	r.env.Log.Debug("reset link's page took the password", "text", truncate(tab.Text(300), 300))
+	var sess *httpx.Session
+	if c, _, err := tab.Cookies(r.env.Target); err == nil && c != "" && !coded {
+		sess = &httpx.Session{Cookie: c, Secrets: cookieValues(c)}
+	}
+	return pw, sess, true
 }
 
 // resetPassword is a new password of the shape the account's has (its
