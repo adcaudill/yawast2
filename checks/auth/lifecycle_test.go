@@ -42,6 +42,11 @@ type lifeOpts struct {
 	// adminRowOnly: the user list's rows hold the actions, in a menu, and
 	// there's no page per user (Nextcloud's).
 	adminRowOnly bool
+	// A password change form on the settings page (current, new, again).
+	pwChange     bool
+	blocklist    bool // the change refuses common passwords
+	pwEndsOthers bool // a change ends the account's other sessions
+	pwOffer      bool // the form offers to sign out other sessions (unticked)
 }
 
 // lifeAdmin is lifeApp's administrator.
@@ -189,8 +194,17 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		if o.noDelete {
 			del = ""
 		}
+		pw := ""
+		if o.pwChange {
+			pw = `<h2>Password</h2><form method="post" action="/settings/password"><label>Current password <input type="password" name="old" autocomplete="current-password"></label>` +
+				`<label>New password <input type="password" name="new" autocomplete="new-password"></label><label>Confirm new password <input type="password" name="new2" autocomplete="new-password"></label>`
+			if o.pwOffer {
+				pw += `<label><input type="checkbox" name="others"> Sign out of all other sessions</label>` //nolint:gosec // markup, not a credential
+			}
+			pw += `<button>Change password</button></form>`
+		}
 		page(w, `<h1>Settings</h1><form method="post" action="/settings/email"><label>Email <input type="email" name="email" value="`+u.email+`"></label>`+
-			`<label>Current password <input type="password" name="current"></label><button>Save</button></form>`+del)
+			`<label>Current password <input type="password" name="current"></label><button>Save</button></form>`+pw+del)
 	})
 	mux.HandleFunc("POST /settings/email", func(w http.ResponseWriter, r *http.Request) {
 		u := current(r)
@@ -217,6 +231,38 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			}
 		}
 		page(w, "<p>Saved.</p>")
+	})
+	mux.HandleFunc("POST /settings/password", func(w http.ResponseWriter, r *http.Request) {
+		u := current(r)
+		if u == nil || !o.pwChange {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		next := r.FormValue("new")
+		common := map[string]bool{"Password1234567!": true, "P@ssw0rd12345678": true, "Password123!": true, "P@ssw0rd123": true}
+		switch {
+		case r.FormValue("old") != u.password:
+			page(w, "<p>Your current password is wrong.</p>")
+			return
+		case next == "" || next != r.FormValue("new2"):
+			page(w, "<p>The passwords don't match.</p>")
+			return
+		case o.blocklist && common[next]:
+			page(w, "<p>That password is too common.</p>")
+			return
+		}
+		c, _ := r.Cookie("sid")
+		a.mu.Lock()
+		u.password = next
+		if o.pwEndsOthers || r.FormValue("others") != "" {
+			for sid, su := range a.sessions {
+				if su == u && sid != c.Value {
+					delete(a.sessions, sid)
+				}
+			}
+		}
+		a.mu.Unlock()
+		page(w, "<p>Your password was changed.</p>")
 	})
 	mux.HandleFunc("GET /settings/delete", func(w http.ResponseWriter, r *http.Request) {
 		if current(r) == nil || o.noDelete {
@@ -372,6 +418,10 @@ func TestAccountLifecycle(t *testing.T) {
 		{"link signs in again", lifeOpts{signInLink: true, endSessions: true, emailNotice: true}, []string{"auth.activation.login-reusable"}, 1},
 		{"password made and emailed", lifeOpts{madePass: true, singleUse: true, endSessions: true, emailNotice: true},
 			[]string{"auth.initial-password.reusable", "auth.initial-password.weak"}, 1},
+		{"password change: common taken, sessions kept", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true},
+			[]string{"auth.password-change.common-accepted", "auth.password-change.sessions-kept"}, 1},
+		{"password change: sound", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwEndsOthers: true}, nil, 1},
+		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -382,13 +432,17 @@ func TestAccountLifecycle(t *testing.T) {
 			var got []string
 			for _, id := range enginetest.RuleIDs(rep) {
 				if strings.HasPrefix(id, "auth.activation.") || strings.HasPrefix(id, "auth.initial-password.") ||
-					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" {
+					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" ||
+					strings.HasPrefix(id, "auth.password-change.") {
 					got = append(got, id)
 				}
 			}
 			sort.Strings(got)
 			if strings.Join(got, " ") != strings.Join(c.want, " ") {
 				t.Errorf("rules %v, want %v\nnotes: %s", got, c.want, notes(rep))
+			}
+			if c.o.pwChange && strings.Contains(notes(rep), "changing the password not tested") {
+				t.Errorf("the password change wasn't tested: %s", notes(rep))
 			}
 			app.mu.Lock()
 			deleted := app.deleted
