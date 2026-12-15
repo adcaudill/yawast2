@@ -58,7 +58,7 @@ sign-in. Rules carry their ASVS requirements as they do PCI DSS's
 | Requirement | How |
 |---|---|
 | 1.4.2 Inbound traffic restricted | databases (MySQL, PostgreSQL, SQL Server, Oracle, MongoDB, Redis, Elasticsearch, CouchDB, Cassandra, Memcached) and remote desktops (RDP, VNC) reachable from the scan: the port scan, `--enable network.ports` |
-| 2.2.2 Vendor default accounts | default credentials that sign in: products' documented defaults and a few generic accounts on sign-in forms (`--level intrusive`, one guess per account), and Tomcat Manager |
+| 2.2.2 Vendor default accounts | default credentials that sign in: products' documented defaults and a few generic accounts on sign-in forms (`--level intrusive`, one guess per account), Tomcat Manager, and databases that take no password or their default (the port scan) |
 | 2.2.4 Only necessary functions | debug modes and toolbars, sample applications, status pages, risky methods, open proxies |
 | 2.2.7 Administrative access encrypted | telnet, FTP, rlogin, rsh reachable: the port scan |
 | 3.3.1 Sensitive authentication data not kept | card security codes (cvv, cvc, ...) in URLs, which logs keep |

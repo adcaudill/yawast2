@@ -20,7 +20,7 @@ Make session IDs and tokens with a cryptographically secure random generator, at
 
 ## How yawast finds it
 
-The [`auth.session-tokens`](/checks/#auth.session-tokens) check (Predictable session tokens): Collects twenty of each session or token cookie the site issues (to a new visitor, and, at --level intrusive, from forms with nothing to fill in) and reports values that are a counter, the time, a hash of either, or too short to be unguessable. It runs at the safe level.
+The [`auth.session-tokens`](/checks/#auth.session-tokens) check (Predictable session tokens): Collects twenty of each session or token cookie the site issues (to a new visitor, and, at --level intrusive, from forms with nothing to fill in) and reports values that are a counter, the time, a hash of either, or too short to be unguessable; and the same of forms' hidden anti-forgery tokens. It runs at the safe level.
 
 ## References
 
@@ -33,6 +33,7 @@ The [`auth.session-tokens`](/checks/#auth.session-tokens) check (Predictable ses
 
 - [Session Token Too Short to Be Unguessable](/rules/auth.session.short/) (`auth.session.short`)
 - [Session Token Under 128 Bits](/rules/auth.session.under-128-bits/) (`auth.session.under-128-bits`)
+- [Predictable Anti-Forgery Token](/rules/http.csrf.weak-token/) (`http.csrf.weak-token`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

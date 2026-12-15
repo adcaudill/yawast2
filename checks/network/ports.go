@@ -39,7 +39,11 @@ const (
 // remote desktops (RDP, VNC), and databases. Where the service speaks first
 // (FTP's greeting, telnet's option negotiation, VNC's version, MySQL's
 // handshake), what it sends is read, still sending nothing, and confirms
-// it (certain); otherwise the port's number names it (firm).
+// it (certain); otherwise the port's number names it (firm). A database
+// port is then signed in to as anyone may: Redis and Memcached without a
+// password, Elasticsearch's and CouchDB's HTTP APIs without credentials,
+// MySQL as root with an empty password, PostgreSQL as postgres with none
+// or "postgres"; only the server's version or status is read.
 type Ports struct {
 	List []wordlist.Port // nil: the embedded list
 }
@@ -49,14 +53,14 @@ func (Ports) Meta() engine.Meta {
 		ID:   "network.ports",
 		Name: "Open ports",
 		Description: "Connects to the 999 most common TCP ports on each of the host's addresses, records the " +
-			"open ones, and reports cleartext administration, remote desktops, and databases among them (a port " +
-			"scan; off by default).",
+			"open ones, and reports cleartext administration, remote desktops, and databases among them, and databases " +
+			"that take anyone (no password, or the default one) (a port scan; off by default).",
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Intrusive,
 		OptIn:         true,
 		Tags:          []string{"network"},
 		Observes:      []string{"network.port"},
-		Rules:         []string{ruleCleartext, ruleRemoteAccess, ruleDatabase},
+		Rules:         []string{ruleCleartext, ruleRemoteAccess, ruleDatabase, ruleNoAuth},
 	}
 }
 
@@ -172,6 +176,13 @@ feed:
 		env.Emit(finding.Finding{RuleID: svc.rule, Confidence: conf,
 			Location: finding.Location{URL: "tcp://" + hostPort}, Key: svc.name,
 			Evidence: finding.Evidence{Highlight: svc.name + " on " + hostPort, Data: data}})
+		// Open to anyone: no password, or the default one (ASVS V13.2.3).
+		if got := probeNoAuth(ctx, env, o.port.Number, hostPort); got != "" {
+			env.Emit(finding.Finding{RuleID: ruleNoAuth, Confidence: finding.ConfidenceCertain,
+				Location: finding.Location{URL: "tcp://" + hostPort}, Key: svc.name,
+				Evidence: finding.Evidence{Highlight: got, Data: map[string]string{"service": svc.name, "port": strconv.Itoa(o.port.Number),
+					"address": o.addr, "host": host, "how": got}}})
+		}
 	}
 	return nil
 }

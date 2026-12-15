@@ -75,6 +75,8 @@ const (
 	ruleEmailChangeNoNotice   = "auth.email-change.no-notification"
 	ruleChangeCommon          = "auth.password-change.common-accepted"
 	ruleChangeSessionsKept    = "auth.password-change.sessions-kept"
+	ruleEndIneffective        = "auth.session.end-ineffective"
+	ruleEndNoReauth           = "auth.session.end-without-reauth"
 )
 
 // AccountLifecycle tests an account from its start to its end, on one the
@@ -91,6 +93,10 @@ const (
 //     common passwords that fits its rules (V6.2.4, V6.2.12; then to a
 //     strong one again), and another session still signed in afterwards,
 //     with no offer to end it (V7.4.3).
+//   - its sessions (V7.5.2): from the list of its sessions on its settings
+//     pages, the others ended one by one, and the other session still
+//     signed in when none is left, or the list ending them without asking
+//     for the password.
 //   - its deletion (V7.4.2): it signs in twice, deletes the account from
 //     its settings (the site's "delete my account", confirming as asked),
 //     and reports the other session still signed in.
@@ -112,7 +118,7 @@ func (AccountLifecycle) Meta() engine.Meta {
 		Tags:          []string{"auth"},
 		Rules: []string{ruleActivationWeak, ruleActivationReusable, ruleActivationLoginReused, ruleInitialWeak,
 			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice, ruleChangeCommon,
-			ruleChangeSessionsKept},
+			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth},
 	}
 }
 
@@ -160,6 +166,11 @@ func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
 		// The pages show the new address, and a site may end other
 		// sessions on the change: a new session, and the page that tells
 		// it signed in, before the deletion.
+		if other, problem := signInAccount(ctx, env, acct, signInApart); problem == "" {
+			l.other, l.oracle = other, findOracle(ctx, env, other)
+		}
+	}
+	if l.testEndSession(ctx) {
 		if other, problem := signInAccount(ctx, env, acct, signInApart); problem == "" {
 			l.other, l.oracle = other, findOracle(ctx, env, other)
 		}
@@ -354,7 +365,8 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 // the page signing in leads to and the settings it links to.
 var settingsPaths = []string{"/account", "/settings", "/profile", "/account/settings", "/settings/account", "/user/settings",
 	"/users/edit", "/user/edit", "/profile/edit", "/account/edit", "/me", "/account/delete", "/settings/delete",
-	"/account/close", "/settings/privacy", "/my-account", "/user/profile",
+	"/account/close", "/settings/privacy", "/my-account", "/user/profile", "/settings/security", "/account/security",
+	"/settings/sessions", "/account/sessions", "/accounts/sessions/", "/settings/user/security", "/my/sessions",
 	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit"}
 
 // settingsLinks finds a page's links to its account's settings,
@@ -375,13 +387,13 @@ const maxDeletePages = 24
 // settingsTabs finds a settings page's links to its other parts that may
 // hold the deletion control: account, privacy, data, security, advanced,
 // danger zone; same-origin, at most four.
-const settingsTabs = `(() => { const re = /\baccount\b|password|privacy|\bdata\b|security|advanced|danger|delete|close|deactivat/i; const out = [];
+const settingsTabs = `(() => { const re = /\baccount\b|password|sessions?\b|devices?\b|privacy|\bdata\b|security|advanced|danger|delete|close|deactivat/i; const out = [];
   if (!/setting|account|profile|preference|\/me\b|\/my\b/i.test(location.pathname)) return '[]';
   for (const a of document.querySelectorAll('a[href]')) {
     const t = ((a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).replace(/\s+/g, ' ').trim();
     if (!re.test(t) || /log ?out|sign ?out|\?|#/i.test(a.getAttribute('href') || '') || a.origin !== location.origin || a.href === location.href || out.includes(a.href)) continue;
     if (!/setting|account|profile|preference|privacy|security|\/me\b|\/my\b/i.test(a.pathname)) continue;
-    out.push(a.href); if (out.length === 4) break; }
+    out.push(a.href); if (out.length === 8) break; }
   return JSON.stringify(out); })()`
 
 // deletedWords are what a page says once the account is gone.
@@ -555,8 +567,14 @@ func (l *lifecycle) signedInTab(ctx context.Context) (*browser.Tab, string) {
 // their own tabs: "Account", "Privacy"; the control is often a page
 // further, Gitea's /user/settings/account), and the usual paths. Bounded.
 // It returns the page (the tab left on it), or "", and the pages tried.
-func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, found func() bool) (string, []string) {
+// first are paths tried before the rest.
+func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, found func() bool, first ...string) (string, []string) {
 	var pages []string
+	for _, p := range first {
+		if u, err := l.env.Target.Parse(p); err == nil {
+			pages = append(pages, u.String())
+		}
+	}
 	if l.landing != "" {
 		pages = append(pages, l.landing)
 		if tab.Navigate(ctx, l.landing) == nil {

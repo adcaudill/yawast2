@@ -24,8 +24,8 @@ requirements:
   - id: "2.2.2"
     title: Vendor default accounts are managed (removed, disabled, or their passwords changed)
     testable: true
-    note: Default credentials that still sign in, on sign-in forms (--level intrusive) and Tomcat Manager.
-    rules: [auth.default-credentials, app.tomcat.manager-password]
+    note: Default credentials that still sign in, on sign-in forms (--level intrusive) and Tomcat Manager, and databases that take no password or their default (the port scan).
+    rules: [auth.default-credentials, app.tomcat.manager-password, network.service.no-auth]
 
   - id: "2.2.4"
     title: Only necessary services, protocols, daemons, and functions are enabled

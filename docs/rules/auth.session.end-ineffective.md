@@ -1,0 +1,45 @@
+---
+layout: doc
+title: "Ending a Session Leaves It Signed In"
+permalink: /rules/auth.session.end-ineffective/
+section: reference
+rule: auth.session.end-ineffective
+description: "On the list of its sessions (or devices) in the settings of an account the scan registered, the account's other sessions were ended with each row's own control, until none was left or ending one left it listed; a session signed in before was still signed in afterwards."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>auth.session.end-ineffective</code> <span class="badge sev-medium">medium</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/613.html">CWE-613</a></p>
+
+## What it means
+
+On the list of its sessions (or devices) in the settings of an account the scan registered, the account's other sessions were ended with each row's own control, until none was left or ending one left it listed; a session signed in before was still signed in afterwards. A user who ends a session on a lost device, or one they don't recognize, is told it's gone while whoever holds it keeps the account.
+
+## How to fix it
+
+End the session on the server when the user asks: delete or invalidate it in the session store (and revoke its refresh tokens), so its cookie or token is refused on the next request.
+
+## How yawast finds it
+
+The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account activation and deletion): With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it. It runs at the intrusive level.
+
+## References
+
+- [OWASP ASVS 5.0 - V7.5.2](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md)
+- [CWE-613](https://cwe.mitre.org/data/definitions/613.html)
+
+## Related findings
+
+- [Account Activation Link Signs In Again](/rules/auth.activation.login-reusable/) (`auth.activation.login-reusable`)
+- [Account Activation Link Accepted Again](/rules/auth.activation.reusable/) (`auth.activation.reusable`)
+- [Predictable Account Activation Token](/rules/auth.activation.weak-token/) (`auth.activation.weak-token`)
+- [No Notice to the Old Address of an Email Change](/rules/auth.email-change.no-notification/) (`auth.email-change.no-notification`)
+- [Initial Password Not Changed After First Use](/rules/auth.initial-password.reusable/) (`auth.initial-password.reusable`)
+- [Weak Initial Password](/rules/auth.initial-password.weak/) (`auth.initial-password.weak`)
+- [Password Change Accepts a Common Password](/rules/auth.password-change.common-accepted/) (`auth.password-change.common-accepted`)
+- [Other Sessions Kept After a Password Change](/rules/auth.password-change.sessions-kept/) (`auth.password-change.sessions-kept`)
+- [Password Emailed to the User](/rules/auth.password.emailed/) (`auth.password.emailed`)
+- [Sessions Ended Without Signing In Again](/rules/auth.session.end-without-reauth/) (`auth.session.end-without-reauth`)
+- [Session Kept After the Account Is Deleted](/rules/auth.session.kept-after-delete/) (`auth.session.kept-after-delete`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

@@ -816,6 +816,46 @@ rules:
       - title: OWASP ASVS 5.0 - V7.4.5
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
 
+  - id: auth.session.end-ineffective
+    name: Ending a Session Leaves It Signed In
+    severity: medium
+    description: >-
+      On the list of its sessions (or devices) in the settings of an account
+      the scan registered, the account's other sessions were ended with each
+      row's own control, until none was left or ending one left it listed;
+      a session signed in before was still signed in afterwards. A user who
+      ends a session on a lost device, or one they don't recognize, is told
+      it's gone while whoever holds it keeps the account.
+    remediation: >-
+      End the session on the server when the user asks: delete or
+      invalidate it in the session store (and revoke its refresh tokens),
+      so its cookie or token is refused on the next request.
+    cwe: [613]
+    tags: [auth, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.5.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
+  - id: auth.session.end-without-reauth
+    name: Sessions Ended Without Signing In Again
+    severity: low
+    description: >-
+      Another session of an account the scan registered was ended from the
+      account's list of sessions without the password (or a code) being
+      asked again. OWASP ASVS asks that a user authenticate again, with at
+      least one factor, before ending sessions, so that someone in an
+      unattended session can't sign the owner out of their other devices
+      and keep the account to themselves.
+    remediation: >-
+      Ask for the password or a second factor (or rely on a recent
+      re-authentication, within minutes) before ending the account's
+      sessions from its settings.
+    cwe: [306]
+    tags: [auth, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.5.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
   - id: auth.session.kept-after-delete
     name: Session Kept After the Account Is Deleted
     severity: medium
