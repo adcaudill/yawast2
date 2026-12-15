@@ -9,9 +9,9 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-12 | 148 checks, 363 rules |
+| **yawast** | main, 2026-12-15 | 190 checks, 534 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
-| **Burp Scanner** | issue list, 2026-12-12 (183 issue types) | The industry standard, and the tool yawast should complement for pentesters |
+| **Burp Scanner** | issue list, 2026-12-15 (184 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
 | **Wapiti** | 3.3.7 (2026-12-11) | The other maintained OSS crawler-and-fuzzer scanner |
 | **Nikto** | 2.6.1 (2026-07-31) | The long-standing server scanner; 7,240 path tests, no crawler |
@@ -45,15 +45,16 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 |---|---|---|---|
 | [Finding what to test](#finding-what-to-test) | Crawl, JS rendering (router tables, forms submitted in the browser), OpenAPI, GraphQL, SOAP, path IDs, cookies and headers, hidden parameters | Burp, ZAP | Behind: no HAR, Postman, or Burp-traffic import |
 | [Signing in and sessions (scanner)](#signing-in-and-staying-signed-in) | Browser login (one page or two steps, TOTP, passkeys, recorded scripts, several accounts with roles), HTTP Basic, Digest, and NTLM, OAuth2 client credentials, tokens and API keys, accounts in a config file (also offered to MCP agents by name), session recovery, bearer tokens kept current | Burp, ZAP | Level: every gap in signing in closed; behind only on running all checks as each account |
-| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays), and only yawast tests ReDoS; ahead on second-order SQL injection (found where the value is used, even without an error); behind on blind SSTI and code injection out of band, and email headers |
+| [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays); ahead on second-order SQL injection (found where the value is used, even without an error); only yawast tests ReDoS, server-side JSON injection, type confusion, and mass assignment, and CSV formula injection without a callback |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): SSRF in band and blind (inputs and headers), cloud metadata, open proxies, Host routing, httpoxy, blind command and code injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level; ahead on open proxies and Host routing |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
-| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets), session fixation and sign-out, predictable session tokens, password policy | Burp | Ahead: sign-out, password policy, and automatic session token analysis are yawast's alone; behind only on default credentials |
+| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets, expiry), session fixation and sign-out, predictable session and CSRF tokens, password policy, default credentials | Burp | Ahead: sign-out, password policy, JWT expiry, and automatic token analysis are yawast's alone; default credentials generic, where Nuclei's are per product |
+| [Accounts, end to end](#accounts-end-to-end) | Accounts the scan registers, driven through activation, reset, two-factor, password and email changes, session lists, deletion, and an administrator's actions, with an inbox | None | **Alone**: no other tool drives an account through its life |
 | [Access control](#access-control) | Pages served without the session, one account's pages reached by another (a second account), 403 bypasses, spoofable client addresses, redirects that carry the page they guard | Burp, ZAP (alpha) | Ahead: the site's own links decide whose a page is, so shared pages aren't reported |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
-| [Cookies](#cookies) | Thorough | ZAP | Ahead |
+| [Cookies](#cookies) | Thorough, ECB encryption too | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard, JSONP | Nuclei, Burp | Level; ahead on JSONP; Nuclei tries more look-alike variants |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), hidden HTTP/2, Host header, methods, writable PUT | Burp | Level; ahead on cache deception; behind on HTTP/2 downgrade smuggling |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), HTTP/2 (hidden, forbidden fields, H2.TE at dangerous), Host header, methods, writable PUT, databases open to anyone (port scan) | Burp | Level; ahead on cache deception; behind on H2.CL smuggling |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
@@ -98,7 +99,7 @@ check.
 | OAuth2 client credentials (APIs) | ✅ an `oauth2` account: scope, audience, Basic or form client authentication; the token renewed before it expires and when it's refused (`test/labs/oauth2`, Keycloak) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | Token from a command, refreshed on 401 | ✅ a `command` account: plain or JSON output, any header; run again on a lost token, before `expires_in`, and every `every` (`test/labs/oauth2`) | ✅ script | ❌ | ❌ | ❌ | ❌ | – |
 | Detect a lost session and sign in again | ✅ including a single-page app's short-lived bearer token, replaced in captured requests by the current one | ✅ | ✅ | ❌ | ❌ | ❌ | – |
-| Registering accounts (opt-in, email confirmation followed) | ✅ up to five, plus-addressed or interactsh addresses, random passwords; the confirmation link followed, later steps, emailed codes, set-password links, and passwordless sign-ups followed; passwords fit to each form's rules; honeypots skipped; each account kept only if it signs in, and used as the scan's account or a peer for access control (validated on Gitea, BookStack, Redmine, WordPress, Joomla) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Registering accounts (opt-in, email confirmation followed) | ✅ up to five, plus-addressed or interactsh addresses, random passwords; the confirmation link followed, later steps, emailed codes, set-password links, and passwordless sign-ups followed; passwords fit to each form's rules; honeypots skipped; each account kept only if it signs in, and used as the scan's account or a peer for access control; forms in a dialog, codes of mixed-case letters (validated on Gitea, BookStack, Redmine, WordPress, Joomla, Keycloak, Mattermost, Wiki.js, Nextcloud, OpenProject, Paperless-ngx, Flarum) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Magic-link sign-in (a link or code emailed for an address) | ✅ `magic-link` accounts through the inbox: the link followed only on the target's host, a session required, a new link when the session is lost (validated on Ghost 6 members) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Emailed sign-in codes (an inbox the scan reads) | ✅ IMAP, POP3, or interactsh addresses; the code emailed after the password, matched to the account's address and the sign-in's time (validated on Ghost 6) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scan as several users | ✅ any number of accounts with roles (admin, user, guest): each account's pages, crawled as it, tried as every account with no more access, peers both ways, users on admin pages (vertical); the scan's other checks run as the first (validated on Kimai: CVE-2026-28685 both ways) | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P3: run every check as each account, not only access control |
@@ -132,11 +133,17 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Path traversal and file inclusion | ✅ including `php://filter`, and `/WEB-INF/web.xml` on Java sites | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
 | SQL statements in request parameters (a query the client sends) | ✅ passive: whole statements in the values the site's forms, links, and scripts send, matched strictly enough that English doesn't | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Remote file inclusion | ✅ a `data:` URL holding PHP that reverses a string, plain and base64, in inputs that hold a file or a path; reported when the result shows (not the code: file reading isn't inclusion); validated on PHP 8.3 (`test/labs/rfi`) | ✅ | 🟡 out-of-band resource load (a URL fetched and processed) | ✅ | ✅ | 🟡 | – |
-| Unrestricted file upload | ✅ intrusive: uploads found where they're served, anonymous uploads, HTML and SVG served inline (unless a CSP runs no script), and server pages that run (PHP, JSP, ASP.NET, SSI), past type, magic-byte, blocklist, and last-extension filters; proved inert, by a comment-only page losing its comment; validated on three Apache PHP setups, Express, and Tomcat (`test/labs/upload`) | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | – |
+| Unrestricted file upload | ✅ intrusive: uploads found where they're served, anonymous uploads, HTML and SVG served inline (unless a CSP runs no script), and server pages that run (PHP, JSP, ASP.NET, SSI), past type, magic-byte, blocklist, and last-extension filters; proved inert, by a comment-only page losing its comment; validated on three Apache PHP setups, Express, and Tomcat (`test/labs/upload`); image metadata kept; the EICAR file stored (opt-in) | 🟡 third-party, alpha | 🟡 informational | 🟡 detects forms | ✅ | 🟡 PUT | – |
 | Insecure deserialization (serialized objects in requests) | ✅ Java, .NET, pickle, PHP, Ruby, node-serialize, typed JSON (Jackson, Json.NET, fastjson including the 1.2.47 bypass), XStream, YAML in cookies, parameters, and bodies, confirmed harmlessly (a changed string shown, a harmless call run, a named type looked up or created); Shiro rememberMe with published keys; ASP.NET ViewState and JSF state (`http.viewstate`); validated on vulhub apps (`test/labs/deserialization`) | ✅ Java, JSF, ViewState | 🟡 serialized objects flagged, not confirmed; ViewState without a MAC | ❌ | ❌ | ❌ | – |
+| Hostile uploads (zip slip, archive symlinks, decompression bombs, pixel floods, large files) | ✅ `--level dangerous` only, for test systems: each sent through the upload forms and judged by what the server kept or how it answered (`http.upload-abuse`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Regular expression denial of service (ReDoS) | ✅ intrusive: exponential backtracking in every parameter, and the python-multipart, Rails, and Express header CVEs, by growth over lengths with a control, each response kept near a second (`test/labs/redos`) | ❌ | ❌ | 🟡 a few product CVEs tagged `dos`, excluded by default | ❌ | ❌ | – |
-| HTTP parameter pollution | ❌ | 🟡 beta | 🟡 client-side | ❌ | ❌ | ❌ | – (low value) |
-| Buffer overflow, format string | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
+| HTTP parameter pollution | 🟡 client-side: input written into links and form actions unencoded, so an encoded `&` adds a parameter (`inject.hpp`) | 🟡 beta, informational | 🟡 client-side | ❌ | ❌ | ❌ | P3: server-side (a parameter added to the backend's own requests) |
+| Server-side JSON injection | ✅ a value that closes its string and adds a member, found as a member of the JSON response (`inject.json`) | ❌ | 🟡 client-side (DOM) only | ❌ | ❌ | ❌ | – |
+| CSV (formula) injection | ✅ intrusive: where a CSV export the crawl found shows a stored value, `=marker` stored and found at the start of a cell, unescaped (`inject.csv`) | ❌ | ❌ | 🟡 a `-dast` template, by callback only | ❌ | ❌ | – |
+| Type confusion | ✅ query, form, and JSON parameters sent as arrays, reaching code that fails on them (PHP, Node.js, Python, Ruby errors) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Mass assignment | 🟡 signed in, intrusive: a JSON update API on the scan's own record saving a field its page doesn't send, set to a marker and restored; a role raised at `--level dangerous` | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M: form posts |
+| Format string injection | ✅ a printf directive or a Python `str.format` field shown replaced, or a runtime's error about it (`inject.format`) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
+| Buffer overflow | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
 | AI and LLM prompt injection | ❌ | ❌ | ❌ | ✅ 4 templates | ❌ | ❌ | P3: watch this space |
 
 ## Out-of-band and SSRF
@@ -169,10 +176,12 @@ the target's name.
 | Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Reflected XSS | ✅ 8 contexts, confirmed by parsing; a character-survival probe picks the payloads that can work (encoded quotes in handlers, backslash past escaped quotes), validated on PHP, Jinja2, and EJS escaping (`test/labs/escaping`) | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
-| Stored XSS | ✅ intrusive: a character probe in every field of every form, query, and JSON body (sized to fit, retried shorter), found again on the crawled pages, the pages submissions lead to, and links new since the crawl; previews confirmed, per-item pages followed; proved by the seed itself where it can be, else by inert payloads that leave the page working (never `</script>`); who sees it (anyone, or signed-in users); validated on WackoPicko (including the multi-step comment every scanner missed in "Why Johnny Can't Pentest"), DVWA at three levels, Gogs 0.12.8 (CVE-2022-31038), and MantisBT 2.15.0 (CVE-2018-14504) (`test/labs/stored-xss`) | ✅ | ✅ | ❌ | ✅ | ❌ | – |
+| Stored XSS | ✅ intrusive: a character probe in every field of every form, query, and JSON body (sized to fit, retried shorter), found again on the crawled pages, the pages submissions lead to, and links new since the crawl; previews confirmed, per-item pages followed; proved by the seed itself where it can be, else by inert payloads that leave the page working (never `</script>`); who sees it (anyone, or signed-in users); validated on WackoPicko (including the multi-step comment every scanner missed in "Why Johnny Can't Pentest"), DVWA at three levels, Gogs 0.12.8 (CVE-2022-31038), and MantisBT 2.15.0 (CVE-2018-14504) (`test/labs/stored-xss`); where a value shows as text, a Markdown and a BBCode link to a `javascript:` URL | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
 | Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ✅ static leads, confirmed in the browser (opt-in); unchecked web messages as a source | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | – |
+| DOM clobbering gadgets | 🟡 tentative, by static analysis: a global read with a fallback reaching a sink, which an element with that id or name would supply | ❌ | 🟡 DOM Invader, by hand | ❌ | ❌ | ❌ | – |
+| Cross-site script inclusion (XSSI) | ✅ signed in: a script of the site's that names the account with the session and not without it (`auth.xssi`) | 🟡 JSONP only (PTK, beta) | ❌ | ❌ | ❌ | ❌ | – |
 | Client-side template injection (AngularJS) | ✅ AngularJS and Vue, confirmed in the browser | 🟡 PTK add-on | ✅ | ✅ | ❌ | ❌ | – |
 | Client-side prototype pollution | ✅ in the browser: four key forms, query and fragment | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | – |
 | Vulnerable JavaScript libraries | ✅ Retire.js | ✅ Retire.js | ✅ | 🟡 | ✅ through Wappalyzer | ❌ | – |
@@ -180,6 +189,7 @@ the target's name.
 | Missing subresource integrity | ✅ | ✅ | 🟡 cross-domain include | ✅ | ❌ | ❌ | – |
 | Source maps published | ✅ and their source searched for secrets | 🟡 PTK add-on | ❌ | ✅ | ❌ | ❌ | – |
 | Secrets in scripts and pages | ✅ masked | 🟡 scripts, alpha | 🟡 private keys | ✅ 218 token templates | ❌ | ❌ | – |
+| Obsolete plug-ins embedded (Flash, Silverlight, Java applets, ActiveX) | ✅ | ❌ policy files only | ❌ policy files only | ❌ policy files only | ❌ | ❌ | – |
 | Reverse tabnabbing | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
 | Cross-site WebSocket hijacking | ✅ sockets the pages open in the browser, in scripts (socket.io, SignalR, ActionCable, Phoenix, SockJS, STOMP, GraphQL clients), and at usual paths; random, `null`, look-alike, subdomain, and `http://` origins; accepted only when the conversation matches the site's own (a 101 followed by a close or an error isn't), and hijacking only when the answer depends on the cookies, with their SameSite setting the severity; validated on seven frameworks (`test/labs/websocket`) | 🟡 script, alpha: one random origin, and a 101 is enough | ❌ | 🟡 one product's CVE | ❌ | ❌ | – |
 | CSS injection, link and form-action hijacking | ✅ style attributes and elements, imported style sheets, links, frames, form actions (high with a password field), and `<base>` (XSS when the page loads a relative script), also behind an http(s)-only check; validated on Jinja2, EJS, PHP, and Go's html/template (`test/labs/ui-injection`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
@@ -197,17 +207,40 @@ the target's name.
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ✅ form fields and header tokens (altered, removed, and replayed as a cross-site form would), real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
 | JWT: unsigned, weak secret | ✅ passive: yawast's defaults, then wallarm/jwt-secrets' 100,000 | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
+| JWT: expired token accepted | ✅ the site's own token sent again two minutes after its `exp` (when that comes within minutes), compared with its response before; or a copy with `exp` past, signed with a common secret | ❌ (the JWT add-on's expiry test is a stub) | ❌ | ❌ | ❌ | ❌ | – |
 | JWT: signature not verified, `alg: none` accepted, injected `jwk`/`jku`/`x5u` | ✅ wrong signature, `none`, embedded `jwk`, `kid` path traversal; with `--oob`, `jku` and `x5u` naming the callback host, reported when the server fetches them (`test/labs/oob`: PyJWT's `PyJWKClient` given the token's `jku`) | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
-| Predictable session tokens | ✅ twenty of each session or token cookie (from new visits, and at intrusive from forms with nothing to fill in): counters, the time, a hash of either, or under 64 bits (`auth.session-tokens`) | 🟡 Token Generation and Analysis (beta add-on), run by hand | 🟡 Sequencer, run by hand | ❌ | ❌ | ❌ | – |
-| Default credentials | 🟡 Tomcat | ❌ | ❌ | ✅ 351 products | 🟡 dictionary attack | ✅ 171 realms | P2 M, through the declarative checks below |
+| Predictable session and anti-forgery tokens | ✅ twenty of each session or token cookie (from new visits, and at intrusive from forms with nothing to fill in), and of forms' hidden CSRF tokens: counters, the time, a hash of either, or under 64 bits; session tokens under 128 bits too (`auth.session-tokens`) | 🟡 Token Generation and Analysis (beta add-on), run by hand | 🟡 Sequencer, run by hand | ❌ | 🟡 CSRF tokens' entropy (`mod_csrf`, off by default) | ❌ | – |
+| Default credentials | ✅ intrusive: a product's documented default where the sign-in page names one (Grafana, Zabbix, GLPI, SonarQube, and others), then five generic pairs, one guess per account within the lockout budget, the session signed out; Tomcat Manager; databases with the port scan (below) | ❌ | 🟡 Intruder, by hand | ✅ 363 product templates; none generic | 🟡 `brute_login_form`, off by default | 🟡 HTTP Basic and Digest realms (~171), not forms | P3: more products' documented defaults |
 | Password returned in a later response | ✅ passive, signed in: the sign-in password in any page, field, or API response, as is or escaped; never shown in the evidence | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Password autocomplete | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | – (browsers ignore it) |
 | OAuth redirect URI validation | ✅ the provider asked for the client's code at another host, the host as a prefix, userinfo, a subdomain, another port, an extra path, path traversal, and plain HTTP; certain when it redirects there (`test/labs/oauth`, Keycloak) | ❌ manual, through the proxy | 🟡 OAUTHScan extension | 🟡 product CVEs (Keycloak) | ❌ | ❌ | – |
 | OAuth flow weaknesses (state, PKCE, implicit flow, password grant, open client registration) | ✅ the flows found from the site's sign-in (links, redirects, sign-in forms) and the provider's metadata; plain PKCE, the implicit flow, and the password grant tried with the client seen | ❌ | 🟡 OAUTHScan extension | ❌ | ❌ | ❌ | – |
 | OAuth flows end to end (code reuse, state not checked, code injection, PKCE not enforced) | ✅ intrusive, with an account signing in through the provider: the callback held in the browser and sent twice, with another state, into another browser's sign-in; codes exchanged without the verifier and twice for public clients | ❌ | 🟡 OAUTHScan extension (code replay) | ❌ | ❌ | ❌ | – |
 | SAML in use | ❌ | 🟡 alpha | ❌ | ❌ | ❌ | ❌ | – |
-| Password change without the current password | ✅ passive: a new password and its confirmation with no current one, from the forms seen; registration, reset, invitation, and forced-update flows left out; checked against WordPress, Joomla, Gitea, Django allauth, Devise, Moodle, and Keycloak pages | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Password change without the current password | ✅ passive: a new password and its confirmation with no current one, from the forms seen; registration, reset, invitation, and forced-update flows left out; checked against WordPress, Joomla, Gitea, Django allauth, Devise, Moodle, and Keycloak pages; an email change on the account's settings with no password asked, too | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Password field that shows the password | ✅ a text input the page marks as a password (by `autocomplete` or name) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Password rules against NIST SP 800-63B-4 (composition, length, characters, paste, security questions) | ✅ in the browser, on registration and password change forms: passwords tried in the page with every request but GETs held, and registrations sent to the server spoiled so no account is made (intrusive); validated on Gitea, Keycloak, Django allauth, Devise, Joomla, and Moodle (`test/labs/password-policy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+
+## Accounts, end to end
+
+With `register:` and an inbox, yawast makes accounts of its own and takes
+them through what a user does, intrusive and on those accounts alone: an
+account it was given is never reset, changed, or deleted. None of the other
+tools does any of it; each row was checked against their documentation and
+source (2026-12-15).
+
+| Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
+|---|---|---|---|---|---|---|---|
+| Activation (weak or reusable links and codes, emailed passwords) | ✅ every registration's link or code for counters, times, hashes, and short tokens; a link opened again in a new browser; a password the site made and emailed, for strength and reuse; the sign-up password emailed back | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Password reset, and the notice after it | ✅ see [HTTP and infrastructure](#http-and-infrastructure); also the email telling the account its password changed, waited for | ❌ | 🟡 by hand (Collaborator) | ❌ | ❌ | ❌ | – |
+| Two-factor through reset, and short codes | ✅ a reset through the emailed link that signs in without the code, or turns the second factor off; emailed sign-in codes and recovery codes under 20 bits | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Password change (common passwords, other sessions kept) | ✅ the password changed on the settings page to a common breached one that fits its rules, then to a strong one; another session still signed in, with no offer to end it (validated on Gitea, BookStack, Redmine, Joomla, OpenProject) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Email change without notice | ✅ the address changed to another the inbox reads, and no email to the old one | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| The account's session list (missing, ending a session doesn't, no re-authentication) | ✅ the list looked for in the signed-in crawl (tentative when missing); the other sessions ended from it, one row at a time, never with a control that ends them all (validated on OpenProject) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Self-service deletion leaving sessions | ✅ the account deleted from its settings (confirming as asked: the password, a phrase, an emailed link), and another session checked | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| An administrator's actions | ✅ with an account given `role: admin`: the registered user found in the site's administration, its sessions ended, then disabled or deleted, with a session from before checked; whether the administrator can choose the user's password. Nothing pressed on a page that isn't that user's (validated on Gitea, Redmine, BookStack, WordPress, Joomla, Mattermost, Wiki.js, Nextcloud, OpenProject, Flarum) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Security features missing (second factor, session list, OAuth grant revocation) | 🟡 tentative, from the signed-in crawl and the usual account pages | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Password compared exactly | ✅ the scan's account signing in with its password's case swapped, or a character added | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## Access control
 
@@ -245,7 +278,8 @@ response *should* have been allowed needs to know who's asking.
 |---|---|---|---|---|---|---|---|
 | Secure, HttpOnly | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | SameSite (missing, None, None without Secure) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | – |
-| `__Host-` and `__Secure-` prefixes | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| `__Host-` and `__Secure-` prefixes | ✅ session cookies each, and every other cookie listed once (informational), with the prefix each can take | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Cookies encrypted in ECB mode | ✅ a value decoding to whole 16-byte blocks with a random-looking block repeated | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scoped to the parent domain | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Internal address in load balancer cookies | ✅ F5 BIG-IP, Citrix NetScaler (the virtual server's name too) | 🟡 script, alpha | ❌ | ✅ | ❌ | ✅ BIG-IP, NetScaler | – |
 | Duplicate cookies | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
@@ -274,12 +308,17 @@ response *should* have been allowed needs to know who's asking.
 | PUT and DELETE actually work | ✅ intrusive: a random file PUT, served back, and deleted, in up to 20 directories (`test/labs/put`) | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Host header injection | ✅ | ❌ | 🟡 | ✅ | ❌ | ❌ | – |
 | Routing-based SSRF (Host header) | ✅ the front end answering for other hosts (two outside pages, the metadata service) or connecting to the callback host (`test/labs/open-proxy`: nginx `proxy_pass http://$host`) | ❌ | ✅ | 🟡 | ❌ | ❌ | – |
-| Password reset poisoning, reset link to another address, reusable and unrevoked tokens | ✅ intrusive, with an inbox: the reset email read for forged `Host` and forwarding headers, and for the field twice, an array, or a list; token patterns, `http://` links, tokens sent to other sites; for registered accounts, older and used links tried and sessions checked after a reset (validated on Gitea, BookStack, Redmine, WordPress, Joomla) | ❌ | 🟡 manual (Collaborator) | ❌ | ❌ | ❌ | – |
+| Password reset poisoning, reset link to another address, reusable and unrevoked tokens | ✅ intrusive, with an inbox: the reset email read for forged `Host` and forwarding headers, and for the field twice, an array, or a list; token patterns, `http://` links, tokens sent to other sites; for registered accounts, older and used links tried, sessions checked, and the notice waited for after a reset (validated on Gitea, BookStack, Redmine, WordPress, Joomla, Keycloak, Mattermost, Wiki.js, Flarum) | ❌ | 🟡 manual (Collaborator) | ❌ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
 | Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 its own issue type, by path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
-| HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | P2 M: HTTP/2 downgrade (H2.CL, H2.TE), timing only |
-| Client-side desync, hidden HTTP/2 | ✅ pause-based desync by the server's answer to a body that never comes (sending nothing else); client-side and pause-based confirmed by a request in the body at `--level dangerous`; HTTP/2 offered, hidden behind ALPN, or h2c; validated on Apache httpd (CVE-2022-22720), Varnish (CVE-2022-23959), nginx, and Envoy (`test/labs/desync`) | ❌ | ✅ | ❌ | ❌ | ❌ | P2 M: HTTP/2 downgrade smuggling (H2.CL, H2.TE) on the HTTP/2 found |
+| HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | – |
+| Client-side desync, hidden HTTP/2 | ✅ pause-based desync by the server's answer to a body that never comes (sending nothing else); client-side and pause-based confirmed by a request in the body at `--level dangerous`; HTTP/2 offered, hidden behind ALPN, or h2c; validated on Apache httpd (CVE-2022-22720), Varnish (CVE-2022-23959), nginx, and Envoy (`test/labs/desync`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
+| HTTP/2 downgrade smuggling | 🟡 H2.TE at `--level dangerous` only: `transfer-encoding: chunked` over HTTP/2 answered late three times, then a request left behind and seen | ❌ | ✅ | ❌ (HTTP/1.1 only) | ❌ | ❌ | P2 M: H2.CL |
+| HTTP/2 header fields RFC 9113 forbids | ✅ connection-specific fields, and a line break in a value, sent raw and answered as a plain request | ❌ | 🟡 through its HTTP/2 smuggling probes | ❌ | ❌ | ❌ | – |
 | Httpoxy, Shellshock, Optionsbleed | ✅ httpoxy, out of band (`test/labs/open-proxy`: PHP-FPM with Guzzle 6.2.0); Shellshock in CGI scripts, CVE-2014-6271 and CVE-2014-6278, by a shell's arithmetic and out of band; Optionsbleed, certain, firm, or tentative, leaked bytes never kept (`test/labs/cgi`: bash 4.3 built from GNU's release, httpd 2.4.27 under traffic) | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | – |
+| WebSockets over `ws://` on HTTPS sites | ✅ certain when the socket opens over plain `ws://`; tentative when only the code names one | 🟡 PTK, beta | ❌ | ❌ | ❌ | ❌ | – |
+| Leaving the site without a warning | ✅ the site's own links that lead off-site through it, opened once each, sending the browser away at once | ❌ (open redirects only) | ❌ | ❌ | ❌ | ❌ | – |
+| Databases open to anyone (opt-in port scan) | ✅ Redis, Memcached, Elasticsearch, CouchDB without credentials; MySQL root with an empty password; PostgreSQL without a password or with `postgres`; only a version or status read (validated on Redis 7, Memcached 1.6, MySQL 8.4, PostgreSQL 16) | ❌ | ❌ | ✅ network and JavaScript templates, given host:port targets (MongoDB too) | ❌ | ❌ | P3 S: MongoDB |
 | Internal IP to requests without Host | ✅ | ❌ | ❌ | 🟡 | ❌ | ✅ | – |
 | WAF detection | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
 | security.txt | ✅ missing, expired, invalid | ❌ | ❌ | 🟡 detected | ❌ | ❌ | – |
@@ -301,7 +340,7 @@ response *should* have been allowed needs to know who's asking.
 | Sensitive data sent to third parties (analytics, session replay, error reporting, ad pixels) | ✅ in the browser: made-up personal, financial, and health data typed into fields by their meaning, and the scan's own password, session, and URL and storage tokens, found in every request the page sends (beacons, pixels, WebSockets; decoded from JSON, base64, gzip, zlib, lz-string), by vendor; requests carrying the scan's own secrets are held in the browser; validated on PostHog, Sentry, Segment, Mixpanel, Datadog RUM, rrweb, and GA4 (`test/labs/privacy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | ViewState without MAC, JSF ViewState | ✅ ASP.NET `__VIEWSTATE` parsed for a MAC (Microsoft's format, and Mono's); JSF client-side state that is a plain Java serialized object (`test/labs/viewstate`) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Debug headers (X-Debug-Token, ChromeLogger) | ✅ ChromeLogger and FirePHP logs in headers (FirePHP asked for), decoded; Symfony's profiler, Clockwork, PHP DebugBar, MiniProfiler, and Django Debug Toolbar, and whether their stored request records can be read by the ID a response gives (`test/labs/debug-tools`: each on its real framework) | ✅ | ❌ | ✅ | ❌ | ❌ | – |
-| Compliance framing (PCI DSS) | ✅ `--compliance pci-dss`: findings grouped by the PCI DSS v4.0.1 requirements they may violate, with tested, not tested, and not testable ones; payment page scripts and policy (6.4.3, 11.6.1), lockout (8.3.4), password length (8.3.6), card codes in URLs (3.3.1), exposed services (1.4.2, 2.2.7) | ❌ | ❌ | 🟡 tags | ❌ | ❌ | P3 S: more schemes (OWASP ASVS, NIST 800-53) |
+| Compliance framing (PCI DSS, OWASP ASVS) | ✅ `--compliance pci-dss`: findings grouped by the PCI DSS v4.0.1 requirements they may violate, with tested, not tested, and not testable ones; payment page scripts and policy (6.4.3, 11.6.1), lockout (8.3.4), password length (8.3.6), card codes in URLs (3.3.1), exposed services (1.4.2, 2.2.7), default accounts (2.2.2). `--compliance asvs`: the 345 requirements of OWASP ASVS 5.0, each with its level; rules carry their requirements (SARIF tags too); 133 tested as far as a scan can, 47 in part (`dev-docs/asvs.md`) | 🟡 OWASP Top 10 and WSTG tags | ❌ | 🟡 tags (no ASVS) | ❌ | ❌ | P3 S: NIST 800-53 |
 | SSH servers (`yawast ssh`) | ✅ software and version with its CVEs (regreSSHion, sshole confirmed at `--level dangerous`, libssh bypass, Erlang/OTP RCE, and others; distribution builds compared or tentative), Terrapin, weak algorithms, host keys (weak, ROCA, Debian), sign-in methods without a credential, SSHFP (`test/labs/ssh`) | ❌ | ❌ | 🟡 templates | ❌ | ❌ | P3 S: SSH certificates, more products' CVEs |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
 
@@ -421,6 +460,13 @@ No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
   value, named by a marker the database's error quotes, or confirmed by
   switching an edit form between quotes and doubled quotes (no error
   message needed), with the record put back.
+- **Accounts, end to end**: with an inbox and accounts it registers,
+  yawast takes an account through activation, reset (two-factor on too),
+  password and email changes, its session list, deletion, and an
+  administrator's actions, and checks each against what should happen.
+  No other tool here does any of it.
+- **Compliance framing**: reports by PCI DSS v4.0.1 or OWASP ASVS 5.0, with
+  each requirement marked tested, not tested, or out of a scan's reach.
 - **Precision**: injection findings are confirmed before they're reported
   (split markers, repeated boolean rounds, escalating delays, parsed XSS
   contexts), and exposed-file findings are checked against soft-404 pages.
@@ -433,8 +479,10 @@ No DAST tool comes close; the comparison here is testssl.sh and SSL Labs.
   flows by static taint analysis, passwords, tokens, and personal data a
   page sends to analytics, session replay, and error reporting, password
   rules against NIST SP 800-63B-4, sessions that survive sign-out,
-  predictable session tokens found without being asked, JSONP endpoints that
-  defeat a CSP, and WebSockets another site's page can open as the visitor.
+  predictable session and CSRF tokens found without being asked, JSONP
+  endpoints that defeat a CSP, WebSockets another site's page can open as the
+  visitor, server-side JSON injection, type confusion, mass assignment, expired
+  JWTs accepted, ECB-encrypted cookies, and cross-site script inclusion.
 - **Safe confirmation of known CVEs**: Tomcat partial PUT, Apache mod_proxy
   SSRF, React2Shell, the Vite dev server bugs, and the others are shown
   without a callback, a gadget, a file read, or a payload that runs anything
@@ -451,6 +499,7 @@ Repeater, and Burp's own passive checks see the traffic.
 What yawast adds to a Burp-led test:
 
 - **TLS, DNS, and mail**, which Burp barely covers (one certificate issue).
+- **Accounts, end to end**, which Burp leaves to the tester (above).
 - **Breadth Burp leaves to extensions**: exposed files, VCS directories,
   backups, admin consoles, outdated software, vulnerable JavaScript, secrets,
   source maps, user enumeration, missing headers Burp doesn't report
@@ -474,9 +523,10 @@ What would make it a better partner:
 
 - **Import Burp's saved items** (P1 S, above), so yawast tests what the tester
   already explored, signed in.
-- **More out-of-band classes**: Collaborator still covers more (email
-  headers, payloads in every header).
-- **HTTP/2 request smuggling**, which Burp checks and yawast doesn't.
+- **More out-of-band classes**: Collaborator still covers more (payloads in
+  every header). Email header injection yawast proves through its inbox.
+- **HTTP/2 request smuggling**: yawast tests H2.TE at `--level dangerous`;
+  Burp covers H2.CL too.
 
 ## The backlog, in order
 
@@ -484,24 +534,27 @@ What would make it a better partner:
    fixation, session valid after sign-out~~ (done), ~~signed-in pages that work
    without the session~~ (done), ~~cacheable signed-in pages~~ (done), ~~cache deception~~ (done).
 2. **Inputs for CI and pentesters** (S each): HAR, Postman, and Burp XML
-   imports; OAuth2 client credentials; TOTP.
+   imports; ~~OAuth2 client credentials; TOTP~~ (done).
 3. ~~**Active JWT tests** (M): signature not verified, `alg: none` accepted,
    injected keys.~~ Done, with `jku` and `x5u` out of band.
 4. **The declarative check format** (M), then a curated set: high-impact CVEs
    (the Nuclei KEV set as a guide; React2Shell and Spring4Shell are done, each validated against a lab in `test/labs/`), admin
-   consoles, install wizards, default logins. Users can write their own.
+   consoles, install wizards, more products' default logins (generic default
+   credentials are done). Users can write their own.
 5. ~~**Out-of-band testing** (L): SSRF, blind XXE, blind command injection,
    Log4Shell~~ (done, with `--oob`). Next on it (S each): ~~Text4Shell, blind
-   SSTI and code injection~~ (done), email headers, ~~`jku` and `x5u`, SSRF payloads in
+   SSTI and code injection~~ (done), ~~email headers~~ (done, through the inbox), ~~`jku` and `x5u`, SSRF payloads in
    headers~~ (done). ~~SQL injection out of band, and second-order~~ (done).
 6. ~~**Stored XSS** (M)~~ (done).
-7. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
+7. ~~**OWASP ASVS 5.0**~~: mapped (`dev-docs/asvs.md`, `--compliance asvs`),
+   and the gaps a scan can reach closed; see that file for what's left.
+8. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), ~~403 bypasses~~ (done), ~~sensitive data in URLs~~ (done), ~~generic
    PUT~~ (done), ~~CSWSH~~ (done), ~~predictable session tokens, JSONP,
    hidden parameters~~ (done), ~~cloud metadata~~ (done).
-8. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request
-   smuggling~~ (HTTP/1.1 done; HTTP/2 downgrade next), ~~file upload~~ (done), click-through
+9. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request
+   smuggling~~ (HTTP/1.1 done; H2.TE at dangerous; H2.CL next), ~~file upload~~ (done), click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).
 
 Keep this file current as these land, as with `parity.md`.
@@ -522,6 +575,18 @@ the browser; every Burp cell was checked against it, rendered in headless
 Chrome, on 2026-12-12 (183 issue types). Param Miner and Sequencer, which
 the hidden-parameter and session-token rows name, are an extension and a
 manual tool, not issue types.
+
+The rows added on 2026-12-15 (the OWASP ASVS work: accounts end to end, JSON
+and CSV injection, type confusion, mass assignment, hostile uploads, DOM
+clobbering, XSSI, obsolete plug-ins, expired JWTs, ECB cookies, cookie
+prefixes, HTTP/2 forbidden fields and H2.TE, `ws://`, exit warnings,
+databases open to anyone, default credentials, and compliance framing) were
+checked against the default branches of `zap-extensions` (with the
+SasanLabs JWT and file-upload add-ons), `nuclei-templates`, Wapiti, and
+Nikto, and Burp's issue list (184 issue types), on 2026-12-15. ZAP's alerts
+numbered 2000xx to 2200xx come from the OWASP PTK browser module, not its
+scan rules. Nuclei's `network/` and `javascript/` templates need host:port
+targets, and its `dast/` templates need `-dast`.
 
 - ZAP: <https://www.zaproxy.org/docs/alerts/> and each alert page; the packaged
   scan scripts and `API-Minimal.policy` in `zaproxy/zaproxy/docker`; the
