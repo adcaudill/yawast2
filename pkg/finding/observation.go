@@ -151,6 +151,9 @@ var ObservationKinds = map[string]string{
 		"unix, php, wordpress (behind cloudflare)\"; Items: each value's evidence. Data: per dimension (edge, " +
 		"server, os, language, framework, database), the values with their confidence; versions, the product versions " +
 		"the target showed (only one per product is used to rule checks out).",
+	"tls.clients": "What real clients would negotiate with the server, simulated from its enumeration: one item per " +
+		"client (\"Chrome 143: TLS 1.3, TLS_AES_128_GCM_SHA256, X25519MLKEM768\", or why it can't connect). Subject: " +
+		"host:port. Data: the same, by client ID.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +
