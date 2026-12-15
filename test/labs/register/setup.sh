@@ -57,3 +57,12 @@ docker compose exec -T mariadb mariadb -ulab -plab-only-db joomla -e "
     '$.minimum_length', '12', '$.minimum_symbols', '2', '$.minimum_uppercase', '2', '$.minimum_integers', '2')
   WHERE element = 'com_users' AND type = 'component';"
 echo "joomla:    http://127.0.0.1:9019/  sign-up, activation by email"
+
+# Keycloak: account deletion from the account console (off by default):
+# the Delete Account required action, and its role for every user.
+wait_for http://127.0.0.1:9022/realms/lab/
+docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:9022 --realm master \
+    --user siteadmin --password Siteadmin-pass-12345 >/dev/null 2>&1 &&
+  /opt/keycloak/bin/kcadm.sh update authentication/required-actions/delete_account -r lab -s enabled=true &&
+  /opt/keycloak/bin/kcadm.sh add-roles -r lab --rname default-roles-lab --cclientid account --rolename delete-account'
+echo "keycloak:  http://127.0.0.1:9022/realms/lab/account/  sign-up, email verification, self-service deletion"

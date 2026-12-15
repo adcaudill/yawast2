@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 40 | 17 | 2 | 11 |
+| L1 | 70 | 41 | 18 | 2 | 9 |
 | L2 | 183 | 44 | 34 | 5 | 100 |
 | L3 | 92 | 28 | 7 | 1 | 56 |
-| All | 345 | 112 | 58 | 8 | 167 |
+| All | 345 | 113 | 59 | 8 | 165 |
 
 ## Next
 
@@ -114,7 +114,7 @@ below, so a change here belongs there too.
 | V6.2.8 | Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… | ✅ | `auth.password.case-insensitive`, `auth.password.truncated` (the scan's account, password varied), `auth.password-policy.max-length` |
 | V6.3.1 | Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… | ✅ | `auth.lockout.missing` |
 | V6.3.2 | Default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled | ✅ | `auth.default-credentials` (intrusive): products' documented defaults and five generic pairs on sign-in forms, one guess per account, admin consoles first; `app.tomcat.manager-password` |
-| V6.4.1 | System generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire… | ⛔ | initial passwords and activation codes are sent out of band |
+| V6.4.1 | System generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire… | ✅ | with `register:` and an inbox: `auth.activation.weak-token`, `auth.activation.reusable`, `auth.activation.login-reusable`, `auth.initial-password.weak`, `auth.initial-password.reusable` (expiry by time not tested) |
 | V6.4.2 | Password hints or knowledge-based authentication (so-called "secret questions") are not present | ✅ | `auth.password-policy.kba` |
 
 ### V7 Session Management
@@ -126,7 +126,7 @@ below, so a change here belongs there too.
 | V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.short` (under 64 bits), `auth.session.under-128-bits` (under 128), `auth.session.predictable` |
 | V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation` |
 | V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout` |
-| V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | ⛔ | admin function |
+| V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | 🟡 | with `register:` and an inbox: `auth.session.kept-after-delete` (self-service deletion of an account the scan made); an administrator disabling an account not tested |
 
 ### V8 Authorization
 

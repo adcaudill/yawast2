@@ -1,0 +1,40 @@
+---
+layout: doc
+title: "Initial Password Not Changed After First Use"
+permalink: /rules/auth.initial-password.reusable/
+section: reference
+rule: auth.initial-password.reusable
+description: "The password the site made and emailed to an account the scan registered signed the account in a second time, without asking for a new one."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>auth.initial-password.reusable</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/262.html">CWE-262</a></p>
+
+## What it means
+
+The password the site made and emailed to an account the scan registered signed the account in a second time, without asking for a new one. It stays in the mailbox, good until the user changes it. OWASP ASVS asks that initial passwords expire after a short time or once used (V6.4.1).
+
+## How to fix it
+
+Require a new password at the first sign-in with an emailed one, and expire unused ones quickly.
+
+## How yawast finds it
+
+The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account activation and deletion): With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and reports a session that stays signed in after it. It runs at the intrusive level.
+
+## References
+
+- [OWASP ASVS 5.0 - V6.4.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md)
+- [CWE-262](https://cwe.mitre.org/data/definitions/262.html)
+
+## Related findings
+
+- [Account Activation Link Signs In Again](/rules/auth.activation.login-reusable/) (`auth.activation.login-reusable`)
+- [Account Activation Link Accepted Again](/rules/auth.activation.reusable/) (`auth.activation.reusable`)
+- [Predictable Account Activation Token](/rules/auth.activation.weak-token/) (`auth.activation.weak-token`)
+- [Weak Initial Password](/rules/auth.initial-password.weak/) (`auth.initial-password.weak`)
+- [Password Emailed to the User](/rules/auth.password.emailed/) (`auth.password.emailed`)
+- [Session Kept After the Account Is Deleted](/rules/auth.session.kept-after-delete/) (`auth.session.kept-after-delete`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}
