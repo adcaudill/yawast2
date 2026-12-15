@@ -1329,6 +1329,22 @@
     ]
   },
   {
+    "id": "tls.clients",
+    "name": "TLS client simulation",
+    "description": "Works out, from the enumeration (nothing sent), the protocol, suite, and group each of a set of real clients would negotiate (their ClientHellos captured from the clients), and reports current clients that can't connect.",
+    "phase": "analysis",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.client.cannot-connect"
+    ],
+    "observes": [
+      "tls.clients"
+    ]
+  },
+  {
     "id": "tls.opossum",
     "name": "Opossum (HTTP upgrade to TLS)",
     "description": "Sends an RFC 2817 Upgrade: TLS/1.0 request to the HTTP port (port 80 for HTTPS targets) and checks for 101 Switching Protocols.",

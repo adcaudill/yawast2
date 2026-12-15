@@ -29,6 +29,7 @@ STARTTLS works for `smtp`, `imap`, `pop3`, `ftp`, `ldap`, `xmpp`, `xmpp-server`,
 - **Features.** Secure renegotiation, compression, session resumption, OCSP stapling, ALPN, version intolerance, and more.
 - **Vulnerabilities.** Heartbleed, CCS injection, ROBOT, padding oracles, Ticketbleed, and Opossum, each tested directly.
 - **A grade.** The configuration rated by Qualys SSL Labs' [SSL Server Rating Guide](https://github.com/ssllabs/research/wiki/SSL-Server-Rating-Guide) (2009r): A+ to F, or T (not trusted) and M (name mismatch), with the score and the rules that capped it (the `tls.grade` observation). It's read from what the other checks found, so a check left out (`--checks`) leaves its caps out too; for websites, the HSTS header counts toward A+.
+- **Client simulation.** What Chrome, Firefox, Safari, Java (8 to 21), OpenSSL (1.0.1 to 3.0), Python, Node.js, and Go would negotiate with the server, from the enumeration (the `tls.clients` observation), and which current ones can't connect at all (`tls.client.cannot-connect`). The clients' handshakes are captured from the clients themselves each week, on Linux, macOS, and Windows (Edge and SChannel among them); Android isn't included.
 - **Named attacks.** Findings name the attacks a weakness enables (SWEET32, LUCKY13, BEAST, FREAK, Logjam, Raccoon, and others), so they match what other tools report.
 
 `yawast scan` also reports BREACH (`http.breach`): an HTTPS page compressed with gzip or deflate that holds an anti-forgery token and echoes request input.

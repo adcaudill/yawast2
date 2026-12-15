@@ -26,8 +26,7 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** on client simulation (which real clients can connect), a real
-  ECH handshake, a few STARTTLS protocols (MySQL, RDP,
+- **Behind** on a real ECH handshake, a few STARTTLS protocols (MySQL, RDP,
   LMTP, NNTP, Sieve, IRC, MS-SQL), and more than two root stores.
 
 ## How yawast tests
@@ -261,7 +260,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Intolerance (GREASE, size, future version) | ✅ | ✅ (more cases: >128 suites, an empty last extension) | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | P3 S: testssl.sh's further cases |
 | ECH | 🟡 configuration in DNS | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | P3 M: an ECH handshake, retry configs |
 | HSTS, preload | ✅ (preload opt-in) | ✅ | 🟡 | ❌ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | – |
-| Client simulation (which real clients connect, with what) | ❌ | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | **P2 M**: the protocol, suite, and group each of a set of current and older clients would negotiate, from the enumeration already made (no extra handshakes) |
+| Client simulation (which real clients connect, with what) | ✅ the real clients' ClientHellos, captured weekly on Linux, macOS, and Windows (`update-tls-clients.yml`), checked against their real handshakes (`tls.clients`) | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S: Android, which no runner has |
 
 ### Beyond HTTPS
 
@@ -302,11 +301,8 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 ## Gaps, in order
 
-1. **Client simulation** (P2 M). Which current and older clients (browsers,
-   Java, Android, OpenSSL, curl) can connect, and with what protocol, suite,
-   and group, computed from the enumeration `tls.config` already makes. It
-   answers the question asked whenever a configuration is tightened: who
-   breaks?
+1. ~~**Client simulation**~~ (done: `tls.clients`, captured weekly; Android
+   still to come).
 2. ~~**A grade**~~ (done: `tls.grade`).
 3. ~~**BREACH**~~ (done: `http.breach`).
 4. **More STARTTLS protocols** (P3 S each): MySQL, RDP, LMTP, NNTP, Sieve,
