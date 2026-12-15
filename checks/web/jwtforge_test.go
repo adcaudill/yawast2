@@ -112,3 +112,18 @@ func TestJWTExpiredAccepted(t *testing.T) {
 		}
 	}
 }
+
+// TestJWTLongLived: a token valid for 90 days is reported; one for an hour
+// isn't.
+func TestJWTLongLived(t *testing.T) {
+	t.Parallel()
+	if life, ok := tokenLifetime(map[string]any{"iat": float64(1_700_000_000), "exp": float64(1_700_000_000 + 90*86400)}); !ok || life <= maxTokenLifetime {
+		t.Errorf("90 days: %v %v", life, ok)
+	}
+	if life, ok := tokenLifetime(map[string]any{"iat": float64(1_700_000_000), "exp": float64(1_700_003_600)}); !ok || life > maxTokenLifetime {
+		t.Errorf("an hour: %v %v", life, ok)
+	}
+	if _, ok := tokenLifetime(map[string]any{"exp": float64(1_700_003_600)}); ok {
+		t.Error("no iat: judged")
+	}
+}

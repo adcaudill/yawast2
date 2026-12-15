@@ -649,8 +649,8 @@ requirements:
   - id: "V4.3.1"
     title: "A query allowlist, depth limiting, amount limiting, or query cost analysis is used to prevent GraphQL or data layer expression Denial of… (L2)"
     testable: true
-    note: "Partly covered: http.graphql.batching; depth and cost limits not tested"
-    rules: [http.graphql.batching]
+    note: "Partly covered: http.graphql.no-depth-limit (a 13-level query answered, where introspection is on), http.graphql.batching; cost limits not tested"
+    rules: [http.graphql.no-depth-limit, http.graphql.batching]
 
   - id: "V4.3.2"
     title: "GraphQL introspection queries are disabled in the production environment unless the GraphQL API is meant to be used by other parties (L2)"
@@ -840,14 +840,14 @@ requirements:
   - id: "V7.3.1"
     title: "There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions (L2)"
     testable: true
-    note: "Partly covered: http.jwt.no-expiry; an idle timeout needs a long wait"
-    rules: [http.jwt.no-expiry]
+    note: "Partly covered: http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry; an idle timeout on the server needs a long wait"
+    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry]
 
   - id: "V7.3.2"
     title: "There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… (L2)"
     testable: true
-    note: "Partly covered: http.jwt.no-expiry"
-    rules: [http.jwt.no-expiry]
+    note: "Partly covered: http.cookies.session-long-lived (over a month), http.jwt.long-lived (over a month), http.jwt.no-expiry; the server's own absolute limit needs a long wait"
+    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry]
 
   - id: "V7.4.3"
     title: "Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… (L2)"
@@ -1215,8 +1215,8 @@ requirements:
   - id: "V14.2.2"
     title: "Application prevents sensitive data from being cached in server components, such as load balancers and application caches, or ensures… (L2)"
     testable: true
-    note: "Partly covered: http.headers.cache-control.personal-cacheable, http.cache-deception"
-    rules: [http.headers.cache-control.personal-cacheable, http.cache-deception]
+    note: "Covered: http.cache.personal-served (a signed-in page from a shared cache), http.headers.cache-control.personal-cacheable, http.cache-deception"
+    rules: [http.cache.personal-served, http.headers.cache-control.personal-cacheable, http.cache-deception]
 
   - id: "V14.2.3"
     title: "Defined sensitive data is not sent to untrusted parties (e.g., user trackers) to prevent unwanted collection of data outside of the… (L2)"
@@ -1259,8 +1259,8 @@ requirements:
   - id: "V15.2.3"
     title: "Production environment only includes functionality that is required for the application to function, and does not expose extraneous… (L2)"
     testable: true
-    note: "Partly covered: app.tomcat.examples, app.struts.sample, app.admin-panel, debug endpoints"
-    rules: [app.tomcat.examples, app.struts.sample, app.admin-panel]
+    note: "Partly covered: http.content.default-page, app.tomcat.examples, app.struts.sample, app.admin-panel, debug endpoints"
+    rules: [http.content.default-page, app.tomcat.examples, app.struts.sample, app.admin-panel]
 
   - id: "V15.3.2"
     title: "Where the application backend makes calls to external URLs, it is configured to not follow redirects unless it is intended functionality (L2)"
@@ -1513,8 +1513,8 @@ requirements:
   - id: "V4.1.4"
     title: "Only HTTP methods that are explicitly supported by the application or its API (including OPTIONS during preflight requests) can be used… (L3)"
     testable: true
-    note: "Partly covered: http.methods.risky-allowed, .trace, .webdav, .put-writable"
-    rules: [http.methods.risky-allowed, http.methods.trace, http.methods.webdav, http.methods.put-writable]
+    note: "Covered: http.methods.arbitrary (a made-up method answered as GET), .risky-allowed, .trace, .webdav, .put-writable"
+    rules: [http.methods.arbitrary, http.methods.risky-allowed, http.methods.trace, http.methods.webdav, http.methods.put-writable]
 
   - id: "V4.1.5"
     title: "Per-message digital signatures are used to provide additional assurance on top of transport protections for requests or transactions… (L3)"

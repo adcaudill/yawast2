@@ -51,8 +51,9 @@ func (GraphQL) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis, // before the injection checks, which test its points
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"api", "graphql"},
-		Rules:         []string{ruleGraphQLIntrospection, ruleGraphQLSuggestions, ruleGraphQLIDE, ruleGraphQLBatching, ruleGraphQLCSRF},
-		Observes:      []string{"graphql"},
+		Rules: []string{ruleGraphQLIntrospection, ruleGraphQLSuggestions, ruleGraphQLIDE, ruleGraphQLBatching, ruleGraphQLCSRF,
+			ruleGraphQLDepth},
+		Observes: []string{"graphql"},
 	}
 }
 
@@ -110,6 +111,9 @@ func (GraphQL) Run(ctx context.Context, env *engine.Env) error {
 			graphQLSuggestions(ctx, env, f.endpoint)
 		}
 		graphQLBatching(ctx, env, f.endpoint)
+		if f.r.enabled {
+			graphQLDepth(ctx, env, f.endpoint) // its probe is an introspection query
+		}
 		graphQLCSRF(ctx, env, f.endpoint)
 		aliases[f.endpoint] = graphQLAliases(ctx, env, f.endpoint)
 	}

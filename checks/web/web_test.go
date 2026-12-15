@@ -200,3 +200,22 @@ func TestCookieTooLarge(t *testing.T) {
 		t.Errorf("%+v", fs)
 	}
 }
+
+// TestSessionCookieLongLived: a session cookie lasting over a month is
+// reported; a short one, a browser-session one, and a remember-me one
+// aren't.
+func TestSessionCookieLongLived(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "sessionid=a1; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "auth_token=b2; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "sid=c3; Path=/; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "remember_token=d4; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax")
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, web.Cookies{})
+	fs := enginetest.Find(rep, "http.cookies.session-long-lived")
+	if len(fs) != 1 || fs[0].Key != "sessionid" {
+		t.Errorf("%+v", fs)
+	}
+}

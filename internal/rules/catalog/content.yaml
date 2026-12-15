@@ -105,6 +105,26 @@ rules:
       - title: OWASP ASVS 5.0 - V15.3.1
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
 
+  - id: http.content.default-page
+    name: Server Default Page
+    severity: info
+    description: >-
+      A page is the default page a web or application server shows before
+      anything is deployed (nginx's "Welcome to nginx!", Apache's "It
+      works!", IIS's start page, Tomcat's): the server is running with its
+      out-of-the-box configuration somewhere it answers, which usually means
+      samples, status pages, and defaults nobody reviewed, and tells
+      attackers what it is. OWASP ASVS asks that production run only what
+      the application needs (V15.2.3).
+    remediation: >-
+      Replace or remove the default page and the server's other sample
+      content, or close the host or port if nothing should be served there.
+    cwe: [1188]
+    tags: [content, deployment]
+    references:
+      - title: OWASP ASVS 5.0 - V15.2.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md
+
   - id: http.content.sri-missing
     name: Cross-Origin Script Without Subresource Integrity
     severity: low

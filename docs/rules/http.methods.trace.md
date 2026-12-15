@@ -28,6 +28,7 @@ The [`http.methods`](/checks/#http.methods) check (HTTP methods): Detects TRACE 
 
 ## Related findings
 
+- [Arbitrary HTTP Methods Accepted](/rules/http.methods.arbitrary/) (`http.methods.arbitrary`)
 - [Risky HTTP Methods Advertised](/rules/http.methods.risky-allowed/) (`http.methods.risky-allowed`)
 - [WebDAV Enabled](/rules/http.methods.webdav/) (`http.methods.webdav`)
 

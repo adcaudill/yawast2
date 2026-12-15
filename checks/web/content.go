@@ -32,6 +32,7 @@ const (
 	ruleObsoletePlugin = "http.content.obsolete-plugin"
 	ruleGetStateChange = "http.csrf.get-state-change"
 	ruleSecretField    = "http.content.secret-field"
+	ruleDefaultPage    = "http.content.default-page"
 	ruleSRIMissing     = "http.content.sri-missing"
 	ruleInternalIP     = "http.content.internal-ip"
 	ruleRefererLeak    = "http.content.referer-leak"
@@ -62,7 +63,7 @@ func (Content) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"content"},
 		Rules: []string{ruleMixedContent, ruleInsecureForm, ruleInsecureLink, ruleSRIMissing, ruleInternalIP, ruleRefererLeak,
-			ruleCardNumber, rulePasswordShown, ruleObsoletePlugin, ruleGetStateChange, ruleSecretField},
+			ruleCardNumber, rulePasswordShown, ruleObsoletePlugin, ruleGetStateChange, ruleSecretField, ruleDefaultPage},
 	}
 }
 
@@ -135,6 +136,17 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 				}
 				env.Emit(finding.Finding{RuleID: ruleSecretField, Confidence: finding.ConfidenceFirm, Location: location(ex),
 					Key: page.Path, Evidence: ev})
+			}
+		}
+
+		if isHTML(ex) && ex.Response.StatusCode == http.StatusOK && once(ruleDefaultPage+"|"+page.Host) {
+			if product := defaultPage(ex.Body); product != "" {
+				ev := ex.Evidence()
+				ev.Data = map[string]string{"product": product}
+				env.Emit(finding.Finding{RuleID: ruleDefaultPage, Confidence: finding.ConfidenceFirm, Location: location(ex),
+					Key: page.Path, Evidence: ev})
+			} else {
+				delete(seen, ruleDefaultPage+"|"+page.Host) // keep looking on the host's other pages
 			}
 		}
 
@@ -561,4 +573,31 @@ var secretValue = regexp.MustCompile(`(?i)("(?:password_?hash|passwd_?hash|hashe
 // maskSecretFields replaces secret fields' values in a JSON body.
 func maskSecretFields(body string) string {
 	return secretValue.ReplaceAllString(body, "${1}[masked]${2}")
+}
+
+// defaultPages recognize the pages web and application servers show
+// before anything is deployed.
+var defaultPages = []struct {
+	product string
+	re      *regexp.Regexp
+}{
+	{"nginx", regexp.MustCompile(`(?i)<title>Welcome to nginx!</title>|Test Page for the Nginx HTTP Server`)},
+	{"Apache httpd", regexp.MustCompile(`(?i)<h1>It works!</h1>|Apache2 (?:Ubuntu|Debian) Default Page|Test Page for the (?:Apache HTTP Server|HTTP Server on)`)},
+	{"IIS", regexp.MustCompile(`(?i)<title>IIS Windows(?: Server)?</title>|<title>Internet Information Services</title>|iisstart\.png`)},
+	{"Apache Tomcat", regexp.MustCompile(`(?i)If you're seeing this, you've successfully installed Tomcat`)},
+	{"Microsoft Azure App Service", regexp.MustCompile(`(?i)Your app service is up and running|Hey, App Service developers`)},
+	{"Caddy", regexp.MustCompile(`(?i)Caddy works!|Congratulations! Your web server is working`)},
+	{"lighttpd", regexp.MustCompile(`(?i)<title>Welcome page</title>[\s\S]{0,400}lighttpd`)},
+	{"OpenResty", regexp.MustCompile(`(?i)Welcome to OpenResty!`)},
+}
+
+// defaultPage names the server whose default page body is, or "".
+func defaultPage(body []byte) string {
+	head := body[:min(len(body), 16<<10)]
+	for _, d := range defaultPages {
+		if d.re.Match(head) {
+			return d.product
+		}
+	}
+	return ""
 }

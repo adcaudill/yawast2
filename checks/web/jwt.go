@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -31,6 +32,7 @@ func init() { engine.Register(JWT{}) }
 const (
 	ruleJWTNone       = "http.jwt.alg-none"
 	ruleJWTWeakSecret = "http.jwt.weak-secret" //nolint:gosec // a rule ID, not a credential
+	ruleJWTLongLived  = "http.jwt.long-lived"
 	ruleJWTNoExpiry   = "http.jwt.no-expiry"
 )
 
@@ -93,7 +95,7 @@ func (JWT) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"auth", "jwt"},
-		Rules:         []string{ruleJWTNone, ruleJWTWeakSecret, ruleJWTNoExpiry},
+		Rules:         []string{ruleJWTNone, ruleJWTWeakSecret, ruleJWTNoExpiry, ruleJWTLongLived},
 	}
 }
 
@@ -181,6 +183,8 @@ func (JWT) Run(ctx context.Context, env *engine.Env) error {
 		}
 		if _, ok := claims["exp"]; !ok {
 			emit(ruleJWTNoExpiry, map[string]string{})
+		} else if life, ok := tokenLifetime(claims); ok && life > maxTokenLifetime {
+			emit(ruleJWTLongLived, map[string]string{"lifetime": life.Round(time.Hour).String()})
 		}
 	}
 	return nil
@@ -235,4 +239,17 @@ func claimNames(claims map[string]any) string {
 	}
 	sort.Strings(names)
 	return strings.Join(names, ", ")
+}
+
+// maxTokenLifetime is the longest lifetime (exp - iat) not reported.
+const maxTokenLifetime = 30 * 24 * time.Hour
+
+// tokenLifetime is exp - iat, when both are numbers.
+func tokenLifetime(claims map[string]any) (time.Duration, bool) {
+	exp, ok1 := claims["exp"].(float64)
+	iat, ok2 := claims["iat"].(float64)
+	if !ok1 || !ok2 || exp <= iat {
+		return 0, false
+	}
+	return time.Duration(exp-iat) * time.Second, true
 }

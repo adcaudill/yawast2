@@ -3120,6 +3120,32 @@
     }
   },
   {
+    "id": "http.cache.personal-served",
+    "name": "Signed-In Page Served From a Shared Cache",
+    "severity": "high",
+    "description": "In a signed-in scan, a page showing the signed-in account's name came from a shared cache (a CDN or reverse proxy says it was a cache hit, or the response has an Age). The cache stored one user's page, so it can serve that page, and the personal data in it, to the next person who asks for the same URL. OWASP ASVS asks that sensitive data not be cached in server components (V14.2.2).",
+    "remediation": "Send Cache-Control: private, no-store on pages with personal data, and have the cache bypass requests carrying a session cookie or Authorization header (most CDNs need a rule for it); purge what the cache already holds.",
+    "cwe": [
+      524,
+      525
+    ],
+    "tags": [
+      "cache",
+      "privacy"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V14.2.2",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.2"
+      ]
+    }
+  },
+  {
     "id": "http.client-ip.spoofable",
     "name": "Client Address Taken From a Header",
     "severity": "low",
@@ -3213,6 +3239,31 @@
       ],
       "pci-dss": [
         "3.3.1"
+      ]
+    }
+  },
+  {
+    "id": "http.content.default-page",
+    "name": "Server Default Page",
+    "severity": "info",
+    "description": "A page is the default page a web or application server shows before anything is deployed (nginx's \"Welcome to nginx!\", Apache's \"It works!\", IIS's start page, Tomcat's): the server is running with its out-of-the-box configuration somewhere it answers, which usually means samples, status pages, and defaults nobody reviewed, and tells attackers what it is. OWASP ASVS asks that production run only what the application needs (V15.2.3).",
+    "remediation": "Replace or remove the default page and the server's other sample content, or close the host or port if nothing should be served there.",
+    "cwe": [
+      1188
+    ],
+    "tags": [
+      "content",
+      "deployment"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V15.2.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V15.2.3"
       ]
     }
   },
@@ -3724,6 +3775,32 @@
       "cookies",
       "deployment"
     ]
+  },
+  {
+    "id": "http.cookies.session-long-lived",
+    "name": "Session Cookie Lasting Over a Month",
+    "severity": "info",
+    "description": "A session cookie is set to last more than 30 days (its Max-Age or Expires is given). A session that long keeps working on a shared or lost device, and a stolen one stays usable for weeks, unless the server ends it sooner on its own. OWASP ASVS asks for an absolute maximum session lifetime (V7.3.2). Remember-me cookies, long by design, aren't reported.",
+    "remediation": "Make session cookies last for the browser session (no Max-Age or Expires), or the session's maximum lifetime at most, and end sessions on the server after that time whatever the cookie says; keep long-lived sign-in in a separate remember-me token.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "cookies",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.3 Session Timeout",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.3.1",
+        "V7.3.2"
+      ]
+    }
   },
   {
     "id": "http.cookies.too-large",
@@ -5095,6 +5172,32 @@
     }
   },
   {
+    "id": "http.graphql.no-depth-limit",
+    "name": "GraphQL Without a Query Depth Limit",
+    "severity": "low",
+    "description": "The GraphQL endpoint answered a query nested 13 levels deep. Without a depth limit (or query cost analysis), a query that nests a recursive relation (a user's friends' friends' friends, or a type's fields' types) makes the server do work that grows exponentially with the depth: a denial of service in one request. OWASP ASVS asks for depth or cost limiting, or a query allow-list (V4.3.1).",
+    "remediation": "Limit query depth (graphql-depth-limit, or your server's setting) to what your clients need, add query cost analysis and a timeout, or accept only persisted (allow-listed) queries in production.",
+    "cwe": [
+      400,
+      770
+    ],
+    "tags": [
+      "graphql",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP GraphQL Cheat Sheet - Query Limiting",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html#query-limiting-depth-amount"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.3.1"
+      ]
+    }
+  },
+  {
     "id": "http.graphql.suggestions",
     "name": "GraphQL Field Suggestions with Introspection Disabled",
     "severity": "low",
@@ -6195,6 +6298,35 @@
     }
   },
   {
+    "id": "http.jwt.long-lived",
+    "name": "JSON Web Token Valid for Over a Month",
+    "severity": "info",
+    "description": "A JSON Web Token the site issued is valid for more than 30 days (its exp is that far after its iat). A self-contained token can't be ended by signing out, unless the server keeps a list of revoked ones, so one that leaks stays usable that long. OWASP ASVS asks for a maximum session lifetime (V7.3.2).",
+    "remediation": "Issue short-lived access tokens (minutes to hours), renewed with a refresh token the server can revoke, and check exp on every request.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "jwt",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "RFC 7519 - 4.1.4 exp (Expiration Time) Claim",
+        "url": "https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.3.1",
+        "V7.3.2"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "http.jwt.no-expiry",
     "name": "JSON Web Token Without Expiry",
     "severity": "low",
@@ -6300,6 +6432,30 @@
     "compliance": {
       "pci-dss": [
         "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.methods.arbitrary",
+    "name": "Arbitrary HTTP Methods Accepted",
+    "severity": "low",
+    "description": "The server answered a request with a method that doesn't exist (a random name, given in the evidence) as it answers GET. It doesn't restrict methods: whatever sits in front of it that filters by method (a WAF rule, an access rule for GET and POST only, a cache keyed on method) can be bypassed with a made-up one, and handlers run for methods they never expected. OWASP ASVS asks that only the methods the application uses be accepted, and others blocked (V4.1.4).",
+    "remediation": "Allow only the methods each route uses (GET, HEAD, POST, and those your API needs), and answer others with 405 Method Not Allowed: in the web server (Apache's LimitExcept, nginx's limit_except) or the framework's router.",
+    "cwe": [
+      650
+    ],
+    "tags": [
+      "methods"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V4.1.4",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x13-V4-API-and-Web-Service.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.1.4"
       ]
     }
   },

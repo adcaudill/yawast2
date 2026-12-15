@@ -29,6 +29,7 @@ The [`http.content`](/checks/#http.content) check (Page content): Finds HTTPS pa
 ## Related findings
 
 - [Payment Card Numbers in a Page](/rules/http.content.card-number/) (`http.content.card-number`)
+- [Server Default Page](/rules/http.content.default-page/) (`http.content.default-page`)
 - [Form Submits Over HTTP](/rules/http.content.insecure-form/) (`http.content.insecure-form`)
 - [Internal IP Address Disclosed](/rules/http.content.internal-ip/) (`http.content.internal-ip`)
 - [Mixed Content](/rules/http.content.mixed-content/) (`http.content.mixed-content`)

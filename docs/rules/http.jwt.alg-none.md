@@ -29,6 +29,7 @@ The [`http.jwt`](/checks/#http.jwt) check (JSON Web Tokens): Examines the JWTs t
 
 ## Related findings
 
+- [JSON Web Token Valid for Over a Month](/rules/http.jwt.long-lived/) (`http.jwt.long-lived`)
 - [JSON Web Token Without Expiry](/rules/http.jwt.no-expiry/) (`http.jwt.no-expiry`)
 - [JSON Web Token Signed With a Common Secret](/rules/http.jwt.weak-secret/) (`http.jwt.weak-secret`)
 

@@ -210,9 +210,24 @@ func TestMethodsNegative(t *testing.T) {
 		}
 		fmt.Fprint(w, "<p>home</p>")
 	})
+	// Answering every method alike is http.methods.arbitrary, and only that.
 	rep := scan(t, h, false, Methods{})
-	if len(rep.Findings) != 0 {
+	if fmt.Sprint(enginetest.RuleIDs(rep)) != "["+ruleArbitrary+"]" {
 		t.Errorf("unexpected: %v", enginetest.RuleIDs(rep))
+	}
+	// A server that refuses methods it doesn't know: nothing.
+	strict := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodPost:
+			fmt.Fprint(w, "<p>home</p>")
+		case http.MethodOptions:
+			w.Header().Set("Allow", "GET, HEAD, POST, OPTIONS")
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	if rep := scan(t, strict, false, Methods{}); len(rep.Findings) != 0 {
+		t.Errorf("strict: %v", enginetest.RuleIDs(rep))
 	}
 }
 
@@ -579,5 +594,24 @@ func TestFrameAncestorsAndCOOP(t *testing.T) {
 		if fmt.Sprint(ids) != fmt.Sprint(c.want) {
 			t.Errorf("%s: %v, want %v", c.name, ids, c.want)
 		}
+	}
+}
+
+// TestPersonalServedFromCache: a signed-in page with the account's name,
+// served as a cache hit, is reported; one without a hit isn't.
+func TestPersonalServedFromCache(t *testing.T) {
+	t.Parallel()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", page(`<a href="/account">account</a> <a href="/fresh">f</a> <a href="/about">about</a>`))
+	mux.HandleFunc("/account", page("<p>Welcome back, jsmith</p>", "Age", "120", "X-Cache", "HIT from edge"))
+	mux.HandleFunc("/fresh", page("<p>jsmith's settings</p>", "Cache-Control", "no-store"))
+	mux.HandleFunc("/about", page("<p>About us</p>", "X-Cache", "HIT"))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("jsmith", "x", ""))}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, settings, signedIn{}, recon.Root{}, discovery.Crawl{MaxPages: 10}, Response{})
+	f := rules(rep)[rulePersonalServed]
+	if len(f) != 1 || !strings.HasSuffix(f[0].Location.URL, "/account") || !strings.Contains(f[0].Evidence.Data["cache"], "Age: 120") {
+		t.Errorf("%+v", f)
 	}
 }
