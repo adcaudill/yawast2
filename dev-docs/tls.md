@@ -26,8 +26,8 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** on a real ECH handshake, a few STARTTLS protocols (MySQL, RDP,
-  LMTP, NNTP, Sieve, IRC, MS-SQL), and more than two root stores.
+- **Behind** only at the edges: MS-SQL and IRC over STARTTLS, and Android's
+  and Java's root stores.
 
 ## How yawast tests
 
@@ -191,7 +191,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | CBC, no forward secrecy, no AEAD | ✅ | ✅ (AEAD 🟡) | 🟡 | 🟡 | 🟡 | ❌ | ✅ | 🟡 | ✅ | – |
 | Integrity-only TLS 1.3 suites, CCM_8 | ✅ | ? | ❌ | ❌ | ❌ | ❌ | ? | ? | ? | – |
 | Against Mozilla's profiles | ✅ observation | ❌ | ✅ exit code (`--tls_config`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
-| QUIC / HTTP/3 offered | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | P3 S: from `Alt-Svc` and the HTTPS record, observed |
+| QUIC / HTTP/3 offered | 🟡 the HTTPS record's `alpn` (h3), observed (`dns.record`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | P3 S: `Alt-Svc` too |
 
 ### Key exchange and signatures
 
@@ -218,7 +218,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Distrusted CAs | ✅ by distrust date, Symantec named | ❌ | ✅ Symantec | ❌ | ❌ | 🟡 one CA | ✅ | ✅ | ? | – |
 | P-256 CA keys Chrome will distrust; precertificates served | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | ? | – |
 | Revocation (stapled OCSP, CRL, OCSP) | ✅ all three | ✅ (`--phone-out`) | 🟡 stapled | 🟡 stapled | ❌ | ✅ | ✅ | 🟡 | ✅ | – |
-| CT (SCTs), Must-Staple | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ? | ✅ (Apple's and Chrome's policies) | P3 S: SCT count against Chrome's and Apple's policies |
+| CT (SCTs), Must-Staple | ✅ SCTs counted against the certificate's lifetime, as Chrome's and Apple's policies ask | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ? | ✅ (Apple's and Chrome's policies) | P3 S: distinct log operators and log states, from Chrome's and Apple's log lists |
 | RSA and ECDSA certificates both | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ? | ✅ | – |
 | Validity over 398 days | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ? | ✅ | ? | – |
 | CAA | ✅ (DNS check) | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | – |
@@ -258,7 +258,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Resumption (IDs, tickets), 0-RTT | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | 🟡 | ? | – |
 | ALPN, NPN, heartbeat | ✅ | ✅ | 🟡 | ❌ | ✅ | ❌ | ✅ | 🟡 | ? | – |
 | Intolerance (GREASE, size, future version) | ✅ | ✅ (more cases: >128 suites, an empty last extension) | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | P3 S: testssl.sh's further cases |
-| ECH | 🟡 configuration in DNS | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | P3 M: an ECH handshake, retry configs |
+| ECH | ✅ the configuration in DNS, and a real handshake with it (`tls.ech`, `tls.ech.rejected`) | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | – |
 | HSTS, preload | ✅ (preload opt-in) | ✅ | 🟡 | ❌ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | – |
 | Client simulation (which real clients connect, with what) | ✅ the real clients' ClientHellos, captured weekly on Linux, macOS, and Windows (`update-tls-clients.yml`), checked against their real handshakes (`tls.clients`) | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S: Android, which no runner has |
 
@@ -309,12 +309,12 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
    RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
 5. ~~**More root stores**~~ (done: Apple, Chrome, and Microsoft beside
    Mozilla; Android and Java, which the CCADB doesn't report, are left).
-6. **ECH handshake** (P3 M): a real handshake with the DNS configuration,
-   and the server's retry configurations, as SSLyze does.
+6. ~~**ECH handshake**~~ (done: `tls.ech`).
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
    the findings whose preconditions they are~~ (done); testssl.sh's further intolerance
-   cases; QUIC/HTTP3 observed; pwnedkeys (opt-in); CT policy compliance
-   (SCT counts for Chrome and Apple); Winshock; STARTTLS injection
+   cases; ~~QUIC/HTTP3 observed~~ (the HTTPS record's `alpn`, in
+   `dns.record`); pwnedkeys (opt-in); CT policy's distinct log operators
+   (counts by lifetime are done); Winshock; STARTTLS injection
    (CVE-2011-0411); a target list for `yawast tls`.
 8. **DROWN across hosts** (P3 M): the same key on other servers with SSL 2.0,
    from CT or given addresses.

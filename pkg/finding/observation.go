@@ -157,6 +157,8 @@ var ObservationKinds = map[string]string{
 	"tls.trust": "Which root programs trust the certificate's chain: Mozilla's, Apple's, Google Chrome's, and " +
 		"Microsoft's root stores (from the CCADB). Subject: the certificate's SHA-256. Value: the programs that trust " +
 		"it. Data: each program's verdict.",
+	"tls.ech": "Encrypted Client Hello with the configuration the host's HTTPS record publishes: accepted, or not " +
+		"used. Subject: the host.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +
