@@ -100,7 +100,8 @@ yawast scan https://staging.example.com --level intrusive --enable apps.php-fpm
 yawast scan https://intranet.example --trust-store system --exclude tls.revocation
 
 # Any other TLS service: direct TLS on a port, or upgraded with STARTTLS
-# (smtp, imap, pop3, ftp, ldap, xmpp, xmpp-server, postgres). For SMTP, the
+# (smtp, lmtp, imap, pop3, ftp, nntp, sieve, ldap, xmpp, xmpp-server, postgres,
+# mysql, rdp). For SMTP, the
 # mail domain's MTA-STS, DANE, and TLS-RPT are checked too. Mail servers
 # often limit new TLS sessions, so go slowly:
 yawast tls imap.example.com:993

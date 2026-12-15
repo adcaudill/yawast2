@@ -16,7 +16,7 @@ yawast tls mx1.example.com --starttls smtp         # STARTTLS (port defaults to 
 yawast tls db.example.com --starttls postgres
 ```
 
-STARTTLS works for `smtp`, `imap`, `pop3`, `ftp`, `ldap`, `xmpp`, `xmpp-server`, and `postgres`. For SMTP, `yawast tls` also checks the mail domain's transport security (MTA-STS, TLS-RPT, DANE) and the SMTP service. [`yawast mail`](/mail/) checks every MX host of a domain at once.
+STARTTLS works for `smtp`, `lmtp`, `imap`, `pop3`, `ftp`, `nntp`, `sieve` (ManageSieve), `ldap`, `xmpp`, `xmpp-server`, `postgres`, `mysql`, and `rdp`. For SMTP, `yawast tls` also checks the mail domain's transport security (MTA-STS, TLS-RPT, DANE) and the SMTP service. [`yawast mail`](/mail/) checks every MX host of a domain at once.
 
 ## What it checks
 
