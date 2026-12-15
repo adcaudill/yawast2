@@ -51,6 +51,14 @@ type enrollOpts struct {
 	leakQR      bool // the QR code is drawn by another site, from the secret in its URL
 	showAgain   bool // the security page shows the secret once it's set up
 
+	// A password reset by email (a link on the sign-in page), and its
+	// flaws: the reset page signs the browser in, or turns the second
+	// factor off.
+	reset        bool
+	resetSignsIn bool
+	resetOff     bool
+	resetCode    bool // the reset form asks for the authenticator's code too, and then signs in (as Gitea)
+
 	// Shapes the checks have to find their way around.
 	recoveryApart bool // backup codes are made apart, from the security page, after a current code (as Redmine)
 	recoveryLink  bool // the code prompt takes recovery codes on a page of their own ("Use a recovery code")
@@ -198,6 +206,61 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		page(w, `<p>Confirmed. <a href="/login">Sign in</a></p>`)
 	})
 	loginForm := `<h1>Sign in</h1><form method="post" action="/login"><input name="login" placeholder="Email"><input name="password" type="password"><button>Sign in</button></form>`
+	if o.reset {
+		loginForm += `<p><a href="/forgot">Forgot your password?</a></p>`
+		resets := map[string]*enrollUser{}
+		forgot := `<h1>Reset your password</h1><form method="post" action="/forgot"><label>Email <input name="email" type="email"></label><button>Send reset link</button></form>`
+		mux.HandleFunc("GET /forgot", func(w http.ResponseWriter, _ *http.Request) { page(w, forgot) })
+		mux.HandleFunc("POST /forgot", func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			u := users[r.FormValue("email")]
+			tok := sessionID()
+			if u != nil {
+				resets[tok] = u
+			}
+			mu.Unlock()
+			if u != nil {
+				mailTo(t, box, u.email, "Reset your password", `<p><a href="`+srv.URL+`/reset?t=`+tok+`">Reset your password</a></p>`)
+			}
+			page(w, "<p>If the address has an account, we sent a link to reset its password.</p>")
+		})
+		mux.HandleFunc("GET /reset", func(w http.ResponseWriter, r *http.Request) {
+			page(w, `<h1>Choose a new password</h1><form method="post" action="/reset"><input type="hidden" name="t" value="`+r.URL.Query().Get("t")+`">`+
+				`<label>New password <input name="password" type="password" autocomplete="new-password"></label>`+
+				`<label>Confirm password <input name="password2" type="password" autocomplete="new-password"></label>`+
+				map[bool]string{true: `<label for="passcode">Passcode</label><input id="passcode" name="passcode" type="number">`}[o.resetCode]+
+				`<button>Set password</button></form>`)
+		})
+		mux.HandleFunc("POST /reset", func(w http.ResponseWriter, r *http.Request) {
+			_ = r.ParseForm()
+			mu.Lock()
+			u := resets[r.PostForm.Get("t")]
+			ok := u != nil && r.PostForm.Get("password") != "" && r.PostForm.Get("password") == r.PostForm.Get("password2") &&
+				(!o.resetCode || u.secret == nil || valid(key(u), r.PostForm.Get("passcode")))
+			if ok {
+				delete(resets, r.PostForm.Get("t"))
+				u.password = r.PostForm.Get("password")
+				if o.resetOff {
+					u.secret = nil
+				}
+			}
+			sid := sessionID()
+			if ok && (o.resetSignsIn || o.resetCode) {
+				sids[sid] = u
+			}
+			mu.Unlock()
+			if !ok {
+				page(w, "<p>That link has expired.</p>")
+				return
+			}
+			if o.resetSignsIn || o.resetCode {
+				http.SetCookie(w, &http.Cookie{Name: "sid", Value: sid, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+				http.Redirect(w, r, "/account", http.StatusSeeOther)
+				return
+			}
+			page(w, `<p>Your password was changed. <a href="/login">Sign in</a></p>`)
+		})
+	}
 	codeForm := `<h1>Two-factor authentication</h1><form method="post" action="/login/code"><label>Authentication code <input name="code" autocomplete="one-time-code"></label><button>Verify</button></form>`
 	if o.recoveryLink {
 		codeForm += `<p><a href="/login/recovery">Use a recovery code</a></p>`
@@ -541,7 +604,8 @@ func mailTo(t *testing.T, box *imapmemserver.User, to, subject, body string) {
 }
 
 var totpRules = []string{"auth.totp.bypass", "auth.totp.code-reuse", "auth.totp.window", "auth.totp.no-lockout", "auth.totp.weak-secret",
-	"auth.totp.secret-leaked", "auth.totp.recovery-reuse", "auth.totp.disable-without-reauth", "auth.totp.secret-shown-again"}
+	"auth.totp.secret-leaked", "auth.totp.recovery-reuse", "auth.totp.disable-without-reauth", "auth.totp.secret-shown-again",
+	"auth.totp.reset-bypass"}
 
 func TestTOTPChecks(t *testing.T) {
 	t.Parallel()
@@ -550,13 +614,15 @@ func TestTOTPChecks(t *testing.T) {
 	}
 	auth.SetMaxWrongCodes(t, 6) // the sound app locks after five
 	all := enrollOpts{recovery: true, bypass: true, reuse: true, wide: true, noLockout: true, reRecovery: true, easyDisable: true,
-		weak: true, leakQR: true, showAgain: true}
+		weak: true, leakQR: true, showAgain: true, reset: true, resetSignsIn: true}
 	for _, tt := range []struct {
 		name string
 		o    enrollOpts
 		want []string
 	}{
-		{"a sound second factor", enrollOpts{recovery: true}, nil},
+		{"a sound second factor", enrollOpts{recovery: true, reset: true}, nil},
+		{"a reset that asks for the code", enrollOpts{recovery: true, reset: true, resetCode: true}, nil},
+		{"a reset turns it off", enrollOpts{recovery: true, reset: true, resetOff: true}, []string{"auth.totp.reset-bypass"}},
 		{"every flaw", all, totpRules},
 		{"other shapes: backup codes apart, a recovery page, a plain Delete, nonces",
 			enrollOpts{recovery: true, recoveryApart: true, recoveryLink: true, plainDelete: true, nonces: true,
@@ -585,6 +651,9 @@ func TestTOTPChecks(t *testing.T) {
 			}
 			if strings.Join(got, ",") != strings.Join(tt.want, ",") {
 				t.Errorf("findings %v\nwant %v\nnotes: %s", got, tt.want, notes(rep))
+			}
+			if tt.o.reset && strings.Contains(notes(rep), "two-factor authentication on not tested") {
+				t.Errorf("the reset wasn't tested: %s", notes(rep))
 			}
 		})
 	}

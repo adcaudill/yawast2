@@ -295,7 +295,29 @@ func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) 
 
 // Identity is who an account is, for pages that ask again (a reset page
 // that wants the address with the new password, or the username first).
-type Identity struct{ Email, Username string }
+type Identity struct {
+	Email, Username string
+	// Code, when set, gives a one-time code for a code input beside the new
+	// password (Gitea's reset form asks for the authenticator's passcode).
+	Code func(context.Context) (string, error)
+}
+
+// markPasswordCodeJS marks an empty one-time code input in the new
+// password's form (or the page, without one): one the page marks for
+// codes, or named or labelled like one.
+//
+//nolint:gosec // a script, not a credential
+const markPasswordCodeJS = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const scope = document.querySelector('[data-yawast=pwform]') || document;
+  const hintOf = e => ((e.name || '') + ' ' + (e.id || '') + ' ' + (e.getAttribute('placeholder') || '') + ' ' +
+    (e.getAttribute('aria-label') || '') + ' ' + (e.labels ? Array.from(e.labels).map(l => l.textContent).join(' ') : '')).toLowerCase();
+  const e = Array.from(scope.querySelectorAll('input')).find(e => vis(e) && !e.value && !e.readOnly && !e.disabled &&
+    ['text', 'number', 'tel', ''].includes((e.getAttribute('type') || '').toLowerCase()) &&
+    ((e.getAttribute('autocomplete') || '').toLowerCase() === 'one-time-code' || /otp|passcode|two.?factor|2fa|mfa|authenticat|verification code|security code/.test(hintOf(e))));
+  if (!e) return false;
+  e.setAttribute('data-yawast-pwcode', '1');
+  return true;
+})()`
 
 // fillIdentityJS fills the page's empty visible address and username
 // inputs (with real values set and input events sent), returning how many.
@@ -385,6 +407,20 @@ func (t *Tab) markPasswords() (int, error) {
 }
 
 func (t *Tab) fillPasswords(ctx context.Context, n int, password string, id Identity) (bool, error) {
+	if id.Code != nil {
+		if ok, _ := Evaluate[bool](t, markPasswordCodeJS); ok {
+			c, err := id.Code(ctx)
+			if err != nil {
+				return false, err
+			}
+			tctx, cancel := context.WithTimeout(t.ctx, 10*time.Second)
+			err = chromedp.Do(tctx, chromedp.SendKeys(chromedp.CSS(`[data-yawast-pwcode]`), c))
+			cancel()
+			if err != nil {
+				return false, err
+			}
+		}
+	}
 	if id.Email != "" || id.Username != "" {
 		js, _ := json.Marshal([]string{id.Email, id.Username})
 		_, _ = Evaluate[int](t, fillIdentityJS+`(...`+string(js)+`, 'form')`)

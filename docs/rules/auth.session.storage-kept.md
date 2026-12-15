@@ -20,7 +20,7 @@ Remove the site's tokens and signed-in data from localStorage and sessionStorage
 
 ## How yawast finds it
 
-The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token in the browser's storage. Needs --login-user. It runs at the safe level.
+The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token (nor, signed in, the password) in the browser's storage. Needs --login-user. It runs at the safe level.
 
 ## References
 
@@ -35,6 +35,7 @@ The [`auth.sessions`](/checks/#auth.sessions) check (Session handling): Signs in
 - [Session Fixation](/rules/auth.session.fixation/) (`auth.session.fixation`)
 - [Session Still Valid After Signing Out](/rules/auth.session.logout/) (`auth.session.logout`)
 - [No Sign-Out Control on Signed-In Pages](/rules/auth.session.no-sign-out/) (`auth.session.no-sign-out`)
+- [Password Kept in Browser Storage](/rules/auth.session.password-in-storage/) (`auth.session.password-in-storage`)
 - [Session Token Kept in Browser Storage](/rules/auth.session.token-in-storage/) (`auth.session.token-in-storage`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

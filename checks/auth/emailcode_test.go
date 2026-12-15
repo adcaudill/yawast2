@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"fmt"
+	"math"
 	"math/big"
 	"net"
 	"net/http"
@@ -59,7 +60,8 @@ func (l literal) Size() int64 { return l.n }
 
 // emailCodeApp signs in with a password, then emails a code to the
 // account's address (into box) and asks for it; send false sends nothing.
-func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool) *httptest.Server {
+// The code has digits digits.
+func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool, digits int) *httptest.Server {
 	t.Helper()
 	s := &sessions{ids: map[string]bool{}}
 	var mu sync.Mutex
@@ -82,8 +84,9 @@ func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool) *httptest.Se
 			page(w, loginForm)
 			return
 		}
-		n, _ := rand.Int(rand.Reader, big.NewInt(900000))
-		code := fmt.Sprint(100000 + n.Int64())
+		lo := int64(math.Pow10(digits - 1))
+		n, _ := rand.Int(rand.Reader, big.NewInt(9*lo))
+		code := fmt.Sprint(lo + n.Int64())
 		pre := sessionID()
 		mu.Lock()
 		pending[pre] = code
@@ -161,7 +164,7 @@ func TestLoginEmailCode(t *testing.T) {
 		t.Skip("starts a browser")
 	}
 	box, port := mailLab(t)
-	srv := emailCodeApp(t, box, true)
+	srv := emailCodeApp(t, box, true, 6)
 	rep := emailCodeScan(t, srv.URL+"/", port, 20*time.Second)
 	s := enginetest.Observations(rep, "auth.session")
 	if len(s) != 1 || s[0].Data["second_factor"] != "email code" {
@@ -173,6 +176,24 @@ func TestLoginEmailCode(t *testing.T) {
 	if len(enginetest.Find(rep, "auth.email-factor")) != 1 {
 		t.Errorf("email as the second factor not reported: %v", enginetest.RuleIDs(rep))
 	}
+	if len(enginetest.Find(rep, "auth.mfa.weak-code")) != 0 {
+		t.Errorf("a six-digit code reported as short")
+	}
+}
+
+// A four-digit emailed code is short (ASVS V6.5.4: 20 bits).
+func TestLoginEmailCodeShort(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	box, port := mailLab(t)
+	srv := emailCodeApp(t, box, true, 4)
+	rep := emailCodeScan(t, srv.URL+"/", port, 20*time.Second)
+	f := enginetest.Find(rep, "auth.mfa.weak-code")
+	if len(f) != 1 || f[0].Evidence.Data["bits"] != "13.3" || f[0].Evidence.Data["kind"] != "emailed sign-in" {
+		t.Fatalf("findings: %v %+v\nnotes: %s", enginetest.RuleIDs(rep), f, notes(rep))
+	}
 }
 
 // No email arrives: the sign-in fails, saying so.
@@ -182,7 +203,7 @@ func TestLoginEmailCodeNoMail(t *testing.T) {
 		t.Skip("starts a browser")
 	}
 	box, port := mailLab(t)
-	srv := emailCodeApp(t, box, false)
+	srv := emailCodeApp(t, box, false, 6)
 	rep := emailCodeScan(t, srv.URL+"/", port, 3*time.Second)
 	if len(enginetest.Observations(rep, "auth.session")) != 0 || !strings.Contains(notes(rep), "no email with a code reached scan+alice@example.com") {
 		t.Fatalf("notes: %s", notes(rep))

@@ -88,7 +88,7 @@ YAWAST_LOGIN_PASSWORD='…' YAWAST_LOGIN_PASSWORD2='…' yawast scan https://app
   --login-user alice@example.com --login-user2 bob@example.com
 ```
 
-Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
+Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before), and the **password kept in browser storage** (`localStorage` or `sessionStorage`, signed in, as it is or encoded). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
 
 ### Accounts in a configuration file
 
@@ -282,12 +282,14 @@ At `--level intrusive`, `auth.totp` then tests that account's second factor, sig
 | `auth.totp.window` | codes two and five minutes old, and ahead |
 | `auth.totp.no-lockout` | thirty wrong codes, then the right one |
 | `auth.totp.recovery-reuse` | a recovery code twice (one kept when the app was set up) |
+| `auth.mfa.weak-code` | the recovery codes kept when the app was set up, under 20 bits each (an emailed sign-in code is judged too, by `auth.login`) |
+| `auth.totp.reset-bypass` | with an inbox, a password reset through the emailed link: the reset page signing in without the code, or the new password alone signing in |
 | `auth.totp.weak-secret` | the secret under 128 bits |
 | `auth.totp.secret-leaked` | the secret sent to another site while setting up (a QR code drawn by a web service) |
 | `auth.totp.secret-shown-again` | the secret still shown on the settings page afterwards |
 | `auth.totp.disable-without-reauth` | the app turned off from its settings page without the password or a code |
 
-The thirty wrong codes may lock the account; if they do, the scan notes it and doesn't try turning the app off. Turning it off is last, and the account signs in with its password alone afterwards. The check uses a registered account other than the scan's own and the password reset check's when there are enough (`count: 3`).
+The reset runs after the password reset check, before the wrong codes, and the account keeps the new password; if the reset turned the second factor off, the tests that need it are skipped. The thirty wrong codes may lock the account; if they do, the scan notes it and doesn't try turning the app off. Turning it off is last, and the account signs in with its password alone afterwards. The check uses a registered account other than the scan's own and the password reset check's when there are enough (`count: 3`).
 
 #### Password reset
 

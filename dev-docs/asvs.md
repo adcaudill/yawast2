@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 42 | 17 | 2 | 9 |
-| L2 | 183 | 45 | 37 | 5 | 96 |
+| L2 | 183 | 48 | 34 | 5 | 96 |
 | L3 | 92 | 30 | 8 | 1 | 53 |
-| All | 345 | 117 | 62 | 8 | 158 |
+| All | 345 | 120 | 59 | 8 | 158 |
 
 ## Next
 
@@ -209,7 +209,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V1.2.9 | Application escapes special characters in regular expressions (typically using a backslash) to prevent them from being misinterpreted as… | 🟡 | `inject.redos` sends regex metacharacters; no direct regex-injection check |
 | V1.3.3 | Data being passed to a potentially dangerous context is sanitized beforehand to enforce safety measures, such as only allowing… | ⛔ | internal implementation, not visible from outside |
 | V1.3.4 | User-supplied Scalable Vector Graphics (SVG) scriptable content is validated or sanitized to contain only tags and attributes (such as… | ✅ | `http.upload.active-content` (SVG served inline from the origin) |
-| V1.3.5 | Application sanitizes or disables user-supplied scriptable or expression template language content, such as Markdown, CSS or XSL… | 🟡 | `inject.xslt`, `inject.css.reflected`, `inject.ssi`, `inject.esi`; Markdown and BBCode not tested |
+| V1.3.5 | Application sanitizes or disables user-supplied scriptable or expression template language content, such as Markdown, CSS or XSL… | ✅ | `inject.xslt`, `inject.css.reflected`, `inject.ssi`, `inject.esi`, `inject.xss.stored` (Markdown and BBCode links to `javascript:` URLs, where a stored value shows as text) |
 | V1.3.6 | Application protects against Server-side Request Forgery (SSRF) attacks, by validating untrusted data against an allowlist of protocols,… | ✅ | `inject.ssrf`, `inject.ssrf.cloud-metadata`, `inject.rfi` |
 | V1.3.7 | Application protects against template injection attacks by not allowing templates to be built based on untrusted input | ✅ | `inject.ssti`, `inject.csti` |
 | V1.3.8 | Application appropriately sanitizes untrusted input before use in Java Naming and Directory Interface (JNDI) queries and that JNDI is… | 🟡 | `app.log4j.cve-2021-44228` only |
@@ -284,12 +284,12 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`: the most common breached passwords, at registration; a full breached-password check (as Pwned Passwords does) isn't tried |
 | V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | 🟡 | `auth.mfa.not-offered` (tentative, from the signed-in crawl); whether a second factor is required not tested |
 | V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
-| V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | 🟡 | `auth.totp.bypass`; reset with MFA on not tested |
+| V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | ✅ | `auth.totp.bypass`, `auth.totp.reset-bypass` (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off) |
 | V6.4.4 | If a multi-factor authentication factor is lost, evidence of identity proofing is performed at the same level as during enrollment | ⛔ | process |
 | V6.5.1 | Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once | ✅ | `auth.totp.code-reuse`, `.recovery-reuse` |
 | V6.5.2 | Verify that, when being stored in the application's backend, lookup secrets with less than 112 bits of entropy (19 random alphanumeric… | ⛔ | storage |
 | V6.5.3 | Lookup secrets, out-of-band authentication code, and time-based one-time password seeds, are generated using a Cryptographically Secure… | 🟡 | `auth.totp.weak-secret` |
-| V6.5.4 | Lookup secrets and out-of-band authentication codes have a minimum of 20 bits of entropy (typically 4 random alphanumeric characters or… | 🟡 | `auth.totp.weak-secret`; recovery codes not measured |
+| V6.5.4 | Lookup secrets and out-of-band authentication codes have a minimum of 20 bits of entropy (typically 4 random alphanumeric characters or… | ✅ | `auth.totp.weak-secret`, `auth.mfa.weak-code` (emailed sign-in codes, and recovery codes, under 20 bits) |
 | V6.5.5 | Out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime | ✅ | `auth.totp.window` |
 | V6.6.1 | Authentication mechanisms using the Public Switched Telephone Network (PSTN) to deliver One-time Passwords (OTPs) via phone or SMS are… | ⛔ | process |
 | V6.6.2 | Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… | ⛔ | needs out-of-band codes |
@@ -415,7 +415,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V14.2.3 | Defined sensitive data is not sent to untrusted parties (e.g., user trackers) to prevent unwanted collection of data outside of the… | ✅ | `privacy.leak.*` |
 | V14.2.4 | Controls around sensitive data related to encryption, integrity verification, retention, how the data is to be logged, access controls… | ⛔ | documentation or process |
 | V14.3.2 | Application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not… | ✅ | `http.headers.cache-control.personal-cacheable`, `.cookie-cacheable` |
-| V14.3.3 | Data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the… | 🟡 | `inject.dom.storage` (taint into storage); ASVS allows session tokens there (`auth.session.token-in-storage` follows OWASP's stricter cheat sheet); personal data in storage not reported |
+| V14.3.3 | Data stored in browser storage (such as localStorage, sessionStorage, IndexedDB, or cookies) does not contain sensitive data, with the… | 🟡 | `inject.dom.storage` (taint into storage), `auth.session.password-in-storage` (the password, signed in); ASVS allows session tokens there (`auth.session.token-in-storage` follows OWASP's stricter cheat sheet); personal data in storage not reported |
 
 ### V15 Secure Coding and Architecture
 
