@@ -486,6 +486,134 @@ rules:
       - title: OWASP ASVS 5.0 - V7.5.1
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
 
+  - id: auth.activation.weak-token
+    name: Predictable Account Activation Token
+    severity: medium
+    description: >-
+      The activation links' tokens (or the codes) the site emailed to the
+      accounts the scan registered follow a pattern: a counter, a timestamp,
+      a hash of one, or too few possibilities. Someone who registers an
+      account can then work out the token of another person's, and activate
+      an account for an address they don't own. OWASP ASVS asks that
+      activation codes be securely random (V6.4.1).
+    remediation: >-
+      Make activation tokens with a cryptographically secure random number
+      generator, at least 128 bits, and keep only a hash of each.
+    cwe: [330]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.activation.reusable
+    name: Account Activation Link Accepted Again
+    severity: low
+    description: >-
+      The activation link the site emailed to an account the scan registered
+      is still accepted after the account was activated (the same link with
+      its token changed is refused). OWASP ASVS asks that activation codes
+      expire after a short time or once used (V6.4.1): a link left in a
+      mailbox, a log, or a browser's history stays good.
+    remediation: >-
+      Delete (or mark used) an activation token when it is used, and give
+      tokens a short expiry.
+    cwe: [613]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.activation.login-reusable
+    name: Account Activation Link Signs In Again
+    severity: medium
+    description: >-
+      The activation link the site emailed to an account the scan registered,
+      opened again after the account was activated, in a browser with no
+      session, signed the account in. Anyone who later sees the link (in the
+      mailbox, a proxy's log, the browser's history) gets a session for the
+      account. OWASP ASVS asks that activation codes expire once used
+      (V6.4.1).
+    remediation: >-
+      Make a link that signs in usable once, and briefly; afterwards, send
+      the user to the sign-in page.
+    cwe: [613, 294]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.initial-password.weak
+    name: Weak Initial Password
+    severity: medium
+    description: >-
+      The password the site made for an account the scan registered, and
+      emailed to it, is short (under eight characters) or of digits alone.
+      OWASP ASVS asks that system-generated initial passwords be securely
+      random and meet the password policy (V6.4.1).
+    remediation: >-
+      Let users choose their password through a link instead of emailing
+      one; if one must be made, make it long and random.
+    cwe: [521, 330]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.initial-password.reusable
+    name: Initial Password Not Changed After First Use
+    severity: low
+    description: >-
+      The password the site made and emailed to an account the scan
+      registered signed the account in a second time, without asking for a
+      new one. It stays in the mailbox, good until the user changes it.
+      OWASP ASVS asks that initial passwords expire after a short time or
+      once used (V6.4.1).
+    remediation: >-
+      Require a new password at the first sign-in with an emailed one, and
+      expire unused ones quickly.
+    cwe: [262]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.password.emailed
+    name: Password Emailed to the User
+    severity: low
+    description: >-
+      The email confirming an account the scan registered repeats the
+      password typed into the sign-up form. The site had it in plain text
+      after sign-up, and email crosses servers and sits in mailboxes, where
+      others may read it.
+    remediation: >-
+      Never send a password by email; send a link to the account instead.
+    cwe: [319, 256]
+    tags: [auth]
+    references:
+      - title: OWASP Forgot Password Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+
+  - id: auth.session.kept-after-delete
+    name: Session Kept After the Account Is Deleted
+    severity: medium
+    description: >-
+      The scan registered an account, signed it in twice, and deleted it
+      from its own settings in one session. Afterwards the account no
+      longer signed in, but the other session was still signed in. A
+      deleted (or disabled) account whose sessions go on working leaves
+      access with whoever holds one: a stolen session survives the user
+      closing the account. OWASP ASVS asks that disabling or deleting an
+      account end its active sessions (V7.4.2).
+    remediation: >-
+      When an account is deleted or disabled, revoke all of its sessions
+      and tokens; check that the account exists and is active on each
+      request.
+    cwe: [613]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V7.4.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
   - id: auth.email-factor
     name: Email Used as an Authentication Factor
     severity: low

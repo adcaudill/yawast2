@@ -1,0 +1,41 @@
+---
+layout: doc
+title: "Password Emailed to the User"
+permalink: /rules/auth.password.emailed/
+section: reference
+rule: auth.password.emailed
+description: "The email confirming an account the scan registered repeats the password typed into the sign-up form."
+---
+<!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
+{% raw %}
+<p class="rule-meta"><code>auth.password.emailed</code> <span class="badge sev-low">low</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/319.html">CWE-319</a> <a class="badge" href="https://cwe.mitre.org/data/definitions/256.html">CWE-256</a></p>
+
+## What it means
+
+The email confirming an account the scan registered repeats the password typed into the sign-up form. The site had it in plain text after sign-up, and email crosses servers and sits in mailboxes, where others may read it.
+
+## How to fix it
+
+Never send a password by email; send a link to the account instead.
+
+## How yawast finds it
+
+The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account activation and deletion): With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and reports a session that stays signed in after it. It runs at the intrusive level.
+
+## References
+
+- [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+- [CWE-319](https://cwe.mitre.org/data/definitions/319.html)
+- [CWE-256](https://cwe.mitre.org/data/definitions/256.html)
+
+## Related findings
+
+- [Account Activation Link Signs In Again](/rules/auth.activation.login-reusable/) (`auth.activation.login-reusable`)
+- [Account Activation Link Accepted Again](/rules/auth.activation.reusable/) (`auth.activation.reusable`)
+- [Predictable Account Activation Token](/rules/auth.activation.weak-token/) (`auth.activation.weak-token`)
+- [Initial Password Not Changed After First Use](/rules/auth.initial-password.reusable/) (`auth.initial-password.reusable`)
+- [Weak Initial Password](/rules/auth.initial-password.weak/) (`auth.initial-password.weak`)
+- [Session Kept After the Account Is Deleted](/rules/auth.session.kept-after-delete/) (`auth.session.kept-after-delete`)
+
+[All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
+{% endraw %}

@@ -123,6 +123,7 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 	}
 	env.HTTP.AddSecrets(s.password)
 
+	act := activation{email: s.email}
 	// A code asked for on the page: the one the site emails.
 	if tab.AsksForCode() {
 		a := tab.Attempt()
@@ -132,6 +133,8 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 				return "", err
 			}
 			if c := m.Code(); c != "" {
+				act.code, act.at = c, time.Now()
+				act.password, act.typed = passwordIn(m, s.password)
 				return c, nil
 			}
 			return "", fmt.Errorf("the email to %s (%q) had no code", s.email, m.Subject)
@@ -154,7 +157,10 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 		m, werr := in.WaitFor(wctx, mark, s.email)
 		cancel()
 		if werr == nil {
+			act.password, act.typed = passwordIn(m, s.password)
 			if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+				act.link, act.at = links[0], time.Now()
+				act.token = linkToken(links[0], s.email, s.username)
 				addLinkSecrets(env, links[0])
 				if err := tab.Navigate(ctx, links[0]); err == nil {
 					s.confirmed = true
@@ -172,9 +178,14 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 		"text", truncate(s.said, 300))
 
 	acct := &auth.Account{Name: fmt.Sprintf("registered-%d", i), Email: s.email, Role: auth.RoleUser, Registered: true, Username: s.username}
-	if s.passwordless && !s.passwordSet {
+	switch {
+	case s.passwordless && !s.passwordSet && act.password != "" && !act.typed:
+		// The site made the password, and emailed it: sign in with it.
+		env.HTTP.AddSecrets(act.password)
+		acct.Form = &auth.Form{User: s.email, Password: auth.NewSecret(act.password)}
+	case s.passwordless && !s.passwordSet:
 		acct.MagicLink = &auth.MagicLink{Email: s.email}
-	} else {
+	default:
 		acct.Form = &auth.Form{User: s.email, Password: auth.NewSecret(s.password)}
 	}
 	_, problem := signInAccount(ctx, env, acct, signInApart)
@@ -193,6 +204,10 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 			why += "; the sign-up page said: " + truncate(strings.Join(strings.Fields(t), " "), 160)
 		}
 		return nil, why
+	}
+	if act.link != "" || act.code != "" || act.password != "" {
+		act.account = acct.Name
+		engine.Append(env.KB, activationsKey, act)
 	}
 	return acct, ""
 }

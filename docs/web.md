@@ -220,6 +220,22 @@ The password fits the form's rules: its input's length limits and pattern, and w
 
 yawast follows the steps after the form: a second page of fields, a terms page, or a code the site emails. It follows an emailed confirmation link, pressing the page's one button if that's all the page asks. If the page sets or asks for a password, yawast gives it, replacing any suggested one. A sign-up with only an address and no password at all makes an account that signs in by magic link. yawast then signs in with the new account and keeps it only if that works. With no account given, the first one made is the scan's own. The others are added as peers, so `auth.cross-account` has accounts to compare without your making any. A sign-up form with a CAPTCHA isn't attempted, and the scan says so. If a site refuses plus-addresses, the scan says so too: give the inbox an address on a catch-all domain, or use `oob: true`. The report notes each account made, and their passwords are redacted. Some sites make the first account on a new site its administrator: give such a site one first.
 
+#### Account activation and deletion
+
+At `--level intrusive`, with `register`, `auth.account-lifecycle` registers one more account, for itself, and tests its life from activation to deletion. Neither the scan's accounts nor anyone else's are touched.
+
+| Finding | What it tried |
+|---|---|
+| `auth.activation.weak-token` | the activation links' tokens (or codes) emailed to every account the scan registered: a counter, a timestamp, a hash of one, or too few possibilities |
+| `auth.activation.reusable` | its activation link opened again in a new browser: still accepted, while the same link with its token changed is refused |
+| `auth.activation.login-reusable` | its activation link opened again, signing the account in |
+| `auth.initial-password.weak` | a password the site made and emailed: under eight characters, or digits alone |
+| `auth.initial-password.reusable` | that password signing in a second time, without asking for a new one |
+| `auth.password.emailed` | the confirmation email repeating the password typed into the sign-up form |
+| `auth.session.kept-after-delete` | a session signed in before the account was deleted, still signed in after it |
+
+To delete the account, yawast signs in twice. In one browser, it looks for the site's "delete my account" (or close, cancel, deactivate) control. It looks on the page signing in leads to, on the settings pages that page links to, and at the usual paths (`/account`, `/settings`, `/users/edit`, ...). Then it confirms as a person would: it accepts an "are you sure?" dialog, gives the password again, types what it's asked to ("type DELETE", the address, the username), ticks an "I understand" box, and presses the button that confirms. If the site emails a link to confirm the deletion, yawast follows it. The account is deleted when its password no longer signs in. yawast then checks the other session. If the site offers no deletion, or the account still signs in afterwards (a deletion that waits for a grace period), the scan says so, and the account remains on the site. A token comparison needs two accounts' emails: the one this check makes is enough with the default `count: 1`.
+
 #### Authenticator apps on registered accounts
 
 With `register: {totp: true}`, yawast sets up an authenticator app (TOTP) on each account it makes, where the site offers one. It signs in, then finds the two-factor settings: at `totp_url`, from the links on the pages signing in led to, or at the usual paths. It works through the setup as a person would:

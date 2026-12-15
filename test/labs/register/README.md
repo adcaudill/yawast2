@@ -166,3 +166,42 @@ yawast scan --config register.yaml --level intrusive --checks 'recon.root,auth.l
 | Keycloak (the lab realm's default, brute-force detection off) | `auth.lockout.missing` |
 | Keycloak with brute-force detection on (failureFactor 10, waitIncrementSeconds 1800) | noted as locking: the right password was refused |
 | BookStack | noted as locking: Laravel's sign-in throttling refused the right password too |
+
+## Account activation and deletion
+
+`auth.account-lifecycle` (`--level intrusive`, with `register:`) registers
+one more account, for itself. It checks the activation emails, then deletes
+that account from its own settings and checks a second session:
+
+```sh
+yawast scan --config register.yaml --level intrusive --checks 'recon.root,auth.login,auth.account-lifecycle'   # register: {count: 1}
+```
+
+| App | Deletion | Result |
+|---|---|---|
+| Gitea 1.24 | Settings › Account: the password, "Confirm Deletion", then a Yes/No dialog | deleted; the other session ended |
+| BookStack 24.12 | My Account › Delete account, then a confirmation page | deleted; the other session ended |
+| Redmine 6.0 | My account › Delete my account, then a confirmation page | deleted; the other session ended |
+| Keycloak 26.4 | Account console: the "Delete account" section, its "Delete", then signing in again, then "Confirm" (`setup.sh` turns on the Delete Account required action and its role) | deleted ("User deleted successfully"); the other session ended |
+| WordPress 6.8 | none for users | noted; the account remains |
+| Joomla 5.3 | none for users (its privacy requests go to an administrator) | noted; the account remains |
+
+No app's activation link was accepted after use, and none emailed a
+password. In the databases, only the scan's own registered account remains
+on BookStack and Redmine.
+
+Things the apps needed:
+- Gitea's control is a page further than its settings page, behind the
+  "Account" tab, and says only "Confirm Deletion". The settings page's own
+  tabs are followed, and a bare "Delete" or "Confirm" counts for the
+  heading it's under ("Delete Your Account") or its form's address.
+- Keycloak's "Delete account" is a section that unfolds to show its
+  "Delete" button. Pressing the same control again folded it away, so a
+  control is never pressed twice. Keycloak then asks for the password again
+  ("Please re-authenticate to continue"), and its "Sign In" button is
+  pressed only in a step that just gave the password.
+- WordPress's reset-style link carries a 20-character random key, about
+  119 bits. That is under the 128 that OWASP ASVS asks of session tokens,
+  but V6.4.1 asks only that activation codes be securely random. Activation
+  tokens are reported for counters, timestamps, and short codes, not for
+  that.

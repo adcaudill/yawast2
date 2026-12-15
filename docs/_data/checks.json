@@ -3329,6 +3329,25 @@
     ]
   },
   {
+    "id": "auth.account-lifecycle",
+    "name": "Account activation and deletion",
+    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and reports a session that stays signed in after it.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.activation.weak-token",
+      "auth.activation.reusable",
+      "auth.activation.login-reusable",
+      "auth.initial-password.weak",
+      "auth.initial-password.reusable",
+      "auth.password.emailed",
+      "auth.session.kept-after-delete"
+    ]
+  },
+  {
     "id": "auth.ldap-login",
     "name": "LDAP injection in sign-in",
     "description": "Signs in with the configured account's name partly replaced by an LDAP wildcard and escape: a directory search built from the name unescaped finds the account anyway. Needs --login-user.",

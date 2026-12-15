@@ -198,7 +198,7 @@ func (t *Tab) QRImage(ctx context.Context, i int) ([]byte, error) {
 // clickMarked clicks the element marked data-yawast=mark and waits for the
 // page to settle.
 func (t *Tab) clickMarked(ctx context.Context, mark string) bool {
-	ok, err := Evaluate[bool](t, `(() => { const e = document.querySelector('[data-yawast=`+mark+`]'); if (!e) return false; e.click(); return true; })()`)
+	ok, err := Evaluate[bool](t, `(() => { const e = document.querySelector('[data-yawast=`+mark+`]'); if (!e) return false; e.setAttribute('data-yawast-pressed', ''); e.click(); return true; })()`)
 	if err != nil || !ok {
 		return false
 	}
