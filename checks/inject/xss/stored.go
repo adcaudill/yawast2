@@ -59,11 +59,12 @@ func (Stored) Meta() engine.Meta {
 		Description: "Submits a character-survival probe through each field of each form, query, and JSON body, " +
 			"fetches the site's pages again to find where each is shown and what its filtering lets through, then " +
 			"confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a " +
-			"BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session.",
+			"BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV " +
+			"export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"injection", "xss", "stored"},
-		Rules:         []string{ruleStored},
+		Rules:         []string{ruleStored, ruleCSV},
 	}
 }
 
@@ -152,6 +153,7 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 	}
+	st.testCSV(ctx, seeds)
 	st.store.Notes("stored XSS testing submitted test content (markers, then inert markup)", "yw")
 	return nil
 }
