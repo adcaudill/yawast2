@@ -72,6 +72,7 @@ func (Login) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"auth", "browser"},
 		Observes:      []string{"auth.session", "auth.registered"},
+		Rules:         []string{ruleEmailFactor},
 	}
 }
 
@@ -132,7 +133,21 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	env.Observe(finding.Observation{Kind: "auth.session", Subject: subject, Value: "signed in", Data: data})
+	// Email as a factor (ASVS V6.3.6): whoever reads the mailbox signs in.
+	switch {
+	case acct.Kind() == auth.KindMagic:
+		emitEmailFactor(env, subject, "the site signs in by a link or code it emails, alone: email is the only factor")
+	case in.codeSource == "email":
+		emitEmailFactor(env, subject, "the site's second factor is a code it emails, after the password")
+	}
 	return nil
+}
+
+const ruleEmailFactor = "auth.email-factor"
+
+func emitEmailFactor(env *engine.Env, at, how string) {
+	env.Emit(finding.Finding{RuleID: ruleEmailFactor, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: at}, Key: "email-factor", Evidence: finding.Evidence{Data: map[string]string{"how": how}}})
 }
 
 // sessionGuard returns the guard that watches acct's session (signed in
@@ -417,6 +432,14 @@ type signedIn struct {
 // form and sending it. As signInApart, it signs in from a browser context
 // of its own, and shares nothing: another account's session, which the
 // scan's tabs keep out of.
+// onceKey marks a sign-in to make once, without the retries a refused one
+// gets: a password chosen to be wrong (signInOnce).
+type onceKey struct{}
+
+// signInOnce returns a context whose sign-in is tried once: each try with
+// a wrong password counts toward a lockout.
+func signInOnce(ctx context.Context) context.Context { return context.WithValue(ctx, onceKey{}, true) }
+
 func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, how signInMode) (*signedIn, string) {
 	if how == signInFirst {
 		tab, err := pool.NewTab(ctx, nil)
@@ -432,8 +455,8 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 	var in *signedIn
 	problem := ""
 	attempts := 3
-	if ctx.Value(codeOverrideKey{}) != nil {
-		attempts = 1 // a code chosen to test the site: its refusal is the answer
+	if ctx.Value(codeOverrideKey{}) != nil || ctx.Value(onceKey{}) != nil {
+		attempts = 1 // a code or password chosen to test the site: its refusal is the answer
 	}
 	for attempt := range attempts {
 		if ctx.Err() != nil {

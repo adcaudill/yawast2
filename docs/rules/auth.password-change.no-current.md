@@ -28,5 +28,10 @@ The [`auth.password-change`](/checks/#auth.password-change) check (Password chan
 - [CWE-620 - Unverified Password Change](https://cwe.mitre.org/data/definitions/620.html)
 - [CWE-620](https://cwe.mitre.org/data/definitions/620.html)
 
+## Related findings
+
+- [Email Address Changed Without Re-Authentication](/rules/auth.email-change.no-reauth/) (`auth.email-change.no-reauth`)
+- [No Way to Change the Password Found](/rules/auth.password-change.missing/) (`auth.password-change.missing`)
+
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

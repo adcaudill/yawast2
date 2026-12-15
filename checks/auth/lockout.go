@@ -33,7 +33,7 @@ func (Lockout) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		After: []string{"auth.sessions", "auth.totp", "auth.password-reset", "auth.password-returned", "auth.oauth-flow",
-			"auth.ldap-login"},
+			"auth.ldap-login", "auth.password-exact"},
 		Tags:  []string{"auth", "brute-force"},
 		Rules: []string{ruleLockoutMissing},
 	}
@@ -76,7 +76,7 @@ func (Lockout) Run(ctx context.Context, env *engine.Env) error {
 		form.Password = auth.NewSecret(randomPassword())
 		form.TOTP = nil
 		wrong.Form = &form
-		if _, problem := signInAccount(ctx, env, &wrong, signInApart); problem == "" {
+		if _, problem := signInAccount(signInOnce(ctx), env, &wrong, signInApart); problem == "" {
 			env.Note("account lockout not tested: a wrong password signed " + acct.Name + " in")
 			return nil
 		}

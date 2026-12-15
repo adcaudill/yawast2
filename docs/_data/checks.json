@@ -9,6 +9,9 @@
       "auth",
       "browser"
     ],
+    "rules": [
+      "auth.email-factor"
+    ],
     "observes": [
       "auth.session",
       "auth.registered"
@@ -839,7 +842,9 @@
       "forms"
     ],
     "rules": [
-      "auth.password-change.no-current"
+      "auth.password-change.no-current",
+      "auth.password-change.missing",
+      "auth.email-change.no-reauth"
     ]
   },
   {
@@ -3358,7 +3363,8 @@
       "auth.password-reset",
       "auth.password-returned",
       "auth.oauth-flow",
-      "auth.ldap-login"
+      "auth.ldap-login",
+      "auth.password-exact"
     ]
   },
   {
@@ -3377,6 +3383,27 @@
       "auth.oauth.state-unchecked",
       "auth.oauth.code-injection",
       "auth.oauth.pkce-not-enforced"
+    ]
+  },
+  {
+    "id": "auth.password-exact",
+    "name": "Password compared exactly",
+    "description": "Signs in as the scan's account with its password's case swapped, and with a character added, and reports either signing in (the server folds case, or compares only part of the password). Two wrong passwords for the scan's own account.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.password.case-insensitive",
+      "auth.password.truncated"
+    ],
+    "after": [
+      "auth.sessions",
+      "auth.totp",
+      "auth.password-reset",
+      "auth.password-returned",
+      "auth.oauth-flow"
     ]
   },
   {
