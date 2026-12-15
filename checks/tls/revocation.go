@@ -82,7 +82,7 @@ func (Revocation) Run(ctx context.Context, env *engine.Env) error {
 	}
 	env.Observe(finding.Observation{Kind: "tls.revocation", Subject: tlsx.Fingerprint(leaf), Value: string(result.Status), Data: data})
 	if result.Status == tlsx.Revoked {
-		env.Emit(finding.Finding{
+		emit(env, finding.Finding{
 			RuleID:     ruleRevoked,
 			Confidence: finding.ConfidenceCertain,
 			Location:   finding.Location{URL: siteURL(env, info.Addr)},

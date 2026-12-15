@@ -73,7 +73,7 @@ func startVuln(ctx context.Context, env *engine.Env) (*vulnRun, bool, error) {
 }
 
 func (r *vulnRun) emit(rule string, confidence finding.Confidence, highlight string, data map[string]string) {
-	r.env.Emit(finding.Finding{RuleID: rule, Confidence: confidence, Location: finding.Location{URL: siteURL(r.env, r.addr)},
+	emit(r.env, finding.Finding{RuleID: rule, Confidence: confidence, Location: finding.Location{URL: siteURL(r.env, r.addr)},
 		Evidence: finding.Evidence{Highlight: highlight, Data: data}})
 }
 
@@ -330,7 +330,7 @@ func (Opossum) Run(ctx context.Context, env *engine.Env) error {
 	if ex.Response.StatusCode == http.StatusSwitchingProtocols {
 		ev := ex.Evidence()
 		ev.Highlight = "101 Switching Protocols"
-		env.Emit(finding.Finding{RuleID: ruleOpossum, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: u.String()},
+		emit(env, finding.Finding{RuleID: ruleOpossum, Confidence: finding.ConfidenceCertain, Location: finding.Location{URL: u.String()},
 			Evidence: ev})
 	}
 	return nil

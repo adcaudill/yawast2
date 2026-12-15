@@ -330,6 +330,9 @@ applications, and cuts false positives. It also adds an HTML report.
 * Certificates are checked even when Go can't complete the handshake (SSL 3.0, DSA certificates). A server with both RSA and ECDSA certificates has both checked, as do the servers behind DNS round robin.
 * Symantec's distrusted PKI is identified, and `--debian-weak-keys` checks for Debian's weak OpenSSL keys (CVE-2008-0166).
 * Older servers that only offer legacy TLS versions or ciphers can be scanned, instead of the scan failing.
+* A TLS grade (`tls.grade`, an observation) by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T, or M, with the score (protocol, key exchange, and cipher strength), the rules that capped it, and the warnings that keep an A from A+, read from what the other TLS checks found and the HSTS header. Compared with SSL Labs and testssl.sh on badssl.com's hosts and a few public sites.
+* BREACH (`http.breach`): over HTTPS, a page compressed with gzip or deflate that holds an anti-forgery token and echoes a query parameter in the same body (`test/labs/breach`).
+* TLS findings name the attacks their weakness enables: SWEET32 (3DES), Bar Mitzvah and NOMORE (RC4), LUCKY13 (CBC), BEAST (CBC in TLS 1.0), FREAK and Logjam (export suites), Logjam (weak DH groups), and Raccoon (DH key reuse). Checked on badssl.com and an OpenSSL 1.0.1 export server (`test/labs/legacy-tls`).
 * Requests send a browser's `Accept` headers, so bot filters don't show challenge pages instead of the site.
 
 **Reporting**

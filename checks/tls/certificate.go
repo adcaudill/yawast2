@@ -452,7 +452,7 @@ func (r *certRun) emit(rule, key, highlight string, conf finding.Confidence, dat
 		}
 		data["certificate"] = r.which
 	}
-	r.env.Emit(finding.Finding{
+	emit(r.env, finding.Finding{
 		RuleID:     rule,
 		Confidence: conf,
 		Location:   finding.Location{URL: siteURL(r.env, r.addr)},
