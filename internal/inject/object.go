@@ -115,3 +115,22 @@ func (p Point) copyHeaders(req *http.Request) {
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
 }
+
+// JSONValue builds a request with a JSON body point's field set to v, any
+// JSON value (an array, a number), as the client might send it.
+func (p Point) JSONValue(ctx context.Context, v any) (*http.Request, error) {
+	if p.Location != LocJSON {
+		return nil, errors.New("inject: not a JSON body field")
+	}
+	body, err := setJSON(p.JSON, map[string]any{"": v}, p.JSONPath)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, p.Method, p.URL.String(), strings.NewReader(string(body)))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	p.copyHeaders(req)
+	return req, nil
+}
