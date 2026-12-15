@@ -10,7 +10,7 @@ scan's exposed-service findings (`network.ports`, opt-in).
 | 5900 | x11vnc | `network.service.remote-access` |
 | 3306 | MySQL 8.4 | `network.service.database` |
 | 5432 | PostgreSQL 16 | `network.service.database` |
-| 6379 | Redis 7 | `network.service.database` |
+| 6379 | Redis 7 | `network.service.database`, `network.service.no-auth` (no password) |
 | 27017 | MongoDB 7 | `network.service.database` |
 | 8088 | nginx | the web target |
 
