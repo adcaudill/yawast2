@@ -1174,6 +1174,29 @@ rules:
     cwe: [614]
     tags: [cookies]
 
+  - id: http.cookies.ecb
+    name: Cookie Encrypted in ECB Mode
+    severity: medium
+    description: >-
+      A cookie's value, decoded, is whole 16-byte blocks, and one
+      random-looking block appears more than once at a block boundary. That
+      is the mark of ECB mode, which encrypts each block alone, so equal
+      plaintext blocks (a repeated field, a role, padding) give equal
+      ciphertext. Whoever holds such a cookie can see its structure, and
+      can often cut and paste blocks from other values into a token the
+      server will decrypt and trust (changing a user name or role).
+    remediation: >-
+      Encrypt with an authenticated mode (AES-GCM, or ChaCha20-Poly1305)
+      and a fresh nonce for each value, or keep the data on the server and
+      send only a random session identifier.
+    cwe: [327]
+    tags: [cookies, crypto]
+    references:
+      - title: OWASP ASVS 5.0 - V11.3.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md
+      - title: OWASP Cryptographic Storage Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+
   - id: http.cookies.secure.over-http
     name: Secure Cookie Set Over HTTP
     severity: info

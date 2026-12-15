@@ -30,8 +30,8 @@ requirements:
   - id: "V1.2.3"
     title: "Output encoding or escaping is used when dynamically building JavaScript content (including JSON), to avoid changing the message or… (L1)"
     testable: true
-    note: "Partly covered: inject.xss.reflected in script contexts, JSON served as HTML; no JSON-structure injection check"
-    rules: [inject.xss.reflected]
+    note: "Covered: inject.xss.reflected in script contexts, JSON served as HTML, inject.json (a value that closes its string and adds a member to a JSON response)"
+    rules: [inject.xss.reflected, inject.json]
 
   - id: "V1.2.4"
     title: "Data selection or database queries (e.g., SQL, HQL, NoSQL, Cypher) use parameterized queries, ORMs, entity frameworks, or are otherwise… (L1)"
@@ -193,8 +193,8 @@ requirements:
   - id: "V6.2.4"
     title: "Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… (L1)"
     testable: true
-    note: "Partly covered: auth.password-policy.common (registration, on the server at --level intrusive): two of the most common passwords that fit the form's rules; password changes aren't sent (they could change the password)"
-    rules: [auth.password-policy.common]
+    note: "Covered: auth.password-policy.common (registration, on the server at --level intrusive), auth.password-change.common-accepted (a password change on the account the scan registers): two of the most common passwords that fit the rules"
+    rules: [auth.password-policy.common, auth.password-change.common-accepted]
 
   - id: "V6.2.5"
     title: "Passwords of any composition can be used, without rules limiting the type of characters permitted (L1)"
@@ -322,7 +322,7 @@ requirements:
   - id: "V9.2.1"
     title: "Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… (L1)"
     testable: true
-    note: "Partly covered: http.jwt.no-expiry, http.jwt.expired-accepted (an expired copy accepted, when the token's HMAC secret is a common one)"
+    note: "Covered: http.jwt.no-expiry, http.jwt.expired-accepted (the site's own token sent again after its exp, when that comes within minutes; an expired copy signed with a common HMAC secret)"
     rules: [http.jwt.no-expiry, http.jwt.expired-accepted]
 
   - id: "V10.4.1"
@@ -356,8 +356,8 @@ requirements:
   - id: "V11.3.1"
     title: "Insecure block modes (e.g., ECB) and weak padding schemes (e.g., PKCS#1 v1.5) are not used (L1)"
     testable: true
-    note: "Partly covered: tls.robot (PKCS#1 v1.5); ECB in application tokens not tested"
-    rules: [tls.robot]
+    note: "Covered: tls.robot (PKCS#1 v1.5), http.cookies.ecb (repeated ciphertext blocks in a cookie)"
+    rules: [tls.robot, http.cookies.ecb]
 
   - id: "V11.3.2"
     title: "Only approved ciphers and modes such as AES with GCM are used (L1)"
@@ -735,8 +735,8 @@ requirements:
   - id: "V6.2.12"
     title: "Passwords submitted during account registration or password changes are checked against a set of breached passwords (L2)"
     testable: true
-    note: "Partly covered: auth.password-policy.common: the most common breached passwords, at registration; a full breached-password check (as Pwned Passwords does) isn't tried"
-    rules: [auth.password-policy.common]
+    note: "Partly covered: auth.password-policy.common, auth.password-change.common-accepted: the most common breached passwords, at registration and on change; a full breached-password check (as Pwned Passwords does) isn't tried"
+    rules: [auth.password-policy.common, auth.password-change.common-accepted]
 
   - id: "V6.3.3"
     title: "Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… (L2)"
@@ -856,8 +856,8 @@ requirements:
   - id: "V7.4.3"
     title: "Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… (L2)"
     testable: true
-    note: "Partly covered: auth.password-reset.sessions-kept"
-    rules: [auth.password-reset.sessions-kept]
+    note: "Covered: auth.password-reset.sessions-kept, auth.password-change.sessions-kept (another session kept after a change, with no offer to end it)"
+    rules: [auth.password-reset.sessions-kept, auth.password-change.sessions-kept]
 
   - id: "V7.4.4"
     title: "All pages that require authentication have easy and visible access to logout functionality (L2)"
@@ -1290,7 +1290,7 @@ requirements:
   - id: "V15.3.5"
     title: "Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations (L2)"
     testable: true
-    note: "Partly covered: inject.type-confusion: query and form parameters sent as arrays reach code that fails on them; JSON types not tested"
+    note: "Covered: inject.type-confusion: query and form parameters sent as arrays, and JSON fields as arrays of their value, reaching code that fails on them"
     rules: [inject.type-confusion]
 
   - id: "V15.3.6"
@@ -1423,8 +1423,9 @@ requirements:
 
   - id: "V1.2.10"
     title: "Application is protected against CSV and Formula Injection (L3)"
-    testable: false
-    note: "yawast doesn't test this yet: CSV and formula injection (needs an export the crawler finds)"
+    testable: true
+    note: "Covered: inject.csv (a value stored through the site, written by a CSV export as a formula; needs an export the crawl finds)"
+    rules: [inject.csv]
 
   - id: "V1.3.12"
     title: "Regular expressions are free from elements causing exponential backtracking, and ensure untrusted input is sanitized to mitigate ReDoS… (L3)"

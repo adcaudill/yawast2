@@ -2206,6 +2206,36 @@
     }
   },
   {
+    "id": "auth.password-change.common-accepted",
+    "name": "Password Change Accepts a Common Password",
+    "severity": "medium",
+    "description": "On the settings page of an account the scan registered, the password was changed to one of the most common breached passwords (one that fits the site's rules, such as Password1234567!), and the account then signed in with it. The site checks new passwords against no blocklist, so its users can choose the passwords attackers guess first. The scan changed the password back to a strong one afterwards.",
+    "remediation": "Check every new password, at registration and on change, against a list of breached passwords (at least the top 3,000; a k-anonymity service such as Pwned Passwords covers far more), and refuse the matches.",
+    "cwe": [
+      521
+    ],
+    "tags": [
+      "auth",
+      "password-policy"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V6.2.4 and V6.2.12",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md"
+      },
+      {
+        "title": "NIST SP 800-63B-4 section 3.1.1.2",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.2.4",
+        "V6.2.12"
+      ]
+    }
+  },
+  {
     "id": "auth.password-change.missing",
     "name": "No Way to Change the Password Found",
     "severity": "info",
@@ -2256,6 +2286,31 @@
       "asvs": [
         "V6.2.3",
         "V7.5.1"
+      ]
+    }
+  },
+  {
+    "id": "auth.password-change.sessions-kept",
+    "name": "Other Sessions Kept After a Password Change",
+    "severity": "low",
+    "description": "On the settings page of an account the scan registered, the password was changed; a session signed in before the change was still signed in afterwards, and the change offered no way to end the account's other sessions (no \"sign out of other sessions\" option, nor a note that it would). Someone who took the account, or a session on a lost device, keeps it after the owner changes the password to lock them out.",
+    "remediation": "On a password change (and any change of an authentication factor), end the account's other sessions, or offer to, ticked by default; and let the user see and end sessions from the account's settings.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.4.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.4.3"
       ]
     }
   },
@@ -4162,6 +4217,35 @@
     "tags": [
       "cookies"
     ]
+  },
+  {
+    "id": "http.cookies.ecb",
+    "name": "Cookie Encrypted in ECB Mode",
+    "severity": "medium",
+    "description": "A cookie's value, decoded, is whole 16-byte blocks, and one random-looking block appears more than once at a block boundary. That is the mark of ECB mode, which encrypts each block alone, so equal plaintext blocks (a repeated field, a role, padding) give equal ciphertext. Whoever holds such a cookie can see its structure, and can often cut and paste blocks from other values into a token the server will decrypt and trust (changing a user name or role).",
+    "remediation": "Encrypt with an authenticated mode (AES-GCM, or ChaCha20-Poly1305) and a fresh nonce for each value, or keep the data on the server and send only a random session identifier.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "cookies",
+      "crypto"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V11.3.1",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md"
+      },
+      {
+        "title": "OWASP Cryptographic Storage Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.1"
+      ]
+    }
   },
   {
     "id": "http.cookies.httponly.missing",
@@ -6807,7 +6891,7 @@
     "id": "http.jwt.expired-accepted",
     "name": "Expired JSON Web Token Accepted",
     "severity": "medium",
-    "description": "The server accepted a JSON Web Token whose expiry (exp) had passed: the real token's claims, with exp an hour ago, signed with the token's own HMAC secret (a common one, which yawast found). It checks the signature but not the expiry, so a token stays valid forever once it leaks, from a log, a browser, or a former employee. OWASP ASVS asks that a token's validity period be enforced (V9.2.1). Tested only when the token's secret is a common one (http.jwt.weak-secret): that is what lets yawast sign the expired copy.",
+    "description": "The server accepted a JSON Web Token whose expiry (exp) had passed: the site's own token, sent again two minutes after its exp (when that came within a few minutes of the scan using it), got the same response as before it expired; or, where the token's HMAC secret is a common one (http.jwt.weak-secret), its claims with exp an hour ago, signed with that secret. The server doesn't enforce the expiry, so a token stays valid forever once it leaks, from a log, a browser, or a former employee. OWASP ASVS asks that a token's validity period be enforced (V9.2.1).",
     "remediation": "Validate exp (and nbf) on every token, with a small clock skew allowance at most, as JWT libraries do by default when not told otherwise; keep token lifetimes short. Replace the common secret too.",
     "cwe": [
       613,
@@ -8167,6 +8251,38 @@
     }
   },
   {
+    "id": "inject.csv",
+    "name": "CSV (Formula) Injection",
+    "severity": "medium",
+    "description": "A value stored through the site is written into a cell of a CSV export as it is, so a value that starts with =, +, -, or @ is a formula to the spreadsheet that opens the file. The scan stored =ywmarker (a name no spreadsheet knows) and found it at the start of a cell. A user's crafted value can make a colleague's spreadsheet run commands (DDE, on older setups) or send the sheet's data to another site (HYPERLINK, WEBSERVICE, IMPORTXML).",
+    "remediation": "When writing CSV, prefix any cell that starts with =, +, -, @, a tab, or a carriage return with a single quote, and quote every cell, as OWASP's CSV Injection guidance describes (RFC 4180 quoting alone isn't enough).",
+    "cwe": [
+      1236
+    ],
+    "tags": [
+      "injection",
+      "csv"
+    ],
+    "references": [
+      {
+        "title": "OWASP CSV Injection",
+        "url": "https://community.owasp.org/attacks/CSV_Injection"
+      },
+      {
+        "title": "OWASP ASVS 5.0 - V1.2.10",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V1.2.10"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "inject.deserialization",
     "name": "Insecure Deserialization",
     "severity": "critical",
@@ -8626,6 +8742,35 @@
       "asvs": [
         "V1.2.2",
         "V15.3.7"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "inject.json",
+    "name": "JSON Injection",
+    "severity": "medium",
+    "description": "A JSON response repeats a parameter's value, and a value that closes its string and adds a member (\"...\",\"ywkey\":\"...\") came back as a member of the document. The server builds its JSON by joining strings instead of encoding values. Input can then add or override fields that the page's script, or another service reading the response, trusts (a role, a price, a redirect URL), or break the response for every reader.",
+    "remediation": "Build JSON with the language's encoder (json.Marshal, JSON.stringify, json.dumps) from data structures, never by concatenating strings, so every value is escaped as a string.",
+    "cwe": [
+      116,
+      74
+    ],
+    "tags": [
+      "injection",
+      "json"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V1.2.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V1.2.3"
       ],
       "pci-dss": [
         "6.2.4"

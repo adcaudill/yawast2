@@ -20,12 +20,16 @@ Encode stored data for the context it's written into, every time it's written (H
 
 ## How yawast finds it
 
-The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. It runs at the intrusive level.
+The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is. It runs at the intrusive level.
 
 ## References
 
 - [OWASP - Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
 - [CWE-79](https://cwe.mitre.org/data/definitions/79.html)
+
+## Related findings
+
+- [CSV (Formula) Injection](/rules/inject.csv/) (`inject.csv`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

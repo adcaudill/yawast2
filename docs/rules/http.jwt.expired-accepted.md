@@ -4,7 +4,7 @@ title: "Expired JSON Web Token Accepted"
 permalink: /rules/http.jwt.expired-accepted/
 section: reference
 rule: http.jwt.expired-accepted
-description: "The server accepted a JSON Web Token whose expiry (exp) had passed: the real token's claims, with exp an hour ago, signed with the token's own HMAC secret (a common one, which yawast found)."
+description: "The server accepted a JSON Web Token whose expiry (exp) had passed: the site's own token, sent again two minutes after its exp (when that came within a few minutes of the scan using it), got the same response as before it expired; or, where the token's HMAC secret is a common one (http.jwt.weak-secret), its claims with exp an hour ago, signed with that secret."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "The server accepted a JSON Web Token whose expiry (exp) had passed
 
 ## What it means
 
-The server accepted a JSON Web Token whose expiry (exp) had passed: the real token's claims, with exp an hour ago, signed with the token's own HMAC secret (a common one, which yawast found). It checks the signature but not the expiry, so a token stays valid forever once it leaks, from a log, a browser, or a former employee. OWASP ASVS asks that a token's validity period be enforced (V9.2.1). Tested only when the token's secret is a common one (http.jwt.weak-secret): that is what lets yawast sign the expired copy.
+The server accepted a JSON Web Token whose expiry (exp) had passed: the site's own token, sent again two minutes after its exp (when that came within a few minutes of the scan using it), got the same response as before it expired; or, where the token's HMAC secret is a common one (http.jwt.weak-secret), its claims with exp an hour ago, signed with that secret. The server doesn't enforce the expiry, so a token stays valid forever once it leaks, from a log, a browser, or a former employee. OWASP ASVS asks that a token's validity period be enforced (V9.2.1).
 
 ## How to fix it
 
@@ -20,7 +20,7 @@ Validate exp (and nbf) on every token, with a small clock skew allowance at most
 
 ## How yawast finds it
 
-The [`http.jwt.forgery`](/checks/#http.jwt.forgery) check (JWT verification): Replays requests that carry a JWT with altered tokens (a wrong signature, alg "none", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, jku and x5u headers naming an out-of-band URL, reported when the server fetches it. It runs at the safe level.
+The [`http.jwt.forgery`](/checks/#http.jwt.forgery) check (JWT verification): Replays requests that carry a JWT with altered tokens (a wrong signature, alg "none", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, jku and x5u headers naming an out-of-band URL, reported when the server fetches it; and sends the site's own token again once its exp has passed, when that is within a few minutes. It runs at the safe level.
 
 ## References
 
