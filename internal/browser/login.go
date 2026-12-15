@@ -242,6 +242,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			return nil, err
 		}
 	}
+	cookiesBefore, _ := Evaluate[string](t, "document.cookie")
 	t.mu.Lock()
 	t.last = time.Now() // the submission's requests start after this: wait at least QuietTime
 	t.mu.Unlock()
@@ -296,8 +297,40 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			a.PasswordSent, a.Steps = true, 2
 		}
 	}
+	t.awaitRedirect(ctx, first, cookiesBefore)
 	t.observeEnd(a)
 	return a, nil
+}
+
+// successWords are what a sign-in page says before it moves on by itself.
+var successWords = `/\b(success(ful(ly)?)?|redirecting|welcome back|signed in|logged in)\b/i`
+
+// awaitRedirect waits, briefly, for a page that signed in and moves on by
+// itself a moment later (Wiki.js: "Login Successful! Redirecting...", a
+// second after its script sets the session cookie): still on the sign-in
+// page, saying it succeeded or with a new cookie from its script. Judged
+// at once, its sign-in form would pass for a refusal.
+func (t *Tab) awaitRedirect(ctx context.Context, first, cookiesBefore string) {
+	here, _ := Evaluate[string](t, "location.href")
+	if here != first {
+		return
+	}
+	said, _ := Evaluate[bool](t, `(() => { const s = (document.body ? document.body.innerText : '').slice(0, 5000);
+  return `+successWords+`.test(s) && !/\b(invalid|incorrect|wrong|failed|error)\b/i.test(s); })()`)
+	cookies, _ := Evaluate[string](t, "document.cookie")
+	if !said && cookies == cookiesBefore {
+		return
+	}
+	for deadline := time.Now().Add(4 * time.Second); time.Now().Before(deadline) && ctx.Err() == nil; {
+		time.Sleep(250 * time.Millisecond)
+		if now, err := Evaluate[string](t, "location.href"); err != nil || now != first {
+			t.mu.Lock()
+			t.last = time.Now()
+			t.mu.Unlock()
+			t.Settle(ctx)
+			return
+		}
+	}
 }
 
 // observeEnd records the page an attempt ended on.
@@ -359,4 +392,15 @@ func cookieHeader(u *url.URL, all []*network.Cookie) (string, []string, error) {
 		names = append(names, c.Name)
 	}
 	return strings.Join(parts, "; "), names, nil
+}
+
+// PassInterstitial presses the button a page shows before the site
+// itself, asking where to open it (Mattermost's "View in Browser", over
+// "View in Desktop App"), and reports whether it pressed one.
+func (t *Tab) PassInterstitial(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const b = Array.from(document.querySelectorAll('a, button, [role=button]')).filter(vis).find(e =>
+    /^(view|continue|open|use)( it)? in (the |your )?(web )?browser$|^(continue to|use) the (web ?site|web app)$/i.test((e.textContent || '').replace(/\s+/g, ' ').trim()));
+  if (!b) return false; b.setAttribute('data-yawast', 'interstitial'); return true; })()`)
+	return ok && t.clickMarked(ctx, "interstitial")
 }
