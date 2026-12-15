@@ -56,6 +56,10 @@ docker compose exec -T mariadb mariadb -ulab -plab-only-db joomla -e "
   UPDATE jl_extensions SET params = JSON_SET(params, '$.allowUserRegistration', '1', '$.useractivation', '1', '$.sendpassword', '0',
     '$.minimum_length', '12', '$.minimum_symbols', '2', '$.minimum_uppercase', '2', '$.minimum_integers', '2')
   WHERE element = 'com_users' AND type = 'component';"
+# Its welcome tour starts on an administrator's first visits and sends the
+# browser back to the dashboard from any page: off.
+docker compose exec -T mariadb mariadb -ulab -plab-only-db joomla -e "
+  UPDATE jl_extensions SET enabled = 0 WHERE element = 'guidedtours' AND folder = 'system' AND type = 'plugin';"
 echo "joomla:    http://127.0.0.1:9019/  sign-up, activation by email"
 
 # Keycloak: account deletion from the account console (off by default):
@@ -66,3 +70,29 @@ docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credent
   /opt/keycloak/bin/kcadm.sh update authentication/required-actions/delete_account -r lab -s enabled=true &&
   /opt/keycloak/bin/kcadm.sh add-roles -r lab --rname default-roles-lab --cclientid account --rolename delete-account'
 echo "keycloak:  http://127.0.0.1:9022/realms/lab/account/  sign-up, email verification, self-service deletion"
+
+# Mattermost: open sign-up with email verification (compose.yaml); its
+# administrator and a team, through mmctl's local mode.
+wait_for http://127.0.0.1:9023/api/v4/system/ping
+until docker compose exec -T mattermost mmctl --local system status >/dev/null 2>&1; do sleep 2; done
+docker compose exec -T mattermost mmctl --local user create --email siteadmin@lab.test --username siteadmin \
+  --password Siteadmin-pass-12345 --system-admin --email-verified >/dev/null 2>&1 || true
+docker compose exec -T mattermost mmctl --local team create --name lab --display-name Lab >/dev/null 2>&1 || true
+echo "mattermost: http://127.0.0.1:9023/  sign-up, email verification (siteadmin / Siteadmin-pass-12345)"
+
+# Wiki.js: its first-run setup (the administrator is siteadmin@lab.test),
+# then, through its GraphQL API, mail by SMTP and self-registration, which
+# emails a verification link.
+wait_for http://127.0.0.1:9024/
+if curl -s http://127.0.0.1:9024/ | grep -q 'Wiki.js Setup'; then
+  curl -s -X POST -H 'Content-Type: application/json' -o /dev/null http://127.0.0.1:9024/finalize \
+    -d '{"adminEmail":"siteadmin@lab.test","adminPassword":"Siteadmin-pass-12345","adminPasswordConfirm":"Siteadmin-pass-12345","siteUrl":"http://127.0.0.1:9024","telemetry":false}'
+  # It restarts: wait for the wiki, not the setup page.
+  until curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9024/login | grep -q 200; do sleep 2; done
+fi
+gql() { curl -s -X POST -H 'Content-Type: application/json' ${2:+-H "Authorization: Bearer $2"} http://127.0.0.1:9024/graphql -d "{\"query\": $1}"; }
+jwt=$(gql '"mutation { authentication { login(username: \"siteadmin@lab.test\", password: \"Siteadmin-pass-12345\", strategy: \"local\") { jwt } } }"' |
+  sed -n 's/.*"jwt":"\([^"]*\)".*/\1/p')
+gql '"mutation { mail { updateConfig(senderName: \"Wiki.js\", senderEmail: \"wiki@lab.test\", host: \"mail\", port: 1025, name: \"wiki\", secure: false, verifySSL: false, user: \"\", pass: \"\", useDKIM: false, dkimDomainName: \"\", dkimKeySelector: \"\", dkimPrivateKey: \"\") { responseResult { succeeded } } } }"' "$jwt" >/dev/null
+gql '"mutation { authentication { updateStrategies(strategies: [{key: \"local\", strategyKey: \"local\", displayName: \"Local\", order: 0, isEnabled: true, config: [], selfRegistration: true, domainWhitelist: [], autoEnrollGroups: [2]}]) { responseResult { succeeded } } } }"' "$jwt" >/dev/null
+echo "wikijs:    http://127.0.0.1:9024/  sign-up, email verification (siteadmin@lab.test / Siteadmin-pass-12345)"
