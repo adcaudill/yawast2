@@ -1101,6 +1101,27 @@ rules:
     tags: [headers, cache]
 
   # Error pages.
+  - id: http.redirect.no-exit-warning
+    name: Leaving the Site Without a Warning
+    severity: info
+    description: >-
+      A link on the site leads to another site through the site itself (its
+      query carries the other site's address: /out?url=...), and following
+      it sends the browser there at once, by a redirect, a meta refresh, or
+      a script, without a page saying where it leads. A user can't tell they
+      are leaving, and such a redirector is a ready tool for phishing links
+      that start on the site. OWASP ASVS asks that the application show a
+      notice when redirecting to a URL outside its control, with an option
+      to cancel (V3.7.3).
+    remediation: >-
+      Show an interstitial page naming the destination, with links to
+      continue and to go back; send only to destinations the site allows.
+    cwe: [601]
+    tags: [redirect]
+    references:
+      - title: OWASP ASVS 5.0 - V3.7.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
+
   - id: http.cache.personal-served
     name: Signed-In Page Served From a Shared Cache
     severity: high

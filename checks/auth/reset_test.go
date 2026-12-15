@@ -36,6 +36,7 @@ type resetOpts struct {
 	reusable    bool // a used token keeps working
 	keepSession bool // a reset doesn't end the account's sessions
 	leak        bool // the reset page sends its URL to another site in the Referer
+	noNotice    bool // no email tells the account its password was changed
 }
 
 type resetUser struct {
@@ -266,6 +267,9 @@ func resetApp(t *testing.T, box *imapmemserver.User, o resetOpts) (*httptest.Ser
 			page(w, "", `<p>This link has expired. <a href="/login">Sign in</a></p>`)
 			return
 		}
+		if !o.noNotice {
+			mail(u.email, "Your password has been changed", `<p>The password for your account was changed. Not you? Contact us.</p>`)
+		}
 		page(w, "", `<p>Your password has been changed. <a href="/login">Sign in</a></p>`)
 	})
 	srv = httptest.NewServer(mux)
@@ -302,7 +306,7 @@ func resetScan(t *testing.T, o resetOpts) (*authcfg.Config, *finding.Report, []*
 
 var resetRules = []string{"auth.password-reset.poisoned", "auth.password-reset.other-address", "auth.password-reset.weak-token",
 	"auth.password-reset.http-link", "auth.password-reset.token-leaked", "auth.password-reset.token-not-revoked",
-	"auth.password-reset.token-reusable", "auth.password-reset.sessions-kept"}
+	"auth.password-reset.token-reusable", "auth.password-reset.sessions-kept", "auth.password-reset.no-notification"}
 
 func resetFindings(rep *finding.Report) map[string][]string {
 	out := map[string][]string{}
@@ -332,8 +336,9 @@ func TestPasswordReset(t *testing.T) {
 			map[string][]string{"auth.password-reset.other-address": {"the field twice"}}},
 		{"a JSON array", resetOpts{jsonArray: true},
 			map[string][]string{"auth.password-reset.other-address": {"an array"}}},
-		{"tokens that last", resetOpts{weak: true, notRevoked: true, reusable: true, keepSession: true, leak: true},
+		{"tokens that last", resetOpts{weak: true, notRevoked: true, reusable: true, keepSession: true, leak: true, noNotice: true},
 			map[string][]string{
+				"auth.password-reset.no-notification":   {""},
 				"auth.password-reset.weak-token":        {"counter"},
 				"auth.password-reset.token-not-revoked": {""},
 				"auth.password-reset.token-reusable":    {""},

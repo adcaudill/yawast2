@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 42 | 17 | 2 | 9 |
-| L2 | 183 | 45 | 34 | 5 | 99 |
-| L3 | 92 | 28 | 7 | 1 | 56 |
-| All | 345 | 115 | 58 | 8 | 164 |
+| L2 | 183 | 45 | 37 | 5 | 96 |
+| L3 | 92 | 30 | 8 | 1 | 53 |
+| All | 345 | 117 | 62 | 8 | 158 |
 
 ## Next
 
@@ -282,7 +282,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.2.10 | A user's password stays valid until it is discovered to be compromised or the user rotates it | ⛔ | needs time |
 | V6.2.11 | Documented list of context specific words is used to prevent easy to guess passwords being created | ⛔ | documentation or process |
 | V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`: the most common breached passwords, at registration; a full breached-password check (as Pwned Passwords does) isn't tried |
-| V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | ⛔ | policy (yawast sees TOTP when it's there) |
+| V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | 🟡 | `auth.mfa.not-offered` (tentative, from the signed-in crawl); whether a second factor is required not tested |
 | V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
 | V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | 🟡 | `auth.totp.bypass`; reset with MFA on not tested |
 | V6.4.4 | If a multi-factor authentication factor is lost, evidence of identity proofing is performed at the same level as during enrollment | ⛔ | process |
@@ -312,7 +312,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ✅ | with `register:`, an inbox, and an account with `role: admin`: `auth.admin.session-revoke-ineffective`, `auth.admin.no-session-revoke` (tentative); a control that ends everyone's sessions is noted, not pressed |
 | V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
-| V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ⛔ | account feature |
+| V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | 🟡 | `auth.session.no-session-list` (tentative, from the signed-in crawl); ending a session, and asking for a factor first, not tested |
 | V7.6.1 | Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… | ⛔ | federation |
 | V7.6.2 | Creation of a session requires either the user's consent or an explicit action, preventing the creation of new application sessions… | ⛔ | federation |
 
@@ -347,7 +347,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V10.4.6 | Verify that, if the code grant is used, the authorization server mitigates authorization code interception attacks by requiring proof… | ✅ | `auth.oauth.pkce-missing`, `.pkce-not-enforced`, `.pkce-plain` |
 | V10.4.7 | If the authorization server supports unauthenticated dynamic client registration, it mitigates the risk of malicious client applications | ✅ | `auth.oauth.open-registration` |
 | V10.4.8 | Refresh tokens have an absolute expiration, including if sliding refresh token expiration is applied | ⛔ | needs time |
-| V10.4.9 | Refresh tokens and reference access tokens can be revoked by an authorized user using the authorization server user interface, to… | ⛔ | admin function |
+| V10.4.9 | Refresh tokens and reference access tokens can be revoked by an authorized user using the authorization server user interface, to… | 🟡 | `auth.oauth.no-grant-revocation` (tentative: an authorization server whose signed-in pages show no authorized applications or tokens) |
 | V10.4.10 | Confidential client is authenticated for client-to-authorized server backchannel requests such as token requests, pushed authorization… | ⛔ | confidential clients |
 | V10.4.11 | Authorization server configuration only assigns the required scopes to the OAuth client | ⛔ | server configuration |
 | V10.5.1 | Client (as the relying party) mitigates ID Token replay attacks | ⛔ | client-side |
@@ -497,7 +497,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V3.5.7 | Data requiring authorization is not included in script resource responses, like JavaScript files, to prevent Cross-Site Script Inclusion… | ✅ | `auth.xssi`: a script naming the signed-in account with the session and not without it (signed-in scans) |
 | V3.5.8 | Authenticated resources (such as images, videos, scripts, and other documents) can be loaded or embedded on behalf of the user only when… | 🟡 | `http.headers.cross-origin-isolation.missing` (CORP); Sec-Fetch-* enforcement not tested |
 | V3.6.1 | Client-side assets, such as JavaScript libraries, CSS, or web fonts, are only hosted externally (e.g., on a Content Delivery Network) if… | ✅ | `http.content.sri-missing`, `http.payment.script-integrity` |
-| V3.7.3 | Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… | ⛔ | a UI behavior to judge by hand |
+| V3.7.3 | Application shows a notification when the user is being redirected to a URL outside of the application's control, with an option to… | 🟡 | `http.redirect.no-exit-warning`: the site's own links that lead off-site through it (`/out?url=`), opened once each |
 | V3.7.4 | Application's top-level domain (e.g., site.tld) is added to the public preload list for HTTP Strict Transport Security (HSTS) | ✅ | `http.hsts.not-preloaded`, from the opt-in `http.hsts.preload` check (it asks hstspreload.org) |
 | V3.7.5 | Application behaves as documented (such as warning the user or blocking access) if the browser used to access the application does not… | ⛔ | documentation or process |
 
@@ -527,10 +527,10 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 |---|---|---|---|
 | V6.3.5 | Users are notified of suspicious authentication attempts (successful or unsuccessful) | ⛔ | notifications |
 | V6.3.6 | Email is not used as either a single-factor or multi-factor authentication mechanism | ✅ | `auth.email-factor`: the scan's account signs in by an emailed link or code, alone or after the password (with an inbox) |
-| V6.3.7 | Users are notified after updates to authentication details, such as credential resets or modification of the username or email address | ⛔ | notifications |
+| V6.3.7 | Users are notified after updates to authentication details, such as credential resets or modification of the username or email address | ✅ | with an inbox: `auth.password-reset.no-notification` (after a reset), `auth.email-change.no-notification` (an address change on an account the scan made); a username change not tested |
 | V6.3.8 | Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… | ✅ | `auth.user-enum.response`, `.timing`, `app.wordpress.user-enum`, `ssh.openssh.user-enumeration` |
 | V6.4.5 | Renewal instructions for authentication mechanisms which expire are sent with enough time to be carried out before the old… | ⛔ | process |
-| V6.4.6 | Administrative users can initiate the password reset process for the user, but that this does not allow them to change or choose the… | ⛔ | admin function |
+| V6.4.6 | Administrative users can initiate the password reset process for the user, but that this does not allow them to change or choose the… | ✅ | with an account with `role: admin`: `auth.admin.sets-user-password` (the administration's page for a user the scan made) |
 | V6.5.6 | Any authentication factor (including physical devices) can be revoked in case of theft or other loss | ⛔ | process |
 | V6.5.7 | Biometric authentication mechanisms are only used as secondary factors together with either something you have or something you know | ⛔ | design |
 | V6.5.8 | Time-based one-time passwords (TOTPs) are checked based on a time source from a trusted service and not from an untrusted or client… | ⛔ | internal implementation, not visible from outside |

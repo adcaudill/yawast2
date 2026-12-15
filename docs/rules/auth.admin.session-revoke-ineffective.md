@@ -30,6 +30,7 @@ The [`auth.admin-sessions`](/checks/#auth.admin-sessions) check (Administrator e
 ## Related findings
 
 - [No Way for an Administrator to End a User's Sessions](/rules/auth.admin.no-session-revoke/) (`auth.admin.no-session-revoke`)
+- [Administrator Can Choose a User's Password](/rules/auth.admin.sets-user-password/) (`auth.admin.sets-user-password`)
 - [Session Kept After an Administrator Disables the Account](/rules/auth.session.kept-after-disable/) (`auth.session.kept-after-disable`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

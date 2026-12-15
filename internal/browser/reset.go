@@ -123,3 +123,38 @@ func (t *Tab) SubmitReset(ctx context.Context, identifier string) error {
 	t.mu.Unlock()
 	return nil
 }
+
+// WaitReset looks for the reset form until it shows or d passes: a
+// single-page app draws it after its scripts load.
+func (t *Tab) WaitReset(ctx context.Context, d time.Duration) (ResetForm, error) {
+	deadline := time.Now().Add(d)
+	for {
+		f, err := t.FindReset()
+		if (err == nil && f.Found) || time.Now().After(deadline) || ctx.Err() != nil {
+			return f, err
+		}
+		time.Sleep(400 * time.Millisecond)
+	}
+}
+
+// PressResetControl presses the page's control that shows a reset form on
+// the same page ("Forgot your password?" as a button, or a link to a
+// fragment of the page: Wiki.js's "#forgot"), for a sign-in page that
+// draws the form in place: true if it pressed one.
+func (t *Tab) PressResetControl(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=rsgo]').forEach(e => e.removeAttribute('data-yawast'));
+  const re = /forgot|reset (your |my )?password|lost ?(your )?password|recover|trouble signing|can.t (sign|log) ?in/i;
+  const e = Array.from(document.querySelectorAll('button, [role=button], a')).filter(vis).find(e => {
+    if (!re.test((e.textContent || '') + ' ' + (e.getAttribute('aria-label') || ''))) return false;
+    if (e.tagName !== 'A') return true;
+    const h = (e.getAttribute('href') || '').trim();
+    return h === '' || h.startsWith('#') || h.startsWith('javascript:');
+  });
+  if (!e) return false; e.setAttribute('data-yawast', 'rsgo'); return true; })()`)
+	if !ok || !t.clickMarked(ctx, "rsgo") {
+		return false
+	}
+	time.Sleep(300 * time.Millisecond)
+	return true
+}

@@ -100,7 +100,7 @@ func (t *Tab) IsUserPage(id Identity) bool {
 const userAction = `((kind) => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast=acctdel]').forEach(e => e.removeAttribute('data-yawast'));
   window.confirm = () => true;
-  const text = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
+  const text = e => ((e.textContent || '') + ' ' + (e.tagName === 'INPUT' ? e.value || '' : '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
   const res = {
     revoke: /\b(revoke|terminate|end|clear|kill|invalidate|destroy|expire|reset)\b[^.]{0,20}\bsessions?\b|\b(log|sign) ?(out|off)\b[^.]{0,20}\b(everywhere|all|sessions?|devices|user|of all)\b|^(log|sign) ?(out|off)$/i,
     disable: /^(lock|unlock-no|deactivate|disable|suspend|block|ban)\b|\b(lock|deactivate|disable|suspend|block|ban)\b[^.]{0,12}\b(user|account|this user|login)\b|prohibit (sign-?in|log-?in)/i,
@@ -302,4 +302,50 @@ func (t *Tab) RowAction(ctx context.Context, kind, adminPassword string, id Iden
 		return nil
 	}
 	return append([]string{"followed the row's " + kind}, t.confirmSteps(ctx, args, start)...)
+}
+
+// userPasswordField finds, on a user's page in the administration, an
+// input where the administrator sets the user's password: a password (or
+// new-password) input, not the administrator's own ("your password",
+// "current password", to confirm an action).
+//
+//nolint:gosec // page script that finds a password input, not a credential
+const userPasswordField = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const own = e => { const l = e.labels ? Array.from(e.labels).map(l => l.innerText).join(' ') : '';
+    return (l + ' ' + (e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || '')).replace(/\s+/g, ' '); };
+  // Not a decoy for the browser's password manager (Gitea's hidden
+  // _autofill_dummy_password, out of the tab order).
+  const decoy = e => !!e.closest('[aria-hidden=true]') || e.tabIndex < 0 || /dummy|decoy|autofill|honeypot/i.test((e.name || '') + ' ' + (e.id || '') + ' ' + (e.className || ''));
+  const e = Array.from(document.querySelectorAll('input')).filter(vis).find(e => !decoy(e) &&
+    (e.type === 'password' || /new-password/.test(e.autocomplete || '')) && !/\b(your|current|old|existing|admin|own)\b|confirm (your|with)/i.test(own(e)));
+  return e ? own(e).trim().slice(0, 80) || 'a password input' : ''; })()`
+
+// setPasswordControl marks a control on a user's page that shows a way to
+// give the user a password ("Set password", "Reset password", "Change
+// password"), not in the page's header or navigation.
+//
+//nolint:gosec // page script that finds a password input, not a credential
+const setPasswordControl = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  document.querySelectorAll('[data-yawast=setpw]').forEach(e => e.removeAttribute('data-yawast'));
+  const b = Array.from(document.querySelectorAll('button, a, [role=button], [role=menuitem]')).filter(vis).filter(e => !e.closest('header, nav, [role=banner], [role=navigation]'))
+    .find(e => /^(set|reset|change|update|generate)( new| user'?s?)? password$/i.test((e.textContent || '').replace(/\s+/g, ' ').trim()));
+  if (!b) return false; b.setAttribute('data-yawast', 'setpw'); return true; })()`
+
+// UserPasswordField says what input on the user's page (the page must be
+// IsUserPage) lets the administrator choose the user's password, or "":
+// shown, or behind a control that shows one (pressed; nothing is
+// submitted).
+func (t *Tab) UserPasswordField(ctx context.Context, id Identity) string {
+	if !t.IsUserPage(id) {
+		return ""
+	}
+	if s, _ := Evaluate[string](t, userPasswordField); s != "" {
+		return s
+	}
+	if ok, _ := Evaluate[bool](t, setPasswordControl); !ok || !t.clickMarked(ctx, "setpw") {
+		return ""
+	}
+	time.Sleep(300 * time.Millisecond)
+	s, _ := Evaluate[string](t, userPasswordField)
+	return s
 }

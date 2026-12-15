@@ -71,6 +71,7 @@ const (
 	ruleInitialReusable       = "auth.initial-password.reusable"
 	rulePasswordEmailed       = "auth.password.emailed"
 	ruleDeletedSession        = "auth.session.kept-after-delete"
+	ruleEmailChangeNoNotice   = "auth.email-change.no-notification"
 )
 
 // AccountLifecycle tests an account from its start to its end, on one the
@@ -102,7 +103,7 @@ func (AccountLifecycle) Meta() engine.Meta {
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth"},
 		Rules: []string{ruleActivationWeak, ruleActivationReusable, ruleActivationLoginReused, ruleInitialWeak,
-			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession},
+			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice},
 	}
 }
 
@@ -146,6 +147,14 @@ func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
 	l.oracle = findOracle(ctx, env, l.other)
 	l.testInitialPassword()
 	l.testReuse(ctx)
+	if l.testEmailChange(ctx) {
+		// The pages show the new address, and a site may end other
+		// sessions on the change: a new session, and the page that tells
+		// it signed in, before the deletion.
+		if other, problem := signInAccount(ctx, env, acct, signInApart); problem == "" {
+			l.other, l.oracle = other, findOracle(ctx, env, other)
+		}
+	}
 	l.testDelete(ctx)
 	return nil
 }
@@ -157,12 +166,16 @@ func activations(env *engine.Env) []activation {
 }
 
 type lifecycle struct {
-	env    *engine.Env
-	pool   *browser.Pool
-	acct   *auth.Account
-	act    activation
-	other  *signedIn
-	oracle *oracle
+	env     *engine.Env
+	pool    *browser.Pool
+	acct    *auth.Account
+	act     activation
+	other   *signedIn
+	oracle  *oracle
+	landing string // the page signing in led to
+	// distrustOracle: the oracle page didn't take a new session for
+	// signed in (baseline).
+	distrustOracle bool
 }
 
 // reportEmailed reports the password the scan typed when signing up,
@@ -325,7 +338,8 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 // the page signing in leads to and the settings it links to.
 var settingsPaths = []string{"/account", "/settings", "/profile", "/account/settings", "/settings/account", "/user/settings",
 	"/users/edit", "/user/edit", "/profile/edit", "/account/edit", "/me", "/account/delete", "/settings/delete",
-	"/account/close", "/settings/privacy", "/my-account", "/user/profile"}
+	"/account/close", "/settings/privacy", "/my-account", "/user/profile",
+	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit"}
 
 // settingsLinks finds a page's links to its account's settings,
 // same-origin, at most four.
@@ -367,79 +381,30 @@ func (l *lifecycle) testDelete(ctx context.Context) {
 			l.acct.EmailOf() + " remains on the site")
 		return
 	}
-	tab, err := l.pool.NewIsolatedTab(ctx, nil)
-	if err != nil {
-		return
-	}
-	defer tab.Close()
-	site := env.Target.Hostname()
-	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
-	in, problem := signInTab(ctx, env, tab, l.acct)
-	// A site that limits sign-ins, and says for how long: once more after.
-	if m := askedWait.FindStringSubmatch(problem); m != nil {
-		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
-			select {
-			case <-ctx.Done():
-			case <-time.After(d + time.Second):
-			}
-			in, problem = signInTab(ctx, env, tab, l.acct)
-		}
-	}
-	if problem != "" {
+	tab, problem := l.signedInTab(ctx)
+	if tab == nil {
 		env.Note("account deletion not tested: the account the scan registered for it didn't sign in in the browser (" +
 			problem + "); " + l.acct.EmailOf() + " remains on the site")
 		return
 	}
-	var pages []string
-	if in.landing != "" {
-		pages = append(pages, in.landing)
+	defer tab.Close()
+	site := env.Target.Hostname()
+	// The account must sign in now, for its not signing in afterwards to
+	// say it was deleted.
+	if !l.baseline(ctx) {
+		env.Note("account deletion not tested: the account the scan registered for it (" + l.acct.EmailOf() +
+			") didn't sign in before anything was pressed")
+		return
 	}
-	if s, err := browser.Evaluate[string](tab, settingsLinks); err == nil {
-		var links []string
-		if json.Unmarshal([]byte(s), &links) == nil {
-			pages = append(pages, links...)
-		}
-	}
-	for _, p := range settingsPaths {
-		if u, err := env.Target.Parse(p); err == nil {
-			pages = append(pages, u.String())
-		}
-	}
-	pages = slices.Compact(pages)
 	mark, _ := env.Settings.Inbox.Mark(ctx)
+	page, pages := l.findSettingsPage(ctx, tab, tab.FindDeleteAccount)
 	var steps []string
-	page, seen := "", map[string]bool{}
-	// A settings page's own tabs ("Account", "Privacy"): the control is
-	// often a page further (Gitea's /user/settings/account). Bounded.
-	for i := 0; i < len(pages) && len(seen) < maxDeletePages; i++ {
-		p := pages[i]
-		if seen[p] || ctx.Err() != nil {
-			continue
-		}
-		seen[p] = true
-		if tab.Navigate(ctx, p) != nil {
-			continue
-		}
-		if !tab.FindDeleteAccount() {
-			if s, err := browser.Evaluate[string](tab, settingsTabs); err == nil {
-				var links []string
-				if json.Unmarshal([]byte(s), &links) == nil {
-					for _, l := range links {
-						if !slices.Contains(pages, l) {
-							pages = slices.Insert(pages, i+1, l)
-						}
-					}
-				}
-			}
-			continue
-		}
-		page = p
+	if page != "" {
 		steps = tab.DeleteAccount(ctx, l.acct.Password(), browser.Identity{Email: l.acct.EmailOf(), Username: l.acct.Username})
-		break
 	}
 	if steps == nil {
 		env.Note("account deletion not tested: no control that deletes the account found on its settings pages (" +
-			truncate(strings.Join(slices.Compact(pages), ", "), 200) + "); " + l.acct.EmailOf() + " remains on the site")
+			truncate(strings.Join(pages, ", "), 200) + "); " + l.acct.EmailOf() + " remains on the site")
 		return
 	}
 	said := tab.Text(2000)
@@ -487,6 +452,229 @@ func (l *lifecycle) testDelete(ctx context.Context) {
 	env.Emit(finding.Finding{RuleID: ruleDeletedSession, Confidence: conf, Location: finding.Location{URL: page}, Evidence: ev})
 }
 
+// baseline signs the account in once, before an action that should stop
+// it: false if it doesn't. When the oracle page doesn't take that new
+// session for signed in (a site that ties its sessions to the browser:
+// Joomla), later sign-ins are judged by the sign-in alone.
+func (l *lifecycle) baseline(ctx context.Context) bool {
+	in, problem := signInAccount(ctx, l.env, l.acct, signInApart)
+	if problem != "" {
+		return false
+	}
+	if l.oracle != nil {
+		if ex, err := l.oracle.get(ctx, l.env, in.session); err != nil || !l.oracle.isSignedIn(ex) {
+			l.distrustOracle = true
+		}
+	}
+	return true
+}
+
+// signedInTab signs the account in, in a browser of its own (waiting out
+// a site's stated limit on sign-ins once): the tab, with the page signing
+// in led to recorded, or nil and why.
+func (l *lifecycle) signedInTab(ctx context.Context) (*browser.Tab, string) {
+	tab, err := l.pool.NewIsolatedTab(ctx, nil)
+	if err != nil {
+		return nil, "the headless browser could not start (" + err.Error() + ")"
+	}
+	site := l.env.Target.Hostname()
+	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+	in, problem := signInTab(ctx, l.env, tab, l.acct)
+	if m := askedWait.FindStringSubmatch(problem); m != nil {
+		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+			select {
+			case <-ctx.Done():
+			case <-time.After(d + time.Second):
+			}
+			in, problem = signInTab(ctx, l.env, tab, l.acct)
+		}
+	}
+	if problem != "" {
+		tab.Close()
+		return nil, problem
+	}
+	l.landing = in.landing
+	return tab, ""
+}
+
+// findSettingsPage looks for the account's settings page where found
+// says so: the page signing in led to, the settings it links to (and
+// their own tabs: "Account", "Privacy"; the control is often a page
+// further, Gitea's /user/settings/account), and the usual paths. Bounded.
+// It returns the page (the tab left on it), or "", and the pages tried.
+func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, found func() bool) (string, []string) {
+	var pages []string
+	if l.landing != "" {
+		pages = append(pages, l.landing)
+		if tab.Navigate(ctx, l.landing) == nil {
+			if s, err := browser.Evaluate[string](tab, settingsLinks); err == nil {
+				var links []string
+				if json.Unmarshal([]byte(s), &links) == nil {
+					pages = append(pages, links...)
+				}
+			}
+		}
+	}
+	for _, p := range settingsPaths {
+		if u, err := l.env.Target.Parse(p); err == nil {
+			pages = append(pages, u.String())
+		}
+	}
+	pages = slices.Compact(pages)
+	seen := map[string]bool{}
+	for i := 0; i < len(pages) && len(seen) < maxDeletePages; i++ {
+		p := pages[i]
+		if seen[p] || ctx.Err() != nil {
+			continue
+		}
+		seen[p] = true
+		if tab.Navigate(ctx, p) != nil {
+			continue
+		}
+		if found() {
+			return p, pages
+		}
+		if s, err := browser.Evaluate[string](tab, settingsTabs); err == nil {
+			var links []string
+			if json.Unmarshal([]byte(s), &links) == nil {
+				for _, l := range links {
+					if !slices.Contains(pages, l) {
+						pages = slices.Insert(pages, i+1, l)
+					}
+				}
+			}
+		}
+	}
+	return "", pages
+}
+
+// emailChangedWords are what an email telling the old address the
+// account's address changed (or is about to) says.
+var emailChangedWords = regexp.MustCompile(`(?i)e-?mail( address)? (has been |was |is being |will be )?(changed|updated|replaced)|` +
+	`(changed|updated) (your|the) e-?mail|new e-?mail address|e-?mail (address )?change|change (of|to) your e-?mail|` +
+	`security (alert|notice|notification)|account (was|has been) (updated|changed)`)
+
+// testEmailChange changes the account's address on its settings page to
+// another the inbox reads, and waits for the email telling the old
+// address so (OWASP ASVS V6.3.7): none within noticeWait, when the site
+// took the change (it said so, or emailed the new address), is reported.
+// The account keeps whichever address it then signs in with. It reports
+// whether it submitted a change.
+func (l *lifecycle) testEmailChange(ctx context.Context) bool {
+	env, in := l.env, l.env.Settings.Inbox
+	tab, problem := l.signedInTab(ctx)
+	if tab == nil {
+		env.Log.Debug("email change not tested", "problem", problem)
+		return false
+	}
+	defer tab.Close()
+	old := l.acct.EmailOf()
+	page, _ := l.findSettingsPage(ctx, tab, func() bool { return tab.FindEmailField(old) })
+	if page == "" {
+		env.Note("notice of an email change not tested: no field holding the account's address found on its settings pages")
+		return false
+	}
+	addr := in.Address(strings.ToLower(randomString(10, "abcdefghijklmnopqrstuvwxyz0123456789")))
+	if addr == "" {
+		return false
+	}
+	mark, err := in.Mark(ctx)
+	if err != nil || !tab.ChangeEmail(ctx, old, addr, l.acct.Password()) {
+		return false
+	}
+	said := tab.Text(2000)
+	env.Log.Debug("changed the account's address", "page", page, "to", addr, "text", truncate(oneLine(said), 300))
+	toOld := func(m *inbox.Message) bool {
+		return m.SentTo(old) && emailChangedWords.MatchString(m.Subject+" "+m.Plain())
+	}
+	// A site that changes the address once the new one confirms it
+	// (WordPress emails the new address a link, and tells the old one
+	// after): the link is followed, then the notice waited for.
+	var toNew bool
+	wctx, cancel := context.WithTimeout(ctx, noConfirmWait)
+	m, werr := in.Wait(wctx, mark, func(m *inbox.Message) bool { return m.SentTo(addr) || toOld(m) })
+	cancel()
+	if werr == nil && m.SentTo(addr) {
+		toNew = true
+		if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+			addLinkSecrets(env, links[0])
+			if tab.Navigate(ctx, links[0]) == nil {
+				tab.PressOnly(ctx)
+				said += " " + tab.Text(1000)
+				env.Log.Debug("followed the link confirming the new address", "link", links[0])
+			}
+		}
+	}
+	wctx, cancel = context.WithTimeout(ctx, noticeWait)
+	_, err = in.Wait(wctx, mark, toOld)
+	cancel()
+	took := toNew || changeTaken.MatchString(said)
+	// Which address it signs in with now. A site that asks for the new
+	// address to be verified at the next sign-in (Keycloak: the address
+	// changes at once, and each sign-in then emails it a link) has its
+	// link followed, and the account signs in again.
+	signMark, markErr := in.Mark(ctx)
+	if ok := l.tryAddress(ctx, addr); ok {
+		took = true
+	}
+	if markErr == nil {
+		wctx, cancel := context.WithTimeout(ctx, noConfirmWait)
+		m, werr := in.WaitFor(wctx, signMark, addr)
+		cancel()
+		if werr == nil {
+			if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+				addLinkSecrets(env, links[0])
+				if vt, err := l.pool.NewIsolatedTab(ctx, nil); err == nil {
+					site := env.Target.Hostname()
+					vt.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
+					if vt.Navigate(ctx, links[0]) == nil {
+						vt.PressOnly(ctx)
+						env.Log.Debug("followed the link verifying the new address at sign-in", "link", links[0])
+						if l.tryAddress(ctx, addr) {
+							took = true
+						}
+					}
+					vt.Close()
+				}
+			}
+		}
+	}
+	switch {
+	case err == nil:
+		env.Log.Debug("the old address was told of the change", "email", old)
+	case ctx.Err() != nil || !took:
+		env.Note("notice of an email change not tested: changing the account's address at " + page + " didn't seem to take")
+	default:
+		env.Emit(finding.Finding{RuleID: ruleEmailChangeNoNotice, Confidence: finding.ConfidenceFirm,
+			Location: finding.Location{URL: page}, Evidence: finding.Evidence{Data: map[string]string{"old": old, "new": addr,
+				"waited": noticeWait.String(),
+				"how":    "after the account's address was changed on its settings page, no email told the old address"}}})
+	}
+	return true
+}
+
+// changeTaken is what a settings page says once it took a change.
+var changeTaken = regexp.MustCompile(`(?i)\b(saved|updated|success(fully)?|changes? (were |have been )?saved|confirm(ation)? (email|link)|verify your (new )?e-?mail|check your (new )?e-?mail|sent (a|an) (link|email))\b`)
+
+// tryAddress signs in with the new address: if that works, the account
+// keeps it (its user name, when that's the address, too).
+func (l *lifecycle) tryAddress(ctx context.Context, addr string) bool {
+	if l.acct.Form == nil {
+		return false
+	}
+	trial := *l.acct
+	form := *l.acct.Form
+	if strings.EqualFold(form.User, l.acct.EmailOf()) {
+		form.User = addr
+	}
+	trial.Form, trial.Email = &form, addr
+	if _, problem := signInAccount(signInOnce(ctx), l.env, &trial, signInApart); problem != "" {
+		return false
+	}
+	l.acct.Form, l.acct.Email = &form, addr
+	return true
+}
+
 // signsInNoMore says the account's password no longer signs in, twice
 // (each a single attempt): deleted, or disabled. A sign-in that seems to
 // work but whose session the oracle page doesn't take for signed in
@@ -498,7 +686,7 @@ func (l *lifecycle) signsInNoMore(ctx context.Context) bool {
 		if problem != "" {
 			continue
 		}
-		if l.oracle == nil {
+		if l.oracle == nil || l.distrustOracle {
 			return false
 		}
 		if ex, err := l.oracle.get(ctx, l.env, in.session); err == nil && l.oracle.isSignedIn(ex) {

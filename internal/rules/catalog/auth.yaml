@@ -593,6 +593,124 @@ rules:
       - title: OWASP Forgot Password Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
 
+  - id: auth.session.no-session-list
+    name: No List of the Account's Sessions
+    severity: low
+    description: >-
+      The signed-in crawl saw no page listing the account's sessions or
+      devices ("Active sessions", "Device activity", "Log out of other
+      sessions"). Without one, a user can't see that someone else is signed
+      in as them, or end that session. OWASP ASVS asks that users be able to
+      view and end their active sessions (V7.5.2). Tentative: the page may
+      be one the crawl didn't reach.
+    remediation: >-
+      Show the account's active sessions (device, place, time) on its
+      settings, with a way to end any or all of them after the password
+      (or another factor) is given again.
+    cwe: [613]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V7.5.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
+  - id: auth.mfa.not-offered
+    name: No Second Factor Offered
+    severity: medium
+    description: >-
+      The signed-in crawl saw no way to set up a second factor (an
+      authenticator app, a security key, a passkey), and the scan's
+      accounts sign in with a password alone. A stolen or guessed password
+      is then enough to take the account. OWASP ASVS asks that multi-factor
+      authentication be used (V6.3.3). Tentative: the settings may be on a
+      page the crawl didn't reach.
+    remediation: >-
+      Offer an authenticator app (TOTP), security keys, or passkeys as a
+      second factor, and require it for privileged accounts.
+    cwe: [308]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.3.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.oauth.no-grant-revocation
+    name: No Way to Revoke the Applications a User Authorized
+    severity: low
+    description: >-
+      The site is an OAuth authorization server (it publishes its own
+      discovery document), and the signed-in crawl saw no page of the
+      applications a user authorized, or of their tokens, to revoke them.
+      A user who authorized an application they no longer trust can't take
+      its access back. OWASP ASVS asks that refresh tokens and reference
+      access tokens be revocable by the user in the authorization server's
+      interface (V10.4.9). Tentative: the page may be one the crawl didn't
+      reach.
+    remediation: >-
+      List the applications each user authorized, with a way to revoke
+      each grant and its tokens.
+    cwe: [613]
+    tags: [auth, oauth]
+    references:
+      - title: OWASP ASVS 5.0 - V10.4.9
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x19-V10-OAuth-and-OIDC.md
+
+  - id: auth.password-reset.no-notification
+    name: No Notice That the Password Was Reset
+    severity: low
+    description: >-
+      After a reset link set the account's password, no email told the
+      account its password had been changed (the scan waited for one). If
+      someone else reset it, through a hijacked mailbox or a flaw, the user
+      is never told. OWASP ASVS asks that users be notified after updates to
+      authentication details, such as credential resets (V6.3.7).
+    remediation: >-
+      Email the account (and any other channel it has) when its password is
+      reset or changed, with a way to report it wasn't them.
+    cwe: [778]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.3.7
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.email-change.no-notification
+    name: No Notice to the Old Address of an Email Change
+    severity: medium
+    description: >-
+      The scan changed the email address of an account it registered, on
+      the account's settings page, and no email told the old address (the
+      scan waited for one). Someone with a stolen session can then move the
+      account to their own address, and take it over through a password
+      reset, without the user knowing. OWASP ASVS asks that users be
+      notified after updates to authentication details, such as the email
+      address (V6.3.7).
+    remediation: >-
+      Email the old address when the account's address changes (better:
+      before, with a way to stop it), and confirm the new address before it
+      takes effect.
+    cwe: [778]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.3.7
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.admin.sets-user-password
+    name: Administrator Can Choose a User's Password
+    severity: low
+    description: >-
+      The administration's page for a user (an account the scan
+      registered) has a field where the administrator chooses the user's
+      password. An administrator, or someone with an administrator's
+      session, can then sign in as any user and act in their name. OWASP
+      ASVS asks that administrators be able to start a user's password
+      reset, but not choose or change the password (V6.4.6).
+    remediation: >-
+      Replace the field with a control that sends the user a reset link,
+      so only the user chooses the new password.
+    cwe: [266]
+    tags: [auth]
+    references:
+      - title: OWASP ASVS 5.0 - V6.4.6
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
   - id: auth.session.kept-after-disable
     name: Session Kept After an Administrator Disables the Account
     severity: medium

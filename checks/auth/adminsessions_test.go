@@ -27,6 +27,7 @@ func TestAdminSessions(t *testing.T) {
 		{"all good", lifeOpts{revoke: "ends", lockEnds: true}, nil},
 		{"revoke and lock end nothing", lifeOpts{revoke: "broken"}, []string{"auth.admin.session-revoke-ineffective", "auth.session.kept-after-disable"}},
 		{"no revoke", lifeOpts{lockEnds: true}, []string{"auth.admin.no-session-revoke"}},
+		{"sets the password", lifeOpts{revoke: "ends", lockEnds: true, adminSetsPW: true}, []string{"auth.admin.sets-user-password"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

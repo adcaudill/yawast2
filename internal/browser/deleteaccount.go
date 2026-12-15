@@ -10,17 +10,21 @@ import (
 // deactivates) the signed-in account: by its text, or, for a button that
 // says only "Delete" or "Confirm deletion" (Gitea's), by its link's or
 // form's address, or the heading it's under ("Delete your account").
+// (A control's text: a button's value is the data it sends, not its
+// label: Joomla's "Cancel" sends task=profile.cancel.)
 const deleteControl = `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   document.querySelectorAll('[data-yawast=acctdel]').forEach(e => e.removeAttribute('data-yawast'));
   window.confirm = () => true;
-  const text = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
+  const text = e => ((e.textContent || '') + ' ' + (e.tagName === 'INPUT' ? e.value || '' : '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).replace(/\s+/g, ' ').trim();
   const del = /\b(delete|close|cancel|deactivate|remove|terminate|erase)\b[^.]{0,20}\b(account|profile)\b|\baccount\b[^.]{0,12}\b(deletion|closure|removal)\b/i;
   const addr = e => ((e.getAttribute('href') || '') + ' ' + (e.form ? e.form.getAttribute('action') || '' : '')).replace(/[-_/.]/g, ' ');
   const delAddr = /\b(delete|close|deactivate|remove|cancel)\b.{0,20}\b(account|profile|user|me)\b|\b(account|profile|user)\b.{0,20}\b(delete|close|deactivate|remove|destroy)\b/i;
   // The last heading before e in the page.
   const heading = e => { let h = ''; for (const x of document.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, [role=heading]')) {
     if (x.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) h = x.textContent; else break; } return h.replace(/\s+/g, ' ').trim(); };
-  const bare = /^(confirm |yes,? )?(delete|deletion|close|deactivate|remove|cancel|terminate)\b/i;
+  // Not a bare "Cancel" or "Close": those stop editing, or shut a dialog
+  // (Joomla's profile editor's "Cancel"), whatever the page is about.
+  const bare = /^(confirm |yes,? )?(delete|deletion|deactivate|remove|terminate)\b/i;
   // Not an article about it (how-to-delete-your-account), nor another
   // account's control in an administration list.
   const ok = e => text(e).length < 60 && !/\bhow\b|\?/i.test(text(e));
@@ -70,7 +74,7 @@ const deleteConfirm = `((pw, email, user, pre, start) => { const vis = e => !!(e
   // section) would only fold away what it showed.
   const b = Array.from(root.querySelectorAll('button, input[type=submit], [role=button]')).filter(vis).find(e =>
     !e.hasAttribute('data-yawast-pressed') && !/^(cancel|no|keep|back|go back|never ?mind)\b/i.test(label(e)) &&
-    (/^(yes|confirm|delete|close|cancel my account|cancel account|deactivate|permanently|remove|continue|i understand|ok|submit|erase|terminate|revoke|lock|block|suspend|disable|log ?out|sign ?out)\b/i.test(label(e)) ||
+    (/^(yes|confirm|delete|close|cancel my account|cancel account|deactivate|permanently|remove|continue|i understand|ok|submit|erase|terminate|revoke|lock|block|suspend|disable)\b/i.test(label(e)) ||
      // Signing in again first (Keycloak's "re-authenticate to continue").
      (did.includes('password') && /^(sign ?in|log ?in|verify|authenticate|next)\b/i.test(label(e)))));
   if (!b) return did.length ? did.join(',') : '';

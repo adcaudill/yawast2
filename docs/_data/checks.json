@@ -3344,7 +3344,27 @@
       "auth.initial-password.weak",
       "auth.initial-password.reusable",
       "auth.password.emailed",
-      "auth.session.kept-after-delete"
+      "auth.session.kept-after-delete",
+      "auth.email-change.no-notification"
+    ]
+  },
+  {
+    "id": "auth.account-security",
+    "name": "Account security features",
+    "description": "From a signed-in crawl (and the usual account pages, fetched signed in), reports no list of the account's sessions, no second factor to set up, and, on an OAuth authorization server, no page to revoke the applications or tokens a user authorized (each tentative).",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.session.no-session-list",
+      "auth.mfa.not-offered",
+      "auth.oauth.no-grant-revocation"
+    ],
+    "after": [
+      "auth.sessions",
+      "auth.totp"
     ]
   },
   {
@@ -3359,7 +3379,8 @@
     "rules": [
       "auth.session.kept-after-disable",
       "auth.admin.session-revoke-ineffective",
-      "auth.admin.no-session-revoke"
+      "auth.admin.no-session-revoke",
+      "auth.admin.sets-user-password"
     ]
   },
   {
@@ -3459,7 +3480,8 @@
       "auth.password-reset.token-leaked",
       "auth.password-reset.token-not-revoked",
       "auth.password-reset.token-reusable",
-      "auth.password-reset.sessions-kept"
+      "auth.password-reset.sessions-kept",
+      "auth.password-reset.no-notification"
     ]
   },
   {
@@ -3590,6 +3612,19 @@
     ],
     "rules": [
       "http.redirect.page"
+    ]
+  },
+  {
+    "id": "http.redirect-exit-warning",
+    "name": "Leaving the site without a warning",
+    "description": "Opens the site's own links that lead to another site through it (/out?url=...), once each, and reports one that sends the browser there at once, without a page saying where it leads.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "redirect"
+    ],
+    "rules": [
+      "http.redirect.no-exit-warning"
     ]
   },
   {
