@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 38 | 19 | 2 | 11 |
-| L2 | 183 | 43 | 35 | 5 | 100 |
-| L3 | 92 | 26 | 8 | 1 | 57 |
-| All | 345 | 107 | 62 | 8 | 168 |
+| L2 | 183 | 44 | 34 | 5 | 100 |
+| L3 | 92 | 27 | 7 | 1 | 57 |
+| All | 345 | 109 | 60 | 8 | 168 |
 
 ## Next
 
@@ -256,7 +256,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V4.1.2 | Only user-facing endpoints (intended for manual web-browser access) automatically redirect from HTTP to HTTPS, while other services or… | ✅ | `http.https.no-redirect` (pages), `http.https.api-redirect` (API endpoints that redirect instead of refusing) |
 | V4.1.3 | Any HTTP header field used by the application and set by an intermediary layer, such as a load balancer, a web proxy, or a… | ✅ | `http.client-ip.spoofable`, `http.host-header.*`, `http.forbidden.bypass`, `http.httpoxy` |
 | V4.2.1 | All application components (including load balancers, firewalls, and application servers) determine boundaries of incoming HTTP messages… | ✅ | `http.smuggling`, `http.desync.*` |
-| V4.3.1 | A query allowlist, depth limiting, amount limiting, or query cost analysis is used to prevent GraphQL or data layer expression Denial of… | 🟡 | `http.graphql.batching`; depth and cost limits not tested |
+| V4.3.1 | A query allowlist, depth limiting, amount limiting, or query cost analysis is used to prevent GraphQL or data layer expression Denial of… | 🟡 | `http.graphql.no-depth-limit` (a 13-level query answered, where introspection is on), `http.graphql.batching`; cost limits not tested |
 | V4.3.2 | GraphQL introspection queries are disabled in the production environment unless the GraphQL API is meant to be used by other parties | ✅ | `http.graphql.introspection`, `.suggestions` |
 | V4.4.2 | Verify that, during the initial HTTP WebSocket handshake, the Origin header field is checked against a list of origins allowed for the… | ✅ | `http.websocket.origin-not-checked`, `.cswsh` |
 | V4.4.3 | Verify that, if the application's standard session management cannot be used, dedicated tokens are being used for this, which comply… | ⛔ | design |
@@ -306,8 +306,8 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.1.1 | User's session inactivity timeout and absolute maximum session lifetime are documented, are appropriate in combination with other… | ⛔ | documentation or process |
 | V7.1.2 | Documentation defines how many concurrent (parallel) sessions are allowed for one account as well as the intended behaviors and actions… | ⛔ | documentation or process |
 | V7.1.3 | All systems that create and manage user sessions as part of a federated identity management ecosystem (such as SSO systems) are… | ⛔ | documentation or process |
-| V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | 🟡 | `http.jwt.no-expiry`; an idle timeout needs a long wait |
-| V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.jwt.no-expiry` |
+| V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | 🟡 | `http.cookies.session-long-lived`, `http.jwt.long-lived`, `http.jwt.no-expiry`; an idle timeout on the server needs a long wait |
+| V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.cookies.session-long-lived` (over a month), `http.jwt.long-lived` (over a month), `http.jwt.no-expiry`; the server's own absolute limit needs a long wait |
 | V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | 🟡 | `auth.password-reset.sessions-kept` |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ⛔ | admin function |
@@ -411,7 +411,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 |---|---|---|---|
 | V14.1.1 | All sensitive data created and processed by the application has been identified and classified into protection levels | ⛔ | documentation or process |
 | V14.1.2 | All sensitive data protection levels have a documented set of protection requirements | ⛔ | documentation or process |
-| V14.2.2 | Application prevents sensitive data from being cached in server components, such as load balancers and application caches, or ensures… | 🟡 | `http.headers.cache-control.personal-cacheable`, `http.cache-deception` |
+| V14.2.2 | Application prevents sensitive data from being cached in server components, such as load balancers and application caches, or ensures… | ✅ | `http.cache.personal-served` (a signed-in page from a shared cache), `http.headers.cache-control.personal-cacheable`, `http.cache-deception` |
 | V14.2.3 | Defined sensitive data is not sent to untrusted parties (e.g., user trackers) to prevent unwanted collection of data outside of the… | ✅ | `privacy.leak.*` |
 | V14.2.4 | Controls around sensitive data related to encryption, integrity verification, retention, how the data is to be logged, access controls… | ⛔ | documentation or process |
 | V14.3.2 | Application sets sufficient anti-caching HTTP response header fields (i.e., Cache-Control: no-store) so that sensitive data is not… | ✅ | `http.headers.cache-control.personal-cacheable`, `.cookie-cacheable` |
@@ -424,7 +424,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.1.2 | An inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying… | ⛔ | documentation or process |
 | V15.1.3 | Application documentation identifies functionality which is time-consuming or resource-demanding | ⛔ | documentation or process |
 | V15.2.2 | Application has implemented defenses against loss of availability due to functionality which is time-consuming or resource-demanding,… | ⛔ | needs load |
-| V15.2.3 | Production environment only includes functionality that is required for the application to function, and does not expose extraneous… | 🟡 | `app.tomcat.examples`, `app.struts.sample`, `app.admin-panel`, debug endpoints |
+| V15.2.3 | Production environment only includes functionality that is required for the application to function, and does not expose extraneous… | 🟡 | `http.content.default-page`, `app.tomcat.examples`, `app.struts.sample`, `app.admin-panel`, debug endpoints |
 | V15.3.2 | Where the application backend makes calls to external URLs, it is configured to not follow redirects unless it is intended functionality | 🟡 | `inject.ssrf` (redirect-based payloads) |
 | V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | 🟡 | `auth.mass-assignment.field` (signed in, intrusive): a JSON update API on the scan's own record saves a field its page doesn't send; form posts not tested |
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
@@ -505,7 +505,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
-| V4.1.4 | Only HTTP methods that are explicitly supported by the application or its API (including OPTIONS during preflight requests) can be used… | 🟡 | `http.methods.risky-allowed`, `.trace`, `.webdav`, `.put-writable` |
+| V4.1.4 | Only HTTP methods that are explicitly supported by the application or its API (including OPTIONS during preflight requests) can be used… | ✅ | `http.methods.arbitrary` (a made-up method answered as GET), `.risky-allowed`, `.trace`, `.webdav`, `.put-writable` |
 | V4.1.5 | Per-message digital signatures are used to provide additional assurance on top of transport protections for requests or transactions… | ⛔ | design |
 | V4.2.2 | When generating HTTP messages, the Content-Length header field does not conflict with the length of the content as determined by the… | ✅ | `http.smuggling` |
 | V4.2.3 | Application does not send nor accept HTTP/2 or HTTP/3 messages with connection-specific header fields such as Transfer-Encoding to… | ✅ | `http.http2.connection-header` (taken in requests), `http.http2.connection-header-sent` (in responses); transfer-encoding isn't sent, as it could smuggle a request behind a downgrading front end |

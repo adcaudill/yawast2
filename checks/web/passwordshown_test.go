@@ -119,3 +119,19 @@ func TestSecretFields(t *testing.T) {
 		t.Fatalf("%+v", fs)
 	}
 }
+
+// TestDefaultPage: a server's default page is reported, an ordinary page
+// isn't.
+func TestDefaultPage(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ body, want string }{
+		{`<html><head><title>Welcome to nginx!</title></head><body><h1>Welcome to nginx!</h1></body></html>`, "nginx"},
+		{`<html><body><h1>It works!</h1></body></html>`, "Apache httpd"},
+		{`<html><head><title>IIS Windows Server</title></head><body><img src="iisstart.png"></body></html>`, "IIS"},
+		{`<html><head><title>Acme</title></head><body><h1>Welcome to Acme</h1></body></html>`, ""},
+	} {
+		if got := defaultPage([]byte(c.body)); got != c.want {
+			t.Errorf("%q: %q, want %q", c.body[:30], got, c.want)
+		}
+	}
+}

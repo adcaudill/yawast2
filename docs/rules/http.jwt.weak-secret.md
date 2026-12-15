@@ -48,6 +48,7 @@ The [`http.jwt`](/checks/#http.jwt) check (JSON Web Tokens): Examines the JWTs t
 ## Related findings
 
 - [Unsigned JSON Web Token](/rules/http.jwt.alg-none/) (`http.jwt.alg-none`)
+- [JSON Web Token Valid for Over a Month](/rules/http.jwt.long-lived/) (`http.jwt.long-lived`)
 - [JSON Web Token Without Expiry](/rules/http.jwt.no-expiry/) (`http.jwt.no-expiry`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

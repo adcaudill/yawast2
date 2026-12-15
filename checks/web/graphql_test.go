@@ -194,3 +194,33 @@ func TestGraphQLConfiguration(t *testing.T) {
 		})
 	}
 }
+
+// TestGraphQLDepth: an endpoint (introspection on) that answers a query
+// nested 13 levels deep has no depth limit; one that refuses it does.
+func TestGraphQLDepth(t *testing.T) {
+	t.Parallel()
+	for _, limited := range []bool{false, true} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<html>home</html>") })
+		mux.HandleFunc("/graphql", func(w http.ResponseWriter, r *http.Request) {
+			q := graphQLQuery(r)
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case strings.Contains(q, "YwDepth") && limited:
+				fmt.Fprint(w, `{"errors":[{"message":"Query has depth of 13, which exceeds max depth of 8"}]}`)
+			case strings.Contains(q, "YwDepth"):
+				fmt.Fprint(w, `{"data":{"__schema":{"types":[{"fields":null}]}}}`)
+			case strings.Contains(q, "__schema"):
+				fmt.Fprint(w, schemaResponse)
+			default:
+				fmt.Fprint(w, `{"data":{"__typename":"Query"}}`)
+			}
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, GraphQL{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleGraphQLDepth)) == 1; got == limited {
+			t.Errorf("limited=%v: no-depth-limit reported %v", limited, got)
+		}
+	}
+}

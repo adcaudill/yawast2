@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -16,9 +17,10 @@ import (
 func init() { engine.Register(Methods{}) }
 
 const (
-	ruleTrace   = "http.methods.trace"
-	ruleWebDAV  = "http.methods.webdav"
-	ruleAllowed = "http.methods.risky-allowed"
+	ruleTrace     = "http.methods.trace"
+	ruleWebDAV    = "http.methods.webdav"
+	ruleAllowed   = "http.methods.risky-allowed"
+	ruleArbitrary = "http.methods.arbitrary"
 )
 
 // riskyMethods are worth noting when a server advertises them.
@@ -37,7 +39,7 @@ func (Methods) Meta() engine.Meta {
 		Phase:         engine.PhaseDiscovery,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"methods", "deployment"},
-		Rules:         []string{ruleTrace, ruleWebDAV, ruleAllowed},
+		Rules:         []string{ruleTrace, ruleWebDAV, ruleAllowed, ruleArbitrary},
 		Observes:      []string{"http.methods"},
 	}
 }
@@ -74,6 +76,17 @@ func (Methods) Run(ctx context.Context, env *engine.Env) error {
 		ev.Data = data
 		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain,
 			Location: finding.Location{URL: target, Method: ex.Request.Method}, Evidence: ev})
+	}
+
+	// A method that doesn't exist, answered as GET is: the server doesn't
+	// restrict methods at all.
+	if get := do(http.MethodGet, nil, ""); get != nil && get.Response.StatusCode < 300 {
+		method := "YW" + strings.ToUpper(inject.Letters(6))
+		if ex := do(method, nil, ""); ex != nil && ex.Response.StatusCode < 300 &&
+			inject.NewComparer(get, get).Same(ex, get) {
+			emit(ruleArbitrary, ex, ex.Request.Method+" "+target, map[string]string{"method": method,
+				"status": strconv.Itoa(ex.Response.StatusCode)})
+		}
 	}
 
 	// TRACE: the response must echo a header we sent.

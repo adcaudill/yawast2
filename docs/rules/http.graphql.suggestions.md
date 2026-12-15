@@ -33,6 +33,7 @@ The [`http.graphql`](/checks/#http.graphql) check (GraphQL): Looks for GraphQL e
 - [GraphQL Mutations Accepted Cross-Site (CSRF)](/rules/http.graphql.csrf/) (`http.graphql.csrf`)
 - [GraphQL IDE Exposed](/rules/http.graphql.ide/) (`http.graphql.ide`)
 - [GraphQL Introspection Enabled](/rules/http.graphql.introspection/) (`http.graphql.introspection`)
+- [GraphQL Without a Query Depth Limit](/rules/http.graphql.no-depth-limit/) (`http.graphql.no-depth-limit`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

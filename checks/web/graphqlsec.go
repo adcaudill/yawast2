@@ -38,6 +38,7 @@ const (
 	ruleGraphQLIDE         = "http.graphql.ide"
 	ruleGraphQLBatching    = "http.graphql.batching"
 	ruleGraphQLCSRF        = "http.graphql.csrf"
+	ruleGraphQLDepth       = "http.graphql.no-depth-limit"
 )
 
 // gqlResponse is a GraphQL response: data, and errors' messages.
@@ -305,4 +306,28 @@ func cookiesSeen(env *engine.Env) bool {
 		}
 	}
 	return false
+}
+
+// depthQuery nests introspection 13 levels deep: within any sane depth
+// limit's reach (10 is common), and cheap to answer (type names only).
+const depthQuery = "query YwDepth { __schema { types { fields { type { ofType { ofType { ofType { ofType { ofType { " +
+	"ofType { ofType { ofType { name } } } } } } } } } } } } }"
+
+// graphQLDepth sends depthQuery, on an endpoint with introspection on, and
+// reports one that answers it: no query depth limit, so nested queries
+// (friends of friends of friends...) can cost the server without bound.
+func graphQLDepth(ctx context.Context, env *engine.Env, endpoint string) {
+	ex, err := postGQL(ctx, env, endpoint, map[string]string{"query": depthQuery})
+	if err != nil {
+		return
+	}
+	r, ok := readGQL(ex)
+	if !ok || len(r.Errors) > 0 || len(r.Data["__schema"]) == 0 || string(r.Data["__schema"]) == "null" {
+		return
+	}
+	ev := ex.Evidence()
+	ev.Payload = depthQuery
+	ev.Data = map[string]string{"depth": "13"}
+	env.Emit(finding.Finding{RuleID: ruleGraphQLDepth, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: endpoint, Method: http.MethodPost}, Evidence: ev})
 }

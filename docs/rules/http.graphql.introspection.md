@@ -32,6 +32,7 @@ The [`http.graphql`](/checks/#http.graphql) check (GraphQL): Looks for GraphQL e
 - [GraphQL Query Batching Allowed](/rules/http.graphql.batching/) (`http.graphql.batching`)
 - [GraphQL Mutations Accepted Cross-Site (CSRF)](/rules/http.graphql.csrf/) (`http.graphql.csrf`)
 - [GraphQL IDE Exposed](/rules/http.graphql.ide/) (`http.graphql.ide`)
+- [GraphQL Without a Query Depth Limit](/rules/http.graphql.no-depth-limit/) (`http.graphql.no-depth-limit`)
 - [GraphQL Field Suggestions with Introspection Disabled](/rules/http.graphql.suggestions/) (`http.graphql.suggestions`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

@@ -35,6 +35,7 @@ const (
 	ruleCookiePrefix       = "http.cookies.prefix-invalid"
 	ruleCookieNoPrefix     = "http.cookies.prefix-missing"
 	ruleCookieTooLarge     = "http.cookies.too-large"
+	ruleCookieLongLived    = "http.cookies.session-long-lived"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
 	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
@@ -55,7 +56,7 @@ func (Cookies) Meta() engine.Meta {
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
 			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
-			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix, ruleCookieTooLarge},
+			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix, ruleCookieTooLarge, ruleCookieLongLived},
 	}
 }
 
@@ -159,6 +160,13 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 			// Browsers store a cookie whose name and value are at most 4,096
 			// bytes (RFC 6265bis), and drop a larger one without a word.
+			// A session that outlives a month: remember-me cookies are long
+			// by design, and aren't counted.
+			if (session[c.Name] || sessionCookie.MatchString(c.Name)) && !rememberCookie.MatchString(c.Name) {
+				if life := cookieLife(c, now); life > maxSessionCookieLife {
+					emit(ruleCookieLongLived, map[string]string{"lifetime": life.Round(time.Hour).String()})
+				}
+			}
 			if n := len(c.Name) + len(c.Value); n > 4096 {
 				emit(ruleCookieTooLarge, map[string]string{"bytes": strconv.Itoa(n)})
 			}
@@ -517,4 +525,22 @@ func cookieNames(header string) map[string]bool {
 		}
 	}
 	return out
+}
+
+// maxSessionCookieLife is the longest session cookie lifetime not reported.
+const maxSessionCookieLife = 30 * 24 * time.Hour
+
+// rememberCookie names cookies meant to outlive sessions.
+var rememberCookie = regexp.MustCompile(`(?i)remember|persist|keep|stay|long`)
+
+// cookieLife is how long a cookie lasts from now (Max-Age wins), 0 for one
+// that ends with the browser session.
+func cookieLife(c *http.Cookie, now time.Time) time.Duration {
+	switch {
+	case c.MaxAge > 0:
+		return time.Duration(c.MaxAge) * time.Second
+	case !c.Expires.IsZero():
+		return c.Expires.Sub(now)
+	}
+	return 0
 }

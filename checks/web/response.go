@@ -23,6 +23,7 @@ const (
 	ruleCharsetMissing = "http.headers.content-type.charset-missing"
 	ruleCookieCache    = "http.headers.cache-control.cookie-cacheable"
 	rulePersonalCache  = "http.headers.cache-control.personal-cacheable"
+	rulePersonalServed = "http.cache.personal-served"
 )
 
 // maxPersonalListed bounds the pages a personal-cacheable finding lists.
@@ -52,7 +53,7 @@ func (Response) Meta() engine.Meta {
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"headers"},
-		Rules:         []string{ruleDuplicate, ruleCTMissing, ruleCharsetMissing, ruleCookieCache, rulePersonalCache},
+		Rules:         []string{ruleDuplicate, ruleCTMissing, ruleCharsetMissing, ruleCookieCache, rulePersonalCache, rulePersonalServed},
 	}
 }
 
@@ -106,6 +107,13 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 			emitHeader(env, ex, ruleCharsetMissing, "", "Content-Type: "+ct[0], nil)
 		}
 
+		if user != "" && status >= 200 && status < 300 && bytes.Contains(ex.Body, []byte(user)) {
+			if cacheHit(h) && !seen[rulePersonalServed] {
+				seen[rulePersonalServed] = true
+				hit := cacheHeaders(h)
+				emitHeader(env, ex, rulePersonalServed, "", hit, map[string]string{"cache": hit, "account": user})
+			}
+		}
 		if user != "" && status >= 200 && status < 300 && len(personal) < maxPersonalListed && bytes.Contains(ex.Body, []byte(user)) &&
 			!privateCache(h) {
 			personal = append(personal, ex.Request.URL.String())
@@ -168,4 +176,15 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 func privateCache(h http.Header) bool {
 	cc := strings.ToLower(strings.Join(h.Values("Cache-Control"), ","))
 	return strings.Contains(cc, "no-store") || strings.Contains(cc, "private")
+}
+
+// cacheHeaders lists the cache headers a response has, for evidence.
+func cacheHeaders(h http.Header) string {
+	var out []string
+	for _, name := range []string{"CF-Cache-Status", "X-Cache", "X-Cache-Status", "X-Proxy-Cache", "X-Drupal-Cache", "Age", "X-Varnish"} {
+		if v := h.Get(name); v != "" {
+			out = append(out, name+": "+v)
+		}
+	}
+	return strings.Join(out, "; ")
 }

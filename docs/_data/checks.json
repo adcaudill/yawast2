@@ -629,7 +629,8 @@
     "rules": [
       "http.methods.trace",
       "http.methods.webdav",
-      "http.methods.risky-allowed"
+      "http.methods.risky-allowed",
+      "http.methods.arbitrary"
     ],
     "observes": [
       "http.methods"
@@ -1010,7 +1011,8 @@
       "http.content.password-shown",
       "http.content.obsolete-plugin",
       "http.csrf.get-state-change",
-      "http.content.secret-field"
+      "http.content.secret-field",
+      "http.content.default-page"
     ]
   },
   {
@@ -1036,7 +1038,8 @@
       "http.cookies.duplicate",
       "http.cookies.password",
       "http.cookies.prefix-missing",
-      "http.cookies.too-large"
+      "http.cookies.too-large",
+      "http.cookies.session-long-lived"
     ]
   },
   {
@@ -1097,7 +1100,8 @@
       "http.graphql.suggestions",
       "http.graphql.ide",
       "http.graphql.batching",
-      "http.graphql.csrf"
+      "http.graphql.csrf",
+      "http.graphql.no-depth-limit"
     ],
     "observes": [
       "graphql"
@@ -1223,7 +1227,8 @@
       "http.headers.content-type.missing",
       "http.headers.content-type.charset-missing",
       "http.headers.cache-control.cookie-cacheable",
-      "http.headers.cache-control.personal-cacheable"
+      "http.headers.cache-control.personal-cacheable",
+      "http.cache.personal-served"
     ]
   },
   {
@@ -3508,7 +3513,8 @@
     "rules": [
       "http.jwt.alg-none",
       "http.jwt.weak-secret",
-      "http.jwt.no-expiry"
+      "http.jwt.no-expiry",
+      "http.jwt.long-lived"
     ]
   },
   {

@@ -62,6 +62,24 @@ rules:
     cwe: [521, 347]
     tags: [auth, jwt]
 
+  - id: http.jwt.long-lived
+    name: JSON Web Token Valid for Over a Month
+    severity: info
+    description: >-
+      A JSON Web Token the site issued is valid for more than 30 days (its
+      exp is that far after its iat). A self-contained token can't be ended
+      by signing out, unless the server keeps a list of revoked ones, so one
+      that leaks stays usable that long. OWASP ASVS asks for a maximum session
+      lifetime (V7.3.2).
+    remediation: >-
+      Issue short-lived access tokens (minutes to hours), renewed with a
+      refresh token the server can revoke, and check exp on every request.
+    cwe: [613]
+    tags: [jwt, auth]
+    references:
+      - title: RFC 7519 - 4.1.4 exp (Expiration Time) Claim
+        url: https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4
+
   - id: http.jwt.no-expiry
     name: JSON Web Token Without Expiry
     severity: low

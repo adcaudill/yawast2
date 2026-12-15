@@ -313,6 +313,7 @@ expected:
   - {scenario: api-sqli-openapi-query, rule: inject.sqli, path: /api/v2/inventory, method: GET, parameter: sku, data: {technique: error-based}}
   - {scenario: api-sqli-openapi-json, rule: inject.sqli, path: /api/v2/orders/search, method: POST, parameter: customer.email, data: {technique: error-based}}
   - {scenario: graphql-introspection, rule: http.graphql.introspection, path: /graphql, method: POST, data: {query_type: Query, mutation_type: Mutation}}
+  - {scenario: graphql-introspection, rule: http.graphql.no-depth-limit, path: /graphql, method: POST}
   - {scenario: graphql-introspection, observation: graphql, subject: /graphql, value: introspection enabled, data: {points: "3"}}
   - {scenario: graphql-introspection, observation: graphql, subject: /safe/graphql, value: introspection disabled}
   - {scenario: graphql-sqli, rule: inject.sqli, path: /graphql, method: POST, parameter: product.name, data: {technique: error-based}}

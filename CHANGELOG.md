@@ -92,6 +92,12 @@ applications, and cuts false positives. It also adds an HTML report.
   * Active JWT tests (`http.jwt.forgery`): a server that accepts a wrong signature, `alg: none`, an embedded key, or a `kid` path to `/dev/null`.
   * CSRF token validation (`http.csrf.validation`, intrusive): forms and header tokens the server accepts when altered or missing.
   * In signed-in scans: session fixation, and sessions that still work after signing out.
+  * More of OWASP ASVS, passive or with a request or two:
+    * `http.methods.arbitrary`: a made-up HTTP method answered as GET is (V4.1.4).
+    * `http.graphql.no-depth-limit`: a GraphQL query nested 13 levels deep answered, where introspection is on (V4.3.1).
+    * `http.cache.personal-served`: in signed-in scans, a page with the account's name served as a shared cache's hit (V14.2.2).
+    * `http.cookies.session-long-lived` and `http.jwt.long-lived`: a session cookie, or a JWT, valid for over a month (V7.3.2). Remember-me cookies aren't counted.
+    * `http.content.default-page`: a web or application server's default page (nginx, Apache httpd, IIS, Tomcat, and others) (V15.2.3).
   * Hostile uploads (`http.upload-abuse`, `--level dangerous` only, for test systems: each test writes to the server, and some are meant to exhaust it), through each upload form: a ZIP with `../` entries written above where it was extracted (`http.upload.zip-slip`, V5.3.3); a ZIP's symbolic link to `/etc/passwd` kept and followed (`http.upload.archive-symlink`, V5.2.5); a 256 KB ZIP extracted to its full 256 MiB of zeros (`http.upload.decompression-bomb`, V5.2.3); a 30,000x30,000-pixel PNG of under a megabyte stored (`http.upload.pixel-flood`, V5.2.6); a 64 MiB upload stored (`http.upload.size-unlimited`, V5.2.1). Every file holds only zeros and markers; the URLs of what was left on the server are noted.
   * DOM clobbering gadgets (`inject.dom.clobbering`, tentative, OWASP ASVS V3.2.3): static analysis finds a global read with a fallback (`window.config || {}`, `document.x ?? default`) reaching a sink (HTML, a script's `src`, a navigation), which an element with that id or name would supply. Known browser globals, and globals the script declares at its top level, don't count.
   * More of OWASP ASVS, mostly informational:
