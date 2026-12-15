@@ -20,7 +20,7 @@ Check each input's type before using it (validation schemas, typed request bindi
 
 ## How yawast finds it
 
-The [`inject.type`](/checks/#inject.type) check (Type confusion): Sends each query and form parameter as an array (name[]=value) and reports those where the response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors). It runs at the safe level.
+The [`inject.type`](/checks/#inject.type) check (Type confusion): Sends each query and form parameter as an array (name[]=value), and each JSON field as an array ([value]), and reports those where the response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors). It runs at the safe level.
 
 ## References
 

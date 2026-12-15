@@ -5,6 +5,7 @@ package typeconf
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -34,7 +35,8 @@ var typeErrors = []struct {
 }
 
 // Check sends each query and form parameter as an array (name[]=value,
-// which PHP, Rails, and Express's qs parse into one), and reports those
+// which PHP, Rails, and Express's qs parse into one), and each JSON body
+// field as an array of its value ([value]), and reports those
 // where the response shows the runtime failing on it, as it didn't with
 // the value itself: the application uses the input without checking its
 // type, which can turn comparisons and lookups (an array where a token or
@@ -45,7 +47,8 @@ func (Check) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.type",
 		Name: "Type confusion",
-		Description: "Sends each query and form parameter as an array (name[]=value) and reports those where the " +
+		Description: "Sends each query and form parameter as an array (name[]=value), and each JSON field as an array " +
+			"([value]), and reports those where the " +
 			"response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
@@ -61,7 +64,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if !env.AllowsPoint(p) || (p.Location != inject.LocQuery && p.Location != inject.LocForm) ||
+		if !env.AllowsPoint(p) || (p.Location != inject.LocQuery && p.Location != inject.LocForm && p.Location != inject.LocJSON) ||
 			strings.HasSuffix(p.Name, "]") {
 			continue
 		}
@@ -88,9 +91,12 @@ func typeError(body []byte) (string, string) {
 	return "", ""
 }
 
-// asArray is the request with the parameter renamed name[].
-func asArray(req *http.Request, p inject.Point) (*http.Request, error) {
+// asArray is the request with the parameter renamed name[] (a JSON
+// field: the value in an array).
+func asArray(ctx context.Context, req *http.Request, p inject.Point, value string) (*http.Request, error) {
 	switch p.Location {
+	case inject.LocJSON:
+		return p.JSONValue(ctx, []any{value})
 	case inject.LocQuery:
 		q := req.URL.Query()
 		v := q[p.Name]
@@ -137,7 +143,7 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 	if err != nil {
 		return nil
 	}
-	if req, err = asArray(req, p); err != nil {
+	if req, err = asArray(ctx, req, p, value); err != nil {
 		return nil
 	}
 	ex, err := env.HTTP.Do(req)
@@ -150,6 +156,10 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 	}
 	ev := ex.Evidence()
 	ev.Payload = url.QueryEscape(p.Name+"[]") + "=" + url.QueryEscape(value)
+	if p.Location == inject.LocJSON {
+		b, _ := json.Marshal([]string{value})
+		ev.Payload = p.Name + ": " + string(b)
+	}
 	ev.Highlight = msg
 	ev.Data = map[string]string{"runtime": lang, "error": msg}
 	return &finding.Finding{RuleID: rule, Confidence: finding.ConfidenceFirm,

@@ -1037,6 +1037,7 @@
       "http.cookies.samesite.none",
       "http.cookies.samesite.none-insecure",
       "http.cookies.secure.over-http",
+      "http.cookies.ecb",
       "http.cookies.bigip.ip-disclosure",
       "http.cookies.netscaler.ip-disclosure",
       "http.cookies.prefix-invalid",
@@ -2463,7 +2464,7 @@
   {
     "id": "http.jwt.forgery",
     "name": "JWT verification",
-    "description": "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, jku and x5u headers naming an out-of-band URL, reported when the server fetches it.",
+    "description": "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, jku and x5u headers naming an out-of-band URL, reported when the server fetches it; and sends the site's own token again once its exp has passed, when that is within a few minutes.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2875,6 +2876,26 @@
     ]
   },
   {
+    "id": "inject.json",
+    "name": "JSON injection",
+    "description": "Sends parameters a JSON response repeats with a value that closes its string and adds a member of its own, and reports responses that take the member, or stop parsing, where the plain value's parsed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "injection",
+      "json"
+    ],
+    "rules": [
+      "inject.json"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
     "id": "inject.ldap",
     "name": "LDAP injection",
     "description": "Sends LDAP filter syntax in parameters: a broken filter's error, conditions true and false, and an RFC 4515 escape and a wildcard that only an LDAP filter reads, each against a value that finds an entry.",
@@ -3090,7 +3111,7 @@
   {
     "id": "inject.type",
     "name": "Type confusion",
-    "description": "Sends each query and form parameter as an array (name[]=value) and reports those where the response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors).",
+    "description": "Sends each query and form parameter as an array (name[]=value), and each JSON field as an array ([value]), and reports those where the response shows the runtime failing on it (PHP, Node.js, Python, Ruby type errors).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3156,7 +3177,7 @@
   {
     "id": "inject.xss.stored",
     "name": "Stored cross-site scripting",
-    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session.",
+    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3165,7 +3186,8 @@
       "stored"
     ],
     "rules": [
-      "inject.xss.stored"
+      "inject.xss.stored",
+      "inject.csv"
     ]
   },
   {
@@ -3332,7 +3354,7 @@
   {
     "id": "auth.account-lifecycle",
     "name": "Account activation and deletion",
-    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and reports a session that stays signed in after it.",
+    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3346,7 +3368,9 @@
       "auth.initial-password.reusable",
       "auth.password.emailed",
       "auth.session.kept-after-delete",
-      "auth.email-change.no-notification"
+      "auth.email-change.no-notification",
+      "auth.password-change.common-accepted",
+      "auth.password-change.sessions-kept"
     ]
   },
   {

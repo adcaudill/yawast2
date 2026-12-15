@@ -20,7 +20,7 @@ When an account is deleted or disabled, revoke all of its sessions and tokens; c
 
 ## How yawast finds it
 
-The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account activation and deletion): With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and reports a session that stays signed in after it. It runs at the intrusive level.
+The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account activation and deletion): With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it. It runs at the intrusive level.
 
 ## References
 
@@ -35,6 +35,8 @@ The [`auth.account-lifecycle`](/checks/#auth.account-lifecycle) check (Account a
 - [No Notice to the Old Address of an Email Change](/rules/auth.email-change.no-notification/) (`auth.email-change.no-notification`)
 - [Initial Password Not Changed After First Use](/rules/auth.initial-password.reusable/) (`auth.initial-password.reusable`)
 - [Weak Initial Password](/rules/auth.initial-password.weak/) (`auth.initial-password.weak`)
+- [Password Change Accepts a Common Password](/rules/auth.password-change.common-accepted/) (`auth.password-change.common-accepted`)
+- [Other Sessions Kept After a Password Change](/rules/auth.password-change.sessions-kept/) (`auth.password-change.sessions-kept`)
 - [Password Emailed to the User](/rules/auth.password.emailed/) (`auth.password.emailed`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

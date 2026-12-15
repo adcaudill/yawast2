@@ -15,6 +15,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/dom"
 	_ "github.com/adcaudill/yawast2/checks/inject/format"
 	_ "github.com/adcaudill/yawast2/checks/inject/hpp"
+	_ "github.com/adcaudill/yawast2/checks/inject/jsoninj"
 	_ "github.com/adcaudill/yawast2/checks/inject/ldapi"
 	_ "github.com/adcaudill/yawast2/checks/inject/mailheader"
 	_ "github.com/adcaudill/yawast2/checks/inject/nosqli"

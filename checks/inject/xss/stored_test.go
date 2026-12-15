@@ -1,6 +1,7 @@
 package xss_test
 
 import (
+	"encoding/csv"
 	"fmt"
 	"html"
 	"net/http"
@@ -48,7 +49,7 @@ func (a *storedApp) handler() http.Handler {
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		page(w, `<a href="/guestbook">g</a><a href="/comments">c</a><a href="/profile">p</a><a href="/members">m</a>`+
 			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`+
-			`<a href="/wiki">w</a><a href="/notes">n</a>`)
+			`<a href="/wiki">w</a><a href="/notes">n</a><a href="/contacts">ct</a><a href="/tasks">t</a>`)
 	})
 	// Shown raw on the same page.
 	mux.HandleFunc("/guestbook", func(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +167,41 @@ func (a *storedApp) handler() http.Handler {
 	}
 	mux.HandleFunc("/wiki", markdown("wiki", "body", true))
 	mux.HandleFunc("/notes", markdown("notes", "text", false))
+	// Contacts and tasks, shown escaped, with CSV exports: the contacts'
+	// writes cells as they are; the tasks' starts a formula with a quote.
+	listed := func(kind, field, export string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				a.add(kind, r.FormValue(field))
+			}
+			var rows []string
+			for _, n := range a.list(kind) {
+				rows = append(rows, html.EscapeString(n))
+			}
+			page(w, `<form method="post"><input name="`+field+`"><button>Add</button></form>`+strings.Join(rows, "<br>")+`<a href="`+export+`">Export CSV</a>`)
+		}
+	}
+	csvOf := func(kind string, guard bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/csv")
+			w.Header().Set("Content-Disposition", `attachment; filename="`+kind+`.csv"`)
+			var b strings.Builder
+			cw := csv.NewWriter(&b)
+			_ = cw.Write([]string{"id", "name"})
+			for i, n := range a.list(kind) {
+				if guard && strings.ContainsAny(n[:min(1, len(n))], "=+-@") {
+					n = "'" + n
+				}
+				_ = cw.Write([]string{strconv.Itoa(i), n})
+			}
+			cw.Flush()
+			fmt.Fprint(w, b.String())
+		}
+	}
+	mux.HandleFunc("/contacts", listed("contacts", "contact", "/contacts/export"))
+	mux.HandleFunc("GET /contacts/export", csvOf("contacts", false))
+	mux.HandleFunc("/tasks", listed("tasks", "task", "/tasks/export"))
+	mux.HandleFunc("GET /tasks/export", csvOf("tasks", true))
 	// A sign-in: never seeded.
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -184,7 +220,12 @@ func TestStored(t *testing.T) {
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 30, MaxDepth: 2}, xss.Stored{})
 	got := map[string]string{}
+	var csvs []string
 	for _, f := range rep.Findings {
+		if f.RuleID == "inject.csv" {
+			csvs = append(csvs, strings.TrimPrefix(f.Location.URL, srv.URL)+" "+f.Location.Parameter)
+			continue
+		}
 		d := f.Evidence.Data
 		src := strings.TrimPrefix(f.Location.URL, srv.URL)
 		shown, _, _ := strings.Cut(strings.TrimPrefix(d["shown_at"], srv.URL), "?")
@@ -207,6 +248,9 @@ func TestStored(t *testing.T) {
 		if _, ok := want[k]; !ok {
 			t.Errorf("unexpected: %s %s", k, g)
 		}
+	}
+	if strings.Join(csvs, ",") != "/contacts contact" {
+		t.Errorf("formula injection: %v", csvs)
 	}
 	if app.logins != 0 {
 		t.Errorf("the sign-in form was submitted %d times", app.logins)

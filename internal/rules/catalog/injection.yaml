@@ -978,6 +978,51 @@ rules:
       - title: OWASP ASVS 5.0 - V5.4 File Download
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x14-V5-File-Handling.md
 
+  - id: inject.csv
+    name: CSV (Formula) Injection
+    severity: medium
+    description: >-
+      A value stored through the site is written into a cell of a CSV
+      export as it is, so a value that starts with =, +, -, or @ is a
+      formula to the spreadsheet that opens the file. The scan stored
+      =ywmarker (a name no spreadsheet knows) and found it at the start of
+      a cell. A user's crafted value can make a colleague's spreadsheet run
+      commands (DDE, on older setups) or send the sheet's data to another
+      site (HYPERLINK, WEBSERVICE, IMPORTXML).
+    remediation: >-
+      When writing CSV, prefix any cell that starts with =, +, -, @, a tab,
+      or a carriage return with a single quote, and quote every cell, as
+      OWASP's CSV Injection guidance describes (RFC 4180 quoting alone isn't
+      enough).
+    cwe: [1236]
+    tags: [injection, csv]
+    references:
+      - title: OWASP CSV Injection
+        url: https://community.owasp.org/attacks/CSV_Injection
+      - title: OWASP ASVS 5.0 - V1.2.10
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md
+
+  - id: inject.json
+    name: JSON Injection
+    severity: medium
+    description: >-
+      A JSON response repeats a parameter's value, and a value that closes
+      its string and adds a member ("...","ywkey":"...") came back as a
+      member of the document. The server builds its JSON by joining strings
+      instead of encoding values. Input can then add or override fields that
+      the page's script, or another service reading the response, trusts
+      (a role, a price, a redirect URL), or break the response for every
+      reader.
+    remediation: >-
+      Build JSON with the language's encoder (json.Marshal, JSON.stringify,
+      json.dumps) from data structures, never by concatenating strings, so
+      every value is escaped as a string.
+    cwe: [116, 74]
+    tags: [injection, json]
+    references:
+      - title: OWASP ASVS 5.0 - V1.2.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x10-V1-Encoding-and-Sanitization.md
+
   - id: inject.type-confusion
     name: Input Type Not Checked
     severity: low

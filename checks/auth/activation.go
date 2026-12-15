@@ -73,6 +73,8 @@ const (
 	rulePasswordEmailed       = "auth.password.emailed"
 	ruleDeletedSession        = "auth.session.kept-after-delete"
 	ruleEmailChangeNoNotice   = "auth.email-change.no-notification"
+	ruleChangeCommon          = "auth.password-change.common-accepted"
+	ruleChangeSessionsKept    = "auth.password-change.sessions-kept"
 )
 
 // AccountLifecycle tests an account from its start to its end, on one the
@@ -85,6 +87,10 @@ const (
 //     for one still accepted (or signing in again); a password the site
 //     made and emailed, for its strength and for still signing in after
 //     its first use; and the scan's own password emailed back to it.
+//   - its password, changed on its settings page: to one of the most
+//     common passwords that fits its rules (V6.2.4, V6.2.12; then to a
+//     strong one again), and another session still signed in afterwards,
+//     with no offer to end it (V7.4.3).
 //   - its deletion (V7.4.2): it signs in twice, deletes the account from
 //     its settings (the site's "delete my account", confirming as asked),
 //     and reports the other session still signed in.
@@ -98,13 +104,15 @@ func (AccountLifecycle) Meta() engine.Meta {
 		ID:   "auth.account-lifecycle",
 		Name: "Account activation and deletion",
 		Description: "With register: and an inbox, registers an account of its own: checks the activation links or codes " +
-			"the site emails (patterns, reuse) and any password it emails, then deletes the account from its settings and " +
+			"the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a " +
+			"common one, then back), then deletes the account from its settings and " +
 			"reports a session that stays signed in after it.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth"},
 		Rules: []string{ruleActivationWeak, ruleActivationReusable, ruleActivationLoginReused, ruleInitialWeak,
-			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice},
+			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice, ruleChangeCommon,
+			ruleChangeSessionsKept},
 	}
 }
 
@@ -152,6 +160,11 @@ func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
 		// The pages show the new address, and a site may end other
 		// sessions on the change: a new session, and the page that tells
 		// it signed in, before the deletion.
+		if other, problem := signInAccount(ctx, env, acct, signInApart); problem == "" {
+			l.other, l.oracle = other, findOracle(ctx, env, other)
+		}
+	}
+	if l.testPasswordChange(ctx) {
 		if other, problem := signInAccount(ctx, env, acct, signInApart); problem == "" {
 			l.other, l.oracle = other, findOracle(ctx, env, other)
 		}
@@ -362,7 +375,7 @@ const maxDeletePages = 24
 // settingsTabs finds a settings page's links to its other parts that may
 // hold the deletion control: account, privacy, data, security, advanced,
 // danger zone; same-origin, at most four.
-const settingsTabs = `(() => { const re = /\baccount\b|privacy|\bdata\b|security|advanced|danger|delete|close|deactivat/i; const out = [];
+const settingsTabs = `(() => { const re = /\baccount\b|password|privacy|\bdata\b|security|advanced|danger|delete|close|deactivat/i; const out = [];
   if (!/setting|account|profile|preference|\/me\b|\/my\b/i.test(location.pathname)) return '[]';
   for (const a of document.querySelectorAll('a[href]')) {
     const t = ((a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.getAttribute('href')).replace(/\s+/g, ' ').trim();

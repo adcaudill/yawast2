@@ -36,6 +36,7 @@ const (
 	ruleCookieNoPrefix     = "http.cookies.prefix-missing"
 	ruleCookieTooLarge     = "http.cookies.too-large"
 	ruleCookieLongLived    = "http.cookies.session-long-lived"
+	ruleCookieECB          = "http.cookies.ecb"
 	ruleCookieDomain       = "http.cookies.domain-broad"
 	ruleCookieDuplicate    = "http.cookies.duplicate"
 	ruleCookiePassword     = "http.cookies.password" //nolint:gosec // a rule ID, not a credential
@@ -55,7 +56,7 @@ func (Cookies) Meta() engine.Meta {
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"cookies"},
 		Rules: []string{ruleCookieSecure, ruleCookieHTTPOnly, ruleCookieSameSite, ruleCookieSameSiteNone,
-			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
+			ruleCookieNoneInsecure, ruleCookieSecureHTTP, ruleCookieECB, ruleCookieBigIP, ruleCookieNetScaler, ruleCookiePrefix, ruleCookieDomain,
 			ruleCookieDuplicate, ruleCookiePassword, ruleCookieNoPrefix, ruleCookieTooLarge, ruleCookieLongLived},
 	}
 }
@@ -127,6 +128,11 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			}
 			if https && !c.Secure {
 				emit(ruleCookieSecure, nil)
+			}
+			if n, block := ecbRepeats(c.Value); n > 0 {
+				emit(ruleCookieECB, map[string]string{"blocks": strconv.Itoa(n), "repeated_block": block,
+					"how": "the value, decoded, is " + strconv.Itoa(n) + " blocks of 16 bytes, and one random-looking block " +
+						"appears more than once at a block boundary: the pattern of ECB mode"})
 			}
 			if !https && c.Secure && !slices.Contains(overHTTP, c.Name) {
 				overHTTP = append(overHTTP, c.Name)
@@ -543,4 +549,51 @@ func cookieLife(c *http.Cookie, now time.Time) time.Duration {
 		return c.Expires.Sub(now)
 	}
 	return 0
+}
+
+// ecbBlock is the block size ECB patterns are looked for in (AES).
+const ecbBlock = 16
+
+// ecbRepeats looks for ECB mode in a cookie value: decoded (Base64, either
+// alphabet, or hex), three or more whole 16-byte blocks, one of which, with
+// 12 or more distinct bytes (ciphertext, not padding or text), appears
+// twice at block boundaries. Random blocks never repeat; ECB encrypts equal
+// plaintext blocks (a repeated field, padding of the same length) alike.
+// It returns the number of blocks and the repeated one in hex, or 0.
+func ecbRepeats(v string) (int, string) {
+	v = strings.Trim(v, `"`)
+	// Percent-encoding only: a + is Base64's, not a space.
+	if u, err := url.PathUnescape(v); err == nil {
+		v = u
+	}
+	var raw []byte
+	if len(v)%2 == 0 && hexValue.MatchString(v) {
+		raw, _ = hex.DecodeString(v)
+	} else {
+		for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.URLEncoding, base64.RawStdEncoding, base64.RawURLEncoding} {
+			if b, err := enc.DecodeString(v); err == nil {
+				raw = b
+				break
+			}
+		}
+	}
+	if len(raw) < 3*ecbBlock || len(raw)%ecbBlock != 0 {
+		return 0, ""
+	}
+	seen := map[string]bool{}
+	for i := 0; i < len(raw); i += ecbBlock {
+		b := raw[i : i+ecbBlock]
+		distinct := map[byte]bool{}
+		for _, c := range b {
+			distinct[c] = true
+		}
+		if len(distinct) < 12 {
+			continue
+		}
+		if seen[string(b)] {
+			return len(raw) / ecbBlock, hex.EncodeToString(b)
+		}
+		seen[string(b)] = true
+	}
+	return 0, ""
 }

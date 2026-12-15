@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 42 | 17 | 2 | 9 |
-| L2 | 183 | 48 | 34 | 5 | 96 |
-| L3 | 92 | 30 | 8 | 1 | 53 |
-| All | 345 | 120 | 59 | 8 | 158 |
+| L1 | 70 | 46 | 13 | 2 | 9 |
+| L2 | 183 | 50 | 32 | 5 | 96 |
+| L3 | 92 | 31 | 8 | 0 | 53 |
+| All | 345 | 127 | 53 | 7 | 158 |
 
 ## Next
 
@@ -38,9 +38,8 @@ The ❌ items left, and why each waits.
 1. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
    an application that passes input to them and shows the result; OAuth code
    lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
-   tokens; SAML replay (V6.8.3) a SAML sign-in; CSV exports (V1.2.10) an export
-   feature;
-   WebRTC (V17.1.1, V17.2.2) a media server.
+   tokens; SAML replay (V6.8.3) a SAML sign-in; WebRTC (V17.1.1, V17.2.2) a
+   media server.
 
 `--compliance asvs` frames a report by this mapping: its scheme,
 `internal/rules/catalog/compliance/asvs.yaml`, is generated from the tables
@@ -54,7 +53,7 @@ below, so a change here belongs there too.
 |---|---|---|---|
 | V1.2.1 | Output encoding for an HTTP response, HTML document, or XML document is relevant for the context required, such as encoding the relevant… | ✅ | `inject.xss.*` (HTML, attribute, script, URL contexts), `inject.crlf`, `inject.css.reflected` |
 | V1.2.2 | When dynamically building URLs, untrusted data is encoded according to its context (e.g., URL encoding or base64url encoding for query… | 🟡 | `inject.hpp.client` (values not URL-encoded in links), `inject.link.reflected`, `inject.xss.dom` (javascript: URLs) |
-| V1.2.3 | Output encoding or escaping is used when dynamically building JavaScript content (including JSON), to avoid changing the message or… | 🟡 | `inject.xss.reflected` in script contexts, JSON served as HTML; no JSON-structure injection check |
+| V1.2.3 | Output encoding or escaping is used when dynamically building JavaScript content (including JSON), to avoid changing the message or… | ✅ | `inject.xss.reflected` in script contexts, JSON served as HTML, `inject.json` (a value that closes its string and adds a member to a JSON response) |
 | V1.2.4 | Data selection or database queries (e.g., SQL, HQL, NoSQL, Cypher) use parameterized queries, ORMs, entity frameworks, or are otherwise… | ✅ | `inject.sqli`, `inject.sqli.second-order`, `inject.nosqli`, `http.sql-statement` |
 | V1.2.5 | Application protects against OS command injection and that operating system calls use parameterized OS queries or use contextual command… | ✅ | `inject.cmdi`, `app.bash.shellshock` |
 | V1.3.1 | All untrusted HTML input from WYSIWYG editors or similar is sanitized using a well-known and secure HTML sanitization library or… | 🟡 | `inject.xss.stored`; rich-text editors not targeted specifically |
@@ -107,7 +106,7 @@ below, so a change here belongs there too.
 | V6.2.1 | User set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended | ✅ | `auth.password-policy.min-length`, `.min-length-single-factor` |
 | V6.2.2 | Users can change their password | ✅ | `auth.password-change.missing` (tentative: no change form in a signed-in crawl) |
 | V6.2.3 | Password change functionality requires the user's current and new password | ✅ | `auth.password-change.no-current` |
-| V6.2.4 | Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… | 🟡 | `auth.password-policy.common` (registration, on the server at `--level intrusive`): two of the most common passwords that fit the form's rules; password changes aren't sent (they could change the password) |
+| V6.2.4 | Passwords submitted during account registration or password change are checked against an available set of, at least, the top 3000… | ✅ | `auth.password-policy.common` (registration, on the server at `--level intrusive`), `auth.password-change.common-accepted` (a password change on the account the scan registers): two of the most common passwords that fit the rules |
 | V6.2.5 | Passwords of any composition can be used, without rules limiting the type of characters permitted | ✅ | `auth.password-policy.composition`, `.characters` |
 | V6.2.6 | Password input fields use type=password to mask the entry | ✅ | `http.content.password-shown` |
 | V6.2.7 | "paste" functionality, browser password helpers, and external password managers are permitted | ✅ | `auth.password-policy.password-managers` |
@@ -144,7 +143,7 @@ below, so a change here belongs there too.
 | V9.1.1 | Self-contained tokens are validated using their digital signature or MAC to protect against tampering before accepting the token's contents | ✅ | `http.jwt.signature-not-verified` |
 | V9.1.2 | Only algorithms on an allowlist can be used to create and verify self-contained tokens, for a given context | ✅ | `http.jwt.alg-none`, `.none-accepted`, `.embedded-key-accepted` |
 | V9.1.3 | Key material that is used to validate self-contained tokens is from trusted pre-configured sources for the token issuer, preventing… | ✅ | `http.jwt.key-url-fetched` (jku, x5u), `.embedded-key-accepted`, `.kid-path-traversal` |
-| V9.2.1 | Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… | 🟡 | `http.jwt.no-expiry`, `http.jwt.expired-accepted` (an expired copy accepted, when the token's HMAC secret is a common one) |
+| V9.2.1 | Verify that, if a validity time span is present in the token data, the token and its content are accepted only if the verification time… | ✅ | `http.jwt.no-expiry`, `http.jwt.expired-accepted` (the site's own token sent again after its exp, when that comes within minutes; an expired copy signed with a common HMAC secret) |
 
 ### V10 OAuth and OIDC
 
@@ -160,7 +159,7 @@ below, so a change here belongs there too.
 
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
-| V11.3.1 | Insecure block modes (e.g., ECB) and weak padding schemes (e.g., PKCS#1 v1.5) are not used | 🟡 | `tls.robot` (PKCS#1 v1.5); ECB in application tokens not tested |
+| V11.3.1 | Insecure block modes (e.g., ECB) and weak padding schemes (e.g., PKCS#1 v1.5) are not used | ✅ | `tls.robot` (PKCS#1 v1.5), `http.cookies.ecb` (repeated ciphertext blocks in a cookie) |
 | V11.3.2 | Only approved ciphers and modes such as AES with GCM are used | 🟡 | `tls.cipher.*`, `ssh.cipher.*` |
 | V11.4.1 | Only approved hash functions are used for general cryptographic use cases, including digital signatures, HMAC, KDF, and random bit… | 🟡 | `tls.sigalg.*`, `tls.cert.signature-*`, `mail.dkim.sha1`, `ssh.hostkey-alg.sha1` |
 
@@ -281,7 +280,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.2.9 | Passwords of at least 64 characters are permitted | ✅ | `auth.password-policy.max-length` |
 | V6.2.10 | A user's password stays valid until it is discovered to be compromised or the user rotates it | ⛔ | needs time |
 | V6.2.11 | Documented list of context specific words is used to prevent easy to guess passwords being created | ⛔ | documentation or process |
-| V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`: the most common breached passwords, at registration; a full breached-password check (as Pwned Passwords does) isn't tried |
+| V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`, `auth.password-change.common-accepted`: the most common breached passwords, at registration and on change; a full breached-password check (as Pwned Passwords does) isn't tried |
 | V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | 🟡 | `auth.mfa.not-offered` (tentative, from the signed-in crawl); whether a second factor is required not tested |
 | V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
 | V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | ✅ | `auth.totp.bypass`, `auth.totp.reset-bypass` (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off) |
@@ -308,7 +307,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.1.3 | All systems that create and manage user sessions as part of a federated identity management ecosystem (such as SSO systems) are… | ⛔ | documentation or process |
 | V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | 🟡 | `http.cookies.session-long-lived`, `http.jwt.long-lived`, `http.jwt.no-expiry`; an idle timeout on the server needs a long wait |
 | V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.cookies.session-long-lived` (over a month), `http.jwt.long-lived` (over a month), `http.jwt.no-expiry`; the server's own absolute limit needs a long wait |
-| V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | 🟡 | `auth.password-reset.sessions-kept` |
+| V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | ✅ | `auth.password-reset.sessions-kept`, `auth.password-change.sessions-kept` (another session kept after a change, with no offer to end it) |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ✅ | with `register:`, an inbox, and an account with `role: admin`: `auth.admin.session-revoke-ineffective`, `auth.admin.no-session-revoke` (tentative); a control that ends everyone's sessions is noted, not pressed |
 | V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
@@ -428,7 +427,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.3.2 | Where the application backend makes calls to external URLs, it is configured to not follow redirects unless it is intended functionality | 🟡 | `inject.ssrf` (redirect-based payloads) |
 | V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | 🟡 | `auth.mass-assignment.field` (signed in, intrusive): a JSON update API on the scan's own record saves a field its page doesn't send; form posts not tested |
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
-| V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | 🟡 | `inject.type-confusion`: query and form parameters sent as arrays reach code that fails on them; JSON types not tested |
+| V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | ✅ | `inject.type-confusion`: query and form parameters sent as arrays, and JSON fields as arrays of their value, reaching code that fails on them |
 | V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | 🟡 | `inject.prototype-pollution.client`; server-side not tested |
 | V15.3.7 | Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… | 🟡 | `inject.hpp.client`: input written into links and form actions without URL encoding; server-side pollution (a parameter added to the backend's own requests) not tested |
 
@@ -473,7 +472,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
-| V1.2.10 | Application is protected against CSV and Formula Injection | ❌ | CSV and formula injection (needs an export the crawler finds) |
+| V1.2.10 | Application is protected against CSV and Formula Injection | ✅ | `inject.csv` (a value stored through the site, written by a CSV export as a formula; needs an export the crawl finds) |
 | V1.3.12 | Regular expressions are free from elements causing exponential backtracking, and ensure untrusted input is sanitized to mitigate ReDoS… | ✅ | `inject.redos` (timing, single requests) |
 | V1.5.3 | Different parsers used in the application for the same data type (e.g., JSON parsers, XML parsers, URL parsers), perform parsing in a… | 🟡 | parser differentials in `http.smuggling`, `http.desync.*`, `http.cache-deception`, `http.alias-traversal` |
 

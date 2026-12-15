@@ -157,6 +157,49 @@ rules:
       - title: OWASP - Password Storage Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 
+  - id: auth.password-change.common-accepted
+    name: Password Change Accepts a Common Password
+    severity: medium
+    description: >-
+      On the settings page of an account the scan registered, the password
+      was changed to one of the most common breached passwords (one that
+      fits the site's rules, such as Password1234567!), and the account then
+      signed in with it. The site checks new passwords against no
+      blocklist, so its users can choose the passwords attackers guess
+      first. The scan changed the password back to a strong one afterwards.
+    remediation: >-
+      Check every new password, at registration and on change, against a
+      list of breached passwords (at least the top 3,000; a k-anonymity
+      service such as Pwned Passwords covers far more), and refuse the
+      matches.
+    cwe: [521]
+    tags: [auth, password-policy]
+    references:
+      - title: OWASP ASVS 5.0 - V6.2.4 and V6.2.12
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: NIST SP 800-63B-4 section 3.1.1.2
+        url: https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver
+
+  - id: auth.password-change.sessions-kept
+    name: Other Sessions Kept After a Password Change
+    severity: low
+    description: >-
+      On the settings page of an account the scan registered, the password
+      was changed; a session signed in before the change was still signed in
+      afterwards, and the change offered no way to end the account's other
+      sessions (no "sign out of other sessions" option, nor a note that it
+      would). Someone who took the account, or a session on a lost device,
+      keeps it after the owner changes the password to lock them out.
+    remediation: >-
+      On a password change (and any change of an authentication factor),
+      end the account's other sessions, or offer to, ticked by default; and
+      let the user see and end sessions from the account's settings.
+    cwe: [613]
+    tags: [auth, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.4.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
   - id: auth.password-change.no-current
     name: Password Change Without the Current Password
     severity: medium
@@ -937,14 +980,15 @@ rules:
     name: Expired JSON Web Token Accepted
     severity: medium
     description: >-
-      The server accepted a JSON Web Token whose expiry (exp) had passed: the
-      real token's claims, with exp an hour ago, signed with the token's own
-      HMAC secret (a common one, which yawast found). It checks the
-      signature but not the expiry, so a token stays valid forever once it
-      leaks, from a log, a browser, or a former employee. OWASP ASVS asks
-      that a token's validity period be enforced (V9.2.1). Tested only when
-      the token's secret is a common one (http.jwt.weak-secret): that is
-      what lets yawast sign the expired copy.
+      The server accepted a JSON Web Token whose expiry (exp) had passed:
+      the site's own token, sent again two minutes after its exp (when that
+      came within a few minutes of the scan using it), got the same response
+      as before it expired; or, where the token's HMAC secret is a common
+      one (http.jwt.weak-secret), its claims with exp an hour ago, signed
+      with that secret. The server doesn't enforce the expiry, so a token
+      stays valid forever once it leaks, from a log, a browser, or a former
+      employee. OWASP ASVS asks that a token's validity period be enforced
+      (V9.2.1).
     remediation: >-
       Validate exp (and nbf) on every token, with a small clock skew allowance
       at most, as JWT libraries do by default when not told otherwise; keep

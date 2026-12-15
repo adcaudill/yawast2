@@ -73,7 +73,8 @@ func (JWTForgery) Meta() engine.Meta {
 		Name: "JWT verification",
 		Description: "Replays requests that carry a JWT with altered tokens (a wrong signature, alg \"none\", a key " +
 			"embedded in the header, a kid pointing at /dev/null) and reports the ones the server accepts; with --oob, " +
-			"jku and x5u headers naming an out-of-band URL, reported when the server fetches it.",
+			"jku and x5u headers naming an out-of-band URL, reported when the server fetches it; and sends the site's own " +
+			"token again once its exp has passed, when that is within a few minutes.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "jwt"},
@@ -97,11 +98,13 @@ type tokenUse struct {
 func (JWTForgery) Run(ctx context.Context, env *engine.Env) error {
 	uses := collectTokenUses(env)
 	reported := map[string]bool{}
+	var expiring []expiringUse
 	for _, u := range uses[:min(len(uses), maxForgeTokens)] {
 		f := newForger(u.token)
 		if f == nil {
 			continue
 		}
+		var mattering []signedInReq
 		// API endpoints first: a single-page app sends its token with every
 		// request, its static files' too, where the token decides nothing.
 		reqs := slices.Clone(u.reqs)
@@ -114,12 +117,114 @@ func (JWTForgery) Run(ctx context.Context, env *engine.Env) error {
 			if mattered >= maxForgeEndpoints {
 				break
 			}
-			if testEndpoint(ctx, env, u, req, f, reported) {
+			if ok, withToken := testEndpoint(ctx, env, u, req, f, reported); ok {
 				mattered++
+				mattering = append(mattering, signedInReq{req, withToken})
 			}
 		}
+		// Only a token still valid when its responses were taken: those are
+		// the signed-in ones to compare with.
+		if exp, ok := tokenExp(u.token); ok && len(mattering) > 0 && exp.After(time.Now()) {
+			expiring = append(expiring, expiringUse{u: u, exp: exp, reqs: mattering[:min(len(mattering), 3)]})
+		}
 	}
+	replayExpired(ctx, env, expiring, reported)
 	return nil
+}
+
+// expiryGrace is how long after its exp a token is replayed: past the
+// clock skew servers allow, and the scan's clock's own error (shorter in
+// tests).
+var expiryGrace = 2 * time.Minute
+
+// maxExpiryWait is the longest the check waits for a token to expire.
+const maxExpiryWait = 4 * time.Minute
+
+// expiringUse is a token with an expiry, and requests whose response it
+// decided.
+type expiringUse struct {
+	u    *tokenUse
+	exp  time.Time
+	reqs []signedInReq
+}
+
+// signedInReq is a request and its two responses with the real token.
+type signedInReq struct {
+	req  carried
+	real []*httpx.Exchange
+}
+
+// tokenExp reads a JWT's exp claim.
+func tokenExp(token string) (time.Time, bool) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return time.Time{}, false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
+	if err != nil {
+		return time.Time{}, false
+	}
+	var claims struct {
+		Exp json.Number `json:"exp"`
+	}
+	if json.Unmarshal(raw, &claims) != nil || claims.Exp == "" {
+		return time.Time{}, false
+	}
+	sec, err := claims.Exp.Float64()
+	if err != nil || sec <= 0 {
+		return time.Time{}, false
+	}
+	return time.Unix(int64(sec), 0), true
+}
+
+// replayExpired sends the site's own tokens again once their exp has
+// passed (by expiryGrace), where that is now or within maxExpiryWait: a
+// response that is still the signed-in one, and not the malformed token's,
+// means the server doesn't enforce the expiry (ASVS V9.2.1). Nothing is
+// forged: the token is the site's, unchanged.
+func replayExpired(ctx context.Context, env *engine.Env, uses []expiringUse, reported map[string]bool) {
+	for _, e := range uses {
+		if reported[ruleJWTExpiredOK+"|"+e.u.where] {
+			continue
+		}
+		wait := time.Until(e.exp.Add(expiryGrace))
+		if wait > maxExpiryWait {
+			continue
+		}
+		if wait > 0 {
+			env.Log.Debug("jwt: waiting for a token to expire", "in", e.u.where, "wait", wait.Round(time.Second))
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+		}
+		for _, sr := range e.reqs {
+			req := sr.req
+			// The same response as the token got before it expired, and not
+			// the malformed token's: an "expired" error differs from both.
+			x1, err1 := send(ctx, env, e.u, req, e.u.token)
+			bad, err2 := send(ctx, env, e.u, req, malformed)
+			if err1 != nil || err2 != nil {
+				continue
+			}
+			cmp := inject.NewComparer(sr.real[0], sr.real[1], e.u.token)
+			if !cmp.Same(x1, sr.real[0]) || cmp.Same(x1, bad) {
+				continue
+			}
+			reported[ruleJWTExpiredOK+"|"+e.u.where] = true
+			ev := x1.Evidence()
+			ev.Label = "Expired token"
+			ev.Data = map[string]string{"token_in": e.u.where, "exp": e.exp.UTC().Format(time.RFC3339),
+				"sent_at": time.Now().UTC().Format(time.RFC3339),
+				"how": "the site's own token, sent again " + time.Since(e.exp).Round(time.Second).String() +
+					" after its exp, got the same response as before it expired, not a malformed token's: the expiry isn't enforced"}
+			ev.Related = []finding.Exchange{sr.real[0].Exchange("Before it expired"), bad.Exchange("Malformed token")}
+			env.Emit(finding.Finding{RuleID: ruleJWTExpiredOK, Confidence: finding.ConfidenceFirm,
+				Location: finding.Location{URL: req.url, Method: req.method}, Key: e.u.where, Evidence: ev})
+			break
+		}
+	}
 }
 
 // collectTokenUses finds the JWTs the site's GET requests carried, in
@@ -218,17 +323,18 @@ func hasExt(raw string) bool {
 
 // testEndpoint tries the forgeries on req; it reports whether the token
 // decides the response there.
-func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) bool {
+func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried, f *forger, reported map[string]bool) (bool, []*httpx.Exchange) {
 	v1, err1 := send(ctx, env, u, req, u.token)
 	v2, err2 := send(ctx, env, u, req, u.token)
 	bad, err3 := send(ctx, env, u, req, malformed)
 	if err1 != nil || err2 != nil || err3 != nil {
-		return false
+		return false, nil
 	}
 	cmp := inject.NewComparer(v1, v2, u.token)
 	if !cmp.Same(v1, v2) || cmp.Same(v1, bad) {
-		return false // the token doesn't decide this response
+		return false, nil // the token doesn't decide this response
 	}
+	withToken := []*httpx.Exchange{v1, v2}
 	accepted := func(token string) (*httpx.Exchange, bool) {
 		ex, err := send(ctx, env, u, req, token)
 		if err != nil {
@@ -255,7 +361,7 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 	if t, h := f.wrongSignature(); t != "" {
 		if ex, ok := accepted(t); ok {
 			emit(ruleJWTUnverified, ex, h)
-			return true
+			return true, withToken
 		}
 	}
 	for _, alg := range []string{"none", "None", "NONE", "nOnE"} {
@@ -280,7 +386,7 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 		}
 	}
 	keyURLs(ctx, env, u, req, f, reported)
-	return true
+	return true, withToken
 }
 
 // expired is the token with its claims' exp an hour past (and iat before
