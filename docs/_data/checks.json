@@ -434,6 +434,7 @@
       "tls.cert.no-san",
       "tls.cert.untrusted",
       "tls.cert.distrusted-ca",
+      "tls.cert.platform-trust",
       "tls.cert.incomplete-chain",
       "tls.cert.chain-issues",
       "tls.cert.weak-key",
@@ -452,7 +453,8 @@
     ],
     "observes": [
       "tls.connection",
-      "tls.certificate"
+      "tls.certificate",
+      "tls.trust"
     ]
   },
   {

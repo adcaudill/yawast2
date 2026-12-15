@@ -11485,6 +11485,26 @@
     ]
   },
   {
+    "id": "tls.cert.platform-trust",
+    "name": "Certificate Trusted by Some Platforms Only",
+    "severity": "medium",
+    "description": "The certificate's chain leads to a root that some of the major root programs include and others don't (Mozilla's, Apple's, Google Chrome's, and Microsoft's, from the CCADB), so users of some browsers and operating systems get a certificate error while others don't. Often a CA a program removed (or never added), or a chain served through a cross-sign only some stores still have. The tls.trust observation gives each program's verdict.",
+    "remediation": "Get the certificate from a CA every major root program includes, or serve the chain (the intermediates, and a cross-sign where one is needed) that leads to a root they all trust.",
+    "cwe": [
+      295
+    ],
+    "tags": [
+      "tls",
+      "certificate"
+    ],
+    "references": [
+      {
+        "title": "CCADB resources",
+        "url": "https://www.ccadb.org/resources"
+      }
+    ]
+  },
+  {
     "id": "tls.cert.precertificate",
     "name": "Precertificate Served",
     "severity": "high",

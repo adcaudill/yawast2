@@ -45,6 +45,7 @@ jobs:
             internal/errmsg/match-rules.tab
             internal/asn/asn.bin.gz
             internal/truststore/roots.json
+            internal/truststore/platforms.json.gz
             internal/tlsprobe/data/
             internal/retire/jsrepository.json
             internal/version/version.go

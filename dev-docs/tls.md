@@ -209,7 +209,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Dates, host name, self-signed | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | – |
-| Root stores | 🟡 Mozilla (with distrust dates) or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | P3 S: Apple, Microsoft, Android, Java, reported per store |
+| Root stores | ✅ Mozilla (with distrust dates), Apple, Chrome, and Microsoft (from the CCADB), each reported (`tls.trust`), or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | P3 S: Android and Java |
 | Incomplete chain, AIA completion | ✅ | ✅ | 🟡 order only | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | – |
 | Weak key, weak signature | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | ROCA | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ? | ✅ | ? | – |
@@ -266,7 +266,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
-| STARTTLS | ✅ SMTP, IMAP, POP3, FTP, LDAP, XMPP (client and server), PostgreSQL | ✅ also LMTP, NNTP, Sieve, MySQL, telnet | ✅ also RDP | ✅ also IRC, MySQL, RDP | ✅ also NNTP, LMTP, MySQL, VNC, MS-SQL | ❌ | ❌ | ✅ | 🟡 SMTP | P3 S each: MySQL, RDP, LMTP, NNTP, Sieve, MS-SQL |
+| STARTTLS | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve, LDAP, XMPP (client and server), PostgreSQL, MySQL, RDP | ✅ also LMTP, NNTP, Sieve, MySQL, telnet | ✅ also RDP | ✅ also IRC, MySQL, RDP | ✅ also NNTP, LMTP, MySQL, VNC, MS-SQL | ❌ | ❌ | ✅ | 🟡 SMTP | P3 S: MS-SQL (TLS inside TDS) |
 | Every MX host of a domain | ✅ `yawast mail` | ✅ `--mx` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | – |
 | DANE (TLSA, DNSSEC) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ✅ | – |
 | MTA-STS, TLS-RPT | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ✅ | – |
@@ -305,10 +305,10 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
    still to come).
 2. ~~**A grade**~~ (done: `tls.grade`).
 3. ~~**BREACH**~~ (done: `http.breach`).
-4. **More STARTTLS protocols** (P3 S each): MySQL, RDP, LMTP, NNTP, Sieve,
-   MS-SQL.
-5. **More root stores** (P3 S): Apple, Microsoft, Android, and Java, each
-   reported, so a chain trusted by one platform and not another shows.
+4. ~~**More STARTTLS protocols**~~ (done: LMTP, NNTP, ManageSieve, MySQL,
+   RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
+5. ~~**More root stores**~~ (done: Apple, Chrome, and Microsoft beside
+   Mozilla; Android and Java, which the CCADB doesn't report, are left).
 6. **ECH handshake** (P3 M): a real handshake with the DNS configuration,
    and the server's retry configurations, as SSLyze does.
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in

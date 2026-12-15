@@ -126,7 +126,7 @@ func parse(h []byte, p *Profile) error {
 // order is the profiles' order in clients.json: browsers, platform
 // stacks, then libraries, newest first.
 var order = []string{"chrome", "firefox", "edge", "apple", "schannel", "java21", "java17", "java11", "java8",
-	"openssl30", "openssl111", "openssl101", "python", "node", "go"}
+	"openssl", "openssl30", "openssl111", "openssl101", "python", "node", "go"}
 
 func main() {
 	run := capture

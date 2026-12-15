@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"encoding/binary"
 	"errors"
 	"io"
 	"net"
@@ -83,6 +84,51 @@ var servers = map[string]dialogue{
 			return false
 		}
 		_, _ = io.WriteString(c, "<proceed xmlns='urn:ietf:params:xml:ns:xmpp-tls'/>")
+		return true
+	},
+	"lmtp": func(c net.Conn, r *bufio.Reader) bool {
+		_, _ = io.WriteString(c, "220 mail.test Dovecot ready.\r\n")
+		if !expectLine(r, "LHLO [127.0.0.1]") {
+			return false
+		}
+		_, _ = io.WriteString(c, "250-mail.test\r\n250-8BITMIME\r\n250 STARTTLS\r\n")
+		if !expectLine(r, "STARTTLS") {
+			return false
+		}
+		_, _ = io.WriteString(c, "220 2.0.0 Begin TLS.\r\n")
+		return true
+	},
+	"nntp": func(c net.Conn, r *bufio.Reader) bool {
+		_, _ = io.WriteString(c, "200 news.test InterNetNews NNRP server INN 2.7.3 ready (posting ok)\r\n")
+		if !expectLine(r, "STARTTLS") {
+			return false
+		}
+		_, _ = io.WriteString(c, "382 Begin TLS negotiation now\r\n")
+		return true
+	},
+	"sieve": func(c net.Conn, r *bufio.Reader) bool {
+		_, _ = io.WriteString(c, "\"IMPLEMENTATION\" \"Dovecot Pigeonhole\"\r\n\"SASL\" \"\"\r\n\"STARTTLS\"\r\n\"VERSION\" \"1.0\"\r\nOK \"Dovecot ready.\"\r\n")
+		if !expectLine(r, "STARTTLS") {
+			return false
+		}
+		_, _ = io.WriteString(c, "OK \"Begin TLS negotiation now.\"\r\n")
+		return true
+	},
+	"mysql": func(c net.Conn, r *bufio.Reader) bool {
+		_, _ = c.Write(mysqlGreeting(true))
+		head := make([]byte, 4+32)
+		if _, err := io.ReadFull(r, head); err != nil || head[0] != 32 || head[3] != 1 || head[5]&0x08 == 0 {
+			return false // an SSLRequest: 32 bytes, sequence 1, CLIENT_SSL
+		}
+		return true
+	},
+	"rdp": func(c net.Conn, r *bufio.Reader) bool {
+		req := make([]byte, 19)
+		if _, err := io.ReadFull(r, req); err != nil || req[5] != 0xe0 || req[11] != 1 {
+			return false
+		}
+		// Connection Confirm with RDP_NEG_RSP selecting PROTOCOL_SSL.
+		_, _ = c.Write([]byte{0x03, 0x00, 0x00, 0x13, 0x0e, 0xd0, 0x00, 0x00, 0x12, 0x34, 0x00, 0x02, 0x1f, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00})
 		return true
 	},
 	"postgres": func(c net.Conn, r *bufio.Reader) bool {
@@ -190,5 +236,49 @@ func TestRateLimited(t *testing.T) {
 	defer func() { _ = conn.Close() }()
 	if err := Upgrade(context.Background(), conn, "smtp", "mail.test"); !errors.Is(err, ErrRateLimited) {
 		t.Errorf("got %v", err)
+	}
+}
+
+// mysqlGreeting is a MySQL 8 handshake packet, with CLIENT_SSL in its
+// capabilities or not.
+func mysqlGreeting(ssl bool) []byte {
+	body := append([]byte{10}, "8.4.13\x00"...)
+	body = append(body, 1, 0, 0, 0)    // connection ID
+	body = append(body, "abcdefgh"...) // salt, part 1
+	body = append(body, 0)             // filler
+	caps := uint16(0xffff)             // the lower capabilities, CLIENT_SSL (0x0800) among them
+	if !ssl {
+		caps &^= 0x0800
+	}
+	body = binary.LittleEndian.AppendUint16(body, caps)
+	body = append(body, 0xff, 0x02, 0x00, 0xff, 0xdf, 21)
+	body = append(body, make([]byte, 10)...)
+	body = append(body, "ijklmnopqrst\x00caching_sha2_password\x00"...)
+	head := binary.LittleEndian.AppendUint32(nil, uint32(len(body))) //nolint:gosec // a short test packet
+	head[3] = 0                                                      // sequence 0
+	return append(head, body...)
+}
+
+// TestNotOfferedBinary: MySQL without CLIENT_SSL, and RDP answering with
+// standard RDP security only.
+func TestNotOfferedBinary(t *testing.T) {
+	for proto, d := range map[string]dialogue{
+		"mysql": func(c net.Conn, _ *bufio.Reader) bool { _, _ = c.Write(mysqlGreeting(false)); return false },
+		"rdp": func(c net.Conn, r *bufio.Reader) bool {
+			_, _ = io.ReadFull(r, make([]byte, 19))
+			// RDP_NEG_FAILURE: SSL_NOT_ALLOWED_BY_SERVER.
+			_, _ = c.Write([]byte{0x03, 0x00, 0x00, 0x13, 0x0e, 0xd0, 0x00, 0x00, 0x12, 0x34, 0x00, 0x03, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00})
+			return false
+		},
+	} {
+		addr := serve(t, d)
+		conn, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Upgrade(context.Background(), conn, proto, "db.test"); !errors.Is(err, ErrNotOffered) {
+			t.Errorf("%s: got %v", proto, err)
+		}
+		_ = conn.Close()
 	}
 }

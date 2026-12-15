@@ -1,0 +1,22 @@
+# Servers that negotiate TLS in-band: LMTP and ManageSieve (Dovecot), NNTP
+# (INN), RDP (xrdp), and MySQL. See README.md.
+x-lab: &lab
+  build: .
+services:
+  dovecot:
+    <<: *lab
+    command: ["dovecot", "-F"]
+    ports: ["127.0.0.1:9471:24", "127.0.0.1:9472:4190"]
+  inn:
+    <<: *lab
+    # INN's own startup (innd hands readers to nnrpd, which offers STARTTLS).
+    command: ["sh", "-c", "su news -s /bin/sh -c /usr/lib/news/bin/rc.news; exec sleep infinity"]
+    ports: ["127.0.0.1:9473:119"]
+  xrdp:
+    <<: *lab
+    command: ["xrdp", "--nodaemon"]
+    ports: ["127.0.0.1:9474:3389"]
+  mysql:
+    image: mysql:8.4
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-password}
+    ports: ["127.0.0.1:9475:3306"]

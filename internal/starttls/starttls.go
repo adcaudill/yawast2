@@ -1,6 +1,6 @@
 // Package starttls upgrades plaintext connections to TLS for protocols that
-// negotiate it in-band: SMTP, IMAP, POP3, FTP (AUTH TLS), LDAP, XMPP, and
-// PostgreSQL. Upgrade performs the protocol's exchange up to the point
+// negotiate it in-band: SMTP, LMTP, IMAP, POP3, FTP (AUTH TLS), NNTP,
+// ManageSieve, LDAP, XMPP, PostgreSQL, MySQL, and RDP. Upgrade performs the protocol's exchange up to the point
 // where the client starts its TLS handshake; the caller then speaks TLS on
 // the same connection.
 package starttls
@@ -8,6 +8,7 @@ package starttls
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -26,11 +27,16 @@ var Protocols = map[string]string{
 	"xmpp":        "5222",
 	"xmpp-server": "5269",
 	"postgres":    "5432",
+	"lmtp":        "24",
+	"nntp":        "119",
+	"sieve":       "4190",
+	"mysql":       "3306",
+	"rdp":         "3389",
 }
 
 // Names returns the protocol names, sorted.
 func Names() []string {
-	return []string{"ftp", "imap", "ldap", "pop3", "postgres", "smtp", "xmpp", "xmpp-server"}
+	return []string{"ftp", "imap", "ldap", "lmtp", "mysql", "nntp", "pop3", "postgres", "rdp", "sieve", "smtp", "xmpp", "xmpp-server"}
 }
 
 // ErrNotOffered reports a server that does not offer STARTTLS.
@@ -60,7 +66,17 @@ func Upgrade(ctx context.Context, conn net.Conn, proto, host string) error {
 	var err error
 	switch proto {
 	case "smtp":
-		err = smtp(conn, r)
+		err = smtp(conn, r, "EHLO")
+	case "lmtp":
+		err = smtp(conn, r, "LHLO")
+	case "nntp":
+		err = nntp(conn, r)
+	case "sieve":
+		err = sieve(conn, r)
+	case "mysql":
+		err = mysql(conn)
+	case "rdp":
+		err = rdp(conn)
 	case "imap":
 		err = imap(conn, r)
 	case "pop3":
@@ -96,6 +112,12 @@ func AppData(proto string) []byte {
 		return []byte("CAPA\r\n")
 	case "ftp":
 		return []byte("FEAT\r\n")
+	case "lmtp":
+		return []byte("LHLO " + clientName + "\r\n")
+	case "nntp":
+		return []byte("CAPABILITIES\r\n")
+	case "sieve":
+		return []byte("CAPABILITY\r\n")
 	}
 	return nil
 }
@@ -169,7 +191,8 @@ func expect(code, want string, lines []string) error {
 	return nil
 }
 
-func smtp(conn net.Conn, r *lineReader) error {
+// smtp is SMTP's exchange, and LMTP's (RFC 2033), which greets with LHLO.
+func smtp(conn net.Conn, r *lineReader, hello string) error {
 	code, lines, err := r.reply()
 	if err != nil {
 		return err
@@ -177,7 +200,7 @@ func smtp(conn net.Conn, r *lineReader) error {
 	if err := expect(code, "220", lines); err != nil {
 		return err
 	}
-	if err := send(conn, "EHLO "+heloName(conn)+"\r\n"); err != nil {
+	if err := send(conn, hello+" "+heloName(conn)+"\r\n"); err != nil {
 		return err
 	}
 	code, lines, err = r.reply()
@@ -399,4 +422,143 @@ func postgres(conn net.Conn) error {
 		return ErrNotOffered
 	}
 	return fmt.Errorf("unexpected response %q", b)
+}
+
+// nntp is NNTP's STARTTLS (RFC 4642): a 200 or 201 greeting, then 382.
+func nntp(conn net.Conn, r *lineReader) error {
+	code, lines, err := r.reply()
+	if err != nil {
+		return err
+	}
+	if code != "200" && code != "201" {
+		return fmt.Errorf("unexpected greeting %q", strings.Join(lines, " / "))
+	}
+	if err := send(conn, "STARTTLS\r\n"); err != nil {
+		return err
+	}
+	code, lines, err = r.reply()
+	if err != nil {
+		return err
+	}
+	if code == "500" || code == "502" || code == "580" {
+		return ErrNotOffered
+	}
+	return expect(code, "382", lines)
+}
+
+// sieve is ManageSieve's STARTTLS (RFC 5804): the capabilities, ending in
+// OK, then OK.
+func sieve(conn net.Conn, r *lineReader) error {
+	offered := false
+	for {
+		line, err := r.line()
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(strings.TrimSpace(line), `"STARTTLS"`) {
+			offered = true
+		}
+		if strings.HasPrefix(line, "OK") {
+			break
+		}
+		if strings.HasPrefix(line, "NO") || strings.HasPrefix(line, "BYE") {
+			return fmt.Errorf("unexpected greeting %q", line)
+		}
+	}
+	if !offered {
+		return ErrNotOffered
+	}
+	if err := send(conn, "STARTTLS\r\n"); err != nil {
+		return err
+	}
+	line, err := r.line()
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(line, "OK") {
+		return fmt.Errorf("unexpected reply %q", line)
+	}
+	return nil
+}
+
+// mysql reads the server's handshake (protocol 10) and answers with an
+// SSLRequest (the capability flags with CLIENT_SSL, and nothing else),
+// after which the client starts TLS.
+func mysql(conn net.Conn) error {
+	var h [4]byte
+	if _, err := io.ReadFull(conn, h[:]); err != nil {
+		return err
+	}
+	n := int(h[0]) | int(h[1])<<8 | int(h[2])<<16
+	if n < 1 || n > 1<<16 {
+		return errors.New("unexpected MySQL packet")
+	}
+	body := make([]byte, n)
+	if _, err := io.ReadFull(conn, body); err != nil {
+		return err
+	}
+	if body[0] != 10 {
+		return fmt.Errorf("unexpected MySQL handshake (%#x)", body[0])
+	}
+	// The lower capability flags follow the version string, the connection
+	// ID (4), and the first salt part (8) and its filler (1).
+	end := bytes.IndexByte(body[1:], 0)
+	if end < 0 || 1+end+1+13+2 > len(body) {
+		return errors.New("short MySQL handshake")
+	}
+	caps := uint32(body[1+end+1+13]) | uint32(body[1+end+1+14])<<8
+	const clientSSL, clientProtocol41, clientSecure = 0x800, 0x200, 0x8000
+	if caps&clientSSL == 0 {
+		return ErrNotOffered
+	}
+	flags := uint32(clientSSL | clientProtocol41 | clientSecure)
+	req := make([]byte, 4+32)
+	req[0], req[3] = 32, 1 // length 32, sequence 1
+	binary.LittleEndian.PutUint32(req[4:], flags)
+	req[8], req[9], req[10], req[11] = 0, 0, 0, 1 // max packet 16 MiB
+	req[12] = 33                                  // utf8_general_ci
+	_, err := conn.Write(req)
+	return err
+}
+
+// rdp sends an X.224 Connection Request asking for TLS (PROTOCOL_SSL and
+// PROTOCOL_HYBRID, MS-RDPBCGR 2.2.1.1); a Connection Confirm that selects
+// either means the client starts TLS next.
+func rdp(conn net.Conn) error {
+	req := []byte{
+		0x03, 0x00, 0x00, 0x13, // TPKT, length 19
+		0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, // X.224 Connection Request
+		0x01, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00, // RDP_NEG_REQ: TLS and CredSSP
+	}
+	if _, err := conn.Write(req); err != nil {
+		return err
+	}
+	var h [4]byte
+	if _, err := io.ReadFull(conn, h[:]); err != nil {
+		return err
+	}
+	n := int(h[2])<<8 | int(h[3])
+	if h[0] != 3 || n < 11 || n > 512 {
+		return errors.New("unexpected RDP response")
+	}
+	body := make([]byte, n-4)
+	if _, err := io.ReadFull(conn, body); err != nil {
+		return err
+	}
+	// X.224 Connection Confirm (0xd0), then RDP_NEG_RSP (2) or
+	// RDP_NEG_FAILURE (3).
+	if len(body) < 7+8 || body[1] != 0xd0 {
+		return ErrNotOffered // standard RDP security only
+	}
+	neg := body[7:]
+	switch neg[0] {
+	case 2:
+		if proto := uint32(neg[4]) | uint32(neg[5])<<8; proto&0x3 != 0 {
+			return nil
+		}
+		return ErrNotOffered
+	case 3:
+		return ErrNotOffered
+	}
+	return errors.New("unexpected RDP negotiation response")
 }

@@ -38,6 +38,7 @@ const (
 	ruleNoSAN         = "tls.cert.no-san"
 	ruleUntrusted     = "tls.cert.untrusted"
 	ruleDistrusted    = "tls.cert.distrusted-ca"
+	rulePlatformTrust = "tls.cert.platform-trust"
 	ruleIncomplete    = "tls.cert.incomplete-chain"
 	ruleChainIssues   = "tls.cert.chain-issues"
 	ruleWeakKey       = "tls.cert.weak-key"
@@ -75,10 +76,10 @@ func (Certificate) Meta() engine.Meta {
 		Phase:         engine.PhaseRecon,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"tls", "certificate"},
-		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted,
+		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted, rulePlatformTrust,
 			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleDebianWeak, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
 			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert, ruleP256CA},
-		Observes: []string{"tls.connection", "tls.certificate"},
+		Observes: []string{"tls.connection", "tls.certificate", "tls.trust"},
 	}
 }
 
@@ -334,6 +335,7 @@ func (r *certRun) run(ctx context.Context, store, mozilla *truststore.Store) {
 	}
 	r.public = public.Trusted() || public.Distrusted != nil
 	r.publicChains = public.Chains
+	r.platformTrust(public, mozilla, append(slices.Clone(r.trust.Fetched), public.Fetched...))
 
 	r.dates()
 	r.hostName()
@@ -694,4 +696,68 @@ func withWhich(d map[string]string, which string) map[string]string {
 		d["certificate"] = which
 	}
 	return d
+}
+
+// platformTrust checks the chain against Apple's, Google Chrome's, and
+// Microsoft's root stores too (embedded from the CCADB): the result is an
+// observation, and a chain one program trusts and another doesn't is a
+// finding (its users see an error where others don't). Chrome's and
+// Apple's own constraints beyond their stores (a CA distrusted for
+// certificates issued after a date) aren't modelled.
+func (r *certRun) platformTrust(mozilla tlsx.Trust, mozStore *truststore.Store, fetched []*x509.Certificate) {
+	plats, err := truststore.Platforms()
+	if err != nil || len(r.served) == 0 {
+		return
+	}
+	leaf := r.served[0]
+	at := time.Now()
+	if at.Before(leaf.NotBefore) || at.After(leaf.NotAfter) {
+		at = leaf.NotBefore.Add(time.Second) // judged as if in date: dates are reported apart
+	}
+	inter := x509.NewCertPool()
+	for _, c := range append(slices.Clone(r.served[1:]), fetched...) {
+		inter.AddCert(c)
+	}
+	data := map[string]string{}
+	var yes, no []string
+	verdict := func(name string, ok bool, note string) {
+		v := "not trusted"
+		if ok {
+			v = "trusted" + note
+			yes = append(yes, name)
+		} else {
+			no = append(no, name)
+		}
+		data[name] = v
+	}
+	// Mozilla's verdict is the embedded store's: a store given instead (a
+	// test's, or a private PKI's) isn't Mozilla's root program.
+	mozOK := mozilla.Trusted()
+	if real, err := truststore.Mozilla(); err == nil && mozStore != real {
+		_, err := leaf.Verify(x509.VerifyOptions{Roots: real.Pool, Intermediates: inter, CurrentTime: at,
+			KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny}})
+		mozOK = err == nil
+	}
+	verdict("mozilla", mozOK, "")
+	for _, n := range truststore.PlatformNames {
+		p := plats[n]
+		chains, err := leaf.Verify(x509.VerifyOptions{Roots: p.Pool, Intermediates: inter, CurrentTime: at,
+			KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny}})
+		note := ""
+		if err == nil && len(chains) > 0 && p.Restricted[truststore.Fingerprint(chains[0][len(chains[0])-1])] {
+			note = " (the root takes no new certificates)"
+		}
+		verdict(n, err == nil, note)
+	}
+	value := strings.Join(yes, ", ")
+	if value == "" {
+		value = "none"
+	}
+	r.env.Observe(finding.Observation{Kind: "tls.trust", Subject: tlsx.Fingerprint(leaf), Value: value, Data: data})
+	if len(yes) > 0 && len(no) > 0 {
+		r.emit(rulePlatformTrust, label(0, leaf), "", finding.ConfidenceFirm, certData(leaf, map[string]string{
+			"trusted_by": strings.Join(yes, ", "), "not_trusted_by": strings.Join(no, ", "),
+			"how": "the chain leads to a root some root programs include and others don't, so some clients reject it",
+		}))
+	}
 }
