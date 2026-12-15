@@ -3,9 +3,11 @@ package auth_test
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -47,6 +49,10 @@ type lifeOpts struct {
 	blocklist    bool // the change refuses common passwords
 	pwEndsOthers bool // a change ends the account's other sessions
 	pwOffer      bool // the form offers to sign out other sessions (unticked)
+	// A list of the account's sessions, each with Revoke.
+	sessionList  bool
+	revokeAsks   bool // revoking asks for the password first
+	revokeBroken bool // revoking does nothing
 }
 
 // lifeAdmin is lifeApp's administrator.
@@ -264,6 +270,58 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		a.mu.Unlock()
 		page(w, "<p>Your password was changed.</p>")
 	})
+	mux.HandleFunc("GET /settings/sessions", func(w http.ResponseWriter, r *http.Request) {
+		u := current(r)
+		if u == nil || !o.sessionList {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		c, _ := r.Cookie("sid")
+		a.mu.Lock()
+		var sids []string
+		for sid, su := range a.sessions {
+			if su == u {
+				sids = append(sids, sid)
+			}
+		}
+		a.mu.Unlock()
+		sort.Strings(sids)
+		body := `<h1>Active sessions</h1><p>Where you're signed in.</p><ul>`
+		for i, sid := range sids {
+			if sid == c.Value {
+				body += `<li class="session">Chrome on Linux · 127.0.0.1 · This device</li>`
+				continue
+			}
+			body += fmt.Sprintf(`<li class="session">Chrome on Linux · 127.0.0.1 · last active today <form method="post" action="/settings/sessions/revoke">`+
+				`<input type="hidden" name="n" value="%d"><button>Revoke</button></form></li>`, i)
+		}
+		page(w, body+`</ul>`)
+	})
+	mux.HandleFunc("POST /settings/sessions/revoke", func(w http.ResponseWriter, r *http.Request) {
+		u := current(r)
+		if u == nil || !o.sessionList {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		if o.revokeAsks && r.FormValue("password") != u.password {
+			page(w, `<h1>Confirm it's you</h1><form method="post" action="/settings/sessions/revoke"><input type="hidden" name="n" value="`+
+				html.EscapeString(r.FormValue("n"))+`"><label>Password <input type="password" name="password"></label><button>Confirm</button></form>`)
+			return
+		}
+		a.mu.Lock()
+		var sids []string
+		for sid, su := range a.sessions {
+			if su == u {
+				sids = append(sids, sid)
+			}
+		}
+		sort.Strings(sids)
+		if i, err := strconv.Atoi(r.FormValue("n")); err == nil && i >= 0 && i < len(sids) && !o.revokeBroken {
+			delete(a.sessions, sids[i])
+		}
+		a.mu.Unlock()
+		http.Redirect(w, r, "/settings/sessions", http.StatusSeeOther)
+	})
 	mux.HandleFunc("GET /settings/delete", func(w http.ResponseWriter, r *http.Request) {
 		if current(r) == nil || o.noDelete {
 			http.Redirect(w, r, "/login", http.StatusFound)
@@ -421,6 +479,11 @@ func TestAccountLifecycle(t *testing.T) {
 		{"password change: common taken, sessions kept", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true},
 			[]string{"auth.password-change.common-accepted", "auth.password-change.sessions-kept"}, 1},
 		{"password change: sound", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwEndsOthers: true}, nil, 1},
+		{"sessions: ended without the password", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true},
+			[]string{"auth.session.end-without-reauth"}, 1},
+		{"sessions: the password asked", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeAsks: true}, nil, 1},
+		{"sessions: revoking does nothing", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeBroken: true},
+			[]string{"auth.session.end-ineffective"}, 1},
 		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1},
 	}
 	for _, c := range cases {
@@ -433,13 +496,16 @@ func TestAccountLifecycle(t *testing.T) {
 			for _, id := range enginetest.RuleIDs(rep) {
 				if strings.HasPrefix(id, "auth.activation.") || strings.HasPrefix(id, "auth.initial-password.") ||
 					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" ||
-					strings.HasPrefix(id, "auth.password-change.") {
+					strings.HasPrefix(id, "auth.password-change.") || strings.HasPrefix(id, "auth.session.end-") {
 					got = append(got, id)
 				}
 			}
 			sort.Strings(got)
 			if strings.Join(got, " ") != strings.Join(c.want, " ") {
 				t.Errorf("rules %v, want %v\nnotes: %s", got, c.want, notes(rep))
+			}
+			if c.o.sessionList && strings.Contains(notes(rep), "ending a session from the account's list not") {
+				t.Errorf("ending a session wasn't tested: %s", notes(rep))
 			}
 			if c.o.pwChange && strings.Contains(notes(rep), "changing the password not tested") {
 				t.Errorf("the password change wasn't tested: %s", notes(rep))
