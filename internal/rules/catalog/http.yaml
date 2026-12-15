@@ -1990,6 +1990,27 @@ rules:
       - title: OWASP ASVS 5.0 - V3.5.3
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md
 
+  - id: http.csrf.weak-token
+    name: Predictable Anti-Forgery Token
+    severity: medium
+    description: >-
+      A form's hidden anti-forgery (CSRF) token, read from twenty fresh
+      visits, follows a pattern: a counter, the time, a hash of either, or
+      too few bits (under 64) to be unguessable. A token an attacker can
+      predict for their victim protects nothing: the forged request carries
+      it.
+    remediation: >-
+      Make anti-forgery tokens of at least 128 bits from a cryptographically
+      secure random generator (the framework's own CSRF protection does),
+      tied to the user's session.
+    cwe: [330, 352]
+    tags: [csrf, crypto]
+    references:
+      - title: OWASP ASVS 5.0 - V11.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md
+      - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+
   - id: http.csrf.missing-token
     name: Form Without CSRF Protection
     severity: low

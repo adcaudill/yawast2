@@ -1339,7 +1339,8 @@
     ],
     "compliance": {
       "asvs": [
-        "V6.4.1"
+        "V6.4.1",
+        "V11.5.1"
       ]
     }
   },
@@ -2884,6 +2885,56 @@
     "compliance": {
       "asvs": [
         "V6.2.8"
+      ]
+    }
+  },
+  {
+    "id": "auth.session.end-ineffective",
+    "name": "Ending a Session Leaves It Signed In",
+    "severity": "medium",
+    "description": "On the list of its sessions (or devices) in the settings of an account the scan registered, the account's other sessions were ended with each row's own control, until none was left or ending one left it listed; a session signed in before was still signed in afterwards. A user who ends a session on a lost device, or one they don't recognize, is told it's gone while whoever holds it keeps the account.",
+    "remediation": "End the session on the server when the user asks: delete or invalidate it in the session store (and revoke its refresh tokens), so its cookie or token is refused on the next request.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.5.2",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.5.2"
+      ]
+    }
+  },
+  {
+    "id": "auth.session.end-without-reauth",
+    "name": "Sessions Ended Without Signing In Again",
+    "severity": "low",
+    "description": "Another session of an account the scan registered was ended from the account's list of sessions without the password (or a code) being asked again. OWASP ASVS asks that a user authenticate again, with at least one factor, before ending sessions, so that someone in an unattended session can't sign the owner out of their other devices and keep the account to themselves.",
+    "remediation": "Ask for the password or a second factor (or rely on a recent re-authentication, within minutes) before ending the account's sessions from its settings.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V7.5.2",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.5.2"
       ]
     }
   },
@@ -4968,6 +5019,40 @@
     "compliance": {
       "asvs": [
         "V3.5.1"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.csrf.weak-token",
+    "name": "Predictable Anti-Forgery Token",
+    "severity": "medium",
+    "description": "A form's hidden anti-forgery (CSRF) token, read from twenty fresh visits, follows a pattern: a counter, the time, a hash of either, or too few bits (under 64) to be unguessable. A token an attacker can predict for their victim protects nothing: the forged request carries it.",
+    "remediation": "Make anti-forgery tokens of at least 128 bits from a cryptographically secure random generator (the framework's own CSRF protection does), tied to the user's session.",
+    "cwe": [
+      330,
+      352
+    ],
+    "tags": [
+      "csrf",
+      "crypto"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V11.5.1",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x20-V11-Cryptography.md"
+      },
+      {
+        "title": "OWASP Cross-Site Request Forgery Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.5.1",
+        "V11.5.1"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10313,6 +10398,36 @@
     "compliance": {
       "pci-dss": [
         "1.4.2"
+      ]
+    }
+  },
+  {
+    "id": "network.service.no-auth",
+    "name": "Database Open Without a Password",
+    "severity": "critical",
+    "description": "A database whose port answers from where the scan ran took a client with no credentials, or with its documented default: Redis answering PING without AUTH, Memcached answering a command, Elasticsearch or CouchDB answering their HTTP API, MySQL signing in root with an empty password, or PostgreSQL signing in postgres with no password (trust) or the password postgres. Anyone who reaches it can read and change its data, and on several of these run commands on the server. The scan read only the server's version or status.",
+    "remediation": "Require authentication with a strong, unique password (Redis's requirepass or ACLs; MySQL and PostgreSQL accounts with passwords and no trust rules for remote hosts; Elasticsearch security; a CouchDB admin), and keep the port off the internet: bind it to a private address and deny it at the firewall.",
+    "cwe": [
+      306,
+      1392
+    ],
+    "tags": [
+      "network",
+      "exposure",
+      "default-credentials"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V13.2.3",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x22-V13-Configuration.md"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V13.2.3"
+      ],
+      "pci-dss": [
+        "2.2.2"
       ]
     }
   },

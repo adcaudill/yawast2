@@ -15,6 +15,30 @@ rules:
     cwe: [284, 668]
     tags: [network, exposure]
 
+  - id: network.service.no-auth
+    name: Database Open Without a Password
+    severity: critical
+    description: >-
+      A database whose port answers from where the scan ran took a client
+      with no credentials, or with its documented default: Redis answering
+      PING without AUTH, Memcached answering a command, Elasticsearch or
+      CouchDB answering their HTTP API, MySQL signing in root with an empty
+      password, or PostgreSQL signing in postgres with no password (trust)
+      or the password postgres. Anyone who reaches it can read and change
+      its data, and on several of these run commands on the server. The
+      scan read only the server's version or status.
+    remediation: >-
+      Require authentication with a strong, unique password (Redis's
+      requirepass or ACLs; MySQL and PostgreSQL accounts with passwords and
+      no trust rules for remote hosts; Elasticsearch security; a CouchDB
+      admin), and keep the port off the internet: bind it to a private
+      address and deny it at the firewall.
+    cwe: [306, 1392]
+    tags: [network, exposure, default-credentials]
+    references:
+      - title: OWASP ASVS 5.0 - V13.2.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x22-V13-Configuration.md
+
   - id: network.service.remote-access
     name: Remote Desktop Reachable From the Internet
     severity: medium

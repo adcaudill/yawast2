@@ -370,7 +370,7 @@
   {
     "id": "network.ports",
     "name": "Open ports",
-    "description": "Connects to the 999 most common TCP ports on each of the host's addresses, records the open ones, and reports cleartext administration, remote desktops, and databases among them (a port scan; off by default).",
+    "description": "Connects to the 999 most common TCP ports on each of the host's addresses, records the open ones, and reports cleartext administration, remote desktops, and databases among them, and databases that take anyone (no password, or the default one) (a port scan; off by default).",
     "phase": "recon",
     "intrusiveness": "intrusive",
     "tags": [
@@ -379,7 +379,8 @@
     "rules": [
       "network.service.cleartext",
       "network.service.remote-access",
-      "network.service.database"
+      "network.service.database",
+      "network.service.no-auth"
     ],
     "observes": [
       "network.port"
@@ -2125,7 +2126,7 @@
   {
     "id": "auth.session-tokens",
     "name": "Predictable session tokens",
-    "description": "Collects twenty of each session or token cookie the site issues (to a new visitor, and, at --level intrusive, from forms with nothing to fill in) and reports values that are a counter, the time, a hash of either, or too short to be unguessable.",
+    "description": "Collects twenty of each session or token cookie the site issues (to a new visitor, and, at --level intrusive, from forms with nothing to fill in) and reports values that are a counter, the time, a hash of either, or too short to be unguessable; and the same of forms' hidden anti-forgery tokens.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2135,7 +2136,8 @@
     "rules": [
       "auth.session.predictable",
       "auth.session.short",
-      "auth.session.under-128-bits"
+      "auth.session.under-128-bits",
+      "http.csrf.weak-token"
     ],
     "escalates": [
       {
@@ -3370,7 +3372,9 @@
       "auth.session.kept-after-delete",
       "auth.email-change.no-notification",
       "auth.password-change.common-accepted",
-      "auth.password-change.sessions-kept"
+      "auth.password-change.sessions-kept",
+      "auth.session.end-ineffective",
+      "auth.session.end-without-reauth"
     ]
   },
   {

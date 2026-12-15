@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 46 | 13 | 2 | 9 |
-| L2 | 183 | 50 | 32 | 5 | 96 |
+| L2 | 183 | 53 | 29 | 5 | 96 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 127 | 53 | 7 | 158 |
+| All | 345 | 130 | 50 | 7 | 158 |
 
 ## Next
 
@@ -311,7 +311,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ✅ | with `register:`, an inbox, and an account with `role: admin`: `auth.admin.session-revoke-ineffective`, `auth.admin.no-session-revoke` (tentative); a control that ends everyone's sessions is noted, not pressed |
 | V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
-| V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | 🟡 | `auth.session.no-session-list` (tentative, from the signed-in crawl); ending a session, and asking for a factor first, not tested |
+| V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ✅ | `auth.session.no-session-list` (tentative, from the signed-in crawl); on the account the scan registers, its other sessions ended from the list (`auth.session.end-ineffective`), and without the password asked again (`auth.session.end-without-reauth`) |
 | V7.6.1 | Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… | ⛔ | federation |
 | V7.6.2 | Creation of a session requires either the user's consent or an explicit action, preventing the creation of new application sessions… | ⛔ | federation |
 
@@ -373,7 +373,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V11.4.2 | Passwords are stored using an approved, computationally intensive, key derivation function (also known as a "password hashing… | ⛔ | storage |
 | V11.4.3 | Hash functions used in digital signatures, as part of data authentication or data integrity are collision resistant and have appropriate… | 🟡 | `tls.cert.signature-broken`, `.signature-weak` |
 | V11.4.4 | Application uses approved key derivation functions with key stretching parameters when deriving secret keys from passwords | ⛔ | internal implementation, not visible from outside |
-| V11.5.1 | All random numbers and strings which are intended to be non-guessable must be generated using a cryptographically secure pseudo-random… | 🟡 | `auth.session.predictable`, `auth.password-reset.weak-token` |
+| V11.5.1 | All random numbers and strings which are intended to be non-guessable must be generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.predictable`, `http.csrf.weak-token`, `auth.password-reset.weak-token`, `auth.activation.weak-token`: series of each, for counters, times, hashes of either, and too few bits |
 | V11.6.1 | Only approved cryptographic algorithms and modes of operation are used for key generation and seeding, and digital signature generation… | 🟡 | `tls.cert.weak-key`, `.roca`, `.debian-weak-key`, `ssh.hostkey.*` |
 
 ### V12 Secure Communication
@@ -394,7 +394,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V13.1.1 | All communication needs for the application are documented | ⛔ | documentation or process |
 | V13.2.1 | Communications between backend application components that don't support the application's standard user session mechanism, including… | ⛔ | internal |
 | V13.2.2 | Communications between backend application components, including local or operating system services, APIs, middleware, and data layers,… | ⛔ | internal |
-| V13.2.3 | If a credential has to be used for service authentication, the credential being used by the consumer is not a default credential (e.g.,… | 🟡 | `auth.default-credentials` on sign-in forms, `app.tomcat.manager-password`; other services' defaults (databases, brokers) not tested |
+| V13.2.3 | If a credential has to be used for service authentication, the credential being used by the consumer is not a default credential (e.g.,… | ✅ | `auth.default-credentials` on sign-in forms, `app.tomcat.manager-password`, `network.service.no-auth` (with the port scan: Redis, Memcached, Elasticsearch, CouchDB without credentials, MySQL root with an empty password, PostgreSQL postgres with none or its name); MongoDB and message brokers not tried |
 | V13.2.4 | An allowlist is used to define the external resources or systems with which the application is permitted to communicate (e.g., for… | ⛔ | internal |
 | V13.2.5 | Web or application server is configured with an allowlist of resources or systems to which the server can send requests or load data or… | 🟡 | `inject.ssrf` shows outbound requests aren't restricted |
 | V13.3.1 | A secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets | ⛔ | internal |

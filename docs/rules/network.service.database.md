@@ -20,7 +20,7 @@ Let only the application servers that need the database reach it: bind it to a p
 
 ## How yawast finds it
 
-The [`network.ports`](/checks/#network.ports) check (Open ports): Connects to the 999 most common TCP ports on each of the host's addresses, records the open ones, and reports cleartext administration, remote desktops, and databases among them (a port scan; off by default). It runs at the intrusive level, off by default (run it with `--enable network.ports`).
+The [`network.ports`](/checks/#network.ports) check (Open ports): Connects to the 999 most common TCP ports on each of the host's addresses, records the open ones, and reports cleartext administration, remote desktops, and databases among them, and databases that take anyone (no password, or the default one) (a port scan; off by default). It runs at the intrusive level, off by default (run it with `--enable network.ports`).
 
 ## References
 
@@ -30,6 +30,7 @@ The [`network.ports`](/checks/#network.ports) check (Open ports): Connects to th
 ## Related findings
 
 - [Cleartext Administration or File Transfer Service](/rules/network.service.cleartext/) (`network.service.cleartext`)
+- [Database Open Without a Password](/rules/network.service.no-auth/) (`network.service.no-auth`)
 - [Remote Desktop Reachable From the Internet](/rules/network.service.remote-access/) (`network.service.remote-access`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
