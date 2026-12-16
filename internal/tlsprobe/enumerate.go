@@ -112,9 +112,8 @@ func (p *Prober) offer(ctx context.Context, v uint16, suites, groups, sigAlgs []
 
 // offer13 sends a TLS 1.3 ClientHello; the server answers with a
 // HelloRetryRequest naming its suite and group.
-func (p *Prober) offer13(ctx context.Context, suites, groups []uint16, grease bool, padTo int, extraVersions ...uint16) (*Response, bool, bool) {
-	versions := append(append([]uint16{}, extraVersions...), TLS13)
-	h := Hello{Version: TLS12, Versions: versions, Suites: suites, Groups: groups, SigAlgs: defaultSigAlgs, Grease: grease, PadTo: padTo}
+func (p *Prober) offer13(ctx context.Context, suites, groups []uint16) (*Response, bool, bool) {
+	h := Hello{Version: TLS12, Versions: []uint16{TLS13}, Suites: suites, Groups: groups, SigAlgs: defaultSigAlgs}
 	resp, err := p.Hello(ctx, h)
 	if err != nil {
 		return nil, false, !p.refused(err)
@@ -191,7 +190,7 @@ func (p *Prober) Scan(ctx context.Context) (*Result, error) {
 	// TLS 1.3: suites, then groups (by HelloRetryRequest).
 	all := p.allGroups()
 	found13, netErr := pickAll(suites13, func(s []uint16) (uint16, bool, bool) {
-		r, ok, ne := p.offer13(ctx, s, all, false, 0)
+		r, ok, ne := p.offer13(ctx, s, all)
 		if !ok {
 			return 0, false, ne
 		}
@@ -203,14 +202,14 @@ func (p *Prober) Scan(ctx context.Context) (*Result, error) {
 	if len(found13) > 0 {
 		res.Versions = append(res.Versions, TLS13)
 		res.Suites[TLS13], res.ServerOrder[TLS13] = p.order(found13, func(s []uint16) (uint16, bool, bool) {
-			r, ok, ne := p.offer13(ctx, s, all, false, 0)
+			r, ok, ne := p.offer13(ctx, s, all)
 			if !ok {
 				return 0, false, ne
 			}
 			return r.Suite, true, false
 		})
 		res.Groups13, _ = pickAll(all, func(g []uint16) (uint16, bool, bool) {
-			r, ok, ne := p.offer13(ctx, found13, g, false, 0)
+			r, ok, ne := p.offer13(ctx, found13, g)
 			if !ok || r.Group == 0 || !slices.Contains(g, r.Group) {
 				return 0, false, ne
 			}
@@ -377,9 +376,12 @@ func (p *Prober) keyExchange(ctx context.Context, res *Result, groups []uint16) 
 const intoleranceTries = 3
 
 // downgradeAndTolerance checks the TLS 1.3 downgrade sentinel and whether
-// the server tolerates GREASE, large ClientHellos, and unknown versions:
-// only a feature that fails every time, while the plain ClientHello still
-// works between tries, counts.
+// the server tolerates what a ClientHello may carry (after testssl.sh's
+// cases): GREASE, a ClientHello over 512 bytes (post-quantum key shares
+// make them common) or of 256 to 511 bytes (which hung F5's servers), more
+// than 128 cipher suites, an unknown version, and an empty last
+// extension. Only a case that fails every time, while the plain
+// ClientHello still works between tries, counts.
 func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13 []uint16) {
 	if res.Supports(TLS13) && res.Supports(TLS12) {
 		if r, ok, _ := p.offer(ctx, TLS12, res.Suites[TLS12], p.classicGroups(), defaultSigAlgs); ok && len(r.Random) == 32 {
@@ -387,51 +389,87 @@ func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13
 			res.Sentinel = &present
 		}
 	}
-	all := p.allGroups()
+	var base Hello
+	var small []uint16 // the server's own groups, for a ClientHello under 512 bytes
+	var answered func(*Response) bool
 	switch {
 	case res.Supports(TLS13):
-		try := func(name string, grease bool, padTo int, extra ...uint16) {
-			for range intoleranceTries {
-				if _, ok, ne := p.offer13(ctx, found13, all, grease, padTo, extra...); ok || ne {
-					return
-				}
-				// The plain ClientHello must still work, or nothing is shown.
-				if _, ok, _ := p.offer13(ctx, found13, all, false, 0); !ok {
-					return
-				}
-			}
-			res.Intolerance = append(res.Intolerance, name)
-		}
-		try("GREASE values (RFC 8701)", true, 0)
-		try("a ClientHello larger than 512 bytes", false, 1500)
-		try("an unknown TLS version in supported_versions", false, 0, 0x0305)
+		base = Hello{Version: TLS12, Versions: []uint16{TLS13}, Suites: found13, Groups: p.allGroups(), SigAlgs: defaultSigAlgs}
+		small = res.Groups13
+		answered = func(r *Response) bool { return r.Version == TLS13 && slices.Contains(found13, r.Suite) }
 	case res.best() >= TLS10:
 		v := res.best()
-		suites := res.Suites[v]
-		base := Hello{Version: v, Suites: suites, Groups: p.classicGroups(), SigAlgs: defaultSigAlgs}
-		check := func(name string, h Hello) {
-			for range intoleranceTries {
-				resp, err := p.Hello(ctx, h)
-				failed := err != nil && p.refused(err) || err == nil && resp.Version != v
-				if !failed {
-					return
-				}
-				if r, err := p.Hello(ctx, base); err != nil || r.Version != v {
-					return
-				}
-			}
-			res.Intolerance = append(res.Intolerance, name)
-		}
-		g := base
-		g.Grease = true
-		check("GREASE values (RFC 8701)", g)
-		l := base
-		l.PadTo = 1500
-		check("a ClientHello larger than 512 bytes", l)
-		u := base
-		u.Version = 0x0305 // a future version: the server must negotiate its own
-		check("an unknown TLS version", u)
+		base = Hello{Version: v, Suites: res.Suites[v], Groups: p.classicGroups(), SigAlgs: defaultSigAlgs}
+		small = res.Groups12
+		answered = func(r *Response) bool { return r.Version == v }
+	default:
+		return
 	}
+	check := func(name string, h Hello) {
+		for range intoleranceTries {
+			resp, err := p.Hello(ctx, h)
+			if err != nil && !p.refused(err) || err == nil && answered(resp) {
+				return // answered, or a network failure, which shows nothing
+			}
+			// The plain ClientHello must still work, or nothing is shown.
+			if r, err := p.Hello(ctx, base); err != nil || !answered(r) {
+				return
+			}
+		}
+		res.Intolerance = append(res.Intolerance, name)
+	}
+	g := base
+	g.Grease = true
+	check("GREASE values (RFC 8701)", g)
+	l := base
+	l.PadTo = 1500
+	check("a ClientHello larger than 512 bytes", l)
+	if m, ok := mediumHello(base, small); ok {
+		check("a ClientHello of 256 to 511 bytes", m)
+	}
+	u := base
+	if res.Supports(TLS13) {
+		u.Versions = []uint16{0x0305, TLS13}
+	} else {
+		u.Version = 0x0305 // a future version: the server must negotiate its own
+	}
+	check("an unknown TLS version", u)
+	c := base
+	c.Suites = append(p.fillerSuites(140, base.Suites), base.Suites...)
+	check("more than 128 cipher suites", c)
+	e := base
+	e.EmptyLast = true
+	check("an empty last extension", e)
+}
+
+// mediumHello returns base, offering only the server's own groups, padded
+// to a ClientHello of 256 to 511 bytes (the handshake message, after the
+// record header), when that can be done.
+func mediumHello(base Hello, groups []uint16) (Hello, bool) {
+	m := base
+	if len(groups) > 0 {
+		m.Groups = groups
+	}
+	m.SigAlgs = defaultSigAlgs[:6]
+	m.PadTo = 5 + 300
+	m.ExactSize = true
+	n := len(m.Marshal()) - 5
+	return m, n >= 256 && n <= 511
+}
+
+// fillerSuites returns n registered TLS 1.0-1.2 suites not in skip, to
+// make a ClientHello's list long.
+func (p *Prober) fillerSuites(n int, skip []uint16) []uint16 {
+	var out []uint16
+	for _, s := range p.reg.Suites {
+		if len(out) == n {
+			break
+		}
+		if !s.TLS13 && s.ID != 0x00ff && s.ID != 0x5600 && !slices.Contains(skip, s.ID) {
+			out = append(out, s.ID)
+		}
+	}
+	return out
 }
 
 // SuitesFor returns the newest version from TLS 1.0 to 1.2 with suites
