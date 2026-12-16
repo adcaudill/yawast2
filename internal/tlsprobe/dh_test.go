@@ -17,12 +17,12 @@ func TestKnownPrimes(t *testing.T) {
 		"RFC 7919 ffdhe4096":      "FFFFFFFFFFFFFFFFADF85458A2BB4A9AAFDC5620273D3CF1",
 	}
 	primes := KnownPrimes()
-	if len(primes) != len(knownGroups) {
+	if len(primes) != len(knownGroups)+len(listedPrimes) {
 		t.Fatalf("%d primes", len(primes))
 	}
-	for _, p := range primes {
+	for i, p := range primes {
 		hex := fmt.Sprintf("%X", p.P)
-		if p.P.BitLen() != p.Bits || !strings.HasSuffix(hex, "FFFFFFFFFFFFFFFF") {
+		if p.P.BitLen() != p.Bits || i < len(knownGroups) && !strings.HasSuffix(hex, "FFFFFFFFFFFFFFFF") {
 			t.Errorf("%s: %d bits, ends %s", p.Name, p.P.BitLen(), hex[len(hex)-16:])
 		}
 		for name, prefix := range prefixes {
@@ -41,6 +41,9 @@ func TestKnownPrimes(t *testing.T) {
 	}
 	if _, ok := LookupPrime(primes[1].P); !ok {
 		t.Error("lookup")
+	}
+	if k, ok := LookupPrime(primes[len(knownGroups)].P); !ok || k.Bits != 1024 {
+		t.Errorf("nginx's prime: %+v", k)
 	}
 	if _, ok := LookupPrime(big.NewInt(23)); ok {
 		t.Error("lookup of an unknown prime")

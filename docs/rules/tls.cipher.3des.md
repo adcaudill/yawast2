@@ -4,7 +4,7 @@ title: "3DES Cipher Suites (64-bit Block)"
 permalink: /rules/tls.cipher.3des/
 section: reference
 rule: tls.cipher.3des
-description: "The server accepts 3DES, whose 64-bit block allows SWEET32: recovering data from long-lived connections by birthday collisions."
+description: "The server accepts 3DES, and current clients would negotiate it (the finding names them), so their connections use a 64-bit block cipher that allows SWEET32: recovering data from long-lived connections by birthday collisions."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "The server accepts 3DES, whose 64-bit block allows SWEET32: recove
 
 ## What it means
 
-The server accepts 3DES, whose 64-bit block allows SWEET32: recovering data from long-lived connections by birthday collisions. NIST disallowed 3DES after 2023.
+The server accepts 3DES, and current clients would negotiate it (the finding names them), so their connections use a 64-bit block cipher that allows SWEET32: recovering data from long-lived connections by birthday collisions. NIST disallowed 3DES after 2023.
 
 ## How to fix it
 
@@ -28,6 +28,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 
 ## Related findings
 
+- [3DES Cipher Suites Accepted as a Fallback](/rules/tls.cipher.3des.fallback/) (`tls.cipher.3des.fallback`)
 - [CBC Cipher Suites in TLS 1.2](/rules/tls.cipher.cbc/) (`tls.cipher.cbc`)
 - [Cipher Suites With Truncated Authentication Tags](/rules/tls.cipher.ccm8/) (`tls.cipher.ccm8`)
 - [Server Does Not Enforce Its Cipher Suite Order](/rules/tls.cipher.client-order/) (`tls.cipher.client-order`)
@@ -38,6 +39,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 - [Cipher Suites Without Forward Secrecy](/rules/tls.cipher.no-forward-secrecy/) (`tls.cipher.no-forward-secrecy`)
 - [NULL or Anonymous Cipher Suites](/rules/tls.cipher.null-anon/) (`tls.cipher.null-anon`)
 - [RC4 Cipher Suites](/rules/tls.cipher.rc4/) (`tls.cipher.rc4`)
+- [RC4 Cipher Suites Accepted as a Fallback](/rules/tls.cipher.rc4.fallback/) (`tls.cipher.rc4.fallback`)
 - [Diffie-Hellman Group Below 1024 Bits](/rules/tls.dh.broken/) (`tls.dh.broken`)
 - [Diffie-Hellman Key Reuse](/rules/tls.dh.key-reuse/) (`tls.dh.key-reuse`)
 - [Well-Known Diffie-Hellman Prime Below 2048 Bits](/rules/tls.dh.known-prime/) (`tls.dh.known-prime`)

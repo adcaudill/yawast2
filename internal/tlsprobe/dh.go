@@ -43,6 +43,18 @@ var knownGroups = []struct {
 	{"RFC 7919 ffdhe8192", 8192, 10965728, true, "FFDHE"},
 }
 
+// listedPrimes are widely shared primes that aren't defined by formula:
+// servers' built-in defaults, used by every install that doesn't set its
+// own parameters, which makes precomputation against them (Logjam) pay.
+var listedPrimes = []struct {
+	name string
+	hex  string
+}{
+	// nginx before 1.11.0 used this when ssl_dhparam wasn't set
+	// (src/event/ngx_event_openssl.c, dh1024_p).
+	{"nginx default (1024-bit MODP)", "BBBC2DCAD84674907C43FCF580E9CFDBD958A3F568B42D4B08EED4EB0FB3504C6C030276E710800C5CCBBAA8922614C5BEECA565A5FDF1D287A2BC049BE6778060E91A92A757E3048F68B076F7D36CC8F29BA5DF81DC2CA725ECE66270CC9A5035D8CECEEF9EA0274A63AB1E58FAFD4988D0F65D146757DA071DF045CFE16B9B"},
+}
+
 var (
 	primesOnce sync.Once
 	primes     []KnownPrime
@@ -66,6 +78,10 @@ func KnownPrimes() []KnownPrime {
 			mid := new(big.Int).Add(frac, big.NewInt(g.k))
 			p.Add(p, mid.Lsh(mid, 64))
 			primes = append(primes, KnownPrime{Name: g.name + " (" + itoa(g.bits) + "-bit " + g.group + ")", Bits: g.bits, P: p})
+		}
+		for _, l := range listedPrimes {
+			p, _ := new(big.Int).SetString(l.hex, 16)
+			primes = append(primes, KnownPrime{Name: l.name, Bits: p.BitLen(), P: p})
 		}
 	})
 	return primes

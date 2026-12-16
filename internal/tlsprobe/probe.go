@@ -13,6 +13,7 @@ package tlsprobe
 
 import (
 	"context"
+	"errors"
 	"net"
 	"time"
 )
@@ -34,7 +35,12 @@ type Prober struct {
 	// DialErr is the last error opening a connection (including any
 	// STARTTLS exchange the dialer performs), for explaining failures.
 	DialErr error
-	reg     *Registry
+	// SilentRetries is how many more times a ClientHello is sent when the
+	// server closes without a word (ErrNoHandshake). Some servers refuse
+	// that way, but a network path can drop a connection the same way now
+	// and then; an alert is trusted the first time.
+	SilentRetries int
+	reg           *Registry
 }
 
 // New returns a prober for the server reached through dial.
@@ -43,16 +49,25 @@ func New(dial Dialer, serverName string) (*Prober, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Prober{Dial: dial, ServerName: serverName, Timeout: 10 * time.Second, reg: reg}, nil
+	return &Prober{Dial: dial, ServerName: serverName, Timeout: 10 * time.Second, SilentRetries: 2, reg: reg}, nil
 }
 
 // Hello sends a ClientHello and reads the server's reply. A server that
-// refuses answers with an *Alert or ErrNoHandshake; a network failure is
-// returned as is.
+// refuses answers with an *Alert or ErrNoHandshake (after SilentRetries
+// more tries); a network failure is returned as is.
 func (p *Prober) Hello(ctx context.Context, h Hello) (*Response, error) {
 	if h.ServerName == "" {
 		h.ServerName = p.ServerName
 	}
+	for i := 0; ; i++ {
+		resp, err := p.hello(ctx, h)
+		if i >= p.SilentRetries || !errors.Is(err, ErrNoHandshake) || ctx.Err() != nil {
+			return resp, err
+		}
+	}
+}
+
+func (p *Prober) hello(ctx context.Context, h Hello) (*Response, error) {
 	conn, err := p.Dial(ctx)
 	if err != nil {
 		p.DialErr = err

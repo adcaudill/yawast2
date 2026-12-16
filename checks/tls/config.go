@@ -34,7 +34,9 @@ const (
 	ruleExport        = "tls.cipher.export"
 	ruleDESRC2IDEA    = "tls.cipher.des-rc2-idea"
 	ruleRC4           = "tls.cipher.rc4"
+	ruleRC4Fallback   = "tls.cipher.rc4.fallback"
 	rule3DES          = "tls.cipher.3des"
+	rule3DESFallback  = "tls.cipher.3des.fallback"
 	ruleNoFS          = "tls.cipher.no-forward-secrecy"
 	ruleCBC           = "tls.cipher.cbc"
 	ruleNoAEAD        = "tls.cipher.no-aead"
@@ -71,7 +73,7 @@ func (Config) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"tls"},
 		Rules: []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
-			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, rule3DES, ruleNoFS, ruleCBC, ruleNoAEAD,
+			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, ruleRC4Fallback, rule3DES, rule3DESFallback, ruleNoFS, ruleCBC, ruleNoAEAD,
 			ruleCCM8, ruleClientOrder, ruleDHBroken, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleECDHReuse, ruleWeakGroup,
 			ruleNoPQ, ruleMD5SigAlg, ruleSHA1SigAlg},
 		Observes: []string{"tls.protocol", "tls.groups", "tls.dh", "tls.profile"},
@@ -221,7 +223,18 @@ func (r *configRun) ciphers() {
 			if a := r.attacks(c.rule); a != "" {
 				data["attack"] = a
 			}
-			r.emit(c.rule, "", "", data)
+			rule := c.rule
+			if fallback := fallbackRules[c.rule]; fallback != "" {
+				if by, known := r.negotiatedBy(c.f); known {
+					if len(by) == 0 {
+						rule = fallback
+						data["negotiated_by"] = "none of the simulated clients"
+					} else {
+						data["negotiated_by"] = strings.Join(by, ", ")
+					}
+				}
+			}
+			r.emit(rule, "", "", data)
 		}
 	}
 	if r.res.Supports(tlsprobe.TLS12) && len(r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && s.AEAD })) == 0 {
@@ -237,11 +250,37 @@ func (r *configRun) ciphers() {
 	}
 }
 
+// fallbackRules are the weak suites whose attacks need the victim's own
+// client to choose them (the handshake's Finished messages keep an
+// attacker from forcing a suite): when no simulated client would, the
+// lower-severity rule is reported instead.
+var fallbackRules = map[string]string{rule3DES: rule3DESFallback, ruleRC4: ruleRC4Fallback}
+
+// negotiatedBy names the simulated clients (internal/tlsprobe's captured
+// profiles) that would negotiate a suite matching f; known is false when
+// the enumeration was partial, so the server's choices aren't known.
+func (r *configRun) negotiatedBy(f func(tlsprobe.Suite, uint16) bool) (by []string, known bool) {
+	clients, err := tlsprobe.Clients()
+	if err != nil || len(clients) == 0 || r.res.Partial {
+		return nil, false
+	}
+	for _, c := range clients {
+		n := tlsprobe.Simulate(r.res, r.reg, c)
+		if !n.OK {
+			continue
+		}
+		if s, ok := r.reg.Suite(n.Suite); ok && f(s, n.Version) {
+			by = append(by, c.Name)
+		}
+	}
+	return by, true
+}
+
 // attacks names the published attacks a weakness enables, for the
 // finding's data (SSL Labs and testssl.sh report them by these names).
 func (r *configRun) attacks(rule string) string {
 	switch rule {
-	case rule3DES:
+	case rule3DES, rule3DESFallback:
 		return "SWEET32 (CVE-2016-2183)"
 	case ruleRC4:
 		return "Bar Mitzvah and NOMORE (CVE-2013-2566, CVE-2015-2808)"

@@ -89,10 +89,12 @@ requirements:
       - tls.protocol.sslv3
       - tls.protocol.deprecated
       - tls.cipher.3des
+      - tls.cipher.3des.fallback
       - tls.cipher.des-rc2-idea
       - tls.cipher.export
       - tls.cipher.null-anon
       - tls.cipher.rc4
+      - tls.cipher.rc4.fallback
       - tls.cipher.integrity-only
       - tls.cert.expired
       - tls.cert.not-yet-valid

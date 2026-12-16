@@ -18,3 +18,51 @@ services:
   export:
     build: ./export
     ports: ["127.0.0.1:8903:8443"]
+
+  # What badssl.com's hosts showed, reproduced so the checks don't depend
+  # on them (findings.py checks each). OpenSSL 1.0.1f unless noted.
+  # 3DES accepted, but AES first in the server's order: no current client
+  # gets 3DES (badssl.com).
+  3des-fallback:
+    build: ./old
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem", "-serverpref",
+              "-cipher", "ECDHE-RSA-AES128-GCM-SHA256:AES128-SHA:DES-CBC3-SHA"]
+    ports: ["127.0.0.1:9481:8443"]
+  # 3DES alone (3des.badssl.com).
+  3des-only:
+    build: ./old
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-cipher", "ECDHE-RSA-DES-CBC3-SHA:DES-CBC3-SHA"]
+    ports: ["127.0.0.1:9482:8443"]
+  # RC4 accepted, AES first.
+  rc4-fallback:
+    build: ./old
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem", "-serverpref",
+              "-cipher", "ECDHE-RSA-AES128-GCM-SHA256:RC4-SHA"]
+    ports: ["127.0.0.1:9483:8443"]
+  # RC4 alone (rc4.badssl.com).
+  rc4-only:
+    build: ./old
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-cipher", "ECDHE-RSA-RC4-SHA:RC4-SHA:RC4-MD5"]
+    ports: ["127.0.0.1:9484:8443"]
+  # DHE alone with the server's own 1024-bit group, TLS 1.0 to 1.2
+  # (dh1024.badssl.com).
+  dh1024:
+    build: ./old
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem", "-dhparam", "/dh1024.pem",
+              "-cipher", "DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES128-SHA"]
+    ports: ["127.0.0.1:9485:8443"]
+  # nginx 1.10's built-in 1024-bit DH prime (tls-v1-0.badssl.com's).
+  nginx-dh:
+    build: ./nginx
+    ports: ["127.0.0.1:9486:8443"]
+  # dh1024 behind a path that silently drops some connections, large
+  # ClientHellos more often (badssl.com's): results should match dh1024's.
+  flaky:
+    image: python:3.13-alpine
+    volumes: ["./flaky/proxy.py:/proxy.py:ro"]
+    environment: {BACKEND: "dh1024:8443"}
+    command: ["python3", "/proxy.py"]
+    depends_on: [dh1024]
+    ports: ["127.0.0.1:9487:8443"]

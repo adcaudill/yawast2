@@ -409,8 +409,22 @@ rules:
     name: RC4 Cipher Suites
     severity: high
     description: >-
-      The server accepts RC4, whose keystream biases allow recovering
-      plaintext such as cookies. RFC 7465 prohibits it.
+      The server accepts RC4, and clients would negotiate it (the finding
+      names them), so their connections use a cipher whose keystream
+      biases allow recovering plaintext such as cookies. RFC 7465
+      prohibits it.
+    remediation: Disable RC4 suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.rc4.fallback
+    name: RC4 Cipher Suites Accepted as a Fallback
+    severity: low
+    description: >-
+      The server accepts RC4, but none of the clients yawast simulates
+      would negotiate it: they get a stronger suite, and an attacker can't
+      force RC4 on them. Only clients that offer nothing better (very old
+      ones) use it. RFC 7465 prohibits RC4, and PCI DSS doesn't allow it.
     remediation: Disable RC4 suites.
     cwe: [327]
     tags: [tls]
@@ -419,9 +433,23 @@ rules:
     name: 3DES Cipher Suites (64-bit Block)
     severity: medium
     description: >-
-      The server accepts 3DES, whose 64-bit block allows SWEET32: recovering
-      data from long-lived connections by birthday collisions. NIST
-      disallowed 3DES after 2023.
+      The server accepts 3DES, and current clients would negotiate it (the
+      finding names them), so their connections use a 64-bit block cipher
+      that allows SWEET32: recovering data from long-lived connections by
+      birthday collisions. NIST disallowed 3DES after 2023.
+    remediation: Disable 3DES suites.
+    cwe: [327]
+    tags: [tls]
+
+  - id: tls.cipher.3des.fallback
+    name: 3DES Cipher Suites Accepted as a Fallback
+    severity: low
+    description: >-
+      The server accepts 3DES, but none of the current clients yawast
+      simulates would negotiate it: they get a stronger suite, and an
+      attacker can't force 3DES on them. Only clients that offer nothing
+      better (very old ones) use it, and are exposed to SWEET32. NIST
+      disallowed 3DES after 2023, and PCI DSS doesn't allow it.
     remediation: Disable 3DES suites.
     cwe: [327]
     tags: [tls]
