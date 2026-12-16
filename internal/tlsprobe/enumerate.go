@@ -370,8 +370,16 @@ func (p *Prober) keyExchange(ctx context.Context, res *Result, groups []uint16) 
 	}
 }
 
+// intoleranceTries is how often a ClientHello with a feature must fail
+// before the server is taken for intolerant of it: a refused handshake
+// that's only intermittent (a network path that drops some large
+// ClientHellos, as seen on badssl.com's hosts) isn't intolerance.
+const intoleranceTries = 3
+
 // downgradeAndTolerance checks the TLS 1.3 downgrade sentinel and whether
-// the server tolerates GREASE, large ClientHellos, and unknown versions.
+// the server tolerates GREASE, large ClientHellos, and unknown versions:
+// only a feature that fails every time, while the plain ClientHello still
+// works between tries, counts.
 func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13 []uint16) {
 	if res.Supports(TLS13) && res.Supports(TLS12) {
 		if r, ok, _ := p.offer(ctx, TLS12, res.Suites[TLS12], p.classicGroups(), defaultSigAlgs); ok && len(r.Random) == 32 {
@@ -383,9 +391,16 @@ func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13
 	switch {
 	case res.Supports(TLS13):
 		try := func(name string, grease bool, padTo int, extra ...uint16) {
-			if _, ok, ne := p.offer13(ctx, found13, all, grease, padTo, extra...); !ok && !ne {
-				res.Intolerance = append(res.Intolerance, name)
+			for range intoleranceTries {
+				if _, ok, ne := p.offer13(ctx, found13, all, grease, padTo, extra...); ok || ne {
+					return
+				}
+				// The plain ClientHello must still work, or nothing is shown.
+				if _, ok, _ := p.offer13(ctx, found13, all, false, 0); !ok {
+					return
+				}
 			}
+			res.Intolerance = append(res.Intolerance, name)
 		}
 		try("GREASE values (RFC 8701)", true, 0)
 		try("a ClientHello larger than 512 bytes", false, 1500)
@@ -393,13 +408,20 @@ func (p *Prober) downgradeAndTolerance(ctx context.Context, res *Result, found13
 	case res.best() >= TLS10:
 		v := res.best()
 		suites := res.Suites[v]
-		check := func(name string, h Hello) {
-			resp, err := p.Hello(ctx, h)
-			if err != nil && p.refused(err) || err == nil && resp.Version != v {
-				res.Intolerance = append(res.Intolerance, name)
-			}
-		}
 		base := Hello{Version: v, Suites: suites, Groups: p.classicGroups(), SigAlgs: defaultSigAlgs}
+		check := func(name string, h Hello) {
+			for range intoleranceTries {
+				resp, err := p.Hello(ctx, h)
+				failed := err != nil && p.refused(err) || err == nil && resp.Version != v
+				if !failed {
+					return
+				}
+				if r, err := p.Hello(ctx, base); err != nil || r.Version != v {
+					return
+				}
+			}
+			res.Intolerance = append(res.Intolerance, name)
+		}
 		g := base
 		g.Grease = true
 		check("GREASE values (RFC 8701)", g)
