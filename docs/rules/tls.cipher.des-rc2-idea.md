@@ -38,6 +38,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 - [No AEAD Cipher Suite in TLS 1.2](/rules/tls.cipher.no-aead/) (`tls.cipher.no-aead`)
 - [Cipher Suites Without Forward Secrecy](/rules/tls.cipher.no-forward-secrecy/) (`tls.cipher.no-forward-secrecy`)
 - [Cipher Suites Without Forward Secrecy Accepted as a Fallback](/rules/tls.cipher.no-forward-secrecy.fallback/) (`tls.cipher.no-forward-secrecy.fallback`)
+- [Cipher Suites Not Approved for Federal Systems](/rules/tls.cipher.non-fips/) (`tls.cipher.non-fips`)
 - [NULL or Anonymous Cipher Suites](/rules/tls.cipher.null-anon/) (`tls.cipher.null-anon`)
 - [RC4 Cipher Suites](/rules/tls.cipher.rc4/) (`tls.cipher.rc4`)
 - [RC4 Cipher Suites Accepted as a Fallback](/rules/tls.cipher.rc4.fallback/) (`tls.cipher.rc4.fallback`)

@@ -39,6 +39,7 @@ const (
 	rule3DESFallback  = "tls.cipher.3des.fallback"
 	ruleNoFS          = "tls.cipher.no-forward-secrecy"
 	ruleNoFSFallback  = "tls.cipher.no-forward-secrecy.fallback"
+	ruleNonFIPS       = "tls.cipher.non-fips"
 	ruleCBC           = "tls.cipher.cbc"
 	ruleNoAEAD        = "tls.cipher.no-aead"
 	ruleCCM8          = "tls.cipher.ccm8"
@@ -74,7 +75,7 @@ func (Config) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"tls"},
 		Rules: []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
-			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, ruleRC4Fallback, rule3DES, rule3DESFallback, ruleNoFS, ruleNoFSFallback, ruleCBC, ruleNoAEAD,
+			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, ruleRC4Fallback, rule3DES, rule3DESFallback, ruleNoFS, ruleNoFSFallback, ruleNonFIPS, ruleCBC, ruleNoAEAD,
 			ruleCCM8, ruleClientOrder, ruleDHBroken, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleECDHReuse, ruleWeakGroup,
 			ruleNoPQ, ruleMD5SigAlg, ruleSHA1SigAlg},
 		Observes: []string{"tls.protocol", "tls.groups", "tls.dh", "tls.profile"},
@@ -238,6 +239,9 @@ func (r *configRun) ciphers() {
 			r.emit(rule, "", "", data)
 		}
 	}
+	if r.env.Settings.Compliance == "nist-800-53" {
+		r.nonFIPS()
+	}
 	if r.res.Supports(tlsprobe.TLS12) && len(r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && s.AEAD })) == 0 {
 		r.emit(ruleNoAEAD, "", "", nil)
 	}
@@ -249,6 +253,57 @@ func (r *configRun) ciphers() {
 		weak := r.suitesWhere(func(s tlsprobe.Suite, v uint16) bool { return v == tlsprobe.TLS12 && (!s.AEAD || !s.ForwardSecret()) })
 		r.emit(ruleClientOrder, "", "", map[string]string{"weaker_suites": strings.Join(weak, "; ")})
 	}
+}
+
+// nonFIPSReason says why a suite isn't approved for federal systems (NIST
+// SP 800-52 Rev. 2 and SP 800-131A Rev. 2), or "": only AES (GCM, CCM, or
+// CBC) is an approved cipher in TLS, HMAC with SHA-1 or SHA-2, and RSA key
+// transport (PKCS #1 v1.5) is disallowed after 2023.
+func nonFIPSReason(s tlsprobe.Suite) string {
+	switch {
+	case s.NullCipher || s.Export || s.Anonymous:
+		return "no encryption, export-grade, or unauthenticated"
+	case !strings.HasPrefix(s.Cipher, "AES_"):
+		return s.Cipher + " isn't an approved cipher"
+	case strings.HasSuffix(s.Name, "_MD5"):
+		return "an MD5 MAC"
+	case s.KeyExchange == "RSA":
+		return "RSA key transport, disallowed after 2023"
+	}
+	return ""
+}
+
+// nonFIPS reports suites that aren't FIPS-approved, for --compliance
+// nist-800-53 only: what matters to systems that must use approved
+// cryptography (SC-13) isn't a weakness for everyone (ChaCha20-Poly1305 is
+// strong, and not approved).
+func (r *configRun) nonFIPS() {
+	byReason := map[string][]string{}
+	var suites []string
+	for _, v := range r.res.Versions {
+		for _, id := range r.res.Suites[v] {
+			s, ok := r.reg.Suite(id)
+			if !ok {
+				continue
+			}
+			if why := nonFIPSReason(s); why != "" {
+				name := r.reg.SuiteName(id)
+				if !slices.Contains(suites, name) {
+					suites = append(suites, name)
+					byReason[why] = append(byReason[why], name)
+				}
+			}
+		}
+	}
+	if len(suites) == 0 {
+		return
+	}
+	data := map[string]string{"suites": strings.Join(suites, "; "), "count": strconv.Itoa(len(suites)),
+		"standard": "NIST SP 800-52 Rev. 2, SP 800-131A Rev. 2"}
+	for why, names := range byReason {
+		data["why: "+why] = strings.Join(names, "; ")
+	}
+	r.emit(ruleNonFIPS, "", "", data)
 }
 
 // fallbackRules are the weak suites whose harm needs the victim's own

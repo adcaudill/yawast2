@@ -1996,3 +1996,21 @@ rules:
     references:
       - title: RFC 7636 section 4.6
         url: https://www.rfc-editor.org/rfc/rfc7636#section-4.6
+
+  - id: auth.use-notification.missing
+    name: No System Use Notification Before Sign-In
+    severity: low
+    description: >-
+      The sign-in pages show no system use notification: no statement that
+      the system is for authorized use, that use may be monitored and
+      recorded, or that using it means consent to that (NIST SP 800-53
+      AC-8). Federal information systems, and others held to SP 800-53,
+      must show one before granting access. Reported only with
+      --compliance nist-800-53, and tentative: a notice worded unusually,
+      or shown on a page the scan didn't see, is missed.
+    remediation: >-
+      Show the approved system use notification on the sign-in page (or a
+      consent page before it), and have users acknowledge it before signing
+      in.
+    tags: [auth]
+

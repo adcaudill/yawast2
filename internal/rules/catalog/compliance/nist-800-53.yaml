@@ -48,8 +48,9 @@ requirements:
 
   - id: "AC-8"
     title: "System Use Notification"
-    testable: false
-    note: "A system use notification on the sign-in page (required of federal systems) could be looked for; yawast doesn't yet."
+    testable: true
+    note: "Sign-in pages with no system use notification (authorized use, consent to monitoring), on them or on a consent page before them: reported with --compliance nist-800-53 alone, and tentatively, since a notice worded unusually is missed."
+    rules: [auth.use-notification.missing]
 
   - id: "AC-12"
     title: "Session Termination"
@@ -227,7 +228,7 @@ requirements:
   - id: "SC-13"
     title: "Cryptographic Protection"
     testable: true
-    note: "Cryptographic algorithms: NULL, export, DES, RC4, 3DES, CBC, and non-AEAD suites, weak handshake and certificate signatures, weak SSH ciphers, MACs, and host key algorithms, DKIM with SHA-1, ECB-encrypted cookies, unsigned or weakly keyed JWTs, and unencrypted JSF view state. Whether modules are FIPS 140 validated isn't observable."
+    note: "Cryptographic algorithms: NULL, export, DES, RC4, 3DES, CBC, and non-AEAD suites, weak handshake and certificate signatures, weak SSH ciphers, MACs, and host key algorithms, DKIM with SHA-1, ECB-encrypted cookies, unsigned or weakly keyed JWTs, and unencrypted JSF view state; and, with --compliance nist-800-53, suites that aren't FIPS-approved (SP 800-52 Rev. 2, SP 800-131A Rev. 2). Whether modules are FIPS 140 validated isn't observable."
     rules: [tls.cipher.*, tls.sigalg.*, tls.cert.signature-*, ssh.cipher.*, ssh.mac.*, ssh.hostkey-alg.sha1, mail.dkim.sha1, http.cookies.ecb, http.jwt.alg-none, http.jwt.weak-secret, http.viewstate.jsf-unencrypted]
 
   - id: "SC-17"

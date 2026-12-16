@@ -148,3 +148,35 @@ func TestForwardSecrecyFallback(t *testing.T) {
 		}
 	}
 }
+
+// TestNonFIPS: suites outside the FIPS-approved set are reported under
+// nist-800-53 alone, with the reason for each.
+func TestNonFIPS(t *testing.T) {
+	reg, _ := tlsprobe.Default()
+	for id, want := range map[uint16]string{
+		0xC02F: "",                  // ECDHE-RSA-AES128-GCM-SHA256
+		0x1301: "",                  // TLS_AES_128_GCM_SHA256
+		0xCCA8: "CHACHA20",          // ECDHE-RSA-CHACHA20-POLY1305
+		0x1303: "CHACHA20",          // TLS_CHACHA20_POLY1305_SHA256
+		0x002F: "RSA key transport", // RSA AES-128-CBC
+		0x000A: "3DES",              // RSA 3DES
+		0xC012: "3DES",              // ECDHE-RSA 3DES
+		0x0041: "CAMELLIA",          // RSA Camellia-128
+		0x0004: "RC4",               // RSA RC4-MD5
+	} {
+		s, _ := reg.Suite(id)
+		if got := nonFIPSReason(s); (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("%s: %q, want %q", s.Name, got, want)
+		}
+	}
+	srv := probetest.Start(t, probetest.Config{Suites: map[uint16][]uint16{tlsprobe.TLS12: {0xC02F, 0xCCA8}}, Curves: []uint16{23}})
+	rep := enginetest.RunWith(t, "https://"+srv.Addr+"/", engine.Safe, engine.Settings{Compliance: "nist-800-53"}, Config{})
+	if f := enginetest.Find(rep, ruleNonFIPS); len(f) != 1 || !strings.Contains(f[0].Evidence.Data["suites"], "CHACHA20") ||
+		strings.Contains(f[0].Evidence.Data["suites"], "AES_128_GCM") {
+		t.Errorf("nist-800-53: %+v", f)
+	}
+	rep = enginetest.Run(t, "https://"+srv.Addr+"/", engine.Safe, Config{})
+	if f := enginetest.Find(rep, ruleNonFIPS); len(f) != 0 {
+		t.Errorf("without the scheme: %+v", f)
+	}
+}
