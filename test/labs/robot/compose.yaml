@@ -1,0 +1,30 @@
+# ROBOT (a Bleichenbacher oracle in RSA key exchange): the same server
+# before and after the fix, and OpenSSL as a second control. See README.md.
+services:
+  # Erlang/OTP 20.1.6: vulnerable (CVE-2017-1000385).
+  otp-vulnerable:
+    build: {context: ., args: {OTP: "20.1.6"}}
+    ports: ["127.0.0.1:9491:8443"]
+  # Erlang/OTP 20.1.7: the fix, same server and suites.
+  otp-fixed:
+    build: {context: ., args: {OTP: "20.1.7"}}
+    ports: ["127.0.0.1:9492:8443"]
+  # OpenSSL 3 with RSA key exchange alone: not vulnerable.
+  openssl:
+    image: alpine:3.21
+    command: ["sh", "-c", "apk add -q --no-cache openssl && openssl req -x509 -newkey rsa:2048 -nodes -keyout /k.pem -out /c.pem -days 30 -subj /CN=localhost 2>/dev/null && exec openssl s_server -accept 8443 -www -cert /c.pem -key /k.pem -tls1_2 -cipher AES128-SHA:AES128-GCM-SHA256"]
+    ports: ["127.0.0.1:9493:8443"]
+  # Each OTP server behind legacy-tls's proxy that closes some connections
+  # without a word: dropped connections mustn't read as an oracle.
+  flaky-fixed:
+    image: python:3.13-alpine
+    volumes: ["../legacy-tls/flaky/proxy.py:/proxy.py:ro"]
+    environment: {BACKEND: "otp-fixed:8443"}
+    command: ["python3", "/proxy.py"]
+    ports: ["127.0.0.1:9494:8443"]
+  flaky-vulnerable:
+    image: python:3.13-alpine
+    volumes: ["../legacy-tls/flaky/proxy.py:/proxy.py:ro"]
+    environment: {BACKEND: "otp-vulnerable:8443"}
+    command: ["python3", "/proxy.py"]
+    ports: ["127.0.0.1:9495:8443"]
