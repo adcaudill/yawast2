@@ -93,7 +93,8 @@ up against the dedicated testers too:
 | `tls.cipher.3des` | medium | 3DES (SWEET32) that a simulated client would negotiate (named) |
 | `tls.cipher.3des.fallback` | low | 3DES accepted, but no simulated client would negotiate it |
 | `tls.cipher.integrity-only` | high | TLS 1.3 integrity-only suites (RFC 9150) |
-| `tls.cipher.no-forward-secrecy` | medium | suites without forward secrecy |
+| `tls.cipher.no-forward-secrecy` | medium | suites without forward secrecy that a simulated client would negotiate (named) |
+| `tls.cipher.no-forward-secrecy.fallback` | low | suites without forward secrecy accepted, but no simulated client would negotiate them |
 | `tls.cipher.cbc` | low | CBC suites in TLS 1.2 (LUCKY13's precondition; BEAST's with TLS 1.0) |
 | `tls.cipher.no-aead` | medium | no AEAD suite in TLS 1.2 |
 | `tls.cipher.ccm8` | low | truncated (8-byte) authentication tags |
@@ -326,6 +327,10 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
+
+`.github/workflows/tls-labs.yml` runs the `tls-vulns`, `robot`, and
+`legacy-tls` validations on changes to the TLS code or the labs, and
+weekly.
 
 Fake servers only, as no freely runnable vulnerable software exists:
 Ticketbleed (F5 BIG-IP), POODLE-TLS, GOLDENDOODLE, Zombie and Sleeping
