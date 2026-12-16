@@ -179,6 +179,11 @@ func serveVuln(c net.Conn, f flaws, key *rsa.PrivateKey, cert []byte) {
 			if f.heartbleed && len(payload) >= 3 {
 				n := int(binary.BigEndian.Uint16(payload[1:]))
 				echo := slices.Concat(payload[3:], make([]byte, 64)) // what lies beyond is "memory"
+				// As OpenSSL during the handshake: a response under 4 KiB
+				// waits in its write buffer for a flush that never comes.
+				if 5+3+n+16 < 4096 {
+					continue
+				}
 				_ = s.writeRecord(recordHeartbeat, append([]byte{2, payload[1], payload[2]}, echo[:n]...))
 			}
 		case recordCCS:
