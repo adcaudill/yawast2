@@ -341,6 +341,11 @@ Docker) or repeated runs settled which was right.
   `…fallback` rules; where clients would (3des.badssl.com: Safari's stack
   and OpenSSL 1.0.1), the full rule names them.
 
+Each of these cases is reproduced in `test/labs/legacy-tls` (ports
+9481–9487), so they don't depend on badssl.com staying as it is:
+`findings.py` checks them, and fails on the build before these fixes,
+including the flaky path's false intolerance and lost TLS 1.2.
+
 ## Gaps, in order
 
 1. ~~**Client simulation**~~ (done: `tls.clients`, captured weekly; Android
