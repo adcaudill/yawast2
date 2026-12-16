@@ -719,6 +719,22 @@
     ]
   },
   {
+    "id": "tls.ct-watch",
+    "name": "Certificate Transparency watch",
+    "description": "With --ct-watch, lists the host's unexpired certificates in CT logs (via Cert Spotter) by issuer, and reports those whose issuer the domain's CAA records don't allow.",
+    "phase": "discovery",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ct.caa-violation"
+    ],
+    "observes": [
+      "tls.ct"
+    ]
+  },
+  {
     "id": "tls.dane",
     "name": "DANE TLSA records",
     "description": "Validates the service's TLSA records against its certificate chain and checks their DNSSEC signatures.",

@@ -284,6 +284,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Remediation with client impact | ✅ the smallest hardened configuration, each step simulated against the captured clients (who loses access, who gains), with nginx, Apache, or HAProxy configuration (`tls.remediation`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ generic advice | 🟡 generic | ❌ | – |
+| CT watch: issuers, names, CAA mismatches | ✅ `--ct-watch` (Cert Spotter): unexpired certificates by issuer and the names they cover (`tls.ct`), and those from a CA the governing CAA records don't allow (`tls.ct.caa-violation`), firm when recent | ❌ | ❌ | ❌ | ❌ | 🟡 tlsx streams CT | ❌ | ❌ | ✅ monitoring | – |
 | What will break, and when | ✅ `tls.calendar`: expiry, CA certificates that expire first, the CA/Browser Forum's lifetime steps against this certificate's, Chrome's P-256 distrust, Mozilla distrust dates to come (`tls.cert.ca-distrust-upcoming`) | 🟡 expiry | 🟡 expiry | 🟡 expiry | 🟡 expiry | ❌ | 🟡 expiry | 🟡 expiry | 🟡 expiry, monitoring | – |
 | Session ticket key rotation and sharing | ✅ the key name (`tls.ticket-key`), shared across addresses, and unrotated against `--baseline` (`tls.ticket.key-not-rotated`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Letter grade | ✅ SSL Labs' guide (2009r), with the score and the caps named (`tls.grade`), beside Mozilla's profiles | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | – |

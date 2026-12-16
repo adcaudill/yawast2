@@ -558,6 +558,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 			return s, hopts, fmt.Errorf("--debian-weak-keys: %w", err)
 		}
 	}
+	s.CTWatch = v.Bool("ct-watch")
 	if s.TrustStore, err = truststore.Load(ctx, v.String("trust-store")); err != nil {
 		return s, hopts, fmt.Errorf("loading trust store: %w", err)
 	}

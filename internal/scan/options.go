@@ -102,6 +102,9 @@ var Options = []Option{
 	{Name: "concurrency", Kind: Int, Default: 4, Usage: "number of checks run in parallel"},
 	{Name: "debian-weak-keys", Kind: Strings, Access: Operator,
 		Usage: "Debian's lists of weak RSA keys (CVE-2008-0166; the openssl-blacklist package's blacklist.RSA-* files, files or URLs), to check certificates and SSH host keys against"},
+	{Name: "ct-watch", Kind: Bool, Modes: []Mode{Web, TLS},
+		Usage: "look up the host's unexpired certificates in Certificate Transparency logs (sends the host name to SSLMate's " +
+			"Cert Spotter API; set CERTSPOTTER_API_KEY for a higher rate limit) and report any its CAA records don't allow"},
 	{Name: "trust-store", Kind: String, Default: "mozilla", Access: Operator,
 		Usage: "roots for TLS certificate validation: mozilla (embedded, with distrust dates), system, or a file/URL in yawast's format"},
 	{Name: "dns-server", Kind: Strings, Usage: "DNS resolver(s) for the DNS checks, host[:port] (default: the system's)"},
