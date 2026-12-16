@@ -1,5 +1,6 @@
-# Sign-in lockout, password reset, and sign-up abuse, for auth.lockout,
-# auth.password-reset, and auth.account-lifecycle; see README.md.
+# Sign-in, sign-up, reset, settings, and second-factor abuse, for
+# auth.lockout, auth.password-reset, auth.account-lifecycle,
+# auth.login-redirect, auth.email-code, and auth.totp; see README.md.
 #   docker compose -f test/labs/auth-abuse/compose.yaml up -d
 x-app: &app
   image: python:3.13-slim
@@ -23,3 +24,22 @@ services:
     <<: *app
     environment: {VULN: "0"}
     ports: ["127.0.0.1:9642:80"]
+  # A code emailed after the password.
+  vulnerable-emailcode:
+    <<: *app
+    environment: {VULN: "1", EMAILCODE: "1"}
+    ports: ["127.0.0.1:9645:80"]
+  fixed-emailcode:
+    <<: *app
+    environment: {VULN: "0", EMAILCODE: "1"}
+    ports: ["127.0.0.1:9646:80"]
+  # The same as the first two; the scan sets up an authenticator app
+  # (register: {totp: true}).
+  vulnerable-totp:
+    <<: *app
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9647:80"]
+  fixed-totp:
+    <<: *app
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9648:80"]

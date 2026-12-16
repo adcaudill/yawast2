@@ -20,7 +20,7 @@ requirements:
     title: "Account Management"
     testable: true
     note: "Accounts that keep working after they should stop, or before they should start: sessions that survive disabling or deleting the account or an administrator's revocation, accounts that sign in before their address is confirmed, and self-registration left open (signed-in scans for the session cases)."
-    rules: [auth.session.kept-after-disable, auth.session.kept-after-delete, auth.admin.no-session-revoke, auth.admin.session-revoke-ineffective, auth.registration.unverified-sign-in, auth.oauth.open-registration, app.jira.signup]
+    rules: [auth.session.kept-after-disable, auth.session.kept-after-delete, auth.admin.no-session-revoke, auth.admin.session-revoke-ineffective, auth.registration.unverified-sign-in, auth.registration.case-duplicate, auth.email-change.unconfirmed, auth.oauth.open-registration, app.jira.signup]
 
   - id: "AC-3"
     title: "Access Enforcement"
@@ -44,7 +44,7 @@ requirements:
     title: "Unsuccessful Logon Attempts"
     testable: true
     note: "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes; more than 10 checked when sent at once; a lock lifted by a made-up client address in X-Forwarded-For (--level intrusive)."
-    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.totp.no-lockout]
+    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.totp.no-lockout, auth.email-code.no-limit]
 
   - id: "AC-8"
     title: "System Use Notification"
@@ -141,7 +141,7 @@ requirements:
     title: "Identification and Authentication (Organizational Users) | Access to Accounts — Replay Resistant"
     testable: true
     note: "Authenticators that can be replayed: one-time codes and recovery codes accepted twice, OAuth authorization codes reused, and sign-in links that work more than once."
-    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.oauth.code-reuse, auth.activation.login-reusable]
+    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race, auth.oauth.code-reuse, auth.activation.login-reusable]
 
   - id: "IA-5"
     title: "Authenticator Management"
@@ -319,7 +319,7 @@ requirements:
     title: "Information Input Validation"
     testable: true
     note: "Input not validated: every injection yawast tests (SQL, NoSQL, command, code, template, XSS, XXE, LDAP, XPath, header, path, deserialization, prototype pollution, open redirects, and more), Host header attacks, httpoxy, SOAP action spoofing, SQL statements accepted from the client, executable and archive-escaping uploads, client addresses taken from headers, and execution after redirect."
-    rules: [inject.*, http.host-header.*, http.httpoxy, http.soap.action-spoofing, http.sql-statement, http.upload.executed, http.upload.active-content, http.upload.zip-slip, http.upload.archive-symlink, http.client-ip.spoofable, http.redirect.page]
+    rules: [inject.*, auth.login.open-redirect, auth.registration.email-markup, http.host-header.*, http.httpoxy, http.soap.action-spoofing, http.sql-statement, http.upload.executed, http.upload.active-content, http.upload.zip-slip, http.upload.archive-symlink, http.client-ip.spoofable, http.redirect.page]
 
   - id: "SI-11"
     title: "Error Handling"

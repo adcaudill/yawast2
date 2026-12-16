@@ -2177,6 +2177,21 @@
     ]
   },
   {
+    "id": "auth.login-redirect",
+    "name": "Redirect after sign-in",
+    "description": "Signs the scan's account in at the sign-in page with next=, returnUrl=, and the like (the page's own first) pointing at the site, then at another host: the browser sent there once signed in is an open redirect after sign-in. The other host is made up; nothing is contacted.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "browser",
+      "redirect"
+    ],
+    "rules": [
+      "auth.login.open-redirect"
+    ]
+  },
+  {
     "id": "auth.mass-assignment",
     "name": "Mass assignment",
     "description": "On the scan's own account (signed in), adds to a JSON update request a text field the record shows but the page never sends, set to a random marker, checks whether it was saved, and restores it.",
@@ -3514,7 +3529,7 @@
   {
     "id": "auth.account-lifecycle",
     "name": "Account activation and deletion",
-    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it. Also reports an account that signs in before its address is confirmed, and a sign-up form that says an address is already registered.",
+    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it. Also reports an account that signs in before its address is confirmed (at sign-up, or after the address is changed), a sign-up form that says an address is already registered or takes it in another case as a new account, and markup typed at sign-up sent unescaped in the site's email.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3534,7 +3549,10 @@
       "auth.session.end-ineffective",
       "auth.session.end-without-reauth",
       "auth.user-enum.registration",
-      "auth.registration.unverified-sign-in"
+      "auth.registration.unverified-sign-in",
+      "auth.email-change.unconfirmed",
+      "auth.registration.case-duplicate",
+      "auth.registration.email-markup"
     ]
   },
   {
@@ -3570,6 +3588,28 @@
       "auth.admin.session-revoke-ineffective",
       "auth.admin.no-session-revoke",
       "auth.admin.sets-user-password"
+    ]
+  },
+  {
+    "id": "auth.email-code",
+    "name": "Emailed sign-in codes",
+    "description": "With an account the scan registered whose sign-in emails a code after the password: enters thirty wrong codes at one code prompt, then the emailed one, and reports it signing in (nothing limits guessing the code). Needs register: and an inbox.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "browser",
+      "2fa",
+      "brute-force"
+    ],
+    "rules": [
+      "auth.email-code.no-limit"
+    ],
+    "after": [
+      "auth.sessions",
+      "auth.password-reset",
+      "auth.totp",
+      "auth.account-lifecycle"
     ]
   },
   {
@@ -3626,7 +3666,8 @@
       "auth.oauth-flow",
       "auth.ldap-login",
       "auth.password-exact",
-      "auth.account-lifecycle"
+      "auth.account-lifecycle",
+      "auth.email-code"
     ]
   },
   {
@@ -3730,7 +3771,7 @@
   {
     "id": "auth.totp",
     "name": "Two-factor authentication (TOTP)",
-    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, after a password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
+    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code (and one recovery code) in several sessions at once, after a password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3749,7 +3790,9 @@
       "auth.totp.disable-without-reauth",
       "auth.totp.secret-shown-again",
       "auth.mfa.weak-code",
-      "auth.totp.reset-bypass"
+      "auth.totp.reset-bypass",
+      "auth.totp.code-race",
+      "auth.totp.recovery-race"
     ],
     "after": [
       "auth.password-reset"

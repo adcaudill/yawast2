@@ -246,7 +246,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V3.5.4 | Separate applications are hosted on different hostnames to leverage the restrictions provided by same-origin policy, including how… | ⛔ | architecture |
 | V3.5.5 | Messages received by the postMessage interface are discarded if the origin of the message is not trusted, or if the syntax of the… | ✅ | `inject.xss.dom`, `inject.dom.*`: data from message handlers that never check the origin is a taint source, reported where it reaches a sink |
 | V3.7.1 | Application only uses client-side technologies which are still supported and considered secure | ✅ | `http.content.obsolete-plugin` (Flash, Silverlight, Java applets, ActiveX in pages), `http.files.crossdomain-permissive` |
-| V3.7.2 | Application will only automatically redirect the user to a different hostname or domain (which is not controlled by the application)… | ✅ | `inject.redirect.open`, `.open.form`, `.dom` |
+| V3.7.2 | Application will only automatically redirect the user to a different hostname or domain (which is not controlled by the application)… | ✅ | `inject.redirect.open`, `.open.form`, `.dom`, `auth.login.open-redirect` (the page signing in goes to) |
 
 ### V4 API and Web Service
 
@@ -285,14 +285,14 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
 | V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | ✅ | `auth.totp.bypass`, `auth.totp.reset-bypass` (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off) |
 | V6.4.4 | If a multi-factor authentication factor is lost, evidence of identity proofing is performed at the same level as during enrollment | ⛔ | process |
-| V6.5.1 | Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once | ✅ | `auth.totp.code-reuse`, `.recovery-reuse` |
+| V6.5.1 | Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once | ✅ | `auth.totp.code-reuse`, `.recovery-reuse` (one after the other), `.code-race`, `.recovery-race` (sent by several sessions at once) |
 | V6.5.2 | Verify that, when being stored in the application's backend, lookup secrets with less than 112 bits of entropy (19 random alphanumeric… | ⛔ | storage |
 | V6.5.3 | Lookup secrets, out-of-band authentication code, and time-based one-time password seeds, are generated using a Cryptographically Secure… | 🟡 | `auth.totp.weak-secret` |
 | V6.5.4 | Lookup secrets and out-of-band authentication codes have a minimum of 20 bits of entropy (typically 4 random alphanumeric characters or… | ✅ | `auth.totp.weak-secret`, `auth.mfa.weak-code` (emailed sign-in codes, and recovery codes, under 20 bits) |
 | V6.5.5 | Out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime | ✅ | `auth.totp.window` |
 | V6.6.1 | Authentication mechanisms using the Public Switched Telephone Network (PSTN) to deliver One-time Passwords (OTPs) via phone or SMS are… | ⛔ | process |
 | V6.6.2 | Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… | ⛔ | needs out-of-band codes |
-| V6.6.3 | A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting | ✅ | `auth.totp.no-lockout` |
+| V6.6.3 | A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting | ✅ | `auth.email-code.no-limit` (wrong emailed codes at one prompt), `auth.totp.no-lockout` |
 | V6.8.1 | Verify that, if the application supports multiple identity providers (IdPs), the user's identity cannot be spoofed via another supported… | ⛔ | needs several identity providers |
 | V6.8.2 | Presence and integrity of digital signatures on authentication assertions (for example on JWTs or SAML assertions) are always validated,… | 🟡 | `http.jwt.signature-not-verified`, `.none-accepted`; SAML not tested |
 | V6.8.3 | SAML assertions are uniquely processed and used only once within the validity period to prevent replay attacks | ❌ | SAML assertion replay |

@@ -249,6 +249,12 @@ source (2026-12-15).
 | No limit on reset emails | ✅ ten asked for in a row, unless the site already limited them, and counted in the inbox | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Enumeration through sign-up | ✅ the sign-up form filled with a registered account's address, saying it's taken | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Account usable before its address is confirmed | ✅ a new account signed in before its emailed link is followed | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Open redirect after sign-in (`next=`, `returnUrl=`) | ✅ signed in with each of the page's own names and common ones, to a path on the site, then to a made-up host three ways (`test/labs/auth-abuse`) | 🟡 its open redirect rule, only where a signed-in scan's sign-in page sends signed-in visitors on at once | 🟡 by hand | ❌ | ❌ | ❌ | – |
+| Address change taking effect before the new address is confirmed | ✅ signed in with the new address before following the link sent to it | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Second account for an address in another case | ✅ sign-up with a registered address in the other case, taken as a new account | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Markup in sign-up fields sent unescaped in the site's email | ✅ `<s>` in the name, found as typed in the confirmation email's HTML | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Authenticator and recovery codes used by several sessions at once | ✅ four sessions held at the prompt, one code sent together | ❌ | 🟡 by hand (Repeater groups) | ❌ | ❌ | ❌ | – |
+| No limit on wrong emailed sign-in codes | ✅ thirty wrong codes at one prompt, then the emailed one | ❌ | 🟡 Intruder, by hand | ❌ | ❌ | ❌ | – |
 
 ## Access control
 
