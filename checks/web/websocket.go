@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -16,7 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
-	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/wsconv"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -82,12 +81,15 @@ func (WebSocket) Meta() engine.Meta {
 		Description: "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and " +
 			"opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the " +
 			"browser's cookies, to find sockets another site's page can use as its visitor; and, on HTTPS sites, " +
-			"sockets that also open, or that the site's code opens, over unencrypted ws://.",
+			"sockets that also open, or that the site's code opens, over unencrypted ws://. Sockets the site's pages open with a " +
+			"credential of their own (a token in the URL, the subprotocol, or the first message) are opened again without it and " +
+			"with a made-up one; credentials in socket URLs, and secret fields in what socket servers send, are reported.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"websocket", "cors", "csrf"},
-		Rules:         []string{ruleCSWSH, ruleCSWSHSameSite, ruleWSOriginNotChk, ruleWSUnencrypted},
-		Observes:      []string{"websocket"},
+		Rules: []string{ruleCSWSH, ruleCSWSHSameSite, ruleWSOriginNotChk, ruleWSUnencrypted, ruleWSTokenInURL, ruleWSSecretField,
+			ruleWSUnauthenticate, ruleWSFakeCredential},
+		Observes: []string{"websocket"},
 	}
 }
 
@@ -108,6 +110,32 @@ func (WebSocket) Run(ctx context.Context, env *engine.Env) error {
 	}
 	browsed := wsBrowse(ctx, env)
 	eps, others := wsEndpoints(env, browsed)
+	// The sockets pages opened in the browser: their URLs, what their
+	// servers sent, and the credentials the pages gave them.
+	var opened []browser.Request
+	for _, r := range append(engine.Slice(env.KB, facts.APIRequests), browsed...) {
+		if r.Method == browser.MethodWebSocket {
+			opened = append(opened, r)
+		}
+	}
+	urls := map[string]string{}
+	for _, ep := range eps {
+		urls[ep.u.String()] = ep.source
+	}
+	for _, r := range opened {
+		urls[r.URL] = "opened by " + r.Page + " in the browser"
+		var got []string
+		for _, f := range r.Frames {
+			if !f.Sent {
+				got = append(got, f.Data)
+			}
+		}
+		if u, err := url.Parse(r.URL); err == nil && strings.EqualFold(u.Host, env.Target.Host) {
+			wsSecretFields(env, (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}).String(), got, "opened by "+r.Page+" in the browser")
+		}
+	}
+	wsTokenInURL(env, urls)
+	wsCredentials(ctx, env, opened)
 	if len(others) > 0 {
 		env.Note("the site's scripts open WebSockets on other hosts (" + strings.Join(others, ", ") +
 			"); they weren't tested: scan them as targets of their own")
@@ -427,137 +455,14 @@ var wsProtocols = map[string][][]string{
 	"stomp":       {{"v12.stomp", "v11.stomp", "v10.stomp"}, nil},
 }
 
-// wsHello is the first message a framework's client sends: it changes
-// nothing, and the server's answer to it shows whether it accepts the
-// connection. For socket.io it is sent after the server's open packet.
-func wsHello(kind, protocol, host string) string {
-	switch kind {
-	case "socket.io":
-		return "40"
-	case "graphql":
-		return `{"type":"connection_init","payload":{}}`
-	case "stomp":
-		return "CONNECT\naccept-version:1.2,1.1,1.0\nheart-beat:0,0\nhost:" + host + "\n\n\x00"
-	case "signalr":
-		return `{"protocol":"json","version":1}` + "\x1e"
-	}
-	if strings.Contains(protocol, "stomp") {
-		return wsHello("stomp", "", host)
-	}
-	return ""
-}
-
 // wsTalk is one conversation with an endpoint.
-type wsTalk struct {
-	origin, cookie string
-	status         int
-	ex             *httpx.Exchange
-	received       []httpx.WSMessage
-}
-
-// open reports whether the server switched protocols.
-func (t *wsTalk) open() bool { return t.status == http.StatusSwitchingProtocols }
-
-// signature is what the conversation showed, without what changes from one
-// connection to the next (IDs, times, tokens).
-func (t *wsTalk) signature() string {
-	var b strings.Builder
-	b.WriteString(strconv.Itoa(t.status))
-	for _, m := range t.received {
-		b.WriteString("|")
-		if m.Close {
-			b.WriteString("close " + strconv.Itoa(m.Code))
-			continue
-		}
-		b.WriteString(wsNormalize(string(m.Data)))
-	}
-	return b.String()
-}
-
-var (
-	wsUUID   = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
-	wsToken  = regexp.MustCompile(`[A-Za-z0-9_\-+/=]{16,}`)
-	wsHex    = regexp.MustCompile(`(?i)\b[0-9a-f]{8,}\b`)
-	wsNumber = regexp.MustCompile(`\d+`)
-)
-
-func wsNormalize(s string) string {
-	s = wsUUID.ReplaceAllString(s, "U")
-	s = wsToken.ReplaceAllString(s, "T")
-	s = wsHex.ReplaceAllString(s, "H")
-	return wsNumber.ReplaceAllString(s, "N")
-}
-
-// coarse is the signature without the messages' content: whether the
-// server switched protocols, how many messages it sent, and how it closed.
-func (t *wsTalk) coarse() string {
-	s := strconv.Itoa(t.status)
-	n := 0
-	for _, m := range t.received {
-		if m.Close {
-			s += "|close " + strconv.Itoa(m.Code)
-			continue
-		}
-		n++
-	}
-	return s + "|" + strconv.Itoa(min(n, 1))
-}
-
-// refused reports whether the server closed the connection with an error
-// (a policy violation, an application's 4xxx code) rather than normally.
-func (t *wsTalk) refused() bool {
-	for _, m := range t.received {
-		if m.Close && m.Code != 1000 && m.Code != 1001 && m.Code != 0 {
-			return true
-		}
-	}
-	return false
-}
+type wsTalk = wsconv.Talk
 
 // talk opens ep from origin with cookie, says the framework's hello, and
 // listens.
 func talk(ctx context.Context, env *engine.Env, ep wsEndpoint, protocols []string, origin, cookie string) *wsTalk {
-	t := &wsTalk{origin: origin, cookie: cookie}
-	ws, ex, err := env.HTTP.WebSocket(httpx.Unwatched(ctx), ep.u, httpx.WSOptions{Origin: origin, Protocols: protocols, Cookie: cookie})
-	t.ex = ex
-	if ex != nil {
-		t.status = ex.Response.StatusCode
-	}
-	if err != nil {
-		// No answer, or a 101 that isn't a WebSocket (a wrong
-		// Sec-WebSocket-Accept): not opened.
-		if !errors.Is(err, httpx.ErrNotUpgraded) || t.open() {
-			t.status = -1
-		}
-		return t
-	}
-	defer func() { _ = ws.Close() }()
-	listen := func() {
-		deadline := time.Now().Add(wsListen)
-		for time.Now().Before(deadline) {
-			got := ws.Receive(ctx, wsQuiet, 10)
-			t.received = append(t.received, got...)
-			if len(got) == 0 || ws.Closed() || len(t.received) >= 10 {
-				return
-			}
-		}
-	}
-	hello := wsHello(ep.kind, ws.Protocol, env.Target.Host)
-	if ep.kind == "socket.io" {
-		listen() // the open packet first
-		if !ws.Closed() {
-			_ = ws.Send(hello)
-			listen()
-		}
-	} else {
-		if hello != "" {
-			_ = ws.Send(hello)
-		}
-		listen()
-	}
-	ev := ws.Evidence()
-	t.ex = &ev
-	return t
+	return wsconv.Converse(ctx, env.HTTP, ep.u, wsconv.Options{Kind: ep.kind, Protocols: protocols, Origin: origin, Cookie: cookie,
+		Host: env.Target.Host, Quiet: wsQuiet, Listen: wsListen})
 }
 
 // wsCookies returns the cookies a browser would send to the site (the
@@ -659,32 +564,40 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 	var base *wsTalk
 	var protocols []string
 	for _, p := range candidates {
-		if base = talk(ctx, env, ep, p, origin, cookies); base.open() {
+		if base = talk(ctx, env, ep, p, origin, cookies); base.Open() {
 			protocols = p
 			break
 		}
 	}
-	if base == nil || !base.open() {
+	if base == nil || !base.Open() {
 		return // not a WebSocket, or not one the site's page can open this way
 	}
-	if base.refused() {
+	if base.Refused() {
 		env.Log.Debug("websocket refused the site's own origin", "url", ep.u)
 		return
 	}
+	engine.Append(env.KB, facts.WebSockets, facts.WebSocketEndpoint{URL: ep.u, Kind: ep.kind, Protocols: protocols})
+	var got []string
+	for _, m := range base.Received {
+		if !m.Close {
+			got = append(got, string(m.Data))
+		}
+	}
+	wsSecretFields(env, wsShown(ep.u), got, ep.source)
 	wsUnencrypted(ctx, env, ep, protocols, origin, cookies, base)
 	// What changes from one connection to the next: when the server's
 	// answers differ for the same origin and cookies, only their shape is
 	// compared.
 	coarseMode := false
-	sig := (*wsTalk).signature
-	if again := talk(ctx, env, ep, protocols, origin, cookies); again.signature() != base.signature() {
-		sig, coarseMode = (*wsTalk).coarse, true
-		if again.coarse() != base.coarse() {
-			env.Note("the WebSocket at " + ep.u.String() + " answers differently each time it is opened; it wasn't tested")
+	sig := (*wsTalk).Signature
+	if again := talk(ctx, env, ep, protocols, origin, cookies); again.Signature() != base.Signature() {
+		sig, coarseMode = (*wsTalk).Coarse, true
+		if again.Coarse() != base.Coarse() {
+			env.Note("the WebSocket at " + wsShown(ep.u) + " answers differently each time it is opened; it wasn't tested")
 			return
 		}
 	}
-	accepted := func(t *wsTalk) bool { return t.open() && !t.refused() && sig(t) == sig(base) }
+	accepted := func(t *wsTalk) bool { return t.Open() && !t.Refused() && sig(t) == sig(base) }
 
 	anyone, trusted := wsOrigins(env.Target)
 	var hit *wsTalk
@@ -719,9 +632,9 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 		}
 		return false
 	}
-	obs := finding.Observation{Kind: "websocket", Subject: ep.u.String(), Value: "checks the origin",
+	obs := finding.Observation{Kind: "websocket", Subject: wsShown(ep.u), Value: "checks the origin",
 		Data: map[string]string{"framework": ep.kind, "found": ep.source}}
-	if ws := base.ex.Response.Header.Get("Sec-WebSocket-Protocol"); ws != "" {
+	if ws := base.Ex.Response.Header.Get("Sec-WebSocket-Protocol"); ws != "" {
 		obs.Data["protocol"] = ws
 	}
 	if hit == nil {
@@ -736,32 +649,32 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 	var bare *wsTalk
 	relies := false
 	if cookies != "" {
-		bare = talk(ctx, env, ep, protocols, hit.origin, "")
-		again := talk(ctx, env, ep, protocols, hit.origin, "")
+		bare = talk(ctx, env, ep, protocols, hit.Origin, "")
+		again := talk(ctx, env, ep, protocols, hit.Origin, "")
 		relies = sig(again) == sig(bare) && sig(bare) != sig(hit)
-		if !relies && !coarseMode && again.signature() != bare.signature() {
-			relies = again.coarse() == bare.coarse() && bare.coarse() != hit.coarse()
+		if !relies && !coarseMode && again.Signature() != bare.Signature() {
+			relies = again.Coarse() == bare.Coarse() && bare.Coarse() != hit.Coarse()
 		}
 	}
-	data := map[string]string{"origin": hit.origin, "accepted": hitKind, "framework": ep.kind, "found": ep.source,
+	data := map[string]string{"origin": hit.Origin, "accepted": hitKind, "framework": ep.kind, "found": ep.source,
 		"site_origin": origin}
 	if protocols != nil {
 		data["protocols"] = strings.Join(protocols, ", ")
 	}
-	related := []finding.Exchange{base.ex.Exchange("The site's own origin (" + origin + "), with the cookies")}
-	loc := finding.Location{URL: ep.u.String(), Method: http.MethodGet}
+	related := []finding.Exchange{base.Ex.Exchange("The site's own origin (" + origin + "), with the cookies")}
+	loc := finding.Location{URL: wsShown(ep.u), Method: http.MethodGet}
 	if !relies {
 		if sameSiteOnly {
 			return // a subdomain or http:// accepted, and nothing to take
 		}
-		ev := hit.ex.Evidence()
-		ev.Payload = "Origin: " + hit.origin
+		ev := hit.Ex.Evidence()
+		ev.Payload = "Origin: " + hit.Origin
 		ev.Related = related
 		if cookies == "" {
 			data["cookies"] = "none: the scan had no session, and the site's pages set no cookies"
 		} else {
 			data["cookies"] = "the socket answered the same without the browser's cookies (" + cookieList(names) + ")"
-			ev.Related = append(ev.Related, bare.ex.Exchange("The same origin without cookies"))
+			ev.Related = append(ev.Related, bare.Ex.Exchange("The same origin without cookies"))
 		}
 		ev.Data = data
 		env.Emit(finding.Finding{RuleID: ruleWSOriginNotChk, Confidence: finding.ConfidenceFirm, Location: loc, Evidence: ev})
@@ -771,7 +684,7 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 	// The cookies it depends on: halves of them while one half alone
 	// answers as all of them do, then one at a time.
 	same := func(set []string) bool {
-		return sig(talk(ctx, env, ep, protocols, hit.origin, cookieSubset(cookies, set...))) == sig(hit)
+		return sig(talk(ctx, env, ep, protocols, hit.Origin, cookieSubset(cookies, set...))) == sig(hit)
 	}
 	needed := names
 	for len(needed) > maxCookieBisect {
@@ -802,7 +715,7 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 	// The evidence: the handshake with only those cookies, when it answers
 	// as all of them do.
 	if len(needed) < len(names) {
-		if t := talk(ctx, env, ep, protocols, hit.origin, cookieSubset(cookies, needed...)); sig(t) == sig(hit) {
+		if t := talk(ctx, env, ep, protocols, hit.Origin, cookieSubset(cookies, needed...)); sig(t) == sig(hit) {
 			hit = t
 		}
 	}
@@ -826,11 +739,11 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 		}
 	}
 	data["cookies"] = strings.Join(desc, ", ")
-	data["shown"] = "the socket answered " + hitKind + " (" + hit.origin + ") as it answers the site's own pages, " +
+	data["shown"] = "the socket answered " + hitKind + " (" + hit.Origin + ") as it answers the site's own pages, " +
 		"and answered differently without the cookies"
 	if info, ok := engine.Get(env.KB, facts.Session); ok && len(info.User) >= 3 {
 		if strings.Contains(wsText(hit), info.User) && !strings.Contains(wsText(bare), info.User) {
-			data["account"] = "the answer from " + hit.origin + " names the scan's account (" + info.User + ")"
+			data["account"] = "the answer from " + hit.Origin + " names the scan's account (" + info.User + ")"
 		}
 	}
 	rule := ruleCSWSH
@@ -848,9 +761,9 @@ func testWS(ctx context.Context, env *engine.Env, ep wsEndpoint, cookies string,
 		rule = ruleCSWSHSameSite
 		data["reach"] = "only " + hitKind + " was accepted: a page there (a subdomain taken over or with XSS, or an attacker on the network for http://) can use the socket as its visitor"
 	}
-	ev := hit.ex.Evidence()
-	ev.Payload = "Origin: " + hit.origin
-	ev.Related = append(slices.Clone(related), bare.ex.Exchange("The same origin without cookies"))
+	ev := hit.Ex.Evidence()
+	ev.Payload = "Origin: " + hit.Origin
+	ev.Related = append(slices.Clone(related), bare.Ex.Exchange("The same origin without cookies"))
 	ev.Data = data
 	conf := finding.ConfidenceCertain
 	if rule == ruleWSOriginNotChk {
@@ -889,7 +802,7 @@ func wsText(t *wsTalk) string {
 		return ""
 	}
 	var b strings.Builder
-	for _, m := range t.received {
+	for _, m := range t.Received {
 		b.Write(m.Data)
 		b.WriteByte('\n')
 	}
@@ -926,22 +839,22 @@ func wsUnencrypted(ctx context.Context, env *engine.Env, ep wsEndpoint, protocol
 		u.Scheme, u.Host = "ws", host
 		plain := ep
 		plain.u = &u
-		if t := talk(ctx, env, plain, protocols, origin, cookies); t.open() && !t.refused() {
+		if t := talk(ctx, env, plain, protocols, origin, cookies); t.Open() && !t.Refused() {
 			opened, at = t, &u
 		}
 	}
 	if opened == nil && ep.plain == "" {
 		return
 	}
-	data := map[string]string{"socket": ep.u.String(), "kind": ep.kind}
+	data := map[string]string{"socket": wsShown(ep.u), "kind": ep.kind}
 	conf := finding.ConfidenceTentative
-	loc := ep.u.String()
+	loc := wsShown(ep.u)
 	var ev finding.Evidence
 	if opened != nil {
 		conf, loc = finding.ConfidenceCertain, at.String()
 		data["how"] = "the socket opens over unencrypted " + at.String()
-		if opened.ex != nil {
-			ev = opened.ex.Evidence()
+		if opened.Ex != nil {
+			ev = opened.Ex.Evidence()
 		}
 	} else {
 		data["how"] = "the site's code opens it over ws://, which browsers refuse on HTTPS pages; nothing answered there"

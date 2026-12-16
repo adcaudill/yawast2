@@ -1632,6 +1632,44 @@ rules:
         url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
 
   # Methods.
+  - id: http.websocket.token-in-url
+    name: Credential in a WebSocket URL
+    severity: low
+    description: >-
+      A WebSocket's URL carries a credential (a token, key, or session) in
+      its query string. URLs are written to the access logs of every proxy,
+      load balancer, and server the connection passes, and kept in tools
+      that record traffic; whoever reads them gets the credential, for as
+      long as it's valid.
+    remediation: >-
+      Send the credential after the connection opens, in the first message
+      (as GraphQL's connection_init and socket.io's auth do), or use the
+      session cookie the page already has; if it must be in the URL, make it
+      a single-use ticket that expires in seconds.
+    cwe: [598]
+    tags: [websocket, disclosure]
+    references:
+      - title: OWASP - WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
+  - id: http.websocket.secret-field
+    name: Secret Fields in WebSocket Messages
+    severity: medium
+    description: >-
+      A message a WebSocket's server sent has fields holding secrets:
+      password hashes, salts, MFA or signing secrets, private keys. Socket
+      handlers often send whole records (a user object on join, every change
+      to a table), and everything sent reaches the page, where anyone
+      connected reads it.
+    remediation: >-
+      Send each event as an explicit list of the fields the page needs, not
+      the stored object; never put credentials or their hashes in messages.
+    cwe: [200, 213]
+    tags: [websocket, disclosure]
+    references:
+      - title: OWASP - WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
   - id: http.websocket.unencrypted
     name: WebSocket Over Unencrypted ws://
     severity: medium

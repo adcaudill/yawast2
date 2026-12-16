@@ -141,8 +141,23 @@ type Request struct {
 	// collected, as a Cookie header value: the request's headers don't
 	// include them. Set by the caller (Tab.Cookies).
 	Cookie string
+	// Frames are a WebSocket's text messages, sent and received, in order,
+	// while it was captured (at most maxFrames, each cut to maxFrameBytes).
+	Frames []Frame
 	id     network.RequestID
 }
+
+// Frame is a WebSocket text message the page sent, or received.
+type Frame struct {
+	Sent bool
+	Data string
+}
+
+// Limits on a WebSocket's frames kept.
+const (
+	maxFrames     = 30
+	maxFrameBytes = 16 << 10
+)
 
 // MethodWebSocket is the Method of a Request that is a WebSocket the page
 // opened (its URL is ws: or wss:).
@@ -329,6 +344,10 @@ func (t *Tab) observe(ev any) {
 		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) && t.requests[i].Method == MethodWebSocket {
 			t.requests[i].Status = int(e.Response.Status)
 		}
+	case *network.EventWebSocketFrameSent:
+		t.frame(e.RequestID, e.Response, true)
+	case *network.EventWebSocketFrameReceived:
+		t.frame(e.RequestID, e.Response, false)
 	case *network.EventResponseReceived:
 		if i, ok := t.byID[e.RequestID]; ok && e.Response != nil && i < len(t.requests) {
 			t.requests[i].Status = int(e.Response.Status)
@@ -432,6 +451,20 @@ func Evaluate[T any](t *Tab, script string) (T, error) {
 
 // evaluateTimeout bounds one script run in a page.
 const evaluateTimeout = 30 * time.Second
+
+// frame records a WebSocket's text message on its request (t.mu held).
+func (t *Tab) frame(id network.RequestID, f *network.WebSocketFrame, sent bool) {
+	i, ok := t.byID[id]
+	if !ok || f == nil || f.Opcode != 1 || i >= len(t.requests) || t.requests[i].Method != MethodWebSocket ||
+		len(t.requests[i].Frames) >= maxFrames {
+		return
+	}
+	d := f.PayloadData
+	if len(d) > maxFrameBytes {
+		d = d[:maxFrameBytes]
+	}
+	t.requests[i].Frames = append(t.requests[i].Frames, Frame{Sent: sent, Data: string(d)})
+}
 
 // Requests returns the XHR and fetch requests captured so far, and the
 // WebSockets opened (Method MethodWebSocket), and clears them.

@@ -898,6 +898,45 @@ rules:
       - title: OWASP ASVS 5.0 - V6.3.6
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
 
+  - id: auth.websocket.unauthenticated
+    name: WebSocket Answers Without Its Credential
+    severity: high
+    description: >-
+      The site's page opens this WebSocket with a credential (a token in its
+      URL, its subprotocol, or its first message); opened again with the
+      credential emptied, and no cookies, it answered the same, with the
+      scan's account in what it sent. The socket doesn't check who's
+      connecting: anyone can open it and get what it sends the account.
+    remediation: >-
+      Authenticate every socket connection before it's subscribed to
+      anything (on the handshake, or on the first message, closing the
+      connection when it's missing or invalid), and authorize each channel
+      or subscription by the connection's user.
+    cwe: [306]
+    tags: [auth, websocket]
+    references:
+      - title: OWASP - WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
+  - id: auth.websocket.fake-credential
+    name: WebSocket Accepts a Made-up Credential
+    severity: high
+    description: >-
+      The site's page opens this WebSocket with a credential (a token in its
+      URL, its subprotocol, or its first message). Opened without it, the
+      socket answered otherwise (refused, or with less); opened with a
+      made-up value in its place, it answered as with the real one. The
+      socket checks that a credential is there, and never that it's valid:
+      any value lets anyone in.
+    remediation: >-
+      Verify the credential on connection (look the token up, or check its
+      signature and expiry) and close the connection when it isn't valid.
+    cwe: [287, 306]
+    tags: [auth, websocket]
+    references:
+      - title: OWASP - WebSocket Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
   - id: auth.session.logout
     name: Session Still Valid After Signing Out
     severity: medium
