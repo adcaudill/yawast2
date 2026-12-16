@@ -485,6 +485,7 @@
       "tls.cipher.3des",
       "tls.cipher.3des.fallback",
       "tls.cipher.no-forward-secrecy",
+      "tls.cipher.no-forward-secrecy.fallback",
       "tls.cipher.cbc",
       "tls.cipher.no-aead",
       "tls.cipher.ccm8",

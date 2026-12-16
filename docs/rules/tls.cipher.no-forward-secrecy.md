@@ -4,7 +4,7 @@ title: "Cipher Suites Without Forward Secrecy"
 permalink: /rules/tls.cipher.no-forward-secrecy/
 section: reference
 rule: tls.cipher.no-forward-secrecy
-description: "The server accepts suites with static RSA, DH, or ECDH key exchange: anyone who later obtains the server's private key can decrypt recorded traffic."
+description: "The server accepts suites with static RSA, DH, or ECDH key exchange, and current clients would negotiate them (the finding names them): anyone who later obtains the server's private key can decrypt their recorded traffic."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "The server accepts suites with static RSA, DH, or ECDH key exchang
 
 ## What it means
 
-The server accepts suites with static RSA, DH, or ECDH key exchange: anyone who later obtains the server's private key can decrypt recorded traffic. Static RSA key exchange is also the precondition for ROBOT.
+The server accepts suites with static RSA, DH, or ECDH key exchange, and current clients would negotiate them (the finding names them): anyone who later obtains the server's private key can decrypt their recorded traffic. Static RSA key exchange is also the precondition for ROBOT.
 
 ## How to fix it
 
@@ -37,6 +37,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 - [Export Cipher Suites](/rules/tls.cipher.export/) (`tls.cipher.export`)
 - [Integrity-Only TLS 1.3 Cipher Suites](/rules/tls.cipher.integrity-only/) (`tls.cipher.integrity-only`)
 - [No AEAD Cipher Suite in TLS 1.2](/rules/tls.cipher.no-aead/) (`tls.cipher.no-aead`)
+- [Cipher Suites Without Forward Secrecy Accepted as a Fallback](/rules/tls.cipher.no-forward-secrecy.fallback/) (`tls.cipher.no-forward-secrecy.fallback`)
 - [NULL or Anonymous Cipher Suites](/rules/tls.cipher.null-anon/) (`tls.cipher.null-anon`)
 - [RC4 Cipher Suites](/rules/tls.cipher.rc4/) (`tls.cipher.rc4`)
 - [RC4 Cipher Suites Accepted as a Fallback](/rules/tls.cipher.rc4.fallback/) (`tls.cipher.rc4.fallback`)

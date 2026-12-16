@@ -121,3 +121,30 @@ func TestNegotiatedWeakSuites(t *testing.T) {
 		}
 	}
 }
+
+// TestForwardSecrecyFallback: RSA key exchange beside ECDHE, which every
+// simulated client prefers, is the fallback rule; RSA key exchange alone
+// is the full one, naming the clients.
+func TestForwardSecrecyFallback(t *testing.T) {
+	for _, c := range []struct {
+		suites    []uint16
+		want, not string
+	}{
+		{[]uint16{0xC02F, 0x002F}, ruleNoFSFallback, ruleNoFS}, // ECDHE-RSA-AES128-GCM, then RSA AES-128-CBC
+		{[]uint16{0x002F, 0x009C}, ruleNoFS, ruleNoFSFallback}, // RSA AES-128-CBC and -GCM alone
+	} {
+		srv := probetest.Start(t, probetest.Config{Suites: map[uint16][]uint16{tlsprobe.TLS12: c.suites}, Curves: []uint16{23, 29}})
+		rep := enginetest.Run(t, "https://"+srv.Addr+"/", engine.Safe, Config{})
+		f := enginetest.Find(rep, c.want)
+		if len(f) != 1 {
+			t.Errorf("%04x: %s: %+v\n%s", c.suites, c.want, f, rules(rep))
+			continue
+		}
+		if c.want == ruleNoFS && !strings.Contains(f[0].Evidence.Data["negotiated_by"], "Java") {
+			t.Errorf("%04x: negotiated_by %q", c.suites, f[0].Evidence.Data["negotiated_by"])
+		}
+		if len(enginetest.Find(rep, c.not)) != 0 {
+			t.Errorf("%04x: %s as well", c.suites, c.not)
+		}
+	}
+}

@@ -1,11 +1,16 @@
 # Real implementations of the TLS vulnerabilities yawast tests, each beside
-# the release that fixed it; see README.md. validate.py checks them.
+# the release that fixed it; see README.md. validate.py checks them. Every
+# OpenSSL is an x86-64 build (emulated on arm64), so its AES-NI code, and
+# the flaws in it, are the same on every machine.
 x-openssl: &openssl
+  platform: linux/amd64
   command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem"]
 services:
   # OpenSSL 1.0.1f: Heartbleed and CCS injection, no fallback SCSV, with
-  # SSL 2.0 (DROWN), SSL 3.0 (POODLE), compression (CRIME), and NPN.
+  # SSL 2.0 (DROWN), SSL 3.0 (POODLE), compression (CRIME), and NPN; and,
+  # as every 1.0.1 before 1.0.1t, the AES-NI padding oracle CVE-2016-2107.
   openssl-1.0.1f:
+    platform: linux/amd64
     build: {context: ., args: {VERSION: OpenSSL_1_0_1f}}
     image: yawast-lab-openssl:1.0.1f
     command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
@@ -31,8 +36,9 @@ services:
     ports: ["127.0.0.1:9504:8443"]
   # 1.0.1f with ECDHE on secp160r1 alone.
   weak-curve:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: OpenSSL_1_0_1f}}
     image: yawast-lab-openssl:1.0.1f
-    depends_on: [openssl-1.0.1f]
     command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
               "-named_curve", "secp160r1", "-cipher", "ECDHE-RSA-AES128-SHA"]
     ports: ["127.0.0.1:9505:8443"]
@@ -41,7 +47,6 @@ services:
   # assembly today's assemblers reject.
   openssl-0.9.8k:
     <<: *openssl
-    platform: linux/amd64
     build: {context: ., args: {VERSION: OpenSSL_0_9_8k, CONFIG: "zlib no-asm"}}
     image: yawast-lab-openssl:0.9.8k
     ports: ["127.0.0.1:9506:8443"]

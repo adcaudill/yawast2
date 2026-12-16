@@ -4,7 +4,7 @@ services:
   dsa:
     build: .
     command: ["openssl", "s_server", "-accept", "8443", "-www", "-tls1_2", "-cert", "dsa.crt", "-key", "dsa.key",
-              "-cipher", "DHE-DSS-AES128-SHA:DHE-DSS-AES256-GCM-SHA384:@SECLEVEL=0", "-dhparam", "dsa.param"]
+              "-cipher", "DHE-DSS-AES128-SHA:DHE-DSS-AES256-GCM-SHA384:@SECLEVEL=0"]
     ports: ["127.0.0.1:8901:8443"]
   # An ECDSA certificate for localhost and an RSA certificate for another
   # name: clients asking for RSA get the wrong name.

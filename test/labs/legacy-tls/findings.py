@@ -30,7 +30,8 @@ def protocols(r):
 
 # port: (name, rules wanted, rules not wanted, data checks)
 CASES = {
-    9481: ("3des-fallback", {"tls.cipher.3des.fallback"}, {"tls.cipher.3des", "tls.protocol.intolerance"}, {}),
+    9481: ("3des-fallback", {"tls.cipher.3des.fallback", "tls.cipher.no-forward-secrecy.fallback"},
+           {"tls.cipher.3des", "tls.cipher.no-forward-secrecy", "tls.protocol.intolerance"}, {}),
     9482: ("3des-only", {"tls.cipher.3des"}, {"tls.cipher.3des.fallback"},
            {"tls.cipher.3des": ("negotiated_by", "OpenSSL 1.0.1")}),
     9483: ("rc4-fallback", {"tls.cipher.rc4.fallback"}, {"tls.cipher.rc4"}, {}),

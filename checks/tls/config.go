@@ -38,6 +38,7 @@ const (
 	rule3DES          = "tls.cipher.3des"
 	rule3DESFallback  = "tls.cipher.3des.fallback"
 	ruleNoFS          = "tls.cipher.no-forward-secrecy"
+	ruleNoFSFallback  = "tls.cipher.no-forward-secrecy.fallback"
 	ruleCBC           = "tls.cipher.cbc"
 	ruleNoAEAD        = "tls.cipher.no-aead"
 	ruleCCM8          = "tls.cipher.ccm8"
@@ -73,7 +74,7 @@ func (Config) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"tls"},
 		Rules: []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated, ruleNoModern, ruleNoTLS13, ruleNoSentinel, ruleIntolerance,
-			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, ruleRC4Fallback, rule3DES, rule3DESFallback, ruleNoFS, ruleCBC, ruleNoAEAD,
+			ruleNullAnon, ruleIntegrityOnly, ruleExport, ruleDESRC2IDEA, ruleRC4, ruleRC4Fallback, rule3DES, rule3DESFallback, ruleNoFS, ruleNoFSFallback, ruleCBC, ruleNoAEAD,
 			ruleCCM8, ruleClientOrder, ruleDHBroken, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleECDHReuse, ruleWeakGroup,
 			ruleNoPQ, ruleMD5SigAlg, ruleSHA1SigAlg},
 		Observes: []string{"tls.protocol", "tls.groups", "tls.dh", "tls.profile"},
@@ -250,11 +251,13 @@ func (r *configRun) ciphers() {
 	}
 }
 
-// fallbackRules are the weak suites whose attacks need the victim's own
+// fallbackRules are the weak suites whose harm needs the victim's own
 // client to choose them (the handshake's Finished messages keep an
 // attacker from forcing a suite): when no simulated client would, the
-// lower-severity rule is reported instead.
-var fallbackRules = map[string]string{rule3DES: rule3DESFallback, ruleRC4: ruleRC4Fallback}
+// lower-severity rule is reported instead. Without forward secrecy, only
+// the connections that used such a suite can be decrypted with the
+// server's key later.
+var fallbackRules = map[string]string{rule3DES: rule3DESFallback, ruleRC4: ruleRC4Fallback, ruleNoFS: ruleNoFSFallback}
 
 // negotiatedBy names the simulated clients (internal/tlsprobe's captured
 // profiles) that would negotiate a suite matching f; known is false when

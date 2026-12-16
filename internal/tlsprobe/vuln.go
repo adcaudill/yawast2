@@ -390,9 +390,23 @@ type PaddingResult struct {
 	// fail the same way (bad_record_mac), which reveals padding validity:
 	// GOLDENDOODLE, Zombie POODLE, Sleeping POODLE, CVE-2016-2107,
 	// CVE-2019-1559, and similar.
-	Oracle       bool
+	Oracle bool
+	// Known names the published flaw the oracle's reactions match, when
+	// they match one: only patterns checked against the real software.
+	Known        string
 	Inconclusive bool
 	Reactions    map[string]string
+}
+
+// knownOracle names the flaw whose reactions an oracle shows, or "".
+// CVE-2016-2107 (OpenSSL 1.0.1 to 1.0.1s and 1.0.2 to 1.0.2g, AES-NI): a
+// record that is all padding draws record_overflow where every other bad
+// record draws bad_record_mac (test/labs/tls-vulns, OpenSSL 1.0.2g).
+func knownOracle(r []Reaction) string {
+	if r[4].Alert == 22 && r[1].Alert == 20 && r[3].Alert == 20 {
+		return "CVE-2016-2107 (OpenSSL's AES-NI CBC code)"
+	}
+	return ""
 }
 
 // paddingVectors are the records the padding probe sends, one per
@@ -433,6 +447,7 @@ func (p *Prober) PaddingOracle(ctx context.Context, v uint16, suites []uint16) (
 		return res, nil
 	}
 	res.Oracle = true
+	res.Known = knownOracle(first)
 	return res, nil
 }
 
