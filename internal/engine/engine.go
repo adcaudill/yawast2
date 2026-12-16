@@ -151,6 +151,9 @@ type Settings struct {
 	TLSHosts map[string]HostTLS
 	// TLSTarget is the target's address among TLSHosts.
 	TLSTarget string
+	// CTWatch looks up the host's certificates in Certificate Transparency
+	// logs, through a third party (--ct-watch).
+	CTWatch bool
 }
 
 // HostTLS is a host's TLS configuration, as tls.config observed it: the

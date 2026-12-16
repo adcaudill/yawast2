@@ -72,6 +72,25 @@ rules:
     cwe: [295]
     tags: [tls, certificate]
 
+  - id: tls.ct.caa-violation
+    name: Certificate From a CA the Domain's CAA Records Don't Allow
+    severity: medium
+    description: >-
+      Certificate Transparency logs show an unexpired, unrevoked certificate
+      for the host (or a subdomain) from a certificate authority that the
+      CAA records governing its names don't allow today. CAs must check CAA
+      before issuing, so either the certificate was mis-issued (by mistake,
+      or for an attacker who could pass the CA's validation), or the records
+      changed after it was issued; recent certificates are reported as firm,
+      older ones as tentative. Found with --ct-watch.
+    remediation: >-
+      Check whether the certificate was requested by your organization. If
+      not, report it to the issuing CA for revocation and investigate how
+      validation was passed; if it was, update the CAA records to allow the
+      CA, or replace the certificate.
+    cwe: [295]
+    tags: [tls]
+
   - id: tls.cert.platform-trust
     name: Certificate Trusted by Some Platforms Only
     severity: medium
