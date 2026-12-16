@@ -1,0 +1,15 @@
+# WebSocket authentication, for http.websocket and auth.sessions; see README.md.
+#   docker compose -f test/labs/websocket-auth/compose.yaml up -d
+x-app: &app
+  image: python:3.13-slim
+  volumes: ["./app.py:/app.py:ro"]
+  command: ["python3", "/app.py"]
+services:
+  vulnerable:
+    <<: *app
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9671:80"]
+  fixed:
+    <<: *app
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9672:80"]

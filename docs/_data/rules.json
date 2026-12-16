@@ -5278,6 +5278,45 @@
     }
   },
   {
+    "id": "auth.session.websocket-after-sign-out",
+    "name": "WebSocket Still Takes the Session After Sign-out",
+    "severity": "medium",
+    "description": "After signing out, the site's pages refuse the old session, and its WebSocket opened with the same cookie still answers as it did signed in. The socket checks the cookie's form (its signature), not the session on the server: a cookie stolen, or left on a shared computer, keeps working on the socket after its owner signed out.",
+    "remediation": "Look the session up on every socket connection, as the pages do, and close the sockets of a session when it ends (sign-out, password change, expiry).",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "session",
+      "websocket"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Session Management Cheat Sheet (session expiration)",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-expiration"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.4.1",
+        "V4.4.3"
+      ],
+      "nist-800-53": [
+        "SC-23(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
     "id": "auth.totp.bypass",
     "name": "Two-Factor Authentication Bypassed",
     "severity": "high",
@@ -5864,6 +5903,83 @@
       ],
       "owasp-api": [
         "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "auth.websocket.fake-credential",
+    "name": "WebSocket Accepts a Made-up Credential",
+    "severity": "high",
+    "description": "The site's page opens this WebSocket with a credential (a token in its URL, its subprotocol, or its first message). Opened without it, the socket answered otherwise (refused, or with less); opened with a made-up value in its place, it answered as with the real one. The socket checks that a credential is there, and never that it's valid: any value lets anyone in.",
+    "remediation": "Verify the credential on connection (look the token up, or check its signature and expiry) and close the connection when it isn't valid.",
+    "cwe": [
+      287,
+      306
+    ],
+    "tags": [
+      "auth",
+      "websocket"
+    ],
+    "references": [
+      {
+        "title": "OWASP - WebSocket Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.4.3",
+        "V4.4.4"
+      ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "IA-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "auth.websocket.unauthenticated",
+    "name": "WebSocket Answers Without Its Credential",
+    "severity": "high",
+    "description": "The site's page opens this WebSocket with a credential (a token in its URL, its subprotocol, or its first message); opened again with the credential emptied, and no cookies, it answered the same, with the scan's account in what it sent. The socket doesn't check who's connecting: anyone can open it and get what it sends the account.",
+    "remediation": "Authenticate every socket connection before it's subscribed to anything (on the handshake, or on the first message, closing the connection when it's missing or invalid), and authorize each channel or subscription by the connection's user.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "auth",
+      "websocket"
+    ],
+    "references": [
+      {
+        "title": "OWASP - WebSocket Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V4.4.3",
+        "V4.4.4"
+      ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "IA-2"
       ],
       "owasp-top10": [
         "A07"
@@ -13034,6 +13150,90 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.websocket.secret-field",
+    "name": "Secret Fields in WebSocket Messages",
+    "severity": "medium",
+    "description": "A message a WebSocket's server sent has fields holding secrets: password hashes, salts, MFA or signing secrets, private keys. Socket handlers often send whole records (a user object on join, every change to a table), and everything sent reaches the page, where anyone connected reads it.",
+    "remediation": "Send each event as an explicit list of the fields the page needs, not the stored object; never put credentials or their hashes in messages.",
+    "cwe": [
+      200,
+      213
+    ],
+    "tags": [
+      "websocket",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "OWASP - WebSocket Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V15.3.1",
+        "V14.2.6"
+      ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "AC-22"
+      ],
+      "owasp-api": [
+        "API3"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.websocket.token-in-url",
+    "name": "Credential in a WebSocket URL",
+    "severity": "low",
+    "description": "A WebSocket's URL carries a credential (a token, key, or session) in its query string. URLs are written to the access logs of every proxy, load balancer, and server the connection passes, and kept in tools that record traffic; whoever reads them gets the credential, for as long as it's valid.",
+    "remediation": "Send the credential after the connection opens, in the first message (as GraphQL's connection_init and socket.io's auth do), or use the session cookie the page already has; if it must be in the URL, make it a single-use ticket that expires in seconds.",
+    "cwe": [
+      598
+    ],
+    "tags": [
+      "websocket",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "OWASP - WebSocket Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V14.2.1",
+        "V4.4.3"
+      ],
+      "nist-800-53": [
+        "AC-22"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
