@@ -905,6 +905,23 @@ rules:
       - title: Plaintext command injection in multiple implementations of STARTTLS (CERT VU#555316)
         url: https://www.kb.cert.org/vuls/id/555316
 
+  - id: tls.ticket.key-not-rotated
+    name: Session Ticket Key Not Rotated
+    severity: medium
+    description: >-
+      The server's session tickets carry the same key name as a baseline
+      scan from a day or more earlier: the key that encrypts its session
+      tickets hasn't been rotated since. Anyone who obtains it (from a
+      server's memory, a backup, or a breach) can decrypt every recorded
+      session resumed with those tickets, and impersonate their clients,
+      which undoes forward secrecy for them however strong the key
+      exchange.
+    remediation: >-
+      Rotate session ticket keys at least daily (nginx: rotate
+      ssl_session_ticket_key files with a reload; Apache: SSLSessionTicketKeyFile
+      or let mod_ssl generate one per restart; load balancers: their key
+      rotation settings), or turn session tickets off.
+    cwe: [324]
   - id: tls.alpaca.cross-service
     name: Another Service Accepts the Site's TLS Connections (ALPACA)
     severity: low

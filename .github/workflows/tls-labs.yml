@@ -20,6 +20,8 @@ on:
       - 'test/labs/mssql/**'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
+      - 'test/labs/tls-ticket-keys/**'
+      - 'internal/triage/**'
       - 'test/labs/tls-hosts/**'
       - 'internal/scan/tlshosts.go'
       - 'checks/web/origins.go'
@@ -36,6 +38,8 @@ on:
       - 'test/labs/mssql/**'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
+      - 'test/labs/tls-ticket-keys/**'
+      - 'internal/triage/**'
       - 'test/labs/tls-hosts/**'
       - 'internal/scan/tlshosts.go'
       - 'checks/web/origins.go'
@@ -66,6 +70,8 @@ jobs:
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"
           - lab: tls-remediation
+            validate: python3 validate.py "$YAWAST"
+          - lab: tls-ticket-keys
             validate: python3 validate.py "$YAWAST"
           - lab: tls-hosts
             validate: python3 validate.py "$YAWAST"

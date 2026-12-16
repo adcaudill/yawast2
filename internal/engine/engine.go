@@ -145,6 +145,10 @@ type Settings struct {
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.
 	MailDomain string
+	// PreviousTicketKeys are the session ticket key names a baseline
+	// report saw, by address, and PreviousAt when it finished.
+	PreviousTicketKeys map[string]string
+	PreviousAt         time.Time
 	// TLSHosts are the TLS configurations of the application's hosts, by
 	// address (host:port), the target's first, for tls.hosts to compare:
 	// set for the final step of a scan with --tls-hosts all.
