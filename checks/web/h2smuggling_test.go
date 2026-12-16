@@ -27,7 +27,9 @@ import (
 // on one back-end connection it keeps open, as load balancers do. mode
 // says what it does with transfer-encoding: "pass" (H2.TE), "refuse"
 // (resets the stream, as RFC 9113 asks), or "strip" (drops it and sends
-// Content-Length).
+// Content-Length). Each sets Content-Length from the body it got, except
+// "cl", which strips transfer-encoding but passes the client's
+// content-length on unchecked (H2.CL, as Varnish did before 6.6.1).
 func downgrader(t *testing.T, mode string, backend string) string {
 	t.Helper()
 	certSrv := httptest.NewUnstartedServer(nil)
@@ -55,17 +57,23 @@ func downgrader(t *testing.T, mode string, backend string) string {
 		}
 		var req bytes.Buffer
 		fmt.Fprintf(&req, "%s %s HTTP/1.1\r\nHost: backend\r\n", method, path)
-		te := false
+		te, cl := false, false
 		for _, h := range hdrs {
-			if h.Name == "transfer-encoding" {
-				if mode == "strip" {
+			switch h.Name {
+			case "transfer-encoding":
+				if mode == "strip" || mode == "cl" {
 					continue
 				}
 				te = true
+			case "content-length":
+				if mode != "cl" {
+					continue
+				}
+				cl = true
 			}
 			fmt.Fprintf(&req, "%s: %s\r\n", h.Name, h.Value)
 		}
-		if !te && len(body) > 0 {
+		if !te && !cl && len(body) > 0 {
 			fmt.Fprintf(&req, "Content-Length: %d\r\n", len(body))
 		}
 		req.WriteString("\r\n")
@@ -169,8 +177,11 @@ func TestH2Smuggling(t *testing.T) { //nolint:paralleltest // sets the timing
 	old := []time.Duration{h2SmuggleWait, h2SmuggleSlow, h2SmuggleFast}
 	oldRepeats := h2SmuggleRepeats
 	h2SmuggleWait, h2SmuggleSlow, h2SmuggleFast, h2SmuggleRepeats = 3*time.Second, time.Second, 700*time.Millisecond, 1
+	oldPause := h2SmugglePause
+	h2SmugglePause = 0
 	t.Cleanup(func() {
 		h2SmuggleWait, h2SmuggleSlow, h2SmuggleFast, h2SmuggleRepeats = old[0], old[1], old[2], oldRepeats
+		h2SmugglePause = oldPause
 	})
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
@@ -184,19 +195,22 @@ func TestH2Smuggling(t *testing.T) { //nolint:paralleltest // sets the timing
 	addr := strings.TrimPrefix(backend.URL, "http://")
 	for _, c := range []struct {
 		mode string
-		want finding.Confidence
-		n    int
-	}{{"pass", finding.ConfidenceCertain, 1}, {"refuse", 0, 0}, {"strip", 0, 0}} {
+		want string // the technique found, certain; "" for none
+	}{{"pass", "H2.TE"}, {"cl", "H2.CL"}, {"refuse", ""}, {"strip", ""}} {
 		t.Run(c.mode, func(t *testing.T) {
 			url := downgrader(t, c.mode, addr)
 			rep := enginetest.Run(t, url, engine.Dangerous, HTTP2{}, H2Smuggling{})
 			fs := enginetest.Find(rep, ruleSmuggling)
-			if len(fs) != c.n || (c.n == 1 && (fs[0].Confidence != c.want || fs[0].Evidence.Data["technique"] != "H2.TE")) {
+			if c.want == "" {
+				if len(fs) != 0 {
+					t.Fatalf("%+v", fs)
+				}
+				return
+			}
+			if len(fs) != 1 || fs[0].Confidence != finding.ConfidenceCertain || fs[0].Evidence.Data["technique"] != c.want {
 				t.Fatalf("%+v", fs)
 			}
-			if c.n == 1 {
-				t.Logf("confirmed: %s", fs[0].Evidence.Data["confirmed"])
-			}
+			t.Logf("confirmed: %s", fs[0].Evidence.Data["confirmed"])
 		})
 	}
 }

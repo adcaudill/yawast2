@@ -29,6 +29,7 @@ expose them.
 | [tls-remediation](tls-remediation/) | `tls.remediation` | A weak nginx, and one given the configuration yawast proposes, rescanned to confirm the plan's fixes, checked by `validate.py` |
 | [tls-alpaca](tls-alpaca/) | `tls.alpaca-services` | A site and, on its host, Pure-FTPd (its certificate, any ALPN), vsftpd 3.0.5 (its certificate, ALPN enforced), and IMAPS with another name's certificate, from a lab CA, checked by `validate.py` |
 | [tls-hosts](tls-hosts/) | `--tls-hosts all`, `http.origins`, `tls.hosts.inconsistent` | One nginx serving an application's four HTTPS hosts under `localtest.me`, two configured differently, and a third-party script, checked by `validate.py` |
+| [h2-smuggling](h2-smuggling/) | `http.smuggling.h2` | Varnish 6.6.0 (CVE-2021-36740, H2.CL) and 6.6.1 with HTTP/2 on, behind haproxy for TLS, in front of a Python back end that reads each body; checked by `validate.py` |
 | [idle-timeout](idle-timeout/) | `auth.idle-timeout` | A small sign-in app whose sessions end after 30 seconds idle, and one whose never do, checked by `validate.py` |
 | [clock](clock/) | `http.clock` | Python's HTTP server ten minutes behind under libfaketime, and one on the real clock, checked by `validate.py` |
 | [mssql](mssql/) | `yawast tls --starttls mssql` | SQL Server 2022, TLS carried in TDS PRELOGIN packets, checked by `validate.py` |

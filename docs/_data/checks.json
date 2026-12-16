@@ -2718,8 +2718,8 @@
   },
   {
     "id": "http.smuggling.h2",
-    "name": "HTTP/2 request smuggling (H2.TE)",
-    "description": "At --level dangerous, for test systems: over HTTP/2, sends transfer-encoding: chunked with an unfinished chunked body and times the answer, then confirms by leaving the start of a request for a random path behind a finished one and finding its response in a following request's.",
+    "name": "HTTP/2 request smuggling (H2.TE, H2.CL)",
+    "description": "At --level dangerous, for test systems: over HTTP/2, sends transfer-encoding: chunked with an unfinished chunked body, and a content-length longer than the body, and times the answers; then confirms by leaving the start of a request for a random path behind a finished one and finding its response in a following request's.",
     "phase": "active",
     "intrusiveness": "dangerous",
     "tags": [

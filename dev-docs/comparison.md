@@ -54,7 +54,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough, ECB encryption too | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard, JSONP | Nuclei, Burp | Level; ahead on JSONP; Nuclei tries more look-alike variants |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), HTTP/2 (hidden, forbidden fields, H2.TE at dangerous), BREACH, Host header, methods, writable PUT, server clocks, databases open to anyone (port scan) | Burp | Level; ahead on cache deception and BREACH; behind on H2.CL smuggling |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), HTTP/2 (hidden, forbidden fields, H2.TE and H2.CL at dangerous), BREACH, Host header, methods, writable PUT, server clocks, databases open to anyone (port scan) | Burp | Level; ahead on cache deception and BREACH |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
@@ -315,7 +315,7 @@ response *should* have been allowed needs to know who's asking.
 | Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 its own issue type, by path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
 | HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | – |
 | Client-side desync, hidden HTTP/2 | ✅ pause-based desync by the server's answer to a body that never comes (sending nothing else); client-side and pause-based confirmed by a request in the body at `--level dangerous`; HTTP/2 offered, hidden behind ALPN, or h2c; validated on Apache httpd (CVE-2022-22720), Varnish (CVE-2022-23959), nginx, and Envoy (`test/labs/desync`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
-| HTTP/2 downgrade smuggling | 🟡 H2.TE at `--level dangerous` only: `transfer-encoding: chunked` over HTTP/2 answered late three times, then a request left behind and seen | ❌ | ✅ | ❌ (HTTP/1.1 only) | ❌ | ❌ | P2 M: H2.CL |
+| HTTP/2 downgrade smuggling | ✅ at `--level dangerous` only: H2.TE (`transfer-encoding: chunked`) and H2.CL (a `content-length` the body doesn't match) over HTTP/2, answered late three times, then a request left behind and seen; H2.CL validated on Varnish 6.6.0 (CVE-2021-36740) against 6.6.1 (`test/labs/h2-smuggling`) | ❌ | ✅ | ❌ (HTTP/1.1 only) | ❌ | ❌ | – |
 | HTTP/2 header fields RFC 9113 forbids | ✅ connection-specific fields, and a line break in a value, sent raw and answered as a plain request | ❌ | 🟡 through its HTTP/2 smuggling probes | ❌ | ❌ | ❌ | – |
 | Httpoxy, Shellshock, Optionsbleed | ✅ httpoxy, out of band (`test/labs/open-proxy`: PHP-FPM with Guzzle 6.2.0); Shellshock in CGI scripts, CVE-2014-6271 and CVE-2014-6278, by a shell's arithmetic and out of band; Optionsbleed, certain, firm, or tentative, leaked bytes never kept (`test/labs/cgi`: bash 4.3 built from GNU's release, httpd 2.4.27 under traffic) | ✅ httpoxy, Shellshock | ❌ | ✅ | ✅ Shellshock | ✅ Shellshock, Optionsbleed | – |
 | WebSockets over `ws://` on HTTPS sites | ✅ certain when the socket opens over plain `ws://`; tentative when only the code names one | 🟡 PTK, beta | ❌ | ❌ | ❌ | ❌ | – |
@@ -541,8 +541,8 @@ What would make it a better partner:
   already explored, signed in.
 - **More out-of-band classes**: Collaborator still covers more (payloads in
   every header). Email header injection yawast proves through its inbox.
-- **HTTP/2 request smuggling**: yawast tests H2.TE at `--level dangerous`;
-  Burp covers H2.CL too.
+- ~~**HTTP/2 request smuggling**: H2.CL~~ (done; H2.TE and H2.CL at
+  `--level dangerous`).
 
 ## The backlog, in order
 
@@ -572,7 +572,7 @@ What would make it a better partner:
    PUT~~ (done), ~~CSWSH~~ (done), ~~predictable session tokens, JSONP,
    hidden parameters~~ (done), ~~cloud metadata~~ (done).
 9. **Larger, lower priority** (M): ~~code injection~~ (done), ~~request
-   smuggling~~ (HTTP/1.1 done; H2.TE at dangerous; H2.CL next), ~~file upload~~ (done), click-through
+   smuggling~~ (HTTP/1.1 done; H2.TE and H2.CL at dangerous), ~~file upload~~ (done), click-through
    crawling, WordPress plugins, ~~SOAP~~ (done).
 
 Keep this file current as these land, as with `parity.md`.
