@@ -1219,6 +1219,53 @@ rules:
       - title: OWASP - Blocking Brute Force Attacks
         url: https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks
 
+  - id: auth.lockout.race
+    name: Lockout Counter Beaten by Attempts Sent Together
+    severity: medium
+    description: >-
+      Wrong passwords sent one at a time locked the account, but more of
+      them, sent at once, didn't: the site checks how many attempts an
+      account has had, then counts the new one, and attempts that arrive
+      together all pass the check before any is counted (a race condition).
+      Whoever guesses passwords in bursts guesses without limit, however
+      low the lockout's threshold.
+    remediation: >-
+      Count the attempt and check the count in one step that attempts made
+      at the same time can't both pass (an atomic increment, or a row lock,
+      before the password is checked), and check the count before the
+      password.
+    cwe: [362, 307]
+    tags: [auth, brute-force, race-condition]
+    references:
+      - title: PortSwigger - Race conditions (limit overrun)
+        url: https://portswigger.net/web-security/race-conditions
+      - title: OWASP - Blocking Brute Force Attacks
+        url: https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks
+
+  - id: auth.lockout.header-bypass
+    name: Lockout Lifted by a Client Address Header
+    severity: medium
+    description: >-
+      Locked out after wrong passwords, the account signed in with its right
+      password when the sign-in carried a made-up client address in a header
+      a proxy adds (X-Forwarded-For and the like), and not without it just
+      after: the site keeps its limit on sign-ins by client address, and
+      takes the address from a header the client chooses. Whoever guesses
+      passwords sends a new address with each guess, and the limit never
+      applies.
+    remediation: >-
+      Take the client's address from a header only when it was set by a
+      proxy of the site's own (the last hop it added, not the first), or
+      from the connection; and keep a limit per account too, not only per
+      address.
+    cwe: [307, 290]
+    tags: [auth, brute-force, headers]
+    references:
+      - title: OWASP - Blocking Brute Force Attacks
+        url: https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks
+      - title: MDN - X-Forwarded-For (security and privacy concerns)
+        url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
+
   - id: auth.password-policy.min-length-single-factor
     name: Password Minimum Length Under 15 Characters
     severity: low

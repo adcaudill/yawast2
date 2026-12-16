@@ -166,3 +166,14 @@ func (t *Tab) credentialEvent(ev any) {
 		}()
 	}
 }
+
+// SetExtraHeaders sends headers with every request the tab makes from now
+// on (a client address a proxy would add, to test a site that trusts it).
+func (t *Tab) SetExtraHeaders(headers map[string]string) error {
+	h := network.Headers{}
+	for k, v := range headers {
+		h[k] = v
+	}
+	_, err := chromedp.Call(t.ctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: h})
+	return err
+}
