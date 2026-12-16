@@ -60,7 +60,7 @@ func tdsPacket(typ byte, payload []byte) []byte {
 	p := make([]byte, tdsHeader, tdsHeader+len(payload))
 	p[0], p[1] = typ, 0x01
 	binary.BigEndian.PutUint16(p[2:], uint16(tdsHeader+len(payload))) //nolint:gosec // callers keep payloads under a packet's size
-	p[6] = 1                                                            // packet ID
+	p[6] = 1                                                          // packet ID
 	return append(p, payload...)
 }
 

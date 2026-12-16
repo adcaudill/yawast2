@@ -54,8 +54,8 @@ func fakeSQLServer(t *testing.T, enc byte) string {
 	root := tlsxtest.NewRoot(t, "TDS Root")
 	key := tlsxtest.Key(t)
 	leaf, _ := root.Issue(t, tlsxtest.Template("sql.test"), key)
-	cfg := &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{leaf.Raw}, PrivateKey: key}}, MinVersion: tls.VersionTLS12,
-		MaxVersion: tls.VersionTLS12}
+	// TDS 7.x carries TLS 1.2 at most, as SQL Server does.
+	cfg := &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{leaf.Raw}, PrivateKey: key}}, MinVersion: tls.VersionTLS12, MaxVersion: tls.VersionTLS12} //nolint:gosec // see above
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

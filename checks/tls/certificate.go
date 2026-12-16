@@ -112,7 +112,9 @@ func upgrade(env *engine.Env) func(context.Context, net.Conn) (net.Conn, error) 
 		return nil
 	}
 	host := env.Target.Hostname()
-	return func(ctx context.Context, c net.Conn) (net.Conn, error) { return starttls.UpgradeConn(ctx, c, proto, host) }
+	return func(ctx context.Context, c net.Conn) (net.Conn, error) {
+		return starttls.UpgradeConn(ctx, c, proto, host)
+	}
 }
 
 // handshake performs a TLS handshake with the target (after any STARTTLS
