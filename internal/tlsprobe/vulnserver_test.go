@@ -360,6 +360,48 @@ func TestROBOT(t *testing.T) {
 	}
 }
 
+// TestROBOTFlakyPath: a path that drops every third connection without a
+// word, before the server answers. With retries the oracle is still found;
+// without them, the probe gives up.
+func TestROBOTFlakyPath(t *testing.T) {
+	t.Parallel()
+	for _, retries := range []int{2, 0} {
+		p := startVulnServer(t, flaws{robotStrong: true})
+		// The dropper reads what the client sends, then closes: no alert.
+		drop, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = drop.Close() })
+		go func() {
+			for {
+				c, err := drop.Accept()
+				if err != nil {
+					return
+				}
+				_, _ = c.Read(make([]byte, 4096))
+				_ = c.Close()
+			}
+		}()
+		dial, n := p.Dial, 0
+		p.Dial = func(ctx context.Context) (net.Conn, error) {
+			if n++; n%3 == 0 {
+				var d net.Dialer
+				return d.DialContext(ctx, "tcp", drop.Addr().String())
+			}
+			return dial(ctx)
+		}
+		p.SilentRetries = retries
+		res, err := p.ROBOT(context.Background(), TLS12, []uint16{testSuite})
+		if retries > 0 && (err != nil || !res.Vulnerable || !res.Strong) {
+			t.Errorf("with retries: %+v, %v", res, err)
+		}
+		if retries == 0 && err == nil {
+			t.Errorf("without retries, a dropped connection didn't stop the probe: %+v", res)
+		}
+	}
+}
+
 func TestPaddingOracle(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

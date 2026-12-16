@@ -320,7 +320,11 @@ Docker) or repeated runs settled which was right.
   guide does (80), where testssl.sh gave 90.
 - **ROBOT.** testssl.sh reported badssl.com and hsts.badssl.com
   vulnerable on one run and failed with script errors on the next;
-  yawast's check said not vulnerable on all six runs.
+  yawast's check said not vulnerable on all six runs. `test/labs/robot`
+  settles the check itself: Erlang/OTP 20.1.6 has a strong oracle on
+  every run, its fix (20.1.7) and OpenSSL none, and so too behind a
+  proxy that drops connections, where the probe had given up before
+  retrying drops ahead of the ServerHelloDone.
 - **BREACH.** testssl.sh reports "potentially vulnerable" for any
   compressed response; yawast's `http.breach` needs a secret and a
   reflection in the same compressed body, and didn't report these hosts.
