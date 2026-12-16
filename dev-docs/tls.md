@@ -282,6 +282,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Remediation with client impact | ✅ the smallest hardened configuration, each step simulated against the captured clients (who loses access, who gains), with nginx, Apache, or HAProxy configuration (`tls.remediation`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ generic advice | 🟡 generic | ❌ | – |
 | Letter grade | ✅ SSL Labs' guide (2009r), with the score and the caps named (`tls.grade`), beside Mozilla's profiles | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | – |
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
@@ -326,6 +327,7 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | RC4, 3DES (fallback or negotiated), weak and shared DH primes, intolerance over a flaky path | OpenSSL 1.0.1f, nginx 1.10, a dropping proxy (`legacy-tls`) |
 | Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
+| Remediation plan | applied to a real nginx and rescanned (`tls-remediation`) |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
 | STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
