@@ -250,6 +250,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Raccoon | ✅ by DH key reuse | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 DH reuse | ❌ | ? | – |
 | ALPACA | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | – |
 | Opossum | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
+| ALPACA across the host's services | ✅ the host's FTP and mail services with a certificate trusted for the site and no ALPN enforcement (`tls.alpaca.cross-service`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Winshock (MS14-066) | ❌ | 🟡 experimental | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | P3 S |
 | STARTTLS command injection (CVE-2011-0411) | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve (`tls.starttls.injection`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
 | TLS 1.3 downgrade sentinel | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | ? | – |
@@ -332,6 +333,8 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | The application's other hosts | four nginx hosts under `localtest.me`, two configured differently, and a third party (`tls-hosts`) |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
 | STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
+| STARTTLS protocol detection | Postfix (`starttls-injection`); Dovecot LMTP and ManageSieve, INN, MySQL (`starttls`), on nonstandard ports |
+| ALPACA across services | Pure-FTPd (reported), vsftpd 3.0.5 (ALPN enforced), and another name's certificate (`tls-alpaca`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
 
 `.github/workflows/tls-labs.yml` runs the `tls-vulns`, `robot`, and

@@ -18,6 +18,8 @@ yawast tls db.example.com --starttls postgres
 
 STARTTLS works for `smtp`, `lmtp`, `imap`, `pop3`, `ftp`, `nntp`, `sieve` (ManageSieve), `ldap`, `xmpp`, `xmpp-server`, `postgres`, `mysql`, `rdp`, and `mssql` (SQL Server, whose TLS runs inside its TDS packets). For the line-based protocols, yawast also checks for STARTTLS command injection (CVE-2011-0411).
 
+Without `--starttls`, yawast works out the protocol from the service's greeting, or from the port for services that wait for the client (LDAP, XMPP, PostgreSQL, RDP, MS-SQL), and says what it found.
+
 Several targets can be given, or a file of them with `--targets` (one per line, `#` comments): `yawast tls mx1.example.com mx2.example.com --starttls smtp`. Text, Markdown, and JSON Lines reports follow one another; for JSON, SARIF, JUnit, or HTML, `--output-dir` writes a report per target. For SMTP, `yawast tls` also checks the mail domain's transport security (MTA-STS, TLS-RPT, DANE) and the SMTP service. [`yawast mail`](/mail/) checks every MX host of a domain at once.
 
 ## What it checks
