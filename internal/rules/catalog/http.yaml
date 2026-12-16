@@ -2150,6 +2150,28 @@ rules:
       - title: PortSwigger - Web cache poisoning
         url: https://portswigger.net/web-security/web-cache-poisoning
 
+  - id: http.api.spec-security-mismatch
+    name: API Description Requires Credentials the API Doesn't
+    severity: low
+    description: >-
+      The API's OpenAPI description says this operation needs credentials
+      (its security requirement), and the API answered it without any, with
+      data. Either the operation is public by design and the description
+      is wrong (it puts a security requirement on every operation, public
+      ones too), or the API forgot the check. Nothing else here says the data
+      is private, so it isn't reported as missing authentication; a
+      description that says the opposite of what the API does misleads its
+      clients, and the reviews and tests built from it.
+    remediation: >-
+      Decide whether the operation is public. If it is, mark it so in the
+      description (security: []); if not, require credentials for it, as the
+      description says.
+    cwe: [1059]
+    tags: [api]
+    references:
+      - title: OpenAPI Specification - Security Requirement Object
+        url: https://spec.openapis.org/oas/v3.1.0#security-requirement-object
+
   - id: http.smuggling
     name: HTTP Request Smuggling
     severity: high

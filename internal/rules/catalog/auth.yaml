@@ -1384,6 +1384,48 @@ rules:
       - title: OWASP - Multifactor Authentication Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
 
+  - id: auth.api.unauthenticated
+    name: API Operation Answered Without Credentials
+    severity: high
+    description: >-
+      An API operation that needs credentials answered without any, as it
+      does with them: its OpenAPI description says it needs credentials
+      (its security requirement), or the app sends it with a token and the
+      answer holds the scan's account. Anyone can call it and get the
+      data. The check that should run on every operation (a middleware, a
+      decorator, a route group) was left off this one, or doesn't cover its
+      path.
+    remediation: >-
+      Require authentication by default for the whole API and opt out the
+      few public operations explicitly, rather than adding the check route by
+      route; and test each operation without credentials in CI.
+    cwe: [306, 862]
+    tags: [auth, api, access-control]
+    references:
+      - title: OWASP API Security Top 10 - API2:2023 Broken Authentication
+        url: https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/
+      - title: OWASP API Security Top 10 - API5:2023 Broken Function Level Authorization
+        url: https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/
+
+  - id: auth.api.fake-credential
+    name: API Accepts a Made-up Credential
+    severity: high
+    description: >-
+      Without credentials the API refused the request; with a made-up one
+      of the same kind (a random bearer token, API key, or Basic pair) it
+      answered with data. The API checks that a credential is present, and
+      never checks that it's valid: anyone who sends any value is let in.
+    remediation: >-
+      Validate every credential on every request: look the API key or token
+      up (or verify its signature and expiry), and refuse it when it isn't
+      known. Make the authentication middleware fail closed when the lookup
+      or verification fails.
+    cwe: [287, 306]
+    tags: [auth, api]
+    references:
+      - title: OWASP API Security Top 10 - API2:2023 Broken Authentication
+        url: https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/
+
   - id: auth.lockout.missing
     name: No Lockout After Repeated Wrong Passwords
     severity: medium
