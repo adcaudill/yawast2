@@ -54,8 +54,11 @@ const (
 //
 // For an account the scan registered, it also resets the password: with
 // a link issued before a newer one (which should have revoked it), with
-// the same link twice, and with a session from before still signed in.
-// It never resets the password of an account it was given.
+// the same link twice, and with a session from before still signed in;
+// then with copies of one link's submission sent at once (testRace); and
+// asks for ten reset emails one after the other, to see whether the site
+// limits them (testRateLimit). It never resets the password of an account
+// it was given.
 type PasswordReset struct{}
 
 func (PasswordReset) Meta() engine.Meta {
@@ -64,12 +67,13 @@ func (PasswordReset) Meta() engine.Meta {
 		Name: "Password reset",
 		Description: "Requests password resets for an account whose email the scan reads, with forged hosts and extra " +
 			"addresses, reads the links emailed, and, for accounts the scan registered, resets the password with old " +
-			"and used links. Needs an inbox (auth.inbox) and an account with an address there.",
+			"and used links, and with one link's submission sent several times at once, and asks for ten reset emails in a " +
+			"row. Needs an inbox (auth.inbox) and an account with an address there.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth", "browser", "email"},
 		Rules: []string{ruleResetPoisoned, ruleResetOtherMail, ruleResetWeakToken, ruleResetHTTPLink, ruleResetLeaked,
-			ruleResetNotRevoked, ruleResetReusable, ruleResetSessions, ruleResetNoNotice},
+			ruleResetNotRevoked, ruleResetReusable, ruleResetSessions, ruleResetNoNotice, ruleResetRace, ruleResetRateLimit},
 	}
 }
 
@@ -151,7 +155,10 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 	r.testLeak(ctx, first)
 	r.testTokens()
 	if acct.Registered && acct.Form != nil {
-		r.testUse(ctx)
+		if r.testUse(ctx) {
+			r.testRace(ctx)
+		}
+		r.testRateLimit(ctx)
 	}
 	return nil
 }
@@ -1025,7 +1032,10 @@ func headerValue(h map[string]string, name string) string {
 // older (which the newer should have revoked), uses the link that worked
 // again, and checks the session from before. Each password set is the
 // account's from then on.
-func (r *resetter) testUse(ctx context.Context) {
+//
+// It reports whether a link was used once and refused after (the race
+// test's starting point).
+func (r *resetter) testUse(ctx context.Context) bool {
 	before, problem := signInAccount(ctx, r.env, r.acct, signInApart)
 	var o *oracle
 	if problem == "" {
@@ -1034,7 +1044,7 @@ func (r *resetter) testUse(ctx context.Context) {
 	older, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || older.link == "" {
 		r.env.Note("password reset links not used: " + firstNonEmpty(problem, "the reset email had no link"))
-		return
+		return false
 	}
 	newer, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || newer.link == "" || newer.link == older.link {
@@ -1058,7 +1068,7 @@ func (r *resetter) testUse(ctx context.Context) {
 	if used == nil {
 		r.env.Note("the reset links emailed to " + r.email + " didn't set a password the account then signed in with; " +
 			"reusing a link, and sessions after a reset, not tested")
-		return
+		return false
 	}
 	if markErr == nil {
 		r.testNotice(ctx, noticeMark, used)
@@ -1077,7 +1087,9 @@ func (r *resetter) testUse(ctx context.Context) {
 		ev.Data = map[string]string{"email": r.email, "how": "a reset link set the password a second time"}
 		r.env.Emit(finding.Finding{RuleID: ruleResetReusable, Confidence: finding.ConfidenceCertain,
 			Location: r.location(used.ex), Evidence: ev})
+		return false
 	}
+	return true
 }
 
 // noticeWait is how long a notice of a reset password is waited for.

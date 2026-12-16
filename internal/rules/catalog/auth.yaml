@@ -1199,6 +1199,49 @@ rules:
       - title: PCI DSS v4.0.1 - Requirement 8.3.6
         url: https://www.pcisecuritystandards.org/document_library/
 
+  - id: auth.password-reset.token-race
+    name: Password Reset Link Used More Than Once at the Same Time
+    severity: low
+    description: >-
+      Several copies of one reset link's new-password submission, sent at
+      once, were answered as setting the password, while the same
+      submission sent again after them was refused: the link is used once
+      when used one at a time, but checking that it's unused and marking it
+      used aren't one step, and requests that arrive together all pass the
+      check. A reset link is meant for one use; whatever else the site
+      treats as single-use the same way (codes, coupons, invitations) can
+      be used more than once by sending it in bursts.
+    remediation: >-
+      Mark the token used in the same step that checks it (an update that
+      succeeds for one request only, such as one conditional on its being
+      unused, or a row lock), before acting on it.
+    cwe: [362, 640]
+    tags: [auth, race-condition]
+    references:
+      - title: PortSwigger - Race conditions
+        url: https://portswigger.net/web-security/race-conditions
+      - title: OWASP - Forgot Password Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+
+  - id: auth.password-reset.no-rate-limit
+    name: No Limit on Password Reset Emails
+    severity: low
+    description: >-
+      Ten password reset emails, asked for one right after the other for one
+      account, all arrived: the site doesn't limit how often it sends them.
+      Anyone who knows an address can fill its mailbox with them (or, where
+      a reset sends a text message, run up the site's costs), and the
+      flood can hide a real message among them.
+    remediation: >-
+      Limit reset requests per account and per client (for example, a few
+      an hour), answering the same either way so the limit doesn't reveal
+      which addresses have accounts.
+    cwe: [770, 799]
+    tags: [auth, email]
+    references:
+      - title: OWASP - Forgot Password Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+
   - id: auth.lockout.missing
     name: No Lockout After Repeated Wrong Passwords
     severity: medium
