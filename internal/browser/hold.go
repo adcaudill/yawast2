@@ -62,6 +62,12 @@ func (t *Tab) HoldSubmit(ctx context.Context, submit func() error, hold func(Out
 	mu.Lock()
 	o := *held
 	mu.Unlock()
+	return t.HeldFrom(o), nil
+}
+
+// HeldFrom makes a request the tab's tap held into one the caller can send,
+// with the cookies the browser has for its URL now.
+func (t *Tab) HeldFrom(o Outbound) *Held {
 	h := &Held{Method: o.Method, URL: o.URL, Header: http.Header{}, Body: o.Body}
 	if u, err := url.Parse(o.URL); err == nil {
 		h.Cookie, _, _ = t.Cookies(u)
@@ -73,7 +79,7 @@ func (t *Tab) HoldSubmit(ctx context.Context, submit func() error, hold func(Out
 		}
 		h.Header.Set(k, v)
 	}
-	return h, nil
+	return h
 }
 
 // SubmitRequest reports whether o is what submitting a form on site sends:

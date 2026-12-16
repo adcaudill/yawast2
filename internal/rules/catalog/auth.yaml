@@ -1827,6 +1827,47 @@ rules:
       - title: OWASP Multifactor Authentication Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
 
+  - id: auth.totp.code-race
+    name: Authenticator Code Used by Several Sessions at Once
+    severity: medium
+    description: >-
+      Several sessions, each signed in with the password and held at the
+      code prompt, sent one authenticator code at the same moment, and more
+      than one of them was signed in after; one at a time, a code that signed
+      in once is refused. The site checks that the code is unused, then
+      records it used, as two steps: a code seen once (over a shoulder, from a
+      phishing page that relays it) works in as many sessions as can send it
+      together.
+    remediation: >-
+      Record the code (its time step) used in the same atomic step that
+      checks it: a conditional update that succeeds for one request only, or
+      a lock on the account's row.
+    cwe: [362, 294]
+    tags: [auth, 2fa, race-condition]
+    references:
+      - title: RFC 6238, section 5.2 - Validation and Time-Step Size
+        url: https://www.rfc-editor.org/rfc/rfc6238#section-5.2
+      - title: PortSwigger - Race conditions
+        url: https://portswigger.net/web-security/race-conditions
+
+  - id: auth.totp.recovery-race
+    name: Recovery Code Used by Several Sessions at Once
+    severity: medium
+    description: >-
+      Several sessions, each signed in with the password and held at the
+      code prompt, sent one recovery code at the same moment, and more than
+      one of them was signed in after; one at a time, a recovery code works
+      once. A recovery code someone saw, or kept, signs in as many sessions
+      as can send it together.
+    remediation: >-
+      Mark a recovery code used in the same atomic step that checks it (a
+      conditional delete or update that succeeds for one request only).
+    cwe: [362, 294]
+    tags: [auth, 2fa, race-condition]
+    references:
+      - title: PortSwigger - Race conditions
+        url: https://portswigger.net/web-security/race-conditions
+
   - id: auth.totp.recovery-reuse
     name: Recovery Code Accepted Twice
     severity: medium

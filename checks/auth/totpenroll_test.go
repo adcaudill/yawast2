@@ -9,9 +9,11 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -50,6 +52,7 @@ type enrollOpts struct {
 	weak        bool // an 80-bit secret
 	leakQR      bool // the QR code is drawn by another site, from the secret in its URL
 	showAgain   bool // the security page shows the secret once it's set up
+	race        bool // a code (or recovery code) is checked, then recorded used a moment later: sessions sending it at once all pass
 
 	// A password reset by email (a link on the sign-in page), and its
 	// flaws: the reset page signs the browser in, or turns the second
@@ -324,7 +327,23 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		if err == nil {
 			u = half[c.Value]
 		}
-		ok := u != nil && loginCode(u, r.FormValue("code"))
+		var ok bool
+		switch {
+		case u != nil && o.race:
+			// Checked on a copy, recorded after a pause.
+			snap := *u
+			snap.recovery = maps.Clone(u.recovery)
+			ok = loginCode(&snap, r.FormValue("code"))
+			mu.Unlock()
+			time.Sleep(150 * time.Millisecond)
+			mu.Lock()
+			u.lastStep, u.wrong = max(u.lastStep, snap.lastStep), snap.wrong
+			for k, used := range snap.recovery {
+				u.recovery[k] = u.recovery[k] || used
+			}
+		default:
+			ok = u != nil && loginCode(u, r.FormValue("code"))
+		}
 		if ok {
 			sids[c.Value] = u
 			delete(half, c.Value)
@@ -607,6 +626,10 @@ var totpRules = []string{"auth.totp.bypass", "auth.totp.code-reuse", "auth.totp.
 	"auth.totp.secret-leaked", "auth.totp.recovery-reuse", "auth.totp.disable-without-reauth", "auth.totp.secret-shown-again",
 	"auth.totp.reset-bypass"}
 
+// totpRaceRules are found only where codes used one after the other are
+// refused (not with reuse or reRecovery).
+var totpRaceRules = []string{"auth.totp.code-race", "auth.totp.recovery-race"}
+
 func TestTOTPChecks(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -621,6 +644,7 @@ func TestTOTPChecks(t *testing.T) {
 		want []string
 	}{
 		{"a sound second factor", enrollOpts{recovery: true, reset: true}, nil},
+		{"codes checked, then recorded", enrollOpts{recovery: true, reset: true, race: true}, totpRaceRules},
 		{"a reset that asks for the code", enrollOpts{recovery: true, reset: true, resetCode: true}, nil},
 		{"a reset turns it off", enrollOpts{recovery: true, reset: true, resetOff: true}, []string{"auth.totp.reset-bypass"}},
 		{"every flaw", all, totpRules},
@@ -644,7 +668,7 @@ func TestTOTPChecks(t *testing.T) {
 			rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, Inbox: in},
 				recon.Root{}, auth.Login{}, auth.TOTPChecks{})
 			var got []string
-			for _, r := range totpRules {
+			for _, r := range append(slices.Clone(totpRules), totpRaceRules...) {
 				if len(enginetest.Find(rep, r)) > 0 {
 					got = append(got, r)
 				}
