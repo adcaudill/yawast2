@@ -905,6 +905,23 @@ rules:
       - title: Plaintext command injection in multiple implementations of STARTTLS (CERT VU#555316)
         url: https://www.kb.cert.org/vuls/id/555316
 
+  - id: tls.hosts.inconsistent
+    name: TLS Configured Differently Across the Application's Hosts
+    severity: low
+    description: >-
+      The application's own hosts (its API, asset, or login hosts, found by
+      crawling and checked with --tls-hosts all) don't share the target's
+      TLS configuration: some offer protocol versions, cipher suites, or
+      groups the target doesn't, or lack ones it has. A host set up apart is
+      usually one that missed a hardening change, and an attacker needs only
+      the weakest host the application depends on. Each host's own findings
+      give the specifics.
+    remediation: >-
+      Apply one TLS configuration to every host the application uses, ideally
+      from a shared template or load balancer policy.
+    cwe: [16]
+    tags: [tls]
+
   - id: tls.opossum
     name: HTTP Upgrade to TLS Accepted (Opossum)
     severity: medium
