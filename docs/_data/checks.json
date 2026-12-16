@@ -819,6 +819,19 @@
     ]
   },
   {
+    "id": "tls.starttls-injection",
+    "name": "STARTTLS command injection",
+    "description": "Sends a harmless command in the same packet as STARTTLS and checks whether the server answers it over TLS (CVE-2011-0411). SMTP, LMTP, IMAP, POP3, FTP, NNTP, and ManageSieve.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.starttls.injection"
+    ]
+  },
+  {
     "id": "tls.ticketbleed",
     "name": "Ticketbleed",
     "description": "Resumes a session from its ticket with a 1-byte session ID and checks whether the server echoes 32 bytes.",
