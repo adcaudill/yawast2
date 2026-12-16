@@ -6,9 +6,9 @@
 # status: covered | partly | gap (a scan could, yawast doesn't) | no (can't be observed)
 CONTROLS = [
  ("AC-2", None, "partly",
-  "Accounts that keep working after they should stop: sessions that survive disabling or deleting the account or an administrator's revocation, and self-registration left open (signed-in scans for the session cases).",
+  "Accounts that keep working after they should stop, or before they should start: sessions that survive disabling or deleting the account or an administrator's revocation, accounts that sign in before their address is confirmed, and self-registration left open (signed-in scans for the session cases).",
   ["auth.session.kept-after-disable", "auth.session.kept-after-delete", "auth.admin.no-session-revoke",
-   "auth.admin.session-revoke-ineffective", "auth.oauth.open-registration", "app.jira.signup"]),
+   "auth.admin.session-revoke-ineffective", "auth.registration.unverified-sign-in", "auth.oauth.open-registration", "app.jira.signup"]),
  ("AC-3", None, "covered",
   "Resources reachable without the access the application requires: other users' objects (IDOR), unauthenticated functions, path traversal, 403 bypasses, writable PUT, anonymous uploads, privilege fields a user can set, unauthenticated admin consoles, and DNS zone transfers.",
   ["auth.access.*", "http.forbidden.bypass", "inject.path-traversal", "http.alias-traversal", "auth.mass-assignment.privilege",
@@ -22,8 +22,8 @@ CONTROLS = [
   "Privilege a user can grant themselves: privilege fields accepted by mass assignment (--level dangerous). Roles and permissions beyond what the scan's accounts show aren't observable.",
   ["auth.mass-assignment.privilege"]),
  ("AC-7", None, "covered",
-  "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes (--level intrusive).",
-  ["auth.lockout.missing", "auth.totp.no-lockout"]),
+  "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes; more than 10 checked when sent at once; a lock lifted by a made-up client address in X-Forwarded-For (--level intrusive).",
+  ["auth.lockout.missing", "auth.lockout.race", "auth.lockout.header-bypass", "auth.totp.no-lockout"]),
  ("AC-8", None, "partly",
   "Sign-in pages with no system use notification (authorized use, consent to monitoring), on them or on a consent page before them: reported with --compliance nist-800-53 alone, and tentatively, since a notice worded unusually is missed.",
   ["auth.use-notification.missing"]),

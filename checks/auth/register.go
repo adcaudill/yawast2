@@ -167,6 +167,8 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 		if werr == nil {
 			act.password, act.typed = passwordIn(m, s.password)
 			if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+				// Before the link: does the account work unconfirmed?
+				act.unverified, act.unverifiedAs = tryUnverified(ctx, env, s)
 				act.link, act.at = links[0], time.Now()
 				act.token = linkToken(links[0], s.email, s.username)
 				addLinkSecrets(env, links[0])

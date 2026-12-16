@@ -28,13 +28,15 @@ import (
 
 // lifeOpts are how lifeApp handles an account's start and end.
 type lifeOpts struct {
-	counter     bool // activation tokens count up (otherwise random)
-	singleUse   bool // an activation link works once
-	mailPass    bool // the confirmation email repeats the password
-	endSessions bool // deleting the account ends its sessions
-	noDelete    bool // no way to delete the account
-	signInLink  bool // the activation link signs in, every time
-	madePass    bool // sign up by email alone; the site emails a short password it made
+	enumerates    bool // signing up with a registered address says it's taken
+	unconfirmedOK bool // an account signs in before its address is confirmed
+	counter       bool // activation tokens count up (otherwise random)
+	singleUse     bool // an activation link works once
+	mailPass      bool // the confirmation email repeats the password
+	endSessions   bool // deleting the account ends its sessions
+	noDelete      bool // no way to delete the account
+	signInLink    bool // the activation link signs in, every time
+	madePass      bool // sign up by email alone; the site emails a short password it made
 	// The administration (admin@notes.example): a user list with search,
 	// and each user's page.
 	revoke      string // the user's page's "Revoke sessions": "ends", "broken" (ends nothing), or "" (none)
@@ -121,6 +123,15 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			return
 		}
 		a.mu.Lock()
+		if a.users[email] != nil {
+			a.mu.Unlock()
+			if o.enumerates {
+				page(w, "<p>That email is already registered.</p>"+signupForm)
+			} else {
+				page(w, "<h1>Almost done</h1><p>Check your email to confirm your account.</p>")
+			}
+			return
+		}
 		u := &lifeUser{email: email, password: pw, id: a.next + 1}
 		a.users[email] = u
 		a.next++
@@ -171,7 +182,7 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		a.mu.Lock()
 		u := a.users[r.FormValue("email")]
 		a.mu.Unlock()
-		if u == nil || u.gone || u.password != r.FormValue("password") || !u.active {
+		if u == nil || u.gone || u.password != r.FormValue("password") || (!u.active && !o.unconfirmedOK) {
 			page(w, "<p>Wrong details, or the email isn't confirmed.</p>"+loginForm)
 			return
 		}
@@ -485,6 +496,10 @@ func TestAccountLifecycle(t *testing.T) {
 		{"sessions: revoking does nothing", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeBroken: true},
 			[]string{"auth.session.end-ineffective"}, 1},
 		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1},
+		{"sign-up names a registered address", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true},
+			[]string{"auth.user-enum.registration"}, 1},
+		{"signs in unconfirmed", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, unconfirmedOK: true},
+			[]string{"auth.registration.unverified-sign-in"}, 1},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -496,7 +511,8 @@ func TestAccountLifecycle(t *testing.T) {
 			for _, id := range enginetest.RuleIDs(rep) {
 				if strings.HasPrefix(id, "auth.activation.") || strings.HasPrefix(id, "auth.initial-password.") ||
 					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" ||
-					strings.HasPrefix(id, "auth.password-change.") || strings.HasPrefix(id, "auth.session.end-") {
+					strings.HasPrefix(id, "auth.password-change.") || strings.HasPrefix(id, "auth.session.end-") ||
+					id == "auth.user-enum.registration" || id == "auth.registration.unverified-sign-in" {
 					got = append(got, id)
 				}
 			}

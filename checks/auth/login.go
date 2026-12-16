@@ -450,6 +450,17 @@ type onceKey struct{}
 // a wrong password counts toward a lockout.
 func signInOnce(ctx context.Context) context.Context { return context.WithValue(ctx, onceKey{}, true) }
 
+// headersKey carries headers for a sign-in's browser to send with every
+// request (signInWithHeaders).
+type headersKey struct{}
+
+// signInWithHeaders returns a context whose sign-ins, in a browser context
+// of their own, send headers with every request: a client address, to test
+// a limit kept by one.
+func signInWithHeaders(ctx context.Context, headers map[string]string) context.Context {
+	return context.WithValue(ctx, headersKey{}, headers)
+}
+
 func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, how signInMode) (*signedIn, string) {
 	if how == signInFirst {
 		tab, err := pool.NewTab(ctx, nil)
@@ -475,6 +486,12 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 		tab, err := pool.NewIsolatedTab(ctx, nil)
 		if err != nil {
 			return nil, "the headless browser could not start (" + err.Error() + ")"
+		}
+		if h, _ := ctx.Value(headersKey{}).(map[string]string); len(h) > 0 {
+			if err := tab.SetExtraHeaders(h); err != nil {
+				tab.Close()
+				return nil, "the headless browser could not set the request headers (" + err.Error() + ")"
+			}
 		}
 		in, problem = signInTab(ctx, env, tab, acct)
 		if problem != "" {

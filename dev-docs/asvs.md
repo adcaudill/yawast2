@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 56 | 26 | 5 | 96 |
+| L2 | 183 | 56 | 27 | 5 | 95 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 134 | 46 | 7 | 158 |
+| All | 345 | 134 | 47 | 7 | 157 |
 
 ## Next
 
@@ -111,7 +111,7 @@ below, so a change here belongs there too.
 | V6.2.6 | Password input fields use type=password to mask the entry | ✅ | `http.content.password-shown` |
 | V6.2.7 | "paste" functionality, browser password helpers, and external password managers are permitted | ✅ | `auth.password-policy.password-managers` |
 | V6.2.8 | Application verifies the user's password exactly as received from the user, without any modifications such as truncation or case… | ✅ | `auth.password.case-insensitive`, `auth.password.truncated` (the scan's account, password varied), `auth.password-policy.max-length` |
-| V6.3.1 | Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… | ✅ | `auth.lockout.missing` |
+| V6.3.1 | Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… | ✅ | `auth.lockout.missing`, `auth.lockout.race` (wrong passwords sent at once), `auth.lockout.header-bypass` (a lock kept by a client address from `X-Forwarded-For`) |
 | V6.3.2 | Default user accounts (e.g., "root", "admin", or "sa") are not present in the application or are disabled | ✅ | `auth.default-credentials` (intrusive): products' documented defaults and five generic pairs on sign-in forms, one guess per account, admin consoles first; `app.tomcat.manager-password` |
 | V6.4.1 | System generated initial passwords or activation codes are securely randomly generated, follow the existing password policy, and expire… | ✅ | with `register:` and an inbox: `auth.activation.weak-token`, `auth.activation.reusable`, `auth.activation.login-reusable`, `auth.initial-password.weak`, `auth.initial-password.reusable` (expiry by time not tested) |
 | V6.4.2 | Password hints or knowledge-based authentication (so-called "secret questions") are not present | ✅ | `auth.password-policy.kba` |
@@ -229,8 +229,8 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V2.2.3 | Application ensures that combinations of related data items are reasonable according to the pre-defined rules | ⛔ | business rules |
 | V2.3.2 | Business logic limits are implemented per the application's documentation to avoid business logic flaws being exploited | ⛔ | business rules |
 | V2.3.3 | Transactions are being used at the business logic level such that either a business logic operation succeeds in its entirety or it is… | ⛔ | internal implementation, not visible from outside |
-| V2.3.4 | Business logic level locking mechanisms are used to ensure that limited quantity resources (such as theater seats or delivery slots)… | ⛔ | needs racing requests, which yawast does not send |
-| V2.4.1 | Anti-automation controls are in place to protect against excessive calls to application functions that could lead to data exfiltration,… | 🟡 | `auth.lockout.missing` (sign-in only); no general rate-limit check, which would mean load |
+| V2.3.4 | Business logic level locking mechanisms are used to ensure that limited quantity resources (such as theater seats or delivery slots)… | 🟡 | racing requests on what yawast knows is limited: the sign-in lockout's count (`auth.lockout.race`) and a reset link's single use (`auth.password-reset.token-race`); the site's own limited resources need its business rules |
+| V2.4.1 | Anti-automation controls are in place to protect against excessive calls to application functions that could lead to data exfiltration,… | 🟡 | `auth.lockout.missing`, `.race`, `.header-bypass` (sign-in), `auth.password-reset.no-rate-limit` (reset emails); no general rate-limit check, which would mean load |
 
 ### V3 Web Frontend Security
 
@@ -527,7 +527,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | V6.3.5 | Users are notified of suspicious authentication attempts (successful or unsuccessful) | ⛔ | notifications |
 | V6.3.6 | Email is not used as either a single-factor or multi-factor authentication mechanism | ✅ | `auth.email-factor`: the scan's account signs in by an emailed link or code, alone or after the password (with an inbox) |
 | V6.3.7 | Users are notified after updates to authentication details, such as credential resets or modification of the username or email address | ✅ | with an inbox: `auth.password-reset.no-notification` (after a reset), `auth.email-change.no-notification` (an address change on an account the scan made); a username change not tested |
-| V6.3.8 | Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… | ✅ | `auth.user-enum.response`, `.timing`, `app.wordpress.user-enum`, `ssh.openssh.user-enumeration` |
+| V6.3.8 | Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… | ✅ | `auth.user-enum.response`, `.timing`, `.registration` (the sign-up form), `app.wordpress.user-enum`, `ssh.openssh.user-enumeration` |
 | V6.4.5 | Renewal instructions for authentication mechanisms which expire are sent with enough time to be carried out before the old… | ⛔ | process |
 | V6.4.6 | Administrative users can initiate the password reset process for the user, but that this does not allow them to change or choose the… | ✅ | with an account with `role: admin`: `auth.admin.sets-user-password` (the administration's page for a user the scan made) |
 | V6.5.6 | Any authentication factor (including physical devices) can be revoked in case of theft or other loss | ⛔ | process |

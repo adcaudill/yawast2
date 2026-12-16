@@ -223,8 +223,8 @@ requirements:
   - id: "V6.3.1"
     title: "Controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security… (L1)"
     testable: true
-    note: "Covered: auth.lockout.missing"
-    rules: [auth.lockout.missing]
+    note: "Covered: auth.lockout.missing, auth.lockout.race (wrong passwords sent at once), auth.lockout.header-bypass (a lock kept by a client address from X-Forwarded-For)"
+    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass]
 
   - id: "V6.3.2"
     title: "Default user accounts (e.g., \"root\", \"admin\", or \"sa\") are not present in the application or are disabled (L1)"
@@ -557,14 +557,15 @@ requirements:
 
   - id: "V2.3.4"
     title: "Business logic level locking mechanisms are used to ensure that limited quantity resources (such as theater seats or delivery slots)… (L2)"
-    testable: false
-    note: "Not observable from outside: needs racing requests, which yawast does not send"
+    testable: true
+    note: "Partly covered: racing requests on what yawast knows is limited: the sign-in lockout's count (auth.lockout.race) and a reset link's single use (auth.password-reset.token-race); the site's own limited resources need its business rules"
+    rules: [auth.lockout.race, auth.password-reset.token-race]
 
   - id: "V2.4.1"
     title: "Anti-automation controls are in place to protect against excessive calls to application functions that could lead to data exfiltration,… (L2)"
     testable: true
-    note: "Partly covered: auth.lockout.missing (sign-in only); no general rate-limit check, which would mean load"
-    rules: [auth.lockout.missing]
+    note: "Partly covered: auth.lockout.missing, .race, .header-bypass (sign-in), auth.password-reset.no-rate-limit (reset emails); no general rate-limit check, which would mean load"
+    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.password-reset.no-rate-limit]
 
   - id: "V3.3.2"
     title: "Each cookie's 'SameSite' attribute value is set according to the purpose of the cookie, to limit exposure to user interface redress… (L2)"
@@ -1597,8 +1598,8 @@ requirements:
   - id: "V6.3.8"
     title: "Valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or… (L3)"
     testable: true
-    note: "Covered: auth.user-enum.response, .timing, app.wordpress.user-enum, ssh.openssh.user-enumeration"
-    rules: [auth.user-enum.response, auth.user-enum.timing, app.wordpress.user-enum, ssh.openssh.user-enumeration]
+    note: "Covered: auth.user-enum.response, .timing, .registration (the sign-up form), app.wordpress.user-enum, ssh.openssh.user-enumeration"
+    rules: [auth.user-enum.response, auth.user-enum.timing, auth.user-enum.registration, app.wordpress.user-enum, ssh.openssh.user-enumeration]
 
   - id: "V6.4.5"
     title: "Renewal instructions for authentication mechanisms which expire are sent with enough time to be carried out before the old… (L3)"

@@ -1,0 +1,25 @@
+# Sign-in lockout, password reset, and sign-up abuse, for auth.lockout,
+# auth.password-reset, and auth.account-lifecycle; see README.md.
+#   docker compose -f test/labs/auth-abuse/compose.yaml up -d
+x-app: &app
+  image: python:3.13-slim
+  volumes: ["./app.py:/app.py:ro"]
+  command: ["python3", "/app.py"]
+  depends_on: [mail]
+services:
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_POP3_AUTH: "scan:Scan-mail-12345"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "5000"
+    ports: ["127.0.0.1:9643:8025", "127.0.0.1:9644:1110"]   # web, POP3
+  vulnerable:
+    <<: *app
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9641:80"]
+  fixed:
+    <<: *app
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9642:80"]

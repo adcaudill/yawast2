@@ -1751,6 +1751,44 @@
     }
   },
   {
+    "id": "auth.lockout.header-bypass",
+    "name": "Lockout Lifted by a Client Address Header",
+    "severity": "medium",
+    "description": "Locked out after wrong passwords, the account signed in with its right password when the sign-in carried a made-up client address in a header a proxy adds (X-Forwarded-For and the like), and not without it just after: the site keeps its limit on sign-ins by client address, and takes the address from a header the client chooses. Whoever guesses passwords sends a new address with each guess, and the limit never applies.",
+    "remediation": "Take the client's address from a header only when it was set by a proxy of the site's own (the last hop it added, not the first), or from the connection; and keep a limit per account too, not only per address.",
+    "cwe": [
+      307,
+      290
+    ],
+    "tags": [
+      "auth",
+      "brute-force",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Blocking Brute Force Attacks",
+        "url": "https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks"
+      },
+      {
+        "title": "MDN - X-Forwarded-For (security and privacy concerns)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.1",
+        "V2.4.1"
+      ],
+      "nist-800-53": [
+        "AC-7"
+      ],
+      "pci-dss": [
+        "8.3.4"
+      ]
+    }
+  },
+  {
     "id": "auth.lockout.missing",
     "name": "No Lockout After Repeated Wrong Passwords",
     "severity": "medium",
@@ -1772,6 +1810,45 @@
     "compliance": {
       "asvs": [
         "V6.3.1",
+        "V2.4.1"
+      ],
+      "nist-800-53": [
+        "AC-7"
+      ],
+      "pci-dss": [
+        "8.3.4"
+      ]
+    }
+  },
+  {
+    "id": "auth.lockout.race",
+    "name": "Lockout Counter Beaten by Attempts Sent Together",
+    "severity": "medium",
+    "description": "Wrong passwords sent one at a time locked the account, but more of them, sent at once, didn't: the site checks how many attempts an account has had, then counts the new one, and attempts that arrive together all pass the check before any is counted (a race condition). Whoever guesses passwords in bursts guesses without limit, however low the lockout's threshold.",
+    "remediation": "Count the attempt and check the count in one step that attempts made at the same time can't both pass (an atomic increment, or a row lock, before the password is checked), and check the count before the password.",
+    "cwe": [
+      362,
+      307
+    ],
+    "tags": [
+      "auth",
+      "brute-force",
+      "race-condition"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Race conditions (limit overrun)",
+        "url": "https://portswigger.net/web-security/race-conditions"
+      },
+      {
+        "title": "OWASP - Blocking Brute Force Attacks",
+        "url": "https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.1",
+        "V2.3.4",
         "V2.4.1"
       ],
       "nist-800-53": [
@@ -2880,6 +2957,35 @@
     }
   },
   {
+    "id": "auth.password-reset.no-rate-limit",
+    "name": "No Limit on Password Reset Emails",
+    "severity": "low",
+    "description": "Ten password reset emails, asked for one right after the other for one account, all arrived: the site doesn't limit how often it sends them. Anyone who knows an address can fill its mailbox with them (or, where a reset sends a text message, run up the site's costs), and the flood can hide a real message among them.",
+    "remediation": "Limit reset requests per account and per client (for example, a few an hour), answering the same either way so the limit doesn't reveal which addresses have accounts.",
+    "cwe": [
+      770,
+      799
+    ],
+    "tags": [
+      "auth",
+      "email"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.4.1"
+      ],
+      "nist-800-53": [
+        "IA-5"
+      ]
+    }
+  },
+  {
     "id": "auth.password-reset.other-address",
     "name": "Password Reset Link Sent to Another Address",
     "severity": "high",
@@ -3011,6 +3117,39 @@
       }
     ],
     "compliance": {
+      "nist-800-53": [
+        "IA-5"
+      ]
+    }
+  },
+  {
+    "id": "auth.password-reset.token-race",
+    "name": "Password Reset Link Used More Than Once at the Same Time",
+    "severity": "low",
+    "description": "Several copies of one reset link's new-password submission, sent at once, were answered as setting the password, while the same submission sent again after them was refused: the link is used once when used one at a time, but checking that it's unused and marking it used aren't one step, and requests that arrive together all pass the check. A reset link is meant for one use; whatever else the site treats as single-use the same way (codes, coupons, invitations) can be used more than once by sending it in bursts.",
+    "remediation": "Mark the token used in the same step that checks it (an update that succeeds for one request only, such as one conditional on its being unused, or a row lock), before acting on it.",
+    "cwe": [
+      362,
+      640
+    ],
+    "tags": [
+      "auth",
+      "race-condition"
+    ],
+    "references": [
+      {
+        "title": "PortSwigger - Race conditions",
+        "url": "https://portswigger.net/web-security/race-conditions"
+      },
+      {
+        "title": "OWASP - Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.3.4"
+      ],
       "nist-800-53": [
         "IA-5"
       ]
@@ -3213,6 +3352,30 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ]
+    }
+  },
+  {
+    "id": "auth.registration.unverified-sign-in",
+    "name": "Account Usable Before Its Address Is Confirmed",
+    "severity": "low",
+    "description": "The site emailed a link to confirm a new account's address, and the account signed in before the link was followed. Anyone can open an account in another person's address and use it: and, where the site later joins sign-ins by address (signing in with a social account, or the owner setting a password), take over the account the owner believes is theirs (pre-account takeover).",
+    "remediation": "Don't let an account sign in (or do anything beyond confirming its address) until its address is confirmed; and don't join another way of signing in to an account whose address isn't confirmed.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Sudhodanan and Paverd - Pre-hijacked accounts (USENIX Security 2022)",
+        "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "AC-2"
       ]
     }
   },
@@ -3980,6 +4143,34 @@
     "compliance": {
       "nist-800-53": [
         "AC-8"
+      ]
+    }
+  },
+  {
+    "id": "auth.user-enum.registration",
+    "name": "User Enumeration via the Sign-up Form",
+    "severity": "medium",
+    "description": "Signing up with the address of an existing account, the sign-up page said the address was already registered: anyone can learn which addresses have accounts by trying them, and target those for password guessing and phishing.",
+    "remediation": "Answer every sign-up the same way (\"check your email to continue\"), and tell the address's owner, by email, that an account already exists.",
+    "cwe": [
+      204
+    ],
+    "tags": [
+      "auth",
+      "enumeration"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Authentication Cheat Sheet (authentication and error messages)",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.3.8"
+      ],
+      "nist-800-53": [
+        "IA-6"
       ]
     }
   },

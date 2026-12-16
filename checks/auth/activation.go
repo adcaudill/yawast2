@@ -33,6 +33,10 @@ type activation struct {
 	// the site made.
 	password string
 	typed    bool
+	// unverified says the account signed in (as unverifiedAs) before its
+	// confirmation link was followed.
+	unverified   bool
+	unverifiedAs string
 }
 
 // activationsKey holds the registrations' activations, for auth.activation.
@@ -112,13 +116,14 @@ func (AccountLifecycle) Meta() engine.Meta {
 		Description: "With register: and an inbox, registers an account of its own: checks the activation links or codes " +
 			"the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a " +
 			"common one, then back), then deletes the account from its settings and " +
-			"reports a session that stays signed in after it.",
+			"reports a session that stays signed in after it. Also reports an account that signs in before its address is " +
+			"confirmed, and a sign-up form that says an address is already registered.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth"},
 		Rules: []string{ruleActivationWeak, ruleActivationReusable, ruleActivationLoginReused, ruleInitialWeak,
 			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice, ruleChangeCommon,
-			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth},
+			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth, ruleSignupEnum, ruleUnverifiedLogin},
 	}
 }
 
@@ -135,12 +140,15 @@ func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
 	acct, problem := registerOne(ctx, env, pool, in, cfg.Register, cfg.Register.Accounts()+1)
 	if problem != "" {
 		env.Note("account activation and deletion not tested: registering an account of its own failed (" + problem + ")")
+		reportUnverified(env, activations(env))
 		reportEmailed(env, activations(env))
 		testActivationTokens(env, activations(env))
 		return nil
 	}
 	acct.Name = "registered-lifecycle"
 	acts := activations(env)
+	reportUnverified(env, acts)
+	testSignupEnum(ctx, env, pool, cfg.Register, acct)
 	reportEmailed(env, acts)
 	testActivationTokens(env, acts)
 	var act activation

@@ -19,8 +19,8 @@ requirements:
   - id: "AC-2"
     title: "Account Management"
     testable: true
-    note: "Accounts that keep working after they should stop: sessions that survive disabling or deleting the account or an administrator's revocation, and self-registration left open (signed-in scans for the session cases)."
-    rules: [auth.session.kept-after-disable, auth.session.kept-after-delete, auth.admin.no-session-revoke, auth.admin.session-revoke-ineffective, auth.oauth.open-registration, app.jira.signup]
+    note: "Accounts that keep working after they should stop, or before they should start: sessions that survive disabling or deleting the account or an administrator's revocation, accounts that sign in before their address is confirmed, and self-registration left open (signed-in scans for the session cases)."
+    rules: [auth.session.kept-after-disable, auth.session.kept-after-delete, auth.admin.no-session-revoke, auth.admin.session-revoke-ineffective, auth.registration.unverified-sign-in, auth.oauth.open-registration, app.jira.signup]
 
   - id: "AC-3"
     title: "Access Enforcement"
@@ -43,8 +43,8 @@ requirements:
   - id: "AC-7"
     title: "Unsuccessful Logon Attempts"
     testable: true
-    note: "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes (--level intrusive)."
-    rules: [auth.lockout.missing, auth.totp.no-lockout]
+    note: "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes; more than 10 checked when sent at once; a lock lifted by a made-up client address in X-Forwarded-For (--level intrusive)."
+    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.totp.no-lockout]
 
   - id: "AC-8"
     title: "System Use Notification"

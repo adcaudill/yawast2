@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -141,7 +142,10 @@ func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
 // findOracle finds a page whose response tells whether a request is signed
 // in.
 func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
-	cfg := env.Settings.Auth.Primary().Check
+	var cfg auth.Check
+	if p := env.Settings.Auth.Primary(); p != nil {
+		cfg = p.Check // none yet while the scan registers its first account
+	}
 	var candidates []string
 	if cfg.URL != "" {
 		if u, err := env.Target.Parse(cfg.URL); err == nil {

@@ -325,6 +325,23 @@ type slowKey struct{}
 // timeout if that is longer.
 func Slow(ctx context.Context) context.Context { return context.WithValue(ctx, slowKey{}, true) }
 
+type prepaidKey struct{}
+
+// Together waits until the rate limit allows n requests at once (at most
+// its burst), and returns a context whose requests don't wait on it again:
+// the caller sends its n requests together, as a race condition test must,
+// without going over the rate. It returns how many may go.
+func (c *Client) Together(ctx context.Context, n int) (context.Context, int, error) {
+	if c.limiter == nil {
+		return context.WithValue(ctx, prepaidKey{}, true), n, nil
+	}
+	n = min(n, c.limiter.Burst())
+	if err := c.limiter.WaitN(ctx, n); err != nil {
+		return ctx, 0, err
+	}
+	return context.WithValue(ctx, prepaidKey{}, true), n, nil
+}
+
 // ownSignOutKey marks a sign-out of a session the check made (OwnSignOut).
 type ownSignOutKey struct{}
 
@@ -698,7 +715,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if err := c.throttle.wait(ctx); err != nil {
 		return nil, err
 	}
-	if c.limiter != nil {
+	if c.limiter != nil && ctx.Value(prepaidKey{}) == nil {
 		if err := c.limiter.Wait(ctx); err != nil {
 			return nil, err
 		}
