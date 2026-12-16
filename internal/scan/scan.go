@@ -105,11 +105,18 @@ type Plan struct {
 	notes []string
 	// compliance is the scheme to frame the report by (--compliance).
 	compliance *rules.Scheme
+	// tlsHosts runs tlsHostChecks against the application's other hosts
+	// after the scan (--tls-hosts all).
+	tlsHosts      bool
+	tlsHostChecks []engine.Check
 }
 
 // CheckCount returns how many checks the plan runs, across its parts.
 func (p *Plan) CheckCount() int {
 	n := len(p.Config.Checks)
+	if p.tlsHosts {
+		n += len(p.tlsHostChecks) // at least once more
+	}
 	for _, part := range p.mx {
 		n += len(part.cfg.Checks)
 	}
@@ -138,9 +145,20 @@ func (p *Plan) Run(ctx context.Context, obs engine.Observer) (*finding.Report, e
 	}
 	var rep *finding.Report
 	var err error
-	if p.Config.Settings.MailDomain != "" && (len(p.mx) > 0 || len(p.notes) > 0) {
+	switch {
+	case p.Config.Settings.MailDomain != "" && (len(p.mx) > 0 || len(p.notes) > 0):
 		rep, err = p.runMail(ctx, obs)
-	} else {
+	case p.tlsHosts:
+		cfg := p.Config
+		filter := &eventFilter{obs: obs}
+		cfg.Observer = filter
+		rep, err = engine.Run(ctx, cfg)
+		if rep != nil && err == nil {
+			err = p.runTLSHosts(ctx, obs, rep)
+		}
+		addNotes(rep, p.notes)
+		finishEvent(obs, rep)
+	default:
 		cfg := p.Config
 		cfg.Observer = obs
 		rep, err = engine.Run(ctx, cfg)
@@ -399,6 +417,14 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	}
 	if mode == Web && v.String("profile") == "app" {
 		plan.Config.DropRuleTags = []string{"deployment"}
+	}
+	if mode == Web && v.String("tls-hosts") == "all" {
+		for _, c := range checks {
+			if TLSHostCheck(c.Meta()) {
+				plan.tlsHostChecks = append(plan.tlsHostChecks, c)
+			}
+		}
+		plan.tlsHosts = len(plan.tlsHostChecks) > 0
 	}
 	plan.notes = append(plan.notes, notes...)
 	if detected != "" {
