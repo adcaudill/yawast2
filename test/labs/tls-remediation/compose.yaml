@@ -1,0 +1,12 @@
+# The remediation plan, applied: see README.md. validate.py writes yawast's
+# proposed configuration to hardened/tls.conf and restarts that server.
+services:
+  weak:
+    build: .
+    volumes: ["./weak.conf:/etc/nginx/tls.conf:ro"]
+    ports: ["127.0.0.1:9551:8443"]
+  hardened:
+    build: .
+    volumes: ["./hardened:/etc/nginx/hardened:ro"]
+    command: ["sh", "-c", "ln -sf /etc/nginx/hardened/tls.conf /etc/nginx/tls.conf && exec nginx -g 'daemon off;'"]
+    ports: ["127.0.0.1:9552:8443"]
