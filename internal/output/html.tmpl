@@ -161,7 +161,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
     <thead><tr><th>Check</th><th>Status</th><th>Notes</th></tr></thead>
     <tbody>
     {{- range .Checks}}
-      <tr><td><code>{{.ID}}</code>{{with .Target}} ({{.}}){{end}}</td><td>{{.Status}}</td><td>{{with .Reason}}{{.}}{{end}}{{range .Notes}}<div>{{.}}</div>{{end}}</td></tr>
+      <tr><td><code>{{.ID}}</code>{{with .Target}} ({{.}}){{end}}</td><td>{{if .Crashed}}crashed (a bug in yawast: please <a href="https://github.com/adcaudill/yawast2/issues">report it</a>){{else}}{{.Status}}{{end}}</td><td>{{with .Reason}}{{.}}{{end}}{{range .Notes}}<div>{{.}}</div>{{end}}</td></tr>
     {{- end}}
     </tbody>
   </table>

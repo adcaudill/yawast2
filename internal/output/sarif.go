@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -167,14 +168,18 @@ func (s *sarifWriter) Finish(r *finding.Report) error {
 	}
 
 	// Failed checks and coverage limits are notifications; a scan that
-	// stopped early did not execute successfully.
-	inv := sarifInvocation{ExecutionSuccessful: r.Incomplete == ""}
+	// stopped early, or had a check crash, did not execute successfully.
+	inv := sarifInvocation{ExecutionSuccessful: r.Incomplete == "" && !slices.ContainsFunc(r.Checks, finding.CheckResult.Crashed)}
 	if r.Incomplete != "" {
 		inv.Notifications = append(inv.Notifications, sarifNotification{Level: "error", Message: sarifText{r.Incomplete}})
 	}
 	for _, c := range r.Checks {
 		if c.Status == finding.CheckError {
-			inv.Notifications = append(inv.Notifications, checkNotification("error", c.ID, "check failed: "+c.Reason))
+			what := "check failed: "
+			if c.Crashed() {
+				what = "check crashed (a bug in yawast): "
+			}
+			inv.Notifications = append(inv.Notifications, checkNotification("error", c.ID, what+c.Reason))
 		}
 		for _, n := range c.Notes {
 			inv.Notifications = append(inv.Notifications, checkNotification("note", c.ID, n))

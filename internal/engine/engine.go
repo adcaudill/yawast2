@@ -640,7 +640,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 func safeRun(ctx context.Context, c Check, env *Env) (err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			err = fmt.Errorf("panic: %v\n%s", p, debug.Stack())
+			err = fmt.Errorf(finding.PanicPrefix+"%v\n%s", p, debug.Stack())
 		}
 	}()
 	return c.Run(ctx, env)
