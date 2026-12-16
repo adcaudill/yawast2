@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 func TestPasswordInStorage(t *testing.T) {
@@ -52,5 +53,18 @@ func TestCodeBits(t *testing.T) {
 		if got := strconv.FormatFloat(bits, 'f', 1, 64); got != tt.bits || kind != tt.kind || (bits < minCodeBits) != tt.short {
 			t.Errorf("%v: %s bits (%s), want %s (%s), short %v", tt.codes, got, kind, tt.bits, tt.kind, tt.short)
 		}
+	}
+}
+
+// A cookie signing in sets that says who the user is (Mattermost's
+// MMUSERID) isn't a token when its value turns up in storage; the session
+// cookie is.
+func TestStoredTokenIdentifiers(t *testing.T) {
+	in := &signedIn{session: &httpx.Session{Cookie: "MMAUTHTOKEN=s3ss10ns3ss10ns3ss10n; MMUSERID=u1s2e3r4i5d6u7s8e9r0abcd"}}
+	if got := storedToken(`{"user":"u1s2e3r4i5d6u7s8e9r0abcd"}`, in); got != "" {
+		t.Errorf("a user ID taken for a token: %q", got)
+	}
+	if got := storedToken(`{"t":"s3ss10ns3ss10ns3ss10n"}`, in); got != "the value of the session cookie MMAUTHTOKEN" {
+		t.Errorf("the session cookie: %q", got)
 	}
 }

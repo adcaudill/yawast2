@@ -57,8 +57,10 @@ func socketBaselines(ctx context.Context, env *engine.Env, in *signedIn) []socke
 			sig = (*wsconv.Talk).Coarse
 		}
 		if none := socketTalk(ctx, env, ep, ""); none.Open() && !none.Refused() && sig(none) == sig(a) {
+			env.Log.Debug("a socket answers the same without the session's cookies; not tested after signing out", "url", ep.URL)
 			continue // the same without cookies: the session isn't what it goes by
 		}
+		env.Log.Debug("a socket goes by the session; tested after signing out", "url", ep.URL)
 		out = append(out, socketBase{ep: ep, signed: a, sig: sig})
 	}
 	return out
@@ -75,6 +77,7 @@ func testSocketsAfterSignOut(ctx context.Context, env *engine.Env, socks []socke
 		}
 		t := socketTalk(ctx, env, s.ep, in.session.Cookie)
 		if !t.Open() || t.Refused() || s.sig(t) != s.sig(s.signed) {
+			env.Log.Debug("a socket refuses the session after signing out", "url", s.ep.URL)
 			continue
 		}
 		env.Emit(finding.Finding{RuleID: ruleWSAfterSignOut, Confidence: finding.ConfidenceFirm,
