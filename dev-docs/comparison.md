@@ -356,7 +356,7 @@ response *should* have been allowed needs to know who's asking.
 | Sensitive data sent to third parties (analytics, session replay, error reporting, ad pixels) | ✅ in the browser: made-up personal, financial, and health data typed into fields by their meaning, and the scan's own password, session, and URL and storage tokens, found in every request the page sends (beacons, pixels, WebSockets; decoded from JSON, base64, gzip, zlib, lz-string), by vendor; requests carrying the scan's own secrets are held in the browser; validated on PostHog, Sentry, Segment, Mixpanel, Datadog RUM, rrweb, and GA4 (`test/labs/privacy`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | ViewState without MAC, JSF ViewState | ✅ ASP.NET `__VIEWSTATE` parsed for a MAC (Microsoft's format, and Mono's); JSF client-side state that is a plain Java serialized object (`test/labs/viewstate`) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Debug headers (X-Debug-Token, ChromeLogger) | ✅ ChromeLogger and FirePHP logs in headers (FirePHP asked for), decoded; Symfony's profiler, Clockwork, PHP DebugBar, MiniProfiler, and Django Debug Toolbar, and whether their stored request records can be read by the ID a response gives (`test/labs/debug-tools`: each on its real framework) | ✅ | ❌ | ✅ | ❌ | ❌ | – |
-| Compliance framing (PCI DSS, OWASP ASVS) | ✅ `--compliance pci-dss`: findings grouped by the PCI DSS v4.0.1 requirements they may violate, with tested, not tested, and not testable ones; payment page scripts and policy (6.4.3, 11.6.1), lockout (8.3.4), password length (8.3.6), card codes in URLs (3.3.1), exposed services (1.4.2, 2.2.7), default accounts (2.2.2). `--compliance asvs`: the 345 requirements of OWASP ASVS 5.0, each with its level; rules carry their requirements (SARIF tags too); 133 tested as far as a scan can, 47 in part (`dev-docs/asvs.md`) | 🟡 OWASP Top 10 and WSTG tags | ❌ | 🟡 tags (no ASVS) | ❌ | ❌ | P3 S: NIST 800-53 |
+| Compliance framing (PCI DSS, OWASP ASVS, NIST SP 800-53, OWASP Top 10, CWE Top 25, OWASP API Top 10) | ✅ `--compliance pci-dss`: findings grouped by the PCI DSS v4.0.1 requirements they may violate, with tested, not tested, and not testable ones; payment page scripts and policy (6.4.3, 11.6.1), lockout (8.3.4), password length (8.3.6), card codes in URLs (3.3.1), exposed services (1.4.2, 2.2.7), default accounts (2.2.2). `--compliance asvs`: the 345 requirements of OWASP ASVS 5.0, each with its level (`dev-docs/asvs.md`). `--compliance nist-800-53`: the controls a scan can speak to (`dev-docs/nist-800-53.md`). `--compliance owasp-top10` (2025; `owasp-top10-2021` too), `cwe-top25`, `owasp-api`: by the CWEs the rules carry, and by family (`dev-docs/cwe-schemes.md`). Rules carry each scheme's requirements (SARIF tags too) | 🟡 OWASP Top 10 and WSTG tags | 🟡 Burp Suite DAST only: OWASP Top 10:2025 and PCI DSS v4.0.1 reports | 🟡 tags (no ASVS) | ❌ | ❌ | – |
 | SSH servers (`yawast ssh`) | ✅ software and version with its CVEs (regreSSHion, sshole confirmed at `--level dangerous`, libssh bypass, Erlang/OTP RCE, and others; distribution builds compared or tentative), Terrapin, weak algorithms, host keys (weak, ROCA, Debian), sign-in methods without a credential, SSHFP (`test/labs/ssh`) | ❌ | ❌ | 🟡 templates | ❌ | ❌ | P3 S: SSH certificates, more products' CVEs |
 | Framework debug mode | ✅ | 🟡 | ✅ ASP.NET | ✅ | ❌ | ❌ | – |
 
@@ -490,9 +490,10 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
   password and email changes, its session list, deletion, and an
   administrator's actions, and checks each against what should happen.
   No other tool here does any of it.
-- **Compliance framing**: reports by PCI DSS v4.0.1, OWASP ASVS 5.0, or NIST
-  SP 800-53 Rev. 5.2.0, with each requirement or control marked tested, not
-  tested, or out of a scan's reach.
+- **Compliance framing**: reports by PCI DSS v4.0.1, OWASP ASVS 5.0, NIST
+  SP 800-53 Rev. 5.2.0, the OWASP Top 10 (2025 and 2021), the CWE Top 25,
+  or the OWASP API Security Top 10, with each requirement or category marked
+  tested, not tested, or out of a scan's reach.
 - **Precision**: injection findings are confirmed before they're reported
   (split markers, repeated boolean rounds, escalating delays, parsed XSS
   contexts), and exposed-file findings are checked against soft-404 pages.

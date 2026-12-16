@@ -31,6 +31,10 @@ type Requirement struct {
 	Note     string `yaml:"note"`
 	// Patterns are rule IDs, or path.Match patterns of them ("tls.cert.*").
 	Patterns []string `yaml:"rules"`
+	// CWEs match every rule with one of these weaknesses (a scheme
+	// defined by CWE, such as the OWASP Top 10): rules added later are
+	// mapped without editing the scheme.
+	CWEs []int `yaml:"cwes"`
 	// RuleIDs are the catalog's rules the patterns match.
 	RuleIDs []string `yaml:"-"`
 }
@@ -73,11 +77,15 @@ func loadSchemes(fsys fs.FS, c *Catalog) error {
 				return fmt.Errorf("%s: requirement %q: an id (unique) and a title are needed", p, r.ID)
 			}
 			seenReq[r.ID] = true
-			if r.Testable == (len(r.Patterns) == 0) && r.Testable {
-				return fmt.Errorf("%s: requirement %s: testable, but no rules", p, r.ID)
-			}
-			if !r.Testable && len(r.Patterns) > 0 {
+			if !r.Testable && (len(r.Patterns) > 0 || len(r.CWEs) > 0) {
 				return fmt.Errorf("%s: requirement %s: not testable, but has rules", p, r.ID)
+			}
+			if len(r.CWEs) > 0 {
+				for _, id := range ids {
+					if slices.ContainsFunc(c.byID[id].CWE, func(w int) bool { return slices.Contains(r.CWEs, w) }) {
+						r.RuleIDs = append(r.RuleIDs, id)
+					}
+				}
 			}
 			for _, pat := range r.Patterns {
 				matched := false
@@ -96,6 +104,9 @@ func loadSchemes(fsys fs.FS, c *Catalog) error {
 				}
 			}
 			sort.Strings(r.RuleIDs)
+			if r.Testable && len(r.RuleIDs) == 0 {
+				return fmt.Errorf("%s: requirement %s: testable, but no rules", p, r.ID)
+			}
 			for _, id := range r.RuleIDs {
 				rule := c.byID[id]
 				if rule.Compliance == nil {

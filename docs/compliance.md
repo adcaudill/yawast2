@@ -1,9 +1,9 @@
 ---
 layout: doc
-title: Compliance (PCI DSS, OWASP ASVS, NIST SP 800-53)
+title: Compliance (PCI DSS, OWASP ASVS, NIST SP 800-53, OWASP Top 10, CWE Top 25)
 permalink: /compliance/
-description: How yawast frames its findings by a compliance scheme's requirements, PCI DSS v4.0.1, OWASP ASVS 5.0, and NIST SP 800-53 Rev. 5.
-lede: "`--compliance pci-dss`, `--compliance asvs`, or `--compliance nist-800-53` adds a section to the report that groups findings by the requirements they may fail."
+description: How yawast frames its findings by a compliance scheme's requirements, PCI DSS v4.0.1, OWASP ASVS 5.0, NIST SP 800-53 Rev. 5, the OWASP Top 10, the CWE Top 25, and the OWASP API Security Top 10.
+lede: "`--compliance pci-dss`, `asvs`, `nist-800-53`, `owasp-top10`, `owasp-top10-2021`, `cwe-top25`, or `owasp-api` adds a section to the report that groups findings by the requirements or categories they may fail."
 ---
 
 Some teams need findings framed by a standard: an assessor asks which
@@ -78,6 +78,39 @@ yawast scan supports) marked not testable. Rules carry their controls as
 they do PCI DSS's (`{"nist-800-53": ["SC-8(1)"]}`, and the SARIF tag
 `nist-800-53:SC-8(1)`). An assessment under SP 800-53A is an assessor's;
 findings are potential failures to confirm.
+
+## OWASP Top 10, CWE Top 25, and OWASP API Security Top 10
+
+Three schemes are defined by weakness, not by control, and frame the
+report by the categories its findings fall under:
+
+| Scheme | `--compliance` | What |
+|---|---|---|
+| OWASP Top 10:2025 | `owasp-top10` | the ten categories, by the CWEs OWASP maps to each |
+| OWASP Top 10:2021 | `owasp-top10-2021` | the same, for policies and contracts that still cite the 2021 edition |
+| CWE Top 25 (2025) | `cwe-top25` | MITRE's 25 most dangerous weaknesses, in rank order |
+| OWASP API Security Top 10:2023 | `owasp-api` | the ten API risks, by what each rule finds |
+
+```sh
+yawast scan https://app.example.com/ --compliance owasp-top10 --format html -o top10.html
+yawast scan https://api.example.com/ --openapi openapi.json --compliance owasp-api --format sarif -o api.sarif
+```
+
+The Top 10 and the Top 25 come from the CWEs yawast's rules carry: a
+category takes every rule with one of the CWEs OWASP (or MITRE) lists for
+it, so a new rule is placed by its CWE, and rules whose CWEs the lists miss
+(TLS, mail authentication, known CVEs as vulnerable components) are added by
+family. A rule may fall under more than one category. The API Top 10 is
+mapped by what each rule finds, since OWASP cites few CWEs for it.
+
+None of the three is a standard a site passes: they rank risks. A category
+without findings isn't shown to be free of its weaknesses. Some are mostly
+beyond an external scan: memory safety in the server's own code (four of the
+Top 25, listed as not testable; three more are seen only through known
+vulnerabilities), and the API Top 10's business flows (API6), its inventory
+of versions (API9), and its use of third-party APIs (API10, not testable).
+Rules carry their categories in JSON and SARIF as they do the other
+schemes' (`{"owasp-top10": ["A05"]}`, the SARIF tag `owasp-top10:A05`).
 
 ## What yawast tests (PCI DSS)
 
