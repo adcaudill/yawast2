@@ -3886,5 +3886,18 @@
     "rules": [
       "tls.hosts.inconsistent"
     ]
+  },
+  {
+    "id": "tls.remediation",
+    "name": "TLS remediation plan",
+    "description": "Proposes the smallest hardened TLS configuration, step by step, with what each step fixes and which real clients it would lock out, simulated from the enumeration, and the configuration for the server software (an observation).",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls"
+    ],
+    "observes": [
+      "tls.remediation"
+    ]
   }
 ]

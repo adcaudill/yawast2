@@ -159,6 +159,9 @@ var ObservationKinds = map[string]string{
 		"it. Data: each program's verdict.",
 	"tls.ech": "Encrypted Client Hello with the configuration the host's HTTPS record publishes: accepted, or not " +
 		"used. Subject: the host.",
+	"tls.remediation": "The smallest hardened TLS configuration, in steps (items), each simulated against real clients: " +
+		"what it fixes, which clients would lose access, and which get a better connection; with the configuration for " +
+		"the server software that terminates TLS, when known.",
 	"http.origins": "The HTTPS hosts the application uses (items), from its pages, scripts, forms, and browser requests, " +
 		"each first or third party; --tls-hosts all checks the first-party hosts' TLS.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
