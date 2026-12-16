@@ -112,7 +112,7 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 
 ## Output
 
-The default is readable text, colored in a terminal. For machines, use `--format json`, `jsonl` (streaming events), or `sarif`; for a report to read or share, `--format html`; and `-o` to write a file. [Output formats](/output/) describes each one, and [CI pipelines](/ci/) shows how to use them. To frame the findings by PCI DSS's requirements, add `--compliance pci-dss` ([Compliance](/compliance/)).
+The default is readable text, colored in a terminal. For machines, use `--format json`, `jsonl` (streaming events), or `sarif`; for a report to read or share, `--format html`; and `-o` to write a file. [Output formats](/output/) describes each one, and [CI pipelines](/ci/) shows how to use them. To frame the findings by PCI DSS's requirements, add `--compliance pci-dss`; for OWASP ASVS or NIST SP 800-53, `--compliance asvs` or `--compliance nist-800-53` ([Compliance](/compliance/)).
 
 ## Exit codes
 
