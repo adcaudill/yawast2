@@ -271,7 +271,10 @@ func (PaddingOracle) Run(ctx context.Context, env *engine.Env) error {
 		r.emit(rulePOODLETLS, finding.ConfidenceCertain, "", data)
 	}
 	if res.Oracle {
-		r.emit(rulePaddingOracle, finding.ConfidenceFirm, "", data)
+		if res.Known != "" {
+			data["matches"] = res.Known
+		}
+		r.emit(rulePaddingOracle, finding.ConfidenceFirm, res.Known, data)
 	}
 	return nil
 }

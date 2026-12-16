@@ -425,6 +425,9 @@ func TestPaddingOracle(t *testing.T) {
 		if err != nil || res.POODLETLS != c.poodle || res.Oracle != c.oracle || res.Inconclusive {
 			t.Errorf("%s: %+v, %v", c.name, res, err)
 		}
+		if want := map[bool]string{true: "CVE-2016-2107 (OpenSSL's AES-NI CBC code)"}[c.f.zeroLengthMAC]; res != nil && res.Known != want {
+			t.Errorf("%s: known %q, want %q", c.name, res.Known, want)
+		}
 	}
 }
 
