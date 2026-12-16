@@ -1,0 +1,16 @@
+# Session idle timeouts, for auth.idle-timeout; see README.md.
+x-app: &app
+  image: python:3.13-slim
+  volumes: ["./app.py:/app.py:ro"]
+  command: ["python3", "/app.py"]
+services:
+  # Sessions end after 30 seconds without a request.
+  timeout:
+    <<: *app
+    environment: {IDLE: "30"}
+    ports: ["127.0.0.1:9601:80"]
+  # Sessions never end on their own.
+  forever:
+    <<: *app
+    environment: {IDLE: "0"}
+    ports: ["127.0.0.1:9602:80"]

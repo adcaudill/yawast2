@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 55 | 27 | 5 | 96 |
+| L2 | 183 | 56 | 26 | 5 | 96 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 133 | 47 | 7 | 158 |
+| All | 345 | 134 | 46 | 7 | 158 |
 
 ## Next
 
@@ -305,7 +305,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.1.1 | User's session inactivity timeout and absolute maximum session lifetime are documented, are appropriate in combination with other… | ⛔ | documentation or process |
 | V7.1.2 | Documentation defines how many concurrent (parallel) sessions are allowed for one account as well as the intended behaviors and actions… | ⛔ | documentation or process |
 | V7.1.3 | All systems that create and manage user sessions as part of a federated identity management ecosystem (such as SSO systems) are… | ⛔ | documentation or process |
-| V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | 🟡 | `http.cookies.session-long-lived`, `http.jwt.long-lived`, `http.jwt.no-expiry`; an idle timeout on the server needs a long wait |
+| V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | ✅ | `auth.session.idle-timeout` (opt-in `auth.idle-timeout`, which waits out `--idle-timeout`), `http.cookies.session-long-lived`, `http.jwt.long-lived`, `http.jwt.no-expiry` |
 | V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.cookies.session-long-lived` (over a month), `http.jwt.long-lived` (over a month), `http.jwt.no-expiry`; the server's own absolute limit needs a long wait |
 | V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | ✅ | `auth.password-reset.sessions-kept`, `auth.password-change.sessions-kept` (another session kept after a change, with no offer to end it) |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |

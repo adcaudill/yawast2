@@ -2014,3 +2014,21 @@ rules:
       in.
     tags: [auth]
 
+  - id: auth.session.idle-timeout
+    name: Session Survives Inactivity
+    severity: medium
+    description: >-
+      A session the scan signed in and then left unused for the idle period
+      (--idle-timeout, 15 minutes by default) still worked: the application
+      doesn't end sessions after inactivity. An unattended browser, or a
+      copy of the session cookie, keeps the account open indefinitely.
+      Federal systems (NIST SP 800-53 AC-12 and SC-10) and OWASP ASVS
+      (V7.3.1) require an inactivity timeout. Found by the opt-in
+      auth.idle-timeout check.
+    remediation: >-
+      End sessions on the server after a period of inactivity suited to the
+      application's risk (15 minutes is common for sensitive systems), and
+      require signing in again.
+    cwe: [613]
+    tags: [auth, session]
+

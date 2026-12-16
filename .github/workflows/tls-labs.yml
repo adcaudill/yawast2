@@ -19,6 +19,8 @@ on:
       - 'test/labs/starttls-injection/**'
       - 'test/labs/mssql/**'
       - 'test/labs/clock/**'
+      - 'test/labs/idle-timeout/**'
+      - 'checks/auth/idletimeout.go'
       - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
@@ -39,6 +41,8 @@ on:
       - 'test/labs/starttls-injection/**'
       - 'test/labs/mssql/**'
       - 'test/labs/clock/**'
+      - 'test/labs/idle-timeout/**'
+      - 'checks/auth/idletimeout.go'
       - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
@@ -72,6 +76,8 @@ jobs:
           - lab: mssql
             validate: python3 validate.py "$YAWAST"
           - lab: clock
+            validate: python3 validate.py "$YAWAST"
+          - lab: idle-timeout
             validate: python3 validate.py "$YAWAST"
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"

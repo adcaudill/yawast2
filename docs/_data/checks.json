@@ -3557,6 +3557,21 @@
     ]
   },
   {
+    "id": "auth.idle-timeout",
+    "name": "Session idle timeout",
+    "description": "Signs in with a session of its own, leaves it unused for --idle-timeout (15 minutes by default), and reports it if it still works. Opt-in: the scan takes at least that long.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "rules": [
+      "auth.session.idle-timeout"
+    ],
+    "opt_in": true
+  },
+  {
     "id": "auth.ldap-login",
     "name": "LDAP injection in sign-in",
     "description": "Signs in with the configured account's name partly replaced by an LDAP wildcard and escape: a directory search built from the name unescaped finds the account anyway. Needs --login-user.",

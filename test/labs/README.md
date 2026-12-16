@@ -29,6 +29,7 @@ expose them.
 | [tls-remediation](tls-remediation/) | `tls.remediation` | A weak nginx, and one given the configuration yawast proposes, rescanned to confirm the plan's fixes, checked by `validate.py` |
 | [tls-alpaca](tls-alpaca/) | `tls.alpaca-services` | A site and, on its host, Pure-FTPd (its certificate, any ALPN), vsftpd 3.0.5 (its certificate, ALPN enforced), and IMAPS with another name's certificate, from a lab CA, checked by `validate.py` |
 | [tls-hosts](tls-hosts/) | `--tls-hosts all`, `http.origins`, `tls.hosts.inconsistent` | One nginx serving an application's four HTTPS hosts under `localtest.me`, two configured differently, and a third-party script, checked by `validate.py` |
+| [idle-timeout](idle-timeout/) | `auth.idle-timeout` | A small sign-in app whose sessions end after 30 seconds idle, and one whose never do, checked by `validate.py` |
 | [clock](clock/) | `http.clock` | Python's HTTP server ten minutes behind under libfaketime, and one on the real clock, checked by `validate.py` |
 | [mssql](mssql/) | `yawast tls --starttls mssql` | SQL Server 2022, TLS carried in TDS PRELOGIN packets, checked by `validate.py` |
 | [starttls-injection](starttls-injection/) | `tls.starttls-injection` | Postfix 2.7.2 (CVE-2011-0411) and 2.7.3, built from source, checked by `validate.py` |

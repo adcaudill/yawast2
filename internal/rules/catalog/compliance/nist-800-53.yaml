@@ -55,8 +55,8 @@ requirements:
   - id: "AC-12"
     title: "Session Termination"
     testable: true
-    note: "Sessions that don't end on their own: long-lived session cookies, and tokens with no or a distant expiry, or accepted after it. Ending a session after inactivity isn't tested (it needs waiting out the timeout)."
-    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry, http.jwt.expired-accepted]
+    note: "Sessions that don't end on their own: a session still valid after --idle-timeout unused (the opt-in auth.idle-timeout check, which waits it out), long-lived session cookies, and tokens with no or a distant expiry, or accepted after it."
+    rules: [auth.session.idle-timeout, http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry, http.jwt.expired-accepted]
 
   - id: "AC-12(1)"
     title: "Session Termination | User-initiated Logouts"
@@ -216,8 +216,9 @@ requirements:
 
   - id: "SC-10"
     title: "Network Disconnect"
-    testable: false
-    note: "Ending a connection or session after inactivity could be tested by waiting out a timeout; yawast doesn't yet."
+    testable: true
+    note: "A session still valid after --idle-timeout unused (the opt-in auth.idle-timeout check). The network connection itself isn't held open to test."
+    rules: [auth.session.idle-timeout]
 
   - id: "SC-12"
     title: "Cryptographic Key Establishment and Management"
