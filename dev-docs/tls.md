@@ -26,8 +26,11 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** only at the edges: MS-SQL and IRC over STARTTLS, and Android's
-  and Java's root stores.
+- **Behind** only at the edges: MS-SQL and IRC over STARTTLS.
+- **More precise**: cross-checked against testssl.sh on the same hosts
+  (below), yawast reports fewer conditional issues as if they were
+  exploitable, and its results don't vary from run to run on a flaky
+  network path.
 
 ## How yawast tests
 
@@ -85,8 +88,10 @@ up against the dedicated testers too:
 | `tls.cipher.null-anon` | critical | NULL or anonymous suites |
 | `tls.cipher.export` | high | export suites (FREAK) |
 | `tls.cipher.des-rc2-idea` | high | DES, RC2, IDEA |
-| `tls.cipher.rc4` | high | RC4 |
-| `tls.cipher.3des` | medium | 3DES (SWEET32) |
+| `tls.cipher.rc4` | high | RC4 that a simulated client would negotiate (named) |
+| `tls.cipher.rc4.fallback` | low | RC4 accepted, but no simulated client would negotiate it |
+| `tls.cipher.3des` | medium | 3DES (SWEET32) that a simulated client would negotiate (named) |
+| `tls.cipher.3des.fallback` | low | 3DES accepted, but no simulated client would negotiate it |
 | `tls.cipher.integrity-only` | high | TLS 1.3 integrity-only suites (RFC 9150) |
 | `tls.cipher.no-forward-secrecy` | medium | suites without forward secrecy |
 | `tls.cipher.cbc` | low | CBC suites in TLS 1.2 (LUCKY13's precondition; BEAST's with TLS 1.0) |
@@ -100,7 +105,7 @@ up against the dedicated testers too:
 |---|---|---|
 | `tls.dh.broken` | high | DH group under 1024 bits (Logjam) |
 | `tls.dh.weak` | medium | DH group under 2048 bits |
-| `tls.dh.known-prime` | low | a well-known DH prime under 2048 bits |
+| `tls.dh.known-prime` | low | a well-known DH prime under 2048 bits: RFC 2409's, 3526's, and 7919's groups, and nginx's built-in default |
 | `tls.dh.key-reuse` | medium | DH public value reused (Raccoon's precondition) |
 | `tls.ecdh.key-reuse` | low | ECDHE public value reused |
 | `tls.ecdh.weak-group` | medium | weak or deprecated curves |
@@ -209,7 +214,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Dates, host name, self-signed | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | – |
-| Root stores | ✅ Mozilla (with distrust dates), Apple, Chrome, and Microsoft (from the CCADB), each reported (`tls.trust`), or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | P3 S: Android and Java |
+| Root stores | ✅ Mozilla (with distrust dates), Apple, Chrome, and Microsoft (from the CCADB), Android (AOSP's), and Java (Temurin's cacerts), each reported (`tls.trust`), or the system's | ✅ 5 | ✅ 6 | 🟡 OpenSSL's | ❌ | ✅ | ✅ 5 | ✅ | ✅ 4 | – |
 | Incomplete chain, AIA completion | ✅ | ✅ | 🟡 order only | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | – |
 | Weak key, weak signature | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | ROCA | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ? | ✅ | ? | – |
@@ -299,6 +304,43 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
   from banners); suites and certificates only through an alpha add-on
   (httpsInfo, using DeepViolet).
 
+## Cross-check with testssl.sh
+
+On 2026-12-15, testssl.sh 3.2 (its Docker image) and yawast scanned the
+same hosts: badssl.com, its rc4, 3des, dh1024, hsts, expired, and TLS 1.0
+hosts, and www.ssllabs.com. Where they differed, OpenSSL 1.0.1 (in
+Docker) or repeated runs settled which was right.
+
+- **Grades.** www.ssllabs.com is A+ in both, and the TLS 1.0 host C in
+  both. Elsewhere testssl.sh's grade rested on less: its image's OpenSSL
+  couldn't connect to the RC4 and 3DES hosts at all (no grade), and on
+  badssl.com it saw only TLS 1.2 (A-) where OpenSSL 1.0.1 negotiates TLS
+  1.0, 1.1, and 3DES (yawast's C, capped by SWEET32 as SSL Labs caps it).
+  yawast's key exchange score counts a 1024-bit DH group as SSL Labs'
+  guide does (80), where testssl.sh gave 90.
+- **ROBOT.** testssl.sh reported badssl.com and hsts.badssl.com
+  vulnerable on one run and failed with script errors on the next;
+  yawast's check said not vulnerable on all six runs.
+- **BREACH.** testssl.sh reports "potentially vulnerable" for any
+  compressed response; yawast's `http.breach` needs a secret and a
+  reflection in the same compressed body, and didn't report these hosts.
+- **Intermittent drops.** badssl.com's network path drops some
+  connections without a word, large ClientHellos more often. yawast read
+  one such drop as intolerance of a large ClientHello, and once as TLS 1.2
+  not offered (a false "no TLS 1.2"). A silent close is now tried twice
+  more before it's believed (an alert is believed at once), and
+  intolerance needs every one of three tries to fail while the plain
+  ClientHello works between them. With that, five runs against dh1024 and
+  six across the other hosts agreed.
+- **Shared DH primes.** testssl.sh named nginx's built-in 1024-bit prime
+  on the TLS 1.0 host; yawast now does too (`tls.dh.known-prime`).
+- **Conditional weaknesses.** SWEET32 and the RC4 attacks need the
+  victim's own client to choose the suite: the Finished messages stop an
+  attacker forcing it. 3DES and RC4 a server accepts but no simulated
+  client would negotiate (badssl.com: AES first) are now the low
+  `…fallback` rules; where clients would (3des.badssl.com: Safari's stack
+  and OpenSSL 1.0.1), the full rule names them.
+
 ## Gaps, in order
 
 1. ~~**Client simulation**~~ (done: `tls.clients`, captured weekly; Android
@@ -307,8 +349,8 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 3. ~~**BREACH**~~ (done: `http.breach`).
 4. ~~**More STARTTLS protocols**~~ (done: LMTP, NNTP, ManageSieve, MySQL,
    RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
-5. ~~**More root stores**~~ (done: Apple, Chrome, and Microsoft beside
-   Mozilla; Android and Java, which the CCADB doesn't report, are left).
+5. ~~**More root stores**~~ (done: Apple, Chrome, Microsoft, Android, and
+   Java beside Mozilla, refreshed weekly by `update-data.yml`).
 6. ~~**ECH handshake**~~ (done: `tls.ech`).
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
    the findings whose preconditions they are~~ (done); testssl.sh's further intolerance
