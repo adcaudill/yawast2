@@ -1,0 +1,10 @@
+# Session ticket keys; see README.md.
+services:
+  # The key from a file: the same after every restart.
+  fixed:
+    build: {context: ., args: {MODE: fixed}}
+    ports: ["127.0.0.1:9571:8443"]
+  # nginx's own key: new each start.
+  default:
+    build: {context: ., args: {MODE: default}}
+    ports: ["127.0.0.1:9572:8443"]

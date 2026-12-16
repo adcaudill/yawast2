@@ -165,6 +165,10 @@ var ObservationKinds = map[string]string{
 	"tls.calendar": "What will change for the certificate, and when (items, by date): its expiry, CA certificates that " +
 		"expire before it, the CA/Browser Forum's shrinking certificate lifetimes against its own, Chrome's P-256 distrust, " +
 		"and distrust dates set for its root.",
+	"tls.ticket-key": "The name of the key the server's session tickets are encrypted with (hex), as two tickets in a " +
+		"row show it, with the server's other addresses that share it; \"varies\" when tickets don't show one.",
+	"http.origins": "The HTTPS hosts the application uses (items), from its pages, scripts, forms, and browser requests, " +
+		"each first or third party; --tls-hosts all checks the first-party hosts' TLS.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +

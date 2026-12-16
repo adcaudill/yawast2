@@ -200,6 +200,7 @@ func scanTarget(ctx context.Context, cmd *cobra.Command, g *globalOpts, o *selec
 	}
 	if !tri.Empty() {
 		req.Triage = tri.Apply
+		req.PreviousTicketKeys, req.PreviousAt = tri.TicketKeys, tri.BaselineAt
 	}
 	plan, err := scan.Prepare(ctx, req, scan.Policy{})
 	if err != nil {
