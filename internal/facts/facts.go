@@ -136,6 +136,11 @@ var (
 	// read (given or found), with what each says of its security and its
 	// answers. Appended in PhaseAnalysis by discovery.openapi.
 	APIOperations = engine.NewKey[[]apidesc.Operation]("openapi.operations")
+
+	// WebSockets are the site's WebSocket endpoints http.websocket opened
+	// as the site's own page would (PhaseActive), for checks that talk to
+	// them again (auth.sessions, after signing out).
+	WebSockets = engine.NewKey[[]WebSocketEndpoint]("websocket.endpoints")
 )
 
 // ProxyInfo describes the tiers serving the target: Front answered requests
@@ -230,6 +235,15 @@ type SessionInfo struct {
 	// holds it ("" when the cookie has none: a script's document.cookie
 	// sets none, and no Set-Cookie header shows it).
 	SameSite map[string]string
+}
+
+// WebSocketEndpoint is a WebSocket as the site's page opens it: its URL
+// (ws: or wss:), its client (websocket, socket.io, graphql, ...), and the
+// subprotocols it asks for.
+type WebSocketEndpoint struct {
+	URL       *url.URL
+	Kind      string
+	Protocols []string
 }
 
 // CapturedLogin is a credential request captured from a scripted screen:

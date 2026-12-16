@@ -269,8 +269,8 @@ requirements:
   - id: "V7.4.1"
     title: "When session termination is triggered (such as logout or expiration), the application disallows any further use of the session (L1)"
     testable: true
-    note: "Covered: auth.session.logout"
-    rules: [auth.session.logout]
+    note: "Covered: auth.session.logout, auth.session.websocket-after-sign-out (the site's WebSockets too)"
+    rules: [auth.session.logout, auth.session.websocket-after-sign-out]
 
   - id: "V7.4.2"
     title: "Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) (L1)"
@@ -398,8 +398,8 @@ requirements:
   - id: "V14.2.1"
     title: "Sensitive data is only sent to the server in the HTTP message body or header fields, and that the URL and query string do not contain… (L1)"
     testable: true
-    note: "Covered: http.content.sensitive-url, auth.password.in-url, auth.session.in-url, http.content.card-security-code"
-    rules: [http.content.sensitive-url, auth.password.in-url, auth.session.in-url, http.content.card-security-code]
+    note: "Covered: http.content.sensitive-url, auth.password.in-url, auth.session.in-url, http.websocket.token-in-url, http.content.card-security-code"
+    rules: [http.content.sensitive-url, auth.password.in-url, auth.session.in-url, http.websocket.token-in-url, http.content.card-security-code]
 
   - id: "V14.3.1"
     title: "Authenticated data is cleared from client storage, such as the browser DOM, after the client or session is terminated (L1)"
@@ -422,7 +422,7 @@ requirements:
     title: "Application only returns the required subset of fields from a data object (L1)"
     testable: true
     note: "Partly covered: http.content.secret-field (password hashes, salts, MFA and client secrets in API responses), http.api.undocumented-field (sensitive fields an OpenAPI response schema doesn't list), auth.password-returned; without a description, other excess fields not judged"
-    rules: [http.content.secret-field, http.api.undocumented-field, auth.password-returned]
+    rules: [http.content.secret-field, http.api.undocumented-field, http.websocket.secret-field, auth.password-returned]
 
   - id: "V1.1.1"
     title: "Input is decoded or unescaped into a canonical form only once, it is only decoded when encoded data in that form is expected, and that… (L2)"
@@ -670,13 +670,15 @@ requirements:
 
   - id: "V4.4.3"
     title: "Verify that, if the application's standard session management cannot be used, dedicated tokens are being used for this, which comply… (L2)"
-    testable: false
-    note: "Not observable from outside: design"
+    testable: true
+    note: "Partly covered: auth.websocket.fake-credential (a socket token never checked), auth.websocket.unauthenticated, http.websocket.token-in-url, auth.session.websocket-after-sign-out; tokens' expiry not tested"
+    rules: [auth.websocket.fake-credential, auth.websocket.unauthenticated, http.websocket.token-in-url, auth.session.websocket-after-sign-out]
 
   - id: "V4.4.4"
     title: "Dedicated WebSocket session management tokens are initially obtained or validated through the previously authenticated HTTPS session… (L2)"
-    testable: false
-    note: "Not observable from outside: design"
+    testable: true
+    note: "Partly covered: auth.websocket.fake-credential, auth.websocket.unauthenticated (a socket that takes a made-up token, or none); how tokens are obtained not observed"
+    rules: [auth.websocket.fake-credential, auth.websocket.unauthenticated]
 
   - id: "V5.1.1"
     title: "Documentation defines the permitted file types, expected file extensions, and maximum size (including unpacked size) for each upload feature (L2)"
@@ -1838,7 +1840,7 @@ requirements:
     title: "Application only returns the minimum required sensitive data for the application's functionality (L3)"
     testable: true
     note: "Partly covered: http.content.secret-field, http.api.undocumented-field, auth.password-returned"
-    rules: [http.content.secret-field, http.api.undocumented-field, auth.password-returned]
+    rules: [http.content.secret-field, http.api.undocumented-field, http.websocket.secret-field, auth.password-returned]
 
   - id: "V14.2.7"
     title: "Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… (L3)"

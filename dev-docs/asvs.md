@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 57 | 26 | 5 | 95 |
+| L2 | 183 | 57 | 28 | 5 | 93 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 135 | 46 | 7 | 157 |
+| All | 345 | 135 | 48 | 7 | 155 |
 
 ## Next
 
@@ -124,7 +124,7 @@ below, so a change here belongs there too.
 | V7.2.2 | Application uses either self-contained or reference tokens that are dynamically generated for session management, i.e | ⛔ | internal implementation, not visible from outside |
 | V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.short` (under 64 bits), `auth.session.under-128-bits` (under 128), `auth.session.predictable` |
 | V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation` |
-| V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout` |
+| V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout`, `auth.session.websocket-after-sign-out` (the site's WebSockets too) |
 | V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | ✅ | with `register:` and an inbox: `auth.session.kept-after-delete` (self-service deletion); with an account with `role: admin` too, `auth.session.kept-after-disable` (an administrator disabling or deleting the account); both on accounts the scan made |
 
 ### V8 Authorization
@@ -181,7 +181,7 @@ below, so a change here belongs there too.
 
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
-| V14.2.1 | Sensitive data is only sent to the server in the HTTP message body or header fields, and that the URL and query string do not contain… | ✅ | `http.content.sensitive-url`, `auth.password.in-url`, `auth.session.in-url`, `http.content.card-security-code` |
+| V14.2.1 | Sensitive data is only sent to the server in the HTTP message body or header fields, and that the URL and query string do not contain… | ✅ | `http.content.sensitive-url`, `auth.password.in-url`, `auth.session.in-url`, `http.websocket.token-in-url`, `http.content.card-security-code` |
 | V14.3.1 | Authenticated data is cleared from client storage, such as the browser DOM, after the client or session is terminated | ✅ | `auth.session.storage-kept`: tokens left in localStorage or sessionStorage after signing out (signed-in scans) |
 
 ### V15 Secure Coding and Architecture
@@ -258,8 +258,8 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V4.3.1 | A query allowlist, depth limiting, amount limiting, or query cost analysis is used to prevent GraphQL or data layer expression Denial of… | 🟡 | `http.graphql.no-depth-limit` (a 13-level query answered, where introspection is on), `http.graphql.batching`; cost limits not tested |
 | V4.3.2 | GraphQL introspection queries are disabled in the production environment unless the GraphQL API is meant to be used by other parties | ✅ | `http.graphql.introspection`, `.suggestions` |
 | V4.4.2 | Verify that, during the initial HTTP WebSocket handshake, the Origin header field is checked against a list of origins allowed for the… | ✅ | `http.websocket.origin-not-checked`, `.cswsh` |
-| V4.4.3 | Verify that, if the application's standard session management cannot be used, dedicated tokens are being used for this, which comply… | ⛔ | design |
-| V4.4.4 | Dedicated WebSocket session management tokens are initially obtained or validated through the previously authenticated HTTPS session… | ⛔ | design |
+| V4.4.3 | Verify that, if the application's standard session management cannot be used, dedicated tokens are being used for this, which comply… | 🟡 | `auth.websocket.fake-credential` (a socket token never checked), `auth.websocket.unauthenticated`, `http.websocket.token-in-url`, `auth.session.websocket-after-sign-out`; tokens' expiry not tested |
+| V4.4.4 | Dedicated WebSocket session management tokens are initially obtained or validated through the previously authenticated HTTPS session… | 🟡 | `auth.websocket.fake-credential`, `auth.websocket.unauthenticated` (a socket that takes a made-up token, or none); how tokens are obtained not observed |
 
 ### V5 File Handling
 

@@ -68,7 +68,7 @@ requirements:
     title: "Publicly Accessible Content"
     testable: true
     note: "Nonpublic information on the public site: source control and configuration files, credentials, backups, secrets and keys in pages and API responses, card numbers, personal data, internal addresses, debug records, and source maps."
-    rules: [http.files.git, http.files.svn, http.files.hg, http.files.bzr, http.files.cvs, http.files.env, http.files.terraform-state, http.files.web-inf, http.files.ide-config, http.files.config, http.files.credentials, http.files.backup*, http.files.ds-store, http.content.secret, http.content.api-key, http.content.secret-field, http.api.undocumented-field, http.content.card-number, http.content.card-security-code, http.content.internal-ip, http.content.sensitive-url, http.content.referer-leak, http.cookies.bigip.ip-disclosure, http.cookies.netscaler.ip-disclosure, privacy.leak.*, js.source-map, http.debug.data-readable, http.upload.metadata-kept]
+    rules: [http.files.git, http.files.svn, http.files.hg, http.files.bzr, http.files.cvs, http.files.env, http.files.terraform-state, http.files.web-inf, http.files.ide-config, http.files.config, http.files.credentials, http.files.backup*, http.files.ds-store, http.content.secret, http.content.api-key, http.content.secret-field, http.api.undocumented-field, http.websocket.secret-field, http.websocket.token-in-url, http.content.card-number, http.content.card-security-code, http.content.internal-ip, http.content.sensitive-url, http.content.referer-leak, http.cookies.bigip.ip-disclosure, http.cookies.netscaler.ip-disclosure, privacy.leak.*, js.source-map, http.debug.data-readable, http.upload.metadata-kept]
 
   - id: "AU-2"
     title: "Event Logging"
@@ -123,7 +123,7 @@ requirements:
     title: "Identification and Authentication (Organizational Users)"
     testable: true
     note: "Access without identification: functions and services reachable without signing in (unauthenticated application functions, databases that take no password, SSH with no authentication)."
-    rules: [auth.access.unauthenticated, auth.api.unauthenticated, auth.api.fake-credential, http.api.old-version-unauthenticated, network.service.no-auth, ssh.auth.none]
+    rules: [auth.access.unauthenticated, auth.api.unauthenticated, auth.api.fake-credential, http.api.old-version-unauthenticated, auth.websocket.unauthenticated, auth.websocket.fake-credential, network.service.no-auth, ssh.auth.none]
 
   - id: "IA-2(1)"
     title: "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Privileged Accounts"
@@ -266,7 +266,7 @@ requirements:
     title: "Session Authenticity | Invalidate Session Identifiers at Logout"
     testable: true
     note: "Sessions that outlive signing out or ending them: the session still valid after sign-out, sessions ended from the account's list still signed in, sessions kept after a password change or reset, and tokens left in browser storage."
-    rules: [auth.session.logout, auth.session.end-ineffective, auth.session.storage-kept, auth.password-change.sessions-kept, auth.password-reset.sessions-kept]
+    rules: [auth.session.logout, auth.session.websocket-after-sign-out, auth.session.end-ineffective, auth.session.storage-kept, auth.password-change.sessions-kept, auth.password-reset.sessions-kept]
 
   - id: "SC-23(3)"
     title: "Session Authenticity | Unique System-generated Session Identifiers"

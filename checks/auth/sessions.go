@@ -61,7 +61,8 @@ func (Sessions) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"auth", "browser", "session"},
-		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut, ruleInStorage, rulePwStorage},
+		After:         []string{"http.websocket"},
+		Rules:         []string{ruleFixation, ruleLogout, ruleStorage, ruleNoSignOut, ruleInStorage, rulePwStorage, ruleWSAfterSignOut},
 	}
 }
 
@@ -228,6 +229,8 @@ func testFixation(ctx context.Context, env *engine.Env, in *signedIn, o *oracle)
 // testSignOut clicks the application's sign-out control, checks that the
 // browser is signed out, then replays the session from before.
 func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *signedIn, o *oracle, password string) {
+	// The site's sockets that go by the session, as they answer it now.
+	socks := socketBaselines(ctx, env, in)
 	var so *browser.SignOut
 	var stored []browser.StorageEntry // the browser's storage, signed in
 	var searched []string             // pages searched, without an error, and with no control
@@ -284,7 +287,9 @@ func testSignOut(ctx context.Context, env *engine.Env, tab *browser.Tab, in *sig
 	testStorageKept(ctx, env, tab, in, so, stored)
 	ex, err := o.get(ctx, env, in.session)
 	if err != nil || !o.isSignedIn(ex) {
-		return // the session ended
+		// The session ended, for the site's pages: and for its sockets?
+		testSocketsAfterSignOut(ctx, env, socks, in, so.Control)
+		return
 	}
 	kind := "cookie"
 	if in.session.Headers.Get("Authorization") != "" {
