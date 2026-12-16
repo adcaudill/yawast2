@@ -2357,3 +2357,17 @@ rules:
         url: https://portswigger.net/web-security/web-cache-deception
       - title: PortSwigger Research - Gotta cache 'em all
         url: https://portswigger.net/research/gotta-cache-em-all
+
+  - id: http.clock-skew
+    name: Server Clock Out of Step
+    severity: low
+    description: >-
+      The server's responses carry a Date minutes away from the scanning
+      machine's clock, consistently: the server's clock isn't kept
+      synchronized (NTP keeps clocks within milliseconds). Clocks out of step
+      break the correlation of logs across systems, and checks that depend
+      on time: token and certificate validity, and time-based one-time codes.
+      The scanning machine's clock is assumed to be right; check it if this
+      appears for every site.
+    remediation: Synchronize the server's clock with a reliable time source (NTP or chrony), and monitor it.
+    tags: [headers]

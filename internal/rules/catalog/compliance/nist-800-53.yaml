@@ -2,8 +2,8 @@
 # failure of, the rules whose findings show it, and notable controls it
 # can't observe (or yawast doesn't test yet). A finding under a control is
 # a potential failure for an assessor to confirm; no findings under one is
-# not implementation of it. Titles are NIST's (the OSCAL catalog). Generated
-# with dev-docs/nist-800-53.md; keep the two in step.
+# not implementation of it. Titles are NIST's (the OSCAL catalog). Written
+# by scripts/nist80053/generate.py from its mapping.py: edit that, not this.
 scheme: nist-800-53
 name: NIST SP 800-53
 version: "Rev. 5.2.0"
@@ -250,8 +250,9 @@ requirements:
 
   - id: "SC-22"
     title: "Architecture and Provisioning for Name/Address Resolution Service"
-    testable: false
-    note: "Fault tolerance of the domain's name service (name servers in more than one network) could be checked from its NS records; yawast doesn't yet."
+    testable: true
+    note: "Fault tolerance of the domain's name service: a single name server, or all of them in one subnet. Internal and external role separation isn't observable."
+    rules: [dns.ns.single, dns.ns.same-network]
 
   - id: "SC-23"
     title: "Session Authenticity"
@@ -279,8 +280,9 @@ requirements:
 
   - id: "SC-45"
     title: "System Time Synchronization"
-    testable: false
-    note: "Server clocks out of step could be seen in the Date header; yawast doesn't check yet."
+    testable: true
+    note: "A server clock minutes out of step with the scanning machine's, by its responses' Date headers (allowing for cached copies' Age)."
+    rules: [http.clock-skew]
 
   - id: "SI-2"
     title: "Flaw Remediation"

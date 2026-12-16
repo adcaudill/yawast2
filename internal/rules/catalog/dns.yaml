@@ -85,3 +85,26 @@ rules:
     references:
       - title: can-i-take-over-xyz
         url: https://github.com/EdOverflow/can-i-take-over-xyz
+
+  - id: dns.ns.single
+    name: Only One Name Server
+    severity: medium
+    description: >-
+      The domain has a single authoritative name server. When it's down or
+      unreachable, the domain's names stop resolving and everything under
+      them (the site, mail, APIs) goes with it. RFC 1034 requires at least
+      two, and RFC 2182 asks that they be in separate networks and places.
+    remediation: Add at least one more name server, in another network, and list it in the domain's NS records at the parent zone.
+    tags: [dns]
+
+  - id: dns.ns.same-network
+    name: All Name Servers in One Subnet
+    severity: low
+    description: >-
+      All of the domain's name servers have addresses in one IPv4 /24 (or one
+      IPv6 /48): one outage, one routing problem, or one attack on that
+      network takes the domain's name service down, however many servers it
+      has. RFC 2182 asks for name servers in separate networks.
+    remediation: Run name servers in more than one network (another provider, or a secondary DNS service).
+    tags: [dns]
+

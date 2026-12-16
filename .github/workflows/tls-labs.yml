@@ -18,6 +18,8 @@ on:
       - 'test/labs/legacy-tls/**'
       - 'test/labs/starttls-injection/**'
       - 'test/labs/mssql/**'
+      - 'test/labs/clock/**'
+      - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
       - 'test/labs/tls-ticket-keys/**'
@@ -36,6 +38,8 @@ on:
       - 'test/labs/legacy-tls/**'
       - 'test/labs/starttls-injection/**'
       - 'test/labs/mssql/**'
+      - 'test/labs/clock/**'
+      - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
       - 'test/labs/tls-remediation/**'
       - 'test/labs/tls-ticket-keys/**'
@@ -66,6 +70,8 @@ jobs:
           - lab: starttls-injection
             validate: python3 validate.py "$YAWAST"
           - lab: mssql
+            validate: python3 validate.py "$YAWAST"
+          - lab: clock
             validate: python3 validate.py "$YAWAST"
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"

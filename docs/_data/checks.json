@@ -104,6 +104,23 @@
     ]
   },
   {
+    "id": "dns.ns",
+    "name": "Name server redundancy",
+    "description": "Checks that the domain has at least two name servers, and that they aren't all in one subnet.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns"
+    ],
+    "rules": [
+      "dns.ns.single",
+      "dns.ns.same-network"
+    ],
+    "observes": [
+      "dns.record"
+    ]
+  },
+  {
     "id": "dns.records",
     "name": "DNS records",
     "description": "Records the host's addresses (reverse DNS, network owner) and the TXT, MX, and NS records of the host and its domain.",
@@ -626,6 +643,19 @@
     ],
     "rules": [
       "dns.takeover"
+    ]
+  },
+  {
+    "id": "http.clock",
+    "name": "Server clock",
+    "description": "Compares the Date header of a few responses with the scanning machine's clock.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "http"
+    ],
+    "rules": [
+      "http.clock-skew"
     ]
   },
   {
