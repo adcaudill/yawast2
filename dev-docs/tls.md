@@ -317,7 +317,7 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | Heartbleed | OpenSSL 1.0.1f, against 1.0.1g and later (`tls-vulns`) |
 | CCS injection | OpenSSL 1.0.1f and g, against 1.0.1h (`tls-vulns`) |
 | ROBOT | Erlang/OTP 20.1.6, against 20.1.7 and OpenSSL, directly and over a dropping path (`robot`) |
-| CBC padding oracle (CVE-2016-2107) | OpenSSL 1.0.2g with AES-NI, against 1.0.2h (`tls-vulns`) |
+| CBC padding oracle (CVE-2016-2107, named) | OpenSSL 1.0.1f, g, h, and 1.0.2g with AES-NI, against 1.0.1u and 1.0.2h (`tls-vulns`) |
 | Opossum | Apache httpd 2.4.63, against 2.4.64 (`tls-vulns`) |
 | Insecure renegotiation | OpenSSL 0.9.8k, against 1.0.1u (`tls-vulns`) |
 | SSL 2.0, DROWN, SSL 3.0, POODLE, compression, fallback SCSV, heartbeat, NPN, client renegotiation | OpenSSL 1.0.1f, against 1.0.1h and u (`tls-vulns`) |

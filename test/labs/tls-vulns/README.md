@@ -4,14 +4,15 @@ Real implementations of the TLS flaws yawast tests, each beside the release
 that fixed it, so the probes are checked against what vulnerable software
 really does and not only against yawast's own fake servers (which share
 its assumptions). OpenSSL is built from source (`Dockerfile`, `VERSION` a
-git tag); 0.9.8k and the 1.0.2 pair are x86-64 builds, emulated on arm64.
+git tag), every release for x86-64 (emulated on arm64) so its AES-NI code
+is the same on every machine.
 
 | Port | Server | Expected |
 |---|---|---|
-| 9501 | OpenSSL 1.0.1f, with SSL 2.0, zlib, and NPN | Heartbleed, CCS injection, SSL 2.0 and DROWN, SSL 3.0 and POODLE, compression, no fallback SCSV, heartbeat, NPN, client renegotiation |
-| 9503 | OpenSSL 1.0.1g (fixed Heartbleed) | CCS injection, no Heartbleed |
-| 9504 | OpenSSL 1.0.1h (fixed CCS injection) | neither; still no fallback SCSV (1.0.1j added it) |
-| 9502 | OpenSSL 1.0.1u, the last 1.0.1 | none of the above flaws |
+| 9501 | OpenSSL 1.0.1f, with SSL 2.0, zlib, and NPN | Heartbleed, CCS injection, SSL 2.0 and DROWN, SSL 3.0 and POODLE, compression, no fallback SCSV, heartbeat, NPN, client renegotiation, CVE-2016-2107 |
+| 9503 | OpenSSL 1.0.1g (fixed Heartbleed) | CCS injection and CVE-2016-2107, no Heartbleed |
+| 9504 | OpenSSL 1.0.1h (fixed CCS injection) | neither; still no fallback SCSV (1.0.1j added it) and CVE-2016-2107 |
+| 9502 | OpenSSL 1.0.1u, the last 1.0.1 | none of the above flaws (1.0.1t fixed CVE-2016-2107) |
 | 9505 | OpenSSL 1.0.1f, ECDHE on secp160r1 alone | a weak ECDH group |
 | 9506 | OpenSSL 0.9.8k | renegotiation without RFC 5746 (CVE-2009-3555) |
 | 9511 | OpenSSL 1.0.2g, AES-CBC-SHA suites, AES-NI | the CBC padding oracle CVE-2016-2107 |
