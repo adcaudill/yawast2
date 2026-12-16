@@ -1260,6 +1260,68 @@ rules:
       - title: OWASP - Authentication Cheat Sheet (authentication and error messages)
         url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages
 
+  - id: auth.registration.case-duplicate
+    name: Second Account for the Same Address in Another Case
+    severity: medium
+    description: >-
+      Signing up with a registered account's address in the other case
+      (SCAN+X@LAB.TEST for scan+x@lab.test) made a new account: the site
+      emailed it a link to confirm, where the address as it was had been
+      refused or answered otherwise. Mail servers deliver both to the same
+      mailbox, so two accounts share one address, and which of them a
+      password reset, a social sign-in, or a support request reaches is the
+      site's guess: a way to take over, or lock out, the other account.
+    remediation: >-
+      Compare addresses (and usernames) the way mail servers do: case
+      ignored, after Unicode normalization; store them normalized, with a
+      unique index on the normalized form.
+    cwe: [178, 287]
+    tags: [auth]
+    references:
+      - title: OWASP - Authentication Cheat Sheet (user IDs)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#user-ids
+
+  - id: auth.registration.email-markup
+    name: Markup in Sign-up Fields Sent Unescaped in the Site's Email
+    severity: medium
+    description: >-
+      Signing up with markup in the name, the email the site sent had that
+      markup in its HTML as it was typed. Anyone can sign up with any
+      address, so anyone can make the site send its own email, from its own
+      domain (passing SPF, DKIM, and DMARC), to anyone, with links, images,
+      or a fake form of the attacker's in it: phishing that mail filters and
+      people both trust.
+    remediation: >-
+      Escape everything a user typed before it goes into an email's HTML (the
+      template engine's escaping, on in mail templates too), and keep what a
+      stranger can put in mail sent to another address to plain text.
+    cwe: [80, 79]
+    tags: [auth, email, injection]
+    references:
+      - title: OWASP - Cross Site Scripting Prevention Cheat Sheet (output encoding)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
+  - id: auth.email-change.unconfirmed
+    name: Account Address Changed Before the New One Is Confirmed
+    severity: medium
+    description: >-
+      After the account's address was changed on its settings page, the
+      account signed in with the new address before it was confirmed (before
+      the link the site emailed it was followed, or with no email to it at
+      all). Whoever can use the account (for a moment, or by a CSRF on the
+      form) can attach an address they don't own, or one that isn't anybody's
+      yet: the site then sends resets and notices there, and joins sign-ins
+      by that address (a social sign-in) to this account.
+    remediation: >-
+      Keep the old address in effect until the new one is confirmed by a link
+      or code sent to it, and tell the old address of the change, with a way
+      to undo it.
+    cwe: [287, 640]
+    tags: [auth, email]
+    references:
+      - title: OWASP ASVS 5.0 - V6.3.7 (notify users of changes to authentication details)
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
   - id: auth.registration.unverified-sign-in
     name: Account Usable Before Its Address Is Confirmed
     severity: low

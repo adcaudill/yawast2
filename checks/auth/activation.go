@@ -69,18 +69,19 @@ func passwordIn(m *inbox.Message, typed string) (string, bool) {
 func init() { engine.Register(AccountLifecycle{}) }
 
 const (
-	ruleActivationWeak        = "auth.activation.weak-token"
-	ruleActivationReusable    = "auth.activation.reusable"
-	ruleActivationLoginReused = "auth.activation.login-reusable"
-	ruleInitialWeak           = "auth.initial-password.weak"
-	ruleInitialReusable       = "auth.initial-password.reusable"
-	rulePasswordEmailed       = "auth.password.emailed"
-	ruleDeletedSession        = "auth.session.kept-after-delete"
-	ruleEmailChangeNoNotice   = "auth.email-change.no-notification"
-	ruleChangeCommon          = "auth.password-change.common-accepted"
-	ruleChangeSessionsKept    = "auth.password-change.sessions-kept"
-	ruleEndIneffective        = "auth.session.end-ineffective"
-	ruleEndNoReauth           = "auth.session.end-without-reauth"
+	ruleActivationWeak         = "auth.activation.weak-token"
+	ruleActivationReusable     = "auth.activation.reusable"
+	ruleActivationLoginReused  = "auth.activation.login-reusable"
+	ruleInitialWeak            = "auth.initial-password.weak"
+	ruleInitialReusable        = "auth.initial-password.reusable"
+	rulePasswordEmailed        = "auth.password.emailed"
+	ruleDeletedSession         = "auth.session.kept-after-delete"
+	ruleEmailChangeNoNotice    = "auth.email-change.no-notification"
+	ruleEmailChangeUnconfirmed = "auth.email-change.unconfirmed"
+	ruleChangeCommon           = "auth.password-change.common-accepted"
+	ruleChangeSessionsKept     = "auth.password-change.sessions-kept"
+	ruleEndIneffective         = "auth.session.end-ineffective"
+	ruleEndNoReauth            = "auth.session.end-without-reauth"
 )
 
 // AccountLifecycle tests an account from its start to its end, on one the
@@ -117,13 +118,16 @@ func (AccountLifecycle) Meta() engine.Meta {
 			"the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a " +
 			"common one, then back), then deletes the account from its settings and " +
 			"reports a session that stays signed in after it. Also reports an account that signs in before its address is " +
-			"confirmed, and a sign-up form that says an address is already registered.",
+			"confirmed (at sign-up, or after the address is changed), a sign-up form that says an address is already " +
+			"registered or takes it in another case as a new account, and markup typed at sign-up sent unescaped in the " +
+			"site's email.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"auth"},
 		Rules: []string{ruleActivationWeak, ruleActivationReusable, ruleActivationLoginReused, ruleInitialWeak,
 			ruleInitialReusable, rulePasswordEmailed, ruleDeletedSession, ruleEmailChangeNoNotice, ruleChangeCommon,
-			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth, ruleSignupEnum, ruleUnverifiedLogin},
+			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth, ruleSignupEnum, ruleUnverifiedLogin,
+			ruleEmailChangeUnconfirmed, ruleSignupCase, ruleEmailMarkup},
 	}
 }
 
@@ -149,6 +153,7 @@ func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
 	acts := activations(env)
 	reportUnverified(env, acts)
 	testSignupEnum(ctx, env, pool, cfg.Register, acct)
+	testEmailMarkup(ctx, env, pool, cfg.Register)
 	reportEmailed(env, acts)
 	testActivationTokens(env, acts)
 	var act activation
@@ -673,9 +678,21 @@ func (l *lifecycle) testEmailChange(ctx context.Context) bool {
 	wctx, cancel := context.WithTimeout(ctx, noConfirmWait)
 	m, werr := in.Wait(wctx, mark, func(m *inbox.Message) bool { return m.SentTo(addr) || toOld(m) })
 	cancel()
+	if werr != nil || !m.SentTo(addr) {
+		// Nothing to the new address: does the account take it anyway?
+		if l.signsInUnconfirmed(ctx, addr) {
+			l.reportUnconfirmed(page, old, addr, "after the account's address was changed on its settings page, it "+
+				"signed in with the new address, and no email had gone to that address to confirm it")
+		}
+	}
 	if werr == nil && m.SentTo(addr) {
 		toNew = true
 		if links := m.Links(env.Target.Hostname()); len(links) > 0 {
+			// Before the link: does the account already take the address?
+			if l.signsInUnconfirmed(ctx, addr) {
+				l.reportUnconfirmed(page, old, addr, "after the account's address was changed on its settings page, it "+
+					"signed in with the new address before the link the site emailed that address was followed")
+			}
 			addLinkSecrets(env, links[0])
 			if tab.Navigate(ctx, links[0]) == nil {
 				tab.PressOnly(ctx)
@@ -730,6 +747,27 @@ func (l *lifecycle) testEmailChange(ctx context.Context) bool {
 				"how":    "after the account's address was changed on its settings page, no email told the old address"}}})
 	}
 	return true
+}
+
+// signsInUnconfirmed reports whether the account signs in (for real: a
+// page shows it signed in, and nothing asks for the address to be
+// confirmed) with addr in place of its address, once.
+func (l *lifecycle) signsInUnconfirmed(ctx context.Context, addr string) bool {
+	if l.acct.Form == nil {
+		return false
+	}
+	trial := *l.acct
+	form := *l.acct.Form
+	form.User = addr
+	trial.Form = &form
+	trial.Email = addr
+	in, problem := signInAccount(signInOnce(ctx), l.env, &trial, signInApart)
+	return problem == "" && reallyIn(ctx, l.env, in)
+}
+
+func (l *lifecycle) reportUnconfirmed(page, old, addr, how string) {
+	l.env.Emit(finding.Finding{RuleID: ruleEmailChangeUnconfirmed, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: page}, Evidence: finding.Evidence{Data: map[string]string{"old": old, "new": addr, "how": how}}})
 }
 
 // changeTaken is what a settings page says once it took a change.

@@ -6,6 +6,7 @@ import (
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,6 +30,10 @@ import (
 // lifeOpts are how lifeApp handles an account's start and end.
 type lifeOpts struct {
 	enumerates    bool // signing up with a registered address says it's taken
+	caseFold      bool // addresses are compared without case (sound; otherwise SCAN@X is another account)
+	nameField     bool // the sign-up form asks for a name, which the confirmation email greets
+	rawName       bool // ... unescaped
+	newConfirm    bool // a changed address takes effect once a link sent to it is followed (sound)
 	unconfirmedOK bool // an account signs in before its address is confirmed
 	counter       bool // activation tokens count up (otherwise random)
 	singleUse     bool // an activation link works once
@@ -74,6 +79,8 @@ type lifeApp struct {
 	sessions map[string]*lifeUser
 	next     int
 	deleted  int
+	// pendingEmail holds address changes waiting for their link: old, new.
+	pendingEmail map[string][2]string
 }
 
 type lifeUser struct {
@@ -85,7 +92,8 @@ type lifeUser struct {
 
 func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Server, *lifeApp) {
 	t.Helper()
-	a := &lifeApp{users: map[string]*lifeUser{}, tokens: map[string]*lifeUser{}, sessions: map[string]*lifeUser{}, next: 1000}
+	a := &lifeApp{users: map[string]*lifeUser{}, tokens: map[string]*lifeUser{}, sessions: map[string]*lifeUser{}, next: 1000,
+		pendingEmail: map[string][2]string{}}
 	a.users[lifeAdmin] = &lifeUser{email: lifeAdmin, password: lifeAdminPW, active: true, id: 1, admin: true}
 	var srv *httptest.Server
 	page := func(w http.ResponseWriter, body string) {
@@ -101,8 +109,18 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		defer a.mu.Unlock()
 		return a.sessions[c.Value]
 	}
-	signupForm := `<h1>Create your account</h1><form method="post" action="/signup"><label>Email <input name="email" type="email" required></label>` +
+	nameInput := ""
+	if o.nameField {
+		nameInput = `<label>Name <input name="name" autocomplete="name"></label>`
+	}
+	signupForm := `<h1>Create your account</h1><form method="post" action="/signup">` + nameInput + `<label>Email <input name="email" type="email" required></label>` +
 		`<label>Password <input name="password" type="password" required></label><button>Create account</button></form>`
+	key := func(email string) string {
+		if o.caseFold {
+			return strings.ToLower(email)
+		}
+		return email
+	}
 	if o.madePass {
 		signupForm = `<h1>Create your account</h1><form method="post" action="/signup"><label>Email <input name="email" type="email" required></label>` +
 			`<button>Create account</button></form>`
@@ -123,7 +141,7 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			return
 		}
 		a.mu.Lock()
-		if a.users[email] != nil {
+		if a.users[key(email)] != nil {
 			a.mu.Unlock()
 			if o.enumerates {
 				page(w, "<p>That email is already registered.</p>"+signupForm)
@@ -133,7 +151,7 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			return
 		}
 		u := &lifeUser{email: email, password: pw, id: a.next + 1}
-		a.users[email] = u
+		a.users[key(email)] = u
 		a.next++
 		tok := sessionID()
 		if o.counter {
@@ -142,6 +160,12 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		a.tokens[tok] = u
 		a.mu.Unlock()
 		extra := ""
+		if name := r.FormValue("name"); o.nameField && name != "" {
+			if !o.rawName {
+				name = html.EscapeString(name)
+			}
+			extra += "<p>Hello " + name + ",</p>"
+		}
 		if o.mailPass || o.madePass {
 			extra = "<p>Your password is: " + pw + "</p>"
 		}
@@ -180,7 +204,7 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, _ *http.Request) { page(w, loginForm) })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
-		u := a.users[r.FormValue("email")]
+		u := a.users[key(r.FormValue("email"))]
 		a.mu.Unlock()
 		if u == nil || u.gone || u.password != r.FormValue("password") || (!u.active && !o.unconfirmedOK) {
 			page(w, "<p>Wrong details, or the email isn't confirmed.</p>"+loginForm)
@@ -236,9 +260,21 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		}
 		a.mu.Lock()
 		old := u.email
-		delete(a.users, old)
+		if o.newConfirm {
+			tok := sessionID()
+			a.pendingEmail[tok] = [2]string{old, addr}
+			a.mu.Unlock()
+			msg := "From: Notes <no-reply@notes.example>\r\nTo: " + addr + "\r\nSubject: Confirm your new email address\r\nDate: " + time.Now().Format(time.RFC1123Z) +
+				"\r\nContent-Type: text/html\r\n\r\n<p><a href=\"" + srv.URL + "/settings/email/confirm?t=" + tok + "\">Confirm this address</a></p>\r\n"
+			if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
+				t.Error(err)
+			}
+			page(w, "<p>Saved. Check your new email address for a link to confirm it.</p>")
+			return
+		}
+		delete(a.users, key(old))
 		u.email = addr
-		a.users[addr] = u
+		a.users[key(addr)] = u
 		a.mu.Unlock()
 		if o.emailNotice {
 			msg := "From: Notes <no-reply@notes.example>\r\nTo: " + old + "\r\nSubject: Your email address was changed\r\nDate: " + time.Now().Format(time.RFC1123Z) +
@@ -248,6 +284,30 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			}
 		}
 		page(w, "<p>Saved.</p>")
+	})
+	mux.HandleFunc("GET /settings/email/confirm", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		p, ok := a.pendingEmail[r.URL.Query().Get("t")]
+		delete(a.pendingEmail, r.URL.Query().Get("t"))
+		u := a.users[key(p[0])]
+		if ok && u != nil {
+			delete(a.users, key(p[0]))
+			u.email = p[1]
+			a.users[key(p[1])] = u
+		}
+		a.mu.Unlock()
+		if !ok || u == nil {
+			page(w, "<p>That link isn't valid.</p>")
+			return
+		}
+		if o.emailNotice {
+			msg := "From: Notes <no-reply@notes.example>\r\nTo: " + p[0] + "\r\nSubject: Your email address was changed\r\nDate: " + time.Now().Format(time.RFC1123Z) +
+				"\r\nContent-Type: text/plain\r\n\r\nYour account's email address was changed. Not you? Contact us.\r\n"
+			if _, err := box.Append("INBOX", literal{bytes.NewReader([]byte(msg)), int64(len(msg))}, &imap.AppendOptions{}); err != nil {
+				t.Error(err)
+			}
+		}
+		page(w, "<p>Your new email address is confirmed.</p>")
 	})
 	mux.HandleFunc("POST /settings/password", func(w http.ResponseWriter, r *http.Request) {
 		u := current(r)
@@ -479,27 +539,40 @@ func TestAccountLifecycle(t *testing.T) {
 		o       lifeOpts
 		want    []string
 		deleted int
+		watch   []string // rules looked at besides the usual ones (reported by every case the fake leaves open)
 	}{
 		{"weak", lifeOpts{counter: true, mailPass: true},
-			[]string{"auth.activation.reusable", "auth.activation.weak-token", "auth.email-change.no-notification", "auth.password.emailed", "auth.session.kept-after-delete"}, 1},
-		{"good", lifeOpts{singleUse: true, endSessions: true, emailNotice: true}, nil, 1},
-		{"no deletion", lifeOpts{singleUse: true, noDelete: true, emailNotice: true}, nil, 0},
-		{"link signs in again", lifeOpts{signInLink: true, endSessions: true, emailNotice: true}, []string{"auth.activation.login-reusable"}, 1},
+			[]string{"auth.activation.reusable", "auth.activation.weak-token", "auth.email-change.no-notification", "auth.password.emailed", "auth.session.kept-after-delete"}, 1, nil},
+		{"good", lifeOpts{singleUse: true, endSessions: true, emailNotice: true}, nil, 1, nil},
+		{"no deletion", lifeOpts{singleUse: true, noDelete: true, emailNotice: true}, nil, 0, nil},
+		{"link signs in again", lifeOpts{signInLink: true, endSessions: true, emailNotice: true}, []string{"auth.activation.login-reusable"}, 1, nil},
 		{"password made and emailed", lifeOpts{madePass: true, singleUse: true, endSessions: true, emailNotice: true},
-			[]string{"auth.initial-password.reusable", "auth.initial-password.weak"}, 1},
+			[]string{"auth.initial-password.reusable", "auth.initial-password.weak"}, 1, nil},
 		{"password change: common taken, sessions kept", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true},
-			[]string{"auth.password-change.common-accepted", "auth.password-change.sessions-kept"}, 1},
-		{"password change: sound", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwEndsOthers: true}, nil, 1},
+			[]string{"auth.password-change.common-accepted", "auth.password-change.sessions-kept"}, 1, nil},
+		{"password change: sound", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwEndsOthers: true}, nil, 1, nil},
 		{"sessions: ended without the password", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true},
-			[]string{"auth.session.end-without-reauth"}, 1},
-		{"sessions: the password asked", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeAsks: true}, nil, 1},
+			[]string{"auth.session.end-without-reauth"}, 1, nil},
+		{"sessions: the password asked", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeAsks: true}, nil, 1, nil},
 		{"sessions: revoking does nothing", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, sessionList: true, revokeBroken: true},
-			[]string{"auth.session.end-ineffective"}, 1},
-		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1},
+			[]string{"auth.session.end-ineffective"}, 1, nil},
+		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1, nil},
 		{"sign-up names a registered address", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true},
-			[]string{"auth.user-enum.registration"}, 1},
+			[]string{"auth.user-enum.registration"}, 1, nil},
 		{"signs in unconfirmed", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, unconfirmedOK: true},
-			[]string{"auth.registration.unverified-sign-in"}, 1},
+			[]string{"auth.registration.unverified-sign-in"}, 1, nil},
+		{"email change: taken at once", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, caseFold: true},
+			[]string{"auth.email-change.unconfirmed"}, 1, []string{"auth.email-change.unconfirmed"}},
+		{"email change: confirmed first", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, caseFold: true, newConfirm: true},
+			nil, 1, []string{"auth.email-change.unconfirmed"}},
+		{"sign-up: another case is another account", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true},
+			[]string{"auth.registration.case-duplicate", "auth.user-enum.registration"}, 1, []string{"auth.registration.case-duplicate"}},
+		{"sign-up: case folded", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true, caseFold: true},
+			[]string{"auth.user-enum.registration"}, 1, []string{"auth.registration.case-duplicate"}},
+		{"sign-up: the name in the email, raw", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, caseFold: true, nameField: true, rawName: true},
+			[]string{"auth.registration.email-markup"}, 1, []string{"auth.registration.email-markup"}},
+		{"sign-up: the name in the email, escaped", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, caseFold: true, nameField: true},
+			nil, 1, []string{"auth.registration.email-markup"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -512,7 +585,7 @@ func TestAccountLifecycle(t *testing.T) {
 				if strings.HasPrefix(id, "auth.activation.") || strings.HasPrefix(id, "auth.initial-password.") ||
 					id == "auth.password.emailed" || id == "auth.session.kept-after-delete" || id == "auth.email-change.no-notification" ||
 					strings.HasPrefix(id, "auth.password-change.") || strings.HasPrefix(id, "auth.session.end-") ||
-					id == "auth.user-enum.registration" || id == "auth.registration.unverified-sign-in" {
+					id == "auth.user-enum.registration" || id == "auth.registration.unverified-sign-in" || slices.Contains(c.watch, id) {
 					got = append(got, id)
 				}
 			}
