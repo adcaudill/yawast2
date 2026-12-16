@@ -54,6 +54,10 @@ type Request struct {
 	// Triage, if set, marks findings as suppressed (ignore rules) or as
 	// new or unchanged (a baseline); see internal/triage.
 	Triage func(*finding.Finding)
+	// PreviousTicketKeys and PreviousAt are a baseline report's session
+	// ticket key names, by address, and when it finished.
+	PreviousTicketKeys map[string]string
+	PreviousAt         time.Time
 }
 
 // Policy limits what a request may do; the MCP server's command line sets
@@ -276,6 +280,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if len(pol.Allow) > 0 {
 		settings.AllowHost = pol.Allows
 	}
+	settings.PreviousTicketKeys, settings.PreviousAt = req.PreviousTicketKeys, req.PreviousAt
 	if mode == Web {
 		scope, err := httpx.NewScope(target.Hostname(), v.Strings("include-url"), v.Strings("exclude-url"))
 		if err != nil {

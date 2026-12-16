@@ -283,6 +283,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Remediation with client impact | ✅ the smallest hardened configuration, each step simulated against the captured clients (who loses access, who gains), with nginx, Apache, or HAProxy configuration (`tls.remediation`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ generic advice | 🟡 generic | ❌ | – |
+| Session ticket key rotation and sharing | ✅ the key name (`tls.ticket-key`), shared across addresses, and unrotated against `--baseline` (`tls.ticket.key-not-rotated`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Letter grade | ✅ SSL Labs' guide (2009r), with the score and the caps named (`tls.grade`), beside Mozilla's profiles | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | – |
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
@@ -328,6 +329,7 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
 | Remediation plan | applied to a real nginx and rescanned (`tls-remediation`) |
+| Session ticket keys | nginx with a key file (the name matches its first 16 bytes) and with its own key, against a backdated baseline (`tls-ticket-keys`); the key name was also read on Google, Cloudflare, Wikipedia, and Microsoft, and "varies" on GitHub and Amazon |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
 | STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |

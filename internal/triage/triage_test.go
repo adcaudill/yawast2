@@ -1,6 +1,8 @@
 package triage
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -45,5 +47,22 @@ func TestApply(t *testing.T) {
 		if _, err := New([]Ignore{bad}, "", now); err == nil {
 			t.Errorf("accepted %+v", bad)
 		}
+	}
+}
+
+func TestBaselineTicketKeys(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "baseline.json")
+	rep := `{"schema_version":"1.7.0","finished_at":"2026-12-01T10:00:00Z","findings":[{"fingerprint":"abc"}],
+		"observations":[{"kind":"tls.ticket-key","subject":"example.com:443","value":"0011"},{"kind":"tls.grade","subject":"x","value":"A"}]}`
+	if err := os.WriteFile(path, []byte(rep), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(nil, path, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.TicketKeys) != 1 || s.TicketKeys["example.com:443"] != "0011" || s.BaselineAt.Format(time.RFC3339) != "2026-12-01T10:00:00Z" {
+		t.Errorf("%v %v", s.TicketKeys, s.BaselineAt)
 	}
 }

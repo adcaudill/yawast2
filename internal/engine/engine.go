@@ -145,6 +145,10 @@ type Settings struct {
 	// (yawast tls --mail-domain). Empty means the target's registrable
 	// domain.
 	MailDomain string
+	// PreviousTicketKeys are the session ticket key names a baseline
+	// report saw, by address, and PreviousAt when it finished.
+	PreviousTicketKeys map[string]string
+	PreviousAt         time.Time
 }
 
 // DefaultMaxPages is the default crawl budget. Active checks test every

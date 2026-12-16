@@ -832,6 +832,22 @@
     ]
   },
   {
+    "id": "tls.ticket-key",
+    "name": "Session ticket key rotation",
+    "description": "Reads the key name in the server's session tickets, at each of its addresses, and with --baseline reports a key unchanged for a day or more.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ticket.key-not-rotated"
+    ],
+    "observes": [
+      "tls.ticket-key"
+    ]
+  },
+  {
     "id": "tls.ticketbleed",
     "name": "Ticketbleed",
     "description": "Resumes a session from its ticket with a 1-byte session ID and checks whether the server echoes 32 bytes.",

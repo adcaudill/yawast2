@@ -162,6 +162,8 @@ var ObservationKinds = map[string]string{
 	"tls.remediation": "The smallest hardened TLS configuration, in steps (items), each simulated against real clients: " +
 		"what it fixes, which clients would lose access, and which get a better connection; with the configuration for " +
 		"the server software that terminates TLS, when known.",
+	"tls.ticket-key": "The name of the key the server's session tickets are encrypted with (hex), as two tickets in a " +
+		"row show it, with the server's other addresses that share it; \"varies\" when tickets don't show one.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +
