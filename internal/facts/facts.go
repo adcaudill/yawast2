@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/apidesc"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -130,6 +131,11 @@ var (
 	// OAuthFlows are the OAuth flows auth.oauth found: authorization
 	// requests the site sends browsers to.
 	OAuthFlows = engine.NewKey[[]OAuthFlow]("oauth.flows")
+
+	// APIOperations are the operations of the OpenAPI documents the scan
+	// read (given or found), with what each says of its security and its
+	// answers. Appended in PhaseAnalysis by discovery.openapi.
+	APIOperations = engine.NewKey[[]apidesc.Operation]("openapi.operations")
 )
 
 // ProxyInfo describes the tiers serving the target: Front answered requests

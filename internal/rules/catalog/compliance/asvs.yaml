@@ -286,8 +286,8 @@ requirements:
   - id: "V8.2.1"
     title: "Application ensures that function-level access is restricted to consumers with explicit permissions (L1)"
     testable: true
-    note: "Partly covered: auth.access.unauthenticated, app.admin-panel, http.forbidden.bypass"
-    rules: [auth.access.unauthenticated, app.admin-panel, http.forbidden.bypass]
+    note: "Partly covered: auth.access.unauthenticated, auth.api.unauthenticated, .fake-credential (API operations without credentials, or with made-up ones), http.api.old-version-unauthenticated, app.admin-panel, http.forbidden.bypass"
+    rules: [auth.access.unauthenticated, auth.api.unauthenticated, auth.api.fake-credential, http.api.old-version-unauthenticated, app.admin-panel, http.forbidden.bypass]
 
   - id: "V8.2.2"
     title: "Application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate… (L1)"
@@ -421,8 +421,8 @@ requirements:
   - id: "V15.3.1"
     title: "Application only returns the required subset of fields from a data object (L1)"
     testable: true
-    note: "Partly covered: http.content.secret-field (password hashes, salts, MFA and client secrets in API responses), auth.password-returned; other excess fields not judged"
-    rules: [http.content.secret-field, auth.password-returned]
+    note: "Partly covered: http.content.secret-field (password hashes, salts, MFA and client secrets in API responses), http.api.undocumented-field (sensitive fields an OpenAPI response schema doesn't list), auth.password-returned; without a description, other excess fields not judged"
+    rules: [http.content.secret-field, http.api.undocumented-field, auth.password-returned]
 
   - id: "V1.1.1"
     title: "Input is decoded or unescaped into a canonical form only once, it is only decoded when encoded data in that form is expected, and that… (L2)"
@@ -1837,8 +1837,8 @@ requirements:
   - id: "V14.2.6"
     title: "Application only returns the minimum required sensitive data for the application's functionality (L3)"
     testable: true
-    note: "Partly covered: http.content.secret-field, auth.password-returned"
-    rules: [http.content.secret-field, auth.password-returned]
+    note: "Partly covered: http.content.secret-field, http.api.undocumented-field, auth.password-returned"
+    rules: [http.content.secret-field, http.api.undocumented-field, auth.password-returned]
 
   - id: "V14.2.7"
     title: "Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… (L3)"

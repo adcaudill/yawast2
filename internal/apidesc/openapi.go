@@ -40,6 +40,9 @@ type OpenAPI struct {
 	// Skipped explains operations left out, by reason.
 	Skipped map[string]int
 	Points  []inject.Point
+	// Ops are the operations that could be built as requests (those with
+	// nothing to inject too), with their security and responses.
+	Ops []Operation
 	// Placeholder is the server host the document named, when it can't be
 	// a real site (dvwa.test, api.example.com) and the document's own host
 	// was used instead.
@@ -149,7 +152,16 @@ func parseOpenAPI(docURL *url.URL, body []byte, rebase bool) (*OpenAPI, error) {
 				continue
 			}
 			ps := mergeParams(shared, params(r, op["parameters"]))
-			pts, why := operationPoints(r, base, path, strings.ToUpper(method), ps, op, v2, docURL.String())
+			pts, built, why := operationPoints(r, base, path, strings.ToUpper(method), ps, op, v2, docURL.String())
+			if built != nil {
+				id := str(op["operationId"])
+				if id == "" {
+					id = strings.ToUpper(method) + " " + path
+				}
+				out.Ops = append(out.Ops, Operation{ID: id, Method: strings.ToUpper(method), Path: path, URL: built.url,
+					ContentType: built.contentType, Body: []byte(built.body), Auth: security(r, doc, op, v2),
+					Response: responseShape(doc, op, v2)})
+			}
 			if why != "" {
 				out.Skipped[why]++
 				continue
@@ -256,7 +268,13 @@ var pathParam = regexp.MustCompile(`\{([^}/]+)\}`)
 
 // operationPoints builds the operation's request and returns its points, or
 // why it was left out.
-func operationPoints(r *resolver, base *url.URL, path, method string, ps []param, op map[string]any, v2 bool, source string) ([]inject.Point, string) {
+// builtRequest is an operation's request, at its examples.
+type builtRequest struct {
+	url               *url.URL
+	contentType, body string
+}
+
+func operationPoints(r *resolver, base *url.URL, path, method string, ps []param, op map[string]any, v2 bool, source string) ([]inject.Point, *builtRequest, string) {
 	values := map[string]string{}
 	q := url.Values{}
 	form := url.Values{}
@@ -283,7 +301,7 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 		return url.PathEscape(v)
 	})
 	if missing {
-		return nil, "path parameters without a value"
+		return nil, nil, "path parameters without a value"
 	}
 
 	contentType, body := "", ""
@@ -292,7 +310,7 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 			content, _ := rb["content"].(map[string]any)
 			ct, media := pickMedia(content)
 			if ct == "" && rb["required"] == true {
-				return nil, "request bodies of unsupported types"
+				return nil, nil, "request bodies of unsupported types"
 			}
 			if ct != "" {
 				m, _ := media.(map[string]any)
@@ -313,7 +331,7 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 					fields, files := multipartFields(r, m["schema"], v)
 					b, mct, err := multipartRequest(fields, files)
 					if err != nil {
-						return nil, "request bodies that could not be built"
+						return nil, nil, "request bodies that could not be built"
 					}
 					contentType, body = mct, b
 				case "application/xml":
@@ -329,7 +347,7 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 	case jsonBody != nil:
 		b, err := json.Marshal(jsonable(jsonBody))
 		if err != nil {
-			return nil, "request bodies that could not be built"
+			return nil, nil, "request bodies that could not be built"
 		}
 		contentType, body = "application/json", string(b)
 	case len(form) > 0:
@@ -343,10 +361,11 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 	u.RawQuery = q.Encode()
 	pts := inject.FromRequest(method, &u, contentType, body, nil, "openapi@"+source)
 	pts = append(pts, pathPoints(method, &u, prefix+strings.TrimPrefix(path, "/"), values, contentType, body, source)...)
+	built := &builtRequest{url: &u, contentType: contentType, body: body}
 	if len(pts) == 0 {
-		return nil, "operations with nothing to inject"
+		return nil, built, "operations with nothing to inject"
 	}
-	return pts, ""
+	return pts, built, ""
 }
 
 var wholeParam = regexp.MustCompile(`^\{([^}/]+)\}$`)

@@ -2150,6 +2150,84 @@ rules:
       - title: PortSwigger - Web cache poisoning
         url: https://portswigger.net/web-security/web-cache-poisoning
 
+  - id: http.api.spec-security-mismatch
+    name: API Description Requires Credentials the API Doesn't
+    severity: low
+    description: >-
+      The API's OpenAPI description says this operation needs credentials
+      (its security requirement), and the API answered it without any, with
+      data. Either the operation is public by design and the description
+      is wrong (it puts a security requirement on every operation, public
+      ones too), or the API forgot the check. Nothing else here says the data
+      is private, so it isn't reported as missing authentication; a
+      description that says the opposite of what the API does misleads its
+      clients, and the reviews and tests built from it.
+    remediation: >-
+      Decide whether the operation is public. If it is, mark it so in the
+      description (security: []); if not, require credentials for it, as the
+      description says.
+    cwe: [1059]
+    tags: [api]
+    references:
+      - title: OpenAPI Specification - Security Requirement Object
+        url: https://spec.openapis.org/oas/v3.1.0#security-requirement-object
+
+  - id: http.api.undocumented-field
+    name: API Answer With Undocumented Sensitive Fields
+    severity: medium
+    description: >-
+      An API operation answered with fields its OpenAPI response schema
+      doesn't document, with names of an account's rights or state,
+      internal notes, credentials, or personal data. The API returns more of
+      its records than it means to, usually a database object serialized
+      whole: every caller gets them, and the client that hides them on screen
+      hides nothing from whoever reads the answer.
+    remediation: >-
+      Build answers from an explicit list of fields for each operation (a
+      response model or serializer), not from the stored object; and check
+      in CI that answers match the response schema (a contract test).
+    cwe: [213, 200]
+    tags: [api, disclosure]
+    references:
+      - title: OWASP API Security Top 10 - API3:2023 Broken Object Property Level Authorization
+        url: https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/
+
+  - id: http.api.old-version
+    name: Older API Version Still Served
+    severity: low
+    description: >-
+      An API path at an older version (/v1/ beside /v2/) still answers with
+      data, where a version that doesn't exist doesn't. An API the current
+      one replaced is still running, usually with the flaws the new one
+      fixed, and outside what's maintained and monitored.
+    remediation: >-
+      Retire old API versions on a published schedule, or keep them to the
+      same security fixes and checks as the current one; keep an inventory
+      of what each host serves.
+    cwe: [1059]
+    tags: [api]
+    references:
+      - title: OWASP API Security Top 10 - API9:2023 Improper Inventory Management
+        url: https://owasp.org/API-Security/editions/2023/en/0xa9-improper-inventory-management/
+
+  - id: http.api.old-version-unauthenticated
+    name: Older API Version Answers Without Credentials
+    severity: high
+    description: >-
+      Without credentials, the current version of an API path refused the
+      request, and an older version of the same path (/v1/ beside /v2/)
+      answered it with data. The older API skips the authentication the
+      current one has: anyone can get the data through it.
+    remediation: >-
+      Take the older version down, or put it behind the same authentication
+      as the current one; keep an inventory of the API versions each host
+      serves.
+    cwe: [306, 1059]
+    tags: [api, auth, access-control]
+    references:
+      - title: OWASP API Security Top 10 - API9:2023 Improper Inventory Management
+        url: https://owasp.org/API-Security/editions/2023/en/0xa9-improper-inventory-management/
+
   - id: http.smuggling
     name: HTTP Request Smuggling
     severity: high

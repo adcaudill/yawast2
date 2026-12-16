@@ -132,7 +132,7 @@ below, so a change here belongs there too.
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V8.1.1 | Authorization documentation defines rules for restricting function-level and data-specific access based on consumer permissions and… | ⛔ | documentation or process |
-| V8.2.1 | Application ensures that function-level access is restricted to consumers with explicit permissions | 🟡 | `auth.access.unauthenticated`, `app.admin-panel`, `http.forbidden.bypass` |
+| V8.2.1 | Application ensures that function-level access is restricted to consumers with explicit permissions | 🟡 | `auth.access.unauthenticated`, `auth.api.unauthenticated`, `.fake-credential` (API operations without credentials, or with made-up ones), `http.api.old-version-unauthenticated`, `app.admin-panel`, `http.forbidden.bypass` |
 | V8.2.2 | Application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate… | 🟡 | `auth.access.idor` |
 | V8.3.1 | Application enforces authorization rules at a trusted service layer and doesn't rely on controls that an untrusted consumer could… | 🟡 | `auth.access.unauthenticated`, `http.forbidden.bypass` |
 
@@ -190,7 +190,7 @@ below, so a change here belongs there too.
 |---|---|---|---|
 | V15.1.1 | Application documentation defines risk based remediation time frames for 3rd party component versions with vulnerabilities and for… | ⛔ | documentation or process |
 | V15.2.1 | Application only contains components which have not breached the documented update and remediation time frames | ✅ | `software.outdated`, `software.unsupported`, `js.vulnerable.*`, the app CVE checks |
-| V15.3.1 | Application only returns the required subset of fields from a data object | 🟡 | `http.content.secret-field` (password hashes, salts, MFA and client secrets in API responses), `auth.password-returned`; other excess fields not judged |
+| V15.3.1 | Application only returns the required subset of fields from a data object | 🟡 | `http.content.secret-field` (password hashes, salts, MFA and client secrets in API responses), `http.api.undocumented-field` (sensitive fields an OpenAPI response schema doesn't list), `auth.password-returned`; without a description, other excess fields not judged |
 
 ## Level 2
 
@@ -607,7 +607,7 @@ Requirements ASVS adds at L3; a level-3 application must also meet the levels be
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V14.2.5 | Caching mechanisms are configured to only cache responses which have the expected content type for that resource and do not contain… | ✅ | `http.cache-deception`, `http.cache-poisoning` |
-| V14.2.6 | Application only returns the minimum required sensitive data for the application's functionality | 🟡 | `http.content.secret-field`, `auth.password-returned` |
+| V14.2.6 | Application only returns the minimum required sensitive data for the application's functionality | 🟡 | `http.content.secret-field`, `http.api.undocumented-field`, `auth.password-returned` |
 | V14.2.7 | Sensitive information is subject to data retention classification, ensuring that outdated or unnecessary data is deleted automatically,… | ⛔ | retention |
 | V14.2.8 | Sensitive information is removed from the metadata of user-submitted files unless storage is consented to by the user | ✅ | `http.upload.metadata-kept`: an uploaded JPEG served back with its EXIF |
 
