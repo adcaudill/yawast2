@@ -43,6 +43,10 @@ type Root struct {
 // Cert returns the parsed certificate.
 func (r *Root) Cert() *x509.Certificate { return r.cert }
 
+// Distrust returns the date after which certificates issued under the
+// root are distrusted, or the zero time.
+func (r *Root) Distrust() time.Time { return r.distrust }
+
 // DistrustedFor reports whether a certificate issued at notBefore under this
 // root is distrusted.
 func (r *Root) DistrustedFor(notBefore time.Time) bool {

@@ -72,6 +72,21 @@ rules:
     cwe: [295]
     tags: [tls, certificate]
 
+  - id: tls.cert.ca-distrust-upcoming
+    name: Certificate Authority Distrusted for New Certificates Soon
+    severity: medium
+    description: >-
+      Mozilla's root store has a date, still to come, after which it stops
+      trusting certificates issued under this certificate's root (a CA
+      being phased out, as Symantec, Entrust, and others were). The
+      certificate in use stays trusted until it expires, but the next one
+      the same CA issues after that date won't be: browsers and other
+      clients that use Mozilla's store will reject the site after its next
+      renewal.
+    remediation: Move to another certificate authority before the date, and renew from it.
+    cwe: [295]
+    tags: [tls]
+
   - id: tls.cert.platform-trust
     name: Certificate Trusted by Some Platforms Only
     severity: medium

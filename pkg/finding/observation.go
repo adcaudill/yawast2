@@ -162,6 +162,9 @@ var ObservationKinds = map[string]string{
 	"tls.remediation": "The smallest hardened TLS configuration, in steps (items), each simulated against real clients: " +
 		"what it fixes, which clients would lose access, and which get a better connection; with the configuration for " +
 		"the server software that terminates TLS, when known.",
+	"tls.calendar": "What will change for the certificate, and when (items, by date): its expiry, CA certificates that " +
+		"expire before it, the CA/Browser Forum's shrinking certificate lifetimes against its own, Chrome's P-256 distrust, " +
+		"and distrust dates set for its root.",
 	"tls.ticket-key": "The name of the key the server's session tickets are encrypted with (hex), as two tickets in a " +
 		"row show it, with the server's other addresses that share it; \"varies\" when tickets don't show one.",
 	"http.origins": "The HTTPS hosts the application uses (items), from its pages, scripts, forms, and browser requests, " +
