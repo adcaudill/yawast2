@@ -690,6 +690,20 @@
     ]
   },
   {
+    "id": "tls.alpaca-services",
+    "name": "ALPACA across the host's services",
+    "description": "Connects to the host's FTP and mail TLS ports and reports one whose certificate is valid for the site and which accepts a handshake for HTTP (the ALPACA cross-protocol attack's preconditions).",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "rules": [
+      "tls.alpaca.cross-service"
+    ]
+  },
+  {
     "id": "tls.ccs-injection",
     "name": "OpenSSL CCS injection",
     "description": "Sends ChangeCipherSpec before the key exchange and checks whether the server accepts it.",
@@ -3717,6 +3731,19 @@
     ]
   },
   {
+    "id": "http.origins",
+    "name": "HTTPS hosts the application uses",
+    "description": "Lists the HTTPS hosts the pages, scripts, forms, and browser requests use, first and third party (an observation; --tls-hosts all checks the first-party hosts' TLS).",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "http"
+    ],
+    "observes": [
+      "http.origins"
+    ]
+  },
+  {
     "id": "http.redirect-body",
     "name": "Redirects that carry a page",
     "description": "Finds redirects whose body is a whole page (execution after redirect): firm where the redirect goes to a sign-in page, as a missing stop after an access check. No requests of its own.",
@@ -3874,6 +3901,20 @@
     ],
     "observes": [
       "tls.grade"
+    ]
+  },
+  {
+    "id": "tls.hosts",
+    "name": "TLS consistency across the application's hosts",
+    "description": "With --tls-hosts all, compares the protocol versions, cipher suites, and groups of the application's first-party hosts with the target's, and reports the hosts that differ.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "rules": [
+      "tls.hosts.inconsistent"
     ]
   },
   {

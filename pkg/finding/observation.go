@@ -164,6 +164,8 @@ var ObservationKinds = map[string]string{
 		"the server software that terminates TLS, when known.",
 	"tls.ticket-key": "The name of the key the server's session tickets are encrypted with (hex), as two tickets in a " +
 		"row show it, with the server's other addresses that share it; \"varies\" when tickets don't show one.",
+	"http.origins": "The HTTPS hosts the application uses (items), from its pages, scripts, forms, and browser requests, " +
+		"each first or third party; --tls-hosts all checks the first-party hosts' TLS.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +
