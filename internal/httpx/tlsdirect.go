@@ -30,15 +30,16 @@ func (c *Client) TLSHandshakeWith(ctx context.Context, addr string, cfg *tls.Con
 		return nil, err
 	}
 	defer func() { _ = raw.Close() }()
+	over := raw
 	if prepare != nil {
 		// prepare returns the connection to run TLS over: raw, or one
 		// wrapping it (MS-SQL frames the handshake in TDS packets).
-		if raw, err = prepare(ctx, raw); err != nil {
+		if over, err = prepare(ctx, raw); err != nil {
 			return nil, err
 		}
 	}
-	_ = raw.SetDeadline(time.Now().Add(c.timeout()))
-	conn := tls.Client(raw, cfg)
+	_ = over.SetDeadline(time.Now().Add(c.timeout()))
+	conn := tls.Client(over, cfg)
 	if err := conn.HandshakeContext(ctx); err != nil {
 		return nil, err
 	}
