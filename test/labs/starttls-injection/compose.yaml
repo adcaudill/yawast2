@@ -1,0 +1,12 @@
+# STARTTLS command injection (CVE-2011-0411); see README.md.
+services:
+  # Postfix 2.7.2: runs a command sent with STARTTLS after the handshake.
+  postfix-2.7.2:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: "2.7.2"}}
+    ports: ["127.0.0.1:9531:25"]
+  # Postfix 2.7.3: discards it (the fix).
+  postfix-2.7.3:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: "2.7.3"}}
+    ports: ["127.0.0.1:9532:25"]

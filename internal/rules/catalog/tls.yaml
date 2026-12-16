@@ -885,6 +885,26 @@ rules:
       - title: ALPACA
         url: https://alpaca-attack.com/
 
+  - id: tls.starttls.injection
+    name: STARTTLS Command Injection
+    severity: high
+    description: >-
+      The server ran a command that was sent in plain text together with
+      STARTTLS, answering it after the TLS handshake as if the client had
+      sent it encrypted (CVE-2011-0411 and its kin). A man in the middle can
+      add commands to the plain-text part of a victim's connection and have
+      them run in the victim's encrypted session, for example to have a
+      mail server deliver a copy of a message, or to capture credentials.
+    remediation: >-
+      Update the server: after STARTTLS it must discard anything it has
+      already read, as fixed releases do (Postfix 2.7.3 and later, Cyrus
+      IMAP 2.4.7, Pure-FTPd 1.0.30, and others).
+    cwe: [74]
+    tags: [tls]
+    references:
+      - title: Plaintext command injection in multiple implementations of STARTTLS (CERT VU#555316)
+        url: https://www.kb.cert.org/vuls/id/555316
+
   - id: tls.opossum
     name: HTTP Upgrade to TLS Accepted (Opossum)
     severity: medium

@@ -54,6 +54,12 @@ const clientName = "localhost"
 // name (XMPP needs it). On success, the next bytes on conn are the
 // client's TLS handshake.
 func Upgrade(ctx context.Context, conn net.Conn, proto, host string) error {
+	return negotiate(ctx, conn, proto, host, "")
+}
+
+// negotiate is Upgrade, with extra sent right after the STARTTLS command,
+// in the same write, for the line-based protocols (Injection's probe).
+func negotiate(ctx context.Context, conn net.Conn, proto, host, extra string) error {
 	if dl, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(dl)
 	} else {
@@ -66,23 +72,23 @@ func Upgrade(ctx context.Context, conn net.Conn, proto, host string) error {
 	var err error
 	switch proto {
 	case "smtp":
-		err = smtp(conn, r, "EHLO")
+		err = smtp(conn, r, "EHLO", extra)
 	case "lmtp":
-		err = smtp(conn, r, "LHLO")
+		err = smtp(conn, r, "LHLO", extra)
 	case "nntp":
-		err = nntp(conn, r)
+		err = nntp(conn, r, extra)
 	case "sieve":
-		err = sieve(conn, r)
+		err = sieve(conn, r, extra)
 	case "mysql":
 		err = mysql(conn)
 	case "rdp":
 		err = rdp(conn)
 	case "imap":
-		err = imap(conn, r)
+		err = imap(conn, r, extra)
 	case "pop3":
-		err = pop3(conn, r)
+		err = pop3(conn, r, extra)
 	case "ftp":
-		err = ftp(conn, r)
+		err = ftp(conn, r, extra)
 	case "ldap":
 		err = ldap(conn)
 	case "xmpp":
@@ -192,7 +198,7 @@ func expect(code, want string, lines []string) error {
 }
 
 // smtp is SMTP's exchange, and LMTP's (RFC 2033), which greets with LHLO.
-func smtp(conn net.Conn, r *lineReader, hello string) error {
+func smtp(conn net.Conn, r *lineReader, hello, extra string) error {
 	code, lines, err := r.reply()
 	if err != nil {
 		return err
@@ -219,7 +225,7 @@ func smtp(conn net.Conn, r *lineReader, hello string) error {
 	if !offered {
 		return ErrNotOffered
 	}
-	if err := send(conn, "STARTTLS\r\n"); err != nil {
+	if err := send(conn, "STARTTLS\r\n"+extra); err != nil {
 		return err
 	}
 	code, lines, err = r.reply()
@@ -229,7 +235,7 @@ func smtp(conn net.Conn, r *lineReader, hello string) error {
 	return expect(code, "220", lines)
 }
 
-func ftp(conn net.Conn, r *lineReader) error {
+func ftp(conn net.Conn, r *lineReader, extra string) error {
 	code, lines, err := r.reply()
 	if err != nil {
 		return err
@@ -237,7 +243,7 @@ func ftp(conn net.Conn, r *lineReader) error {
 	if err := expect(code, "220", lines); err != nil {
 		return err
 	}
-	if err := send(conn, "AUTH TLS\r\n"); err != nil {
+	if err := send(conn, "AUTH TLS\r\n"+extra); err != nil {
 		return err
 	}
 	code, lines, err = r.reply()
@@ -250,7 +256,7 @@ func ftp(conn net.Conn, r *lineReader) error {
 	return expect(code, "234", lines)
 }
 
-func imap(conn net.Conn, r *lineReader) error {
+func imap(conn net.Conn, r *lineReader, extra string) error {
 	greeting, err := r.line()
 	if err != nil {
 		return err
@@ -258,7 +264,7 @@ func imap(conn net.Conn, r *lineReader) error {
 	if !strings.HasPrefix(greeting, "* OK") {
 		return fmt.Errorf("unexpected greeting %q", greeting)
 	}
-	if err := send(conn, "a1 STARTTLS\r\n"); err != nil {
+	if err := send(conn, "a1 STARTTLS\r\n"+extra); err != nil {
 		return err
 	}
 	for {
@@ -275,7 +281,7 @@ func imap(conn net.Conn, r *lineReader) error {
 	}
 }
 
-func pop3(conn net.Conn, r *lineReader) error {
+func pop3(conn net.Conn, r *lineReader, extra string) error {
 	greeting, err := r.line()
 	if err != nil {
 		return err
@@ -283,7 +289,7 @@ func pop3(conn net.Conn, r *lineReader) error {
 	if !strings.HasPrefix(greeting, "+OK") {
 		return fmt.Errorf("unexpected greeting %q", greeting)
 	}
-	if err := send(conn, "STLS\r\n"); err != nil {
+	if err := send(conn, "STLS\r\n"+extra); err != nil {
 		return err
 	}
 	line, err := r.line()
@@ -425,7 +431,7 @@ func postgres(conn net.Conn) error {
 }
 
 // nntp is NNTP's STARTTLS (RFC 4642): a 200 or 201 greeting, then 382.
-func nntp(conn net.Conn, r *lineReader) error {
+func nntp(conn net.Conn, r *lineReader, extra string) error {
 	code, lines, err := r.reply()
 	if err != nil {
 		return err
@@ -433,7 +439,7 @@ func nntp(conn net.Conn, r *lineReader) error {
 	if code != "200" && code != "201" {
 		return fmt.Errorf("unexpected greeting %q", strings.Join(lines, " / "))
 	}
-	if err := send(conn, "STARTTLS\r\n"); err != nil {
+	if err := send(conn, "STARTTLS\r\n"+extra); err != nil {
 		return err
 	}
 	code, lines, err = r.reply()
@@ -448,7 +454,7 @@ func nntp(conn net.Conn, r *lineReader) error {
 
 // sieve is ManageSieve's STARTTLS (RFC 5804): the capabilities, ending in
 // OK, then OK.
-func sieve(conn net.Conn, r *lineReader) error {
+func sieve(conn net.Conn, r *lineReader, extra string) error {
 	offered := false
 	for {
 		line, err := r.line()
@@ -468,7 +474,7 @@ func sieve(conn net.Conn, r *lineReader) error {
 	if !offered {
 		return ErrNotOffered
 	}
-	if err := send(conn, "STARTTLS\r\n"); err != nil {
+	if err := send(conn, "STARTTLS\r\n"+extra); err != nil {
 		return err
 	}
 	line, err := r.line()
