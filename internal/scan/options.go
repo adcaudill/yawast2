@@ -196,6 +196,9 @@ var Options = []Option{
 	{Name: "php-page", Kind: String, Modes: webOnly,
 		Usage: "a PHP script (path or URL) for the PHP-FPM CVE-2019-11043 check, in addition to those found by crawling " +
 			"(enable the check with --enable apps.php-fpm)"},
+	{Name: "tls-hosts", Kind: String, Default: "target", Enum: []string{"target", "all"}, Modes: webOnly,
+		Usage: "which hosts' TLS to check: target, or all of the application's own hosts the crawl finds (its API, asset, " +
+			"and login hosts in the target's domain), reporting those configured differently; third-party hosts aren't scanned"},
 	{Name: "render", Kind: String, Default: "auto", Enum: []string{"auto", "always", "never"}, Modes: webOnly,
 		Usage: "load client-rendered pages (JavaScript applications) in a headless browser to find their links and forms: " +
 			"auto (when a page needs it and a browser is found), always, or never"},

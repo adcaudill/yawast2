@@ -22,6 +22,7 @@ Several targets can be given, or a file of them with `--targets` (one per line, 
 
 ## What it checks
 
+- **The application's other hosts** (`--tls-hosts all`). The TLS checks run on every host the application itself uses (API, asset, and login hosts in the target's domain, found by crawling), and hosts configured differently from the target are reported. Third-party hosts are listed, not scanned.
 - **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's), and against Apple's, Google Chrome's, Microsoft's, Android's, and Java's too: a chain some of them trust and others don't is reported, since its users on some platforms get an error. Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included, and CA keys using P-256, which Chrome distrusts from March 15, 2027), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.
   - A server with both an RSA and an ECDSA certificate has both checked, and so does each address of a host behind DNS round robin; the protocol and cipher tests run against one address, so their results describe one server.
   - Servers no current TLS library completes a handshake with (SSL 3.0 only, a DSA certificate, DHE or Camellia suites alone), still common on old appliances, have their certificate read from the handshake itself.

@@ -1,0 +1,5 @@
+# An application across four HTTPS hosts, for --tls-hosts all; see README.md.
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:9561-9564:9561-9564"]

@@ -286,6 +286,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
 | Compliance framing | ✅ PCI DSS, OWASP ASVS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | – |
+| The application's other hosts | ✅ `--tls-hosts all`: every first-party host the crawl finds, with differing configurations reported (`tls.hosts.inconsistent`); third parties listed, not scanned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 per domain, not per application | – |
 | Many targets in one run | ✅ `yawast tls` takes several targets or a file of them (a report per target with `--output-dir`), beside MX hosts and round-robin addresses | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 API limits | ✅ | ✅ | – |
 | Fingerprints (JARM, JA3S), server clock, client CAs, private addresses in certificates | ❌ | ❌ | ❌ | 🟡 client CAs | 🟡 clock, private addresses | 🟡 C2 and product certificates | ❌ | ? | ❌ | – (discovery, not assessment) |
 
@@ -326,6 +327,7 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | RC4, 3DES (fallback or negotiated), weak and shared DH primes, intolerance over a flaky path | OpenSSL 1.0.1f, nginx 1.10, a dropping proxy (`legacy-tls`) |
 | Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
+| The application's other hosts | four nginx hosts under `localtest.me`, two configured differently, and a third party (`tls-hosts`) |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
 | STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
