@@ -40,11 +40,11 @@ jobs:
       matrix:
         include:
           - lab: tls-vulns
-            validate: ./validate.py "$YAWAST"
+            validate: python3 validate.py "$YAWAST"
           - lab: robot
-            validate: ./validate.py "$YAWAST"
+            validate: python3 validate.py "$YAWAST"
           - lab: legacy-tls
-            validate: ./probe.py "$YAWAST" && ./findings.py "$YAWAST"
+            validate: python3 probe.py "$YAWAST" && python3 findings.py "$YAWAST"
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
