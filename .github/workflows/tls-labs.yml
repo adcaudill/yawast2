@@ -1,0 +1,72 @@
+name: tls-labs
+
+# Runs the TLS checks against the labs of real servers (test/labs): each
+# vulnerable release beside the release that fixed it, a ROBOT oracle, and
+# badssl.com's cases. The unit tests' fake servers share yawast's idea of
+# each flaw; these catch a probe that no longer finds the real thing (as
+# the Heartbleed probe once missed OpenSSL 1.0.1f). On changes to the TLS
+# code or the labs, weekly, and on demand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'internal/tlsprobe/**'
+      - 'internal/starttls/**'
+      - 'checks/tls/**'
+      - 'test/labs/tls-vulns/**'
+      - 'test/labs/robot/**'
+      - 'test/labs/legacy-tls/**'
+      - .github/workflows/tls-labs.yml
+  pull_request:
+    paths:
+      - 'internal/tlsprobe/**'
+      - 'internal/starttls/**'
+      - 'checks/tls/**'
+      - 'test/labs/tls-vulns/**'
+      - 'test/labs/robot/**'
+      - 'test/labs/legacy-tls/**'
+      - .github/workflows/tls-labs.yml
+  schedule:
+    - cron: '0 8 * * 1'  # Mondays 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lab: tls-vulns
+            validate: ./validate.py "$YAWAST"
+          - lab: robot
+            validate: ./validate.py "$YAWAST"
+          - lab: legacy-tls
+            validate: ./probe.py "$YAWAST" && ./findings.py "$YAWAST"
+    name: ${{ matrix.lab }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build yawast
+        run: go build -o "$RUNNER_TEMP/yawast" ./cmd/yawast
+      - name: Start the lab
+        working-directory: test/labs/${{ matrix.lab }}
+        run: |
+          docker compose up -d --build --quiet-pull
+          sleep 15  # the servers have no health checks; s_server and Erlang start in seconds
+          docker compose ps
+      - name: Validate
+        working-directory: test/labs/${{ matrix.lab }}
+        env:
+          YAWAST: ${{ runner.temp }}/yawast
+        run: ${{ matrix.validate }}
+      - name: Server logs
+        if: failure()
+        working-directory: test/labs/${{ matrix.lab }}
+        run: docker compose logs --tail 50
