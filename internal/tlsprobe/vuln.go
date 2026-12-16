@@ -108,7 +108,25 @@ func (s *sconn) drain() {
 
 // probe12 opens a connection and reads the first flight of a TLS 1.0-1.2
 // handshake, leaving the connection open for the probe.
+//
+// A server that closes without a word before its ServerHelloDone is tried
+// SilentRetries more times, as Hello does: nothing has been sent yet that
+// the server's reaction could reveal, so a dropped connection is retried.
 func (p *Prober) probe12(ctx context.Context, h Hello) (*flight12, func(), error) {
+	for i := 0; ; i++ {
+		f, done, err := p.probe12Once(ctx, h)
+		if err == nil || i >= p.SilentRetries || !silentClose(err) || ctx.Err() != nil {
+			return f, done, err
+		}
+	}
+}
+
+// silentClose reports a connection that ended with no alert.
+func silentClose(err error) bool {
+	return errors.Is(err, ErrNoHandshake) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
+}
+
+func (p *Prober) probe12Once(ctx context.Context, h Hello) (*flight12, func(), error) {
 	if h.ServerName == "" {
 		h.ServerName = p.ServerName
 	}
