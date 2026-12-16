@@ -1,0 +1,31 @@
+# HTTP/2 request smuggling by Content-Length (H2.CL), for http.smuggling.h2;
+# see README.md.
+#   docker compose -f test/labs/h2-smuggling/compose.yaml up -d
+services:
+  certs:             # a self-signed certificate, with its key, for haproxy
+    image: alpine:3.21
+    command: ["sh", "-c", "apk add --no-cache openssl >/dev/null && cd /certs && [ -f lab.pem ] || { openssl req -x509 -newkey rsa:2048 -nodes -keyout lab.key -out lab.crt -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null && cat lab.crt lab.key > lab.pem; }; chmod 644 lab.pem"]
+    volumes: ["certs:/certs"]
+  app:               # the HTTP/1.1 back end
+    image: python:3.13-slim
+    volumes: ["./app.py:/app.py:ro"]
+    command: ["python3", "/app.py"]
+  varnish660:        # VSV00007 (CVE-2021-36740): HTTP/2 content-length passed on unchecked
+    image: varnish:6.6.0
+    platform: linux/amd64  # no arm64 image of these releases
+    volumes: ["./default.vcl:/etc/varnish/default.vcl:ro"]
+    command: ["-p", "feature=+http2"]
+    depends_on: [app]
+  varnish661:        # fixed
+    image: varnish:6.6.1
+    platform: linux/amd64  # no arm64 image of these releases
+    volumes: ["./default.vcl:/etc/varnish/default.vcl:ro"]
+    command: ["-p", "feature=+http2"]
+    depends_on: [app]
+  tls:               # TLS (with h2) in front of each Varnish
+    image: haproxy:3.0-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro", "certs:/certs:ro"]
+    depends_on: {certs: {condition: service_completed_successfully}, varnish660: {condition: service_started}, varnish661: {condition: service_started}}
+    ports: ["127.0.0.1:9611:9611", "127.0.0.1:9612:9612"]
+volumes:
+  certs:

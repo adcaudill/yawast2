@@ -20,6 +20,9 @@ on:
       - 'test/labs/mssql/**'
       - 'test/labs/clock/**'
       - 'test/labs/idle-timeout/**'
+      - 'test/labs/h2-smuggling/**'
+      - 'checks/web/h2smuggling.go'
+      - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
       - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
@@ -42,6 +45,9 @@ on:
       - 'test/labs/mssql/**'
       - 'test/labs/clock/**'
       - 'test/labs/idle-timeout/**'
+      - 'test/labs/h2-smuggling/**'
+      - 'checks/web/h2smuggling.go'
+      - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
       - 'checks/web/clock.go'
       - 'test/labs/tls-alpaca/**'
@@ -78,6 +84,8 @@ jobs:
           - lab: clock
             validate: python3 validate.py "$YAWAST"
           - lab: idle-timeout
+            validate: python3 validate.py "$YAWAST"
+          - lab: h2-smuggling
             validate: python3 validate.py "$YAWAST"
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"

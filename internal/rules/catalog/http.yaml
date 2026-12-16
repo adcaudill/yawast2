@@ -2165,11 +2165,14 @@ rules:
       waits on (timing), which leave nothing on a shared connection: the
       server waited for the rest of a body the front end had already sent,
       repeatedly, while a control with the same headers was answered at
-      once. The technique H2.TE (at --level dangerous only) is an HTTP/2
-      front end passing transfer-encoding: chunked to an HTTP/1.1 server:
-      found the same way, then confirmed, when the finding is certain, by
-      leaving the start of a request for a random path on the server's
-      connection and receiving its response to a following request.
+      once. The techniques H2.TE and H2.CL (at --level dangerous only) are
+      an HTTP/2 front end passing on to an HTTP/1.1 server
+      transfer-encoding: chunked, or a content-length that doesn't match the
+      body the HTTP/2 stream carried (as Varnish did before 6.6.1,
+      CVE-2021-36740): found the same way, then confirmed, when the finding
+      is certain, by leaving the start of a request for a random path on the
+      server's connection and receiving its response to a following
+      request.
     remediation: >-
       Upgrade the front end and the server. Have the front end reject
       requests with both Content-Length and Transfer-Encoding, or any
@@ -2177,7 +2180,8 @@ rules:
       normalize what it forwards; use HTTP/2 or HTTP/1.1 with one framing to
       the server behind it, or stop reusing its connections to the server.
       An HTTP/2 front end must refuse transfer-encoding (RFC 9113, 8.2.2),
-      and give the server the length the HTTP/2 stream had.
+      refuse a content-length that the DATA frames don't match (8.1.1), and
+      give the server the length the HTTP/2 stream had.
     cwe: [444]
     tags: [smuggling]
     references:
