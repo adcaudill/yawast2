@@ -43,6 +43,8 @@ func TestSchemeValidation(t *testing.T) {
 		"testable without rules":  "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t, testable: true}\n",
 		"untestable with rules":   "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t, rules: [a.one]}\n",
 		"duplicate requirement":   "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t}\n  - {id: '1', title: u}\n",
+		"CWEs matching nothing":   "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t, testable: true, cwes: [89]}\n",
+		"untestable with CWEs":    "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t, cwes: [79]}\n",
 	} {
 		_, err := Load(fstest.MapFS{
 			"catalog/a.yaml":            {Data: []byte(base)},
@@ -51,5 +53,28 @@ func TestSchemeValidation(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "compliance/x.yaml") {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// A requirement with CWEs takes every rule with one of them, beside its
+// patterns' rules.
+func TestSchemeCWEs(t *testing.T) {
+	base := "rules:\n  - {id: a.xss, name: X, severity: low, description: d, cwe: [79, 80]}\n" +
+		"  - {id: a.sqli, name: S, severity: low, description: d, cwe: [89]}\n  - {id: a.other, name: O, severity: low, description: d}\n"
+	scheme := "scheme: x\nname: X\nrequirements:\n  - {id: '1', title: t, testable: true, cwes: [79], rules: [a.other]}\n" +
+		"  - {id: '2', title: u, testable: true, cwes: [89, 80]}\n"
+	c, err := Load(fstest.MapFS{"catalog/a.yaml": {Data: []byte(base)}, "catalog/compliance/x.yaml": {Data: []byte(scheme)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := c.Scheme("x")
+	if got := strings.Join(s.Requirements[0].RuleIDs, ","); got != "a.other,a.xss" {
+		t.Errorf("1: %s", got)
+	}
+	if got := strings.Join(s.Requirements[1].RuleIDs, ","); got != "a.sqli,a.xss" {
+		t.Errorf("2: %s", got)
+	}
+	if r, _ := c.Get("a.xss"); strings.Join(r.Compliance["x"], ",") != "1,2" {
+		t.Errorf("a.xss: %v", r.Compliance)
 	}
 }
