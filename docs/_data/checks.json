@@ -449,12 +449,14 @@
       "tls.ocsp.no-stapling",
       "tls.cert.usage",
       "tls.cert.precertificate",
-      "tls.cert.p256-ca"
+      "tls.cert.p256-ca",
+      "tls.cert.ca-distrust-upcoming"
     ],
     "observes": [
       "tls.connection",
       "tls.certificate",
-      "tls.trust"
+      "tls.trust",
+      "tls.calendar"
     ]
   },
   {

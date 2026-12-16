@@ -78,8 +78,8 @@ func (Certificate) Meta() engine.Meta {
 		Tags:          []string{"tls", "certificate"},
 		Rules: []string{ruleExpired, ruleNotYetValid, ruleExpiring, ruleMismatch, ruleNoSAN, ruleUntrusted, ruleDistrusted, rulePlatformTrust,
 			ruleIncomplete, ruleChainIssues, ruleWeakKey, ruleROCA, ruleDebianWeak, ruleSigBroken, ruleSigWeak, ruleValidity, ruleCT,
-			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert, ruleP256CA},
-		Observes: []string{"tls.connection", "tls.certificate", "tls.trust"},
+			ruleNoRevocation, ruleMustStaple, ruleNoStapling, ruleUsage, rulePrecert, ruleP256CA, ruleCADistrustUpcoming},
+		Observes: []string{"tls.connection", "tls.certificate", "tls.trust", "tls.calendar"},
 	}
 }
 
@@ -346,6 +346,7 @@ func (r *certRun) run(ctx context.Context, store, mozilla *truststore.Store) {
 	r.keysAndSignatures()
 	r.chromeP256()
 	r.leafPolicy()
+	r.calendar(mozilla)
 	r.observe(ctx)
 }
 
@@ -591,19 +592,13 @@ func (r *certRun) chromeP256() {
 	if r.env.Settings.StartTLS != "" || len(r.publicChains) == 0 {
 		return
 	}
+	if !allThroughP256(r.publicChains) {
+		return // a chain Chrome will still trust
+	}
 	var hit []string
-	for _, chain := range r.publicChains {
-		var names []string
-		for i, c := range chain {
-			if i > 0 && tlsx.P256(c.PublicKey) {
-				names = append(names, label(i, c))
-			}
-		}
-		if len(names) == 0 {
-			return // a chain Chrome will still trust
-		}
-		if hit == nil {
-			hit = names
+	for i, c := range r.publicChains[0] {
+		if i > 0 && tlsx.P256(c.PublicKey) {
+			hit = append(hit, label(i, c))
 		}
 	}
 	r.emit(ruleP256CA, label(0, r.leaf), hit[0], finding.ConfidenceFirm, certData(r.leaf, map[string]string{

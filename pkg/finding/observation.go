@@ -162,6 +162,9 @@ var ObservationKinds = map[string]string{
 	"tls.remediation": "The smallest hardened TLS configuration, in steps (items), each simulated against real clients: " +
 		"what it fixes, which clients would lose access, and which get a better connection; with the configuration for " +
 		"the server software that terminates TLS, when known.",
+	"tls.calendar": "What will change for the certificate, and when (items, by date): its expiry, CA certificates that " +
+		"expire before it, the CA/Browser Forum's shrinking certificate lifetimes against its own, Chrome's P-256 distrust, " +
+		"and distrust dates set for its root.",
 	"tls.grade": "The configuration's grade by Qualys SSL Labs' SSL Server Rating Guide (2009r): A+ to F, T " +
 		"(not trusted), or M (name mismatch). Subject: host:port. Data: guide, score (0-100), the protocol, key, " +
 		"and cipher category scores, capped_by (the rules that lowered the grade, each with its cap), and warnings " +
