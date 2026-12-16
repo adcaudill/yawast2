@@ -32,11 +32,12 @@ var Protocols = map[string]string{
 	"sieve":       "4190",
 	"mysql":       "3306",
 	"rdp":         "3389",
+	"mssql":       "1433",
 }
 
 // Names returns the protocol names, sorted.
 func Names() []string {
-	return []string{"ftp", "imap", "ldap", "lmtp", "mysql", "nntp", "pop3", "postgres", "rdp", "sieve", "smtp", "xmpp", "xmpp-server"}
+	return []string{"ftp", "imap", "ldap", "lmtp", "mssql", "mysql", "nntp", "pop3", "postgres", "rdp", "sieve", "smtp", "xmpp", "xmpp-server"}
 }
 
 // ErrNotOffered reports a server that does not offer STARTTLS.
@@ -54,7 +55,22 @@ const clientName = "localhost"
 // name (XMPP needs it). On success, the next bytes on conn are the
 // client's TLS handshake.
 func Upgrade(ctx context.Context, conn net.Conn, proto, host string) error {
+	if proto == "mssql" {
+		return errors.New("mssql STARTTLS: use UpgradeConn, which frames the TLS handshake")
+	}
 	return negotiate(ctx, conn, proto, host, "")
+}
+
+// UpgradeConn is Upgrade, returning the connection to run TLS over: conn
+// itself, or for MS-SQL one that carries the handshake in TDS packets.
+func UpgradeConn(ctx context.Context, conn net.Conn, proto, host string) (net.Conn, error) {
+	if err := negotiate(ctx, conn, proto, host, ""); err != nil {
+		return nil, err
+	}
+	if proto == "mssql" {
+		return newTDSConn(conn), nil
+	}
+	return conn, nil
 }
 
 // negotiate is Upgrade, with extra sent right after the STARTTLS command,
@@ -83,6 +99,8 @@ func negotiate(ctx context.Context, conn net.Conn, proto, host, extra string) er
 		err = mysql(conn)
 	case "rdp":
 		err = rdp(conn)
+	case "mssql":
+		err = mssql(conn)
 	case "imap":
 		err = imap(conn, r, extra)
 	case "pop3":

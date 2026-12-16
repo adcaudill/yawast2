@@ -106,13 +106,13 @@ func target(env *engine.Env) (addr, serverName string, ok bool) {
 
 // upgrade returns the STARTTLS exchange that precedes TLS on each
 // connection, or nil.
-func upgrade(env *engine.Env) func(context.Context, net.Conn) error {
+func upgrade(env *engine.Env) func(context.Context, net.Conn) (net.Conn, error) {
 	proto := env.Settings.StartTLS
 	if proto == "" {
 		return nil
 	}
 	host := env.Target.Hostname()
-	return func(ctx context.Context, c net.Conn) error { return starttls.Upgrade(ctx, c, proto, host) }
+	return func(ctx context.Context, c net.Conn) (net.Conn, error) { return starttls.UpgradeConn(ctx, c, proto, host) }
 }
 
 // handshake performs a TLS handshake with the target (after any STARTTLS
@@ -130,11 +130,12 @@ func dialer(env *engine.Env, addr string) tlsprobe.Dialer {
 		if err != nil || up == nil {
 			return c, err
 		}
-		if err := up(ctx, c); err != nil {
+		u, err := up(ctx, c)
+		if err != nil {
 			_ = c.Close()
 			return nil, err
 		}
-		return c, nil
+		return u, nil
 	}
 }
 

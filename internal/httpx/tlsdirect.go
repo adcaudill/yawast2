@@ -24,14 +24,16 @@ func (c *Client) TLSHandshake(ctx context.Context, addr string, cfg *tls.Config)
 // connection first: a STARTTLS exchange, for protocols that upgrade to TLS
 // in-band.
 func (c *Client) TLSHandshakeWith(ctx context.Context, addr string, cfg *tls.Config,
-	prepare func(context.Context, net.Conn) error) (*tls.ConnectionState, error) {
+	prepare func(context.Context, net.Conn) (net.Conn, error)) (*tls.ConnectionState, error) {
 	raw, err := c.DialDirect(ctx, addr)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = raw.Close() }()
 	if prepare != nil {
-		if err := prepare(ctx, raw); err != nil {
+		// prepare returns the connection to run TLS over: raw, or one
+		// wrapping it (MS-SQL frames the handshake in TDS packets).
+		if raw, err = prepare(ctx, raw); err != nil {
 			return nil, err
 		}
 	}
