@@ -1365,6 +1365,25 @@ rules:
       - title: OWASP - Unvalidated Redirects and Forwards Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
 
+  - id: auth.email-code.no-limit
+    name: No Limit on Guessing an Emailed Sign-in Code
+    severity: high
+    description: >-
+      In one sign-in, after the password, thirty wrong codes were entered at
+      the prompt for the code the site emails, then the emailed one signed in:
+      nothing stops guessing it. A six-digit code is a million guesses, which
+      take minutes; whoever has the password (leaked, reused, or guessed) gets
+      past the second factor by trying codes until one works.
+    remediation: >-
+      Allow a few wrong codes (five, say) per code sent, then void it and make
+      the user sign in again; limit codes sent per account; and let a code
+      work once, for minutes at most.
+    cwe: [307]
+    tags: [auth, 2fa, brute-force]
+    references:
+      - title: OWASP - Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
   - id: auth.lockout.missing
     name: No Lockout After Repeated Wrong Passwords
     severity: medium
