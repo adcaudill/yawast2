@@ -25,6 +25,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 ## Related findings
 
 - [3DES Cipher Suites (64-bit Block)](/rules/tls.cipher.3des/) (`tls.cipher.3des`)
+- [3DES Cipher Suites Accepted as a Fallback](/rules/tls.cipher.3des.fallback/) (`tls.cipher.3des.fallback`)
 - [CBC Cipher Suites in TLS 1.2](/rules/tls.cipher.cbc/) (`tls.cipher.cbc`)
 - [Cipher Suites With Truncated Authentication Tags](/rules/tls.cipher.ccm8/) (`tls.cipher.ccm8`)
 - [DES, RC2, or IDEA Cipher Suites](/rules/tls.cipher.des-rc2-idea/) (`tls.cipher.des-rc2-idea`)
@@ -34,6 +35,7 @@ The [`tls.config`](/checks/#tls.config) check (TLS protocols, cipher suites, and
 - [Cipher Suites Without Forward Secrecy](/rules/tls.cipher.no-forward-secrecy/) (`tls.cipher.no-forward-secrecy`)
 - [NULL or Anonymous Cipher Suites](/rules/tls.cipher.null-anon/) (`tls.cipher.null-anon`)
 - [RC4 Cipher Suites](/rules/tls.cipher.rc4/) (`tls.cipher.rc4`)
+- [RC4 Cipher Suites Accepted as a Fallback](/rules/tls.cipher.rc4.fallback/) (`tls.cipher.rc4.fallback`)
 - [Diffie-Hellman Group Below 1024 Bits](/rules/tls.dh.broken/) (`tls.dh.broken`)
 - [Diffie-Hellman Key Reuse](/rules/tls.dh.key-reuse/) (`tls.dh.key-reuse`)
 - [Well-Known Diffie-Hellman Prime Below 2048 Bits](/rules/tls.dh.known-prime/) (`tls.dh.known-prime`)

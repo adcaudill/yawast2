@@ -67,7 +67,7 @@ func TestLegacyConfiguration(t *testing.T) {
 	rep := enginetest.Run(t, "https://"+srv.Addr+"/", engine.Safe, Config{})
 	got := rules(rep)
 	for _, want := range []string{ruleSSLv2, ruleDROWN, ruleSSLv3, rulePOODLE, ruleDeprecated + " TLS 1.0", ruleNoTLS13, ruleNullAnon, ruleExport,
-		ruleDESRC2IDEA, ruleRC4, rule3DES, ruleNoFS, ruleCBC, ruleNoAEAD, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleNoPQ} {
+		ruleDESRC2IDEA, ruleRC4Fallback, rule3DESFallback, ruleNoFS, ruleCBC, ruleNoAEAD, ruleDHWeak, ruleDHKnown, ruleDHReuse, ruleNoPQ} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %s in\n%s", want, got)
 		}
@@ -78,11 +78,20 @@ func TestLegacyConfiguration(t *testing.T) {
 			t.Errorf("unexpected %s in\n%s", unwanted, got)
 		}
 	}
-	if f := enginetest.Find(rep, ruleRC4); len(f) != 1 || !strings.Contains(f[0].Evidence.Data["suites"], "TLS_RSA_WITH_RC4_128_MD5 (SSL 3.0)") {
-		t.Errorf("RC4 finding: %+v", f)
+	// RC4 and 3DES are accepted, but every simulated client gets AES at
+	// TLS 1.2: only the fallback rules.
+	if f := enginetest.Find(rep, ruleRC4); len(f) != 0 {
+		t.Errorf("RC4 finding when no client negotiates it: %+v", f)
+	}
+	if f := enginetest.Find(rep, rule3DES); len(f) != 0 {
+		t.Errorf("3DES finding when no client negotiates it: %+v", f)
+	}
+	if f := enginetest.Find(rep, ruleRC4Fallback); len(f) != 1 || !strings.Contains(f[0].Evidence.Data["suites"], "TLS_RSA_WITH_RC4_128_MD5 (SSL 3.0)") ||
+		f[0].Evidence.Data["negotiated_by"] != "none of the simulated clients" {
+		t.Errorf("RC4 fallback finding: %+v", f)
 	}
 	// The attacks each weakness enables, named.
-	for rule, attack := range map[string]string{ruleExport: "FREAK", rule3DES: "SWEET32", ruleRC4: "Bar Mitzvah", ruleCBC: "LUCKY13",
+	for rule, attack := range map[string]string{ruleExport: "FREAK", rule3DESFallback: "SWEET32", ruleRC4Fallback: "Bar Mitzvah", ruleCBC: "LUCKY13",
 		ruleDHWeak: "Logjam", ruleDHReuse: "Raccoon"} {
 		if f := enginetest.Find(rep, rule); len(f) == 0 || !strings.Contains(f[0].Evidence.Data["attack"], attack) {
 			t.Errorf("%s: attack %+v, want %s", rule, f, attack)
@@ -90,5 +99,25 @@ func TestLegacyConfiguration(t *testing.T) {
 	}
 	if p := enginetest.Observations(rep, "tls.profile"); len(p) != 1 || p[0].Value != "none" {
 		t.Errorf("profile: %+v", p)
+	}
+}
+
+// TestNegotiatedWeakSuites: when a captured client profile would get 3DES
+// or RC4 (the server offers nothing else at TLS 1.2), the full-severity
+// rules are reported, naming the clients.
+func TestNegotiatedWeakSuites(t *testing.T) {
+	for _, c := range []struct {
+		suite          uint16
+		rule, fallback string
+	}{{0x000A, rule3DES, rule3DESFallback}, {0x0005, ruleRC4, ruleRC4Fallback}} {
+		srv := probetest.Start(t, probetest.Config{Suites: map[uint16][]uint16{tlsprobe.TLS12: {c.suite}}})
+		rep := enginetest.Run(t, "https://"+srv.Addr+"/", engine.Safe, Config{})
+		f := enginetest.Find(rep, c.rule)
+		if len(f) != 1 || !strings.Contains(f[0].Evidence.Data["negotiated_by"], "OpenSSL 1.0.1") {
+			t.Errorf("%s: %+v", c.rule, f)
+		}
+		if f := enginetest.Find(rep, c.fallback); len(f) != 0 {
+			t.Errorf("%s as well: %+v", c.fallback, f)
+		}
 	}
 }
