@@ -8,7 +8,7 @@ description: "Certificate Transparency logs show an unexpired, unrevoked certifi
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
-<p class="rule-meta"><code>tls.ct.caa-violation</code> <span class="badge sev-medium">medium</span> <a class="badge" href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a></p>
+<p class="rule-meta"><code>tls.ct.caa-violation</code> <span class="badge sev-medium">medium</span></p>
 
 ## What it means
 
@@ -21,10 +21,6 @@ Check whether the certificate was requested by your organization. If not, report
 ## How yawast finds it
 
 The [`tls.ct-watch`](/checks/#tls.ct-watch) check (Certificate Transparency watch): With --ct-watch, lists the host's unexpired certificates in CT logs (via Cert Spotter) by issuer, and reports those whose issuer the domain's CAA records don't allow. It runs at the passive level.
-
-## References
-
-- [CWE-295](https://cwe.mitre.org/data/definitions/295.html)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

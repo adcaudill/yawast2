@@ -18,11 +18,15 @@ yawast tls db.example.com --starttls postgres
 
 STARTTLS works for `smtp`, `lmtp`, `imap`, `pop3`, `ftp`, `nntp`, `sieve` (ManageSieve), `ldap`, `xmpp`, `xmpp-server`, `postgres`, `mysql`, `rdp`, and `mssql` (SQL Server, whose TLS runs inside its TDS packets). For the line-based protocols, yawast also checks for STARTTLS command injection (CVE-2011-0411).
 
+Without `--starttls`, yawast works out the protocol from the service's greeting, or from the port for services that wait for the client (LDAP, XMPP, PostgreSQL, RDP, MS-SQL), and says what it found.
+
 Several targets can be given, or a file of them with `--targets` (one per line, `#` comments): `yawast tls mx1.example.com mx2.example.com --starttls smtp`. Text, Markdown, and JSON Lines reports follow one another; for JSON, SARIF, JUnit, or HTML, `--output-dir` writes a report per target. For SMTP, `yawast tls` also checks the mail domain's transport security (MTA-STS, TLS-RPT, DANE) and the SMTP service. [`yawast mail`](/mail/) checks every MX host of a domain at once.
 
 ## What it checks
 
 - **A remediation plan.** The smallest set of changes that fixes the configuration findings, step by step, each simulated against real clients' handshakes: what it fixes, which clients would lose access, and which get a better connection. When the server software is known (nginx, Apache, HAProxy), the configuration to paste in.
+- **A certificate calendar.** What will change for the certificate, and when: its expiry, the CA/Browser Forum's shrinking lifetimes (to 47 days by 2029) against its own, Chrome's P-256 CA distrust, and distrust dates set for its root, which would make its next renewal fail.
+- **Session ticket keys.** The name of the key that encrypts the server's session tickets, and which of its addresses share it; with `--baseline`, a key that hasn't been rotated in a day or more, which would let its theft decrypt recorded resumed sessions.
 - **The application's other hosts** (`--tls-hosts all`). The TLS checks run on every host the application itself uses (API, asset, and login hosts in the target's domain, found by crawling), and hosts configured differently from the target are reported. Third-party hosts are listed, not scanned.
 - **Certificate Transparency** (`--ct-watch`, opt-in, as it asks SSLMate's Cert Spotter). The host's unexpired certificates by issuer, the subdomain names they cover, and any from a CA the domain's CAA records don't allow.
 - **Certificates.** Validation against Mozilla's root store, including its distrust dates (`--trust-store system` uses the system's), and against Apple's, Google Chrome's, Microsoft's, Android's, and Java's too: a chain some of them trust and others don't is reported, since its users on some platforms get an error. Also the chain (incomplete chains are fetched as browsers do), host names, expiry, key and signature strength (ROCA included, and CA keys using P-256, which Chrome distrusts from March 15, 2027), CA/Browser Forum limits, Certificate Transparency, revocation (OCSP and CRL), and DANE.

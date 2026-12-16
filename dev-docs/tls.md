@@ -250,6 +250,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Raccoon | ✅ by DH key reuse | ❌ | ❌ | ❌ | ❌ | ❌ | 🟡 DH reuse | ❌ | ? | – |
 | ALPACA | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | – |
 | Opossum | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
+| ALPACA across the host's services | ✅ the host's FTP and mail services with a certificate trusted for the site and no ALPN enforcement (`tls.alpaca.cross-service`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Winshock (MS14-066) | ❌ | 🟡 experimental | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | P3 S |
 | STARTTLS command injection (CVE-2011-0411) | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve (`tls.starttls.injection`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
 | TLS 1.3 downgrade sentinel | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | ? | – |
@@ -284,6 +285,8 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 |---|---|---|---|---|---|---|---|---|---|---|
 | Remediation with client impact | ✅ the smallest hardened configuration, each step simulated against the captured clients (who loses access, who gains), with nginx, Apache, or HAProxy configuration (`tls.remediation`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ generic advice | 🟡 generic | ❌ | – |
 | CT watch: issuers, names, CAA mismatches | ✅ `--ct-watch` (Cert Spotter): unexpired certificates by issuer and the names they cover (`tls.ct`), and those from a CA the governing CAA records don't allow (`tls.ct.caa-violation`), firm when recent | ❌ | ❌ | ❌ | ❌ | 🟡 tlsx streams CT | ❌ | ❌ | ✅ monitoring | – |
+| What will break, and when | ✅ `tls.calendar`: expiry, CA certificates that expire first, the CA/Browser Forum's lifetime steps against this certificate's, Chrome's P-256 distrust, Mozilla distrust dates to come (`tls.cert.ca-distrust-upcoming`) | 🟡 expiry | 🟡 expiry | 🟡 expiry | 🟡 expiry | ❌ | 🟡 expiry | 🟡 expiry | 🟡 expiry, monitoring | – |
+| Session ticket key rotation and sharing | ✅ the key name (`tls.ticket-key`), shared across addresses, and unrotated against `--baseline` (`tls.ticket.key-not-rotated`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Letter grade | ✅ SSL Labs' guide (2009r), with the score and the caps named (`tls.grade`), beside Mozilla's profiles | ✅ SSL Labs' guide, "not complete" | ❌ | ❌ | 🟡 per suite | ❌ | ✅ the reference | ❌ | ❌ | – |
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
@@ -330,9 +333,12 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
 | Remediation plan | applied to a real nginx and rescanned (`tls-remediation`) |
+| Session ticket keys | nginx with a key file (the name matches its first 16 bytes) and with its own key, against a backdated baseline (`tls-ticket-keys`); the key name was also read on Google, Cloudflare, Wikipedia, and Microsoft, and "varies" on GitHub and Amazon |
 | The application's other hosts | four nginx hosts under `localtest.me`, two configured differently, and a third party (`tls-hosts`) |
 | STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
 | STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
+| STARTTLS protocol detection | Postfix (`starttls-injection`); Dovecot LMTP and ManageSieve, INN, MySQL (`starttls`), on nonstandard ports |
+| ALPACA across services | Pure-FTPd (reported), vsftpd 3.0.5 (ALPN enforced), and another name's certificate (`tls-alpaca`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
 
 `.github/workflows/tls-labs.yml` runs the `tls-vulns`, `robot`, and

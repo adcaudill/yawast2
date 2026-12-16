@@ -22,4 +22,13 @@ for port, (name, vulnerable) in EXPECTED.items():
     good = results == [vulnerable] * 3
     ok = ok and good
     print(f"{name:14} {'vulnerable' if vulnerable else 'not vulnerable':15} {results}{'' if good else '   <-- UNEXPECTED'}")
+# Without --starttls, the protocol is detected from Postfix's greeting.
+with tempfile.TemporaryDirectory() as d:
+    out = os.path.join(d, "report.json")
+    subprocess.run([yawast, "tls", "127.0.0.1:9532", "--checks", "tls.certificate", "--format", "json", "--output", out],
+                   check=False, capture_output=True)
+    report = json.load(open(out))
+detected = report["target"].startswith("smtp://") and any(o["kind"] == "tls.connection" for o in report["observations"])
+ok = ok and detected
+print(f"{'detection':14} {'smtp':15} {report['target']}{'' if detected else '   <-- UNEXPECTED'}")
 raise SystemExit(0 if ok else 1)

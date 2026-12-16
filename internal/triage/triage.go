@@ -56,6 +56,11 @@ type Set struct {
 	baseline map[string]bool // fingerprints; nil without a baseline
 	// Expired lists ignore rules that no longer apply.
 	Expired []Ignore
+	// TicketKeys are the session ticket key names the baseline report
+	// saw (its tls.ticket-key observations), by address, and BaselineAt
+	// when it finished: tls.ticket-key compares them with this scan's.
+	TicketKeys map[string]string
+	BaselineAt time.Time
 }
 
 // New compiles ignore rules (dropping, and listing in Expired, those past
@@ -99,33 +104,52 @@ func New(ignores []Ignore, baselinePath string, now time.Time) (*Set, error) {
 		s.ignores = append(s.ignores, c)
 	}
 	if baselinePath != "" {
-		fps, err := readBaseline(baselinePath)
+		b, err := readBaseline(baselinePath)
 		if err != nil {
 			return nil, err
 		}
-		s.baseline = fps
+		s.baseline, s.TicketKeys, s.BaselineAt = b.fingerprints, b.ticketKeys, b.finishedAt
 	}
 	return s, nil
 }
 
+// baselineReport is what a baseline report gives: its findings'
+// fingerprints, its session ticket key names, and when it finished.
+type baselineReport struct {
+	fingerprints map[string]bool
+	ticketKeys   map[string]string
+	finishedAt   time.Time
+}
+
 // readBaseline returns the fingerprints of a JSON report's findings.
-func readBaseline(p string) (map[string]bool, error) {
+func readBaseline(p string) (*baselineReport, error) {
 	b, err := os.ReadFile(p) //nolint:gosec // a file the user names
 	if err != nil {
 		return nil, fmt.Errorf("baseline: %w", err)
 	}
 	var rep struct {
-		SchemaVersion string `json:"schema_version"`
+		SchemaVersion string    `json:"schema_version"`
+		FinishedAt    time.Time `json:"finished_at"`
 		Findings      []struct {
 			Fingerprint string `json:"fingerprint"`
 		} `json:"findings"`
+		Observations []struct {
+			Kind    string `json:"kind"`
+			Subject string `json:"subject"`
+			Value   string `json:"value"`
+		} `json:"observations"`
 	}
 	if err := json.Unmarshal(b, &rep); err != nil || rep.SchemaVersion == "" {
 		return nil, fmt.Errorf("baseline %s: not a yawast JSON report (--format json)", p)
 	}
-	out := map[string]bool{}
+	out := &baselineReport{fingerprints: map[string]bool{}, ticketKeys: map[string]string{}, finishedAt: rep.FinishedAt}
 	for _, f := range rep.Findings {
-		out[f.Fingerprint] = true
+		out.fingerprints[f.Fingerprint] = true
+	}
+	for _, o := range rep.Observations {
+		if o.Kind == "tls.ticket-key" {
+			out.ticketKeys[o.Subject] = o.Value
+		}
 	}
 	return out, nil
 }

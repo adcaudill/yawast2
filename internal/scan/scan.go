@@ -54,6 +54,10 @@ type Request struct {
 	// Triage, if set, marks findings as suppressed (ignore rules) or as
 	// new or unchanged (a baseline); see internal/triage.
 	Triage func(*finding.Finding)
+	// PreviousTicketKeys and PreviousAt are a baseline report's session
+	// ticket key names, by address, and when it finished.
+	PreviousTicketKeys map[string]string
+	PreviousAt         time.Time
 }
 
 // Policy limits what a request may do; the MCP server's command line sets
@@ -196,6 +200,17 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	var detected string
+	if mode == TLS && v.String("starttls") == "" {
+		if proto, how := detectSTARTTLS(ctx, target); proto != "" {
+			v["starttls"] = proto
+			if target, err = ParseTarget(mode, req.Target, proto); err != nil {
+				return nil, err
+			}
+			detected = "the service speaks " + proto + " before TLS, as " + how + " showed, so its STARTTLS was used " +
+				"(--starttls chooses the protocol)"
+		}
+	}
 	if !pol.Allows(target.Hostname()) {
 		return nil, fmt.Errorf("target %s is not allowed (allowed: %s)", target.Hostname(), strings.Join(pol.Allow, ", "))
 	}
@@ -294,6 +309,7 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	if len(pol.Allow) > 0 {
 		settings.AllowHost = pol.Allows
 	}
+	settings.PreviousTicketKeys, settings.PreviousAt = req.PreviousTicketKeys, req.PreviousAt
 	if mode == Web {
 		scope, err := httpx.NewScope(target.Hostname(), v.Strings("include-url"), v.Strings("exclude-url"))
 		if err != nil {
@@ -416,6 +432,9 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		plan.tlsHosts = len(plan.tlsHostChecks) > 0
 	}
 	plan.notes = append(plan.notes, notes...)
+	if detected != "" {
+		plan.notes = append(plan.notes, detected)
+	}
 	if mode == Mail && len(mxChecks) > 0 {
 		prepareMX(ctx, plan, mxChecks, v, pol, settings.MailDomain)
 		if len(checks) == 0 && len(plan.mx) == 0 {
@@ -888,4 +907,22 @@ func accountsFrom(v Values, mode Mode, given *auth.Config) (*auth.Config, error)
 		}
 	}
 	return c, err
+}
+
+// detectSTARTTLS connects to a yawast tls target given without --starttls
+// and works out whether, and which, STARTTLS it needs
+// (starttls.Detect). Direct TLS ports aren't probed.
+func detectSTARTTLS(ctx context.Context, target *url.URL) (proto, how string) {
+	if !starttls.NeedsDetect(target.Port()) {
+		return "", ""
+	}
+	dctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	var d net.Dialer
+	conn, err := d.DialContext(dctx, "tcp", target.Host)
+	if err != nil {
+		return "", "" // the checks report an unreachable target
+	}
+	defer func() { _ = conn.Close() }()
+	return starttls.Detect(dctx, conn, target.Port())
 }

@@ -449,12 +449,14 @@
       "tls.ocsp.no-stapling",
       "tls.cert.usage",
       "tls.cert.precertificate",
-      "tls.cert.p256-ca"
+      "tls.cert.p256-ca",
+      "tls.cert.ca-distrust-upcoming"
     ],
     "observes": [
       "tls.connection",
       "tls.certificate",
-      "tls.trust"
+      "tls.trust",
+      "tls.calendar"
     ]
   },
   {
@@ -690,6 +692,20 @@
     ]
   },
   {
+    "id": "tls.alpaca-services",
+    "name": "ALPACA across the host's services",
+    "description": "Connects to the host's FTP and mail TLS ports and reports one whose certificate is valid for the site and which accepts a handshake for HTTP (the ALPACA cross-protocol attack's preconditions).",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls",
+      "http"
+    ],
+    "rules": [
+      "tls.alpaca.cross-service"
+    ]
+  },
+  {
     "id": "tls.ccs-injection",
     "name": "OpenSSL CCS injection",
     "description": "Sends ChangeCipherSpec before the key exchange and checks whether the server accepts it.",
@@ -845,6 +861,22 @@
     ],
     "rules": [
       "tls.starttls.injection"
+    ]
+  },
+  {
+    "id": "tls.ticket-key",
+    "name": "Session ticket key rotation",
+    "description": "Reads the key name in the server's session tickets, at each of its addresses, and with --baseline reports a key unchanged for a day or more.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls"
+    ],
+    "rules": [
+      "tls.ticket.key-not-rotated"
+    ],
+    "observes": [
+      "tls.ticket-key"
     ]
   },
   {
