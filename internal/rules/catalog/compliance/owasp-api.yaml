@@ -24,14 +24,14 @@ requirements:
     testable: true
     note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits"
     cwes: [204, 307]
-    rules: [auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*]
+    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*]
 
   - id: "API3"
     title: "Broken Object Property Level Authorization"
     testable: true
     note: "Covered: properties written that shouldn't be (mass assignment), and ones returned that shouldn't be"
     cwes: [213, 915]
-    rules: [auth.mass-assignment.*, http.content.secret-field, auth.password-returned]
+    rules: [auth.mass-assignment.*, http.content.secret-field, http.api.undocumented-field, auth.password-returned]
 
   - id: "API4"
     title: "Unrestricted Resource Consumption"
@@ -45,7 +45,7 @@ requirements:
     testable: true
     note: "Covered: functions reached without the session, past a 403, or by method"
     cwes: [285]
-    rules: [auth.access.unauthenticated, auth.mass-assignment.privilege, http.forbidden.bypass, http.methods.*]
+    rules: [auth.access.unauthenticated, auth.api.unauthenticated, auth.mass-assignment.privilege, http.forbidden.bypass, http.methods.*]
 
   - id: "API6"
     title: "Unrestricted Access to Sensitive Business Flows"
@@ -70,9 +70,9 @@ requirements:
   - id: "API9"
     title: "Improper Inventory Management"
     testable: true
-    note: "Covered: schemas, consoles, and debug endpoints left reachable; old API versions aren't tracked"
+    note: "Covered: older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable"
     cwes: [1059]
-    rules: [http.graphql.introspection, http.graphql.ide, http.graphql.suggestions, http.debug.*, app.debug-mode, app.aspnet.debug]
+    rules: [http.api.old-version*, http.api.spec-security-mismatch, http.graphql.introspection, http.graphql.ide, http.graphql.suggestions, http.debug.*, app.debug-mode, app.aspnet.debug]
 
   - id: "API10"
     title: "Unsafe Consumption of APIs"

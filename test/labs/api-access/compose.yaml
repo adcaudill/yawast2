@@ -1,0 +1,15 @@
+# API access, for auth.api-access and http.api-spec; see README.md.
+#   docker compose -f test/labs/api-access/compose.yaml up -d
+x-app: &app
+  image: python:3.13-slim
+  volumes: ["./app.py:/app.py:ro"]
+  command: ["python3", "/app.py"]
+services:
+  vulnerable:
+    <<: *app
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9661:80"]
+  fixed:
+    <<: *app
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9662:80"]

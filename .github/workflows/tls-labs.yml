@@ -30,6 +30,10 @@ on:
       - 'checks/auth/loginredirect.go'
       - 'checks/auth/emailcode.go'
       - 'checks/auth/totprace.go'
+      - 'test/labs/api-access/**'
+      - 'checks/auth/apiaccess.go'
+      - 'checks/web/apispec.go'
+      - 'internal/apidesc/**'
       - 'checks/web/h2smuggling.go'
       - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
@@ -64,6 +68,10 @@ on:
       - 'checks/auth/loginredirect.go'
       - 'checks/auth/emailcode.go'
       - 'checks/auth/totprace.go'
+      - 'test/labs/api-access/**'
+      - 'checks/auth/apiaccess.go'
+      - 'checks/web/apispec.go'
+      - 'internal/apidesc/**'
       - 'checks/web/h2smuggling.go'
       - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
@@ -106,6 +114,8 @@ jobs:
           - lab: h2-smuggling
             validate: python3 validate.py "$YAWAST"
           - lab: auth-abuse
+            validate: python3 validate.py "$YAWAST"
+          - lab: api-access
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

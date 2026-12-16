@@ -424,6 +424,9 @@ read a safe subset of Nuclei templates (MIT licensed).
 | Injection through GraphQL arguments | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | OpenAPI published | ✅ | 🟡 | ✅ | ✅ | ❌ | ❌ | – |
 | SOAP action spoofing | ✅ a read-only operation's body with another read-only operation's action; reports the server running either rather than a fault (`test/labs/soap`: PHP's SoapServer and spyne run the body's, Apache CXF refuses) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
+| API operations answered without credentials, or with made-up ones | ✅ from OpenAPI security requirements and the app's own token-signed requests: no credentials, then a random token, key, or Basic pair (`test/labs/api-access`) | 🟡 by hand | 🟡 by hand | ❌ | ❌ | ❌ | – |
+| Answers with fields the API description doesn't document | ✅ each GET answer against its response schema; sensitive names reported | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Older API versions still served (and without credentials) | ✅ `/v1/` beside `/v2/`, after a version that can't exist | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## TLS
 

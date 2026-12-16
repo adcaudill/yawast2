@@ -68,7 +68,7 @@ requirements:
     title: "Publicly Accessible Content"
     testable: true
     note: "Nonpublic information on the public site: source control and configuration files, credentials, backups, secrets and keys in pages and API responses, card numbers, personal data, internal addresses, debug records, and source maps."
-    rules: [http.files.git, http.files.svn, http.files.hg, http.files.bzr, http.files.cvs, http.files.env, http.files.terraform-state, http.files.web-inf, http.files.ide-config, http.files.config, http.files.credentials, http.files.backup*, http.files.ds-store, http.content.secret, http.content.api-key, http.content.secret-field, http.content.card-number, http.content.card-security-code, http.content.internal-ip, http.content.sensitive-url, http.content.referer-leak, http.cookies.bigip.ip-disclosure, http.cookies.netscaler.ip-disclosure, privacy.leak.*, js.source-map, http.debug.data-readable, http.upload.metadata-kept]
+    rules: [http.files.git, http.files.svn, http.files.hg, http.files.bzr, http.files.cvs, http.files.env, http.files.terraform-state, http.files.web-inf, http.files.ide-config, http.files.config, http.files.credentials, http.files.backup*, http.files.ds-store, http.content.secret, http.content.api-key, http.content.secret-field, http.api.undocumented-field, http.content.card-number, http.content.card-security-code, http.content.internal-ip, http.content.sensitive-url, http.content.referer-leak, http.cookies.bigip.ip-disclosure, http.cookies.netscaler.ip-disclosure, privacy.leak.*, js.source-map, http.debug.data-readable, http.upload.metadata-kept]
 
   - id: "AU-2"
     title: "Event Logging"
@@ -106,13 +106,13 @@ requirements:
     title: "Least Functionality"
     testable: true
     note: "Functions that shouldn't be on: debug modes and toolbars, framework consoles and profilers, sample applications, status and metrics pages, phpinfo, admin consoles, GraphQL IDEs and introspection, TRACE, WebDAV and other risky methods, directory listings, default pages, and SMTP VRFY and EXPN."
-    rules: [app.debug-mode, http.debug.toolbar, app.werkzeug.console, app.laravel.ignition, app.symfony.profiler, app.spring.actuator, app.rails.info, app.aspnet.*, app.tomcat.examples, app.struts.sample, app.jenkins.script-console, app.admin-panel, http.files.phpinfo, http.files.server-status, http.files.nginx-status, http.files.metrics, http.files.cgi-env, http.graphql.ide, http.graphql.introspection, http.graphql.suggestions, http.methods.trace, http.methods.webdav, http.methods.risky-allowed, http.methods.arbitrary, http.files.directory-listing, http.content.default-page, mail.smtp.vrfy, mail.smtp.expn]
+    rules: [app.debug-mode, http.debug.toolbar, app.werkzeug.console, app.laravel.ignition, app.symfony.profiler, app.spring.actuator, app.rails.info, app.aspnet.*, app.tomcat.examples, app.struts.sample, app.jenkins.script-console, app.admin-panel, http.files.phpinfo, http.files.server-status, http.files.nginx-status, http.files.metrics, http.files.cgi-env, http.graphql.ide, http.graphql.introspection, http.graphql.suggestions, http.methods.trace, http.methods.webdav, http.methods.risky-allowed, http.methods.arbitrary, http.files.directory-listing, http.content.default-page, mail.smtp.vrfy, mail.smtp.expn, http.api.old-version]
 
   - id: "CM-8"
     title: "System Component Inventory"
     testable: true
     note: "Names that point at services the organization no longer holds (dangling DNS that could be taken over, MX hosts that don't resolve). The inventory itself is a document."
-    rules: [dns.takeover, mail.mx.dangling, mail.mx.unresolvable]
+    rules: [dns.takeover, mail.mx.dangling, mail.mx.unresolvable, http.api.old-version, http.api.spec-security-mismatch]
 
   - id: "CP-9"
     title: "System Backup"
@@ -123,7 +123,7 @@ requirements:
     title: "Identification and Authentication (Organizational Users)"
     testable: true
     note: "Access without identification: functions and services reachable without signing in (unauthenticated application functions, databases that take no password, SSH with no authentication)."
-    rules: [auth.access.unauthenticated, network.service.no-auth, ssh.auth.none]
+    rules: [auth.access.unauthenticated, auth.api.unauthenticated, auth.api.fake-credential, http.api.old-version-unauthenticated, network.service.no-auth, ssh.auth.none]
 
   - id: "IA-2(1)"
     title: "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Privileged Accounts"

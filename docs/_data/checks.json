@@ -2149,6 +2149,22 @@
     ]
   },
   {
+    "id": "auth.api-access",
+    "name": "API calls without credentials, or with made-up ones",
+    "description": "Sends the GET operations an OpenAPI document says need credentials, and the API requests the app's scripts made with a token or key, without credentials and with a made-up token or key: answered as with the scan's credentials is missing authentication; refused without and answered with a made-up one is a credential never checked.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "api"
+    ],
+    "rules": [
+      "auth.api.unauthenticated",
+      "auth.api.fake-credential",
+      "http.api.spec-security-mismatch"
+    ]
+  },
+  {
     "id": "auth.cross-account",
     "name": "One account's pages reachable by another",
     "description": "With two or more accounts (--login-user2, or the configuration's auth section, each with a role), finds the pages the site shows only one account, and reports those another account with no more access is served the same.",
@@ -2373,6 +2389,22 @@
         ],
         "evidence": true
       }
+    ]
+  },
+  {
+    "id": "http.api-spec",
+    "name": "API answers against its description, and older API versions",
+    "description": "Compares GET operations' answers with their OpenAPI response schemas and reports undocumented fields with sensitive names; and asks for API paths at older versions (/v1/ beside /v2/), reporting those still answering, and those answering without credentials where the current version refuses.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "disclosure"
+    ],
+    "rules": [
+      "http.api.undocumented-field",
+      "http.api.old-version",
+      "http.api.old-version-unauthenticated"
     ]
   },
   {

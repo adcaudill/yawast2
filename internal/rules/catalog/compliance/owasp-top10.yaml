@@ -22,9 +22,9 @@ requirements:
   - id: "A02"
     title: "Security Misconfiguration"
     testable: true
-    note: "16 CWEs OWASP maps here; with rules by family: app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*"
+    note: "16 CWEs OWASP maps here; with rules by family: app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*"
     cwes: [5, 11, 13, 15, 16, 260, 315, 489, 526, 547, 611, 614, 776, 942, 1004, 1174]
-    rules: [app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*]
+    rules: [app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*]
 
   - id: "A03"
     title: "Software Supply Chain Failures"
