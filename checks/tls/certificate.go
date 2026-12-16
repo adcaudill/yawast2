@@ -218,7 +218,14 @@ func (Certificate) Run(ctx context.Context, env *engine.Env) error {
 		// chain is read from the handshake itself.
 		st, ok := rawState(ctx, env, addr, serverName, "")
 		if !ok {
-			env.Note(fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err))
+			note := fmt.Sprintf("no TLS handshake with %s (%v); certificate checks did not run", addr, err)
+			if env.Settings.StartTLS == "" && env.Target.Scheme == "tls" {
+				// Detection reads greetings; servers that wait for the client
+				// are known only by their default ports.
+				note += ". If the service upgrades to TLS in-band, give --starttls: RDP, LDAP, XMPP, PostgreSQL, and " +
+					"MS-SQL can only be recognized on their usual ports"
+			}
+			env.Note(note)
 			return nil
 		}
 		env.Note(fmt.Sprintf("Go's TLS couldn't complete a handshake with %s (%v); the certificate was read from the "+
