@@ -9,7 +9,7 @@ yawast leads, where it's level, and where it's behind.
 
 | Tool | Version read | Why it's here |
 |---|---|---|
-| **yawast** | main, 2026-12-15 | 190 checks, 534 rules |
+| **yawast** | main, 2026-12-16 | 205 checks, 553 rules |
 | **ZAP** | docs, 2026-12-05 (263 rules, 740 alert IDs) | The default OSS DAST tool, with GitHub Actions for baseline, full, and API scans |
 | **Burp Scanner** | issue list, 2026-12-15 (184 issue types) | The industry standard, and the tool yawast should complement for pentesters |
 | **Nuclei** | templates v10.5.4, engine v3.11.1 | The default for known vulnerabilities and exposures; also has a DAST (fuzzing) mode |
@@ -48,20 +48,20 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Server-side injection](#server-side-injection) | 15 classes, strict confirmation, validated against real software; second-order SQL injection; blind command injection, XXE, and SQL injection out of band | ZAP, Burp | Level on the common classes; further on deserialization, expression language, and code injection (blind without delays); ahead on second-order SQL injection (found where the value is used, even without an error); only yawast tests ReDoS, server-side JSON injection, type confusion, and mass assignment, and CSV formula injection without a callback |
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): SSRF in band and blind (inputs and headers), cloud metadata, open proxies, Host routing, httpoxy, blind command and code injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level; ahead on open proxies and Host routing |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
-| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets, expiry), session fixation and sign-out, predictable session and CSRF tokens, password policy, default credentials | Burp | Ahead: sign-out, password policy, JWT expiry, and automatic token analysis are yawast's alone; default credentials generic, where Nuclei's are per product |
+| [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets, expiry), session fixation and sign-out, idle timeout (opt-in), predictable session and CSRF tokens, password policy, default credentials | Burp | Ahead: sign-out, idle timeout, password policy, JWT expiry, and automatic token analysis are yawast's alone; default credentials generic, where Nuclei's are per product |
 | [Accounts, end to end](#accounts-end-to-end) | Accounts the scan registers, driven through activation, reset, two-factor, password and email changes, session lists, deletion, and an administrator's actions, with an inbox | None | **Alone**: no other tool drives an account through its life |
 | [Access control](#access-control) | Pages served without the session, one account's pages reached by another (a second account), 403 bypasses, spoofable client addresses, redirects that carry the page they guard | Burp, ZAP (alpha) | Ahead: the site's own links decide whose a page is, so shared pages aren't reported |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough, ECB encryption too | ZAP | Ahead |
 | [CORS and cross-domain](#cors-and-cross-domain) | Reflected, null, look-alikes, subdomains, http origins, wildcard, JSONP | Nuclei, Burp | Level; ahead on JSONP; Nuclei tries more look-alike variants |
-| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), HTTP/2 (hidden, forbidden fields, H2.TE at dangerous), Host header, methods, writable PUT, databases open to anyone (port scan) | Burp | Level; ahead on cache deception; behind on H2.CL smuggling |
+| [HTTP and infrastructure](#http-and-infrastructure) | Cache poisoning and deception, request smuggling and desync (timing; confirmed at dangerous), HTTP/2 (hidden, forbidden fields, H2.TE at dangerous), BREACH, Host header, methods, writable PUT, server clocks, databases open to anyone (port scan) | Burp | Level; ahead on cache deception and BREACH; behind on H2.CL smuggling |
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets | Burp, Nuclei | Level |
-| [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing | None close | **Far ahead** |
-| [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
-| [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes | ZAP | Ahead |
+| [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing, each vulnerability probe checked against the real vulnerable release in CI; a grade, client simulation, and a remediation plan with each change's cost to clients; the application's other hosts, ticket key rotation, CT against CAA, a certificate calendar | None close | **Far ahead** |
+| [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, name server redundancy, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
+| [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes; reports framed by PCI DSS, OWASP ASVS, or NIST SP 800-53 | ZAP | Ahead |
 
 ## Finding what to test
 
@@ -204,6 +204,7 @@ the target's name.
 | Session ID in the URL | ✅ session cookie values, `;jsessionid=`, `PHPSESSID=`, ASP.NET cookieless | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Session fixation | ✅ | ✅ beta | ❌ | ❌ | ❌ | ❌ | – |
 | Session still valid after sign-out | ✅ clicks the app's own sign-out control | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Session still valid after inactivity | ✅ opt-in (`--enable auth.idle-timeout`): a session of its own left unused for `--idle-timeout` (15 minutes), then tried (`test/labs/idle-timeout`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Missing CSRF tokens | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | CSRF tokens not validated | ✅ form fields and header tokens (altered, removed, and replayed as a cross-site form would), real framework middleware in `test/labs/csrf` | ✅ beta | ❌ | ❌ | ✅ weak tokens | ❌ | – |
 | JWT: unsigned, weak secret | ✅ passive: yawast's defaults, then wallarm/jwt-secrets' 100,000 | 🟡 alpha | ✅ | ❌ | ❌ | ❌ | – |
@@ -310,6 +311,7 @@ response *should* have been allowed needs to know who's asking.
 | Routing-based SSRF (Host header) | ✅ the front end answering for other hosts (two outside pages, the metadata service) or connecting to the callback host (`test/labs/open-proxy`: nginx `proxy_pass http://$host`) | ❌ | ✅ | 🟡 | ❌ | ❌ | – |
 | Password reset poisoning, reset link to another address, reusable and unrevoked tokens | ✅ intrusive, with an inbox: the reset email read for forged `Host` and forwarding headers, and for the field twice, an array, or a list; token patterns, `http://` links, tokens sent to other sites; for registered accounts, older and used links tried, sessions checked, and the notice waited for after a reset (validated on Gitea, BookStack, Redmine, WordPress, Joomla, Keycloak, Mattermost, Wiki.js, Flarum) | ❌ | 🟡 manual (Collaborator) | ❌ | ❌ | ❌ | – |
 | Web cache poisoning | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | – |
+| BREACH (compressed secrets beside reflected input) | ✅ HTTPS pages compressed with gzip or deflate that hold an anti-forgery token and echo a query parameter in the same body; compression alone isn't reported (`test/labs/breach`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Web cache deception | ✅ path mapping, raw and encoded delimiters, normalization by the application and by the cache, and fixed names (`robots.txt`, Rails formats, only where the cache keys on the query); the personal page found with the browser's cookies, then served without any; a random name in every cache key; validated on nginx and Varnish in front of Spring, PHP, Rails, and Flask (`test/labs/cache-deception`) | 🟡 alpha: path mapping only, under a fixed name (`/page/test.css`) | 🟡 its own issue type, by path mapping (the BApp extension does more, by hand) | ❌ | ❌ | ❌ | – |
 | HTTP request smuggling (CL.TE, TE.CL) | ✅ intrusive, timing only (nothing left on a shared connection): CL.TE, then TE.CL only after CL.TE answers in time, with 16 forms of Transfer-Encoding; slow three times, each after the site recovers and a control answers; validated on HAProxy (CVE-2019-18277 found; fixed releases, 3.0, and nginx clean) in `test/labs/smuggling` | ❌ | ✅ | 🟡 2 templates that leave a request on the shared connection, matched on one lab's error message | ❌ | ❌ | – |
 | Client-side desync, hidden HTTP/2 | ✅ pause-based desync by the server's answer to a body that never comes (sending nothing else); client-side and pause-based confirmed by a request in the body at `--level dangerous`; HTTP/2 offered, hidden behind ALPN, or h2c; validated on Apache httpd (CVE-2022-22720), Varnish (CVE-2022-23959), nginx, and Envoy (`test/labs/desync`) | ❌ | ✅ | ❌ | ❌ | ❌ | – |
@@ -320,6 +322,7 @@ response *should* have been allowed needs to know who's asking.
 | Leaving the site without a warning | ✅ the site's own links that lead off-site through it, opened once each, sending the browser away at once | ❌ (open redirects only) | ❌ | ❌ | ❌ | ❌ | – |
 | Databases open to anyone (opt-in port scan) | ✅ Redis, Memcached, Elasticsearch, CouchDB without credentials; MySQL root with an empty password; PostgreSQL without a password or with `postgres`; only a version or status read (validated on Redis 7, Memcached 1.6, MySQL 8.4, PostgreSQL 16) | ❌ | ❌ | ✅ network and JavaScript templates, given host:port targets (MongoDB too) | ❌ | ❌ | P3 S: MongoDB |
 | Internal IP to requests without Host | ✅ | ❌ | ❌ | 🟡 | ❌ | ✅ | – |
+| Server clock out of step | ✅ three responses' `Date` headers (a cached copy's `Age` allowed for) minutes from the scanning machine's clock (`test/labs/clock`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | WAF detection | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | – |
 | security.txt | ✅ missing, expired, invalid | ❌ | ❌ | 🟡 detected | ❌ | ❌ | – |
 
@@ -419,10 +422,12 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 |---|---|---|---|---|---|---|---|
 | Protocol versions (SSLv2 to TLS 1.3) | ✅ | 🟡 alpha | ❌ | ✅ | ✅ via sslscan | ❌ | – |
 | Cipher suites, key exchange, signature algorithms | ✅ every suite, DH and ECDH groups, post-quantum | 🟡 alpha | ❌ | 🟡 weak ciphers | ✅ via sslscan | ❌ | – |
-| Certificate and chain (expiry, hostname, trust, revocation, CT, weak keys, distrusted CAs) | ✅ 21 rules | ❌ | 🟡 one issue | ✅ 6 templates | ✅ | 🟡 hostname | – |
-| Vulnerabilities (Heartbleed, ROBOT, padding oracles, CCS, Ticketbleed, DROWN, ALPACA, Opossum) | ✅ | 🟡 Heartbleed | ❌ | 🟡 | 🟡 Heartbleed | ❌ | – |
-| Renegotiation, compression, EMS, fallback SCSV, 0-RTT, stapling | ✅ | ❌ | ❌ | ❌ | 🟡 | ❌ | – |
-| STARTTLS and other ports, DANE | ✅ | ❌ | ❌ | 🟡 | ❌ | ❌ | – |
+| Certificate and chain (expiry, hostname, trust in six root stores, revocation, CT, weak keys, distrusted CAs) | ✅ 24 rules | ❌ | 🟡 one issue | ✅ 6 templates | ✅ | 🟡 hostname | – |
+| Vulnerabilities (Heartbleed, ROBOT, padding oracles, CCS, Ticketbleed, DROWN, ALPACA, Opossum, STARTTLS command injection) | ✅ each probe run against the real vulnerable release and its fix in CI (`.github/workflows/tls-labs.yml`) | 🟡 Heartbleed | ❌ | 🟡 | 🟡 Heartbleed | ❌ | – |
+| Renegotiation, compression, EMS, fallback SCSV, 0-RTT, stapling, intolerance | ✅ | ❌ | ❌ | ❌ | 🟡 | ❌ | – |
+| STARTTLS (14 protocols, MS-SQL included, detected without being told) and other ports, DANE | ✅ | ❌ | ❌ | 🟡 | ❌ | ❌ | – |
+| Grade, client simulation, and a remediation plan with each change's cost to clients | ✅ SSL Labs' guide; real clients' captured handshakes, refreshed weekly; the plan applied to a real nginx and rescanned (`test/labs/tls-remediation`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| The application's other hosts, session ticket key rotation, CT against CAA, what breaks when | ✅ `--tls-hosts all`, `tls.ticket-key` (with `--baseline`), `--ct-watch`, the `tls.calendar` observation | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## DNS and mail
 
@@ -430,6 +435,7 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 |---|---|---|---|---|---|---|---|
 | Subdomain takeover | ✅ 18 services | ❌ | ❌ | ✅ 73 services | ✅ | ❌ | P2 S: more services |
 | Zone transfer, CAA, DNSSEC | ✅ | ❌ | ❌ | ✅ CAA, DNSSEC | ❌ | ❌ | – |
+| Name server redundancy (one name server, or all in one subnet) | ✅ | ❌ | ❌ | 🟡 NS records detected, not judged | ❌ | ❌ | – |
 | SPF, DKIM, DMARC | ✅ 17 rules | ❌ | ❌ | 🟡 detected | ❌ | ❌ | – |
 | MTA-STS, TLS-RPT, BIMI, DANE for mail | ✅ | ❌ | ❌ | 🟡 TLSA | ❌ | ❌ | – |
 | SMTP (open relay, STARTTLS, VRFY, EXPN) | ✅ | ❌ | ❌ | 🟡 | ❌ | ❌ | – |
@@ -457,7 +463,11 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 ## Where yawast leads
 
 - **TLS, DNS, and mail**: nothing here comes close. A pentester gets an SSL Labs
-  grade's worth of detail, plus the domain's mail posture, in the same run.
+  grade's worth of detail, plus the domain's mail posture, in the same run;
+  every vulnerability probe is checked in CI against the real vulnerable
+  release beside its fix; and the remediation plan says what each change
+  fixes and which real clients it would lock out, with the configuration to
+  paste in.
 - **Second-order SQL injection**: found at the page that uses the stored
   value, named by a marker the database's error quotes, or confirmed by
   switching an edit form between quotes and doubled quotes (no error
@@ -467,8 +477,9 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
   password and email changes, its session list, deletion, and an
   administrator's actions, and checks each against what should happen.
   No other tool here does any of it.
-- **Compliance framing**: reports by PCI DSS v4.0.1 or OWASP ASVS 5.0, with
-  each requirement marked tested, not tested, or out of a scan's reach.
+- **Compliance framing**: reports by PCI DSS v4.0.1, OWASP ASVS 5.0, or NIST
+  SP 800-53 Rev. 5.2.0, with each requirement or control marked tested, not
+  tested, or out of a scan's reach.
 - **Precision**: injection findings are confirmed before they're reported
   (split markers, repeated boolean rounds, escalating delays, parsed XSS
   contexts), and exposed-file findings are checked against soft-404 pages.
@@ -484,7 +495,10 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
   predictable session and CSRF tokens found without being asked, JSONP
   endpoints that defeat a CSP, WebSockets another site's page can open as the
   visitor, server-side JSON injection, type confusion, mass assignment, expired
-  JWTs accepted, ECB-encrypted cookies, and cross-site script inclusion.
+  JWTs accepted, ECB-encrypted cookies, cross-site script inclusion, BREACH
+  (only where a secret and a reflection share a compressed body), sessions
+  that survive inactivity, server clocks out of step, name servers in one
+  subnet, and session ticket keys left unrotated.
 - **Safe confirmation of known CVEs**: Tomcat partial PUT, Apache mod_proxy
   SSRF, React2Shell, the Vite dev server bugs, and the others are shown
   without a callback, a gadget, a file read, or a payload that runs anything
@@ -550,6 +564,8 @@ What would make it a better partner:
 6. ~~**Stored XSS** (M)~~ (done).
 7. ~~**OWASP ASVS 5.0**~~: mapped (`dev-docs/asvs.md`, `--compliance asvs`),
    and the gaps a scan can reach closed; see that file for what's left.
+   ~~**NIST SP 800-53**~~: mapped the same way (`dev-docs/nist-800-53.md`,
+   `--compliance nist-800-53`), every control a scan can observe tested.
 8. **Smaller checks** (S): ~~serialized objects, ViewState~~ (done), ~~GraphQL
    suggestions and CSRF~~ (done), ~~CORS trusted subdomains and `http://` origins~~
    (done), ~~403 bypasses~~ (done), ~~sensitive data in URLs~~ (done), ~~generic
@@ -589,6 +605,14 @@ Nikto, and Burp's issue list (184 issue types), on 2026-12-15. ZAP's alerts
 numbered 2000xx to 2200xx come from the OWASP PTK browser module, not its
 scan rules. Nuclei's `network/` and `javascript/` templates need host:port
 targets, and its `dast/` templates need `-dast`.
+
+The rows added on 2026-12-16 (BREACH, server clocks, the idle timeout, name
+server redundancy, and the TLS rows for the remediation plan, the
+application's other hosts, ticket keys, CT watch, and the calendar) were
+checked against the default branches of `zap-extensions` and
+`nuclei-templates` and Burp's issue list, rendered in headless Chrome, that
+day. ZAP's only BREACH mention is a reference link in an unrelated rule, and
+Nuclei's name server templates record NS records without judging them.
 
 - ZAP: <https://www.zaproxy.org/docs/alerts/> and each alert page; the packaged
   scan scripts and `API-Minimal.policy` in `zaproxy/zaproxy/docker`; the
