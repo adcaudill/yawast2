@@ -844,8 +844,8 @@ requirements:
   - id: "V7.3.1"
     title: "There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions (L2)"
     testable: true
-    note: "Partly covered: http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry; an idle timeout on the server needs a long wait"
-    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry]
+    note: "Covered: auth.session.idle-timeout (the opt-in auth.idle-timeout check waits out --idle-timeout), http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry"
+    rules: [auth.session.idle-timeout, http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry]
 
   - id: "V7.3.2"
     title: "There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… (L2)"

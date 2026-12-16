@@ -559,6 +559,8 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 		}
 	}
 	s.CTWatch = v.Bool("ct-watch")
+	s.Compliance = v.String("compliance")
+	s.IdleTimeout = v.Duration("idle-timeout")
 	if s.TrustStore, err = truststore.Load(ctx, v.String("trust-store")); err != nil {
 		return s, hopts, fmt.Errorf("loading trust store: %w", err)
 	}

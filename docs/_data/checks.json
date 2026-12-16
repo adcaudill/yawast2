@@ -104,6 +104,23 @@
     ]
   },
   {
+    "id": "dns.ns",
+    "name": "Name server redundancy",
+    "description": "Checks that the domain has at least two name servers, and that they aren't all in one subnet.",
+    "phase": "recon",
+    "intrusiveness": "passive",
+    "tags": [
+      "dns"
+    ],
+    "rules": [
+      "dns.ns.single",
+      "dns.ns.same-network"
+    ],
+    "observes": [
+      "dns.record"
+    ]
+  },
+  {
     "id": "dns.records",
     "name": "DNS records",
     "description": "Records the host's addresses (reverse DNS, network owner) and the TXT, MX, and NS records of the host and its domain.",
@@ -488,6 +505,7 @@
       "tls.cipher.3des.fallback",
       "tls.cipher.no-forward-secrecy",
       "tls.cipher.no-forward-secrecy.fallback",
+      "tls.cipher.non-fips",
       "tls.cipher.cbc",
       "tls.cipher.no-aead",
       "tls.cipher.ccm8",
@@ -626,6 +644,19 @@
     ],
     "rules": [
       "dns.takeover"
+    ]
+  },
+  {
+    "id": "http.clock",
+    "name": "Server clock",
+    "description": "Compares the Date header of a few responses with the scanning machine's clock.",
+    "phase": "discovery",
+    "intrusiveness": "safe",
+    "tags": [
+      "http"
+    ],
+    "rules": [
+      "http.clock-skew"
     ]
   },
   {
@@ -3526,6 +3557,21 @@
     ]
   },
   {
+    "id": "auth.idle-timeout",
+    "name": "Session idle timeout",
+    "description": "Signs in with a session of its own, leaves it unused for --idle-timeout (15 minutes by default), and reports it if it still works. Opt-in: the scan takes at least that long.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "rules": [
+      "auth.session.idle-timeout"
+    ],
+    "opt_in": true
+  },
+  {
     "id": "auth.ldap-login",
     "name": "LDAP injection in sign-in",
     "description": "Signs in with the configured account's name partly replaced by an LDAP wildcard and escape: a directory search built from the name unescaped finds the account anyway. Needs --login-user.",
@@ -3686,6 +3732,19 @@
     ],
     "after": [
       "auth.password-reset"
+    ]
+  },
+  {
+    "id": "auth.use-notification",
+    "name": "System use notification",
+    "description": "With --compliance nist-800-53, reports sign-in pages without a system use notification (authorized use, consent to monitoring) on them or on the root page.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "auth"
+    ],
+    "rules": [
+      "auth.use-notification.missing"
     ]
   },
   {

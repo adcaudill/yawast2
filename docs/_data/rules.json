@@ -3301,6 +3301,29 @@
     }
   },
   {
+    "id": "auth.session.idle-timeout",
+    "name": "Session Survives Inactivity",
+    "severity": "medium",
+    "description": "A session the scan signed in and then left unused for the idle period (--idle-timeout, 15 minutes by default) still worked: the application doesn't end sessions after inactivity. An unattended browser, or a copy of the session cookie, keeps the account open indefinitely. Federal systems (NIST SP 800-53 AC-12 and SC-10) and OWASP ASVS (V7.3.1) require an inactivity timeout. Found by the opt-in auth.idle-timeout check.",
+    "remediation": "End sessions on the server after a period of inactivity suited to the application's risk (15 minutes is common for sensitive systems), and require signing in again.",
+    "cwe": [
+      613
+    ],
+    "tags": [
+      "auth",
+      "session"
+    ],
+    "compliance": {
+      "asvs": [
+        "V7.3.1"
+      ],
+      "nist-800-53": [
+        "AC-12",
+        "SC-10"
+      ]
+    }
+  },
+  {
     "id": "auth.session.in-url",
     "name": "Session ID in the URL",
     "severity": "medium",
@@ -3946,6 +3969,21 @@
     }
   },
   {
+    "id": "auth.use-notification.missing",
+    "name": "No System Use Notification Before Sign-In",
+    "severity": "low",
+    "description": "The sign-in pages show no system use notification: no statement that the system is for authorized use, that use may be monitored and recorded, or that using it means consent to that (NIST SP 800-53 AC-8). Federal information systems, and others held to SP 800-53, must show one before granting access. Reported only with --compliance nist-800-53, and tentative: a notice worded unusually, or shown on a page the scan didn't see, is missed.",
+    "remediation": "Show the approved system use notification on the sign-in page (or a consent page before it), and have users acknowledge it before signing in.",
+    "tags": [
+      "auth"
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "AC-8"
+      ]
+    }
+  },
+  {
     "id": "auth.user-enum.response",
     "name": "User Enumeration via Response Differences",
     "severity": "medium",
@@ -4090,6 +4128,36 @@
     "compliance": {
       "asvs": [
         "V12.1.5"
+      ]
+    }
+  },
+  {
+    "id": "dns.ns.same-network",
+    "name": "All Name Servers in One Subnet",
+    "severity": "low",
+    "description": "All of the domain's name servers have addresses in one IPv4 /24 (or one IPv6 /48): one outage, one routing problem, or one attack on that network takes the domain's name service down, however many servers it has. RFC 2182 asks for name servers in separate networks.",
+    "remediation": "Run name servers in more than one network (another provider, or a secondary DNS service).",
+    "tags": [
+      "dns"
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SC-22"
+      ]
+    }
+  },
+  {
+    "id": "dns.ns.single",
+    "name": "Only One Name Server",
+    "severity": "medium",
+    "description": "The domain has a single authoritative name server. When it's down or unreachable, the domain's names stop resolving and everything under them (the site, mail, APIs) goes with it. RFC 1034 requires at least two, and RFC 2182 asks that they be in separate networks and places.",
+    "remediation": "Add at least one more name server, in another network, and list it in the domain's NS records at the parent zone.",
+    "tags": [
+      "dns"
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SC-22"
       ]
     }
   },
@@ -4360,6 +4428,21 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ]
+    }
+  },
+  {
+    "id": "http.clock-skew",
+    "name": "Server Clock Out of Step",
+    "severity": "low",
+    "description": "The server's responses carry a Date minutes away from the scanning machine's clock, consistently: the server's clock isn't kept synchronized (NTP keeps clocks within milliseconds). Clocks out of step break the correlation of logs across systems, and checks that depend on time: token and certificate validity, and time-based one-time codes. The scanning machine's clock is assumed to be right; check it if this appears for every site.",
+    "remediation": "Synchronize the server's clock with a reliable time source (NTP or chrony), and monitor it.",
+    "tags": [
+      "headers"
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SC-45"
       ]
     }
   },
@@ -13610,6 +13693,28 @@
     "severity": "low",
     "description": "The server accepts suites with static RSA, DH, or ECDH key exchange, but none of the clients yawast simulates would negotiate them: they get ECDHE or TLS 1.3, and an attacker can't force a static suite on them. Only clients with nothing better (very old ones) lose forward secrecy. Static RSA key exchange is still the precondition for ROBOT, which its own check tests.",
     "remediation": "Use only ECDHE (and TLS 1.3) key exchange.",
+    "cwe": [
+      327
+    ],
+    "tags": [
+      "tls"
+    ],
+    "compliance": {
+      "asvs": [
+        "V11.3.2",
+        "V12.1.2"
+      ],
+      "nist-800-53": [
+        "SC-13"
+      ]
+    }
+  },
+  {
+    "id": "tls.cipher.non-fips",
+    "name": "Cipher Suites Not Approved for Federal Systems",
+    "severity": "low",
+    "description": "The server offers cipher suites outside what NIST approves for systems that must use FIPS-approved cryptography (SP 800-52 Rev. 2, SP 800-131A Rev. 2): ciphers other than AES (ChaCha20-Poly1305, Camellia, ARIA, SEED, 3DES, and weaker), MD5 MACs, or RSA key transport, which is disallowed after 2023. Some of these are strong (ChaCha20-Poly1305), just not approved. Reported only with --compliance nist-800-53; whether the server's cryptographic module is FIPS 140 validated isn't observable.",
+    "remediation": "Offer only TLS 1.2 and 1.3 suites with ECDHE or DHE key exchange and AES-GCM (or AES-CCM), and TLS 1.3's TLS_AES_128_GCM_SHA256 and TLS_AES_256_GCM_SHA384, from a FIPS 140 validated module.",
     "cwe": [
       327
     ],

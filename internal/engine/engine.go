@@ -158,6 +158,13 @@ type Settings struct {
 	// CTWatch looks up the host's certificates in Certificate Transparency
 	// logs, through a third party (--ct-watch).
 	CTWatch bool
+	// IdleTimeout is how long auth.idle-timeout leaves a session unused
+	// before checking whether it ended (--idle-timeout).
+	IdleTimeout time.Duration
+	// Compliance is the scheme the report is framed by (--compliance), for
+	// checks whose findings only matter under it (FIPS-approved
+	// algorithms, a system use notification: NIST SP 800-53's).
+	Compliance string
 }
 
 // HostTLS is a host's TLS configuration, as tls.config observed it: the

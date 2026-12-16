@@ -1,0 +1,10 @@
+# Server clocks, for http.clock; see README.md.
+services:
+  # Ten minutes behind.
+  behind:
+    build: {context: ., args: {SKEW: "-10m"}}
+    ports: ["127.0.0.1:9591:80"]
+  # The real clock.
+  synced:
+    build: .
+    ports: ["127.0.0.1:9592:80"]

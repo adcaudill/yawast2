@@ -2,8 +2,8 @@
 # failure of, the rules whose findings show it, and notable controls it
 # can't observe (or yawast doesn't test yet). A finding under a control is
 # a potential failure for an assessor to confirm; no findings under one is
-# not implementation of it. Titles are NIST's (the OSCAL catalog). Generated
-# with dev-docs/nist-800-53.md; keep the two in step.
+# not implementation of it. Titles are NIST's (the OSCAL catalog). Written
+# by scripts/nist80053/generate.py from its mapping.py: edit that, not this.
 scheme: nist-800-53
 name: NIST SP 800-53
 version: "Rev. 5.2.0"
@@ -48,14 +48,15 @@ requirements:
 
   - id: "AC-8"
     title: "System Use Notification"
-    testable: false
-    note: "A system use notification on the sign-in page (required of federal systems) could be looked for; yawast doesn't yet."
+    testable: true
+    note: "Sign-in pages with no system use notification (authorized use, consent to monitoring), on them or on a consent page before them: reported with --compliance nist-800-53 alone, and tentatively, since a notice worded unusually is missed."
+    rules: [auth.use-notification.missing]
 
   - id: "AC-12"
     title: "Session Termination"
     testable: true
-    note: "Sessions that don't end on their own: long-lived session cookies, and tokens with no or a distant expiry, or accepted after it. Ending a session after inactivity isn't tested (it needs waiting out the timeout)."
-    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry, http.jwt.expired-accepted]
+    note: "Sessions that don't end on their own: a session still valid after --idle-timeout unused (the opt-in auth.idle-timeout check, which waits it out), long-lived session cookies, and tokens with no or a distant expiry, or accepted after it."
+    rules: [auth.session.idle-timeout, http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry, http.jwt.expired-accepted]
 
   - id: "AC-12(1)"
     title: "Session Termination | User-initiated Logouts"
@@ -215,8 +216,9 @@ requirements:
 
   - id: "SC-10"
     title: "Network Disconnect"
-    testable: false
-    note: "Ending a connection or session after inactivity could be tested by waiting out a timeout; yawast doesn't yet."
+    testable: true
+    note: "A session still valid after --idle-timeout unused (the opt-in auth.idle-timeout check). The network connection itself isn't held open to test."
+    rules: [auth.session.idle-timeout]
 
   - id: "SC-12"
     title: "Cryptographic Key Establishment and Management"
@@ -227,7 +229,7 @@ requirements:
   - id: "SC-13"
     title: "Cryptographic Protection"
     testable: true
-    note: "Cryptographic algorithms: NULL, export, DES, RC4, 3DES, CBC, and non-AEAD suites, weak handshake and certificate signatures, weak SSH ciphers, MACs, and host key algorithms, DKIM with SHA-1, ECB-encrypted cookies, unsigned or weakly keyed JWTs, and unencrypted JSF view state. Whether modules are FIPS 140 validated isn't observable."
+    note: "Cryptographic algorithms: NULL, export, DES, RC4, 3DES, CBC, and non-AEAD suites, weak handshake and certificate signatures, weak SSH ciphers, MACs, and host key algorithms, DKIM with SHA-1, ECB-encrypted cookies, unsigned or weakly keyed JWTs, and unencrypted JSF view state; and, with --compliance nist-800-53, suites that aren't FIPS-approved (SP 800-52 Rev. 2, SP 800-131A Rev. 2). Whether modules are FIPS 140 validated isn't observable."
     rules: [tls.cipher.*, tls.sigalg.*, tls.cert.signature-*, ssh.cipher.*, ssh.mac.*, ssh.hostkey-alg.sha1, mail.dkim.sha1, http.cookies.ecb, http.jwt.alg-none, http.jwt.weak-secret, http.viewstate.jsf-unencrypted]
 
   - id: "SC-17"
@@ -250,8 +252,9 @@ requirements:
 
   - id: "SC-22"
     title: "Architecture and Provisioning for Name/Address Resolution Service"
-    testable: false
-    note: "Fault tolerance of the domain's name service (name servers in more than one network) could be checked from its NS records; yawast doesn't yet."
+    testable: true
+    note: "Fault tolerance of the domain's name service: a single name server, or all of them in one subnet. Internal and external role separation isn't observable."
+    rules: [dns.ns.single, dns.ns.same-network]
 
   - id: "SC-23"
     title: "Session Authenticity"
@@ -279,8 +282,9 @@ requirements:
 
   - id: "SC-45"
     title: "System Time Synchronization"
-    testable: false
-    note: "Server clocks out of step could be seen in the Date header; yawast doesn't check yet."
+    testable: true
+    note: "A server clock minutes out of step with the scanning machine's, by its responses' Date headers (allowing for cached copies' Age)."
+    rules: [http.clock-skew]
 
   - id: "SI-2"
     title: "Flaw Remediation"
