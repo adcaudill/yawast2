@@ -1,0 +1,16 @@
+# Server-side prototype pollution, for inject.prototype-pollution-server;
+# see README.md.
+#   docker compose -f test/labs/prototype-pollution-server/compose.yaml up -d --build
+services:
+  vulnerable:        # lodash 4.17.4 (CVE-2018-3721), Express 4.21 with cors: seen by exposedHeaders
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.4"}}
+    environment: {CORS: "1"}
+    ports: ["127.0.0.1:9651:80"]
+  fixed:             # lodash 4.17.21, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21"}}
+    environment: {CORS: "1"}
+    ports: ["127.0.0.1:9652:80"]
+  vulnerable-old:    # lodash 4.17.4, Express 4.17.3 without cors: seen by "json spaces"
+    build: {context: ., args: {EXPRESS: "4.17.3", LODASH: "4.17.4"}}
+    environment: {CORS: "0"}
+    ports: ["127.0.0.1:9653:80"]

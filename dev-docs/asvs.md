@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 56 | 27 | 5 | 95 |
+| L2 | 183 | 57 | 26 | 5 | 95 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 134 | 47 | 7 | 157 |
+| All | 345 | 135 | 46 | 7 | 157 |
 
 ## Next
 
@@ -428,7 +428,7 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V15.3.3 | Application has countermeasures to protect against mass assignment attacks by limiting allowed fields per controller and action, e.g.,… | 🟡 | `auth.mass-assignment.field` (signed in, intrusive): a JSON update API on the scan's own record saves a field its page doesn't send; form posts not tested |
 | V15.3.4 | All proxying and middleware components transfer the user's original IP address correctly using trusted data fields that cannot be… | ✅ | `http.client-ip.spoofable` |
 | V15.3.5 | Application explicitly ensures that variables are of the correct type and performs strict equality and comparator operations | ✅ | `inject.type-confusion`: query and form parameters sent as arrays, and JSON fields as arrays of their value, reaching code that fails on them |
-| V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | 🟡 | `inject.prototype-pollution.client`; server-side not tested |
+| V15.3.6 | JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals | ✅ | `inject.prototype-pollution.client` (in the browser), `inject.prototype-pollution.server` (`--level dangerous`: a JSON body's `__proto__` reaching `Object.prototype`) |
 | V15.3.7 | Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… | 🟡 | `inject.hpp.client`: input written into links and form actions without URL encoding; server-side pollution (a parameter added to the backend's own requests) not tested |
 
 ### V16 Security Logging and Error Handling

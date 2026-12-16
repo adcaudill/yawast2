@@ -3121,6 +3121,20 @@
     ]
   },
   {
+    "id": "inject.prototype-pollution-server",
+    "name": "Server-side prototype pollution",
+    "description": "At --level dangerous, for test systems: adds \"__proto__\" with a header name of yawast's own as exposedHeaders, and \"json spaces\": 7, to requests with JSON bodies, and reports pages that then name the header in Access-Control-Expose-Headers (the cors middleware) or come back indented by seven spaces (Express up to 4.17); sets both back after.",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "injection",
+      "javascript"
+    ],
+    "rules": [
+      "inject.prototype-pollution.server"
+    ]
+  },
+  {
     "id": "inject.redirect",
     "name": "Open redirect",
     "description": "Sends a URL on a marker host through redirect-like parameters and confirms a redirect to it (Location header, meta refresh, or script).",

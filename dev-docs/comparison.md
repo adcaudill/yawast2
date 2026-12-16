@@ -184,6 +184,7 @@ the target's name.
 | Cross-site script inclusion (XSSI) | ✅ signed in: a script of the site's that names the account with the session and not without it (`auth.xssi`) | 🟡 JSONP only (PTK, beta) | ❌ | ❌ | ❌ | ❌ | – |
 | Client-side template injection (AngularJS) | ✅ AngularJS and Vue, confirmed in the browser | 🟡 PTK add-on | ✅ | ✅ | ❌ | ❌ | – |
 | Client-side prototype pollution | ✅ in the browser: four key forms, query and fragment | 🟡 PTK add-on | ✅ | 🟡 headless | ❌ | ❌ | – |
+| Server-side prototype pollution | ✅ `--level dangerous`: `__proto__` in JSON bodies, seen through the cors middleware's `exposedHeaders` (any Express) or `json spaces` (Express to 4.17), and put back (`test/labs/prototype-pollution-server`) | ❌ | 🟡 a BCheck example, not an issue type | ❌ (its templates are client-side) | ❌ | ❌ | – |
 | Vulnerable JavaScript libraries | ✅ Retire.js | ✅ Retire.js | ✅ | 🟡 | ✅ through Wappalyzer | ❌ | – |
 | Scripts from known-malicious domains (polyfill.io) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | P3 S |
 | Missing subresource integrity | ✅ | ✅ | 🟡 cross-domain include | ✅ | ❌ | ❌ | – |

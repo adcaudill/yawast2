@@ -22,6 +22,8 @@ on:
       - 'test/labs/idle-timeout/**'
       - 'test/labs/h2-smuggling/**'
       - 'test/labs/auth-abuse/**'
+      - 'test/labs/prototype-pollution-server/**'
+      - 'checks/inject/sspp/**'
       - 'checks/auth/lockout.go'
       - 'checks/auth/resetabuse.go'
       - 'checks/auth/signupchecks.go'
@@ -51,6 +53,8 @@ on:
       - 'test/labs/idle-timeout/**'
       - 'test/labs/h2-smuggling/**'
       - 'test/labs/auth-abuse/**'
+      - 'test/labs/prototype-pollution-server/**'
+      - 'checks/inject/sspp/**'
       - 'checks/auth/lockout.go'
       - 'checks/auth/resetabuse.go'
       - 'checks/auth/signupchecks.go'
@@ -96,6 +100,8 @@ jobs:
           - lab: h2-smuggling
             validate: python3 validate.py "$YAWAST"
           - lab: auth-abuse
+            validate: python3 validate.py "$YAWAST"
+          - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"

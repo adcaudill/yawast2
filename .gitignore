@@ -39,3 +39,6 @@ go.work.sum
 
 # Local xenon checkout (make xenon)
 /.xenon/
+
+# Python bytecode (scripts/nist80053)
+__pycache__/

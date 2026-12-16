@@ -24,6 +24,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/inject/rfi"
 	_ "github.com/adcaudill/yawast2/checks/inject/sqli"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssi"
+	_ "github.com/adcaudill/yawast2/checks/inject/sspp"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssrf"
 	_ "github.com/adcaudill/yawast2/checks/inject/ssti"
 	_ "github.com/adcaudill/yawast2/checks/inject/traversal"
