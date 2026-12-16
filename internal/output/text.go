@@ -141,6 +141,11 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		}
 	}
 	for _, c := range errored {
+		if c.Crashed() {
+			fmt.Fprintf(&b, "check %s crashed: %s\n  This is a bug in yawast; please report it at %s, with the stack trace "+
+				"(in the JSON report, --format json).\n", checkName(c), firstLine(c.Reason), issuesURL)
+			continue
+		}
 		fmt.Fprintf(&b, "check %s failed: %s\n", checkName(c), firstLine(c.Reason))
 	}
 	if len(skipped) > 0 {
@@ -180,6 +185,9 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	_, err := io.WriteString(t.w, b.String())
 	return err
 }
+
+// issuesURL is where a crash is reported.
+const issuesURL = "https://github.com/adcaudill/yawast2/issues"
 
 func firstLine(s string) string {
 	if i := strings.IndexByte(s, '\n'); i >= 0 {

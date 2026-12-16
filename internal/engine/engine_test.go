@@ -112,7 +112,15 @@ func TestPanicIsContained(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Checks[0].Status != finding.CheckError || !strings.Contains(rep.Checks[0].Reason, "boom") {
+	if rep.Checks[0].Status != finding.CheckError || !strings.Contains(rep.Checks[0].Reason, "boom") || !rep.Checks[0].Crashed() {
+		t.Errorf("got %+v", rep.Checks[0])
+	}
+	// An error a check returns is a failure, not a crash.
+	rep, err = run(t, fakeCheck{meta: engine.Meta{ID: "a.fail"}, run: func(context.Context, *engine.Env) error { return errors.New("refused") }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Checks[0].Status != finding.CheckError || rep.Checks[0].Crashed() {
 		t.Errorf("got %+v", rep.Checks[0])
 	}
 }

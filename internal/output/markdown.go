@@ -89,7 +89,10 @@ func (m *markdownWriter) Finish(r *finding.Report) error {
 	}
 	var failed []string
 	for _, c := range r.Checks {
-		if c.Status == finding.CheckError {
+		switch {
+		case c.Crashed():
+			failed = append(failed, "`"+c.ID+"` (crashed: a bug in yawast)")
+		case c.Status == finding.CheckError:
 			failed = append(failed, "`"+c.ID+"`")
 		}
 	}

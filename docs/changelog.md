@@ -370,6 +370,7 @@ applications, and cuts false positives. It also adds an HTML report.
 
 **Reporting**
 
+* A check that crashes (a panic the engine contains) is told apart from one that fails: the terminal says it crashed, that it's a bug in yawast to report, and that the stack trace is in the JSON report; Markdown and HTML mark it; and SARIF's run is no longer `executionSuccessful` (an ordinary check failure leaves it so, as before). `CheckResult.Crashed` says which.
 * `--format html`: a self-contained report with each finding's description, impact, remediation, and full HTTP evidence. It's ready for a penetration test report, and it prints cleanly.
 * Every rule has a page on yawast.com with what it means and how to fix it. SARIF results link to these pages.
 * The JSON report schema is published at https://yawast.com/schema/report.json. Report schema 1.6.0 adds the scan level, failed request counts, and rule impact and details.

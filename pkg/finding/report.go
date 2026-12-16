@@ -1,6 +1,9 @@
 package finding
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Tool identifies the scanner that produced a report.
 type Tool struct {
@@ -36,6 +39,16 @@ type CheckResult struct {
 	// the crawl stopping at its page budget), so a clean result is not taken
 	// for full coverage.
 	Notes []string `json:"notes,omitempty"`
+}
+
+// PanicPrefix begins the reason of a check that crashed (a panic the
+// engine recovered), before the panic's value and stack trace.
+const PanicPrefix = "panic: "
+
+// Crashed reports whether the check failed by crashing: a bug in yawast,
+// not a failure the scan's target or network caused.
+func (c CheckResult) Crashed() bool {
+	return c.Status == CheckError && strings.HasPrefix(c.Reason, PanicPrefix)
 }
 
 // Stats summarizes a scan.
