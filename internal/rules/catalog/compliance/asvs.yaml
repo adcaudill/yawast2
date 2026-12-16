@@ -1297,8 +1297,8 @@ requirements:
   - id: "V15.3.6"
     title: "JavaScript code is written in a way that prevents prototype pollution, for example, by using Set() or Map() instead of object literals (L2)"
     testable: true
-    note: "Partly covered: inject.prototype-pollution.client; server-side not tested"
-    rules: [inject.prototype-pollution.client]
+    note: "Covered: inject.prototype-pollution.client (in the browser), inject.prototype-pollution.server (--level dangerous: a JSON body's __proto__ reaching Object.prototype)"
+    rules: [inject.prototype-pollution.client, inject.prototype-pollution.server]
 
   - id: "V15.3.7"
     title: "Application has defenses against HTTP parameter pollution attacks, particularly if the application framework makes no distinction about… (L2)"

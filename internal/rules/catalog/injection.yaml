@@ -588,6 +588,40 @@ rules:
     cwe: [20]
     tags: [injection, javascript]
 
+  - id: inject.prototype-pollution.server
+    name: Server-Side Prototype Pollution
+    severity: high
+    description: >-
+      The application merged a "__proto__" member of a JSON request body into
+      Object.prototype, in its own process. After a body whose "__proto__"
+      set exposedHeaders to a header name of yawast's own, and "json spaces"
+      to 7, its pages named that header in Access-Control-Expose-Headers (as
+      the cors middleware does with an option it finds on Object.prototype),
+      or its JSON, compact before, came back indented by seven spaces (as
+      Express up to 4.17 does with that setting). Every object in the process now
+      inherits whatever a request puts there: properties the code reads
+      when unset can grant access (isAdmin, a role), change the options of a
+      call that runs a program (shell, env, NODE_OPTIONS: code execution), or
+      stop the application. The change lasts until the process restarts;
+      yawast set both properties back (exposedHeaders null, "json spaces" 0)
+      after the test.
+    remediation: >-
+      Fix the merge, clone, or set-by-path function that copies request
+      bodies into objects: skip the keys __proto__, constructor, and
+      prototype, or use a library version that does (lodash.merge before
+      4.17.17 and many deep-merge packages had this bug). Build objects from
+      input with Object.create(null), or use a Map; validate bodies against a
+      schema that rejects unknown keys; and consider starting Node.js with
+      --disable-proto=delete, or freezing Object.prototype. Restart the
+      application to clear what the test (or anyone) set.
+    cwe: [1321]
+    tags: [injection, javascript]
+    references:
+      - title: PortSwigger Research - Server-side prototype pollution, black-box detection without the DoS
+        url: https://portswigger.net/research/server-side-prototype-pollution
+      - title: PortSwigger - Server-side prototype pollution
+        url: https://portswigger.net/web-security/prototype-pollution/server-side
+
   - id: inject.prototype-pollution.client
     name: Client-Side Prototype Pollution
     severity: low
