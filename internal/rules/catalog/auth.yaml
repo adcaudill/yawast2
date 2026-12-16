@@ -1242,6 +1242,44 @@ rules:
       - title: OWASP - Forgot Password Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
 
+  - id: auth.user-enum.registration
+    name: User Enumeration via the Sign-up Form
+    severity: medium
+    description: >-
+      Signing up with the address of an existing account, the sign-up page
+      said the address was already registered: anyone can learn which
+      addresses have accounts by trying them, and target those for password
+      guessing and phishing.
+    remediation: >-
+      Answer every sign-up the same way ("check your email to continue"),
+      and tell the address's owner, by email, that an account already
+      exists.
+    cwe: [204]
+    tags: [auth, enumeration]
+    references:
+      - title: OWASP - Authentication Cheat Sheet (authentication and error messages)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages
+
+  - id: auth.registration.unverified-sign-in
+    name: Account Usable Before Its Address Is Confirmed
+    severity: low
+    description: >-
+      The site emailed a link to confirm a new account's address, and the
+      account signed in before the link was followed. Anyone can open an
+      account in another person's address and use it: and, where the site
+      later joins sign-ins by address (signing in with a social account, or
+      the owner setting a password), take over the account the owner
+      believes is theirs (pre-account takeover).
+    remediation: >-
+      Don't let an account sign in (or do anything beyond confirming its
+      address) until its address is confirmed; and don't join another way
+      of signing in to an account whose address isn't confirmed.
+    cwe: [287]
+    tags: [auth]
+    references:
+      - title: Sudhodanan and Paverd - Pre-hijacked accounts (USENIX Security 2022)
+        url: https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan
+
   - id: auth.lockout.missing
     name: No Lockout After Repeated Wrong Passwords
     severity: medium
