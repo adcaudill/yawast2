@@ -2,19 +2,26 @@ package auth
 
 import (
 	"context"
+	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
+	"unicode"
 
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 const (
 	ruleSignupEnum      = "auth.user-enum.registration"
 	ruleUnverifiedLogin = "auth.registration.unverified-sign-in"
+	ruleSignupCase      = "auth.registration.case-duplicate"
+	ruleEmailMarkup     = "auth.registration.email-markup"
 )
 
 // unverifiedTried marks that a registration tried signing in before
@@ -87,51 +94,190 @@ func reportUnverified(env *engine.Env, acts []activation) {
 	}
 }
 
-// testSignupEnum fills the sign-up form, once, with the address of an
-// account the scan registered (a new username, and its own password), and
-// reports the page saying the address is already registered: the form
-// tells anyone which addresses have accounts. A site that says the same
-// as for a new address (an email goes to the address either way) isn't
-// reported.
-func testSignupEnum(ctx context.Context, env *engine.Env, pool *browser.Pool, r *auth.Register, existing *auth.Account) {
+// signupWait is how long a sign-up's email is waited for, in the tests
+// below.
+var signupWait = 20 * time.Second
+
+// signupOnce fills the sign-up form once, in a browser context of its own,
+// with email and password (and a new username, and name), and returns what
+// the page said after, and the sign-up page; "" for the page when there's
+// no form to fill. name, if not empty, is the name given.
+func signupOnce(ctx context.Context, env *engine.Env, pool *browser.Pool, r *auth.Register, email, password, name string) (string, *url.URL) {
 	tab, err := pool.NewIsolatedTab(ctx, nil)
 	if err != nil {
-		return
+		return "", nil
 	}
 	defer tab.Close()
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 	page := findSignupPage(ctx, env, tab, r.URL)
 	if page == nil {
-		return
+		return "", nil
+	}
+	form, err := tab.FindSignup()
+	if err != nil || !form.Found || form.Captcha || name != "" && !form.Has("name") && !form.Has("first") {
+		return "", nil
 	}
 	s := &signup{env: env, tab: tab, r: r}
 	s.newIdentity()
-	s.email = existing.EmailOf()
-	form, err := tab.FindSignup()
-	if err != nil || !form.Found || form.Captcha {
-		return
+	s.email, s.password = email, password
+	value := s.value
+	if name != "" {
+		value = func(f browser.SignupField) string {
+			switch f.Role {
+			case "name", "first":
+				return name
+			}
+			return s.value(f)
+		}
 	}
-	// The account's own password: a site that lets a sign-up replace an
-	// account with the same address leaves it signing in as before.
+	if _, err := tab.SubmitSignup(ctx, value); err != nil {
+		return "", nil
+	}
+	return tab.Text(1500), page
+}
+
+// caseVariant is an address with its letters' case swapped: SCAN+X@LAB.TEST
+// for scan+x@lab.test. Mail servers deliver it to the same mailbox.
+func caseVariant(addr string) string {
+	b := []rune(addr)
+	for i, c := range b {
+		switch {
+		case unicode.IsLower(c):
+			b[i] = unicode.ToUpper(c)
+		case unicode.IsUpper(c):
+			b[i] = unicode.ToLower(c)
+		}
+	}
+	return string(b)
+}
+
+// testSignupEnum fills the sign-up form, once, with the address of an
+// account the scan registered (a new username, and its own password: a
+// site that let a sign-up replace an account with the same address leaves
+// it signing in as before), and reports the page saying the address is
+// already registered: the form tells anyone which addresses have accounts
+// (auth.user-enum.registration). A site that says the same as for a new
+// address isn't reported.
+//
+// Then it signs up with the address in the other case, and reports a site
+// that takes it as a new account where it refused, or answered otherwise
+// for, the address as it was: it said so, or the email it sent the variant
+// (a link to the site) isn't the one the address got
+// (auth.registration.case-duplicate). Two accounts reach one mailbox, and
+// which one a reset, a sign-in, or a social sign-in reaches is the site's
+// guess.
+func testSignupEnum(ctx context.Context, env *engine.Env, pool *browser.Pool, r *auth.Register, existing *auth.Account) {
+	in := env.Settings.Inbox
+	addr := existing.EmailOf()
+	password := ""
 	if existing.Form != nil {
-		s.password = existing.Form.Password.Value()
+		password = existing.Form.Password.Value()
 	}
-	if s.password == "" {
-		s.password = randomPassword()
-		env.HTTP.AddSecrets(s.password)
-	}
-	if _, err := tab.SubmitSignup(ctx, s.value); err != nil {
+	if password == "" || addr == "" || in == nil {
 		return
 	}
-	said := tab.Text(1500)
-	m := mailTaken.FindString(said)
-	if m == "" {
+	// The email a sign-up with address brought within signupWait: nil if none.
+	mailFor := func(mark inbox.Mark, address string) *inbox.Message {
+		wctx, cancel := context.WithTimeout(ctx, signupWait)
+		defer cancel()
+		m, err := in.WaitFor(wctx, mark, address)
+		if err != nil {
+			return nil
+		}
+		return m
+	}
+	mark, err := in.Mark(ctx)
+	if err != nil {
 		return
 	}
-	env.Emit(finding.Finding{RuleID: ruleSignupEnum, Confidence: finding.ConfidenceFirm,
+	said, page := signupOnce(ctx, env, pool, r, addr, password, "")
+	if page == nil {
+		return
+	}
+	taken := mailTaken.FindString(said)
+	if taken != "" {
+		env.Emit(finding.Finding{RuleID: ruleSignupEnum, Confidence: finding.ConfidenceFirm,
+			Location: finding.Location{URL: page.String(), Method: "POST"},
+			Evidence: finding.Evidence{Data: map[string]string{"email": addr, "said": truncate(strings.Join(strings.Fields(taken), " "), 160),
+				"how": "signing up with the address of an existing account, the sign-up page said it was taken; " +
+					"signing up with a new one, it didn't"}}})
+	}
+	first := mailFor(mark, addr)
+
+	variant := caseVariant(addr)
+	if variant == addr {
+		return
+	}
+	vmark, err := in.Mark(ctx)
+	if err != nil {
+		return
+	}
+	vsaid, _ := signupOnce(ctx, env, pool, r, variant, password, "")
+	if mailTaken.MatchString(vsaid) {
+		return // the variant is the same address to the site
+	}
+	m := mailFor(vmark, variant)
+	var how string
+	switch {
+	case m == nil:
+		return
+	case len(m.Links(env.Target.Hostname())) == 0:
+		return // not a confirmation (a notice the account exists)
+	case taken != "":
+		how = "signing up with an existing account's address, the page said it was taken; with the same address in " +
+			"the other case (" + variant + "), it didn't, and the site emailed it a link (" + strconv.Quote(m.Subject) + ")"
+	case first == nil || first.Subject != m.Subject:
+		was := "no email"
+		if first != nil {
+			was = strconv.Quote(first.Subject)
+		}
+		how = "signing up with an existing account's address brought " + was + "; with the same address in the other " +
+			"case (" + variant + "), the site emailed it " + strconv.Quote(m.Subject) + ", with a link: it took it as a new account"
+	default:
+		return
+	}
+	env.Emit(finding.Finding{RuleID: ruleSignupCase, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: page.String(), Method: "POST"},
-		Evidence: finding.Evidence{Data: map[string]string{"email": s.email, "said": truncate(strings.Join(strings.Fields(m), " "), 160),
-			"how": "signing up with the address of an existing account, the sign-up page said it was taken; " +
-				"signing up with a new one, it didn't"}}})
+		Evidence: finding.Evidence{Data: map[string]string{"email": addr, "variant": variant, "how": how}}})
+}
+
+// testEmailMarkup signs up once more, with a name holding markup of
+// yawast's own (struck-through text, harmless), and reports the email the
+// site sends with that markup in it as it was typed: whoever signs up can
+// put links and forms in the site's own email, to the address they give
+// (anyone's), past filters that trust the site
+// (auth.registration.email-markup). A sign-up form without a name isn't
+// tested. The account made stays unconfirmed.
+func testEmailMarkup(ctx context.Context, env *engine.Env, pool *browser.Pool, r *auth.Register) {
+	in := env.Settings.Inbox
+	if in == nil {
+		return
+	}
+	tag := "yw" + randomString(8, "abcdefghijklmnopqrstuvwxyz0123456789")
+	markup := "<s>" + tag + "</s>"
+	addr := in.Address(tag)
+	mark, err := in.Mark(ctx)
+	if err != nil {
+		return
+	}
+	pw := randomPassword()
+	env.HTTP.AddSecrets(pw)
+	if _, page := signupOnce(ctx, env, pool, r, addr, pw, "Scan "+markup); page == nil {
+		return
+	}
+	wctx, cancel := context.WithTimeout(ctx, signupWait)
+	m, err := in.WaitFor(wctx, mark, addr)
+	cancel()
+	if err != nil {
+		return
+	}
+	if !strings.Contains(m.HTML, markup) {
+		return // escaped, left out, or no name in the email
+	}
+	env.Emit(finding.Finding{RuleID: ruleEmailMarkup, Confidence: finding.ConfidenceCertain,
+		Location: finding.Location{URL: env.Target.String()},
+		Evidence: finding.Evidence{Payload: "Scan " + markup, Data: map[string]string{"email": addr, "subject": m.Subject,
+			"how": "signing up with " + markup + " in the name, the email the site sent (" + strconv.Quote(m.Subject) +
+				") had that markup in its HTML as it was typed, not escaped"}}})
 }

@@ -48,7 +48,9 @@ var maxWrongCodes = 30
 //
 //   - signed in with the password, the session reaches signed-in pages
 //     before the code is entered (bypass);
-//   - a code that signed in once signs in again (RFC 6238 section 5.2);
+//   - a code that signed in once signs in again (RFC 6238 section 5.2), or,
+//     where it doesn't, signs in several sessions sending it at once (as
+//     can a recovery code);
 //   - codes two and five minutes old, or ahead, sign in (a wide window);
 //   - after thirty wrong codes, the right one still signs in (no lockout
 //     or slowing down: six digits can be guessed);
@@ -70,7 +72,8 @@ func (TOTPChecks) Meta() engine.Meta {
 		ID:   "auth.totp",
 		Name: "Two-factor authentication (TOTP)",
 		Description: "Signs in again and again with an account the scan registered and set up an authenticator app on " +
-			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, after a " +
+			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code " +
+			"(and one recovery code) in several sessions at once, after a " +
 			"password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
@@ -79,7 +82,8 @@ func (TOTPChecks) Meta() engine.Meta {
 		After: []string{"auth.password-reset"},
 		Tags:  []string{"auth", "browser", "2fa"},
 		Rules: []string{rule2FABypass, rule2FAReuse, rule2FAWindow, rule2FANoLockout, rule2FAWeakSecret, rule2FASecretLeak,
-			rule2FARecovery, rule2FADisable, rule2FASecretShown, rule2FAWeakRecovery, rule2FAResetBypass},
+			rule2FARecovery, rule2FADisable, rule2FASecretShown, rule2FAWeakRecovery, rule2FAResetBypass, rule2FACodeRace,
+			rule2FARecoveryRace},
 	}
 }
 
@@ -112,8 +116,10 @@ func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
 	t.o = o
 	t.testBypass(ctx, o)
 	t.testReuse(ctx)
+	t.testCodeRace(ctx)
 	t.testWindow(ctx)
 	t.testRecovery(ctx)
+	t.testRecoveryRace(ctx)
 	if t.testReset(ctx) {
 		return nil // the second factor is off: what's left tests it
 	}
@@ -161,6 +167,9 @@ type totpTester struct {
 	acct *auth.Account
 	key  totp.Key
 	o    *oracle // the page that tells signed in from not
+	// reused and recoveryReused say a code, or a recovery code, signed in
+	// twice one after the other: racing them then shows nothing more.
+	reused, recoveryReused bool
 }
 
 // signIn signs in apart with the code code gives (nil: the current one).
@@ -304,6 +313,7 @@ func (t *totpTester) testReuse(ctx context.Context) {
 		return
 	}
 	if _, problem := t.signIn(ctx, fixed); problem == "" {
+		t.reused = true
 		t.emit(rule2FAReuse, "", map[string]string{"how": "the same code signed in twice, within its 30 seconds"})
 	}
 }
@@ -348,6 +358,7 @@ func (t *totpTester) testRecovery(ctx context.Context) {
 	}
 	t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
 	if _, problem := t.signIn(rctx, fixed); problem == "" {
+		t.recoveryReused = true
 		t.emit(rule2FARecovery, "", map[string]string{"how": "a recovery code signed in twice"})
 	}
 }

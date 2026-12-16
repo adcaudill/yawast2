@@ -78,7 +78,7 @@ func (Lockout) Meta() engine.Meta {
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		After: []string{"auth.sessions", "auth.totp", "auth.password-reset", "auth.password-returned", "auth.oauth-flow",
-			"auth.ldap-login", "auth.password-exact", "auth.account-lifecycle"},
+			"auth.ldap-login", "auth.password-exact", "auth.account-lifecycle", "auth.email-code"},
 		Tags:  []string{"auth", "brute-force"},
 		Rules: []string{ruleLockoutMissing, ruleLockoutRace, ruleLockoutHeader},
 	}

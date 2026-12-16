@@ -629,8 +629,8 @@ requirements:
   - id: "V3.7.2"
     title: "Application will only automatically redirect the user to a different hostname or domain (which is not controlled by the application)… (L2)"
     testable: true
-    note: "Covered: inject.redirect.open, .open.form, .dom"
-    rules: [inject.redirect.open, inject.redirect.open.form, inject.redirect.dom]
+    note: "Covered: inject.redirect.open, .open.form, .dom, auth.login.open-redirect (the page signing in goes to)"
+    rules: [inject.redirect.open, inject.redirect.open.form, inject.redirect.dom, auth.login.open-redirect]
 
   - id: "V4.1.2"
     title: "Only user-facing endpoints (intended for manual web-browser access) automatically redirect from HTTP to HTTPS, while other services or… (L2)"
@@ -764,8 +764,8 @@ requirements:
   - id: "V6.5.1"
     title: "Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once (L2)"
     testable: true
-    note: "Covered: auth.totp.code-reuse, .recovery-reuse"
-    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse]
+    note: "Covered: auth.totp.code-reuse, .recovery-reuse (one after the other), .code-race, .recovery-race (sent by several sessions at once)"
+    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race]
 
   - id: "V6.5.2"
     title: "Verify that, when being stored in the application's backend, lookup secrets with less than 112 bits of entropy (19 random alphanumeric… (L2)"
@@ -803,8 +803,8 @@ requirements:
   - id: "V6.6.3"
     title: "A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting (L2)"
     testable: true
-    note: "Covered: auth.totp.no-lockout"
-    rules: [auth.totp.no-lockout]
+    note: "Covered: auth.email-code.no-limit (wrong emailed codes at one prompt), auth.totp.no-lockout"
+    rules: [auth.email-code.no-limit, auth.totp.no-lockout]
 
   - id: "V6.8.1"
     title: "Verify that, if the application supports multiple identity providers (IdPs), the user's identity cannot be spoofed via another supported… (L2)"

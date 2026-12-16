@@ -63,9 +63,17 @@ func (l literal) Size() int64 { return l.n }
 // The code has digits digits.
 func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool, digits int) *httptest.Server {
 	t.Helper()
+	return emailCodeAppLimit(t, box, send, digits, 0)
+}
+
+// emailCodeAppLimit is emailCodeApp that, with limit, voids a sign-in's
+// code after limit wrong ones and sends the browser back to sign in.
+func emailCodeAppLimit(t *testing.T, box *imapmemserver.User, send bool, digits, limit int) *httptest.Server {
+	t.Helper()
 	s := &sessions{ids: map[string]bool{}}
 	var mu sync.Mutex
 	pending := map[string]string{} // pre-session → code
+	wrong := map[string]int{}      // pre-session → wrong codes
 	signedIn := func(r *http.Request) bool {
 		c, err := r.Cookie("sid")
 		return err == nil && s.valid(c.Value)
@@ -107,10 +115,22 @@ func emailCodeApp(t *testing.T, box *imapmemserver.User, send bool, digits int) 
 		c, err := r.Cookie("pre")
 		mu.Lock()
 		ok := err == nil && pending[c.Value] != "" && pending[c.Value] == strings.TrimSpace(r.FormValue("code"))
-		if ok {
+		voided := false
+		switch {
+		case ok:
 			delete(pending, c.Value)
+		case err == nil:
+			wrong[c.Value]++
+			if limit > 0 && wrong[c.Value] >= limit {
+				delete(pending, c.Value)
+				voided = true
+			}
 		}
 		mu.Unlock()
+		if voided {
+			page(w, "<p>Too many wrong codes. Sign in again.</p>"+loginForm)
+			return
+		}
 		if !ok {
 			page(w, "<p>That code didn't work.</p>"+codeForm)
 			return
@@ -207,5 +227,48 @@ func TestLoginEmailCodeNoMail(t *testing.T) {
 	rep := emailCodeScan(t, srv.URL+"/", port, 3*time.Second)
 	if len(enginetest.Observations(rep, "auth.session")) != 0 || !strings.Contains(notes(rep), "no email with a code reached scan+alice@example.com") {
 		t.Fatalf("notes: %s", notes(rep))
+	}
+}
+
+// Wrong codes at one emailed-code prompt: a site that never stops taking
+// them is reported; one that voids the code after five isn't.
+func TestEmailCodeLimit(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	auth.SetMaxWrongEmailCodes(t, 8)
+	for _, c := range []struct {
+		name  string
+		limit int
+		want  int
+		note  string
+	}{{"unlimited", 0, 1, ""}, {"voided after five", 5, 0, "the site stopped asking for one"}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			box, port := mailLab(t)
+			srv := emailCodeAppLimit(t, box, true, 6, c.limit)
+			cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 10 * time.Second,
+				IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
+			in, err := inbox.New(cfg, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(in.Close)
+			acct := authcfg.FormLogin("scan+alice@example.com", "correct horse", "")
+			acct.Registered = true
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Browsers: passkeyPool(t), Auth: authcfg.Accounts(acct), Inbox: in},
+				recon.Root{}, auth.Login{}, auth.EmailCode{})
+			fs := enginetest.Find(rep, "auth.email-code.no-limit")
+			if len(fs) != c.want {
+				t.Fatalf("findings %d, want %d\nnotes: %s", len(fs), c.want, notes(rep))
+			}
+			if c.want == 1 && fs[0].Evidence.Data["wrong_codes"] != "8" {
+				t.Errorf("%+v", fs[0].Evidence.Data)
+			}
+			if c.note != "" && !strings.Contains(notes(rep), c.note) {
+				t.Errorf("notes: %s", notes(rep))
+			}
+		})
 	}
 }
