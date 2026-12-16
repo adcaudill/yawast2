@@ -19,6 +19,13 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -47,8 +54,22 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A10"
       ],
       "pci-dss": [
         "6.3.3"
@@ -87,8 +108,22 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-78"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -121,6 +156,15 @@
       "nist-800-53": [
         "CM-7"
       ],
+      "owasp-api": [
+        "API9"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -142,6 +186,15 @@
     "compliance": {
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -180,8 +233,19 @@
       "asvs": [
         "V1.2.5"
       ],
+      "cwe-top25": [
+        "CWE-78"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -218,8 +282,19 @@
       "asvs": [
         "V1.3.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -249,6 +324,17 @@
         "CM-7",
         "SI-11"
       ],
+      "owasp-api": [
+        "API8",
+        "API9"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -276,8 +362,20 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A07"
       ],
       "pci-dss": [
         "2.2.4"
@@ -315,8 +413,17 @@
       "jira"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -346,8 +453,18 @@
       "asvs": [
         "V13.4.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "2.2.4"
@@ -384,8 +501,21 @@
       "asvs": [
         "V1.3.8"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -417,8 +547,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-787"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -446,8 +585,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -474,8 +624,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -499,8 +660,18 @@
       "debug"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "2.2.4"
@@ -538,8 +709,19 @@
     "impact": "Anyone who can reach the site can run code on the server, as the user the application runs as, without signing in: read its environment variables and secrets, its source and data, reach internal systems, and change or delete what the application can. Public exploits are widely used.",
     "details": "React Server Components send Server Action arguments in React's \"Flight\"\nformat, where a value can refer to part of another, such as `\"$1:user:name\"`.\nVulnerable versions resolve such paths by reading each property in turn, with\nno check that the property belongs to the object itself, so a path can walk\ninto an object's prototype: `\"$1:constructor:constructor\"` reaches\n`Function`, which the public exploit then calls with code of its choosing.\nNext.js decodes the request before it checks the action exists, so any App\nRouter page is reachable, with any action ID.\n\nyawast confirms the flaw without running anything. It sends four Server\nAction requests with a random action ID:\n\n1. a path through a missing property, `[\"$1:x:y\"]`, which fails while\n   decoding on a vulnerable server (a 500 with a Flight error chunk,\n   `E{\"digest\":...}`);\n2. a control, `[\"$1:x\"]`, which doesn't (the usual \"Server action not\n   found\");\n3. `[\"$1:constructor:constructor:name:length\"]`, which on a vulnerable\n   server resolves to the length of `Function`'s name, so it answers like\n   the control: the prototype is reachable, and nothing is called;\n4. the first request again, with new names, which must fail the same way.\n\nFixed versions answer all four alike. The evidence holds each request and\nresponse.\n\n## How to fix it\n\nUpdate Next.js within your release line:\n\n| Line | Fixed in |\n|---|---|\n| 15.0 | 15.0.5 |\n| 15.1 | 15.1.9 |\n| 15.2 | 15.2.6 |\n| 15.3 | 15.3.6 |\n| 15.4 | 15.4.8 |\n| 15.5 | 15.5.7 |\n| 16.0 | 16.0.7 |\n\n```sh\nnpm install next@15.5.7   # or the fixed release for your line\n```\n\nNext.js includes its own copy of React's server code, so updating `react`\nalone is not enough. For other frameworks (React Router, Waku, the Parcel\nand Vite RSC plugins), update `react-server-dom-webpack`, `-parcel`, or\n`-turbopack` to 19.0.1, 19.1.2, 19.2.1, or later.\n\nIf the site was reachable while vulnerable, treat the server as possibly\ncompromised: rotate the secrets it holds (environment variables, API keys,\ndatabase passwords) and look for unexpected processes and files.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -578,8 +760,21 @@
     "impact": "Anyone can read the compiled source of the site's Server Functions, including any key, password, or token written into them, without signing in, where one of them stringifies its argument.",
     "details": "React decodes a Server Function's arguments from the request, and an\nargument can be a reference to another Server Function (`$F` and an\noutlined `{\"id\":...,\"bound\":null}`), which vulnerable versions pass as the\nfunction itself. A Server Function that stringifies its argument, as\n`` `Hello, ${name}!` `` does, then returns `Function.prototype.toString` of\nit: its compiled source, with what the bundler inlined.\n\nyawast reports it two ways:\n\n- **Version (tentative).** Next.js 15.0.0 to 15.0.5, 15.1.0 to 15.1.9, 15.2.0\n  to 15.2.6, 15.3.0 to 15.3.6, 15.4.0 to 15.4.8, 15.5.0 to 15.5.7, or 16.0.0\n  to 16.0.8 on the App Router (`window.next` in its client code), or, for\n  other frameworks, React DOM 19.0.0 to 19.0.1, 19.1.0 to 19.1.2, or 19.2.0\n  to 19.2.1.\n- **Observed (certain), at `--level dangerous` only**, as calling a Server\n  Function runs it. yawast reads Server Function ids from the client code\n  (`createServerReference(\"\u003cid\u003e\", ...)`), calls each with a random marker,\n  and, for one that answers with the marker, passes it a reference to\n  itself (`Next-Action: \u003cid\u003e`, multipart `0=[\"$F1\"]`,\n  `1={\"id\":\"\u003cid\u003e\",\"bound\":null}`). A vulnerable server answers with its\n  source where the marker was (`async function c(a){...}`); a fixed one with\n  `function () { [omitted code] }` or an error. The evidence keeps the\n  source's length and first characters, not the source.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -613,8 +808,19 @@
     "impact": "Where a response carries several typed arrays on one buffer and a value from the request, anyone can make the server read their input as React Flight rows, which the advisory turns into running code on the server, without signing in.",
     "details": "A Flight response writes a typed array as a row that declares its byte\nlength, then the bytes. React hands a byte stream the whole buffer of an\narray larger than 2 KB, which detaches it: a second array on the same buffer\nis then written with no bytes, though its row still declares them, and the\nreader (the framework's server render, then the browser) takes the rows that\nfollow for its data. A value from the request in those rows is no longer\nread as data but as rows of the attacker's own.\n\nyawast reports it two ways, injecting nothing:\n\n- **Observed (certain).** It fetches App Router pages' RSC payloads as\n  Next's client router does (`RSC: 1`), with a random marker in each query\n  parameter, and finds a binary row (`15:o1000,`) whose declared bytes begin\n  with the next row (`8:[\"$\",\"main\",...`). The evidence says whether the\n  marker fell in the bytes the reader misreads.\n- **Version (tentative).** Next.js 15.0.0 to 15.5.27 or 16.0.0 to 16.4.0 on\n  the App Router (`window.next={version:\"16.4.0\",appDir:!0}` in its client\n  code), or, for other RSC frameworks, React DOM 19.0.0 to 19.0.8, 19.1.0\n  to 19.1.9, 19.2.0 to 19.2.8, or 19.3.0. Next patched its copy of React in\n  place, so on Next its own version is what counts.\n\nNext's Node runtime wrote these rows correctly in yawast's lab; its edge\nruntime didn't, before the fix.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -642,8 +848,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "2.2.4"
@@ -676,8 +891,18 @@
       "asvs": [
         "V13.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "2.2.4"
@@ -715,8 +940,19 @@
       "asvs": [
         "V1.3.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -742,6 +978,14 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A06"
       ],
       "pci-dss": [
         "2.2.4"
@@ -774,8 +1018,18 @@
       "asvs": [
         "V13.4.2"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "2.2.4"
@@ -803,8 +1057,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -832,8 +1097,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.3.3"
@@ -870,8 +1144,19 @@
       "asvs": [
         "V5.3.1"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -904,8 +1189,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -938,6 +1234,12 @@
       "nist-800-53": [
         "CM-7"
       ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -959,6 +1261,13 @@
     "compliance": {
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -984,6 +1293,13 @@
     "compliance": {
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -1008,6 +1324,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "2.2.2"
@@ -1042,8 +1364,17 @@
       "asvs": [
         "V5.3.1"
       ],
+      "cwe-top25": [
+        "CWE-434"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1078,8 +1409,20 @@
     "impact": "Anyone who can reach the dev server can read the project's .env files: API keys, database passwords, signing secrets.",
     "details": "`server.fs.deny` keeps files such as `.env` from being served. Vulnerable\nversions compared the request's path to it without normalizing a doubled\nslash, so `/.env` is refused while `//.env` is served as is (only files in\nthe project's root).\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD //.env` answered 200 with something other than HTML\n(the file, not the app's page), and `/.env` refused again after it. Fixed\nversions refuse both.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-284",
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1113,8 +1456,19 @@
     "impact": "Anyone who can reach the dev server can run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
     "details": "`@vitejs/plugin-rsc` loads a server function by its id: in a production\nbuild, from a table of the app's functions; on the dev server, in\nvulnerable versions, with `import(id)`, the id as the request gave it. A\nrequest whose id is a `data:text/javascript,...` URL makes the server import,\nand so run, the code in it.\n\nyawast confirms it without running anything. On a dev server whose pages\nload the plugin's browser entry (`@id/__x00__virtual:vite-rsc/entry-browser`),\nit calls two server functions by the plugin starter's convention\n(`POST \u003cpage\u003e_.rsc`, the id in `x-rsc-action`):\n\n1. `/yw\u003crandom\u003e.js#...`, a module that doesn't exist: the import fails, and\n   the server answers with its plain error;\n2. `node:path#sep`: a module Node already has, whose `sep` is a string. A\n   vulnerable server imports it, then fails to call the string\n   (`TypeError: action.apply is not a function`) and renders its answer (an\n   RSC payload).\n\nA fixed server refuses both alike (`invalid server reference`). Apps that\nroute server functions differently from the starter aren't reached.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1149,8 +1503,19 @@
     "impact": "Anyone who can reach the dev server can read any file it can (source, environment files, SSH keys, cloud credentials) and run code on the machine it runs on, usually a developer's workstation or a shared preview environment, without signing in.",
     "details": "Vite's dev server serves `__vite-browser-external:\u003cid\u003e` and\n`__vite-optional-peer-dep:\u003cid\u003e` virtual modules for imports that can't run in\na browser. Vulnerable versions write the id, taken from the request's URL,\ninto the module's JavaScript without escaping it, inside a template literal.\nA backtick in the URL ends the literal, and the rest is code in a module\nVite trusts: what it imports passes the `server.fs` allow list, so files\noutside the project are served, and Vite evaluates parts of a module on the\nserver (to read `new Worker` and `import.meta.glob` arguments), which the\nadvisory turns into code execution. Only servers started with `--host` or\n`server.host` are reachable.\n\nyawast confirms the injection without reading a file or evaluating\nanything. On a site whose pages load `\u003cbase\u003e@vite/client`, it checks that\nscript is Vite's, then fetches\n``\u003cbase\u003e@id/__vite-browser-external:\u003ca\u003e`\u003cb\u003e`` twice, with new random names.\nA vulnerable server answers with ``Module \"\u003ca\u003e`\u003cb\u003e\" has been\nexternalized...``: the backtick sits in the code unescaped. A fixed one\nwrites the id as an escaped string (`const path = \"\u003ca\u003e`\u003cb\u003e\"`) and refers to\n`${path}`. The module is only returned to yawast, never run.\n\nOn Vite 8 the flaw is in Rolldown, and Vite 8.3.6 accepts the fixed Rolldown\n1.2.19: a version number alone doesn't say whether a server is vulnerable.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1185,8 +1550,22 @@
     "impact": "Anyone who can reach the dev server can read any file it can: SSH keys, cloud and registry credentials, other projects' source, without signing in.",
     "details": "Vite's dev server lets HMR clients call server functions over its\nWebSocket with a `vite:invoke` event. Vulnerable versions run `fetchModule`\nthere without the `server.fs` allow list the HTTP routes enforce, so\n`file:///home/user/.ssh/id_ed25519?raw` comes back as a JavaScript string.\nSince Vite 6.0.9 a browser needs a token to connect, but a client that sends\nno `Origin` header (any script outside a browser) doesn't.\n\nyawast confirms it without reading a file. On a site whose pages load\n`\u003cbase\u003e@vite/client`, it connects to the WebSocket with the `vite-hmr`\nsubprotocol and no `Origin`, and asks `fetchModule` for\n`file:///yw\u003crandom\u003e?raw`, a path that doesn't exist, outside the project. A\nvulnerable server tries to read it and answers `ENOENT: no such file or\ndirectory, open 'file:///yw\u003crandom\u003e'`; a fixed one answers `fetchModule is\ndisabled in this environment`.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-200",
+        "CWE-306"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1221,8 +1600,19 @@
     "impact": "Anyone who can reach the dev server can read the project's .env files and certificates' keys: API keys, database passwords, signing secrets.",
     "details": "`server.fs.deny` keeps files such as `.env`, `.env.*`, and `*.{crt,pem}` from\nbeing served, even inside the project. Vulnerable versions check it before\nreading the request's query, so `/.env?raw` (or `?import\u0026raw`, or\n`?import\u0026url\u0026inline`) is served as a JavaScript module holding the file,\nwhile `/.env` is refused.\n\nyawast confirms it without reading the file: it sends HEAD requests, which\nreturn a status and headers but no body. `HEAD /.env` must be refused with\n403 (the file exists and is denied; a missing file falls through to the\napp's page), and `HEAD /.env?raw` and `HEAD /.env?import\u0026raw` answered 200\nwith a JavaScript Content-Type. Fixed versions refuse all three.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1254,8 +1644,18 @@
       "asvs": [
         "V13.4.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "2.2.4"
@@ -1293,8 +1693,22 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-89",
+        "CWE-863"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1317,6 +1731,15 @@
     "compliance": {
       "nist-800-53": [
         "SI-11"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -1337,8 +1760,17 @@
       "asvs": [
         "V6.3.8"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -1366,8 +1798,21 @@
       "asvs": [
         "V8.2.2"
       ],
+      "cwe-top25": [
+        "CWE-862",
+        "CWE-639"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-api": [
+        "API1"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -1403,9 +1848,24 @@
         "V8.2.1",
         "V8.3.1"
       ],
+      "cwe-top25": [
+        "CWE-862",
+        "CWE-306"
+      ],
       "nist-800-53": [
         "AC-3",
         "IA-2"
+      ],
+      "owasp-api": [
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -1437,6 +1897,12 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1464,6 +1930,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1492,6 +1964,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -1519,6 +1997,12 @@
       ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1546,6 +2030,12 @@
       ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1573,6 +2063,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -1607,6 +2103,15 @@
       "nist-800-53": [
         "IA-5"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "2.2.2"
       ]
@@ -1636,6 +2141,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A09"
+      ],
+      "owasp-top10-2021": [
+        "A09"
       ]
     }
   },
@@ -1662,8 +2173,17 @@
       "asvs": [
         "V7.5.1"
       ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "IA-11"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1690,6 +2210,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1719,6 +2245,16 @@
       ],
       "nist-800-53": [
         "AC-7"
+      ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "8.3.4"
@@ -1750,6 +2286,12 @@
       "nist-800-53": [
         "IA-2(1)",
         "IA-2(2)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1777,6 +2319,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1805,6 +2353,14 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -1841,6 +2397,16 @@
       "nist-800-53": [
         "AC-7"
       ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "8.3.4"
       ]
@@ -1872,6 +2438,15 @@
       ],
       "nist-800-53": [
         "AC-7"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "8.3.4"
@@ -1912,6 +2487,17 @@
       "nist-800-53": [
         "AC-7"
       ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "8.3.4"
       ]
@@ -1942,6 +2528,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -1971,6 +2563,15 @@
     "compliance": {
       "asvs": [
         "V15.3.3"
+      ],
+      "owasp-api": [
+        "API3"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ]
     }
   },
@@ -2005,6 +2606,18 @@
       "nist-800-53": [
         "AC-3",
         "AC-6"
+      ],
+      "owasp-api": [
+        "API3",
+        "API5"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A08"
       ]
     }
   },
@@ -2033,6 +2646,12 @@
       "nist-800-53": [
         "IA-2(1)",
         "IA-2(2)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2067,6 +2686,14 @@
       "nist-800-53": [
         "IA-2(1)",
         "IA-2(2)"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -2092,6 +2719,15 @@
     "compliance": {
       "asvs": [
         "V10.4.16"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2125,6 +2761,17 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A07",
+        "A08"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2155,6 +2802,15 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2188,6 +2844,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2216,6 +2881,15 @@
       "asvs": [
         "V10.4.9"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2243,6 +2917,15 @@
     "compliance": {
       "asvs": [
         "V10.2.2"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2273,6 +2956,15 @@
         "V10.3.5",
         "V10.4.14"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2301,8 +2993,20 @@
       "asvs": [
         "V10.4.7"
       ],
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2331,6 +3035,15 @@
     "compliance": {
       "asvs": [
         "V10.4.13"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2362,6 +3075,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2399,6 +3121,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2431,6 +3162,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2462,6 +3202,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2498,6 +3247,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2529,6 +3287,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -2558,8 +3325,20 @@
       "asvs": [
         "V10.2.1"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2591,8 +3370,20 @@
         "V10.1.2",
         "V10.2.1"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -2629,6 +3420,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2657,6 +3454,12 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2689,6 +3492,12 @@
       ],
       "nist-800-53": [
         "IA-11"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2718,6 +3527,12 @@
       "nist-800-53": [
         "IA-5",
         "SC-23(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2746,6 +3561,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2783,6 +3604,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2811,6 +3638,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2840,6 +3673,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2869,6 +3708,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2897,6 +3742,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "8.3.6"
@@ -2928,6 +3779,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2956,6 +3813,12 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -2981,6 +3844,12 @@
     "compliance": {
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "8.3.6"
@@ -3012,6 +3881,18 @@
       "nist-800-53": [
         "IA-5",
         "SC-8"
+      ],
+      "owasp-api": [
+        "API2",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -3039,6 +3920,15 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A09"
+      ],
+      "owasp-top10-2021": [
+        "A09"
       ]
     }
   },
@@ -3066,8 +3956,22 @@
       "asvs": [
         "V2.4.1"
       ],
+      "cwe-top25": [
+        "CWE-770"
+      ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2",
+        "API4",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -3093,6 +3997,15 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3123,6 +4036,15 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3153,6 +4075,15 @@
       "nist-800-53": [
         "IA-5",
         "SC-23(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3180,6 +4111,17 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A07"
       ]
     }
   },
@@ -3205,6 +4147,15 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3238,6 +4189,17 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3263,6 +4225,15 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3292,6 +4263,17 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -3321,8 +4303,22 @@
         "V15.3.1",
         "V14.2.6"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-api": [
+        "API3"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ],
       "pci-dss": [
         "8.3.1"
@@ -3355,6 +4351,15 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3380,6 +4385,18 @@
     "compliance": {
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-api": [
+        "API2",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A04"
       ]
     }
   },
@@ -3407,6 +4424,15 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "8.3.1"
@@ -3438,6 +4464,15 @@
       ],
       "nist-800-53": [
         "IA-5(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3463,6 +4498,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3488,8 +4529,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ]
     }
   },
@@ -3514,6 +4564,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3542,6 +4598,15 @@
       ],
       "nist-800-53": [
         "SC-23(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3568,8 +4633,20 @@
       "asvs": [
         "V7.5.2"
       ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "IA-11"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3598,6 +4675,15 @@
       ],
       "nist-800-53": [
         "SC-23(3)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3621,6 +4707,15 @@
       "nist-800-53": [
         "AC-12",
         "SC-10"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3650,6 +4745,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -3677,6 +4781,15 @@
       ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3704,6 +4817,15 @@
       ],
       "nist-800-53": [
         "AC-2"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3732,6 +4854,15 @@
       ],
       "nist-800-53": [
         "SC-23(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3756,6 +4887,15 @@
     "compliance": {
       "asvs": [
         "V7.5.2"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3784,6 +4924,15 @@
       ],
       "nist-800-53": [
         "AC-12(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -3817,6 +4966,17 @@
       ],
       "nist-800-53": [
         "SC-28"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ]
     }
   },
@@ -3851,6 +5011,15 @@
       ],
       "nist-800-53": [
         "SC-23(3)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -3879,6 +5048,15 @@
       ],
       "nist-800-53": [
         "SC-23(3)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -3916,6 +5094,17 @@
       ],
       "nist-800-53": [
         "SC-23(1)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A07"
       ]
     }
   },
@@ -3944,6 +5133,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -3976,6 +5174,15 @@
       ],
       "nist-800-53": [
         "SC-23(3)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -4006,6 +5213,15 @@
       "nist-800-53": [
         "IA-2(1)",
         "IA-2(2)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4040,6 +5256,17 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4068,6 +5295,15 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4095,8 +5331,20 @@
       "asvs": [
         "V7.5.1"
       ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "IA-11"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4125,6 +5373,15 @@
       ],
       "nist-800-53": [
         "AC-7"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "8.3.4"
@@ -4158,6 +5415,17 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2",
+        "API6"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4186,6 +5454,15 @@
       ],
       "nist-800-53": [
         "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4221,6 +5498,15 @@
       "nist-800-53": [
         "IA-2(1)",
         "IA-2(2)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4248,6 +5534,15 @@
     "compliance": {
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -4271,8 +5566,20 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -4302,6 +5609,15 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -4330,6 +5646,15 @@
       ],
       "nist-800-53": [
         "IA-5"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4345,6 +5670,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4373,6 +5704,15 @@
       ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4400,6 +5740,15 @@
       ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4421,6 +5770,15 @@
       ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4447,8 +5805,19 @@
       "asvs": [
         "V3.5.7"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A07"
       ]
     }
   },
@@ -4474,6 +5843,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A07"
       ]
     }
   },
@@ -4492,6 +5869,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-20"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A08"
       ]
     }
   },
@@ -4521,6 +5906,17 @@
     "compliance": {
       "asvs": [
         "V12.1.5"
+      ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -4536,6 +5932,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-22"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4551,6 +5953,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-22"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4577,6 +5985,13 @@
     "compliance": {
       "nist-800-53": [
         "CM-8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4593,8 +6008,19 @@
       "dns"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -4622,8 +6048,17 @@
       "asvs": [
         "V1.5.3"
       ],
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -4656,8 +6091,18 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-416",
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.3.3"
@@ -4689,8 +6134,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -4728,6 +6182,12 @@
       "nist-800-53": [
         "SC-4"
       ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -4760,6 +6220,15 @@
       "nist-800-53": [
         "SC-4"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -4791,6 +6260,12 @@
       ],
       "nist-800-53": [
         "SC-4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -4821,6 +6296,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -4836,6 +6317,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-45"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4854,8 +6341,17 @@
       "credentials"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -4888,6 +6384,14 @@
       "nist-800-53": [
         "AC-22"
       ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
+      ],
       "pci-dss": [
         "3.4.1"
       ]
@@ -4914,6 +6418,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ],
       "pci-dss": [
         "3.3.1"
@@ -4945,6 +6457,12 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -4968,6 +6486,15 @@
       "nist-800-53": [
         "IA-5(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -4989,6 +6516,15 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -5006,8 +6542,17 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -5030,6 +6575,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -5066,6 +6620,12 @@
       "nist-800-53": [
         "SA-22",
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -5098,6 +6658,12 @@
       ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -5125,8 +6691,19 @@
       "asvs": [
         "V3.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ]
     }
   },
@@ -5148,8 +6725,19 @@
     "impact": "Anyone who loads the page or script gets a working credential: depending on the service, they can read or change data, send email or payments in your name, or run up costs on your account.",
     "details": "A response contains a credential that grants access on its own (an API\ntoken, a private key, a connection string with a password), usually because a\nserver-side secret was built into client-side code or left in a source map.\nThe finding shows the value masked, and its type.\n\n## How to fix it\n\nRevoke and rotate the credential first: it has been public for as long as\nthe page has been served. Then keep secrets on the server: client-side code\nshould call your backend, which holds the key. Check your build: tools such\nas Vite and webpack inline environment variables (`import.meta.env`,\n`process.env`) into bundles, and only variables meant to be public should be\nexposed to client code. Remove source maps from production, or upload them\nprivately to your error-reporting service.",
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A07"
       ]
     }
   },
@@ -5184,6 +6772,16 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-api": [
+        "API3"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ]
     }
   },
@@ -5212,6 +6810,12 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -5239,6 +6843,12 @@
       ],
       "nist-800-53": [
         "SI-7"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ]
     }
   },
@@ -5256,8 +6866,19 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5279,6 +6900,14 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5297,6 +6926,13 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5329,6 +6965,14 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -5352,6 +6996,12 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5379,8 +7029,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5408,6 +7069,14 @@
       "nist-800-53": [
         "IA-5(1)",
         "SC-28"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ],
       "pci-dss": [
         "8.3.1"
@@ -5439,6 +7108,14 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5472,6 +7149,14 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A08"
       ]
     }
   },
@@ -5500,6 +7185,14 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A08"
       ]
     }
   },
@@ -5523,6 +7216,14 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5544,6 +7245,14 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -5565,6 +7274,12 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5588,6 +7303,12 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5607,6 +7328,17 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -5636,6 +7368,14 @@
       ],
       "nist-800-53": [
         "AC-12"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A07"
       ]
     }
   },
@@ -5667,6 +7407,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -5695,6 +7446,17 @@
       ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ],
       "pci-dss": [
         "6.2.4"
@@ -5728,6 +7490,15 @@
       "nist-800-53": [
         "AC-4"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5758,6 +7529,15 @@
       "nist-800-53": [
         "AC-4"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -5781,6 +7561,15 @@
       ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5809,6 +7598,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5831,6 +7627,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5850,6 +7653,12 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5883,6 +7692,14 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A09"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A09"
       ]
     }
   },
@@ -5905,6 +7722,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5927,6 +7751,14 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -5949,6 +7781,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5971,6 +7810,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -5993,6 +7839,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6015,6 +7868,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6037,6 +7897,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6059,6 +7926,13 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6087,8 +7961,18 @@
         "V3.5.1",
         "V3.5.3"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6118,8 +8002,17 @@
         "V3.5.1",
         "V3.5.2"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6149,8 +8042,17 @@
       "asvs": [
         "V3.5.1"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6180,8 +8082,17 @@
       "asvs": [
         "V3.5.1"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6217,8 +8128,19 @@
         "V3.5.1",
         "V11.5.1"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A02"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6253,8 +8175,23 @@
       "asvs": [
         "V13.4.2"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-api": [
+        "API8",
+        "API9"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6293,6 +8230,19 @@
       "nist-800-53": [
         "AU-9"
       ],
+      "owasp-api": [
+        "API8",
+        "API9"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A09",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A09"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -6325,6 +8275,17 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API8",
+        "API9"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6361,6 +8322,15 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -6404,6 +8374,15 @@
       "nist-800-53": [
         "SI-2"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -6434,6 +8413,15 @@
       ],
       "nist-800-53": [
         "SI-11"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -6454,8 +8442,20 @@
       "asvs": [
         "V13.4.6"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SI-11"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -6476,6 +8476,17 @@
     "compliance": {
       "asvs": [
         "V13.4.5"
+      ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6495,6 +8506,13 @@
     "compliance": {
       "nist-800-53": [
         "AU-9"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6520,6 +8538,12 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6542,6 +8566,12 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6565,6 +8595,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6587,6 +8625,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6606,8 +8652,19 @@
       "cgi"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6632,8 +8689,19 @@
       "asvs": [
         "V13.4.7"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6655,6 +8723,16 @@
     "compliance": {
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A05"
       ]
     }
   },
@@ -6677,6 +8755,15 @@
       ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -6699,6 +8786,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6721,6 +8816,14 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6740,6 +8843,14 @@
     "compliance": {
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6759,6 +8870,13 @@
     "compliance": {
       "nist-800-53": [
         "AU-9"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6786,6 +8904,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6810,6 +8936,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6832,6 +8966,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6854,6 +8996,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -6880,8 +9030,19 @@
       "asvs": [
         "V13.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6902,8 +9063,19 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6924,8 +9096,19 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6949,8 +9132,19 @@
       "asvs": [
         "V13.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -6976,6 +9170,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7003,6 +9205,16 @@
     "compliance": {
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7018,7 +9230,20 @@
     "tags": [
       "files",
       "disclosure"
-    ]
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
+      ]
+    }
   },
   {
     "id": "http.files.web-inf",
@@ -7047,6 +9272,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7062,7 +9295,17 @@
     "tags": [
       "files",
       "discovery"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
+      ]
+    }
   },
   {
     "id": "http.files.ws-ftp-log",
@@ -7080,6 +9323,14 @@
     "compliance": {
       "nist-800-53": [
         "AU-9"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7108,8 +9359,21 @@
         "V8.3.1",
         "V4.1.3"
       ],
+      "cwe-top25": [
+        "CWE-863",
+        "CWE-284"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-api": [
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -7141,6 +9405,15 @@
       ],
       "nist-800-53": [
         "SC-5"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -7169,8 +9442,17 @@
         "V3.5.2",
         "V3.5.3"
       ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -7191,8 +9473,20 @@
       "asvs": [
         "V13.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API9"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "2.2.4"
@@ -7222,8 +9516,20 @@
       "asvs": [
         "V4.3.2"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API9"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -7251,8 +9557,20 @@
       "asvs": [
         "V4.3.1"
       ],
+      "cwe-top25": [
+        "CWE-770"
+      ],
       "nist-800-53": [
         "SC-5"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -7279,8 +9597,20 @@
       "asvs": [
         "V4.3.2"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API9"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -7303,6 +9633,15 @@
       ],
       "nist-800-53": [
         "SC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7327,6 +9666,17 @@
       ],
       "nist-800-53": [
         "SC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7348,6 +9698,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A05"
       ]
     }
   },
@@ -7370,6 +9731,15 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7397,6 +9767,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7418,6 +9799,16 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7450,6 +9841,16 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7484,6 +9885,16 @@
       ],
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7502,6 +9913,16 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7530,6 +9951,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7561,6 +9993,17 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -7594,6 +10037,17 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -7623,6 +10077,17 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -7641,6 +10106,16 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7660,8 +10135,22 @@
       "asvs": [
         "V3.4.5"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7683,8 +10172,22 @@
       "asvs": [
         "V13.4.6"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7703,8 +10206,22 @@
       "deployment"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7722,8 +10239,22 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7741,8 +10272,22 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7761,8 +10306,22 @@
       "deployment"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7787,6 +10346,16 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7808,6 +10377,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7829,6 +10409,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7858,6 +10449,17 @@
       ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -7875,8 +10477,22 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7897,8 +10513,22 @@
       "asvs": [
         "V13.4.6"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7916,8 +10546,22 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -7936,6 +10580,16 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -7963,8 +10617,17 @@
       "asvs": [
         "V4.1.3"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -7999,8 +10662,20 @@
       "asvs": [
         "V4.1.3"
       ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8032,6 +10707,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -8064,6 +10748,15 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -8092,6 +10785,15 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -8125,6 +10827,17 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
       ]
     }
   },
@@ -8149,6 +10862,15 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
@@ -8187,6 +10909,13 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -8215,6 +10944,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -8237,6 +10975,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -8264,6 +11011,15 @@
       "nist-800-53": [
         "SC-8"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -8282,8 +11038,17 @@
       "disclosure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SI-11"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -8315,8 +11080,18 @@
       "asvs": [
         "V3.5.6"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8349,6 +11124,13 @@
       "nist-800-53": [
         "AC-4"
       ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -8379,6 +11161,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8411,6 +11202,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8448,6 +11248,17 @@
       "nist-800-53": [
         "AC-12"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -8482,8 +11293,23 @@
       "asvs": [
         "V9.1.3"
       ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2",
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8514,8 +11340,22 @@
       "asvs": [
         "V9.1.3"
       ],
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A02"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8549,6 +11389,15 @@
       "nist-800-53": [
         "AC-12"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -8575,6 +11424,15 @@
       ],
       "nist-800-53": [
         "AC-12"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8608,6 +11466,15 @@
       ],
       "nist-800-53": [
         "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8645,6 +11512,15 @@
       "nist-800-53": [
         "SC-23"
       ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -8669,6 +11545,17 @@
     "compliance": {
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8699,6 +11586,17 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API5",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ]
     }
   },
@@ -8719,8 +11617,23 @@
       "asvs": [
         "V4.1.4"
       ],
+      "cwe-top25": [
+        "CWE-434"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-api": [
+        "API5",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ],
       "pci-dss": [
         "6.2.4"
@@ -8745,6 +11658,17 @@
       ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API5",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -8771,6 +11695,17 @@
       "nist-800-53": [
         "CM-7"
       ],
+      "owasp-api": [
+        "API5",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -8792,8 +11727,23 @@
       "asvs": [
         "V4.1.4"
       ],
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API5",
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ],
       "pci-dss": [
         "2.2.4"
@@ -8829,6 +11779,15 @@
         "AC-4",
         "SC-7"
       ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "2.2.4"
       ]
@@ -8850,6 +11809,15 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -8874,6 +11842,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-18"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A08"
       ],
       "pci-dss": [
         "11.6.1"
@@ -8908,6 +11884,12 @@
       "nist-800-53": [
         "SI-7"
       ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
+      ],
       "pci-dss": [
         "6.4.3"
       ]
@@ -8934,6 +11916,12 @@
     "compliance": {
       "asvs": [
         "V3.7.3"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -8959,6 +11947,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -8980,6 +11974,12 @@
     "compliance": {
       "nist-800-53": [
         "RA-5(11)"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -9001,6 +12001,12 @@
     "compliance": {
       "nist-800-53": [
         "RA-5(11)"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -9022,6 +12028,12 @@
     "compliance": {
       "nist-800-53": [
         "RA-5(11)"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -9062,6 +12074,15 @@
       "nist-800-53": [
         "SI-2"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9095,6 +12116,17 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-api": [
+        "API1",
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9124,8 +12156,19 @@
       "asvs": [
         "V1.2.4"
       ],
+      "cwe-top25": [
+        "CWE-89"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
       ]
     }
   },
@@ -9149,8 +12192,20 @@
         "V5.2.2",
         "V1.3.4"
       ],
+      "cwe-top25": [
+        "CWE-79",
+        "CWE-434"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9173,8 +12228,17 @@
       "asvs": [
         "V5.2.2"
       ],
+      "cwe-top25": [
+        "CWE-434"
+      ],
       "nist-800-53": [
         "AC-3"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9207,6 +12271,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9241,6 +12311,15 @@
       "nist-800-53": [
         "SC-5"
       ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9274,8 +12353,17 @@
         "V5.2.2",
         "V5.3.1"
       ],
+      "cwe-top25": [
+        "CWE-434"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9310,6 +12398,12 @@
       "nist-800-53": [
         "AC-22"
       ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9343,8 +12437,18 @@
         "V5.2.2",
         "V5.4.3"
       ],
+      "cwe-top25": [
+        "CWE-434"
+      ],
       "nist-800-53": [
         "SI-3"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9376,8 +12480,20 @@
         "V5.2.2",
         "V5.2.6"
       ],
+      "cwe-top25": [
+        "CWE-770"
+      ],
       "nist-800-53": [
         "SC-5"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9409,8 +12525,20 @@
         "V5.2.1",
         "V5.2.2"
       ],
+      "cwe-top25": [
+        "CWE-770"
+      ],
       "nist-800-53": [
         "SC-5"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9445,8 +12573,17 @@
         "V5.2.2",
         "V5.3.3"
       ],
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9471,8 +12608,19 @@
       "asvs": [
         "V1.5.2"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9503,8 +12651,19 @@
       "asvs": [
         "V1.5.2"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-7"
+      ],
+      "owasp-top10": [
+        "A06",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9548,6 +12707,12 @@
       "nist-800-53": [
         "AC-4"
       ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9580,6 +12745,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9614,6 +12785,12 @@
       ],
       "nist-800-53": [
         "AC-4"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9650,6 +12827,15 @@
       "nist-800-53": [
         "SC-8"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9680,8 +12866,18 @@
       "asvs": [
         "V1.2.5"
       ],
+      "cwe-top25": [
+        "CWE-78",
+        "CWE-77"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9712,8 +12908,17 @@
       "asvs": [
         "V1.3.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9752,6 +12957,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9783,8 +12994,17 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9816,8 +13036,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9855,6 +13086,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9891,6 +13128,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9925,8 +13168,17 @@
       "asvs": [
         "V1.3.7"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -9963,6 +13215,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -9991,8 +13249,17 @@
       "asvs": [
         "V1.5.2"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10016,8 +13283,17 @@
       "asvs": [
         "V1.5.2"
       ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10054,8 +13330,17 @@
         "V3.5.5",
         "V3.2.3"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10080,8 +13365,19 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10106,8 +13402,19 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A08"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10131,8 +13438,17 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10156,8 +13472,17 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10182,8 +13507,17 @@
         "V3.5.5",
         "V14.3.3"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10207,8 +13541,17 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10233,8 +13576,19 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10259,8 +13613,19 @@
       "asvs": [
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A07"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10292,6 +13657,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10328,6 +13699,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10357,8 +13734,22 @@
       "asvs": [
         "V1.3.5"
       ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10383,6 +13774,14 @@
     "compliance": {
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ],
       "pci-dss": [
         "6.2.4",
@@ -10412,6 +13811,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10446,6 +13851,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10483,6 +13894,14 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10515,6 +13934,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10546,6 +13971,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10570,6 +14001,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10602,6 +14039,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10633,9 +14076,20 @@
       "asvs": [
         "V5.3.2"
       ],
+      "cwe-top25": [
+        "CWE-22"
+      ],
       "nist-800-53": [
         "AC-3",
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10667,6 +14121,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10703,6 +14163,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10728,6 +14194,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10749,6 +14221,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10783,6 +14261,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10813,6 +14297,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10850,6 +14340,17 @@
         "SC-5",
         "SI-10"
       ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10885,6 +14386,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -10915,8 +14422,17 @@
       "asvs": [
         "V1.2.4"
       ],
+      "cwe-top25": [
+        "CWE-89"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10951,8 +14467,17 @@
       "asvs": [
         "V1.2.4"
       ],
+      "cwe-top25": [
+        "CWE-89"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -10985,6 +14510,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -11016,9 +14547,21 @@
         "V15.3.2",
         "V4.2.5"
       ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "AC-4",
         "SI-10"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11052,10 +14595,22 @@
       "asvs": [
         "V1.3.6"
       ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
       "nist-800-53": [
         "AC-4",
         "SC-7",
         "SI-10"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11089,8 +14644,17 @@
         "V1.3.2",
         "V1.3.7"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11120,8 +14684,17 @@
       "asvs": [
         "V15.3.5"
       ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11149,6 +14722,14 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A02",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A05"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -11170,6 +14751,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11196,6 +14783,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -11220,6 +14813,12 @@
       ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11254,8 +14853,17 @@
         "V3.2.2",
         "V3.5.5"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11286,8 +14894,17 @@
         "V1.2.1",
         "V3.2.2"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11320,8 +14937,17 @@
         "V1.2.1",
         "V1.2.3"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11354,8 +14980,17 @@
         "V1.3.1",
         "V1.3.5"
       ],
+      "cwe-top25": [
+        "CWE-79"
+      ],
       "nist-800-53": [
         "SI-10"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"
@@ -11391,6 +15026,12 @@
       "nist-800-53": [
         "SI-10"
       ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ],
       "pci-dss": [
         "6.2.4"
       ]
@@ -11412,6 +15053,12 @@
     "compliance": {
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -11440,6 +15087,12 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -11472,6 +15125,12 @@
       "nist-800-53": [
         "SI-2"
       ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -11503,6 +15162,12 @@
       "nist-800-53": [
         "SI-2"
       ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -11517,7 +15182,15 @@
     "tags": [
       "mail",
       "dns"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
   },
   {
     "id": "mail.bimi.invalid",
@@ -11528,7 +15201,15 @@
     "tags": [
       "mail",
       "dns"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
   },
   {
     "id": "mail.client.autoconfig-plain",
@@ -11549,6 +15230,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11571,6 +15261,12 @@
       ],
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -11599,6 +15295,15 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11622,6 +15327,15 @@
       "nist-800-53": [
         "IA-5(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -11643,6 +15357,12 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11659,6 +15379,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-20"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11675,6 +15401,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11694,6 +15426,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -11719,6 +15459,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -11738,6 +15486,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11754,6 +15508,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11771,6 +15531,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11797,6 +15563,14 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A07"
       ]
     }
   },
@@ -11813,6 +15587,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11830,6 +15610,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11852,6 +15638,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11869,6 +15661,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11885,6 +15683,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11901,6 +15705,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11917,6 +15727,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -11939,6 +15755,12 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11958,6 +15780,12 @@
     "compliance": {
       "nist-800-53": [
         "CM-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11974,6 +15802,12 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -11996,6 +15830,12 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12012,6 +15852,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-7"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12028,6 +15874,12 @@
     "compliance": {
       "nist-800-53": [
         "CM-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12054,6 +15906,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -12076,6 +15934,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12096,6 +15960,17 @@
       "nist-800-53": [
         "IA-5(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -12115,8 +15990,19 @@
       "smtp"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -12140,6 +16026,17 @@
       ],
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -12157,9 +16054,20 @@
       "smtp"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "SC-7",
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A05"
       ]
     }
   },
@@ -12177,6 +16085,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -12196,6 +16112,15 @@
     "compliance": {
       "nist-800-53": [
         "CM-7"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12219,6 +16144,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12236,6 +16167,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12256,6 +16193,14 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A07"
       ]
     }
   },
@@ -12279,6 +16224,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12295,6 +16246,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12312,6 +16269,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
       ]
     }
   },
@@ -12328,6 +16291,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12344,6 +16313,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12367,6 +16342,15 @@
       "nist-800-53": [
         "SC-8"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "2.2.7"
       ]
@@ -12387,8 +16371,17 @@
       "exposure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "SC-7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "1.4.2"
@@ -12420,8 +16413,17 @@
       "asvs": [
         "V13.2.3"
       ],
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "IA-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ],
       "pci-dss": [
         "2.2.2"
@@ -12443,8 +16445,17 @@
       "exposure"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-284"
+      ],
       "nist-800-53": [
         "SC-7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "1.4.2"
@@ -12482,6 +16493,12 @@
       "nist-800-53": [
         "AC-22"
       ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
       "pci-dss": [
         "8.3.1"
       ]
@@ -12506,6 +16523,12 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -12535,6 +16558,14 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04"
       ]
     }
   },
@@ -12563,6 +16594,12 @@
       ],
       "nist-800-53": [
         "AC-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -12585,6 +16622,12 @@
       ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -12617,6 +16660,12 @@
       "nist-800-53": [
         "SA-22"
       ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
+      ],
       "pci-dss": [
         "6.3.3"
       ]
@@ -12637,8 +16686,17 @@
       "auth"
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "IA-2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -12655,7 +16713,18 @@
     "tags": [
       "ssh",
       "auth"
-    ]
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
   },
   {
     "id": "ssh.cipher.cbc",
@@ -12676,6 +16745,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12698,6 +16773,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12723,6 +16804,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -12746,8 +16833,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ]
     }
   },
@@ -12770,6 +16868,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12798,6 +16902,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12826,6 +16936,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12849,6 +16965,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12871,6 +16993,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12893,6 +17021,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12918,6 +17052,14 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ]
     }
   },
@@ -12940,6 +17082,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12962,6 +17110,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -12987,6 +17141,12 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -13017,6 +17177,13 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -13042,6 +17209,15 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -13076,6 +17252,15 @@
     "compliance": {
       "nist-800-53": [
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ]
     }
   },
@@ -13104,6 +17289,15 @@
       ],
       "nist-800-53": [
         "IA-6"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06"
       ]
     }
   },
@@ -13123,6 +17317,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13142,6 +17342,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-20"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13157,7 +17365,17 @@
     "tags": [
       "ssh",
       "dns"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ]
+    }
   },
   {
     "id": "ssh.sshfp.unsigned",
@@ -13176,6 +17394,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-20"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13205,6 +17431,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13222,7 +17454,15 @@
         "title": "ALPACA",
         "url": "https://alpaca-attack.com/"
       }
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
   },
   {
     "id": "tls.alpaca.cross-service",
@@ -13245,6 +17485,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13273,6 +17521,12 @@
       "nist-800-53": [
         "SC-8(1)"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13299,6 +17553,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13328,6 +17588,16 @@
         "SC-8(1)",
         "SI-2"
       ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13348,6 +17618,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13364,6 +17642,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13386,6 +17670,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13420,6 +17710,12 @@
         "SC-12",
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13444,6 +17740,14 @@
       ],
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13472,6 +17776,13 @@
       "nist-800-53": [
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13493,6 +17804,13 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13516,6 +17834,14 @@
       "nist-800-53": [
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13538,6 +17864,14 @@
       "nist-800-53": [
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13556,6 +17890,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13575,6 +17915,12 @@
       ],
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13594,6 +17940,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13613,6 +17967,13 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13641,6 +18002,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13666,6 +18033,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13682,6 +18057,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13704,6 +18085,13 @@
       ],
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13737,6 +18125,12 @@
         "SC-12",
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13763,6 +18157,12 @@
       "nist-800-53": [
         "SC-13",
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13791,6 +18191,12 @@
         "SC-13",
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13816,6 +18222,14 @@
       "nist-800-53": [
         "SC-17"
       ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13837,6 +18251,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -13853,6 +18275,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13877,6 +18305,12 @@
       "nist-800-53": [
         "SC-12",
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13903,6 +18337,15 @@
       "nist-800-53": [
         "SC-13"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -13927,6 +18370,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -13953,6 +18405,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13972,6 +18433,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -13991,6 +18461,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14013,6 +18492,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14038,6 +18526,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14065,6 +18562,15 @@
       "nist-800-53": [
         "SC-13"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14090,6 +18596,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14112,6 +18627,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14134,6 +18658,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14156,6 +18689,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14178,6 +18720,15 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14204,6 +18755,15 @@
       "nist-800-53": [
         "SC-13"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14229,6 +18789,15 @@
       "nist-800-53": [
         "SC-13"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14251,7 +18820,15 @@
         "title": "Mozilla Server Side TLS",
         "url": "https://wiki.mozilla.org/Security/Server_Side_TLS"
       }
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
   },
   {
     "id": "tls.compression",
@@ -14272,8 +18849,19 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14289,6 +18877,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14311,6 +18905,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14327,6 +18927,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-20"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14354,6 +18960,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14384,6 +18996,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14405,6 +19023,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14427,6 +19051,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14459,6 +19089,12 @@
       "nist-800-53": [
         "SC-8(1)"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14479,6 +19115,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ]
     }
   },
@@ -14500,6 +19144,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14522,6 +19172,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14550,7 +19206,20 @@
         "title": "TLS Encrypted Client Hello (IETF draft)",
         "url": "https://datatracker.ietf.org/doc/draft-ietf-tls-esni/"
       }
-    ]
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A02"
+      ]
+    }
   },
   {
     "id": "tls.ems.missing",
@@ -14564,6 +19233,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14575,7 +19250,15 @@
     "remediation": "Disable the heartbeat extension (OpenSSL removed it in 1.1.0).",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
   },
   {
     "id": "tls.heartbleed",
@@ -14600,9 +19283,20 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-125"
+      ],
       "nist-800-53": [
         "SC-8(1)",
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14624,6 +19318,17 @@
     "compliance": {
       "nist-800-53": [
         "CM-6"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A05"
       ]
     }
   },
@@ -14642,6 +19347,12 @@
       ],
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14653,7 +19364,15 @@
     "remediation": "Disable NPN where the server allows it; ALPN replaces it.",
     "tags": [
       "tls"
-    ]
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
   },
   {
     "id": "tls.ocsp.no-stapling",
@@ -14670,6 +19389,12 @@
       ],
       "nist-800-53": [
         "SC-17"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14691,6 +19416,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14715,6 +19446,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14742,6 +19479,15 @@
       "nist-800-53": [
         "SC-8(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14762,6 +19508,15 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14783,6 +19538,15 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14804,6 +19568,15 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14825,6 +19598,15 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14843,6 +19625,15 @@
       ],
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -14871,6 +19662,15 @@
       "nist-800-53": [
         "SC-8(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14895,6 +19695,15 @@
       "nist-800-53": [
         "SC-8(1)"
       ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14915,6 +19724,17 @@
     "compliance": {
       "nist-800-53": [
         "SC-5"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A04"
       ]
     }
   },
@@ -14933,6 +19753,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
       ],
       "pci-dss": [
         "4.2.1"
@@ -14966,6 +19794,14 @@
         "SC-8(1)",
         "SI-2"
       ],
+      "owasp-top10": [
+        "A03",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -14996,6 +19832,12 @@
       "nist-800-53": [
         "SC-13"
       ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ],
       "pci-dss": [
         "4.2.1"
       ]
@@ -15019,6 +19861,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -15040,6 +19888,12 @@
       ],
       "nist-800-53": [
         "SC-13"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -15064,6 +19918,14 @@
     "compliance": {
       "nist-800-53": [
         "SC-8(1)"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A03"
       ]
     }
   },
@@ -15079,6 +19941,12 @@
     "compliance": {
       "nist-800-53": [
         "SC-12"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
       ]
     }
   },
@@ -15105,9 +19973,22 @@
       }
     ],
     "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
       "nist-800-53": [
         "SC-8(1)",
         "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A02",
+        "A06"
       ],
       "pci-dss": [
         "4.2.1"
