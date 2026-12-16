@@ -1,0 +1,324 @@
+# NIST SP 800-53 Rev. 5.2.0 controls an external scan can show a potential
+# failure of, the rules whose findings show it, and notable controls it
+# can't observe (or yawast doesn't test yet). A finding under a control is
+# a potential failure for an assessor to confirm; no findings under one is
+# not implementation of it. Titles are NIST's (the OSCAL catalog). Generated
+# with dev-docs/nist-800-53.md; keep the two in step.
+scheme: nist-800-53
+name: NIST SP 800-53
+version: "Rev. 5.2.0"
+url: https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final
+notice: >-
+  Findings are framed by the NIST SP 800-53 Rev. 5 controls they may show a
+  failure of, for an assessor or the system's owner to confirm. Most of
+  SP 800-53's controls are policy, process, and internals no scan can
+  observe: controls without findings aren't shown to be implemented, and
+  those an external scan can't observe (or yawast doesn't test yet) are
+  listed as not testable by yawast. The rest of the catalog isn't listed.
+requirements:
+  - id: "AC-2"
+    title: "Account Management"
+    testable: true
+    note: "Accounts that keep working after they should stop: sessions that survive disabling or deleting the account or an administrator's revocation, and self-registration left open (signed-in scans for the session cases)."
+    rules: [auth.session.kept-after-disable, auth.session.kept-after-delete, auth.admin.no-session-revoke, auth.admin.session-revoke-ineffective, auth.oauth.open-registration, app.jira.signup]
+
+  - id: "AC-3"
+    title: "Access Enforcement"
+    testable: true
+    note: "Resources reachable without the access the application requires: other users' objects (IDOR), unauthenticated functions, path traversal, 403 bypasses, writable PUT, anonymous uploads, privilege fields a user can set, unauthenticated admin consoles, and DNS zone transfers."
+    rules: [auth.access.*, http.forbidden.bypass, inject.path-traversal, http.alias-traversal, auth.mass-assignment.privilege, http.methods.put-writable, http.upload.anonymous, app.tomcat.manager, app.tomcat.host-manager, app.solr.admin-unauthenticated, dns.zone-transfer]
+
+  - id: "AC-4"
+    title: "Information Flow Enforcement"
+    testable: true
+    note: "Information flowing where the application doesn't intend: permissive CORS, cross-site WebSocket hijacking, JSONP and XSSI, server-side request forgery, open proxies, and permissive Flash cross-domain policies."
+    rules: [http.cors.*, http.websocket.cswsh, http.websocket.cswsh-same-site, http.websocket.origin-not-checked, auth.xssi, http.jsonp.*, inject.ssrf*, http.open-proxy, http.files.crossdomain-permissive]
+
+  - id: "AC-6"
+    title: "Least Privilege"
+    testable: true
+    note: "Privilege a user can grant themselves: privilege fields accepted by mass assignment (--level dangerous). Roles and permissions beyond what the scan's accounts show aren't observable."
+    rules: [auth.mass-assignment.privilege]
+
+  - id: "AC-7"
+    title: "Unsuccessful Logon Attempts"
+    testable: true
+    note: "No lockout or throttling after repeated failed sign-ins, for passwords and for one-time codes (--level intrusive)."
+    rules: [auth.lockout.missing, auth.totp.no-lockout]
+
+  - id: "AC-8"
+    title: "System Use Notification"
+    testable: false
+    note: "A system use notification on the sign-in page (required of federal systems) could be looked for; yawast doesn't yet."
+
+  - id: "AC-12"
+    title: "Session Termination"
+    testable: true
+    note: "Sessions that don't end on their own: long-lived session cookies, and tokens with no or a distant expiry, or accepted after it. Ending a session after inactivity isn't tested (it needs waiting out the timeout)."
+    rules: [http.cookies.session-long-lived, http.jwt.long-lived, http.jwt.no-expiry, http.jwt.expired-accepted]
+
+  - id: "AC-12(1)"
+    title: "Session Termination | User-initiated Logouts"
+    testable: true
+    note: "No sign-out control on signed-in pages (signed-in scans)."
+    rules: [auth.session.no-sign-out]
+
+  - id: "AC-22"
+    title: "Publicly Accessible Content"
+    testable: true
+    note: "Nonpublic information on the public site: source control and configuration files, credentials, backups, secrets and keys in pages and API responses, card numbers, personal data, internal addresses, debug records, and source maps."
+    rules: [http.files.git, http.files.svn, http.files.hg, http.files.bzr, http.files.cvs, http.files.env, http.files.terraform-state, http.files.web-inf, http.files.ide-config, http.files.config, http.files.credentials, http.files.backup*, http.files.ds-store, http.content.secret, http.content.api-key, http.content.secret-field, http.content.card-number, http.content.card-security-code, http.content.internal-ip, http.content.sensitive-url, http.content.referer-leak, http.cookies.bigip.ip-disclosure, http.cookies.netscaler.ip-disclosure, privacy.leak.*, js.source-map, http.debug.data-readable, http.upload.metadata-kept]
+
+  - id: "AU-2"
+    title: "Event Logging"
+    testable: false
+    note: "Which events are logged isn't observable from outside."
+
+  - id: "AU-9"
+    title: "Protection of Audit Information"
+    testable: true
+    note: "Logs readable from the web: FTP client logs, ELMAH, ASP.NET trace, and debug logs sent in response headers. Protection of the logs themselves isn't observable."
+    rules: [http.files.ws-ftp-log, http.files.elmah, http.files.aspnet-trace, http.debug.log-headers]
+
+  - id: "AU-12"
+    title: "Audit Record Generation"
+    testable: false
+    note: "Audit record generation isn't observable from outside."
+
+  - id: "CA-8"
+    title: "Penetration Testing"
+    testable: false
+    note: "Penetration testing is a practice: yawast supports it, and its results are evidence for it, but a scan can't show the practice."
+
+  - id: "CM-2"
+    title: "Baseline Configuration"
+    testable: false
+    note: "The baseline configuration is a document; tls.hosts.inconsistent (CM-6) shows hosts that drifted from each other."
+
+  - id: "CM-6"
+    title: "Configuration Settings"
+    testable: true
+    note: "Security configuration settings: response headers (framing, content type sniffing, referrer policy, permissions policy, cross-origin isolation), version disclosure in headers, cookie prefixes and scope, MX records that break the mail standards, and TLS configured differently across the application's hosts (--tls-hosts all)."
+    rules: [http.headers.x-frame-options.*, http.headers.frame-ancestors.missing, http.headers.x-content-type-options.missing, http.headers.referrer-policy.missing, http.headers.permissions-policy.missing, http.headers.coop.unsafe-none, http.headers.cross-origin-isolation.*, http.headers.content-type.*, http.headers.duplicate, http.headers.x-xss-protection.deprecated, http.headers.*.disclosure, http.headers.server.version-disclosure, http.cookies.prefix-*, http.cookies.domain-broad, http.cookies.duplicate, http.cookies.too-large, tls.hosts.inconsistent, mail.mx.cname, mail.mx.ip-literal, mail.mx.null-mixed]
+
+  - id: "CM-7"
+    title: "Least Functionality"
+    testable: true
+    note: "Functions that shouldn't be on: debug modes and toolbars, framework consoles and profilers, sample applications, status and metrics pages, phpinfo, admin consoles, GraphQL IDEs and introspection, TRACE, WebDAV and other risky methods, directory listings, default pages, and SMTP VRFY and EXPN."
+    rules: [app.debug-mode, http.debug.toolbar, app.werkzeug.console, app.laravel.ignition, app.symfony.profiler, app.spring.actuator, app.rails.info, app.aspnet.*, app.tomcat.examples, app.struts.sample, app.jenkins.script-console, app.admin-panel, http.files.phpinfo, http.files.server-status, http.files.nginx-status, http.files.metrics, http.files.cgi-env, http.graphql.ide, http.graphql.introspection, http.graphql.suggestions, http.methods.trace, http.methods.webdav, http.methods.risky-allowed, http.methods.arbitrary, http.files.directory-listing, http.content.default-page, mail.smtp.vrfy, mail.smtp.expn]
+
+  - id: "CM-8"
+    title: "System Component Inventory"
+    testable: true
+    note: "Names that point at services the organization no longer holds (dangling DNS that could be taken over, MX hosts that don't resolve). The inventory itself is a document."
+    rules: [dns.takeover, mail.mx.dangling, mail.mx.unresolvable]
+
+  - id: "CP-9"
+    title: "System Backup"
+    testable: false
+    note: "Backups aren't observable from outside (backup files left on the web server are AC-22)."
+
+  - id: "IA-2"
+    title: "Identification and Authentication (Organizational Users)"
+    testable: true
+    note: "Access without identification: functions and services reachable without signing in (unauthenticated application functions, databases that take no password, SSH with no authentication)."
+    rules: [auth.access.unauthenticated, network.service.no-auth, ssh.auth.none]
+
+  - id: "IA-2(1)"
+    title: "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Privileged Accounts"
+    testable: true
+    note: "No multi-factor sign-in offered, or a weak or bypassable second factor (signed-in scans). Which accounts are privileged isn't known to the scan, so this and IA-2(2) share the findings."
+    rules: [auth.mfa.not-offered, auth.mfa.weak-code, auth.email-factor, auth.totp.bypass, auth.totp.reset-bypass]
+
+  - id: "IA-2(2)"
+    title: "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Non-privileged Accounts"
+    testable: true
+    note: "No multi-factor sign-in offered, or a weak or bypassable second factor (signed-in scans)."
+    rules: [auth.mfa.not-offered, auth.mfa.weak-code, auth.email-factor, auth.totp.bypass, auth.totp.reset-bypass]
+
+  - id: "IA-2(8)"
+    title: "Identification and Authentication (Organizational Users) | Access to Accounts — Replay Resistant"
+    testable: true
+    note: "Authenticators that can be replayed: one-time codes and recovery codes accepted twice, OAuth authorization codes reused, and sign-in links that work more than once."
+    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.oauth.code-reuse, auth.activation.login-reusable]
+
+  - id: "IA-5"
+    title: "Authenticator Management"
+    testable: true
+    note: "Authenticator management: vendor default credentials, weak or reusable initial passwords, activation and reset tokens that are weak, reusable, leaked, or not revoked, poisoned or misdirected resets, TOTP secrets that are weak, leaked, or shown again, no way to change a password, sessions kept after a password change or reset, and administrators choosing users' passwords."
+    rules: [auth.default-credentials, app.tomcat.manager-password, auth.initial-password.*, auth.password-reset.*, auth.activation.weak-token, auth.activation.reusable, auth.totp.weak-secret, auth.totp.secret-leaked, auth.totp.secret-shown-again, auth.totp.window, auth.password-change.missing, auth.password-change.sessions-kept, auth.admin.sets-user-password, auth.email-change.no-notification]
+
+  - id: "IA-5(1)"
+    title: "Authenticator Management | Password-based Authentication"
+    testable: true
+    note: "Passwords, by the control's parts: (a)(b) common and breached passwords accepted; (c) passwords sent unprotected (forms over HTTP, in URLs, by email, plaintext mail authentication); (d) signs of storage without a key derivation function (passwords returned, matched without case, or truncated); (f) long passwords and all printable characters refused; (g) password managers blocked; (h) composition rules."
+    rules: [auth.password-policy.*, auth.password-change.common-accepted, auth.password.*, auth.password-returned, http.content.insecure-form, http.cookies.password, mail.smtp.auth-plaintext, mail.client.plaintext-auth]
+
+  - id: "IA-6"
+    title: "Authentication Feedback"
+    testable: true
+    note: "Authentication feedback that helps an attacker: passwords shown in the clear, and responses or timing that say whether an account exists."
+    rules: [http.content.password-shown, auth.user-enum.*, app.wordpress.user-enum, ssh.openssh.user-enumeration]
+
+  - id: "IA-11"
+    title: "Re-authentication"
+    testable: true
+    note: "Sensitive changes without re-authentication: email address, password (no current password asked), ending other sessions, and turning off two-factor sign-in (signed-in scans)."
+    rules: [auth.email-change.no-reauth, auth.password-change.no-current, auth.session.end-without-reauth, auth.totp.disable-without-reauth]
+
+  - id: "RA-5"
+    title: "Vulnerability Monitoring and Scanning"
+    testable: false
+    note: "Vulnerability scanning is the organization's practice: a yawast scan is one, and its report is evidence for it."
+
+  - id: "RA-5(11)"
+    title: "Vulnerability Monitoring and Scanning | Public Disclosure Program"
+    testable: true
+    note: "No public channel for reporting vulnerabilities: security.txt missing, expired, or invalid."
+    rules: [http.security-txt.*]
+
+  - id: "SA-22"
+    title: "Unsupported System Components"
+    testable: true
+    note: "Components their vendor no longer supports: software past its end of life, and obsolete browser plugins (Flash, Silverlight, Java applets)."
+    rules: [software.unsupported, http.content.obsolete-plugin]
+
+  - id: "SC-4"
+    title: "Information in Shared System Resources"
+    testable: true
+    note: "Information passed between users through shared resources: caches that serve personal responses to others, web cache deception, and cache poisoning, and responses marked cacheable that shouldn't be."
+    rules: [http.cache.personal-served, http.cache-deception, http.cache-poisoning, http.headers.cache-control.*]
+
+  - id: "SC-5"
+    title: "Denial-of-service Protection"
+    testable: true
+    note: "Denial-of-service exposure a scan can see without causing it: catastrophic regular expressions, GraphQL batching and unbounded query depth, uploads without size, decompression, or pixel limits, and client-initiated TLS renegotiation."
+    rules: [inject.redos, http.graphql.batching, http.graphql.no-depth-limit, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, tls.renegotiation.client]
+
+  - id: "SC-7"
+    title: "Boundary Protection"
+    testable: true
+    note: "Boundary protection: databases and remote access reachable from outside, open proxies and relays, and requests forged to cloud metadata services."
+    rules: [network.service.database, network.service.remote-access, http.open-proxy, mail.smtp.open-relay, inject.ssrf.cloud-metadata, mail.mx.private-address]
+
+  - id: "SC-8"
+    title: "Transmission Confidentiality and Integrity"
+    testable: true
+    note: "Transmission without protection: no HTTPS or no redirect to it, HSTS missing or weak, mixed content, forms, links, and reset links over HTTP, cookies without Secure, unencrypted WebSockets and services, payment pages without HTTPS, and mail without STARTTLS, MTA-STS, or TLS reporting."
+    rules: [http.https.*, http.headers.hsts.*, http.hsts.not-preloaded, http.content.mixed-content, http.content.insecure-link, http.cookies.secure.*, http.cookies.samesite.none-insecure, http.websocket.unencrypted, network.service.cleartext, http.payment.insecure, auth.password-reset.http-link, mail.smtp.no-starttls, mail.no-transport-security, mail.mta-sts.*, mail.tls-rpt.*, mail.client.no-tls, mail.client.autoconfig-plain]
+
+  - id: "SC-8(1)"
+    title: "Transmission Confidentiality and Integrity | Cryptographic Protection"
+    testable: true
+    note: "Cryptographic protection of the channel: SSL and old TLS versions, no TLS 1.3 (SP 800-52r2), TLS implementation flaws (Heartbleed, CCS injection, ROBOT, padding oracles, POODLE, DROWN, Ticketbleed), compression (CRIME, BREACH), insecure renegotiation, STARTTLS that fails or can be injected into, cross-protocol attacks (ALPACA, Opossum), and SSH 1 and Terrapin."
+    rules: [tls.protocol.*, tls.poodle, tls.drown, tls.heartbleed, tls.ccs-injection, tls.ticketbleed, tls.robot, tls.cbc.*, tls.compression, http.breach, tls.renegotiation.insecure, tls.ems.missing, tls.starttls.injection, tls.alpaca.cross-service, tls.opossum, tls.early-data, mail.smtp.starttls-failed, mail.client.tls-failed, ssh.protocol.v1, ssh.terrapin]
+
+  - id: "SC-10"
+    title: "Network Disconnect"
+    testable: false
+    note: "Ending a connection or session after inactivity could be tested by waiting out a timeout; yawast doesn't yet."
+
+  - id: "SC-12"
+    title: "Cryptographic Key Establishment and Management"
+    testable: true
+    note: "Key establishment and management: weak, broken, shared, or reused Diffie-Hellman and ECDH parameters, no post-quantum key exchange, session ticket keys left unrotated (--baseline), weak, ROCA, and Debian keys in certificates and SSH host keys, weak SSH key exchange, and weak DKIM keys."
+    rules: [tls.dh.*, tls.ecdh.*, tls.kx.no-post-quantum, tls.ticket.key-not-rotated, tls.cert.weak-key, tls.cert.roca, tls.cert.debian-weak-key, ssh.hostkey.*, ssh.kex.*, mail.dkim.key-broken, mail.dkim.key-1024]
+
+  - id: "SC-13"
+    title: "Cryptographic Protection"
+    testable: true
+    note: "Cryptographic algorithms: NULL, export, DES, RC4, 3DES, CBC, and non-AEAD suites, weak handshake and certificate signatures, weak SSH ciphers, MACs, and host key algorithms, DKIM with SHA-1, ECB-encrypted cookies, unsigned or weakly keyed JWTs, and unencrypted JSF view state. Whether modules are FIPS 140 validated isn't observable."
+    rules: [tls.cipher.*, tls.sigalg.*, tls.cert.signature-*, ssh.cipher.*, ssh.mac.*, ssh.hostkey-alg.sha1, mail.dkim.sha1, http.cookies.ecb, http.jwt.alg-none, http.jwt.weak-secret, http.viewstate.jsf-unencrypted]
+
+  - id: "SC-17"
+    title: "Public Key Infrastructure Certificates"
+    testable: true
+    note: "Certificates: expired, not yet valid, expiring, mismatched, untrusted, distrusted, revoked, incomplete chains, policy and usage problems, Certificate Transparency, upcoming distrust, CA keys Chrome will distrust, issuance CAA doesn't allow (--ct-watch), no CAA records, and DANE mismatches."
+    rules: [tls.cert.*, tls.ct.caa-violation, dns.caa.missing, tls.dane.mismatch, tls.ocsp.no-stapling, mail.client.cert-invalid]
+
+  - id: "SC-18"
+    title: "Mobile Code"
+    testable: true
+    note: "Mobile code: no Content-Security-Policy or one that doesn't restrict scripts, and obsolete plugins. Which mobile code is acceptable is the organization's definition."
+    rules: [http.headers.csp.missing, http.csp.*, http.payment.no-csp, http.content.obsolete-plugin]
+
+  - id: "SC-20"
+    title: "Secure Name/Address Resolution Service (Authoritative Source)"
+    testable: true
+    note: "Data origin authentication for the domain's DNS answers: no DNSSEC, DANE and SSHFP records without it, and SSHFP records that don't match the host's key."
+    rules: [dns.dnssec.missing, tls.dane.unsigned, mail.dane.unsigned, ssh.sshfp.unsigned, ssh.sshfp.mismatch]
+
+  - id: "SC-22"
+    title: "Architecture and Provisioning for Name/Address Resolution Service"
+    testable: false
+    note: "Fault tolerance of the domain's name service (name servers in more than one network) could be checked from its NS records; yawast doesn't yet."
+
+  - id: "SC-23"
+    title: "Session Authenticity"
+    testable: true
+    note: "Session authenticity: cross-site request forgery (forms, GraphQL, WebSockets), session tokens in URLs, cookies without HttpOnly or SameSite, JWTs whose signature isn't checked or whose key the attacker chooses, OAuth without state or PKCE or with loose redirect URIs, and TLS early data that can be replayed."
+    rules: [http.csrf.*, http.graphql.csrf, auth.session.in-url, http.cookies.httponly.missing, http.cookies.samesite.missing, http.cookies.samesite.none, http.jwt.signature-not-verified, http.jwt.none-accepted, http.jwt.embedded-key-accepted, http.jwt.key-url-fetched, http.jwt.kid-path-traversal, auth.oauth.state-missing, auth.oauth.state-unchecked, auth.oauth.code-injection, auth.oauth.pkce-*, auth.oauth.redirect-uri*, auth.oauth.implicit, auth.oauth.password-grant, auth.session.token-in-storage]
+
+  - id: "SC-23(1)"
+    title: "Session Authenticity | Invalidate Session Identifiers at Logout"
+    testable: true
+    note: "Sessions that outlive signing out or ending them: the session still valid after sign-out, sessions ended from the account's list still signed in, sessions kept after a password change or reset, and tokens left in browser storage."
+    rules: [auth.session.logout, auth.session.end-ineffective, auth.session.storage-kept, auth.password-change.sessions-kept, auth.password-reset.sessions-kept]
+
+  - id: "SC-23(3)"
+    title: "Session Authenticity | Unique System-generated Session Identifiers"
+    testable: true
+    note: "Session identifiers that aren't unique and system-generated: fixation (a session ID the attacker supplied is kept), and predictable or short tokens."
+    rules: [auth.session.fixation, auth.session.predictable, auth.session.short, auth.session.under-128-bits]
+
+  - id: "SC-28"
+    title: "Protection of Information at Rest"
+    testable: true
+    note: "Secrets the site stores in the browser: passwords and tokens in localStorage, sessionStorage, or cookies. Storage on the servers isn't observable."
+    rules: [auth.session.password-in-storage, http.cookies.password]
+
+  - id: "SC-45"
+    title: "System Time Synchronization"
+    testable: false
+    note: "Server clocks out of step could be seen in the Date header; yawast doesn't check yet."
+
+  - id: "SI-2"
+    title: "Flaw Remediation"
+    testable: true
+    note: "Flaws left unremediated: outdated software, vulnerable JavaScript libraries, and known vulnerabilities confirmed or matched by version (Apache, Tomcat, Spring, Log4Shell, Struts, PHP, React, Vite, WordPress, OpenSSH and other SSH servers, Heartbleed and other TLS implementation flaws), and request smuggling between tiers."
+    rules: [software.outdated, js.vulnerable.*, app.*.cve-*, app.bash.shellshock, app.telerik.async-upload, app.tomcat.put-rce, app.tomcat.cgi-rce, http.apache.optionsbleed, ssh.*.cve-*, tls.heartbleed, tls.ccs-injection, tls.ticketbleed, tls.robot, http.smuggling, http.desync.*, http.http2.*]
+
+  - id: "SI-3"
+    title: "Malicious Code Protection"
+    testable: true
+    note: "Uploads accepted without a malware scan (an EICAR test file stored and served)."
+    rules: [http.upload.no-malware-scan]
+
+  - id: "SI-4"
+    title: "System Monitoring"
+    testable: false
+    note: "Monitoring isn't observable from outside."
+
+  - id: "SI-7"
+    title: "Software, Firmware, and Information Integrity"
+    testable: true
+    note: "Integrity of code and state the browser runs: third-party scripts without Subresource Integrity (and payment pages' scripts), and ASP.NET view state without a MAC."
+    rules: [http.content.sri-missing, http.payment.script-integrity, http.viewstate.no-mac]
+
+  - id: "SI-8"
+    title: "Spam Protection"
+    testable: true
+    note: "Spam protection at the domain's edge, as far as DNS shows it: SPF, DKIM, and DMARC missing, invalid, or not enforcing, domains without mail that can be spoofed, and open relays."
+    rules: [mail.spf.*, mail.dmarc.*, mail.dkim.invalid, mail.dkim.testing, mail.no-mail.spoofable, mail.smtp.open-relay]
+
+  - id: "SI-10"
+    title: "Information Input Validation"
+    testable: true
+    note: "Input not validated: every injection yawast tests (SQL, NoSQL, command, code, template, XSS, XXE, LDAP, XPath, header, path, deserialization, prototype pollution, open redirects, and more), Host header attacks, httpoxy, SOAP action spoofing, SQL statements accepted from the client, executable and archive-escaping uploads, client addresses taken from headers, and execution after redirect."
+    rules: [inject.*, http.host-header.*, http.httpoxy, http.soap.action-spoofing, http.sql-statement, http.upload.executed, http.upload.active-content, http.upload.zip-slip, http.upload.archive-symlink, http.client-ip.spoofable, http.redirect.page]
+
+  - id: "SI-11"
+    title: "Error Handling"
+    testable: true
+    note: "Error messages that reveal what could be exploited: detailed errors and stack traces, versions in error pages, debug modes, path disclosure, and internal addresses disclosed to requests without a Host."
+    rules: [http.errors.*, app.debug-mode, app.wordpress.path-disclosure, http.internal-ip.no-host]

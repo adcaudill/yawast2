@@ -1,9 +1,9 @@
 ---
 layout: doc
-title: Compliance (PCI DSS, OWASP ASVS)
+title: Compliance (PCI DSS, OWASP ASVS, NIST SP 800-53)
 permalink: /compliance/
-description: How yawast frames its findings by a compliance scheme's requirements, PCI DSS v4.0.1 and OWASP ASVS 5.0.
-lede: "`--compliance pci-dss` or `--compliance asvs` adds a section to the report that groups findings by the requirements they may fail."
+description: How yawast frames its findings by a compliance scheme's requirements, PCI DSS v4.0.1, OWASP ASVS 5.0, and NIST SP 800-53 Rev. 5.
+lede: "`--compliance pci-dss`, `--compliance asvs`, or `--compliance nist-800-53` adds a section to the report that groups findings by the requirements they may fail."
 ---
 
 Some teams need findings framed by a standard: an assessor asks which
@@ -52,6 +52,32 @@ testable by yawast, with a note saying why. Of the rest, a signed-in scan
 sessions, sign-in, password rules, access control, and the forms behind
 sign-in. Rules carry their ASVS requirements as they do PCI DSS's
 (`{"asvs": ["V3.4.1"]}`, and the SARIF tag `asvs:V3.4.1`).
+
+## NIST SP 800-53
+
+`--compliance nist-800-53` frames the report by the NIST SP 800-53 Rev.
+5.2.0 controls an external scan can show a failure of: access enforcement
+and information flow (AC-3, AC-4), lockout and session termination (AC-7,
+AC-12), publicly accessible content (AC-22), configuration and least
+functionality (CM-6, CM-7), authentication and authenticators (IA-2, IA-5,
+IA-5(1), IA-11), transmission protection and cryptography (SC-8, SC-8(1),
+SC-12, SC-13, SC-17), session authenticity (SC-23), secure DNS (SC-20),
+flaw remediation (SI-2), input validation (SI-10), and error handling
+(SI-11), among others, each with its NIST title:
+
+```sh
+yawast scan https://app.example.gov/ --compliance nist-800-53 --format html -o 800-53.html
+yawast scan https://app.example.gov/ --level intrusive --config login.yaml \
+  --enable network.ports --compliance nist-800-53 --format json -o 800-53.json
+```
+
+Most of SP 800-53 is policy, process, and internals no scan can observe, so
+only controls an outside test can speak to are listed, with a few practices
+(such as RA-5 vulnerability scanning and CA-8 penetration testing, which a
+yawast scan supports) marked not testable. Rules carry their controls as
+they do PCI DSS's (`{"nist-800-53": ["SC-8(1)"]}`, and the SARIF tag
+`nist-800-53:SC-8(1)`). An assessment under SP 800-53A is an assessor's;
+findings are potential failures to confirm.
 
 ## What yawast tests (PCI DSS)
 
