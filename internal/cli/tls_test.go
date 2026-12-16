@@ -7,6 +7,8 @@ import (
 	"io"
 	"net"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -122,5 +124,46 @@ func TestTLSCommandSTARTTLS(t *testing.T) {
 		if !strings.HasPrefix(f.Location.URL, "smtp://") {
 			t.Errorf("finding location %q", f.Location.URL)
 		}
+	}
+}
+
+// TestTLSSeveralTargets: targets as arguments and from --targets, a report
+// per target with --output-dir, formats that can't hold several reports
+// refused on stdout, and a target that can't be scanned (a URL) not
+// stopping the others.
+func TestTLSSeveralTargets(t *testing.T) {
+	t.Parallel()
+	a, b := smtpServer(t), smtpServer(t)
+	dir := t.TempDir()
+	list := filepath.Join(dir, "targets.txt")
+	if err := os.WriteFile(list, []byte("# mail servers\n"+b+"\n\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reports := filepath.Join(dir, "reports")
+	if err := os.Mkdir(reports, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errOut := execute("tls", a, "--targets", list, "--starttls", "smtp", "--checks", "tls.certificate",
+		"-f", "json", "--output-dir", reports)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	for _, addr := range []string{a, b} {
+		raw, err := os.ReadFile(filepath.Join(reports, reportName(addr, "json"))) //nolint:gosec // the test's own temporary directory
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rep finding.Report
+		if err := json.Unmarshal(raw, &rep); err != nil || !strings.HasPrefix(rep.Target, "smtp://"+addr) {
+			t.Errorf("%s: target %q, %v", addr, rep.Target, err)
+		}
+	}
+	if code, _, errOut := execute("tls", a, b, "--starttls", "smtp", "-f", "json"); code == 0 || !strings.Contains(errOut, "--output-dir") {
+		t.Errorf("json for two targets on stdout: exit %d, %s", code, errOut)
+	}
+	code, out, errOut := execute("tls", a, "https://example.com", b, "--starttls", "smtp", "--checks", "tls.certificate", "-f", "jsonl")
+	if code != ExitFailure || !strings.Contains(errOut, "1 of 3 targets could not be scanned") || !strings.Contains(out, a) ||
+		!strings.Contains(out, b) {
+		t.Errorf("a bad target among three: exit %d, stderr %s", code, errOut)
 	}
 }
