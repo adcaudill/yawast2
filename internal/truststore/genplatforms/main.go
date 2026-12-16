@@ -2,22 +2,30 @@
 // Chrome, and Microsoft trust for TLS servers, from the CCADB's report of
 // every root and its status in each root program
 // (AllIncludedRootCertsCSV) and its certificate reports
-// (AllCertificatePEMsCSVFormat, one per NotBeforeYear). Only roots one of
-// the three trusts for server authentication are kept. scripts/update-roots.sh
-// runs it.
+// (AllCertificatePEMsCSVFormat, one per NotBeforeYear); and Android's and
+// Java's, which aren't in the CCADB, from the stores themselves: AOSP's
+// (the Conscrypt module's ca-certificates/files, a directory of PEM files)
+// and a JDK's cacerts (keytool -list -rfc). Only roots one of them trusts
+// for server authentication are kept. scripts/update-roots.sh runs it.
 //
-//	go run ./internal/truststore/genplatforms ROOTS.csv OUT.json.gz PEMS.csv...
+//	go run ./internal/truststore/genplatforms [-android DIR] [-java PEMS] ROOTS.csv OUT.json.gz PEMS.csv...
 package main
 
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"crypto/x509"
 	"encoding/csv"
+	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -31,7 +39,72 @@ type root struct {
 	Apple     bool   `json:"apple,omitempty"`
 	Chrome    bool   `json:"chrome,omitempty"`
 	Microsoft string `json:"microsoft,omitempty"` // "included", or "notbefore" (no new certificates)
+	Android   bool   `json:"android,omitempty"`
+	Java      bool   `json:"java,omitempty"`
 	PEM       string `json:"pem"`
+}
+
+// storeCert is a root read from a store's own files.
+type storeCert struct {
+	cert *x509.Certificate
+	pem  string
+}
+
+// readPEMs returns the certificates in the files given, by SHA-256.
+func readPEMs(files ...string) (map[string]storeCert, error) {
+	out := map[string]storeCert{}
+	for _, f := range files {
+		b, err := os.ReadFile(f) //nolint:gosec // the store files the update script fetched
+		if err != nil {
+			return nil, err
+		}
+		for {
+			var block *pem.Block
+			block, b = pem.Decode(b)
+			if block == nil {
+				break
+			}
+			if block.Type != "CERTIFICATE" {
+				continue
+			}
+			c, err := x509.ParseCertificate(block.Bytes)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			sum := sha256.Sum256(c.Raw)
+			out[strings.ToUpper(hex.EncodeToString(sum[:]))] = storeCert{c, string(pem.EncodeToMemory(block))}
+		}
+	}
+	return out, nil
+}
+
+// store reads a store given as a directory of PEM files or one file of
+// them; none for "", and an error for one that is implausibly small.
+func store(name, path string, minimum int) (map[string]storeCert, error) {
+	if path == "" {
+		return nil, nil
+	}
+	files := []string{path}
+	if fi, err := os.Stat(path); err == nil && fi.IsDir() {
+		entries, err := os.ReadDir(path)
+		if err != nil {
+			return nil, err
+		}
+		files = files[:0]
+		for _, e := range entries {
+			if !e.IsDir() {
+				files = append(files, filepath.Join(path, e.Name()))
+			}
+		}
+	}
+	certs, err := readPEMs(files...)
+	if err != nil {
+		return nil, err
+	}
+	if len(certs) < minimum {
+		return nil, fmt.Errorf("%s: only %d roots", name, len(certs))
+	}
+	return certs, nil
 }
 
 func main() {
@@ -73,15 +146,27 @@ func readCSV(path string) ([]map[string]string, error) {
 }
 
 func run() error {
-	if len(os.Args) < 4 {
-		return errors.New("usage: genplatforms ROOTS.csv OUT.json.gz PEMS.csv [PEMS.csv]")
+	androidDir := flag.String("android", "", "Android's CA store: a directory of PEM files")
+	javaFile := flag.String("java", "", "a JDK's cacerts, as PEM")
+	flag.Parse()
+	args := flag.Args()
+	if len(args) < 3 {
+		return errors.New("usage: genplatforms [-android DIR] [-java PEMS] ROOTS.csv OUT.json.gz PEMS.csv [PEMS.csv]")
 	}
-	rows, err := readCSV(os.Args[1])
+	android, err := store("android", *androidDir, 100)
+	if err != nil {
+		return err
+	}
+	java, err := store("java", *javaFile, 80)
+	if err != nil {
+		return err
+	}
+	rows, err := readCSV(args[0])
 	if err != nil {
 		return err
 	}
 	pems := map[string]string{}
-	for _, p := range os.Args[3:] {
+	for _, p := range args[2:] {
 		recs, err := readCSV(p)
 		if err != nil {
 			return err
@@ -105,13 +190,38 @@ func run() error {
 				x.Microsoft = "notbefore"
 			}
 		}
-		if !x.Apple && !x.Chrome && x.Microsoft == "" {
+		_, x.Android = android[x.SHA256]
+		_, x.Java = java[x.SHA256]
+		if !x.Apple && !x.Chrome && x.Microsoft == "" && !x.Android && !x.Java {
 			continue
 		}
 		if x.PEM = pems[x.SHA256]; x.PEM == "" {
 			return fmt.Errorf("no certificate for %s (%s)", x.Name, x.SHA256)
 		}
 		out = append(out, x)
+	}
+	// Android's and Java's roots the CCADB doesn't list (ones the other
+	// programs dropped, say), with their names from the certificate.
+	seen := map[string]bool{}
+	for _, x := range out {
+		seen[x.SHA256] = true
+	}
+	for _, fp := range sortedKeys(android, java) {
+		if seen[fp] {
+			continue
+		}
+		a, inA := android[fp]
+		j, inJ := java[fp]
+		c := a
+		if !inA {
+			c = j
+		}
+		name := c.cert.Subject.CommonName
+		if name == "" {
+			name = c.cert.Subject.String()
+		}
+		owner := strings.Join(c.cert.Subject.Organization, ", ")
+		out = append(out, root{Name: name, Owner: owner, SHA256: fp, Android: inA, Java: inJ, PEM: c.pem})
 	}
 	if len(out) < 100 {
 		return fmt.Errorf("only %d roots: the report changed", len(out))
@@ -126,8 +236,24 @@ func run() error {
 	zw.ModTime = time.Time{} // deterministic
 	_, _ = zw.Write(js)
 	_ = zw.Close()
-	if old, err := os.ReadFile(os.Args[2]); err == nil && bytes.Equal(old, buf.Bytes()) { //nolint:gosec // the output path given
+	if old, err := os.ReadFile(args[1]); err == nil && bytes.Equal(old, buf.Bytes()) {
 		return nil
 	}
-	return os.WriteFile(os.Args[2], buf.Bytes(), 0o600) //nolint:gosec // the output path the update script gives
+	return os.WriteFile(args[1], buf.Bytes(), 0o600)
+}
+
+// sortedKeys returns the fingerprints in any of the stores, sorted.
+func sortedKeys(stores ...map[string]storeCert) []string {
+	set := map[string]bool{}
+	for _, s := range stores {
+		for k := range s {
+			set[k] = true
+		}
+	}
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }

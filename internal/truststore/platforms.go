@@ -18,9 +18,9 @@ import (
 //go:embed platforms.json.gz
 var platformsGz []byte
 
-// Platform is a root program other than Mozilla's.
+// Platform is a root program other than Mozilla's, or a platform's store.
 type Platform struct {
-	Name string // apple, chrome, microsoft
+	Name string // apple, chrome, microsoft, android, java
 	Pool *x509.CertPool
 	// Restricted are roots the program still trusts for the certificates
 	// they issued, but not for new ones (Microsoft's NotBefore), by SHA-256.
@@ -28,7 +28,7 @@ type Platform struct {
 }
 
 // PlatformNames are the root programs Platforms returns, in order.
-var PlatformNames = []string{"apple", "chrome", "microsoft"}
+var PlatformNames = []string{"apple", "chrome", "microsoft", "android", "java"}
 
 type platformRoot struct {
 	Name      string `json:"name"`
@@ -36,6 +36,8 @@ type platformRoot struct {
 	Apple     bool   `json:"apple"`
 	Chrome    bool   `json:"chrome"`
 	Microsoft string `json:"microsoft"`
+	Android   bool   `json:"android"`
+	Java      bool   `json:"java"`
 	PEM       string `json:"pem"`
 }
 
@@ -46,7 +48,8 @@ var (
 )
 
 // Platforms returns Apple's, Google Chrome's, and Microsoft's root stores
-// for TLS servers, embedded from the CCADB (scripts/update-roots.sh).
+// for TLS servers, embedded from the CCADB, and Android's (AOSP's) and
+// Java's (a current JDK's cacerts) (scripts/update-roots.sh).
 func Platforms() (map[string]*Platform, error) {
 	platformsOnce.Do(func() { platforms, platformsErr = parsePlatforms(platformsGz) })
 	return platforms, platformsErr
@@ -83,6 +86,12 @@ func parsePlatforms(gz []byte) (map[string]*Platform, error) {
 		}
 		if r.Chrome {
 			out["chrome"].Pool.AddCert(c)
+		}
+		if r.Android {
+			out["android"].Pool.AddCert(c)
+		}
+		if r.Java {
+			out["java"].Pool.AddCert(c)
 		}
 		if r.Microsoft != "" {
 			out["microsoft"].Pool.AddCert(c)

@@ -11,11 +11,13 @@ import (
 	"testing"
 )
 
-// TestPlatforms: real roots verify only in the programs the CCADB says
-// include them (2026-12 data): ISRG Root X1 everywhere; Buypass Class 2
-// in Apple's and Microsoft's; Certainly Root R1 in Apple's and Chrome's;
-// Chambers of Commerce Root - 2008 (Camerfirma) in Microsoft's alone; and
-// DigiCert Trusted Root G4 in all three but not Mozilla's.
+// TestPlatforms: real roots verify only in the programs that include them
+// (2026-12 data: the CCADB, AOSP, and Temurin 25): ISRG Root X1
+// everywhere; Buypass Class 2 everywhere but Chrome and Mozilla; Certainly
+// Root R1 everywhere but Microsoft; Chambers of Commerce Root - 2008
+// (Camerfirma) in Microsoft's alone; DigiCert Trusted Root G4 everywhere
+// but Mozilla; and Baltimore CyberTrust Root, which the others dropped,
+// in Android's alone.
 func TestPlatforms(t *testing.T) {
 	t.Parallel()
 	plats, err := Platforms()
@@ -44,11 +46,12 @@ func TestPlatforms(t *testing.T) {
 	}
 	moz, _ := Mozilla()
 	for name, want := range map[string]string{
-		"ISRG Root X1":                     "apple chrome microsoft mozilla",
-		"Buypass Class 2 Root CA":          "apple microsoft",
-		"Certainly Root R1":                "apple chrome mozilla",
+		"ISRG Root X1":                     "apple chrome microsoft android java mozilla",
+		"Buypass Class 2 Root CA":          "apple microsoft android java",
+		"Certainly Root R1":                "apple chrome android java mozilla",
 		"Chambers of Commerce Root - 2008": "microsoft",
-		"DigiCert Trusted Root G4":         "apple chrome microsoft",
+		"DigiCert Trusted Root G4":         "apple chrome microsoft android java",
+		"Baltimore CyberTrust Root":        "android",
 	} {
 		c := cert(name)
 		var got []string
