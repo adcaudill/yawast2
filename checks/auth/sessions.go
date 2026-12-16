@@ -341,13 +341,18 @@ var jwtValue = regexp.MustCompile(`eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*`)
 
 // storedToken says which token a stored value holds: one of the session's
 // own (its cookie values, its bearer token), or a JSON Web Token.
+// identifierCookie names a cookie signing in sets that says who the user
+// is, not a credential (Mattermost's MMUSERID, readable by its scripts by
+// design): its value in storage isn't a token.
+var identifierCookie = regexp.MustCompile(`(?i)user_?id$|^uid$|_uid$|user_?name$|^login$|email|locale|lang|theme|timezone|^tz$`)
+
 func storedToken(v string, in *signedIn) string {
 	if bearer := strings.TrimSpace(strings.TrimPrefix(in.session.Headers.Get("Authorization"), "Bearer ")); len(bearer) >= 16 &&
 		strings.Contains(v, bearer) {
 		return "the session's bearer token"
 	}
 	for name, c := range cookieMap(in.session.Cookie) {
-		if len(c) >= 16 && strings.Contains(v, c) {
+		if len(c) >= 16 && strings.Contains(v, c) && !identifierCookie.MatchString(name) {
 			return "the value of the session cookie " + name
 		}
 	}
