@@ -3500,7 +3500,7 @@
   {
     "id": "auth.account-lifecycle",
     "name": "Account activation and deletion",
-    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it.",
+    "description": "With register: and an inbox, registers an account of its own: checks the activation links or codes the site emails (patterns, reuse) and any password it emails, changes its email address and its password (to a common one, then back), then deletes the account from its settings and reports a session that stays signed in after it. Also reports an account that signs in before its address is confirmed, and a sign-up form that says an address is already registered.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3518,7 +3518,9 @@
       "auth.password-change.common-accepted",
       "auth.password-change.sessions-kept",
       "auth.session.end-ineffective",
-      "auth.session.end-without-reauth"
+      "auth.session.end-without-reauth",
+      "auth.user-enum.registration",
+      "auth.registration.unverified-sign-in"
     ]
   },
   {
@@ -3590,7 +3592,7 @@
   {
     "id": "auth.lockout",
     "name": "Account lockout",
-    "description": "With an account the scan registered, signs in with eleven wrong passwords, then the right one, and reports the right one still signing in (no lockout after 10 attempts). Needs register.",
+    "description": "With an account the scan registered, sends wrong passwords at once, then one at a time, then the right one, and reports it still signing in: no lockout after 10 attempts, or none for attempts sent together. When the account locks, signs in with a made-up client address in X-Forwarded-For and the like, and reports that lifting the lock. Needs register.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3598,7 +3600,9 @@
       "brute-force"
     ],
     "rules": [
-      "auth.lockout.missing"
+      "auth.lockout.missing",
+      "auth.lockout.race",
+      "auth.lockout.header-bypass"
     ],
     "after": [
       "auth.sessions",
@@ -3607,7 +3611,8 @@
       "auth.password-returned",
       "auth.oauth-flow",
       "auth.ldap-login",
-      "auth.password-exact"
+      "auth.password-exact",
+      "auth.account-lifecycle"
     ]
   },
   {
@@ -3652,7 +3657,7 @@
   {
     "id": "auth.password-reset",
     "name": "Password reset",
-    "description": "Requests password resets for an account whose email the scan reads, with forged hosts and extra addresses, reads the links emailed, and, for accounts the scan registered, resets the password with old and used links. Needs an inbox (auth.inbox) and an account with an address there.",
+    "description": "Requests password resets for an account whose email the scan reads, with forged hosts and extra addresses, reads the links emailed, and, for accounts the scan registered, resets the password with old and used links, and with one link's submission sent several times at once, and asks for ten reset emails in a row. Needs an inbox (auth.inbox) and an account with an address there.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -3669,7 +3674,9 @@
       "auth.password-reset.token-not-revoked",
       "auth.password-reset.token-reusable",
       "auth.password-reset.sessions-kept",
-      "auth.password-reset.no-notification"
+      "auth.password-reset.no-notification",
+      "auth.password-reset.token-race",
+      "auth.password-reset.no-rate-limit"
     ]
   },
   {

@@ -49,7 +49,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Out-of-band and SSRF](#out-of-band-and-ssrf) | Interactsh, opt-in (public or self-hosted): SSRF in band and blind (inputs and headers), cloud metadata, open proxies, Host routing, httpoxy, blind command and code injection, XXE, Log4Shell | Burp, ZAP, Nuclei | Level; ahead on open proxies and Host routing |
 | [XSS and client-side](#xss-and-client-side) | Reflected, stored, DOM (static and browser), web messages, CSTI, prototype pollution, WebSocket hijacking | Burp | Level; ahead on WebSockets |
 | [Authentication and session findings](#authentication-and-session-findings) | User enumeration, CSRF validation, active JWT (100,000 known secrets, expiry), session fixation and sign-out, idle timeout (opt-in), predictable session and CSRF tokens, password policy, default credentials | Burp | Ahead: sign-out, idle timeout, password policy, JWT expiry, and automatic token analysis are yawast's alone; default credentials generic, where Nuclei's are per product |
-| [Accounts, end to end](#accounts-end-to-end) | Accounts the scan registers, driven through activation, reset, two-factor, password and email changes, session lists, deletion, and an administrator's actions, with an inbox | None | **Alone**: no other tool drives an account through its life |
+| [Accounts, end to end](#accounts-end-to-end) | Accounts the scan registers, driven through activation, reset, two-factor, password and email changes, session lists, deletion, and an administrator's actions, with an inbox; lockout and reset-link races, `X-Forwarded-For` lifting a lockout, reset email limits | None | **Alone**: no other tool drives an account through its life |
 | [Access control](#access-control) | Pages served without the session, one account's pages reached by another (a second account), 403 bypasses, spoofable client addresses, redirects that carry the page they guard | Burp, ZAP (alpha) | Ahead: the site's own links decide whose a page is, so shared pages aren't reported |
 | [Headers](#security-headers) | Thorough, low noise | ZAP | Level; ahead on CSP |
 | [Cookies](#cookies) | Thorough, ECB encryption too | ZAP | Ahead |
@@ -198,7 +198,7 @@ the target's name.
 
 | Issue | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
-| User enumeration (responses, timing) | ✅ login and reset forms | 🟡 beta, responses | ❌ | ❌ | ❌ | 🟡 Apache `~user` | – |
+| User enumeration (responses, timing) | ✅ login and reset forms; the sign-up form ([below](#accounts-end-to-end)) | 🟡 beta, responses | ❌ | ❌ | ❌ | 🟡 Apache `~user` | – |
 | Password sent over HTTP | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | Password in a URL or sent with GET | ✅ GET forms, links, and the URL signing in led to | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Session ID in the URL | ✅ session cookie values, `;jsessionid=`, `PHPSESSID=`, ASP.NET cookieless | ✅ | ✅ | ❌ | ❌ | ❌ | – |
@@ -242,6 +242,12 @@ source (2026-12-15).
 | An administrator's actions | ✅ with an account given `role: admin`: the registered user found in the site's administration, its sessions ended, then disabled or deleted, with a session from before checked; whether the administrator can choose the user's password. Nothing pressed on a page that isn't that user's (validated on Gitea, Redmine, BookStack, WordPress, Joomla, Mattermost, Wiki.js, Nextcloud, OpenProject, Flarum) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Security features missing (second factor, session list, OAuth grant revocation) | 🟡 tentative, from the signed-in crawl and the usual account pages | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Password compared exactly | ✅ the scan's account signing in with its password's case swapped, or a character added | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Lockout beaten by attempts sent at once (race condition) | ✅ a wrong-password sign-in held in the browser and sent 20 times together: more than 10 checked before the lock, or a burst that doesn't lock where one at a time does (`test/labs/auth-abuse`) | ❌ | 🟡 by hand (Repeater groups, Turbo Intruder) | ❌ | ❌ | ❌ | – |
+| Lockout lifted by `X-Forwarded-For` | ✅ the locked account signed in with a made-up client address in ten client-address headers, the one that worked named, and still locked without it | ❌ | 🟡 by hand | ❌ | ❌ | ❌ | – |
+| Reset link used more than once at the same time | ✅ a fresh link's new-password submission sent five times together, and once after | ❌ | 🟡 by hand (Repeater groups) | ❌ | ❌ | ❌ | – |
+| No limit on reset emails | ✅ ten asked for in a row, unless the site already limited them, and counted in the inbox | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Enumeration through sign-up | ✅ the sign-up form filled with a registered account's address, saying it's taken | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Account usable before its address is confirmed | ✅ a new account signed in before its emailed link is followed | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 
 ## Access control
 

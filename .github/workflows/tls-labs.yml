@@ -21,6 +21,10 @@ on:
       - 'test/labs/clock/**'
       - 'test/labs/idle-timeout/**'
       - 'test/labs/h2-smuggling/**'
+      - 'test/labs/auth-abuse/**'
+      - 'checks/auth/lockout.go'
+      - 'checks/auth/resetabuse.go'
+      - 'checks/auth/signupchecks.go'
       - 'checks/web/h2smuggling.go'
       - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
@@ -46,6 +50,10 @@ on:
       - 'test/labs/clock/**'
       - 'test/labs/idle-timeout/**'
       - 'test/labs/h2-smuggling/**'
+      - 'test/labs/auth-abuse/**'
+      - 'checks/auth/lockout.go'
+      - 'checks/auth/resetabuse.go'
+      - 'checks/auth/signupchecks.go'
       - 'checks/web/h2smuggling.go'
       - 'internal/h2raw/**'
       - 'checks/auth/idletimeout.go'
@@ -86,6 +94,8 @@ jobs:
           - lab: idle-timeout
             validate: python3 validate.py "$YAWAST"
           - lab: h2-smuggling
+            validate: python3 validate.py "$YAWAST"
+          - lab: auth-abuse
             validate: python3 validate.py "$YAWAST"
           - lab: tls-alpaca
             validate: python3 validate.py "$YAWAST"
