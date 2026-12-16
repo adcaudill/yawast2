@@ -164,11 +164,16 @@ func (p *Prober) Heartbleed(ctx context.Context, v uint16, suites []uint16) (app
 	if _, ok := f.hello.Extensions[extHeartbeat]; !ok {
 		return false, false, nil
 	}
-	body := make([]byte, 32) // 16 bytes of payload, then the 16 bytes of padding the RFC requires
+	// payload_length claims the whole body: a correct server sees that 3 +
+	// the body + 16 (minimum padding) exceeds the message and discards it;
+	// a vulnerable one echoes the body, our own bytes. The body is 4 KiB so
+	// that the response is too: during the handshake OpenSSL writes through
+	// a 4 KiB buffer it flushes only at the handshake's own steps, and a
+	// smaller response waits there for a flush that never comes (OpenSSL
+	// 1.0.1f, test/labs/tls-vulns).
+	body := make([]byte, heartbleedBody)
 	_, _ = rand.Read(body)
-	// payload_length claims all 32 bytes: a correct server sees that 3 + 32
-	// + 16 (minimum padding) exceeds the 35-byte message and discards it.
-	msg := append([]byte{1, 0, 32}, body...)
+	msg := append([]byte{1, byte(heartbleedBody >> 8), byte(heartbleedBody & 0xff)}, body...)
 	if err := f.s.writeRecord(recordHeartbeat, msg); err != nil {
 		return true, false, nil
 	}
@@ -188,6 +193,9 @@ func (p *Prober) Heartbleed(ctx context.Context, v uint16, suites []uint16) (app
 }
 
 const recordHeartbeat = 24
+
+// heartbleedBody is the Heartbleed probe's payload and padding, in bytes.
+const heartbleedBody = 4096
 
 // CCSInjection reports whether the server accepts a ChangeCipherSpec before
 // the key exchange (CVE-2014-0224). After the server's first flight, the

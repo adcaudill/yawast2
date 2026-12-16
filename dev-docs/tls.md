@@ -304,6 +304,41 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
   from banners); suites and certificates only through an alpha add-on
   (httpsInfo, using DeepViolet).
 
+## How each detection is validated
+
+Fake servers in `internal/tlsprobe` share yawast's own idea of each flaw,
+so the vulnerability probes are also run against real vulnerable releases
+beside the release that fixed each, in labs whose `validate.py` (or
+`findings.py`) runs every case three times:
+
+| Detection | Real implementation (lab) |
+|---|---|
+| Heartbleed | OpenSSL 1.0.1f, against 1.0.1g and later (`tls-vulns`) |
+| CCS injection | OpenSSL 1.0.1f and g, against 1.0.1h (`tls-vulns`) |
+| ROBOT | Erlang/OTP 20.1.6, against 20.1.7 and OpenSSL, directly and over a dropping path (`robot`) |
+| CBC padding oracle (CVE-2016-2107) | OpenSSL 1.0.2g with AES-NI, against 1.0.2h (`tls-vulns`) |
+| Opossum | Apache httpd 2.4.63, against 2.4.64 (`tls-vulns`) |
+| Insecure renegotiation | OpenSSL 0.9.8k, against 1.0.1u (`tls-vulns`) |
+| SSL 2.0, DROWN, SSL 3.0, POODLE, compression, fallback SCSV, heartbeat, NPN, client renegotiation | OpenSSL 1.0.1f, against 1.0.1h and u (`tls-vulns`) |
+| Weak ECDH group | OpenSSL 1.0.1f on secp160r1 (`tls-vulns`) |
+| RC4, 3DES (fallback or negotiated), weak and shared DH primes, intolerance over a flaky path | OpenSSL 1.0.1f, nginx 1.10, a dropping proxy (`legacy-tls`) |
+| Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
+| Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
+| STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`) |
+| Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
+
+Fake servers only, as no freely runnable vulnerable software exists:
+Ticketbleed (F5 BIG-IP), POODLE-TLS, GOLDENDOODLE, Zombie and Sleeping
+POODLE, CVE-2019-1559, TLS 1.3 PKCS#1 signatures, a missing downgrade
+sentinel, and MD5 handshake signatures (OpenSSL 1.0.1f, offered only MD5,
+signs with SHA-1). Certificate rules read the certificate's bytes, so
+generated certificates test them.
+
+Building the labs found that Heartbleed went unreported on real OpenSSL
+1.0.1f: during the handshake OpenSSL holds a heartbeat response under 4 KiB
+in a write buffer it never flushed. The probe now sends 4 KiB (still echoed
+back alone), and the fake server holds small responses the same way.
+
 ## Cross-check with testssl.sh
 
 On 2026-12-15, testssl.sh 3.2 (its Docker image) and yawast scanned the

@@ -1,0 +1,71 @@
+# Real implementations of the TLS vulnerabilities yawast tests, each beside
+# the release that fixed it; see README.md. validate.py checks them.
+x-openssl: &openssl
+  command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem"]
+services:
+  # OpenSSL 1.0.1f: Heartbleed and CCS injection, no fallback SCSV, with
+  # SSL 2.0 (DROWN), SSL 3.0 (POODLE), compression (CRIME), and NPN.
+  openssl-1.0.1f:
+    build: {context: ., args: {VERSION: OpenSSL_1_0_1f}}
+    image: yawast-lab-openssl:1.0.1f
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-cipher", "ALL:SSLv2", "-nextprotoneg", "http/1.1"]
+    ports: ["127.0.0.1:9501:8443"]
+  # 1.0.1u, the last 1.0.1: all of those fixed (SSL 2.0 no longer built).
+  openssl-1.0.1u:
+    <<: *openssl
+    build: {context: ., args: {VERSION: OpenSSL_1_0_1u}}
+    image: yawast-lab-openssl:1.0.1u
+    ports: ["127.0.0.1:9502:8443"]
+  # 1.0.1g fixed Heartbleed; CCS injection remains.
+  openssl-1.0.1g:
+    <<: *openssl
+    build: {context: ., args: {VERSION: OpenSSL_1_0_1g}}
+    image: yawast-lab-openssl:1.0.1g
+    ports: ["127.0.0.1:9503:8443"]
+  # 1.0.1h fixed CCS injection; the fallback SCSV came in 1.0.1j.
+  openssl-1.0.1h:
+    <<: *openssl
+    build: {context: ., args: {VERSION: OpenSSL_1_0_1h}}
+    image: yawast-lab-openssl:1.0.1h
+    ports: ["127.0.0.1:9504:8443"]
+  # 1.0.1f with ECDHE on secp160r1 alone.
+  weak-curve:
+    image: yawast-lab-openssl:1.0.1f
+    depends_on: [openssl-1.0.1f]
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-named_curve", "secp160r1", "-cipher", "ECDHE-RSA-AES128-SHA"]
+    ports: ["127.0.0.1:9505:8443"]
+  # OpenSSL 0.9.8k: renegotiation before RFC 5746 (CVE-2009-3555). Built
+  # for x86-64, which its ./config knows (it has no arm64), without the
+  # assembly today's assemblers reject.
+  openssl-0.9.8k:
+    <<: *openssl
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: OpenSSL_0_9_8k, CONFIG: "zlib no-asm"}}
+    image: yawast-lab-openssl:0.9.8k
+    ports: ["127.0.0.1:9506:8443"]
+  # OpenSSL 1.0.2g on x86-64 (emulated elsewhere): the AES-NI CBC padding
+  # oracle, CVE-2016-2107; 1.0.2h fixed it. AES-CBC-SHA suites use that code.
+  openssl-1.0.2g:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: OpenSSL_1_0_2g, CONFIG: zlib}}
+    image: yawast-lab-openssl:1.0.2g
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-cipher", "AES128-SHA:AES256-SHA:ECDHE-RSA-AES128-SHA"]
+    ports: ["127.0.0.1:9511:8443"]
+  openssl-1.0.2h:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: OpenSSL_1_0_2h, CONFIG: zlib}}
+    image: yawast-lab-openssl:1.0.2h
+    command: ["openssl", "s_server", "-accept", "8443", "-www", "-cert", "/cert.pem", "-key", "/key.pem",
+              "-cipher", "AES128-SHA:AES256-SHA:ECDHE-RSA-AES128-SHA"]
+    ports: ["127.0.0.1:9512:8443"]
+  # Apache httpd's SSLEngine optional on plain HTTP: the RFC 2817 upgrade
+  # (Opossum, CVE-2025-49812) until 2.4.64 removed it.
+  apache-2.4.63:
+    build: {context: ./opossum, args: {VERSION: "2.4.63"}}
+    ports: ["127.0.0.1:9521:80"]
+  apache-2.4.64:
+    build: {context: ./opossum, args: {VERSION: "2.4.64"}}
+    ports: ["127.0.0.1:9522:80"]
