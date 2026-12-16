@@ -1280,6 +1280,29 @@ rules:
       - title: Sudhodanan and Paverd - Pre-hijacked accounts (USENIX Security 2022)
         url: https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan
 
+  - id: auth.login.open-redirect
+    name: Open Redirect After Sign-in
+    severity: medium
+    description: >-
+      The sign-in page sends the browser, once signed in, to whatever page a
+      parameter of its URL names (next=, returnUrl=, and the like), another
+      host's included: signed in with the scan's account, the browser went
+      on to a host of yawast's own. A link to the site's real sign-in page,
+      with the parameter set, hands everyone who signs in through it to the
+      attacker's page, which looks like the site and can ask for the password
+      again ("your session expired"), a code, or a payment. People trust a
+      link to the real sign-in page, and filters do too.
+    remediation: >-
+      Accept only paths on the site for the page to go to after sign-in: a
+      value that starts with a single "/" and not "//" or "/\", parsed, with
+      no scheme or host; or keep the page in the session rather than the URL.
+      Fall back to the home page for anything else.
+    cwe: [601]
+    tags: [auth, redirect]
+    references:
+      - title: OWASP - Unvalidated Redirects and Forwards Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+
   - id: auth.lockout.missing
     name: No Lockout After Repeated Wrong Passwords
     severity: medium
