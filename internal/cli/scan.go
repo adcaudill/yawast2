@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -34,6 +36,9 @@ type selectionOpts struct {
 	config                string
 	ignoreFile            string
 	baseline              string
+	// yawast tls: more targets from a file, and a report per target.
+	targetsFile string
+	outDir      string
 }
 
 func newScanCmd(g *globalOpts) *cobra.Command {
@@ -79,23 +84,30 @@ func usageErr(err error) error { return &ExitError{Code: ExitFailure, Err: err} 
 func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode, args []string) error {
 	var ignores []triage.Ignore
 	var accounts *auth.Config
-	target := ""
-	if len(args) > 0 {
-		target = args[0]
+	targets := append([]string(nil), args...)
+	if o.targetsFile != "" {
+		more, err := readTargets(o.targetsFile)
+		if err != nil {
+			return usageErr(err)
+		}
+		targets = append(targets, more...)
 	}
 	if o.config != "" {
 		cfg, err := applyConfig(cmd.Flags(), o.config)
 		if err != nil {
 			return usageErr(err)
 		}
-		if target == "" {
-			target = cfg.target
+		if len(targets) == 0 && cfg.target != "" {
+			targets = []string{cfg.target}
 		}
 		ignores = cfg.ignores
 		accounts = cfg.auth
 	}
-	if target == "" {
+	if len(targets) == 0 {
 		return usageErr(errors.New("no target: give one, or set target in --config"))
+	}
+	if err := checkMultiOutput(o, len(targets)); err != nil {
+		return usageErr(err)
 	}
 	if o.ignoreFile != "" {
 		more, err := triage.LoadIgnoreFile(o.ignoreFile)
@@ -115,18 +127,72 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	if err != nil {
 		return usageErr(err)
 	}
-	opts, err := scan.FromFlags(cmd.Flags(), true) // only what was set: defaults can depend on --profile
-	if err != nil {
-		return usageErr(err)
-	}
-	out := cmd.OutOrStdout()
-	writer, err := output.New(o.format, out)
-	if err != nil {
+	if _, err := output.New(o.format, io.Discard); err != nil {
 		return usageErr(err)
 	}
 
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// One output file for every target (--output), or one per target
+	// (--output-dir), or stdout.
+	out := cmd.OutOrStdout()
+	if o.outFile != "" {
+		fh, err := os.Create(o.outFile)
+		if err != nil {
+			return &ExitError{Code: ExitFailure, Err: err}
+		}
+		defer fh.Close()
+		out = fh
+	}
+	found, failed := false, 0
+	for _, target := range targets {
+		w := out
+		if o.outDir != "" {
+			fh, err := os.Create(filepath.Join(o.outDir, reportName(target, o.format)))
+			if err != nil {
+				return &ExitError{Code: ExitFailure, Err: err}
+			}
+			defer fh.Close()
+			w = fh
+		}
+		rep, err := scanTarget(ctx, cmd, g, o, mode, target, w, tri, accounts)
+		if err != nil {
+			if len(targets) == 1 {
+				return err
+			}
+			// Several targets: one that fails doesn't stop the others.
+			fmt.Fprintf(cmd.ErrOrStderr(), "%s: %v\n", target, err)
+			failed++
+			continue
+		}
+		if failEnabled {
+			for _, f := range rep.Findings {
+				if f.Severity >= failOn && triage.Active(f) {
+					found = true
+				}
+			}
+		}
+	}
+	switch {
+	case failed > 0:
+		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("%d of %d targets could not be scanned", failed, len(targets))}
+	case found:
+		return &ExitError{Code: ExitFindings}
+	}
+	return nil
+}
+
+// scanTarget scans one target, writing its report to w.
+func scanTarget(ctx context.Context, cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode, target string,
+	w io.Writer, tri *triage.Set, accounts *auth.Config) (*finding.Report, error) {
+	opts, err := scan.FromFlags(cmd.Flags(), true) // only what was set: defaults can depend on --profile
+	if err != nil {
+		return nil, usageErr(err)
+	}
+	writer, err := output.New(o.format, w)
+	if err != nil {
+		return nil, usageErr(err)
+	}
 	req := scan.Request{
 		Mode: mode, Target: target,
 		Checks: o.checks, Tags: o.tags, Exclude: o.exclude, Enable: o.enable, Level: o.level,
@@ -137,39 +203,80 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	}
 	plan, err := scan.Prepare(ctx, req, scan.Policy{})
 	if err != nil {
-		return usageErr(err)
+		return nil, usageErr(err)
 	}
 	defer plan.Close()
 	if plan.Config.Level >= engine.Dangerous {
 		warnDangerous(cmd.ErrOrStderr(), plan.Config.Checks)
 	}
-
-	if o.outFile != "" {
-		fh, err := os.Create(o.outFile)
-		if err != nil {
-			return &ExitError{Code: ExitFailure, Err: err}
-		}
-		defer fh.Close()
-		if writer, err = output.New(o.format, fh); err != nil {
-			return usageErr(err)
-		}
-	}
 	rep, runErr := plan.Run(ctx, writer)
 	// Always write what we have, even for an interrupted scan.
 	if err := writer.Finish(rep); err != nil {
-		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("writing output: %w", err)}
+		return nil, &ExitError{Code: ExitFailure, Err: fmt.Errorf("writing output: %w", err)}
 	}
 	if runErr != nil {
-		return &ExitError{Code: ExitFailure, Err: fmt.Errorf("scan aborted: %w", runErr)}
+		return nil, &ExitError{Code: ExitFailure, Err: fmt.Errorf("scan aborted: %w", runErr)}
 	}
-	if failEnabled {
-		for _, f := range rep.Findings {
-			if f.Severity >= failOn && triage.Active(f) {
-				return &ExitError{Code: ExitFindings}
-			}
+	return rep, nil
+}
+
+// concatenable are the formats whose reports can follow one another in a
+// stream: several targets' JSON, SARIF, JUnit, or HTML need --output-dir.
+var concatenable = map[string]bool{"text": true, "markdown": true, "jsonl": true}
+
+// checkMultiOutput refuses output that several targets' reports would make
+// invalid, and --output-dir with --output.
+func checkMultiOutput(o *selectionOpts, n int) error {
+	switch {
+	case o.outDir != "" && o.outFile != "":
+		return errors.New("--output and --output-dir: use one")
+	case o.outDir != "":
+		if fi, err := os.Stat(o.outDir); err != nil || !fi.IsDir() {
+			return fmt.Errorf("--output-dir %s: not a directory", o.outDir)
 		}
+	case n > 1 && !concatenable[o.format]:
+		return fmt.Errorf("%d targets in %s: use --output-dir for a report per target (or --format text, markdown, or jsonl)", n, o.format)
 	}
 	return nil
+}
+
+// readTargets reads a target list: one per line; blank lines and # comments
+// are skipped.
+func readTargets(path string) ([]string, error) {
+	b, err := os.ReadFile(path) //nolint:gosec // the file the user named
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, line := range strings.Split(string(b), "\n") {
+		if i := strings.Index(line, "#"); i >= 0 {
+			line = line[:i]
+		}
+		if line = strings.TrimSpace(line); line != "" {
+			out = append(out, line)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%s: no targets", path)
+	}
+	return out, nil
+}
+
+// reportExt is each format's file extension.
+var reportExt = map[string]string{"text": "txt", "json": "json", "jsonl": "jsonl", "sarif": "sarif", "markdown": "md",
+	"junit": "xml", "html": "html"}
+
+// reportName is a target's report file name: its host and port, with
+// anything else replaced.
+func reportName(target, format string) string {
+	name := strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-':
+			return r
+		}
+		return '_'
+	}, target)
+	return name + "." + reportExt[format]
 }
 
 func parseFailOn(v string) (finding.Severity, bool, error) {

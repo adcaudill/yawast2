@@ -39,6 +39,7 @@ const (
 	extSignatureAlgorithms = 13
 	extHeartbeat           = 15
 	extALPN                = 16
+	extSCT                 = 18
 	extPadding             = 21
 	extEMS                 = 23
 	extSessionTicket       = 35
@@ -82,6 +83,14 @@ type Hello struct {
 	Grease bool
 	// PadTo pads the ClientHello to at least this many bytes.
 	PadTo int
+	// ExactSize leaves a ClientHello of 256 to 511 bytes as it is: others
+	// are padded past 511, as browsers and OpenSSL do, since some servers
+	// (F5's, before 2013) hang on that size (RFC 7685).
+	ExactSize bool
+	// EmptyLast sends an empty extension (signed_certificate_timestamp,
+	// which a client sends empty) last, before any pre_shared_key: some
+	// servers fail on an empty last extension (RFC 7685 §4).
+	EmptyLast bool
 
 	// Random and SessionID are generated when nil.
 	Random, SessionID []byte
@@ -156,8 +165,19 @@ func wrapRecord(typ byte, version uint16, payload []byte) []byte {
 	return rec.Bytes()
 }
 
-// message returns the ClientHello handshake message and its random.
+// message returns the ClientHello handshake message and its random: past
+// 511 bytes when it would be 256 to 511 (see ExactSize).
 func (h Hello) message() (msg, random []byte) {
+	msg, random = h.build()
+	if n := len(msg); n >= 256 && n <= 511 && !h.ExactSize && !h.NoExtensions && h.PSK == nil {
+		h.Random, h.PadTo = random, 5+530 // the record header, and room for the padding extension's own
+		msg, random = h.build()
+	}
+	return msg, random
+}
+
+// build returns the ClientHello handshake message and its random.
+func (h Hello) build() (msg, random []byte) {
 	var body bytes.Buffer
 	put16(&body, h.Version)
 	random = h.Random
@@ -297,6 +317,9 @@ func (h Hello) extensions(b *bytes.Buffer, sizeSoFar int) {
 		if pad := h.PadTo - (9 + sizeSoFar + 2 + b.Len() + 4); pad > 0 {
 			ext(b, extPadding, func(b *bytes.Buffer) { b.Write(make([]byte, pad)) })
 		}
+	}
+	if h.EmptyLast {
+		ext(b, extSCT, func(*bytes.Buffer) {})
 	}
 	if h.PSK != nil { // must be last (RFC 8446 §4.2.11)
 		ext(b, extPreSharedKey, func(b *bytes.Buffer) {

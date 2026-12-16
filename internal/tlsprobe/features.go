@@ -78,7 +78,7 @@ func (p *Prober) Versions(ctx context.Context) *Result {
 			}
 		}
 	}
-	if r, ok, _ := p.offer13(ctx, modern, p.allGroups(), false, 0); ok {
+	if r, ok, _ := p.offer13(ctx, modern, p.allGroups()); ok {
 		res.Versions = append(res.Versions, TLS13)
 		res.Suites[TLS13] = []uint16{r.Suite}
 	}

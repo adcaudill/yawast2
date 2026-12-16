@@ -16,6 +16,8 @@ on:
       - 'test/labs/tls-vulns/**'
       - 'test/labs/robot/**'
       - 'test/labs/legacy-tls/**'
+      - 'test/labs/starttls-injection/**'
+      - 'test/labs/mssql/**'
       - .github/workflows/tls-labs.yml
   pull_request:
     paths:
@@ -25,6 +27,8 @@ on:
       - 'test/labs/tls-vulns/**'
       - 'test/labs/robot/**'
       - 'test/labs/legacy-tls/**'
+      - 'test/labs/starttls-injection/**'
+      - 'test/labs/mssql/**'
       - .github/workflows/tls-labs.yml
   schedule:
     - cron: '0 8 * * 1'  # Mondays 08:00 UTC
@@ -45,6 +49,10 @@ jobs:
             validate: python3 validate.py "$YAWAST"
           - lab: legacy-tls
             validate: python3 probe.py "$YAWAST" && python3 findings.py "$YAWAST"
+          - lab: starttls-injection
+            validate: python3 validate.py "$YAWAST"
+          - lab: mssql
+            validate: python3 validate.py "$YAWAST"
     name: ${{ matrix.lab }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

@@ -36,8 +36,10 @@ type Config struct {
 	SigAlgs     []uint16 // signature schemes the server can use (TLS 1.2)
 	NoSentinel  bool     // a TLS 1.3 server omitting the downgrade sentinel
 	// Intolerance: close the connection on GREASE values, ClientHellos over
-	// 512 bytes, or a legacy_version above TLS 1.2.
-	GreaseIntolerant, SizeIntolerant, VersionIntolerant bool
+	// 512 bytes, or a legacy_version above TLS 1.2; on a ClientHello of 256
+	// to 511 bytes (F5's), more than 128 suites, or an empty last extension.
+	GreaseIntolerant, SizeIntolerant, VersionIntolerant         bool
+	MediumIntolerant, ManySuitesIntolerant, EmptyLastIntolerant bool
 	// Protocol features (TLS 1.2 and earlier): accept DEFLATE compression,
 	// return the heartbeat or extended master secret extensions, offer NPN
 	// protocols, omit renegotiation_info (no RFC 5746), ignore
@@ -98,6 +100,7 @@ type hello struct {
 	clientKeyShares int
 	compression     []byte
 	exts            map[uint16][]byte
+	emptyLast       bool
 }
 
 func isGrease(v uint16) bool { return v&0x0f0f == 0x0a0a && v>>8 == v&0xff }
@@ -149,6 +152,7 @@ func readHello(c net.Conn) (*hello, bool) {
 		exts = exts[4+l:]
 		h.grease = h.grease || isGrease(typ)
 		h.exts[typ] = data
+		h.emptyLast = l == 0
 		list16 := func(d []byte) []uint16 {
 			var out []uint16
 			for i := 0; i+1 < len(d); i += 2 {
@@ -227,7 +231,9 @@ func (s *Server) handle(c net.Conn) {
 		return
 	}
 	if (h.grease && s.cfg.GreaseIntolerant) || (h.size > 512 && s.cfg.SizeIntolerant) ||
-		(h.version > 0x0303 && s.cfg.VersionIntolerant) {
+		(h.version > 0x0303 && s.cfg.VersionIntolerant) ||
+		(h.size-5 >= 256 && h.size-5 <= 511 && s.cfg.MediumIntolerant) ||
+		(len(h.suites) > 128 && s.cfg.ManySuitesIntolerant) || (h.emptyLast && s.cfg.EmptyLastIntolerant) {
 		return // intolerant servers drop the connection
 	}
 

@@ -26,7 +26,8 @@ up against the dedicated testers too:
 - **Ahead on mail**: MTA-STS, TLS-RPT, and DANE (with DNSSEC), which only
   Hardenize also covers; testssl.sh's own documentation says they can't be
   tested from the server side.
-- **Behind** only at the edges: MS-SQL and IRC over STARTTLS.
+- **Behind** only at the edges: IRC over STARTTLS, and Winshock, which
+  can't be tested without risking the server.
 - **More precise**: cross-checked against testssl.sh on the same hosts
   (below), yawast reports fewer conditional issues as if they were
   exploitable, and its results don't vary from run to run on a flaky
@@ -250,7 +251,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | ALPACA | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | – |
 | Opossum | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
 | Winshock (MS14-066) | ❌ | 🟡 experimental | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | P3 S |
-| STARTTLS command injection (CVE-2011-0411) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | P3 S |
+| STARTTLS command injection (CVE-2011-0411) | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve (`tls.starttls.injection`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | – |
 | TLS 1.3 downgrade sentinel | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ? | ? | – |
 
 ### Protocol features
@@ -263,7 +264,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | OCSP stapling | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ? | ? | – |
 | Resumption (IDs, tickets), 0-RTT | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | 🟡 | ? | – |
 | ALPN, NPN, heartbeat | ✅ | ✅ | 🟡 | ❌ | ✅ | ❌ | ✅ | 🟡 | ? | – |
-| Intolerance (GREASE, size, future version) | ✅ | ✅ (more cases: >128 suites, an empty last extension) | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | P3 S: testssl.sh's further cases |
+| Intolerance (GREASE, size, future version, >128 suites, an empty last extension, F5's 256 to 511 bytes) | ✅ (and every other ClientHello padded past F5's range) | ✅ | 🟡 | ❌ | ❌ | ❌ | ✅ | ? | ? | – |
 | ECH | ✅ the configuration in DNS, and a real handshake with it (`tls.ech`, `tls.ech.rejected`) | 🟡 DNS decoded | ✅ a real ECH handshake | ❌ | ❌ | ❌ | ? | ? | ? | – |
 | HSTS, preload | ✅ (preload opt-in) | ✅ | 🟡 | ❌ | 🟡 | 🟡 | ✅ | 🟡 | ✅ | – |
 | Client simulation (which real clients connect, with what) | ✅ the real clients' ClientHellos, captured weekly on Linux, macOS, and Windows (`update-tls-clients.yml`), checked against their real handshakes (`tls.clients`) | ✅ 177 profiles | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | P3 S: Android, which no runner has |
@@ -272,7 +273,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 
 | Check | yawast | tS | SY | SS | NM | NU | SL | NE | HZ | Next |
 |---|---|---|---|---|---|---|---|---|---|---|
-| STARTTLS | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve, LDAP, XMPP (client and server), PostgreSQL, MySQL, RDP | ✅ also LMTP, NNTP, Sieve, MySQL, telnet | ✅ also RDP | ✅ also IRC, MySQL, RDP | ✅ also NNTP, LMTP, MySQL, VNC, MS-SQL | ❌ | ❌ | ✅ | 🟡 SMTP | P3 S: MS-SQL (TLS inside TDS) |
+| STARTTLS | ✅ SMTP, LMTP, IMAP, POP3, FTP, NNTP, ManageSieve, LDAP, XMPP (client and server), PostgreSQL, MySQL, RDP, MS-SQL (TLS inside TDS) | ✅ also LMTP, NNTP, Sieve, MySQL, telnet | ✅ also RDP | ✅ also IRC, MySQL, RDP | ✅ also NNTP, LMTP, MySQL, VNC, MS-SQL | ❌ | ❌ | ✅ | 🟡 SMTP | – |
 | Every MX host of a domain | ✅ `yawast mail` | ✅ `--mx` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | – |
 | DANE (TLSA, DNSSEC) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ✅ | – |
 | MTA-STS, TLS-RPT | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ? | ✅ | – |
@@ -285,7 +286,7 @@ Nessus, **HZ** Hardenize (Red Sift). tlsx, Burp, and ZAP are summarized
 | Findings with severity and remediation | ✅ rule pages | 🟡 severities | ❌ | ❌ | ❌ | ✅ | 🟡 | ✅ | ✅ | – |
 | JSON, SARIF, JUnit, HTML, baselines | ✅ | 🟡 JSON, CSV, HTML | 🟡 JSON | 🟡 XML | 🟡 XML | ✅ | 🟡 API JSON | ✅ | – | – |
 | Compliance framing | ✅ PCI DSS, OWASP ASVS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | – |
-| Many targets in one run | 🟡 MX hosts and round-robin addresses; otherwise one target | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 API limits | ✅ | ✅ | P3 S: a list of targets for `yawast tls` |
+| Many targets in one run | ✅ `yawast tls` takes several targets or a file of them (a report per target with `--output-dir`), beside MX hosts and round-robin addresses | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 API limits | ✅ | ✅ | – |
 | Fingerprints (JARM, JA3S), server clock, client CAs, private addresses in certificates | ❌ | ❌ | ❌ | 🟡 client CAs | 🟡 clock, private addresses | 🟡 C2 and product certificates | ❌ | ? | ❌ | – (discovery, not assessment) |
 
 ### The others
@@ -325,14 +326,18 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | RC4, 3DES (fallback or negotiated), weak and shared DH primes, intolerance over a flaky path | OpenSSL 1.0.1f, nginx 1.10, a dropping proxy (`legacy-tls`) |
 | Export suites (FREAK, Logjam) | OpenSSL 1.0.1f (`legacy-tls`) |
 | Client simulation | the real clients' handshakes on five servers (`tls-clients`) |
-| STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`) |
+| STARTTLS | Dovecot, INN, xrdp, MySQL (`starttls`); SQL Server 2022, against nmap's reading (`mssql`) |
+| STARTTLS command injection | Postfix 2.7.2, against 2.7.3 (`starttls-injection`); Dovecot's refusal (`starttls`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
 
 `.github/workflows/tls-labs.yml` runs the `tls-vulns`, `robot`, and
 `legacy-tls` validations on changes to the TLS code or the labs, and
 weekly.
 
-Fake servers only, as no freely runnable vulnerable software exists:
+Fake servers only, as no freely runnable vulnerable software exists (the
+intolerance cases are also checked not to misfire on nine live sites):
+intolerance of 256 to 511 bytes (F5), of more than 128 suites, and of an
+empty last extension;
 Ticketbleed (F5 BIG-IP), POODLE-TLS, GOLDENDOODLE, Zombie and Sleeping
 POODLE, CVE-2019-1559, TLS 1.3 PKCS#1 signatures, a missing downgrade
 sentinel, and MD5 handshake signatures (OpenSSL 1.0.1f, offered only MD5,
@@ -397,16 +402,18 @@ including the flaky path's false intolerance and lost TLS 1.2.
 2. ~~**A grade**~~ (done: `tls.grade`).
 3. ~~**BREACH**~~ (done: `http.breach`).
 4. ~~**More STARTTLS protocols**~~ (done: LMTP, NNTP, ManageSieve, MySQL,
-   RDP); MS-SQL, whose TLS runs inside TDS packets, is left.
+   RDP, and MS-SQL, whose TLS runs inside TDS packets).
 5. ~~**More root stores**~~ (done: Apple, Chrome, Microsoft, Android, and
    Java beside Mozilla, refreshed weekly by `update-data.yml`).
 6. ~~**ECH handshake**~~ (done: `tls.ech`).
 7. **Smaller** (P3 S): ~~name BEAST, LUCKY13, SWEET32, FREAK, and Logjam in
-   the findings whose preconditions they are~~ (done); testssl.sh's further intolerance
-   cases; ~~QUIC/HTTP3 observed~~ (the HTTPS record's `alpn`, in
-   `dns.record`); pwnedkeys (opt-in); CT policy's distinct log operators
-   (counts by lifetime are done); Winshock; STARTTLS injection
-   (CVE-2011-0411); a target list for `yawast tls`.
+   the findings whose preconditions they are~~ (done); ~~testssl.sh's further
+   intolerance cases~~ (done); ~~QUIC/HTTP3 observed~~ (the HTTPS record's
+   `alpn`, in `dns.record`); ~~STARTTLS injection (CVE-2011-0411)~~ (done:
+   `tls.starttls.injection`); ~~a target list for `yawast tls`~~ (done);
+   pwnedkeys (opt-in: it sends fingerprints to a third party); CT policy's
+   distinct log operators (counts by lifetime are done). Winshock isn't
+   planned: no test is safe for the server.
 8. **DROWN across hosts** (P3 M): the same key on other servers with SSL 2.0,
    from CT or given addresses.
 

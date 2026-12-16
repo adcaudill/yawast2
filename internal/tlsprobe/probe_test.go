@@ -168,3 +168,32 @@ func TestChain(t *testing.T) {
 		t.Errorf("an ECDSA chain from an RSA-only server: %d certificates", len(ders))
 	}
 }
+
+// TestIntoleranceCases: each intolerance testssl.sh tests for is found and
+// named, alone, for TLS 1.2 and TLS 1.3 servers.
+func TestIntoleranceCases(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		cfg  probetest.Config
+	}{
+		{"a ClientHello of 256 to 511 bytes", probetest.Config{MediumIntolerant: true}},
+		{"more than 128 cipher suites", probetest.Config{ManySuitesIntolerant: true}},
+		{"an empty last extension", probetest.Config{EmptyLastIntolerant: true}},
+	} {
+		for _, v := range []uint16{tlsprobe.TLS12, tlsprobe.TLS13} {
+			cfg := c.cfg
+			cfg.Suites = map[uint16][]uint16{tlsprobe.TLS12: {0xC02F}}
+			cfg.Curves = []uint16{23}
+			if v == tlsprobe.TLS13 {
+				cfg.Suites[tlsprobe.TLS13] = []uint16{0x1301}
+				cfg.Groups13 = []uint16{29}
+			}
+			srv := probetest.Start(t, cfg)
+			res, err := prober(t, srv.Addr).Scan(context.Background())
+			if err != nil || len(res.Intolerance) != 1 || res.Intolerance[0] != c.name {
+				t.Errorf("%s (%04x): %v, %v", c.name, v, res.Intolerance, err)
+			}
+		}
+	}
+}

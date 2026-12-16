@@ -262,12 +262,12 @@ func check(ctx context.Context, env *engine.Env, e endpoint) {
 	// handshake on the same connection.
 	var in *starttls.Inspection
 	var prepErr error
-	st, err := env.HTTP.TLSHandshakeWith(ctx, e.addr(), cfg, func(ctx context.Context, c net.Conn) error {
+	st, err := env.HTTP.TLSHandshakeWith(ctx, e.addr(), cfg, func(ctx context.Context, c net.Conn) (net.Conn, error) {
 		in, prepErr = starttls.Inspect(ctx, c, e.proto)
 		if prepErr == nil && !in.Upgraded {
 			prepErr = errNoSTARTTLS
 		}
-		return prepErr
+		return c, prepErr
 	})
 	if in != nil {
 		obs.Items = in.Capabilities
