@@ -1174,3 +1174,29 @@ rules:
       resolver did not validate them), so sending servers ignore them.
     remediation: Sign the MX host's zone with DNSSEC, or remove the TLSA records.
     tags: [mail, dns]
+
+  - id: tls.client-cert.untrusted-accepted
+    name: Any TLS Client Certificate Accepted
+    severity: high
+    description: >-
+      The server asks for a TLS client certificate (mutual TLS) and took a
+      self-signed one yawast made up, which no certificate authority it
+      should trust signed: without a certificate it refused, or the made-up
+      one unlocked what the scan's real certificate does. The server (or
+      the application behind it) checks that a certificate was sent, not
+      who issued it: nginx's ssl_verify_client optional_no_ca with the
+      application trusting any certificate header, or a TLS stack set to
+      request but not verify. Anyone can make a certificate and pass.
+    remediation: >-
+      Verify client certificates against your own certificate authority
+      (nginx: ssl_verify_client on with ssl_client_certificate; Envoy:
+      require_client_certificate with a trusted_ca), and have the
+      application check the proxy's verification result
+      ($ssl_client_verify = SUCCESS), not only that a certificate is there.
+    cwe: [295]
+    tags: [tls, auth]
+    references:
+      - title: nginx - ssl_verify_client
+        url: https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_verify_client
+      - title: OWASP - Transport Layer Security Cheat Sheet (Client Certificates)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html

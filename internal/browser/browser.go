@@ -8,6 +8,7 @@ package browser
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net/url"
 	"os"
@@ -61,6 +62,11 @@ type Config struct {
 	UserAgent string
 	// Account rate-limits and counts each page load (httpx.Client.Account).
 	Account func(context.Context) error
+	// ClientCert is a TLS client certificate for the hosts ClientCertFor
+	// accepts: the browser reaches them through a local proxy that presents
+	// it (certProxy).
+	ClientCert    *tls.Certificate
+	ClientCertFor func(host string) bool
 }
 
 // Pool is a lazily started browser.
@@ -72,6 +78,7 @@ type Pool struct {
 
 	allocCancel, browserCancel context.CancelFunc
 	browserCtx                 context.Context
+	certProxy                  *certProxy
 }
 
 // NewPool returns a pool; the browser starts on the first NewTab.
@@ -100,7 +107,22 @@ func (p *Pool) start() error {
 		if p.cfg.UserAgent != "" {
 			opts = append(opts, chromedp.Flag("user-agent", p.cfg.UserAgent))
 		}
-		if p.cfg.Proxy != nil {
+		switch {
+		case p.cfg.ClientCert != nil:
+			forHost := p.cfg.ClientCertFor
+			if forHost == nil {
+				forHost = func(string) bool { return true }
+			}
+			cp, err := startCertProxy(p.cfg.ClientCert, forHost, p.cfg.Proxy)
+			if err != nil {
+				p.err = err
+				return
+			}
+			p.certProxy = cp
+			// Through the proxy, loopback targets included (Chrome sends
+			// those direct by default).
+			opts = append(opts, chromedp.Flag("proxy-server", cp.URL()), chromedp.Flag("proxy-bypass-list", "<-loopback>"))
+		case p.cfg.Proxy != nil:
 			opts = append(opts, chromedp.Flag("proxy-server", p.cfg.Proxy.String()))
 		}
 		// The browser outlives any one check: it is closed by Close.
@@ -122,6 +144,9 @@ func (p *Pool) Close() {
 	if p.browserCancel != nil {
 		p.browserCancel()
 		p.allocCancel()
+	}
+	if p.certProxy != nil {
+		p.certProxy.Close()
 	}
 }
 

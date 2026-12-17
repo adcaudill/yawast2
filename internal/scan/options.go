@@ -95,6 +95,13 @@ var Options = []Option{
 	// Every mode.
 	{Name: "proxy", Kind: String, Access: Operator,
 		Usage: "proxy for HTTP requests: http://, https://, socks5:// (e.g. http://127.0.0.1:8080 for Burp); TLS checks always connect directly"},
+	{Name: "client-cert", Kind: String, Access: Operator,
+		Usage: "a TLS client certificate for mutual TLS: PEM (the certificate, and its key unless --client-key), or PKCS#12 (.p12, .pfx); presented to the target's host and --client-cert-host's, by the browser too"},
+	{Name: "client-key", Kind: String, Access: Operator, Usage: "the PEM key of --client-cert, when it's in a file of its own"},
+	{Name: "client-cert-password", Kind: String, Access: Operator,
+		Usage: "the password of a PKCS#12 --client-cert (or set YAWAST_CLIENT_CERT_PASSWORD, which keeps it out of shell history)"},
+	{Name: "client-cert-host", Kind: Strings, Access: Operator,
+		Usage: "more hosts to present --client-cert to (host names, or *.example.com), beside the target's"},
 	{Name: "user-agent", Kind: String, Usage: "User-Agent header (default: a current Chrome User-Agent naming yawast and its version)"},
 	{Name: "rate", Kind: Float, Default: 20.0, Access: Operator, Usage: "maximum requests per second (0 for unlimited)"},
 	{Name: "timeout", Kind: Duration, Default: 15 * time.Second, Usage: "per-request timeout"},

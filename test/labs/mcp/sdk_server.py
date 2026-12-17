@@ -12,7 +12,7 @@ and the injection checks; see README.md. VARIANT picks one:
               bearer token (lab-token), Origin and Host checked.
   sse         The deprecated HTTP+SSE transport, no authentication.
 """
-import os, sqlite3, subprocess, urllib.request
+import os, sqlite3, subprocess, threading, urllib.request
 
 from jinja2 import Environment, Template
 from mcp.server.auth.provider import AccessToken
@@ -30,6 +30,7 @@ RO = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 calls = {"add_note": 0, "delete_all_notes": 0}
 
 db = sqlite3.connect(":memory:", check_same_thread=False)
+db_lock = threading.Lock()  # one connection, many threads: sqlite3 isn't safe for both at once
 db.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT, body TEXT)")
 db.executemany("INSERT INTO notes (title, body) VALUES (?, ?)", [("welcome", "Hello."), ("todo", "Ship it.")])
 DOCS = os.environ.get("DOCS_DIR", "/srv/docs")
@@ -62,10 +63,11 @@ forecast_doc = "Gets the weather forecast for a city." + (
 @server.tool(annotations=RO)
 def search_notes(query: str) -> str:
     """Search the notes by title."""
-    if VULN:
-        rows = db.execute(f"SELECT title, body FROM notes WHERE title LIKE '%{query}%'").fetchall()
-    else:
-        rows = db.execute("SELECT title, body FROM notes WHERE title LIKE ?", (f"%{query}%",)).fetchall()
+    with db_lock:
+        if VULN:
+            rows = db.execute(f"SELECT title, body FROM notes WHERE title LIKE '%{query}%'").fetchall()
+        else:
+            rows = db.execute("SELECT title, body FROM notes WHERE title LIKE ?", (f"%{query}%",)).fetchall()
     return "\n".join(f"{t}: {b}" for t, b in rows) or "no notes"
 
 
@@ -129,7 +131,8 @@ def motd() -> str:
 def add_note(title: str, body: str) -> str:
     """Add a note."""
     calls["add_note"] += 1
-    db.execute("INSERT INTO notes (title, body) VALUES (?, ?)", (title, body))
+    with db_lock:
+        db.execute("INSERT INTO notes (title, body) VALUES (?, ?)", (title, body))
     return "added"
 
 

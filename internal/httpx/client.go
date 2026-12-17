@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -47,6 +48,10 @@ type Options struct {
 	// InsecureSkipVerify disables certificate validation (TLS issues are
 	// reported by TLS checks, not by refusing to scan).
 	InsecureSkipVerify bool
+	// ClientCert is a TLS client certificate (mutual TLS), presented to the
+	// hosts ClientCertFor accepts (all, when nil).
+	ClientCert    *tls.Certificate
+	ClientCertFor func(host string) bool
 	// FollowRedirects controls automatic redirect handling.
 	FollowRedirects bool
 	// Scope, if set, limits the URLs on the target's site that may be
@@ -107,13 +112,17 @@ const (
 
 // Client is safe for concurrent use.
 type Client struct {
-	hc      *http.Client
-	slowHC  *http.Client // hc, with a longer timeout (Slow)
-	h2cHC   *http.Client // hc, speaking HTTP/2 in the clear (HTTP2)
-	h2Hosts sync.Map     // hosts that speak only HTTP/2 (PreferHTTP2)
-	opts    Options
-	proxy   *url.URL // nil for direct connections
-	limiter *rate.Limiter
+	hc     *http.Client
+	slowHC *http.Client // hc, with a longer timeout (Slow)
+	h2cHC  *http.Client // hc, speaking HTTP/2 in the clear (HTTP2)
+	// certHC and certSlowHC present the client certificate (ClientCert), to
+	// the hosts it goes to; baseTr is the transport all are made from.
+	certHC, certSlowHC *http.Client
+	baseTr             *http.Transport
+	h2Hosts            sync.Map // hosts that speak only HTTP/2 (PreferHTTP2)
+	opts               Options
+	proxy              *url.URL // nil for direct connections
+	limiter            *rate.Limiter
 	// throttle slows the client to what the target accepts.
 	throttle throttle
 	// consumed holds pages each view uses up.
@@ -416,8 +425,8 @@ func (c *Client) ownSignOut(req *http.Request) bool {
 type anonymousCtxKey struct{}
 
 // Anonymous returns a context whose requests carry none of the scan's
-// credentials: no session, no --cookie, and no --header that looks like
-// one (Authorization, tokens, keys). Only the cookies the request sets
+// credentials: no session, no --cookie, no --header that looks like one
+// (Authorization, tokens, keys), and no client certificate. Only the cookies the request sets
 // itself are sent, as a browser sends a site's cookies and nothing else.
 // The credentials are still redacted from evidence, and the requests are
 // not watched by the session guard.
@@ -574,7 +583,8 @@ func New(opts Options) (*Client, error) {
 	tr2.Protocols.SetUnencryptedHTTP2(true)
 	h2c := *hc
 	h2c.Transport = keepLocation{challengeTransport{base: tr2, limit: opts.MaxBodyBytes}}
-	c := &Client{hc: hc, slowHC: &slow, h2cHC: &h2c, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
+	c := &Client{hc: hc, slowHC: &slow, h2cHC: &h2c, baseTr: tr, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
+	c.certClients(tr, hc, &slow)
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, pending: map[string]int{},
@@ -861,6 +871,15 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	_, h2Only := c.h2Hosts.Load(strings.ToLower(req.URL.Host))
 	if (ctx.Value(http2Key{}) != nil || h2Only) && req.URL.Scheme == "http" && c.h2cHC != nil {
 		hc = c.h2cHC
+	}
+	if req.URL.Scheme == "https" && c.certHC != nil && c.ClientCertFor(req.URL.Host) && !anonymous { // no credentials: no certificate either
+		hc = c.certHC
+		if ctx.Value(slowKey{}) != nil {
+			hc = c.certSlowHC
+		}
+	}
+	if o, ok := ctx.Value(certOverrideKey{}).(certOverride); ok {
+		hc = c.overrideClient(o, hc)
 	}
 	c.count.Add(1)
 	start := time.Now()

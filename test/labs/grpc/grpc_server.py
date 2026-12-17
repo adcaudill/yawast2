@@ -27,7 +27,33 @@ DOCS = os.environ.get("DOCS_DIR", "/srv/docs")
 os.makedirs(DOCS, exist_ok=True)
 with open(os.path.join(DOCS, "readme.txt"), "w") as f:
     f.write("Attachments live here.\n")
-db = sqlite3.connect(":memory:", check_same_thread=False)
+_conn = sqlite3.connect(":memory:", check_same_thread=False)
+
+
+class _Rows(list):
+    def fetchall(self):
+        return list(self)
+
+    def fetchone(self):
+        return self[0] if self else None
+
+
+class _LockedDB:
+    """One connection, many threads: sqlite3 isn't safe for both at once
+    (concurrent queries return wrong rows or fail), so every query holds a
+    lock."""
+    lock = threading.Lock()
+
+    def execute(self, *args):
+        with self.lock:
+            return _Rows(_conn.execute(*args).fetchall())
+
+    def executemany(self, *args):
+        with self.lock:
+            _conn.executemany(*args)
+
+
+db = _LockedDB()
 db.execute("CREATE TABLE notes (id TEXT, title TEXT, body TEXT)")
 db.executemany("INSERT INTO notes VALUES (?, ?, ?)", [("1", "welcome", "Hello."), ("2", "todo", "Ship it.")])
 
