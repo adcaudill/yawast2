@@ -1,0 +1,26 @@
+# MCP servers, for http.mcp and the injection checks; see README.md.
+#   docker compose -f test/labs/mcp/compose.yaml up -d --build
+x-sdk: &sdk
+  build: {context: ., dockerfile: Dockerfile.python}
+  command: ["uvicorn", "sdk_server:app", "--host", "0.0.0.0", "--port", "80"]
+services:
+  sdk-vulnerable:
+    <<: *sdk
+    environment: {VARIANT: vulnerable, PUBLIC_PORT: "9681"}
+    ports: ["127.0.0.1:9681:80"]
+  sdk-fixed:
+    <<: *sdk
+    environment: {VARIANT: fixed, PUBLIC_PORT: "9682"}
+    ports: ["127.0.0.1:9682:80"]
+  handmade:
+    build: {context: ., dockerfile: Dockerfile.python}
+    command: ["python3", "handmade.py"]
+    environment: {PUBLIC_PORT: "9683"}
+    ports: ["127.0.0.1:9683:80"]
+  sdk-sse:
+    <<: *sdk
+    environment: {VARIANT: sse, PUBLIC_PORT: "9684"}
+    ports: ["127.0.0.1:9684:80"]
+  typescript:
+    build: {context: ., dockerfile: Dockerfile.ts}
+    ports: ["127.0.0.1:9685:80"]

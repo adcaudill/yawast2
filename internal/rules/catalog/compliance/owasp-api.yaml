@@ -22,9 +22,9 @@ requirements:
   - id: "API2"
     title: "Broken Authentication"
     testable: true
-    note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits"
+    note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"
     cwes: [204, 307]
-    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*]
+    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*]
 
   - id: "API3"
     title: "Broken Object Property Level Authorization"
@@ -65,7 +65,7 @@ requirements:
     testable: true
     note: "Covered: headers, CORS, transport, errors, debug output, methods, and request parsing"
     cwes: [2, 16, 209, 319, 388, 444, 942]
-    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*]
+    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*, http.mcp.origin-not-validated, http.mcp.header-mismatch, http.mcp.secret-in-header]
 
   - id: "API9"
     title: "Improper Inventory Management"

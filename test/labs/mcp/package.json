@@ -1,0 +1,9 @@
+{
+  "name": "mcp-lab-ts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.2.1"
+  }
+}

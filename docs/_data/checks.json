@@ -1316,6 +1316,38 @@
     ]
   },
   {
+    "id": "http.mcp",
+    "name": "MCP servers",
+    "description": "Finds Model Context Protocol servers (stateless Streamable HTTP, sessions, and HTTP+SSE) and tests each: use without credentials or with a made-up token, sessions taken as authentication, Origin validation, header and body mismatches, session IDs, OAuth metadata, instructions and hidden text in tool descriptions, escape sequences in what tools return, and definitions that change; makes the arguments of its tools (read-only ones at every level, others when intrusive) and prompts injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "mcp",
+      "llm"
+    ],
+    "rules": [
+      "http.mcp.unauthenticated",
+      "http.mcp.unauthenticated-read-only",
+      "http.mcp.fake-token-accepted",
+      "http.mcp.session-as-auth",
+      "http.mcp.origin-not-validated",
+      "http.mcp.header-mismatch",
+      "http.mcp.session-predictable",
+      "http.mcp.session-not-terminated",
+      "http.mcp.auth-metadata-missing",
+      "http.mcp.auth-metadata-invalid",
+      "http.mcp.tool-poisoning",
+      "http.mcp.hidden-characters",
+      "http.mcp.output-escapes",
+      "http.mcp.definitions-changed",
+      "http.mcp.secret-in-header"
+    ],
+    "observes": [
+      "mcp"
+    ]
+  },
+  {
     "id": "http.payment",
     "name": "Payment pages",
     "description": "Finds pages with card fields or a payment provider's embedded form, lists their scripts, and reports other sites' scripts without integrity checks, no script-restricting Content-Security-Policy, and HTTP.",

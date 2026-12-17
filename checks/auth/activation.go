@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inbox"
+	"github.com/adcaudill/yawast2/internal/tokens"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -235,41 +236,41 @@ func reportEmailed(env *engine.Env, acts []activation) {
 // testActivationTokens looks for a pattern in the activation links' tokens
 // (or the codes) the registrations were emailed.
 func testActivationTokens(env *engine.Env, acts []activation) {
-	var tokens, codes []string
+	var linkTokens, codes []string
 	var tokenAt, codeAt []time.Time
 	link := ""
 	for _, a := range acts {
 		if a.token != "" {
-			tokens, tokenAt = append(tokens, a.token), append(tokenAt, a.at)
+			linkTokens, tokenAt = append(linkTokens, a.token), append(tokenAt, a.at)
 			link = a.link
 		}
 		if a.code != "" {
 			codes, codeAt = append(codes, a.code), append(codeAt, a.at)
 		}
 	}
-	values, at, what := tokens, tokenAt, "link tokens"
+	values, at, what := linkTokens, tokenAt, "link tokens"
 	if len(values) < 2 {
 		values, at, what = codes, codeAt, "codes"
 	}
 	if len(values) < 2 {
 		return
 	}
-	p := analyzeTokens(values, at)
+	p := tokens.Analyze(values, at)
 	// Under 128 bits is a session token's bar; random activation tokens
 	// of fewer (WordPress's 20 characters, about 119) are not weak, nor is
 	// a short random code of 32 bits or more (Nextcloud's ten letters and
 	// digits, about 59), which no one guesses online.
-	if p.kind == "" || p.kind == "under-128" || (p.kind == "short" && p.bits >= 32) {
+	if p.Kind == "" || p.Kind == "under-128" || (p.Kind == "short" && p.Bits >= 32) {
 		return
 	}
-	data := map[string]string{"pattern": p.kind, "detail": p.detail, "what": what, "values": strconv.Itoa(len(values)),
-		"bits": strconv.FormatFloat(keyspaceBits(values), 'f', 0, 64)}
+	data := map[string]string{"pattern": p.Kind, "detail": p.Detail, "what": what, "values": strconv.Itoa(len(values)),
+		"bits": strconv.FormatFloat(tokens.KeyspaceBits(values), 'f', 0, 64)}
 	at0 := env.Target.String()
 	if link != "" {
 		data["link"] = link
 	}
 	env.Emit(finding.Finding{RuleID: ruleActivationWeak, Confidence: finding.ConfidenceFirm,
-		Location: finding.Location{URL: at0}, Key: p.kind, Evidence: finding.Evidence{Data: data}})
+		Location: finding.Location{URL: at0}, Key: p.Kind, Evidence: finding.Evidence{Data: data}})
 }
 
 // testInitialPassword judges a password the site made and emailed: short,
@@ -283,7 +284,7 @@ func (l *lifecycle) testInitialPassword() {
 	}
 	at := finding.Location{URL: l.env.Target.String()}
 	digits := strings.Trim(pw, "0123456789") == ""
-	if len(pw) < 8 || digits || keyspaceBits([]string{pw}) < 40 {
+	if len(pw) < 8 || digits || tokens.KeyspaceBits([]string{pw}) < 40 {
 		l.env.Emit(finding.Finding{RuleID: ruleInitialWeak, Confidence: finding.ConfidenceFirm, Location: at, Key: "initial",
 			Evidence: finding.Evidence{Data: map[string]string{"email": l.act.email, "length": strconv.Itoa(len(pw)),
 				"how": "the password the site made and emailed is short or of digits alone"}}})

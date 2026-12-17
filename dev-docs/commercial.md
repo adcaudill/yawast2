@@ -59,7 +59,7 @@ are 🟡.
 | [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~30 CVE probes, 14 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
 | [TLS, DNS, SSH, and the network](#tls-dns-ssh-and-the-network) | Full TLS, DNS and mail, SSH, ports | Escape, Invicti (TLS) | **Ahead**: only Escape comes near, in its attack surface module |
 | [Reporting and compliance](#reporting-and-compliance) | HTML, 7 compliance schemes, MCP | Invicti, Escape (more schemes, PDF, dashboards, ticketing) | Behind on PDF, ticketing, and dashboards; level on schemes that matter |
-| [Beyond the scanner](#beyond-the-scanner) | – | Escape, Bright, Invicti | **Behind**: LLM testing, AI pentesting, IAST, diff-scoped scans |
+| [Beyond the scanner](#beyond-the-scanner) | MCP servers | Escape, Bright, Invicti | **Behind**: LLM testing, AI pentesting, IAST, diff-scoped scans; **ahead** on MCP servers |
 
 ## Running in a pipeline
 
@@ -259,7 +259,7 @@ Most of it is outside what yawast is for, but users will ask.
 | Capability | yawast | Burp DAST | Invicti | StackHawk | Bright | Escape | Snyk A&W | Next |
 |---|---|---|---|---|---|---|---|---|
 | LLM and chatbot testing (prompt injection, leakage) | ❌ | ❔ | ✅ | ✅ | ✅ | ✅ | ❔ | **P2 M**: prompt injection and system prompt leakage in chat endpoints |
-| Scanning MCP servers | ❌ | ✅ | ❔ | ✅ | ✅ | ✅ unauthenticated servers | ❔ | P2 M |
+| Scanning MCP servers | ✅ every revision and transport; authentication, sessions, Origin, routing headers, OAuth metadata, tool poisoning, escapes, rug pulls; tools fuzzed by what they may do | ✅ as an API: its scanner's checks | 🟡 unauthenticated servers | ✅ fuzzes tools; destructive ones excluded by hand | ✅ session IDs, ANSI output | ✅ unauthenticated servers | ❌ | – (`test/labs/mcp`) |
 | AI pentesting agents | ❌ (`yawast mcp` serves agents instead) | 🟡 AI-assisted confirmation | ✅ Octo, credits | ❌ | ✅ Agentic Exploiter | ✅ Cascade | 🟡 separate product | – |
 | IAST or runtime sensors | ❌ | ❌ | ✅ Shark | ❌ | ❌ | ❌ | ❌ | – |
 | Attack surface discovery | 🟡 subdomains, CT logs | ❌ | ✅ | 🟡 from repositories | 🟡 cloud storage | ✅ | ✅ | – |
@@ -293,6 +293,17 @@ Most of it is outside what yawast is for, but users will ask.
 - **Access control without a schema.** yawast compares accounts on the pages
   the crawl reached, not only on documented API operations; Invicti, Snyk,
   and StackHawk need an OpenAPI or GraphQL schema to test it.
+- **MCP servers.** Every revision (stateless 2026-07-28, sessions, and
+  HTTP+SSE), and the protocol layer the vendors mostly skip: made-up tokens,
+  sessions taken as authentication, Origin, `Mcp-Method` and `Mcp-Name`
+  headers against the body, session IDs, OAuth metadata (RFC 9728 and 8414),
+  tool poisoning and hidden text judged by rules (no LLM service), escape
+  sequences in output, and rug pulls. Tools are fuzzed by what they may do
+  (read-only at every level, writes at intrusive, destructive never), where
+  StackHawk calls every tool not excluded by hand. Of the six, Bright comes
+  closest, with three session checks and ANSI output. PortSwigger's free
+  MCP extension for Burp Pro (not Burp Suite DAST) still goes further on
+  active OAuth tests and comparing users.
 - **Safe by default, with the dial explicit.** A safety filter at every level,
   `--level dangerous` for checks that trigger a flaw, and confirmation without
   exploitation; the open-source code shows exactly what each check sends.
@@ -308,8 +319,8 @@ In order, with what to do:
    vulnerabilities and Escape matches versions against a vulnerability
    database. yawast confirms ~30 CVEs safely. The declarative check format,
    then a curated KEV set, as in `comparison.md`.
-3. **LLM and MCP endpoints** (P2 M): four of the six now test chatbots for
-   prompt injection and leakage, and four scan MCP servers.
+3. **LLM endpoints** (P2 M): four of the six now test chatbots for prompt
+   injection and leakage. (MCP servers: done, `http.mcp`.)
 4. **Enterprise integration** (P2 S): mTLS client certificates, request
    signing (AWS SigV4), and a DefectDojo or Jira path for findings.
 5. **User-written checks** (P2 M): Burp's BChecks, Invicti's JavaScript

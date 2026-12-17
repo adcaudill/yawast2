@@ -15,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/tokens"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -338,13 +339,13 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 	if len(values) < tokenSamples/2 {
 		return nil
 	}
-	p := analyzeTokens(values, at)
-	if p.kind == "" {
+	p := tokens.Analyze(values, at)
+	if p.Kind == "" {
 		return nil
 	}
 	rule := ruleTokenPredictable
 	conf := finding.ConfidenceCertain
-	switch p.kind {
+	switch p.Kind {
 	case "short":
 		rule, conf = ruleTokenShort, finding.ConfidenceFirm
 	case "under-128":
@@ -354,7 +355,7 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 	if src.field {
 		// An anti-forgery token: predictable or short (under 64 bits) is
 		// what matters; ASVS's 128 bits is asked of session tokens.
-		if p.kind == "under-128" {
+		if p.Kind == "under-128" {
 			return nil
 		}
 		rule, where, in = ruleCSRFWeakToken, "field", string(inject.LocForm)
@@ -362,19 +363,19 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 	ev := first.Evidence()
 	ev.Highlight = src.name + "=" + values[0]
 	shown := values[:min(8, len(values))]
-	ev.Data = map[string]string{where: src.name, "pattern": p.kind, "shown": p.detail, "how": src.how,
+	ev.Data = map[string]string{where: src.name, "pattern": p.Kind, "shown": p.Detail, "how": src.how,
 		"samples": strings.Join(shown, ", "), "collected": strconv.Itoa(len(values))}
-	if len(p.preimages) > 0 {
+	if len(p.Preimages) > 0 {
 		var pre []string
 		for _, v := range shown {
-			if in, ok := p.preimages[v]; ok {
+			if in, ok := p.Preimages[v]; ok {
 				pre = append(pre, v[:8]+"… = hash("+in+")")
 			}
 		}
 		ev.Data["hashed"] = strings.Join(pre, ", ")
 	}
-	if p.kind == "short" || p.kind == "under-128" {
-		ev.Data["bits"] = strconv.Itoa(int(p.bits))
+	if p.Kind == "short" || p.Kind == "under-128" {
+		ev.Data["bits"] = strconv.Itoa(int(p.Bits))
 	}
 	return &finding.Finding{RuleID: rule, Confidence: conf,
 		Location: finding.Location{URL: first.Request.URL.String(), Method: first.Request.Method, Parameter: src.name,

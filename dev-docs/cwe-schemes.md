@@ -12,32 +12,32 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | A01 Broken Access Control | 135 | 132 | 3 |
 | A02 Security Misconfiguration | 158 | 23 | 135 |
 | A03 Software Supply Chain Failures | 40 | 6 | 34 |
-| A04 Cryptographic Failures | 151 | 90 | 61 |
-| A05 Injection | 66 | 60 | 6 |
-| A06 Insecure Design | 83 | 76 | 7 |
-| A07 Authentication Failures | 124 | 119 | 5 |
-| A08 Software or Data Integrity Failures | 26 | 26 | 0 |
-| A09 Security Logging & Alerting Failures | 4 | 4 | 0 |
+| A04 Cryptographic Failures | 152 | 91 | 61 |
+| A05 Injection | 68 | 61 | 7 |
+| A06 Insecure Design | 85 | 78 | 7 |
+| A07 Authentication Failures | 132 | 127 | 5 |
+| A08 Software or Data Integrity Failures | 27 | 27 | 0 |
+| A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 10 | 10 | 0 |
 
-577 of 578 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+592 of 593 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
 | A01 Broken Access Control | 126 | 123 | 3 |
-| A02 Cryptographic Failures | 151 | 91 | 60 |
-| A03 Injection | 66 | 60 | 6 |
-| A04 Insecure Design | 65 | 58 | 7 |
-| A05 Security Misconfiguration | 154 | 16 | 138 |
+| A02 Cryptographic Failures | 152 | 92 | 60 |
+| A03 Injection | 68 | 61 | 7 |
+| A04 Insecure Design | 66 | 59 | 7 |
+| A05 Security Misconfiguration | 155 | 16 | 139 |
 | A06 Vulnerable and Outdated Components | 40 | 6 | 34 |
-| A07 Identification and Authentication Failures | 119 | 111 | 8 |
-| A08 Software and Data Integrity Failures | 25 | 25 | 0 |
-| A09 Security Logging and Monitoring Failures | 4 | 4 | 0 |
+| A07 Identification and Authentication Failures | 127 | 119 | 8 |
+| A08 Software and Data Integrity Failures | 26 | 26 | 0 |
+| A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
 
-577 of 578 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+592 of 593 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -63,27 +63,27 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 18 | CWE-20 Improper Input Validation | 12 |
 | 19 | CWE-284 Improper Access Control | 8 |
 | 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 49 |
-| 21 | CWE-306 Missing Authentication for Critical Functionality | 15 |
+| 21 | CWE-306 Missing Authentication for Critical Functionality | 17 |
 | 22 | CWE-918 Server-Side Request Forgery | 6 |
 | 23 | CWE-77 Improper Neutralization of Special Elements used in a Command | 1 |
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 4 |
 
-150 of 578 rules sit under one of the 25.
+152 of 593 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 
 | Category | Rules | What |
 |---|---|---|
 | API1 Broken Object Level Authorization | 2 | objects of one account reached by another (a second account, or IDs in requests) |
-| API2 Broken Authentication | 84 | sign-in, sessions, tokens, second factors, resets, and their limits |
+| API2 Broken Authentication | 92 | sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too |
 | API3 Broken Object Property Level Authorization | 6 | properties written that shouldn't be (mass assignment), and ones returned that shouldn't be |
 | API4 Unrestricted Resource Consumption | 10 | requests and inputs without limits |
 | API5 Broken Function Level Authorization | 10 | functions reached without the session, past a 403, or by method |
 | API6 Unrestricted Access to Sensitive Business Flows | 7 | sign-in, reset, and second-factor flows used in bursts or without limit; the site's own business flows need its rules |
 | API7 Server Side Request Forgery | 7 | server-side request forgery |
-| API8 Security Misconfiguration | 96 | headers, CORS, transport, errors, debug output, methods, and request parsing |
+| API8 Security Misconfiguration | 99 | headers, CORS, transport, errors, debug output, methods, and request parsing |
 | API9 Improper Inventory Management | 11 | older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable |
 | API10 Unsafe Consumption of APIs | not testable | how the API treats what it gets from the third-party APIs it calls isn't observable from outside |
 
-210 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
+221 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.

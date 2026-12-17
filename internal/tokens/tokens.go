@@ -1,4 +1,6 @@
-package auth
+// Package tokens looks for predictable patterns in a series of tokens a
+// server issued: counters, times, hashes of either, and too few bits.
+package tokens
 
 import (
 	"crypto/md5"  //nolint:gosec // recognizing tokens made with MD5, not using it
@@ -14,14 +16,14 @@ import (
 	"time"
 )
 
-// tokenPattern is what a series of a token's values shows about how it is
+// Pattern is what a series of a token's values shows about how it is
 // made: kind is "" when nothing predictable was found.
-type tokenPattern struct {
-	kind   string // counter, timestamp, hashed counter, hashed timestamp, short, under-128
-	detail string // a sentence for the report
-	bits   float64
-	// preimages are the values hashed, for hashed kinds (sample -> input).
-	preimages map[string]string
+type Pattern struct {
+	Kind   string // counter, timestamp, hashed counter, hashed timestamp, short, under-128
+	Detail string // a sentence for the report
+	Bits   float64
+	// Preimages are the values hashed, for hashed kinds (sample -> input).
+	Preimages map[string]string
 }
 
 var (
@@ -32,21 +34,21 @@ var (
 // maxHashedCounter bounds the counters tried as a hash's input.
 const maxHashedCounter = 100000
 
-// analyzeTokens looks for a predictable pattern in values, issued in order
+// Analyze looks for a predictable pattern in values, issued in order
 // at the times given: the part that changes from one value to the next is
 // a counter, a Unix time, or an MD5, SHA-1, SHA-256, or SHA-512 hash of a
 // small counter or of the time; or it is too short to be unguessable
 // (under 64 bits), or shorter than ASVS asks (under 128).
-func analyzeTokens(values []string, at []time.Time) tokenPattern {
+func Analyze(values []string, at []time.Time) Pattern {
 	if len(values) < 2 {
-		return tokenPattern{}
+		return Pattern{}
 	}
 	distinct := map[string]bool{}
 	for _, v := range values {
 		distinct[v] = true
 	}
 	if len(distinct) < 2 {
-		return tokenPattern{} // the same each time: not a token issued per visit
+		return Pattern{} // the same each time: not a token issued per visit
 	}
 	prefix, suffix := commonAffixes(values)
 	middles := make([]string, len(values))
@@ -64,28 +66,28 @@ func analyzeTokens(values []string, at []time.Time) tokenPattern {
 			nums[i], _ = strconv.ParseInt(m, 10, 64)
 		}
 		if unit, ok := timestamps(nums, at); ok {
-			return tokenPattern{kind: "timestamp", detail: "each value is the time it was issued, in Unix " + unit + where}
+			return Pattern{Kind: "timestamp", Detail: "each value is the time it was issued, in Unix " + unit + where}
 		}
 		if step, ok := counter(nums); ok {
-			return tokenPattern{kind: "counter", detail: "each value is the one before plus " + step + where}
+			return Pattern{Kind: "counter", Detail: "each value is the one before plus " + step + where}
 		}
 	}
 	// Hashes whole (two may share a first character by chance).
 	if p, ok := hashed(values, at); ok {
 		return p
 	}
-	bits := keyspaceBits(middles)
+	bits := KeyspaceBits(middles)
 	if bits < 64 {
-		return tokenPattern{kind: "short", bits: bits, detail: "the part that changes" + where + " holds about " +
-			strconv.Itoa(int(bits)) + " bits: few enough to guess"}
+		return Pattern{Kind: "short", Bits: bits, Detail: "the part that changes" + where + " holds about " +
+			strconv.Itoa(int(bits)) + " Bits: few enough to guess"}
 	}
-	// keyspaceBits is the most the values can hold: under 128 is under
+	// KeyspaceBits is the most the values can hold: under 128 is under
 	// what ASVS asks of session tokens, whatever the generator.
 	if bits < 128 {
-		return tokenPattern{kind: "under-128", bits: bits, detail: "the part that changes" + where + " holds at most " +
+		return Pattern{Kind: "under-128", Bits: bits, Detail: "the part that changes" + where + " holds at most " +
 			strconv.Itoa(int(bits)) + " bits, under the 128 OWASP ASVS asks of session tokens"}
 	}
-	return tokenPattern{bits: bits}
+	return Pattern{Bits: bits}
 }
 
 // commonAffixes returns the longest prefix and suffix all values share,
@@ -178,9 +180,9 @@ func counter(nums []int64) (string, bool) {
 // hashed reports values that are hashes of a small counter or of the time
 // they were issued (in seconds): half of them or more, matched to what was
 // hashed.
-func hashed(values []string, at []time.Time) (tokenPattern, bool) {
+func hashed(values []string, at []time.Time) (Pattern, bool) {
 	if !allMatch(values, hexToken) {
-		return tokenPattern{}, false
+		return Pattern{}, false
 	}
 	var name string
 	var newHash func() hash.Hash
@@ -194,12 +196,12 @@ func hashed(values []string, at []time.Time) (tokenPattern, bool) {
 	case 128:
 		name, newHash = "SHA-512", sha512.New
 	default:
-		return tokenPattern{}, false
+		return Pattern{}, false
 	}
 	want := map[string]bool{}
 	for _, v := range values {
 		if len(v) != len(values[0]) {
-			return tokenPattern{}, false
+			return Pattern{}, false
 		}
 		want[strings.ToLower(v)] = true
 	}
@@ -224,7 +226,7 @@ func hashed(values []string, at []time.Time) (tokenPattern, bool) {
 		try(strconv.FormatInt(t, 10))
 	}
 	if len(found)*2 < len(want) {
-		return tokenPattern{}, false
+		return Pattern{}, false
 	}
 	kind, of := "hashed counter", "a counter"
 	if counted*2 < len(want) {
@@ -236,13 +238,13 @@ func hashed(values []string, at []time.Time) (tokenPattern, bool) {
 			pre[v] = in
 		}
 	}
-	return tokenPattern{kind: kind, detail: "each value is the " + name + " hash of " + of, preimages: pre}, true
+	return Pattern{Kind: kind, Detail: "each value is the " + name + " hash of " + of, Preimages: pre}, true
 }
 
-// keyspaceBits estimates how many bits the values carry: the length of the
+// KeyspaceBits estimates how many bits the values carry: the length of the
 // longest times the bits of the smallest alphabet their characters fit
 // (digits, hex, lowercase letters and digits, letters and digits, base64).
-func keyspaceBits(values []string) float64 {
+func KeyspaceBits(values []string) float64 {
 	longest := 0
 	var all strings.Builder
 	for _, v := range values {

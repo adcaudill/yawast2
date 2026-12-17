@@ -23,6 +23,12 @@ TOP10_FAMILIES = [
      "A02", "A05"),
     # Injection the lists' CWEs miss.
     (["inject.prototype-pollution.*", "inject.csv", "inject.format-string", "inject.nosqli", "inject.redos"], "A05", "A03"),
+    # Instructions to the model in an MCP server's tool descriptions: prompt
+    # injection, which OWASP files under injection.
+    (["http.mcp.tool-poisoning"], "A05", "A03"),
+    # Headers a gateway routes by that the server doesn't check against the
+    # body: request parsing, as smuggling is (A06:2025 by CWE-436).
+    (["http.mcp.header-mismatch"], None, "A05"),
     # Authentication.
     (["auth.user-enum.*", "auth.initial-password.*", "ssh.auth.*", "auth.email-factor", "auth.mfa.*",
       "app.tomcat.manager-password", "http.content.password-shown"], "A07", "A07"),
@@ -65,8 +71,9 @@ TOP25_UNTESTABLE = {
 API = {
     "API1": (["auth.access.idor"], "objects of one account reached by another (a second account, or IDs in requests)"),
     "API2": (["auth.api.*", "auth.lockout.*", "auth.session.*", "auth.totp.*", "auth.email-code.*", "auth.default-credentials",
-              "auth.password-reset.*", "auth.oauth.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*"],
-             "sign-in, sessions, tokens, second factors, resets, and their limits"),
+              "auth.password-reset.*", "auth.oauth.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*",
+              "http.mcp.unauthenticated*", "http.mcp.fake-token-accepted", "http.mcp.session-*", "http.mcp.auth-metadata-*"],
+             "sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"),
     "API3": (["auth.mass-assignment.*", "http.content.secret-field", "http.api.undocumented-field", "auth.password-returned"],
              "properties written that shouldn't be (mass assignment), and ones returned that shouldn't be"),
     "API4": (["auth.password-reset.no-rate-limit", "http.graphql.batching", "http.graphql.no-depth-limit",
@@ -80,7 +87,8 @@ API = {
              "sign-in, reset, and second-factor flows used in bursts or without limit; the site's own business flows need its rules"),
     "API7": (["inject.ssrf*", "http.open-proxy", "http.host-header.routing", "app.apache.cve-2021-40438"], "server-side request forgery"),
     "API8": (["http.headers.*", "http.cors.*", "http.https.*", "http.errors.*", "http.debug.*", "http.methods.*",
-              "http.smuggling*", "app.debug-mode", "tls.protocol.*", "tls.cipher.*"],
+              "http.smuggling*", "app.debug-mode", "tls.protocol.*", "tls.cipher.*", "http.mcp.origin-not-validated",
+              "http.mcp.header-mismatch", "http.mcp.secret-in-header"],
              "headers, CORS, transport, errors, debug output, methods, and request parsing"),
     "API9": (["http.api.old-version*", "http.api.spec-security-mismatch", "http.graphql.introspection", "http.graphql.ide",
               "http.graphql.suggestions", "http.debug.*", "app.debug-mode", "app.aspnet.debug"],
