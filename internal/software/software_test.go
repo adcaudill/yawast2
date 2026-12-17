@@ -34,6 +34,7 @@ func TestIdentifyPages(t *testing.T) {
             17.12.01 </span>`, "apache_ofbiz", "17.12.01"},
 		{"/", `<img src="/static/spark-logo-77x50px-hd.png" /><span class="version" style="margin-right: 15px;">3.2.1</span>`, "apache_spark", "3.2.1"},
 		{"/login/", `<title>Superset</title><input id="app" data-bootstrap="{&#34;common&#34;: {&#34;version_string&#34;: &#34;2.0.1&#34;}}">`, "apache_superset", "2.0.1"},
+		{"/login", `<script>window.grafanaBootData = {"settings":{"buildInfo":{"commit":"c3cc4da7a5","hideVersion":false,"version":"8.2.6"}}}</script>`, "grafana", "8.2.6"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string

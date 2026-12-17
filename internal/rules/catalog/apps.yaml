@@ -1288,3 +1288,26 @@ rules:
     references:
       - title: ThinkPHP 5.0.24 release (the fix)
         url: https://github.com/top-think/framework/releases/tag/v5.0.24
+
+  - id: app.grafana.cve-2021-43798
+    name: Grafana Plugin Path Traversal (CVE-2021-43798)
+    severity: high
+    description: >-
+      Grafana (8.0.0 to 8.3.0) serves plugins' static files from a path it
+      doesn't check: yawast read Grafana's own conf/defaults.ini through a
+      bundled plugin with ../. Anyone can read any file the server can,
+      without signing in: grafana.ini (the secret key and the admin
+      password), grafana.db (users, data source credentials), and the
+      system's files. Exploited widely since its disclosure.
+    remediation: >-
+      Update Grafana to 8.3.1, 8.2.7, 8.1.8, 8.0.7, or later. Then treat
+      the instance's secrets as exposed: rotate secret_key (and re-encrypt
+      data source credentials), the admin password, and the data sources'
+      own credentials.
+    cwe: [22]
+    tags: [apps, grafana, traversal, disclosure]
+    references:
+      - title: Grafana - CVE-2021-43798
+        url: https://grafana.com/blog/2021/12/07/grafana-8.3.1-8.2.7-8.1.8-and-8.0.7-released-with-high-severity-security-fix/
+      - title: CISA KEV - CVE-2021-43798
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
