@@ -325,6 +325,21 @@ type slowKey struct{}
 // timeout if that is longer.
 func Slow(ctx context.Context) context.Context { return context.WithValue(ctx, slowKey{}, true) }
 
+// streamKey marks a request whose response body is handed back unread
+// (Stream).
+type streamKey struct{}
+
+// Stream sends req as Do does (scope, the safety filter, the rate limit,
+// the scan's headers and session, the trace) but returns as soon as the
+// response's headers arrive, with Exchange.Response.Body open and
+// Exchange.Body empty: for a stream of server-sent events, which a server
+// keeps open. The caller reads the body and must close it. It may stay
+// open up to the slow timeout (Slow).
+func (c *Client) Stream(req *http.Request) (*Exchange, error) {
+	ctx := context.WithValue(Slow(req.Context()), streamKey{}, true)
+	return c.do(req.WithContext(ctx), 0)
+}
+
 type prepaidKey struct{}
 
 // Together waits until the rate limit allows n requests at once (at most
@@ -855,6 +870,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	restoreLocation(resp)
 	c.throttle.answered()
 	c.healthRecord(ctx, "", false)
+	if ctx.Value(streamKey{}) != nil {
+		return &Exchange{secrets: secrets, Request: req, RequestBody: reqBody, Response: resp, Duration: time.Since(start)}, nil
+	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
