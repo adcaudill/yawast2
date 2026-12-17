@@ -1311,3 +1311,46 @@ rules:
         url: https://grafana.com/blog/2021/12/07/grafana-8.3.1-8.2.7-8.1.8-and-8.0.7-released-with-high-severity-security-fix/
       - title: CISA KEV - CVE-2021-43798
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.nacos.cve-2021-29441
+    name: Nacos Authentication Bypass by User-Agent (CVE-2021-29441)
+    severity: critical
+    description: >-
+      Nacos (before 1.4.1) skips its authentication for requests whose
+      User-Agent is Nacos-Server, meant for its own cluster: the role list
+      was refused without credentials and served with that header. Anyone
+      can do anything an administrator can: read and change the
+      configurations (with the database and service credentials they
+      hold), and create users.
+    remediation: >-
+      Update Nacos (1.4.1 and later check a shared identity instead; set
+      nacos.core.auth.server.identity.key and .value, and on 2.x a
+      non-default token secret). Keep Nacos off networks that don't need
+      it.
+    cwe: [290, 287]
+    tags: [apps, nacos, auth]
+    references:
+      - title: CVE-2021-29441
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-29441
+      - title: Nacos issue 4593
+        url: https://github.com/alibaba/nacos/issues/4593
+
+  - id: app.nacos.unauthenticated
+    name: Nacos Without Authentication
+    severity: critical
+    description: >-
+      Nacos runs with authentication off (nacos.core.auth.enabled=false,
+      the default before 2.2.2): its API served the role list without
+      credentials. Anyone can read and change every configuration it
+      serves (with the database and service credentials they hold), and
+      services' registrations, steering clients to servers of their own.
+    remediation: >-
+      Turn authentication on (nacos.core.auth.enabled=true), with a
+      non-default token secret and server identity key and value, change
+      the nacos user's password, and keep Nacos off networks that don't
+      need it.
+    cwe: [306]
+    tags: [apps, nacos, auth]
+    references:
+      - title: Nacos - Authentication
+        url: https://nacos.io/en/docs/latest/manual/admin/auth/

@@ -1,0 +1,22 @@
+# Nacos, for apps.nacos: 1.4.0 with authentication on (CVE-2021-29441: the
+# Nacos-Server User-Agent skips it), 1.4.0 with it off (Nacos's default
+# before 2.2.2: open to anyone), and 1.4.1 with it on (fixed); see
+# README.md.
+#   docker compose -f test/labs/nacos/compose.yaml up -d
+services:
+  nacos-140:
+    image: vulhub/nacos:1.4.0
+    platform: linux/amd64
+    # vulhub's configuration with nacos.core.auth.enabled=true (the image
+    # ignores NACOS_AUTH_ENABLE).
+    volumes: ["./application-auth.properties:/opt/nacos/conf/application.properties:ro"]
+    ports: ["127.0.0.1:9921:8848"]
+  nacos-140-open:
+    image: vulhub/nacos:1.4.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:9923:8848"]
+  nacos-141:
+    image: nacos/nacos-server:1.4.1
+    platform: linux/amd64
+    environment: {MODE: standalone, NACOS_AUTH_ENABLE: "true"}
+    ports: ["127.0.0.1:9922:8848"]
