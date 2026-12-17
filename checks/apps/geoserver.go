@@ -56,8 +56,8 @@ func (GeoServer) Meta() engine.Meta {
 // serves, from its capabilities.
 func geoServerWFS(ctx context.Context, env *engine.Env) (*url.URL, string) {
 	bases := []string{"/geoserver/"}
-	if p := env.Target.Path; strings.Contains(p, "/geoserver") {
-		bases = []string{p[:strings.Index(p, "/geoserver")] + "/geoserver/"}
+	if before, _, found := strings.Cut(env.Target.Path, "/geoserver"); found {
+		bases = []string{before + "/geoserver/"}
 	}
 	for _, b := range bases {
 		wfs := env.Target.ResolveReference(&url.URL{Path: b + "wfs"})

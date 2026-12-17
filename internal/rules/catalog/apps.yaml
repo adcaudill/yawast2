@@ -1401,3 +1401,25 @@ rules:
         url: https://github.com/geoserver/geoserver/security/advisories/GHSA-6jj6-gm7p-fcvv
       - title: CISA KEV - CVE-2024-36401
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.shiro.cve-2020-1957
+    name: Apache Shiro Authentication Bypass (CVE-2020-1957)
+    severity: critical
+    description: >-
+      Apache Shiro (before 1.5.2) and Spring read a path with ;-parameters
+      and dot segments differently: a page Shiro's rules guard (it
+      redirected to sign in) was served when asked for as /yawast/..;/page
+      or /;/page, which Shiro matches as an unguarded path and Spring
+      serves as the page. Anyone reaches the guarded pages without signing
+      in.
+    remediation: >-
+      Update Shiro to the newest release (1.5.2 fixed this; 1.5.3, 1.6.0,
+      1.7.1, and later fixed further path bypasses). Check authorization in
+      the application too, not only in Shiro's URL rules.
+    cwe: [287, 22]
+    tags: [apps, shiro, java, auth]
+    references:
+      - title: CVE-2020-1957
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-1957
+      - title: Apache Shiro - Security Reports
+        url: https://shiro.apache.org/security-reports.html
