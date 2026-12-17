@@ -41,6 +41,8 @@ on:
       - 'checks/apps/airflow.go'
       - 'test/labs/druid/**'
       - 'checks/apps/druid.go'
+      - 'test/labs/hugegraph/**'
+      - 'checks/apps/hugegraph.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -104,6 +106,8 @@ on:
       - 'checks/apps/airflow.go'
       - 'test/labs/druid/**'
       - 'checks/apps/druid.go'
+      - 'test/labs/hugegraph/**'
+      - 'checks/apps/hugegraph.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -182,6 +186,8 @@ jobs:
           - lab: airflow
             validate: python3 validate.py "$YAWAST"
           - lab: druid
+            validate: python3 validate.py "$YAWAST"
+          - lab: hugegraph
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

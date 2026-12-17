@@ -29,6 +29,7 @@ func TestIdentifyPages(t *testing.T) {
 		{"/wp-login.php", `<link href="/wp-admin/css/login.min.css?ver=5.8.1"><input name="log">`, "wordpress", "5.8.1"},
 		{"/admin/", `<title>Airflow - DAGs</title><a href="https://airflow.apache.org/docs/1.10.10">Docs</a>`, "apache_airflow", "1.10.10"},
 		{"/status", `{"version":"0.20.0","modules":[{"name":"org.apache.druid.common.aws.AWSModule"}]}`, "apache_druid", "0.20.0"},
+		{"/", `{"service":"hugegraph","version":"1.2.0","doc":"https://hugegraph.apache.org/docs/"}`, "apache_hugegraph", "1.2.0"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string

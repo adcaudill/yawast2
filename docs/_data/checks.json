@@ -1747,6 +1747,21 @@
     ]
   },
   {
+    "id": "apps.hugegraph",
+    "name": "Apache HugeGraph Gremlin sandbox bypass (CVE-2024-27348)",
+    "description": "On Apache HugeGraph Server, sends /gremlin a read of a system property the sandbox refuses, and the same read after renaming the script's thread (put back after): allowed, the sandbox is bypassed and Gremlin runs any code. Reads one property; writes nothing and starts no process.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "hugegraph",
+      "rce"
+    ],
+    "rules": [
+      "app.hugegraph.cve-2024-27348"
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",

@@ -16,6 +16,7 @@ YAWAST before it): its history follows the 0.14.0 entry.
 
 * Apache Airflow before 1.10.11 (`apps.airflow`): the experimental REST API open without credentials (CVE-2020-13927), and the example DAG that runs a triggered run's message as a shell command (CVE-2020-11978), shown by reading both; at `--level dangerous`, proved by a run that prints a marker the shell computes. Airflow's version is now read from its pages, for outdated-software findings.
 * Apache Druid before 0.20.1 (`apps.druid`): the indexer's sampler running JavaScript the request turns on (CVE-2021-25646), proved by a function returning a product the server computes; the sampler stores nothing. Druid's version is read from `/status`.
+* Apache HugeGraph Server (`apps.hugegraph`): the Gremlin sandbox bypass (CVE-2024-27348), shown by a system property the sandbox refuses, then allows once the script renames its thread; nothing is written and no process starts. Every release without authentication is affected, so the version doesn't rule it out.
 
 **Reports**
 
