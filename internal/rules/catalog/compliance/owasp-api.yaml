@@ -24,7 +24,7 @@ requirements:
     testable: true
     note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"
     cwes: [204, 307]
-    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted, http.grpc.gateway-auth-bypass]
+    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted, http.grpc.gateway-auth-bypass, http.jsonrpc.unauthenticated*, http.jsonrpc.fake-token-accepted, http.jsonrpc.privileged-exposed, http.jsonrpc.batch-unlimited]
 
   - id: "API3"
     title: "Broken Object Property Level Authorization"
@@ -65,14 +65,14 @@ requirements:
     testable: true
     note: "Covered: headers, CORS, transport, errors, debug output, methods, and request parsing"
     cwes: [2, 16, 209, 319, 388, 444, 942]
-    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*, http.mcp.origin-not-validated, http.mcp.header-mismatch, http.mcp.secret-in-header, http.grpc.plaintext, http.grpc.web-cors, http.grpc.error-details, http.grpc.admin-exposed, http.grpc.gateway-exposed]
+    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*, http.mcp.origin-not-validated, http.mcp.header-mismatch, http.mcp.secret-in-header, http.grpc.plaintext, http.grpc.web-cors, http.grpc.error-details, http.grpc.admin-exposed, http.grpc.gateway-exposed, http.jsonrpc.error-details, http.jsonrpc.cors]
 
   - id: "API9"
     title: "Improper Inventory Management"
     testable: true
     note: "Covered: older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable"
     cwes: [1059]
-    rules: [http.api.old-version*, http.api.spec-security-mismatch, http.graphql.introspection, http.graphql.ide, http.graphql.suggestions, http.debug.*, app.debug-mode, app.aspnet.debug, http.grpc.reflection]
+    rules: [http.api.old-version*, http.api.spec-security-mismatch, http.graphql.introspection, http.graphql.ide, http.graphql.suggestions, http.debug.*, app.debug-mode, app.aspnet.debug, http.grpc.reflection, http.jsonrpc.discovery-exposed]
 
   - id: "API10"
     title: "Unsafe Consumption of APIs"

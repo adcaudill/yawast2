@@ -34,6 +34,9 @@ on:
       - 'test/labs/websocket-auth/**'
       - 'test/labs/mcp/**'
       - 'test/labs/grpc/**'
+      - 'test/labs/jsonrpc/**'
+      - 'checks/web/jsonrpc.go'
+      - 'internal/jsonrpc/**'
       - 'checks/web/grpc*.go'
       - 'internal/grpcx/**'
       - 'checks/web/mcp*.go'
@@ -83,6 +86,9 @@ on:
       - 'test/labs/websocket-auth/**'
       - 'test/labs/mcp/**'
       - 'test/labs/grpc/**'
+      - 'test/labs/jsonrpc/**'
+      - 'checks/web/jsonrpc.go'
+      - 'internal/jsonrpc/**'
       - 'checks/web/grpc*.go'
       - 'internal/grpcx/**'
       - 'checks/web/mcp*.go'
@@ -144,6 +150,8 @@ jobs:
           - lab: mcp
             validate: python3 validate.py "$YAWAST"
           - lab: grpc
+            validate: python3 validate.py "$YAWAST"
+          - lab: jsonrpc
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

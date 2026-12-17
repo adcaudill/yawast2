@@ -1,0 +1,44 @@
+# JSON-RPC services, for http.jsonrpc and the injection checks; see README.md.
+#   docker compose -f test/labs/jsonrpc/compose.yaml up -d --build
+x-geth: &geth
+  image: ethereum/client-go:v1.16.7
+x-app: &app
+  image: python:3.13-slim
+  volumes: ["./rpcapp.py:/rpcapp.py:ro"]
+  command: ["python3", "/rpcapp.py"]
+services:
+  geth:
+    <<: *geth
+    command: ["--dev", "--http", "--http.addr=0.0.0.0", "--http.vhosts=*", "--http.corsdomain=*",
+              "--http.api=eth,net,web3,admin,debug,txpool"]
+    ports: ["127.0.0.1:9761:8545"]
+  geth-fixed:
+    <<: *geth
+    # Not --dev, which keeps an unlocked account: no accounts, no peers.
+    command: ["--nodiscover", "--maxpeers=0", "--datadir=/tmp/geth", "--http", "--http.addr=0.0.0.0", "--http.vhosts=*",
+              "--http.api=eth,net,web3"]
+    ports: ["127.0.0.1:9762:8545"]
+  aria2:
+    build: {context: ., dockerfile: Dockerfile.aria2}
+    command: ["--rpc-allow-origin-all"]
+    ports: ["127.0.0.1:9763:6800"]
+  aria2-fixed:
+    build: {context: ., dockerfile: Dockerfile.aria2}
+    command: ["--rpc-secret=lab-secret"]
+    ports: ["127.0.0.1:9764:6800"]
+  transmission:
+    image: lscr.io/linuxserver/transmission:4.0.6
+    environment: {PUID: "1000", PGID: "1000", TZ: "Etc/UTC"}
+    ports: ["127.0.0.1:9767:9091"]
+  transmission-fixed:
+    image: lscr.io/linuxserver/transmission:4.0.6
+    environment: {PUID: "1000", PGID: "1000", TZ: "Etc/UTC", USER: "lab", PASS: "lab-password"}
+    ports: ["127.0.0.1:9768:9091"]
+  app:
+    <<: *app
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9765:80"]
+  app-fixed:
+    <<: *app
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9766:80"]

@@ -11905,6 +11905,277 @@
     }
   },
   {
+    "id": "http.jsonrpc.batch-unlimited",
+    "name": "JSON-RPC Batches Beside Sign-in Methods",
+    "severity": "low",
+    "description": "A JSON-RPC service with methods a client guesses at (sign-in, codes, passwords) answered a batch of 20 calls in one request. A batch can carry as many guesses as it likes, past rate limits and lockouts that count requests rather than calls. yawast's batch called a method that doesn't exist.",
+    "remediation": "Cap batch size (or refuse batches) and count every call in a batch against rate limits; refuse sign-in and code methods inside batches.",
+    "cwe": [
+      307
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JSON-RPC 2.0 Specification (Batch)",
+        "url": "https://www.jsonrpc.org/specification#batch"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.cors",
+    "name": "JSON-RPC Endpoint Allows Any Origin",
+    "severity": "medium",
+    "description": "A JSON-RPC endpoint's preflight answer lets a page on any site call it (it allows * or echoes a foreign Origin). A page a visitor opens can call the endpoint from their browser, including one on their own machine or network: a local node or download manager with an open RPC is taken over this way (geth's --http.corsdomain \"*\", aria2's --rpc-allow-origin-all).",
+    "remediation": "Allow only your own front ends' origins, or none for an RPC no page should call; never * on an endpoint without authentication.",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "cors"
+    ],
+    "references": [
+      {
+        "title": "Geth - Command-line options (--http.corsdomain)",
+        "url": "https://geth.ethereum.org/docs/fundamentals/command-line-options"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.discovery-exposed",
+    "name": "JSON-RPC Method List Published",
+    "severity": "low",
+    "description": "A JSON-RPC service hands anyone its list of methods: an OpenRPC document (rpc.discover, or openrpc.json) with each method's parameters, or system.listMethods. That can be intended, for a public API; if not, it's a map of internal and administrative methods to try.",
+    "remediation": "Serve the method list only to authenticated developers, or remove internal methods from it; publish documentation separately.",
+    "cwe": [
+      200
+    ],
+    "tags": [
+      "api",
+      "jsonrpc"
+    ],
+    "references": [
+      {
+        "title": "OpenRPC - Service Discovery Method",
+        "url": "https://spec.open-rpc.org/#service-discovery-method"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "owasp-api": [
+        "API9"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.error-details",
+    "name": "JSON-RPC Errors Give Away Internal Details",
+    "severity": "low",
+    "description": "A JSON-RPC error's message or data member holds details of the implementation: a stack trace, a database's error, file paths, or exception names. JSON-RPC libraries often put the exception in data by default. yawast provoked it with punctuation in read-only methods' text parameters.",
+    "remediation": "Return a generic error (code -32603, \"Internal error\") without data, and log the details server-side; turn off debug or development modes that fill data with tracebacks.",
+    "cwe": [
+      209
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "JSON-RPC 2.0 Specification (Error object)",
+        "url": "https://www.jsonrpc.org/specification#error_object"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.fake-token-accepted",
+    "name": "JSON-RPC Method Accepts a Made-up Token",
+    "severity": "high",
+    "description": "A JSON-RPC method refused a call without credentials, but answered one with a made-up bearer token (random characters, or an unsigned JWT with alg none). The service checks that a token is there, not that it's valid.",
+    "remediation": "Validate every token's signature (refusing alg none), expiry, issuer, and audience, or look it up; refuse invalid ones before dispatch.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "OWASP - JSON Web Token Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.privileged-exposed",
+    "name": "JSON-RPC Control API Open to Anyone",
+    "severity": "high",
+    "description": "A product's JSON-RPC API answers without credentials, and what it answers gives control: an Ethereum client's admin, debug, personal, or miner namespaces (and accounts it holds keys for), aria2 without --rpc-secret (downloading any URL into any folder it can write), Kodi's control API, or Bitcoin Core's RPC (wallet and node control). yawast called one harmless method to identify it; the evidence names what's open. Exposed node and download-manager RPCs are found and abused within hours of going online.",
+    "remediation": "Bind the RPC to 127.0.0.1, or put it behind authentication: aria2's --rpc-secret, Kodi's web server password, Bitcoin Core's rpcauth; enable only the Ethereum namespaces clients need (eth, net, web3: --http.api), never admin, debug, or personal on a reachable interface, and don't keep unlocked accounts on a node.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Geth - JSON-RPC Server (security)",
+        "url": "https://geth.ethereum.org/docs/interacting-with-geth/rpc"
+      },
+      {
+        "title": "aria2 - RPC interface (--rpc-secret)",
+        "url": "https://aria2.github.io/manual/en/html/aria2c.html#rpc-interface"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.unauthenticated",
+    "name": "JSON-RPC Methods That Skip Authentication",
+    "severity": "high",
+    "description": "Called without any credentials, some of a JSON-RPC service's methods refused (an HTTP 401 or 403, or an error saying so) while others answered: the service checks credentials, but not for these. yawast calls only read-only methods this way.",
+    "remediation": "Authenticate in one place every call passes (middleware before the method dispatcher), denying by default, with public methods listed as exceptions.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JSON-RPC 2.0 Specification",
+        "url": "https://www.jsonrpc.org/specification"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.jsonrpc.unauthenticated-service",
+    "name": "JSON-RPC Service Answers Without Credentials",
+    "severity": "low",
+    "description": "Called without any credentials, a JSON-RPC service's methods answered, and none refused. That can be intended (a public API); if not, whatever they do is open to anyone who can reach the endpoint.",
+    "remediation": "If the service isn't meant to be public, authenticate every call (a bearer token or session checked before dispatch).",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "api",
+      "jsonrpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JSON-RPC 2.0 Specification",
+        "url": "https://www.jsonrpc.org/specification"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
     "id": "http.jwt.alg-none",
     "name": "Unsigned JSON Web Token",
     "severity": "high",

@@ -67,6 +67,9 @@ var ObservationKinds = map[string]string{
 		"services reflection listed. Data: transport (TLS, or cleartext h2c), reflection (v1, v1alpha, or off), schema (reflection or " +
 		"--grpc-proto), methods, read_only, write, destructive, streaming, captured (the app's own calls seen), health_services " +
 		"(Health/List's), points (injection points made), not_called (methods never called).",
+	"jsonrpc": "A JSON-RPC endpoint (http.jsonrpc). Subject: its URL; Value: 2.0 or 1.0. Items: the methods known. Data: product " +
+		"(Ethereum client, aria2, Kodi, Bitcoin Core, and its version), discovery (rpc.discover, openrpc.json, system.listMethods), " +
+		"methods, read_only, write, destructive, captured (the site's own calls seen), points, not_called.",
 	"mcp": "A Model Context Protocol server (http.mcp). Subject: its URL (the event stream for HTTP+SSE); Value: its transport " +
 		"(streamable-http-stateless, streamable-http, http+sse) and protocol version, or \"requires credentials\". Items: its tools. " +
 		"Data: server (name and version), auth (none or required), tools, read_only, write, destructive (by what calling them may do), " +
