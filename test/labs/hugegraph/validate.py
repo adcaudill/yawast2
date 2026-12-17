@@ -27,9 +27,8 @@ def answers(url):
         return False
 
 
-def thread_name(url):
-    body = json.dumps({"gremlin": "Thread.currentThread().getName()", "bindings": {}, "language": "gremlin-groovy",
-                       "aliases": {}}).encode()
+def gremlin(url, script):
+    body = json.dumps({"gremlin": script, "bindings": {}, "language": "gremlin-groovy", "aliases": {}}).encode()
     req = urllib.request.Request(url + "gremlin", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=10) as r:
         b = r.read()
@@ -38,10 +37,25 @@ def thread_name(url):
     return json.loads(b)["result"]["data"][0]
 
 
-for _ in range(90):  # HugeGraph initializes its store on first start
-    if all(answers(u) for _, u, _ in SCANS):
+def thread_name(url):
+    return gremlin(url, "Thread.currentThread().getName()")
+
+
+def ready(url, auth):
+    """The REST API answers before Gremlin does: wait for a query (or, with
+    authentication on, for the API's refusal)."""
+    if auth:
+        return answers(url)
+    try:
+        return gremlin(url, "1+1") == 2
+    except Exception:
+        return False
+
+
+for _ in range(120):  # HugeGraph initializes its store on first start
+    if all(ready(u, not want) for _, u, want in SCANS):
         break
-    time.sleep(2)
+    time.sleep(3)
 
 d = tempfile.mkdtemp()
 procs = []
