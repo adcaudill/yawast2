@@ -1,0 +1,15 @@
+# Apache Tomcat, for apps.tomcat.ghostcat (CVE-2020-1938), from vulhub's
+# images: 9.0.30 with its AJP connector published (vulnerable), and 9.0.97,
+# whose AJP connector is off as it ships (since 9.0.31). The check always
+# uses port 8009, so only one instance can offer AJP on a host; see
+# README.md.
+#   docker compose -f test/labs/ghostcat/compose.yaml up -d
+services:
+  tomcat-9030:
+    image: vulhub/tomcat:9.0.30
+    platform: linux/amd64
+    ports: ["127.0.0.1:9871:8080", "127.0.0.1:8009:8009"]
+  tomcat-9097:
+    image: vulhub/tomcat:9.0.97
+    platform: linux/amd64
+    ports: ["127.0.0.1:9872:8080"]

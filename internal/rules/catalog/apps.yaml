@@ -1172,3 +1172,31 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2012-1823
       - title: CISA KEV - CVE-2012-1823
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.tomcat.cve-2020-1938
+    name: Tomcat AJP File Inclusion (Ghostcat, CVE-2020-1938)
+    severity: critical
+    description: >-
+      Apache Tomcat's AJP connector is reachable and trusts the request
+      attributes its client sends (before 7.0.100, 8.5.51, and 9.0.31):
+      yawast asked, through the javax.servlet.include attributes, for
+      /WEB-INF/web.xml and got the deployment descriptor. Anyone who can
+      reach the AJP port reads any file of the web application, WEB-INF
+      included (configuration, classes, and the credentials in them), and
+      where the application lets files be uploaded, can have one run as a
+      JSP.
+    remediation: >-
+      Update Tomcat (7.0.100, 8.5.51, 9.0.31, or later: AJP then listens
+      only on localhost and requires a secret). Turn the AJP connector off
+      where no front end uses it (comment out the AJP Connector in
+      server.xml); otherwise bind it to the front end's address, set
+      secretRequired and a secret, and firewall the port.
+    cwe: [22, 200]
+    tags: [apps, tomcat, java, disclosure]
+    references:
+      - title: Apache Tomcat - Ghostcat (CVE-2020-1938)
+        url: https://tomcat.apache.org/security-9.html#Fixed_in_Apache_Tomcat_9.0.31
+      - title: CVE-2020-1938
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-1938
+      - title: CISA KEV - CVE-2020-1938
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
