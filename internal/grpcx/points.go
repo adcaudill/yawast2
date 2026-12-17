@@ -208,6 +208,9 @@ func Points(c *Client, m Method, source string, destructive bool) []inject.Point
 		p.Header = c.Headers()
 		p.Encode, p.Decode, p.HTTP2 = encode, decode, c.Protocol == Native
 		p.ReadOnly = safety == ReadOnly
+		if safety != ReadOnly {
+			p.Operation = m.Full
+		}
 		p.Context = []string{m.Name, m.Service}
 		out = append(out, p)
 	}

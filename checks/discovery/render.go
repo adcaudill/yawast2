@@ -381,6 +381,9 @@ func (r *renderRun) apiPoints() (n int, otherHosts []string) {
 			}
 			for i := range pts {
 				pts[i].ReadOnly = safety == jsonrpc.ReadOnly
+				if safety != jsonrpc.ReadOnly {
+					pts[i].Operation = "method " + m.Name
+				}
 				pts[i].Context = append(pts[i].Context, m.Name)
 				if jp := pts[i].JSONPath; len(jp) >= 2 && jp[0] == "params" {
 					pts[i].Name = m.Name + strings.TrimPrefix(pts[i].Name, "params")

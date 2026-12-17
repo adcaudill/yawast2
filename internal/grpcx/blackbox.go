@@ -227,6 +227,9 @@ func BlackboxPoints(c *Client, fullMethod string, body []byte, source string, de
 		p.Decode = func(b []byte, resp *http.Response) []byte { return Render(nil, b, resp) }
 		p.HTTP2 = c.Protocol == Native
 		p.ReadOnly = safety == ReadOnly
+		if safety != ReadOnly {
+			p.Operation = fullMethod
+		}
 		p.Context = []string{name}
 		out = append(out, p)
 	}

@@ -487,6 +487,9 @@ func Points(c *Client, m Method, source string, destructive bool) []inject.Point
 		}
 		p.Header = c.Headers()
 		p.ReadOnly = safety == ReadOnly
+		if safety != ReadOnly {
+			p.Operation = "method " + m.Name
+		}
 		p.Context = []string{m.Name, m.Description}
 		out = append(out, p)
 	}

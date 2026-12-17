@@ -92,6 +92,10 @@ type Point struct {
 	Decode httpx.Decoder
 	// HTTP2 sends the request over HTTP/2, in the clear too (gRPC).
 	HTTP2 bool
+	// Operation names the RPC operation (an MCP tool, a gRPC or JSON-RPC
+	// method) of a point that may write: its calls count against the
+	// operation's own budget of records (httpx.WithOperation).
+	Operation string
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -145,6 +149,9 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	}
 	if p.HTTP2 {
 		ctx = httpx.HTTP2(ctx)
+	}
+	if p.Operation != "" {
+		ctx = httpx.WithOperation(ctx, p.Operation)
 	}
 	val := payload
 	if mode == Append {

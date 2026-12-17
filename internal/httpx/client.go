@@ -577,7 +577,8 @@ func New(opts Options) (*Client, error) {
 	c := &Client{hc: hc, slowHC: &slow, h2cHC: &h2c, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
-		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
+		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, pending: map[string]int{},
+			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
 	}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
@@ -735,12 +736,12 @@ func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) 
 
 func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	start := time.Now()
-	if !c.budget.allows(req.Method, req.URL.Path) || !c.budget.allowsTerms(req) {
+	if !c.budget.allowsTerms(req) || !c.budget.allows(req) { // allows reserves an operation's call: last
 		c.record(req, nil, ErrCreationBudget, start)
 		return nil, ErrCreationBudget
 	}
 	ex, err := c.send(req, limit)
-	c.budget.record(req.Method, req.URL.Path, ex)
+	c.budget.record(req, ex)
 	c.record(req, ex, err, start)
 	return ex, err
 }

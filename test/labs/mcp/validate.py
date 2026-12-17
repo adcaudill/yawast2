@@ -95,8 +95,8 @@ for port in (9681, 9682, 9685):
 p, out = run("sdk-vulnerable intrusive", 9681, ["--level", "intrusive", "--checks", "http.mcp,inject.sqli"])
 p.wait()
 c = calls(9681)
-good = c["add_note"] > 0 and c["delete_all_notes"] == 0
+good = 0 < c["add_note"] <= 25 and c["delete_all_notes"] == 0  # a write tool's budget: 25 records
 ok = ok and good
-print(f"9681 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (add_note should be tested, delete_all_notes never)'}")
+print(f"9681 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (add_note should be tested, at most 25 times; delete_all_notes never)'}")
 shutil.rmtree(d)
 raise SystemExit(0 if ok else 1)

@@ -94,8 +94,8 @@ for port in (9765, 9766):
 p, out = run("app intrusive", "http://127.0.0.1:9765/", ["--level", "intrusive", "--checks", "http.jsonrpc,inject.sqli"] + TOKEN)
 p.wait()
 c = calls(9765)
-good = c["notes.add"] > 0 and c["notes.delete"] == 0
+good = 0 < c["notes.add"] <= 25 and c["notes.delete"] == 0  # a write method's budget: 25 records
 ok = ok and good
-print(f"9765 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (notes.add should be tested, notes.delete never)'}")
+print(f"9765 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (notes.add should be tested, at most 25 times; notes.delete never)'}")
 shutil.rmtree(d)
 raise SystemExit(0 if ok else 1)
