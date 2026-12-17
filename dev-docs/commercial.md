@@ -48,7 +48,7 @@ are 🟡.
 | Topic | yawast | Strongest commercial | Where yawast stands |
 |---|---|---|---|
 | [Running in a pipeline](#running-in-a-pipeline) | One binary, no account, nothing leaves your network; SARIF, JUnit, Markdown, HTML; baselines; ignore rules with expiry | Burp (JUnit, thresholds), StackHawk (SARIF, PR comments) | **Ahead**: the only one that scans without a vendor account and keeps results local, and the only one with both baselines and expiring ignore rules |
-| [Finding what to test](#finding-what-to-test) | Crawl, SPA rendering, OpenAPI, GraphQL, SOAP, path IDs, cookies, headers, hidden parameters | Invicti, Burp | **Behind**: no Postman, HAR, or gRPC, which every commercial tool but one has |
+| [Finding what to test](#finding-what-to-test) | Crawl, SPA rendering, OpenAPI, GraphQL, SOAP, gRPC, path IDs, cookies, headers, hidden parameters | Invicti, Burp | **Behind**: no Postman or HAR import, which most of them have; ahead on gRPC |
 | [Signing in](#signing-in) | Forms, two-step, recorded, TOTP, passkeys, OAuth2, commands, Digest, NTLM, magic links, many accounts with roles | Burp, Escape | Level; ahead on passkeys (with Burp), inboxes you own, and accounts the scan registers; behind on mTLS and request signing |
 | [Server-side injection](#server-side-injection) | 20+ classes, confirmed before reported, out of band | Invicti, Burp | Level with the best; ahead on ReDoS, CSV injection, and second-order SQL injection's depth |
 | [XSS and client side](#xss-and-client-side) | Reflected, stored, DOM, CSTI, prototype pollution, WebSockets, data sent to third parties | Burp, Invicti | Level; **ahead** on WebSockets and third-party data leaks |
@@ -97,7 +97,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Postman collections | ❌ | ✅ | ✅ | 🟡 newman through its proxy | ✅ | ✅ | ✅ also Bruno | **P1 S** |
 | HAR files | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | **P1 S** |
 | Burp or proxy traffic | ❌ | ✅ | ✅ Burp | 🟡 proxy discovery | ❔ | ❔ | ❔ | **P1 S** (in `comparison.md`) |
-| gRPC | ❌ | ❌ | ✅ | ✅ | ❔ | 🟡 discovered only | ❔ | P2 M |
+| gRPC | ✅ native and gRPC-Web; reflection, `.proto`, descriptor sets, or the app's own calls without a schema | ❌ (manual BApps) | 🟡 `.proto` import, one service a scan | ✅ reflection, descriptor sets | 🟡 gRPC-Web from traffic, no schema | 🟡 discovered only | ❌ | – (`test/labs/grpc`) |
 | JSON-RPC | ❌ | ❔ | ❔ | ✅ | ❔ | ❔ | ❔ | P3 S |
 | Hidden parameters | ✅ batches of common and site-wide names | ❔ | ❔ | ❌ | ❔ | ❔ | ❔ | – |
 | Cookies and headers as inputs | ✅ where the app reads them | ✅ | ✅ | ✅ | ❔ | ❔ | ❔ | – |
@@ -293,6 +293,14 @@ Most of it is outside what yawast is for, but users will ask.
 - **Access control without a schema.** yawast compares accounts on the pages
   the crawl reached, not only on documented API operations; Invicti, Snyk,
   and StackHawk need an OpenAPI or GraphQL schema to test it.
+- **gRPC.** Native gRPC and gRPC-Web, with every schema source (reflection
+  v1 and v1alpha, `.proto` files, descriptor sets) and none: the app's own
+  gRPC-Web calls, captured in the browser, are fuzzed by field number. And
+  the findings no commercial tool documents: reflection, cleartext, admin
+  services, a per-method authentication matrix (streaming methods too, where
+  unary-only interceptors leave gaps), made-up tokens, error details, and
+  gRPC-Web CORS. StackHawk, the closest, documents reflection and descriptor
+  sets but not what it tests; none says how it avoids destructive methods.
 - **MCP servers.** Every revision (stateless 2026-07-28, sessions, and
   HTTP+SSE), and the protocol layer the vendors mostly skip: made-up tokens,
   sessions taken as authentication, Origin, `Mcp-Method` and `Mcp-Name`
@@ -314,7 +322,7 @@ In order, with what to do:
 
 1. **Inputs** (P1 S each): Postman, HAR, and Burp imports. Five of the six
    document HAR import, and five take Postman; it's the cheapest way for a
-   team to reuse its end-to-end tests. gRPC (P2 M) after.
+   team to reuse its end-to-end tests. (gRPC: done, `http.grpc`.)
 2. **Known-vulnerability breadth** (P1 L): Invicti lists ~15,900 known
    vulnerabilities and Escape matches versions against a vulnerability
    database. yawast confirms ~30 CVEs safely. The declarative check format,

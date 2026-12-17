@@ -1230,6 +1230,39 @@
     ]
   },
   {
+    "id": "http.grpc",
+    "name": "gRPC services",
+    "description": "Finds gRPC services (native over HTTP/2, cleartext or TLS, and gRPC-Web) at --grpc, the target, and those the site's pages call, and tests each: server reflection, cleartext transport, admin services (channelz, CSDS), methods that answer without credentials (streaming ones too) or with a made-up token, error details, and gRPC-Web CORS; makes the string fields of its methods (from reflection, --grpc-proto, or the app's own calls, without a schema) injection points.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "api",
+      "grpc"
+    ],
+    "rules": [
+      "http.grpc.reflection",
+      "http.grpc.plaintext",
+      "http.grpc.admin-exposed",
+      "http.grpc.unauthenticated",
+      "http.grpc.unauthenticated-service",
+      "http.grpc.fake-token-accepted",
+      "http.grpc.error-details",
+      "http.grpc.web-cors"
+    ],
+    "observes": [
+      "grpc"
+    ],
+    "after": [
+      "discovery.render"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "write methods probed for authentication (an empty message), and their fields tested by the injection checks"
+      }
+    ]
+  },
+  {
     "id": "http.headers",
     "name": "Response headers",
     "description": "Checks for missing security headers (HSTS, including a weak max-age, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and -Resource-Policy), values browsers don't recognize, obsolete headers, and headers that disclose technology. Content-Security-Policy has its own check (http.csp).",

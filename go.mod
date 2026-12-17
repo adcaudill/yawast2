@@ -9,6 +9,7 @@ godebug rsa1024min=0
 require (
 	github.com/Azure/go-ntlmssp v0.1.1
 	github.com/adcaudill/xenon v0.97.0
+	github.com/bufbuild/protocompile v0.14.1
 	github.com/chromedp/cdproto v0.160.12
 	github.com/chromedp/chromedp v0.24.3
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10
@@ -26,6 +27,7 @@ require (
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0
 	golang.org/x/time v0.16.0
+	google.golang.org/protobuf v1.36.12
 )
 
 require (

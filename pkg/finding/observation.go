@@ -63,6 +63,10 @@ var ObservationKinds = map[string]string{
 	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
+	"grpc": "A gRPC server (http.grpc). Subject: its URL (and path prefix); Value: grpc (native, HTTP/2) or grpc-web. Items: the " +
+		"services reflection listed. Data: transport (TLS, or cleartext h2c), reflection (v1, v1alpha, or off), schema (reflection or " +
+		"--grpc-proto), methods, read_only, write, destructive, streaming, captured (the app's own calls seen), health_services " +
+		"(Health/List's), points (injection points made), not_called (methods never called).",
 	"mcp": "A Model Context Protocol server (http.mcp). Subject: its URL (the event stream for HTTP+SSE); Value: its transport " +
 		"(streamable-http-stateless, streamable-http, http+sse) and protocol version, or \"requires credentials\". Items: its tools. " +
 		"Data: server (name and version), auth (none or required), tools, read_only, write, destructive (by what calling them may do), " +

@@ -1,0 +1,28 @@
+# gRPC services, for http.grpc and the injection checks; see README.md.
+#   docker compose -f test/labs/grpc/compose.yaml up -d --build
+x-python: &python
+  build: {context: ., dockerfile: Dockerfile.python}
+services:
+  grpc-vulnerable:
+    <<: *python
+    command: ["python3", "grpc_server.py"]
+    environment: {VARIANT: vulnerable}
+    ports: ["127.0.0.1:9791:50051", "127.0.0.1:9792:8080"]
+  grpc-fixed:
+    <<: *python
+    command: ["python3", "grpc_server.py"]
+    environment: {VARIANT: fixed}
+    ports: ["127.0.0.1:9794:50051", "127.0.0.1:9795:8080"]
+  grpc-web:
+    <<: *python
+    command: ["python3", "grpcweb.py"]
+    environment: {VULN: "1"}
+    ports: ["127.0.0.1:9793:80"]
+  grpc-web-fixed:
+    <<: *python
+    command: ["python3", "grpcweb.py"]
+    environment: {VULN: "0"}
+    ports: ["127.0.0.1:9796:80"]
+  grpc-go:
+    build: go
+    ports: ["127.0.0.1:9797:50051", "127.0.0.1:9798:8080"]

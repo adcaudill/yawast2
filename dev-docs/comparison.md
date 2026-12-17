@@ -59,7 +59,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets; MCP servers | Burp, Nuclei | Level; ahead on MCP servers, beside Burp's MCP extension |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets; MCP servers; gRPC | Burp, Nuclei | Level; ahead on MCP servers (beside Burp's MCP extension) and gRPC |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing, each vulnerability probe checked against the real vulnerable release in CI; a grade, client simulation, and a remediation plan with each change's cost to clients; the application's other hosts, ticket key rotation, CT against CAA, a certificate calendar | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, name server redundancy, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes; reports framed by PCI DSS, OWASP ASVS, or NIST SP 800-53 | ZAP | Ahead |
@@ -437,6 +437,13 @@ read a safe subset of Nuclei templates (MIT licensed).
 | MCP tool poisoning, hidden text, escapes in output, rug pulls | ✅ by rules, no LLM service | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Injection through MCP tool and prompt arguments | ✅ read-only tools at every level, writes at intrusive, destructive never | 🟡 generic rules over the tools | 🟡 BApp | ❌ | ❌ | ❌ | – |
 | MCP: cross-user access, OAuth audience and consent, same-id response leaks | ❌ | ❌ | 🟡 BApp | ❌ | ❌ | ❌ | P2 M |
+| gRPC services found (native over HTTP/2, cleartext or TLS; gRPC-Web) | ✅ the target, `--grpc`, and the site's gRPC-Web calls | 🟡 gRPC add-on, gRPC-Web's text form only | 🟡 manual BApps (gRPC-Web Coder, Blackbox Protobuf) | 🟡 `nuclei/grpc` JS module, no templates | ❌ | ❌ | – |
+| gRPC schemas: reflection, `.proto`, descriptor sets | ✅ all three | ❌ | ❌ | 🟡 reflection, protoset | ❌ | ❌ | – |
+| gRPC without a schema (captured calls, by field number) | ✅ from the browser | 🟡 recorded gRPC-Web text | 🟡 by hand | ❌ | ❌ | ❌ | – |
+| gRPC posture: reflection, cleartext, channelz and CSDS, error details, gRPC-Web CORS | ✅ (`test/labs/grpc`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| gRPC authentication: per method, streams too; made-up tokens | ✅ read-only methods (writes at intrusive) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Injection through gRPC fields | ✅ read-only methods at every level, writes at intrusive, destructive never | 🟡 gRPC-Web text | ❌ | ❌ | ❌ | ❌ | – |
+| gRPC streaming methods fuzzed; transcoding gateways (`POST /pkg.Svc/Method` as JSON); message-size and decompression limits | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M |
 
 ## TLS
 

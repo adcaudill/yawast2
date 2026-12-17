@@ -16,6 +16,7 @@ yawast scan https://staging.example.com
 2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters, including identifiers in paths (`/item/42`). Cookies and headers become inputs too where pages read them: the site's own cookies, headers its responses name in `Vary`, and `X-Forwarded-For`, `Referer`, `User-Agent`, and `Accept-Language`.
    - Client-rendered applications are loaded in headless Chrome, so their routes, forms, and API calls are found too.
    - APIs described by an OpenAPI (Swagger) document, a GraphQL schema that answers introspection, or a SOAP service's WSDL (found on the site, or asked for with `?wsdl`), are added from their descriptions, so the injection checks test them even when no page calls them. Descriptions in files can be given with `--openapi`, `--graphql-schema`, and `--wsdl`. SOAP operations that don't look like reads (Get..., Find..., Search...), and POST, PUT, and PATCH operations, are tested at `--level intrusive`. Operations that look destructive (DELETE, and anything named like deleting, paying, or changing a password) are left out, as are GraphQL mutations; see [requests yawast leaves alone](/usage/#requests-yawast-leaves-alone).
+   - gRPC services (the target, `--grpc`, and gRPC-Web services the site's pages call) add their methods' fields; see [gRPC services](#grpc-services).
    - MCP servers (at the usual paths, crawled URLs, or `--mcp`) add their tools' and prompts' arguments; see [MCP servers](#mcp-servers).
    - A target with a path (`https://example.com/app/`) is scanned as that application: the crawl stays under `/app/`, and known files are looked for in `/app/` as well as at the root. Scan the root to crawl the whole site.
    - Opt-in checks add yawast's wordlists (about 35,000 names) and backup-file guesses.
@@ -33,6 +34,7 @@ yawast scan https://staging.example.com
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), Next.js and React Server Components (React2Shell, CVE-2025-55182), Spring Framework (Spring4Shell, CVE-2022-22965), Log4j (Log4Shell, CVE-2021-44228, out of band), Apache Commons Text (Text4Shell, CVE-2022-42889, out of band), bash in CGI scripts (Shellshock, CVE-2014-6271 and CVE-2014-6278), Apache httpd's Optionsbleed (CVE-2017-9798), sample CGI scripts that print their environment, debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar, with whether their stored request records can be read; ChromeLogger and FirePHP logs in headers; framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).
 - **Access control:** signed-in pages served without the session, pages one account reaches that the site shows only another (with `--login-user2`), access rules bypassed (a path written another way, rewrite headers, loopback client addresses), and the client's address taken from a header anyone can send.
 - **Accounts:** password change forms that don't ask for the current password, user enumeration through login forms, and password reset forms for the accounts given with `--username` (reset forms send email, so guessed addresses are never tried), with no username submitted more than four times per kind of form, below common lockout limits; session fixation, sessions still valid after signing out, the password shown back after signing in, pages a redirect to sign in carries anyway, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
+- **gRPC services:** server reflection left on, gRPC over cleartext, admin services (channelz, CSDS) open to anyone, methods that answer without credentials (including streaming methods an interceptor skips) or with a made-up token, error details (stack traces, SQL, DebugInfo), and gRPC-Web services that allow any origin; their methods' fields are tested for injection ([below](#grpc-services)).
 - **MCP servers:** Model Context Protocol servers that answer without credentials or with a made-up token, take a session for authentication, don't check Origin or their routing headers, hand out predictable session IDs, publish broken OAuth metadata, carry instructions or hidden text in their tool descriptions, return escape sequences, or change their tools mid-scan; their tools' arguments are tested for injection ([below](#mcp-servers)).
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
 
@@ -457,6 +459,36 @@ At `--level intrusive`, with an account that signs in through the provider, `aut
 | `auth.oauth.pkce-not-enforced` | for a public client, a code asked for with a PKCE challenge, exchanged without the verifier |
 
 The check also finds flows a single-page app builds in script, by loading the site and the account's sign-in page in a browser. A callback's effect is judged on the client's home page, against what a visitor without cookies sees. It's judged only when the browser's cookies before the callback aren't signed in already, which isn't the case for a client on the provider's own host or one that signs in by script. The scan says when it can't judge.
+
+## gRPC services
+
+`http.grpc` finds gRPC services and tests them. It tries the servers given with `--grpc` (URLs, such as `https://api.example.com:443`, or `host:port`, tried over TLS and then cleartext), the target itself, and the gRPC-Web services the site's pages call: their calls are recorded when pages are rendered in the browser, and the method paths their scripts name are read. It speaks native gRPC over HTTP/2 (TLS, or cleartext with prior knowledge) and gRPC-Web. A gRPC server can be the target: yawast notices a server that speaks only HTTP/2 and carries on with it.
+
+```sh
+yawast scan http://10.0.0.5:50051 --header "Authorization: Bearer $TOKEN"
+yawast scan https://api.example.com --grpc-proto api/v1/service.proto --level intrusive
+```
+
+A server's methods are learned from its reflection service (v1, or v1alpha), or from `--grpc-proto` (`.proto` files, with their imports found beside them, or descriptor sets from `protoc --descriptor_set_out` or `buf build`). Without either, the app's own gRPC-Web calls, captured in the browser, are tested without a schema: each text field, found by its field number, is changed in the original message and the rest sent as it was. Each service found is recorded as a `grpc` observation. It reports:
+
+| Finding | What it saw |
+|---|---|
+| `http.grpc.reflection` | the server answers reflection, handing out its whole schema (whether it wanted credentials for it is in the evidence) |
+| `http.grpc.plaintext` | native gRPC over cleartext HTTP/2 (left out by `--profile app`) |
+| `http.grpc.admin-exposed` | channelz or CSDS answered without credentials |
+| `http.grpc.unauthenticated` | without credentials, some methods refused and others answered: those skip authentication (often streaming methods an interceptor written for unary calls leaves open) |
+| `http.grpc.unauthenticated-service` | without credentials, the methods answered and none refused (low: it may be a public API) |
+| `http.grpc.fake-token-accepted` | a method that refused a call without credentials answered one with a made-up bearer token (random, or an unsigned JWT) |
+| `http.grpc.error-details` | an error's `grpc-message` or `grpc-status-details-bin` holds a stack trace, a database error, a file and line, or `google.rpc.DebugInfo` |
+| `http.grpc.web-cors` | a gRPC-Web service's preflight allows any origin with credentials |
+
+Replies are read as text (the status, the message, and the reply as JSON, or by field number without a schema), so every injection check tests a method's text fields as it tests a form's. What a method may do decides when it's called:
+
+- **Read-only** (the `idempotency_level` option `NO_SIDE_EFFECTS`, or a name that starts with a read verb such as Get, List, Search, or Check, with no write or delete verb): at every level, and probed without credentials with a sample message; server-streaming ones with a two-second deadline.
+- **Write** (anything else): at `--level intrusive`, through the safety filter; probed without credentials with an empty message.
+- **Destructive** (a delete verb in the name: Delete, Remove, Purge, Drop, Reset, ...): never, unless `--destructive`.
+
+`--grpc-exclude-methods` names more methods never to call, by name, `Service/Method`, or `package.Service/Method`, with globs (`--grpc-exclude-methods '*Admin*,billing.*'`). Client-streaming and bidirectional methods aren't called.
 
 ## MCP servers
 

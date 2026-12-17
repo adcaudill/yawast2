@@ -2809,3 +2809,161 @@ rules:
     references:
       - title: MCP - Tools (2026-07-28)
         url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+
+  - id: http.grpc.reflection
+    name: gRPC Server Reflection Enabled
+    severity: low
+    description: >-
+      A gRPC server answers its reflection service, which hands any client
+      the complete schema of every service it carries: each method, message,
+      and field, including internal and administrative ones its own clients
+      never call. It's a map for finding unprotected methods and injection
+      points. The evidence lists the services, and whether reflection
+      answered without credentials.
+    remediation: >-
+      Turn reflection off in production (don't call reflection.Register in
+      grpc-go, or its equivalent), or serve it only on an internal listener
+      or behind authentication; publish the schema to the clients that need
+      it instead.
+    cwe: [200]
+    tags: [api, grpc]
+    references:
+      - title: OWASP gRPC Security Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/gRPC_Security_Cheat_Sheet.html
+      - title: gRPC - Server Reflection
+        url: https://grpc.io/docs/guides/reflection/
+
+  - id: http.grpc.plaintext
+    name: gRPC Served Without TLS
+    severity: medium
+    description: >-
+      A gRPC server answers over cleartext HTTP/2 (h2c). Every call's
+      metadata, including its bearer tokens and API keys, and every message
+      cross the network readable, and can be changed in transit by anyone on
+      the path.
+    remediation: >-
+      Serve gRPC over TLS (credentials.NewTLS in grpc-go, or TLS at the
+      proxy in front of it), and use mutual TLS between services; keep
+      cleartext listeners bound to 127.0.0.1 for local development only.
+    cwe: [319]
+    tags: [api, grpc, deployment]
+    references:
+      - title: gRPC - Authentication (TLS)
+        url: https://grpc.io/docs/guides/auth/
+
+  - id: http.grpc.admin-exposed
+    name: gRPC Admin Services Exposed
+    severity: medium
+    description: >-
+      A gRPC server answers its admin services without credentials:
+      channelz (the server's channels, its peers' and back ends' addresses,
+      sockets, and call counts) or CSDS (its xDS configuration: internal
+      clusters, routes, and endpoints). They describe the internal network
+      to anyone who asks.
+    remediation: >-
+      Serve admin services (grpc-go's admin.Register, channelz, CSDS) only
+      on a separate, internal listener, or behind authentication.
+    cwe: [200]
+    tags: [api, grpc, disclosure]
+    references:
+      - title: gRPC - Admin Interface
+        url: https://grpc.io/docs/guides/admin/
+
+  - id: http.grpc.unauthenticated
+    name: gRPC Methods That Skip Authentication
+    severity: high
+    description: >-
+      Called without any credentials, some of a gRPC server's methods
+      refused (UNAUTHENTICATED or PERMISSION_DENIED) while others answered:
+      their handlers ran. The server does check credentials, but not on
+      these. A common cause is an interceptor that checks only unary calls,
+      leaving streaming methods open, or a list of methods to protect that a
+      new one was never added to. yawast calls only read-only methods this
+      way (and, at the intrusive level, writes with an empty message);
+      destructive methods never.
+    remediation: >-
+      Authenticate in one place that covers every method: both a unary and
+      a stream interceptor (grpc.UnaryInterceptor and grpc.StreamInterceptor
+      in grpc-go), denying by default, with any public methods listed as
+      exceptions.
+    cwe: [306]
+    tags: [api, grpc, auth]
+    references:
+      - title: OWASP gRPC Security Cheat Sheet (Authentication)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/gRPC_Security_Cheat_Sheet.html
+
+  - id: http.grpc.unauthenticated-service
+    name: gRPC Service Answers Without Credentials
+    severity: low
+    description: >-
+      Called without any credentials, a gRPC server's methods answered, and
+      none refused. That can be intended (a public API); if not, whatever
+      they do is open to anyone who can reach the server. The evidence lists
+      the methods that answered and how.
+    remediation: >-
+      If the service isn't meant to be public, authenticate every call (a
+      token in the authorization metadata, validated by an interceptor for
+      unary and streaming methods, or mutual TLS).
+    cwe: [306]
+    tags: [api, grpc, auth]
+    references:
+      - title: gRPC - Authentication
+        url: https://grpc.io/docs/guides/auth/
+
+  - id: http.grpc.fake-token-accepted
+    name: gRPC Method Accepts a Made-up Token
+    severity: high
+    description: >-
+      A gRPC method refused a call without credentials, but answered one
+      whose authorization metadata held a made-up bearer token (random
+      characters, or an unsigned JWT with alg none). The server checks that
+      a token is there, not that it's valid.
+    remediation: >-
+      Validate every token: its signature (refusing alg none), expiry,
+      issuer, and audience, or look it up at the authorization server;
+      answer an invalid one with UNAUTHENTICATED.
+    cwe: [287]
+    tags: [api, grpc, auth]
+    references:
+      - title: OWASP gRPC Security Cheat Sheet (Authentication)
+        url: https://cheatsheetseries.owasp.org/cheatsheets/gRPC_Security_Cheat_Sheet.html
+
+  - id: http.grpc.error-details
+    name: gRPC Errors Give Away Internal Details
+    severity: low
+    description: >-
+      A gRPC method's error (its grpc-message, or the google.rpc.Status in
+      grpc-status-details-bin) holds details of the implementation: a stack
+      trace, a database's error and its SQL, file paths, exception names, or
+      google.rpc.DebugInfo, which is meant for the server's own developers.
+      yawast provoked it with read-only methods' sample messages and
+      punctuation in their text fields.
+    remediation: >-
+      Return generic messages to clients (status.Error(codes.Internal,
+      "internal error")) and log the details server-side; don't attach
+      DebugInfo outside development.
+    cwe: [209]
+    tags: [api, grpc, disclosure]
+    references:
+      - title: Google AIP-193 - Errors
+        url: https://google.aip.dev/193
+
+  - id: http.grpc.web-cors
+    name: gRPC-Web Service Allows Any Origin
+    severity: medium
+    description: >-
+      A gRPC-Web service's preflight answer lets a page on any site call it:
+      it echoes a foreign Origin (or allows * with credentials). A page on
+      another site can call the service's methods from a visitor's browser,
+      with their cookies and whatever credentials the browser adds, and read
+      the answers. Copying an allow-all origin function into a gRPC-Web proxy
+      or wrapper is a common cause.
+    remediation: >-
+      Allow only the origins of your own front ends (a fixed list in the
+      gRPC-Web proxy's or wrapper's CORS settings), never every origin with
+      credentials.
+    cwe: [942]
+    tags: [api, grpc, cors]
+    references:
+      - title: gRPC-Web protocol
+        url: https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md
