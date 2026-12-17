@@ -14,6 +14,7 @@ lede: "`--format` picks the output: text for people, JSON, JSONL, or SARIF for m
 | `sarif` | SARIF 2.1.0, for GitHub code scanning and other tools that read it. |
 | `markdown` | A summary for CI job pages (`$GITHUB_STEP_SUMMARY`) and pull request comments: counts, and a table of new findings, most severe first (up to 100). |
 | `html` | A self-contained report for people: a summary, then each finding with its description, impact, remediation, and evidence (the HTTP request and response, with the matched text marked), ready to copy into a penetration test report. It prints cleanly. See [Reporting](/reporting/). |
+| `pdf` | The HTML report as a PDF, with page numbers and bookmarks for each section and finding, printed by headless Chrome or Chromium (found as for the browser checks, or `--browser`). Needs `-o` (or `--output-dir`), and is refused before the scan starts when no browser is found. See [Reporting](/reporting/). |
 | `junit` | JUnit XML for CI test report views (GitLab, Jenkins, Azure DevOps): each finding is a failed test, suppressed or unchanged ones are skipped, and a failed check is an error. |
 
 ## The JSON report

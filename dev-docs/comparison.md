@@ -492,6 +492,7 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 | JUnit | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | – |
 | Markdown summary | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | – |
 | HTML report with full evidence | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | – |
+| PDF report | ✅ the HTML report printed by headless Chrome, page numbers and bookmarks, nothing loaded from the network | ✅ report template | ❌ print the HTML | ❌ | ❌ | ❌ | – |
 | Baselines (fail only on new) | ✅ fingerprints | 🟡 rules file | ❌ | 🟡 issue-tracker dedupe | ❌ | ❌ | – |
 | Ignore rules with reasons and expiry | ✅ | 🟡 IGNORE per rule | ❌ | ❌ | ❌ | ❌ | – |
 | App-only profile, URL scope | ✅ | ✅ policies, scope | ✅ | ✅ | ✅ | 🟡 | – |

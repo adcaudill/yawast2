@@ -16,12 +16,13 @@ import (
 // newReportCmd renders a saved JSON report in another format, so one scan
 // can produce SARIF, a Markdown summary, and JUnit XML.
 func newReportCmd() *cobra.Command {
-	var format, outFile string
+	var format, outFile, browserPath string
 	cmd := &cobra.Command{
 		Use:   "report <report.json>",
 		Short: "Render a saved JSON report in another format",
 		Example: `  yawast scan https://staging.example.com --format json -o report.json
   yawast report report.json --format sarif -o report.sarif
+  yawast report report.json --format pdf -o report.pdf
   yawast report report.json --format markdown >> "$GITHUB_STEP_SUMMARY"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -32,6 +33,9 @@ func newReportCmd() *cobra.Command {
 			var rep finding.Report
 			if err := json.Unmarshal(b, &rep); err != nil || rep.SchemaVersion == "" {
 				return usageErr(errors.New(args[0] + ": not a yawast JSON report (--format json)"))
+			}
+			if err := preparePDF(cmd, format, outFile != ""); err != nil {
+				return usageErr(err)
 			}
 			out := cmd.OutOrStdout()
 			if outFile != "" {
@@ -54,5 +58,6 @@ func newReportCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVarP(&format, "format", "f", "text", "output format: "+strings.Join(output.Formats, ", "))
 	cmd.Flags().StringVarP(&outFile, "output", "o", "", "write output to a file instead of stdout")
+	cmd.Flags().StringVar(&browserPath, "browser", "", "Chrome or Chromium executable, for --format pdf (default: found in PATH or the usual install locations)")
 	return cmd
 }

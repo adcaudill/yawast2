@@ -19,7 +19,13 @@ yawast report scan.json --format html -o report.html
 
 The second form is the one to use most of the time. The JSON report holds everything, and `yawast report` renders it in any format (HTML, SARIF, Markdown, and the rest) without scanning again, so one scan gives you the report, the SARIF for code scanning, and a baseline for the next scan.
 
-The HTML report is a single file. Styles are built in, nothing loads from the network, and it opens in any browser, so you can attach it to a ticket, keep it as a CI artifact, or send it to someone. To get a PDF, print it from the browser: the print layout drops the buttons and shows each message's highlighted excerpt.
+The HTML report is a single file. Styles are built in, nothing loads from the network, and it opens in any browser, so you can attach it to a ticket, keep it as a CI artifact, or send it to someone. For a PDF, use `--format pdf`:
+
+```sh
+yawast report scan.json --format pdf -o report.pdf
+```
+
+It's the same report in its print layout: the buttons dropped, each message's highlighted excerpt shown, page numbers at the foot of each page, and a bookmark for each section and finding. yawast prints it with headless Chrome or Chromium, found as for the [browser checks](/web/) (or named with `--browser`), with scripts off and every network request refused, so nothing in the evidence can run or load anything. Without a browser, yawast says so before scanning.
 
 ## What's in it
 

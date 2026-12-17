@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/scan"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -355,5 +357,32 @@ func TestDangerousLevelWarns(t *testing.T) {
 	}
 	if code, _, stderr := execute("mcp", "--max-level", "dangerous"); code != ExitFailure || !strings.Contains(stderr, "not available to agents") {
 		t.Errorf("mcp --max-level dangerous: code %d, %s", code, stderr)
+	}
+}
+
+// TestReportPDF renders a saved report as PDF, and refuses before scanning
+// when there's no browser to print it with.
+func TestReportPDF(t *testing.T) {
+	dir := t.TempDir()
+	rep := filepath.Join(dir, "r.json")
+	if err := os.WriteFile(rep, []byte(`{"schema_version":"1","target":"https://example.com/","findings":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errOut := execute("report", rep, "-f", "pdf", "--browser", "/nonexistent/chrome", "-o", filepath.Join(dir, "x.pdf"))
+	if code != ExitFailure || !strings.Contains(errOut, "Chrome or Chromium") {
+		t.Fatalf("no browser: code %d, %q", code, errOut)
+	}
+	if code, _, errOut := execute("scan", "https://example.com/", "-f", "pdf", "--browser", "/nonexistent/chrome", "-o", filepath.Join(dir, "y.pdf")); code != ExitFailure || !strings.Contains(errOut, "Chrome or Chromium") {
+		t.Fatalf("scan, no browser: code %d, %q", code, errOut)
+	}
+	if browser.Find("") == "" {
+		t.Skip("no Chrome or Chromium")
+	}
+	out := filepath.Join(dir, "r.pdf")
+	if code, _, errOut := execute("report", rep, "-f", "pdf", "-o", out); code != ExitOK {
+		t.Fatalf("code %d: %s", code, errOut)
+	}
+	if b, err := os.ReadFile(out); err != nil || !bytes.HasPrefix(b, []byte("%PDF-")) { //nolint:gosec // the test's own file
+		t.Fatalf("not a PDF (%v)", err)
 	}
 }

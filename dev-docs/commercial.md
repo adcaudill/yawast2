@@ -58,7 +58,7 @@ are 🟡.
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, depth, CSRF; responses against the spec | Escape, Invicti | Level on GraphQL; ahead on spec conformance; behind on rate limits |
 | [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~30 CVE probes, 14 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
 | [TLS, DNS, SSH, and the network](#tls-dns-ssh-and-the-network) | Full TLS, DNS and mail, SSH, ports | Escape, Invicti (TLS) | **Ahead**: only Escape comes near, in its attack surface module |
-| [Reporting and compliance](#reporting-and-compliance) | HTML, 7 compliance schemes, MCP | Invicti, Escape (more schemes, PDF, dashboards, ticketing) | Behind on PDF, ticketing, and dashboards; level on schemes that matter |
+| [Reporting and compliance](#reporting-and-compliance) | HTML, PDF, 7 compliance schemes, MCP | Invicti, Escape (more schemes, dashboards, ticketing) | Behind on ticketing and dashboards; level on schemes that matter |
 | [Beyond the scanner](#beyond-the-scanner) | MCP servers | Escape, Bright, Invicti | **Behind**: LLM testing, AI pentesting, IAST, diff-scoped scans; **ahead** on MCP servers |
 
 ## Running in a pipeline
@@ -245,7 +245,7 @@ mostly in their separate AI pentest products.
 | Capability | yawast | Burp DAST | Invicti | StackHawk | Bright | Escape | Snyk A&W | Next |
 |---|---|---|---|---|---|---|---|---|
 | HTML report | ✅ self-contained, full evidence | ✅ | ✅ | 🟡 print from the web | ✅ | ✅ | ✅ | – |
-| PDF report | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | P3 S: print the HTML report |
+| PDF report | ✅ the HTML report, printed by headless Chrome | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 | Compliance framing | ✅ PCI DSS, ASVS, NIST 800-53, OWASP Top 10 (2025, 2021), API Top 10, CWE Top 25 | 🟡 OWASP Top 10, PCI DSS | ✅ also HIPAA, ISO 27001, SOX, DISA STIG, LLM Top 10 | ❌ | 🟡 OWASP, PCI DSS | ✅ also SOC 2, ISO 27001, FedRAMP, NIS2, DORA | ✅ also ISO 27001, HIPAA (Enterprise) | P3 S: FedRAMP baselines and the DISA STIG are on the backlog |
 | Confirmed findings | ✅ confirmation rounds and controls; evidence for each | 🟡 AI step, off by default | ✅ proof-based: safe exploits | 🟡 evidence; `rescan` | ✅ | ✅ | ✅ validated | – |
 | Issue trackers and ASPM | ❌ (SARIF to code scanning) | ✅ | ✅ Jira, ServiceNow, Kondukto | ✅ | ✅ | ✅ | ✅ Jira, ServiceNow, DefectDojo | P2 S: DefectDojo import, Jira by webhook |
@@ -345,7 +345,7 @@ In order, with what to do:
 6. **SAML** (P3 M): done, `auth.saml` (signature exclusion, KeyInfo keys,
    wrapping, comment truncation, replay); left are wrapping a signed
    Response and encrypted assertions.
-7. **Smaller** (P3): PDF output, a PR comment, scans narrowed to a diff,
+7. **Smaller** (P3): a PR comment, scans narrowed to a diff,
    GraphQL alias and directive overloading, more compliance schemes.
 
 Left alone: IAST sensors, dashboards, AI-written fixes, and AI pentesting

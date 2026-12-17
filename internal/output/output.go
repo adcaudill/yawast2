@@ -17,7 +17,7 @@ type Writer interface {
 }
 
 // Formats lists supported output formats.
-var Formats = []string{"text", "json", "jsonl", "sarif", "markdown", "junit", "html"}
+var Formats = []string{"text", "json", "jsonl", "sarif", "markdown", "junit", "html", "pdf"}
 
 // New returns a writer for the named format.
 func New(format string, w io.Writer) (Writer, error) {
@@ -36,6 +36,8 @@ func New(format string, w io.Writer) (Writer, error) {
 		return &junitWriter{w: w}, nil
 	case "html":
 		return &htmlWriter{w: w}, nil
+	case "pdf":
+		return &pdfWriter{w: w}, nil
 	}
 	return nil, fmt.Errorf("unknown format %q (want one of %s)", format, strings.Join(Formats, ", "))
 }
