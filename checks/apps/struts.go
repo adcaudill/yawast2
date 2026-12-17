@@ -68,7 +68,7 @@ func strutsURLs(env *engine.Env) []*url.URL {
 	for _, ex := range pages(env) {
 		u := ex.Request.URL
 		p := strings.ToLower(u.Path)
-		if len(out) >= maxStrutsURLs || seen[u.Path] || !(strings.HasSuffix(p, ".action") || strings.HasSuffix(p, ".do")) {
+		if len(out) >= maxStrutsURLs || seen[u.Path] || (!strings.HasSuffix(p, ".action") && !strings.HasSuffix(p, ".do")) {
 			continue
 		}
 		seen[u.Path] = true
