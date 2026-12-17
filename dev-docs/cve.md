@@ -1,0 +1,191 @@
+# CVE coverage
+
+The CVEs yawast detects, grouped by product. Each detection is one of
+three kinds:
+
+- **Probe:** a check written for the CVE. It sends what the vulnerable
+  release answers differently, and confirms what it can safely. A few
+  read the version instead (marked *version*).
+- **Weakness:** a rule for a class of weakness that a CVE is the
+  well-known example of. The finding names the CVE: a TLS server offering
+  export suites is FREAK, whatever its software.
+- **Generic, validated:** a general check (injection, smuggling,
+  deserialization, access control) that found the CVE in a lab running the
+  vulnerable release. It finds the same flaw in software with no CVE.
+
+The level is the lowest `--level` the detection runs at: `passive` reads
+what the site sends anyway, `safe` (the default) sends harmless requests,
+and `intrusive` and `dangerous` change things or can disrupt the target
+([Levels](https://yawast.com/levels/)).
+
+Not listed:
+
+- **JavaScript libraries:** 436 CVEs in 80 libraries, matched by version
+  from Retire.js's data (`internal/retire/jsrepository.json`), reported as
+  `js.vulnerable.high`, `.medium`, and `.low`.
+- **Outdated software:** `software.outdated` and `software.unsupported`
+  compare a version against the current release and its end of life, not
+  against CVEs.
+- CVEs a lab ran that yawast didn't find, such as most of the WordPress
+  plugins in `test/labs/wordpress-auth` and HAProxy's CVE-2021-40346. The
+  labs' READMEs say why.
+
+Keep this current: a new check for a CVE, or a lab that validates one,
+adds its row.
+
+## Web servers and proxies
+
+### Apache httpd
+
+| CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|
+| CVE-2021-41773, CVE-2021-42013 | Path traversal and code execution | `app.apache.cve-2021-41773` | `apps.apache.traversal`, safe | Probe |
+| CVE-2021-40438 | mod_proxy SSRF | `app.apache.cve-2021-40438` | `apps.apache.proxy-ssrf`, safe | Probe |
+| CVE-2017-9798 | Optionsbleed | `http.apache.optionsbleed` | `http.optionsbleed`, safe | Probe |
+| CVE-2025-49812 | Opossum: an HTTP Upgrade to TLS accepted | `tls.opossum` | `tls.opossum`, safe | Probe |
+| CVE-2016-5387 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+| CVE-2022-22720 | Pause-based desync | `http.desync.pause` | `http.desync`, intrusive | Generic, validated (2.4.52) |
+
+### Apache Tomcat
+
+| CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|
+| CVE-2017-12615, CVE-2017-12617 | JSP upload by PUT | `app.tomcat.put-rce` | `apps.tomcat.put`, intrusive | Probe |
+| CVE-2025-24813 | Session deserialization by partial PUT | `app.tomcat.cve-2025-24813` | `apps.tomcat.partial-put`, intrusive | Probe |
+| CVE-2025-55752 | RewriteValve path traversal to WEB-INF | `app.tomcat.cve-2025-55752` | `apps.tomcat.rewrite`, safe | Probe |
+| CVE-2019-0232 | CGI command injection | `app.tomcat.cgi-rce` | `apps.tomcat.cgi`, safe | Probe |
+| CVE-2016-5388 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+
+### Varnish, HAProxy, Citrix NetScaler
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| Varnish | CVE-2021-36740 | HTTP/2 request smuggling (H2.CL) | `http.smuggling` | `http.smuggling.h2`, dangerous | Generic, validated (6.6.0) |
+| Varnish | CVE-2022-23959 | Pause-based desync on synthetic responses | `http.desync.pause` | `http.desync`, intrusive | Generic, validated (7.0.1) |
+| HAProxy | CVE-2019-18277 | Request smuggling in legacy mode | `http.smuggling` | `http.smuggling`, intrusive | Generic, validated (2.0.5) |
+| Citrix NetScaler | CVE-2007-6192 | Internal address in the load-balancing cookie | `http.cookies.netscaler.ip-disclosure` | `http.cookies`, passive | Probe |
+
+## Languages, runtimes, and frameworks
+
+### Java
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| Log4j | CVE-2021-44228 | Log4Shell (out of band; needs `--oob`) | `app.log4j.cve-2021-44228` | `apps.log4shell`, safe | Probe |
+| Apache Commons Text | CVE-2022-42889 | Text4Shell | `app.commons-text.cve-2022-42889` | `apps.text4shell`, safe | Probe |
+| Spring Framework | CVE-2022-22965 | Spring4Shell | `app.spring.cve-2022-22965` | `apps.spring4shell`, safe | Probe |
+| Apache Shiro | CVE-2016-4437 | rememberMe deserialization with a published key | `inject.deserialization` | `inject.deserialization`, safe | Probe |
+| Jackson | CVE-2017-7525 | Polymorphic deserialization (default typing) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (2.8.8) |
+| XStream | CVE-2021-21351 | Deserialization of an XML body | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (1.4.15) |
+| fastjson | CVE-2017-18349 | `@type` deserialization (1.2.24 and earlier) | `inject.deserialization` | `inject.deserialization`, safe | Probe |
+
+### PHP
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| PHP-FPM | CVE-2019-11043 | Remote code execution through `PATH_INFO` | `app.php-fpm.cve-2019-11043` | `apps.php-fpm`, intrusive | Probe |
+| PHPUnit | CVE-2017-9841 | `eval-stdin.php` runs posted code | `app.phpunit.cve-2017-9841` | `apps.phpunit`, safe | Probe |
+| Laravel Ignition | CVE-2021-3129 | The debug page's solutions endpoint, which runs code | `app.laravel.ignition` | `discovery.files`, safe | Probe (exposure) |
+| PHP | CVE-2016-5385 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+
+### Ruby, Python, Go, Node.js
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
+| Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
+| Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
+| python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
+| lodash | CVE-2018-3721 | Server-side prototype pollution through `merge` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.17.4) |
+| Python | CVE-2016-1000110 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+| Go | CVE-2016-5386 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+
+### React, Next.js, and Vite
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| React (and Next.js) | CVE-2025-55182, CVE-2025-66478 | React2Shell: Server Components code execution | `app.react.cve-2025-55182` | `apps.react2shell`, safe | Probe |
+| React | CVE-2025-55183 | Server Functions source exposure | `app.react.cve-2025-55183` | `apps.react-source`, safe | Probe |
+| React | CVE-2026-126187 | Server Components typed array misframing | `app.react.cve-2026-126187` | `apps.react-rsc-transport`, safe | Probe |
+| Vite | CVE-2026-140097 | Dev server code injection | `app.vite.cve-2026-140097` | `apps.vite-external`, safe | Probe |
+| Vite | CVE-2026-39363 | Dev server file read over its WebSocket | `app.vite.cve-2026-39363` | `apps.vite-files`, safe | Probe |
+| Vite | CVE-2026-39364 | `server.fs.deny` bypass | `app.vite.cve-2026-39364` | `apps.vite-files`, safe | Probe |
+| Vite | CVE-2023-34092 | `server.fs.deny` bypass with a double slash | `app.vite.cve-2023-34092` | `apps.vite-files`, safe | Probe |
+| Vite RSC plugin | CVE-2025-67489 | Server function import | `app.vite.cve-2025-67489` | `apps.vite-rsc`, safe | Probe |
+
+### .NET
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| Telerik UI for ASP.NET AJAX | CVE-2017-11317, CVE-2017-11357, CVE-2019-18935 | The RadAsyncUpload handler these attack, enabled | `app.telerik.async-upload` | `apps.telerik`, safe | Probe (exposure) |
+
+### Bash
+
+| CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|
+| CVE-2014-6271, CVE-2014-6278 | Shellshock in a CGI script | `app.bash.shellshock` | `apps.shellshock`, safe | Probe |
+
+## Applications
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
+| WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
+| Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
+| Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
+| MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |
+| Kimai | CVE-2026-28685 | IDOR: another team's invoices through the API | `auth.access.idor` | `auth.cross-account`, safe | Generic, validated |
+| Thunderdome | CVE-2021-41232 | LDAP injection in the sign-in (wildcard name) | `inject.ldap` | `auth.ldap-login`, safe | Generic, validated (1.16.2) |
+| Moonraker | CVE-2026-24130 | LDAP injection in the sign-in | `inject.ldap` | `inject.ldap`, safe | Generic, validated (0.9.3) |
+| SAML libraries (python-saml, ruby-saml, and others) | CVE-2017-11427 and its family | NameID read only up to a comment | `auth.saml.comment-truncation` | `auth.saml`, intrusive | Weakness |
+
+## TLS
+
+### Implementations
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| OpenSSL | CVE-2014-0160 | Heartbleed | `tls.heartbleed` | `tls.heartbleed`, safe | Probe |
+| OpenSSL | CVE-2014-0224 | CCS injection | `tls.ccs-injection` | `tls.ccs-injection`, safe | Probe |
+| OpenSSL | CVE-2016-2107, CVE-2019-1559 | CBC padding oracles | `tls.cbc.padding-oracle` | `tls.padding-oracle`, safe | Probe |
+| OpenSSL | CVE-2020-1968 | Raccoon: Diffie-Hellman key reuse | `tls.dh.key-reuse` | `tls.config`, safe | Weakness |
+| Debian OpenSSL | CVE-2008-0166 | Predictable keys in the certificate | `tls.cert.debian-weak-key` | `tls.certificate`, passive | Probe |
+| Infineon RSA library | CVE-2017-15361 | ROCA keys in the certificate | `tls.cert.roca` | `tls.certificate`, passive | Probe |
+| F5 BIG-IP | CVE-2016-9244 | Ticketbleed | `tls.ticketbleed` | `tls.ticketbleed`, safe | Probe |
+| Erlang/OTP | CVE-2017-1000385 | ROBOT: a Bleichenbacher oracle (other vendors' ROBOT CVEs too) | `tls.robot` | `tls.robot`, safe | Probe, validated (20.1.6) |
+| Postfix and other mail servers | CVE-2011-0411 | STARTTLS command injection | `tls.starttls.injection` | `tls.starttls-injection`, safe | Probe |
+
+### Protocol and configuration
+
+| CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|
+| CVE-2016-0800 | DROWN (SSL 2.0) | `tls.drown` | `tls.config`, safe | Weakness |
+| CVE-2014-3566 | POODLE (SSL 3.0 with CBC) | `tls.poodle` | `tls.config`, safe | Weakness |
+| CVE-2014-8730 | POODLE-TLS (padding not checked) | `tls.cbc.poodle-tls` | `tls.padding-oracle`, safe | Probe |
+| CVE-2009-3555 | Insecure renegotiation | `tls.renegotiation.insecure` | `tls.features`, safe | Weakness |
+| CVE-2012-4929 | CRIME (TLS compression) | `tls.compression` | `tls.features`, safe | Weakness |
+| CVE-2015-7575 | SLOTH (MD5 handshake signatures) | `tls.sigalg.md5` | `tls.config`, safe | Weakness |
+| CVE-2011-3389 | BEAST (CBC in TLS 1.0) | `tls.protocol.deprecated` | `tls.config`, safe | Weakness |
+| CVE-2013-0169 | LUCKY13 (CBC suites) | `tls.cipher.cbc` | `tls.config`, safe | Weakness |
+| CVE-2013-2566, CVE-2015-2808 | Bar Mitzvah and NOMORE (RC4) | `tls.cipher.rc4` | `tls.config`, safe | Weakness |
+| CVE-2016-2183 | SWEET32 (3DES) | `tls.cipher.3des` | `tls.config`, safe | Weakness |
+| CVE-2015-0204 | FREAK (export RSA) | `tls.cipher.export` | `tls.config`, safe | Weakness |
+| CVE-2015-4000 | Logjam (export or weak DH) | `tls.cipher.export`, `tls.dh.broken`, `tls.dh.weak` | `tls.config`, safe | Weakness |
+| CVE-2013-3587 | BREACH (compressed responses with a secret and reflected input) | `http.breach` | `http.breach`, safe | Weakness |
+
+## SSH
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| OpenSSH | CVE-2024-6387 | regreSSHion | `ssh.openssh.cve-2024-6387` | `ssh.vulnerabilities`, passive | Probe (version; distribution builds compared) |
+| OpenSSH | CVE-2026-123158 | sshole: password bypass on musl | `ssh.openssh.cve-2026-123158` | `ssh.vulnerabilities`, passive; confirmed by `ssh.sshole`, dangerous | Probe (version, then confirmed) |
+| OpenSSH | CVE-2023-25136 | Pre-authentication double free (9.1p1) | `ssh.openssh.cve-2023-25136` | `ssh.vulnerabilities`, passive | Probe (version) |
+| OpenSSH | CVE-2025-26466 | Pre-authentication resource exhaustion | `ssh.openssh.cve-2025-26466` | `ssh.vulnerabilities`, passive | Probe (version) |
+| OpenSSH | CVE-2018-15473, CVE-2016-6210 | User enumeration | `ssh.openssh.user-enumeration` | `ssh.vulnerabilities`, passive | Probe (version) |
+| libssh | CVE-2018-10933 | Server authentication bypass | `ssh.libssh.cve-2018-10933` | `ssh.vulnerabilities`, passive | Probe (version) |
+| Erlang/OTP | CVE-2025-32433 | Pre-authentication code execution | `ssh.erlang.cve-2025-32433` | `ssh.vulnerabilities`, passive | Probe (version) |
+| Dropbear | CVE-2016-7406, CVE-2016-7407 | Format string and other flaws before 2016.74 | `ssh.dropbear.cve-2016-7406` | `ssh.vulnerabilities`, passive | Probe (version) |
+| Debian OpenSSL | CVE-2008-0166 | Predictable host keys | `ssh.hostkey.debian-weak` | `ssh.hostkeys`, safe | Probe |
+| Infineon RSA library | CVE-2017-15361 | ROCA host keys | `ssh.hostkey.roca` | `ssh.hostkeys`, safe | Probe |
+| (protocol) | CVE-2023-48795 | Terrapin | `ssh.terrapin` | `ssh.algorithms`, passive | Weakness |
+| (protocol) | CVE-2008-5161 | CBC mode ciphers | `ssh.cipher.cbc` | `ssh.algorithms`, passive | Weakness |
