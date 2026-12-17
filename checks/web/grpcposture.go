@@ -340,7 +340,7 @@ func grpcWebCORS(ctx context.Context, env *engine.Env, s *grpcServer) {
 	}
 	acao := ex.Response.Header.Get("Access-Control-Allow-Origin")
 	creds := strings.EqualFold(ex.Response.Header.Get("Access-Control-Allow-Credentials"), "true")
-	if acao != origin && !(acao == "*" && creds) {
+	if acao != origin && (acao != "*" || !creds) {
 		return
 	}
 	ev := ex.Evidence()

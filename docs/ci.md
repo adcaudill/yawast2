@@ -159,6 +159,13 @@ yawast scan https://staging.example.com --openapi api/openapi.yaml --graphql-sch
 yawast scan https://staging.example.com --wsdl services/Inventory.wsdl --level intrusive --checks 'discovery.wsdl,inject.*'
 ```
 
+A gRPC service is scanned as a target of its own, or beside the web application with `--grpc`; a service without reflection needs its schema, which the repository has:
+
+```sh
+yawast scan https://staging.example.com --grpc staging-api.internal:443 --grpc-proto proto/api/v1/api.proto \
+  --header "Authorization: Bearer $API_TOKEN" --checks 'http.grpc,inject.*'
+```
+
 An MCP server deployed beside the application is found at the usual paths (`/mcp`, `/sse`); `--mcp` names one elsewhere, and the scan's `--header` reaches one that wants a token. Testing its tools for injection calls them, so write tools wait for `--level intrusive`, destructive ones are never called, and `--mcp-exclude-tools` holds back more:
 
 ```sh
