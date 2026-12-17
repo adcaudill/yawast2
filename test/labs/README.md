@@ -95,6 +95,12 @@ expose them.
 | [spring-cloud-function](spring-cloud-function/) | `apps.spring-cloud-function` | a Spring Cloud Function app on 3.2.2 (CVE-2022-22963) and 3.2.3, with an interactsh-server; checked by `validate.py` |
 | [nextjs](nextjs/) | `apps.nextjs-middleware` | a Next.js app whose middleware sends visitors to /login, on 15.2.2 (CVE-2025-29927) and 15.2.3; checked by `validate.py` |
 | [activemq](activemq/) | `apps.activemq` | ActiveMQ 5.17.3 (CVE-2023-46604) and 6.1.1, taking turns on 61616, with an interactsh-server; checked by `validate.py` |
+| [thinkphp](thinkphp/) | `apps.thinkphp` | ThinkPHP 5.0.20 (invokefunction), 5.0.23 (the `_method` override), and 6.0.12; checked by `validate.py` |
+| [drupal](drupal/) | `apps.drupal` | Drupal 8.5.0 (CVE-2018-7600) and 8.5.1, installed on first start (standard profile, SQLite); checked by `validate.py` |
+| [shiro](shiro/) | `apps.shiro-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2; checked by `validate.py` |
+| [geoserver](geoserver/) | `apps.geoserver` | GeoServer 2.23.2 (CVE-2024-36401) and 2.25.2; checked by `validate.py` |
+| [nacos](nacos/) | `apps.nacos` | Nacos 1.4.0 with authentication on (CVE-2021-29441) and off, and 1.4.1; checked by `validate.py` |
+| [grafana](grafana/) | `apps.grafana-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |
 | [urls](urls/) | `http.cors`, `http.urls` | CORS in Express's `cors` package, Flask-CORS, and nginx (reflected, `null`, prefix, suffix, and unanchored matches, subdomains, an optional scheme, and exact lists), over HTTP and HTTPS; sessions in URLs from PHP's `session.use_trans_sid` and Tomcat's URL rewriting, and cookie-only twins; PHP sign-in forms (GET, no method, POST, and a redirect with the password in the URL) and links with an API key, an email address, and a reset token |

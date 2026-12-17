@@ -9,35 +9,35 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 142 | 139 | 3 |
+| A01 Broken Access Control | 144 | 141 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
-| A03 Software Supply Chain Failures | 56 | 6 | 50 |
+| A03 Software Supply Chain Failures | 62 | 6 | 56 |
 | A04 Cryptographic Failures | 164 | 102 | 62 |
-| A05 Injection | 78 | 71 | 7 |
+| A05 Injection | 82 | 75 | 7 |
 | A06 Insecure Design | 89 | 80 | 9 |
-| A07 Authentication Failures | 156 | 151 | 5 |
-| A08 Software or Data Integrity Failures | 33 | 33 | 0 |
+| A07 Authentication Failures | 159 | 154 | 5 |
+| A08 Software or Data Integrity Failures | 34 | 34 | 0 |
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-640 of 641 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+648 of 649 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 132 | 129 | 3 |
+| A01 Broken Access Control | 134 | 131 | 3 |
 | A02 Cryptographic Failures | 164 | 103 | 61 |
-| A03 Injection | 78 | 71 | 7 |
+| A03 Injection | 82 | 75 | 7 |
 | A04 Insecure Design | 70 | 61 | 9 |
 | A05 Security Misconfiguration | 158 | 18 | 140 |
-| A06 Vulnerable and Outdated Components | 56 | 6 | 50 |
-| A07 Identification and Authentication Failures | 151 | 143 | 8 |
-| A08 Software and Data Integrity Failures | 32 | 32 | 0 |
+| A06 Vulnerable and Outdated Components | 62 | 6 | 56 |
+| A07 Identification and Authentication Failures | 154 | 146 | 8 |
+| A08 Software and Data Integrity Failures | 33 | 33 | 0 |
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
 
-639 of 641 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
+647 of 649 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -48,11 +48,11 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 3 | CWE-352 Cross-Site Request Forgery | 8 |
 | 4 | CWE-862 Missing Authorization | 3 |
 | 5 | CWE-787 Out-of-bounds Write | 1 |
-| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 8 |
+| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 10 |
 | 7 | CWE-416 Use After Free | 1 |
 | 8 | CWE-125 Out-of-bounds Read | 1 |
 | 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 6 |
-| 10 | CWE-94 Improper Control of Generation of Code | 18 |
+| 10 | CWE-94 Improper Control of Generation of Code | 22 |
 | 11 | CWE-120 Buffer Copy without Checking Size of Input | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 12 | CWE-434 Unrestricted Upload of File with Dangerous Type | 6 |
 | 13 | CWE-476 NULL Pointer Dereference | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
@@ -60,16 +60,16 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 15 | CWE-502 Deserialization of Untrusted Data | 15 |
 | 16 | CWE-122 Heap-based Buffer Overflow | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 17 | CWE-863 Incorrect Authorization | 4 |
-| 18 | CWE-20 Improper Input Validation | 12 |
+| 18 | CWE-20 Improper Input Validation | 13 |
 | 19 | CWE-284 Improper Access Control | 8 |
 | 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 53 |
-| 21 | CWE-306 Missing Authentication for Critical Functionality | 28 |
+| 21 | CWE-306 Missing Authentication for Critical Functionality | 29 |
 | 22 | CWE-918 Server-Side Request Forgery | 6 |
 | 23 | CWE-77 Improper Neutralization of Special Elements used in a Command | 1 |
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-181 of 641 rules sit under one of the 25.
+188 of 649 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 
@@ -77,7 +77,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 |---|---|---|
 | API1 Broken Object Level Authorization | 3 | objects of one account reached by another (a second account, or IDs in requests) |
 | API2 Broken Authentication | 107 | sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too |
-| API3 Broken Object Property Level Authorization | 6 | properties written that shouldn't be (mass assignment), and ones returned that shouldn't be |
+| API3 Broken Object Property Level Authorization | 7 | properties written that shouldn't be (mass assignment), and ones returned that shouldn't be |
 | API4 Unrestricted Resource Consumption | 12 | requests and inputs without limits |
 | API5 Broken Function Level Authorization | 11 | functions reached without the session, past a 403, or by method |
 | API6 Unrestricted Access to Sensitive Business Flows | 7 | sign-in, reset, and second-factor flows used in bursts or without limit; the site's own business flows need its rules |
@@ -86,4 +86,4 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | API9 Improper Inventory Management | 13 | older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable |
 | API10 Unsafe Consumption of APIs | not testable | how the API treats what it gets from the third-party APIs it calls isn't observable from outside |
 
-248 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
+249 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
