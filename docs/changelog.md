@@ -22,6 +22,7 @@ description: What changed in each version of yawast.
 * Apache Druid before 0.20.1 (`apps.druid`): the indexer's sampler running JavaScript the request turns on (CVE-2021-25646), proved by a function returning a product the server computes; the sampler stores nothing. Druid's version is read from `/status`.
 * Apache HugeGraph Server (`apps.hugegraph`): the Gremlin sandbox bypass (CVE-2024-27348), shown by a system property the sandbox refuses, then allows once the script renames its thread; nothing is written and no process starts. Every release without authentication is affected, so the version doesn't rule it out.
 * Apache OFBiz (`apps.ofbiz`): the authentication bypass (CVE-2023-51467), shown on `ping`; and XML-RPC deserializing objects, without credentials (CVE-2020-9496) or through the bypass (CVE-2023-49070), firm from a harmless object and certain with `--oob` (a URLDNS object, which only makes the server look up a host). OFBiz's version is read from its pages.
+* Apache Spark (`apps.spark`): the web UI's `doAs` command injection with ACLs on (CVE-2022-33891). A refused random user shows ACLs are on; an affected version is then firm, a DNS lookup with `--oob` or timed sleeps at `--level intrusive` certain. Spark's version is read from its UI.
 
 **Reports**
 

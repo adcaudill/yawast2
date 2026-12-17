@@ -2005,6 +2005,38 @@
     ]
   },
   {
+    "id": "apps.spark",
+    "name": "Apache Spark doAs command injection (CVE-2022-33891)",
+    "description": "On Apache Spark's web UI, asks with a random doAs user to see whether ACLs are on; if they are, with --oob sends a doAs that looks up the callback host, and otherwise reports an affected version (firm). At --level intrusive, doAs values that sleep, timed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spark",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.spark.cve-2022-33891"
+    ],
+    "affects": [
+      {
+        "product": "apache_spark",
+        "versions": [
+          "\u003c=3.0.3",
+          "3.1.1 - 3.1.2",
+          "3.2.0 - 3.2.1"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "doAs values that sleep 4 and 7 seconds, timed against a random user before and after: command execution confirmed without --oob."
+      }
+    ]
+  },
+  {
     "id": "apps.spring4shell",
     "name": "Spring Framework RCE (Spring4Shell, CVE-2022-22965)",
     "description": "Adds parameters that bind, through class.module.classLoader, to Tomcat's access log valve (with values that can't be set), showing whether the path the public exploit uses is open. Changes nothing.",

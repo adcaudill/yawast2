@@ -46,6 +46,8 @@ on:
       - 'test/labs/ofbiz/**'
       - 'checks/apps/ofbiz.go'
       - 'internal/javaser/**'
+      - 'test/labs/spark/**'
+      - 'checks/apps/spark.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -114,6 +116,8 @@ on:
       - 'test/labs/ofbiz/**'
       - 'checks/apps/ofbiz.go'
       - 'internal/javaser/**'
+      - 'test/labs/spark/**'
+      - 'checks/apps/spark.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -196,6 +200,8 @@ jobs:
           - lab: hugegraph
             validate: python3 validate.py "$YAWAST"
           - lab: ofbiz
+            validate: python3 validate.py "$YAWAST"
+          - lab: spark
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

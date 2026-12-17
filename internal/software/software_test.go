@@ -32,6 +32,7 @@ func TestIdentifyPages(t *testing.T) {
 		{"/", `{"service":"hugegraph","version":"1.2.0","doc":"https://hugegraph.apache.org/docs/"}`, "apache_hugegraph", "1.2.0"},
 		{"/webtools/control/main", `<a href="http://ofbiz.apache.org" target="_blank">Apache OFBiz.</a> Release
             17.12.01 </span>`, "apache_ofbiz", "17.12.01"},
+		{"/", `<img src="/static/spark-logo-77x50px-hd.png" /><span class="version" style="margin-right: 15px;">3.2.1</span>`, "apache_spark", "3.2.1"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string
