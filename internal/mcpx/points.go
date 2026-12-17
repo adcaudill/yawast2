@@ -3,9 +3,9 @@ package mcpx
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"sort"
 
+	"github.com/adcaudill/yawast2/internal/apisample"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
@@ -73,7 +73,7 @@ func sampleValue(name string, schema map[string]any) (any, bool) {
 		return nil, false
 	}
 	format, _ := schema["format"].(string)
-	return stringSample(name, format), true
+	return apisample.String(name, format), true
 }
 
 // schemaType is a schema's type: its type, the first non-null type of a
@@ -101,40 +101,6 @@ func schemaType(schema map[string]any) string {
 		}
 	}
 	return "string"
-}
-
-var (
-	urlName   = regexp.MustCompile(`(?i)(^|_)(url|uri|link|href|endpoint|webhook|callback|feed|site)s?($|_)|Url$|Uri$`)
-	pathName  = regexp.MustCompile(`(?i)(^|_)(path|file|filename|dir|directory|folder|doc|document|template|page)s?($|_)|Path$|File$`)
-	hostName  = regexp.MustCompile(`(?i)(^|_)(host|hostname|domain|server|ip|address)($|_)|Host$`)
-	emailName = regexp.MustCompile(`(?i)e-?mail`)
-	idName    = regexp.MustCompile(`(?i)(^|_)id$|Id$`)
-	// searchName is a search's argument: "e", the commonest letter, finds
-	// something in nearly any collection, so a condition injected into the
-	// search changes what comes back.
-	searchName = regexp.MustCompile(`(?i)^(q|query|search|term|terms|keyword|keywords|filter|pattern|text_query|search_term)$`)
-)
-
-func stringSample(name, format string) string {
-	switch {
-	case format == "uri" || format == "url" || urlName.MatchString(name):
-		return "https://example.com/"
-	case format == "email" || emailName.MatchString(name):
-		return "user@example.com"
-	case format == "date":
-		return "2026-01-01"
-	case format == "date-time":
-		return "2026-01-01T00:00:00Z"
-	case format == "hostname" || hostName.MatchString(name):
-		return "example.com"
-	case pathName.MatchString(name):
-		return "README.md"
-	case idName.MatchString(name):
-		return "1"
-	case searchName.MatchString(name):
-		return "e"
-	}
-	return "test"
 }
 
 // ToolPoints makes a tool's string and number arguments injection points:
@@ -169,7 +135,7 @@ func ToolPoints(c *Client, t Tool, source string, destructive bool) []inject.Poi
 			continue
 		}
 		if _, ok := args[name]; !ok {
-			args[name] = stringSample(name, "")
+			args[name] = apisample.String(name, "")
 		}
 		names = append(names, name)
 	}
@@ -197,7 +163,7 @@ func PromptPoints(c *Client, p Prompt, source string) []inject.Point {
 	args := map[string]any{}
 	var names []string
 	for _, a := range p.Arguments {
-		args[a.Name] = stringSample(a.Name, "")
+		args[a.Name] = apisample.String(a.Name, "")
 		names = append(names, a.Name)
 	}
 	if len(names) > maxProps {

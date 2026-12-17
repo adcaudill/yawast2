@@ -109,6 +109,7 @@ const (
 type Client struct {
 	hc      *http.Client
 	slowHC  *http.Client // hc, with a longer timeout (Slow)
+	h2cHC   *http.Client // hc, speaking HTTP/2 in the clear (HTTP2)
 	opts    Options
 	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
@@ -325,6 +326,26 @@ type slowKey struct{}
 // timeout if that is longer.
 func Slow(ctx context.Context) context.Context { return context.WithValue(ctx, slowKey{}, true) }
 
+// http2Key marks a request sent over HTTP/2 even in the clear (HTTP2).
+type http2Key struct{}
+
+// HTTP2 marks a request that must be sent over HTTP/2: gRPC. Over https
+// it is anyway (ALPN); over http it's sent with prior knowledge (h2c).
+func HTTP2(ctx context.Context) context.Context { return context.WithValue(ctx, http2Key{}, true) }
+
+// Decoder turns a response body that isn't text (a gRPC message) into text
+// checks can read: what they match and the evidence shows. resp's trailers
+// have been read.
+type Decoder func(body []byte, resp *http.Response) []byte
+
+type decoderKey struct{}
+
+// WithDecoder returns a context whose responses' bodies are decoded with d;
+// the bytes received are kept as Exchange.Raw.
+func WithDecoder(ctx context.Context, d Decoder) context.Context {
+	return context.WithValue(ctx, decoderKey{}, d)
+}
+
 // streamKey marks a request whose response body is handed back unread
 // (Stream).
 type streamKey struct{}
@@ -535,7 +556,13 @@ func New(opts Options) (*Client, error) {
 	}
 	slow := *hc
 	slow.Timeout = max(opts.Timeout, slowTimeout)
-	c := &Client{hc: hc, slowHC: &slow, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
+	// HTTP/2 with prior knowledge, for gRPC over cleartext (h2c).
+	tr2 := tr.Clone()
+	tr2.Protocols = new(http.Protocols)
+	tr2.Protocols.SetUnencryptedHTTP2(true)
+	h2c := *hc
+	h2c.Transport = keepLocation{challengeTransport{base: tr2, limit: opts.MaxBodyBytes}}
+	c := &Client{hc: hc, slowHC: &slow, h2cHC: &h2c, opts: opts, proxy: pu, secrets: optionSecrets(opts)}
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
@@ -665,7 +692,9 @@ type Exchange struct {
 	RequestBody []byte
 	Response    *http.Response
 	Body        []byte
-	Truncated   bool
+	// Raw is the body as received when a Decoder turned it into Body.
+	Raw       []byte
+	Truncated bool
 	// Duration is the time from sending the request to reading the body,
 	// excluding any wait imposed by the client's rate limiter.
 	Duration time.Duration
@@ -816,6 +845,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if ctx.Value(slowKey{}) != nil && c.slowHC != nil {
 		hc = c.slowHC
 	}
+	if ctx.Value(http2Key{}) != nil && req.URL.Scheme == "http" && c.h2cHC != nil {
+		hc = c.h2cHC
+	}
 	c.count.Add(1)
 	start := time.Now()
 	resp, err := hc.Do(req) //nolint:gosec,bodyclose // requesting scan URLs is this client's purpose; each body is closed, in the throttle loop or below
@@ -883,7 +915,12 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if truncated {
 		body = body[:limit]
 	}
+	var raw []byte
+	if d, ok := ctx.Value(decoderKey{}).(Decoder); ok && d != nil {
+		raw, body = body, d(body, resp)
+	}
 	ex := &Exchange{
+		Raw:         raw,
 		secrets:     secrets,
 		Request:     req,
 		RequestBody: reqBody,

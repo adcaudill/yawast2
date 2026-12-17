@@ -84,6 +84,14 @@ type Point struct {
 	XML     []byte
 	XMLSpan [2]int
 	XMLType string
+	// Encode turns the JSON body (with the payload in it) into the bytes
+	// sent: a gRPC message, framed. Its Content-Type is in Header.
+	Encode func(json []byte) ([]byte, error)
+	// Decode turns the response into text the checks read (a gRPC reply:
+	// its status, message, and the reply as JSON).
+	Decode httpx.Decoder
+	// HTTP2 sends the request over HTTP/2, in the clear too (gRPC).
+	HTTP2 bool
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -132,6 +140,12 @@ var ErrUnsendable = errors.New("inject: a header can't carry a line break")
 // Build creates a request with payload placed at this point.
 func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
 	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name) // for the trace
+	if p.Decode != nil {
+		ctx = httpx.WithDecoder(ctx, p.Decode)
+	}
+	if p.HTTP2 {
+		ctx = httpx.HTTP2(ctx)
+	}
 	val := payload
 	if mode == Append {
 		val = p.Value + payload
@@ -167,6 +181,13 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	body, contentType, err := p.body(val)
 	if err != nil {
 		return nil, err
+	}
+	if p.Encode != nil && contentType != "" {
+		b, err := p.Encode([]byte(body))
+		if err != nil {
+			return nil, ErrUnsendable // the payload doesn't fit the field (a number)
+		}
+		body = string(b)
 	}
 	var rdr io.Reader
 	if contentType != "" {
