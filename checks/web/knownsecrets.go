@@ -15,9 +15,9 @@ import (
 func init() { engine.Register(KnownSecrets{}) }
 
 const (
-	ruleExpressSecret = "http.express.known-secret" //nolint:gosec // a rule ID, not a credential
+	ruleExpressSecret = "http.express.known-secret"
 	ruleLaravelKey    = "http.laravel.known-key"
-	ruleRailsSecret   = "http.rails.known-secret"
+	ruleRailsSecret   = "http.rails.known-secret" //nolint:gosec // a rule ID, not a credential
 )
 
 // KnownSecrets checks the cookies a site sets for signatures and MACs
