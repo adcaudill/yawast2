@@ -74,7 +74,7 @@ TOP25_UNTESTABLE = {
 API = {
     "API1": (["auth.access.idor"], "objects of one account reached by another (a second account, or IDs in requests)"),
     "API2": (["auth.api.*", "auth.lockout.*", "auth.session.*", "auth.totp.*", "auth.email-code.*", "auth.default-credentials",
-              "auth.password-reset.*", "auth.oauth.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*",
+              "auth.password-reset.*", "auth.oauth.*", "auth.saml.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*",
               "http.mcp.unauthenticated*", "http.mcp.fake-token-accepted", "http.mcp.session-*", "http.mcp.auth-metadata-*",
               "http.grpc.unauthenticated*", "http.grpc.fake-token-accepted", "http.grpc.gateway-auth-bypass",
               "http.jsonrpc.unauthenticated*", "http.jsonrpc.fake-token-accepted", "http.jsonrpc.privileged-exposed", "http.jsonrpc.batch-unlimited",

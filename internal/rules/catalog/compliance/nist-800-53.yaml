@@ -140,8 +140,8 @@ requirements:
   - id: "IA-2(8)"
     title: "Identification and Authentication (Organizational Users) | Access to Accounts — Replay Resistant"
     testable: true
-    note: "Authenticators that can be replayed: one-time codes and recovery codes accepted twice, OAuth authorization codes reused, and sign-in links that work more than once."
-    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race, auth.oauth.code-reuse, auth.activation.login-reusable]
+    note: "Authenticators that can be replayed: one-time codes and recovery codes accepted twice, OAuth authorization codes reused, SAML responses taken twice, and sign-in links that work more than once."
+    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race, auth.oauth.code-reuse, auth.saml.replay, auth.activation.login-reusable]
 
   - id: "IA-5"
     title: "Authenticator Management"
@@ -259,8 +259,8 @@ requirements:
   - id: "SC-23"
     title: "Session Authenticity"
     testable: true
-    note: "Session authenticity: cross-site request forgery (forms, GraphQL, WebSockets), session tokens in URLs, cookies without HttpOnly or SameSite, JWTs whose signature isn't checked or whose key the attacker chooses, OAuth without state or PKCE or with loose redirect URIs, and TLS early data that can be replayed."
-    rules: [http.csrf.*, http.graphql.csrf, auth.session.in-url, http.cookies.httponly.missing, http.cookies.samesite.missing, http.cookies.samesite.none, http.jwt.signature-not-verified, http.jwt.none-accepted, http.jwt.embedded-key-accepted, http.jwt.key-url-fetched, http.jwt.kid-path-traversal, auth.oauth.state-missing, auth.oauth.state-unchecked, auth.oauth.code-injection, auth.oauth.pkce-*, auth.oauth.redirect-uri*, auth.oauth.implicit, auth.oauth.password-grant, auth.session.token-in-storage]
+    note: "Session authenticity: cross-site request forgery (forms, GraphQL, WebSockets), session tokens in URLs, cookies without HttpOnly or SameSite, JWTs and SAML assertions whose signature isn't checked or whose key the attacker chooses (or that are read around it), OAuth without state or PKCE or with loose redirect URIs, and TLS early data that can be replayed."
+    rules: [http.csrf.*, http.graphql.csrf, auth.session.in-url, http.cookies.httponly.missing, http.cookies.samesite.missing, http.cookies.samesite.none, http.jwt.signature-not-verified, http.jwt.none-accepted, http.jwt.embedded-key-accepted, http.jwt.key-url-fetched, http.jwt.kid-path-traversal, auth.oauth.state-missing, auth.oauth.state-unchecked, auth.oauth.code-injection, auth.oauth.pkce-*, auth.oauth.redirect-uri*, auth.oauth.implicit, auth.oauth.password-grant, auth.session.token-in-storage, auth.saml.signature-not-verified, auth.saml.untrusted-key, auth.saml.signature-wrapping, auth.saml.comment-truncation]
 
   - id: "SC-23(1)"
     title: "Session Authenticity | Invalidate Session Identifiers at Logout"

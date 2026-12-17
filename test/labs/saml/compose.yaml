@@ -1,0 +1,48 @@
+# A SAML identity provider and service providers, for auth.saml; see README.md.
+#   docker compose -f test/labs/saml/compose.yaml up -d --build
+x-lab: &lab
+  build: .
+  image: yawast-lab-saml
+  volumes: ["keys:/keys"]
+  depends_on: {keys: {condition: service_completed_successfully}}
+x-sp: &sp
+  <<: *lab
+  command: ["python3", "sp.py"]
+services:
+  keys:
+    build: .
+    image: yawast-lab-saml
+    volumes: ["keys:/keys"]
+    command: ["python3", "genkey.py", "/keys"]
+  idp:
+    <<: *lab
+    command: ["python3", "idp.py"]
+    environment: {IDP_URL: "http://127.0.0.1:9731", IDP_KEY: /keys/idp.key, IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9731:80"]
+  sp-nosig:
+    <<: *sp
+    environment: {MODE: nosig, SP_URL: "http://127.0.0.1:9732", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9732:80"]
+  sp-keyinfo:
+    <<: *sp
+    environment: {MODE: keyinfo, SP_URL: "http://127.0.0.1:9733", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9733:80"]
+  sp-xsw:
+    <<: *sp
+    environment: {MODE: xsw, SP_URL: "http://127.0.0.1:9734", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9734:80"]
+  sp-comment:
+    <<: *sp
+    environment: {MODE: comment, SP_URL: "http://127.0.0.1:9735", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9735:80"]
+  sp-replay:
+    <<: *sp
+    environment: {MODE: replay, SP_URL: "http://127.0.0.1:9736", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9736:80"]
+  sp-fixed:
+    <<: *lab
+    command: ["python3", "sp_fixed.py"]
+    environment: {SP_URL: "http://127.0.0.1:9737", IDP_CERT: /keys/idp.crt}
+    ports: ["127.0.0.1:9737:80"]
+volumes:
+  keys:

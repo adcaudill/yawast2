@@ -3898,6 +3898,25 @@
     ]
   },
   {
+    "id": "auth.saml",
+    "name": "SAML sign-in",
+    "description": "Signs in through the identity provider with the scan's account, holds the SAML response the browser posts to the service provider, and sends forgeries of it: the signature removed, the assertion re-signed with a key of yawast's own, a forged assertion wrapped around and beside the signed one, a comment in the signed NameID, and the same response twice. Needs an account that signs in through the identity provider.",
+    "phase": "final",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "auth",
+      "saml",
+      "browser"
+    ],
+    "rules": [
+      "auth.saml.signature-not-verified",
+      "auth.saml.untrusted-key",
+      "auth.saml.signature-wrapping",
+      "auth.saml.comment-truncation",
+      "auth.saml.replay"
+    ]
+  },
+  {
     "id": "auth.sessions",
     "name": "Session handling",
     "description": "Signs in again, in a session of its own, and checks that signing in issues a new session ID (session fixation), that signing out ends the session on the server, and that it leaves no token (nor, signed in, the password) in the browser's storage. Needs --login-user.",

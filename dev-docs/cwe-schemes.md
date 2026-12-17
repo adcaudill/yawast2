@@ -12,32 +12,32 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | A01 Broken Access Control | 139 | 136 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
 | A03 Software Supply Chain Failures | 40 | 6 | 34 |
-| A04 Cryptographic Failures | 154 | 92 | 62 |
+| A04 Cryptographic Failures | 157 | 95 | 62 |
 | A05 Injection | 68 | 61 | 7 |
-| A06 Insecure Design | 87 | 78 | 9 |
-| A07 Authentication Failures | 142 | 137 | 5 |
+| A06 Insecure Design | 88 | 79 | 9 |
+| A07 Authentication Failures | 143 | 138 | 5 |
 | A08 Software or Data Integrity Failures | 27 | 27 | 0 |
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-613 of 614 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+618 of 619 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
 | A01 Broken Access Control | 129 | 126 | 3 |
-| A02 Cryptographic Failures | 154 | 93 | 61 |
+| A02 Cryptographic Failures | 157 | 96 | 61 |
 | A03 Injection | 68 | 61 | 7 |
 | A04 Insecure Design | 70 | 61 | 9 |
 | A05 Security Misconfiguration | 158 | 18 | 140 |
 | A06 Vulnerable and Outdated Components | 40 | 6 | 34 |
-| A07 Identification and Authentication Failures | 137 | 129 | 8 |
+| A07 Identification and Authentication Failures | 138 | 130 | 8 |
 | A08 Software and Data Integrity Failures | 26 | 26 | 0 |
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
 
-613 of 614 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+617 of 619 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -69,14 +69,14 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-162 of 614 rules sit under one of the 25.
+162 of 619 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 
 | Category | Rules | What |
 |---|---|---|
 | API1 Broken Object Level Authorization | 2 | objects of one account reached by another (a second account, or IDs in requests) |
-| API2 Broken Authentication | 102 | sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too |
+| API2 Broken Authentication | 107 | sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too |
 | API3 Broken Object Property Level Authorization | 6 | properties written that shouldn't be (mass assignment), and ones returned that shouldn't be |
 | API4 Unrestricted Resource Consumption | 12 | requests and inputs without limits |
 | API5 Broken Function Level Authorization | 10 | functions reached without the session, past a 403, or by method |
@@ -86,4 +86,4 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | API9 Improper Inventory Management | 13 | older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable |
 | API10 Unsafe Consumption of APIs | not testable | how the API treats what it gets from the third-party APIs it calls isn't observable from outside |
 
-242 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
+247 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
