@@ -58,6 +58,7 @@ var Names = map[string]string{
 	"apache_ofbiz":     "Apache OFBiz",
 	"apache_spark":     "Apache Spark",
 	"apache_superset":  "Apache Superset",
+	"grafana":          "Grafana",
 }
 
 // Categories classifies products for inventory (observations).
@@ -68,7 +69,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
-	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application", "apache_spark": "application", "apache_superset": "application",
+	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application", "apache_spark": "application", "apache_superset": "application", "grafana": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -106,6 +107,8 @@ var (
 	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
 	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
 	// Airflow 1.x's pages link the documentation of their release.
+	// Grafana's pages carry their build in the boot data.
+	grafanaVersion = regexp.MustCompile(`"buildInfo":\{[^}]*?("version":"(\d+\.\d+\.\d+)")`)
 	// Superset's pages carry its version in their bootstrap data (HTML-escaped JSON).
 	supersetVersion = regexp.MustCompile(`(&#34;version_string&#34;:\s*&#34;(\d+\.\d+[\d.]*)[^&]*&#34;)`)
 	// Spark's web UIs show the version beside the logo.
@@ -193,6 +196,9 @@ func Identify(ex *httpx.Exchange) []Detection {
 					product = "confluence"
 				}
 				out = append(out, Detection{Product: product, Version: string(m[2]), Source: "ajs-version-number meta tag", Raw: string(m[1])})
+			}
+			if m := grafanaVersion.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "grafana", Version: string(m[2]), Source: "boot data", Raw: string(m[1])})
 			}
 			if m := supersetVersion.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "apache_superset", Version: string(m[2]), Source: "bootstrap data", Raw: string(m[1])})

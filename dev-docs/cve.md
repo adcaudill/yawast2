@@ -72,6 +72,8 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
+| GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
@@ -88,6 +90,8 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| ThinkPHP 5 | CVE-2018-20062 | The invokefunction route calls any function (md5 of a marker) | `app.thinkphp.cve-2018-20062` | `apps.thinkphp`, safe | Probe, validated (5.0.20) |
+| ThinkPHP 5.0 | (no CVE) | The `_method` override runs request filters (md5 of a marker) | `app.thinkphp.method-override-rce` | `apps.thinkphp`, safe | Probe, validated (5.0.23) |
 | PHP (CGI) | CVE-2012-1823 | Query string as php-cgi's arguments (`?-s` shows the source) | `app.php.cve-2012-1823` | `apps.php-cgi`, safe | Probe, validated (5.4.1) |
 | PHP-FPM | CVE-2019-11043 | Remote code execution through `PATH_INFO` | `app.php-fpm.cve-2019-11043` | `apps.php-fpm`, intrusive | Probe |
 | PHPUnit | CVE-2017-9841 | `eval-stdin.php` runs posted code | `app.phpunit.cve-2017-9841` | `apps.phpunit`, safe | Probe |
@@ -136,6 +140,9 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
+| Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
+| Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Apache Airflow | CVE-2020-13927 | The experimental REST API open without credentials | `app.airflow.cve-2020-13927` | `apps.airflow`, safe | Probe |
 | Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
 | Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |

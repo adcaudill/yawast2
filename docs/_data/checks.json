@@ -1798,6 +1798,70 @@
     ]
   },
   {
+    "id": "apps.drupal",
+    "name": "Drupal render array injection (Drupalgeddon2, CVE-2018-7600)",
+    "description": "On Drupal 8 sites, posts the registration form's AJAX request with a #post_render callback of sprintf on a marker: the formatted marker in the response means any PHP function runs. Registers no one.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.drupal.cve-2018-7600"
+    ]
+  },
+  {
+    "id": "apps.geoserver",
+    "name": "GeoServer property name evaluation (CVE-2024-36401)",
+    "description": "On GeoServer, asks WFS GetPropertyValue for the property java.util.Locale.getDefault(): a server that calls it (and names the Locale it can't cast) runs Java from requests. Changes nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.geoserver.cve-2024-36401"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.grafana-traversal",
+    "name": "Grafana plugin path traversal (CVE-2021-43798)",
+    "description": "On Grafana, asks for conf/defaults.ini through a bundled plugin's static files with ../: the file's contents mean any file the server reads can be read without signing in. Reads one file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.grafana.cve-2021-43798"
+    ],
+    "affects": [
+      {
+        "product": "grafana",
+        "versions": [
+          "8.0.0 - 8.3.0"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.hugegraph",
     "name": "Apache HugeGraph Gremlin sandbox bypass (CVE-2024-27348)",
     "description": "On Apache HugeGraph Server, sends /gremlin a read of a system property the sandbox refuses, and the same read after renaming the script's thread (put back after): allowed, the sandbox is bypassed and Gremlin runs any code. Reads one property; writes nothing and starts no process.",
@@ -1840,6 +1904,22 @@
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
+    ]
+  },
+  {
+    "id": "apps.nacos",
+    "name": "Nacos without authentication, and its User-Agent bypass (CVE-2021-29441)",
+    "description": "On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nacos",
+      "auth"
+    ],
+    "rules": [
+      "app.nacos.cve-2021-29441",
+      "app.nacos.unauthenticated"
     ]
   },
   {
@@ -2105,6 +2185,31 @@
     ]
   },
   {
+    "id": "apps.shiro-bypass",
+    "name": "Apache Shiro authentication bypass (CVE-2020-1957)",
+    "description": "On Java sites, asks for pages that redirected to a sign-in again as /yawast/..;/page and /;/page: served that way, and redirected without, Shiro's rules can be passed. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "shiro",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.shiro.cve-2020-1957"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ],
+        "evidence": true
+      }
+    ]
+  },
+  {
     "id": "apps.spark",
     "name": "Apache Spark doAs command injection (CVE-2022-33891)",
     "description": "On Apache Spark's web UI, asks with a random doAs user to see whether ACLs are on; if they are, with --oob sends a doAs that looks up the callback host, and otherwise reports an affected version (firm). At --level intrusive, doAs values that sleep, timed.",
@@ -2290,6 +2395,32 @@
       {
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
+    "id": "apps.thinkphp",
+    "name": "ThinkPHP 5 remote code execution (invokefunction, CVE-2018-20062; _method override)",
+    "description": "On PHP sites, asks ThinkPHP's router to call md5() on a random marker, through the invokefunction route and through the _method override: the hash in the page means any PHP function runs. md5 and printf change nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "thinkphp",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.thinkphp.cve-2018-20062",
+      "app.thinkphp.method-override-rce"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ],
+        "evidence": true
       }
     ]
   },

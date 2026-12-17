@@ -1,0 +1,12 @@
+# A Spring Boot app whose /admin/ pages Apache Shiro guards, for
+# apps.shiro-bypass (CVE-2020-1957: /xxx/..;/admin/ passes Shiro and reaches
+# Spring's /admin/): Shiro 1.5.1 (vulnerable) and 1.5.2 (fixed); see
+# README.md.
+#   docker compose -f test/labs/shiro/compose.yaml up -d --build
+services:
+  shiro-151:
+    build: {context: ./app, args: {SHIRO: "1.5.1"}}
+    ports: ["127.0.0.1:9951:8080"]
+  shiro-152:
+    build: {context: ./app, args: {SHIRO: "1.5.2"}}
+    ports: ["127.0.0.1:9952:8080"]

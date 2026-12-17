@@ -68,6 +68,18 @@ on:
       - 'checks/apps/springcloudfunction.go'
       - 'checks/apps/nextmiddleware.go'
       - 'checks/apps/activemq.go'
+      - 'test/labs/thinkphp/**'
+      - 'test/labs/drupal/**'
+      - 'test/labs/shiro/**'
+      - 'test/labs/geoserver/**'
+      - 'test/labs/nacos/**'
+      - 'test/labs/grafana/**'
+      - 'checks/apps/thinkphp.go'
+      - 'checks/apps/drupal.go'
+      - 'checks/apps/shiro.go'
+      - 'checks/apps/geoserver.go'
+      - 'checks/apps/nacos.go'
+      - 'checks/apps/grafana.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -158,6 +170,18 @@ on:
       - 'checks/apps/springcloudfunction.go'
       - 'checks/apps/nextmiddleware.go'
       - 'checks/apps/activemq.go'
+      - 'test/labs/thinkphp/**'
+      - 'test/labs/drupal/**'
+      - 'test/labs/shiro/**'
+      - 'test/labs/geoserver/**'
+      - 'test/labs/nacos/**'
+      - 'test/labs/grafana/**'
+      - 'checks/apps/thinkphp.go'
+      - 'checks/apps/drupal.go'
+      - 'checks/apps/shiro.go'
+      - 'checks/apps/geoserver.go'
+      - 'checks/apps/nacos.go'
+      - 'checks/apps/grafana.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -260,6 +284,18 @@ jobs:
           - lab: nextjs
             validate: python3 validate.py "$YAWAST"
           - lab: activemq
+            validate: python3 validate.py "$YAWAST"
+          - lab: thinkphp
+            validate: python3 validate.py "$YAWAST"
+          - lab: drupal
+            validate: python3 validate.py "$YAWAST"
+          - lab: shiro
+            validate: python3 validate.py "$YAWAST"
+          - lab: geoserver
+            validate: python3 validate.py "$YAWAST"
+          - lab: nacos
+            validate: python3 validate.py "$YAWAST"
+          - lab: grafana
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

@@ -1,0 +1,18 @@
+# Drupal 8 for apps.drupal (CVE-2018-7600, Drupalgeddon2): 8.5.0 (vulhub's
+# image) and 8.5.1 (fixed, the official image), each installed at start
+# with install.php (standard profile, SQLite); see README.md.
+#   docker compose -f test/labs/drupal/compose.yaml up -d
+x-drupal: &drupal
+  platform: linux/amd64
+  volumes: ["./install.php:/opt/lab-install.php:ro"]
+  entrypoint: ["/bin/sh", "-c"]
+  command: ["cd /var/www/html && mkdir -p sites/default/files && cp -n sites/default/default.settings.php sites/default/settings.php; chown -R www-data sites/default; su -s /bin/sh www-data -c 'php /opt/lab-install.php' ; exec apache2-foreground"]
+services:
+  drupal-850:
+    <<: *drupal
+    image: vulhub/drupal:8.5.0
+    ports: ["127.0.0.1:9931:80"]
+  drupal-851:
+    <<: *drupal
+    image: drupal:8.5.1-apache
+    ports: ["127.0.0.1:9932:80"]

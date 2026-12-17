@@ -1,0 +1,13 @@
+# Grafana from vulhub's images, for apps.grafana-traversal
+# (CVE-2021-43798: plugin paths reach any file): 8.2.6 (vulnerable) and
+# 8.5.4 (fixed); see README.md.
+#   docker compose -f test/labs/grafana/compose.yaml up -d
+services:
+  grafana-826:
+    image: vulhub/grafana:8.2.6
+    platform: linux/amd64
+    ports: ["127.0.0.1:9911:3000"]
+  grafana-854:
+    image: vulhub/grafana:8.5.4
+    platform: linux/amd64
+    ports: ["127.0.0.1:9912:3000"]

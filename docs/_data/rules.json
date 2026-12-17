@@ -538,6 +538,144 @@
     }
   },
   {
+    "id": "app.drupal.cve-2018-7600",
+    "name": "Drupal Render Array Injection (Drupalgeddon2, CVE-2018-7600)",
+    "severity": "critical",
+    "description": "Drupal kept the \"#\" keys of form API requests (before 7.58, 8.3.9, 8.4.6, and 8.5.1), so a request's render array names a #post_render callback, any PHP function, which runs as the form is rendered: yawast's had sprintf format a marker, and the response carried the result. Anyone can run commands on the server without credentials; it was exploited within hours of its disclosure, and still is.",
+    "remediation": "Update Drupal (7.58, 8.3.9, 8.4.6, 8.5.1, or later; and keep it current: 8 itself is long unsupported). Treat a site that was exposed as compromised: check for files, users, and cron jobs you didn't add.",
+    "cwe": [
+      94,
+      20
+    ],
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Drupal - SA-CORE-2018-002",
+        "url": "https://www.drupal.org/sa-core-2018-002"
+      },
+      {
+        "title": "CISA KEV - CVE-2018-7600",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.geoserver.cve-2024-36401",
+    "name": "GeoServer Property Name Evaluation (CVE-2024-36401)",
+    "severity": "critical",
+    "description": "GeoServer (through GeoTools) evaluates the property names of OGC requests as XPath with commons-jxpath, which calls Java methods (before 2.23.6, 2.24.4, and 2.25.2): asked for the property java.util.Locale.getDefault(), it called it, and failed casting the Locale it got. Anyone can run commands on the server without credentials, through WFS, WMS, or WPS; exploited widely since July 2024.",
+    "remediation": "Update GeoServer to 2.23.6, 2.24.4, 2.25.2, or later. Until then, remove gt-complex-x.y.jar from the WEB-INF/lib directory (Apache Commons JXPath's entry point; complex features stop working), and keep GeoServer off networks that don't need it.",
+    "cwe": [
+      95,
+      94
+    ],
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GeoServer - GHSA-6jj6-gm7p-fcvv (CVE-2024-36401)",
+        "url": "https://github.com/geoserver/geoserver/security/advisories/GHSA-6jj6-gm7p-fcvv"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-36401",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.grafana.cve-2021-43798",
+    "name": "Grafana Plugin Path Traversal (CVE-2021-43798)",
+    "severity": "high",
+    "description": "Grafana (8.0.0 to 8.3.0) serves plugins' static files from a path it doesn't check: yawast read Grafana's own conf/defaults.ini through a bundled plugin with ../. Anyone can read any file the server can, without signing in: grafana.ini (the secret key and the admin password), grafana.db (users, data source credentials), and the system's files. Exploited widely since its disclosure.",
+    "remediation": "Update Grafana to 8.3.1, 8.2.7, 8.1.8, 8.0.7, or later. Then treat the instance's secrets as exposed: rotate secret_key (and re-encrypt data source credentials), the admin password, and the data sources' own credentials.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "grafana",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Grafana - CVE-2021-43798",
+        "url": "https://grafana.com/blog/2021/12/07/grafana-8.3.1-8.2.7-8.1.8-and-8.0.7-released-with-high-severity-security-fix/"
+      },
+      {
+        "title": "CISA KEV - CVE-2021-43798",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.hugegraph.cve-2024-27348",
     "name": "Apache HugeGraph Gremlin Sandbox Bypass (CVE-2024-27348)",
     "severity": "critical",
@@ -770,6 +908,80 @@
       ],
       "pci-dss": [
         "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nacos.cve-2021-29441",
+    "name": "Nacos Authentication Bypass by User-Agent (CVE-2021-29441)",
+    "severity": "critical",
+    "description": "Nacos (before 1.4.1) skips its authentication for requests whose User-Agent is Nacos-Server, meant for its own cluster: the role list was refused without credentials and served with that header. Anyone can do anything an administrator can: read and change the configurations (with the database and service credentials they hold), and create users.",
+    "remediation": "Update Nacos (1.4.1 and later check a shared identity instead; set nacos.core.auth.server.identity.key and .value, and on 2.x a non-default token secret). Keep Nacos off networks that don't need it.",
+    "cwe": [
+      290,
+      287
+    ],
+    "tags": [
+      "apps",
+      "nacos",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2021-29441",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-29441"
+      },
+      {
+        "title": "Nacos issue 4593",
+        "url": "https://github.com/alibaba/nacos/issues/4593"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nacos.unauthenticated",
+    "name": "Nacos Without Authentication",
+    "severity": "critical",
+    "description": "Nacos runs with authentication off (nacos.core.auth.enabled=false, the default before 2.2.2): its API served the role list without credentials. Anyone can read and change every configuration it serves (with the database and service credentials they hold), and services' registrations, steering clients to servers of their own.",
+    "remediation": "Turn authentication on (nacos.core.auth.enabled=true), with a non-default token secret and server identity key and value, change the nacos user's password, and keep Nacos off networks that don't need it.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "apps",
+      "nacos",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Nacos - Authentication",
+        "url": "https://nacos.io/en/docs/latest/manual/admin/auth/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1334,6 +1546,54 @@
     }
   },
   {
+    "id": "app.shiro.cve-2020-1957",
+    "name": "Apache Shiro Authentication Bypass (CVE-2020-1957)",
+    "severity": "critical",
+    "description": "Apache Shiro (before 1.5.2) and Spring read a path with ;-parameters and dot segments differently: a page Shiro's rules guard (it redirected to sign in) was served when asked for as /yawast/..;/page or /;/page, which Shiro matches as an unguarded path and Spring serves as the page. Anyone reaches the guarded pages without signing in.",
+    "remediation": "Update Shiro to the newest release (1.5.2 fixed this; 1.5.3, 1.6.0, 1.7.1, and later fixed further path bypasses). Check authorization in the application too, not only in Shiro's URL rules.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "shiro",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2020-1957",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-1957"
+      },
+      {
+        "title": "Apache Shiro - Security Reports",
+        "url": "https://shiro.apache.org/security-reports.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.solr.admin-unauthenticated",
     "name": "Solr Admin API Open",
     "severity": "high",
@@ -1820,6 +2080,91 @@
       ],
       "pci-dss": [
         "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.thinkphp.cve-2018-20062",
+    "name": "ThinkPHP invokefunction Remote Code Execution (CVE-2018-20062)",
+    "severity": "critical",
+    "description": "ThinkPHP's router called a PHP function named in the request: yawast had s=index/\\think\\app/invokefunction call md5() on a marker, and the hash came back. The router doesn't check controller names (5.0 before 5.0.23, 5.1 before 5.1.31), so anyone can run any PHP function, and commands, without credentials; botnets have exploited it since 2018.",
+    "remediation": "Update ThinkPHP to 5.0.23 or 5.1.31 or later (5.x is long unsupported: move to a maintained release). Until then, turn on forced routing (url_route_must) or refuse s= values naming namespaced classes at a proxy.",
+    "cwe": [
+      94,
+      470
+    ],
+    "tags": [
+      "apps",
+      "thinkphp",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2018-20062",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-20062"
+      },
+      {
+        "title": "CISA KEV - CVE-2018-20062",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.thinkphp.method-override-rce",
+    "name": "ThinkPHP _method Override Remote Code Execution",
+    "severity": "critical",
+    "description": "ThinkPHP 5.0 (5.0.23 and earlier) let a POST request's _method value call the request's constructor, rebuilding it from the body, filters included: yawast had its filters run md5() on a marker through the captcha route, and the hash came back. Anyone can run any PHP function, and commands, without credentials.",
+    "remediation": "Update ThinkPHP to 5.0.24 or later (5.x is long unsupported: move to a maintained release). Until then, refuse _method=__construct at a proxy.",
+    "cwe": [
+      94,
+      915
+    ],
+    "tags": [
+      "apps",
+      "thinkphp",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "ThinkPHP 5.0.24 release (the fix)",
+        "url": "https://github.com/top-think/framework/releases/tag/v5.0.24"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "owasp-api": [
+        "API3"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A08"
       ]
     }
   },
