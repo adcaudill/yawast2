@@ -8,11 +8,37 @@ users only. MODE says what it does with the client certificate nginx saw:
             verification said: the mistake behind optional_no_ca
   verified  public pages for anyone; an admin page for a verified one
 """
-import http.cookies, os, sqlite3, urllib.parse
+import http.cookies, os, sqlite3, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MODE = os.environ.get("MODE", "any")
-db = sqlite3.connect(":memory:", check_same_thread=False)
+_conn = sqlite3.connect(":memory:", check_same_thread=False)
+
+
+class _Rows(list):
+    def fetchall(self):
+        return list(self)
+
+    def fetchone(self):
+        return self[0] if self else None
+
+
+class _LockedDB:
+    """One connection, many threads: sqlite3 isn't safe for both at once
+    (concurrent queries return wrong rows or fail), so every query holds a
+    lock."""
+    lock = threading.Lock()
+
+    def execute(self, *args):
+        with self.lock:
+            return _Rows(_conn.execute(*args).fetchall())
+
+    def executemany(self, *args):
+        with self.lock:
+            _conn.executemany(*args)
+
+
+db = _LockedDB()
 db.execute("CREATE TABLE items (name TEXT)")
 db.executemany("INSERT INTO items VALUES (?)", [("alpha",), ("beta",)])
 SESSION = "s3ss10n-lab-0123456789"

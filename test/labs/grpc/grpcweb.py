@@ -6,11 +6,37 @@ default. There's no reflection and no schema to give yawast: it learns the
 call from the browser and tests its fields without one. The search has SQL
 injection; CORS echoes any origin, with credentials. VULN=0 fixes both.
 """
-import base64, os, sqlite3, struct
+import base64, os, sqlite3, struct, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 VULN = os.environ.get("VULN", "1") == "1"
-db = sqlite3.connect(":memory:", check_same_thread=False)
+_conn = sqlite3.connect(":memory:", check_same_thread=False)
+
+
+class _Rows(list):
+    def fetchall(self):
+        return list(self)
+
+    def fetchone(self):
+        return self[0] if self else None
+
+
+class _LockedDB:
+    """One connection, many threads: sqlite3 isn't safe for both at once
+    (concurrent queries return wrong rows or fail), so every query holds a
+    lock."""
+    lock = threading.Lock()
+
+    def execute(self, *args):
+        with self.lock:
+            return _Rows(_conn.execute(*args).fetchall())
+
+    def executemany(self, *args):
+        with self.lock:
+            _conn.executemany(*args)
+
+
+db = _LockedDB()
 db.execute("CREATE TABLE products (name TEXT, price TEXT)")
 db.executemany("INSERT INTO products VALUES (?, ?)", [("espresso", "3.00"), ("latte", "4.50"), ("cold brew", "4.00")])
 

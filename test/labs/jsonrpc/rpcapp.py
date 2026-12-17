@@ -17,7 +17,7 @@ VULN=0: every method wants the exact token, no document, no batches,
 generic errors, no CORS, safe methods. Calls of notes.add and notes.delete
 are counted at /calls.
 """
-import json, os, sqlite3, subprocess, traceback
+import json, os, sqlite3, subprocess, threading, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 VULN = os.environ.get("VULN", "1") == "1"
@@ -27,7 +27,33 @@ DOCS = os.environ.get("DOCS_DIR", "/srv/docs")
 os.makedirs(DOCS, exist_ok=True)
 with open(os.path.join(DOCS, "guide.txt"), "w") as f:
     f.write("The guide.\n")
-db = sqlite3.connect(":memory:", check_same_thread=False)
+_conn = sqlite3.connect(":memory:", check_same_thread=False)
+
+
+class _Rows(list):
+    def fetchall(self):
+        return list(self)
+
+    def fetchone(self):
+        return self[0] if self else None
+
+
+class _LockedDB:
+    """One connection, many threads: sqlite3 isn't safe for both at once
+    (concurrent queries return wrong rows or fail), so every query holds a
+    lock."""
+    lock = threading.Lock()
+
+    def execute(self, *args):
+        with self.lock:
+            return _Rows(_conn.execute(*args).fetchall())
+
+    def executemany(self, *args):
+        with self.lock:
+            _conn.executemany(*args)
+
+
+db = _LockedDB()
 db.execute("CREATE TABLE notes (id TEXT, title TEXT)")
 db.executemany("INSERT INTO notes VALUES (?, ?)", [("1", "welcome"), ("2", "todo")])
 db.execute("CREATE TABLE reports (name TEXT, total TEXT)")

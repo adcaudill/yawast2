@@ -2,6 +2,7 @@
 verified against the lab's CA), with reflection and a search with SQL
 injection: the scan reaches it only with --client-cert. See README.md."""
 import sqlite3
+import threading
 from concurrent import futures
 
 import grpc
@@ -9,7 +10,33 @@ from grpc_reflection.v1alpha import reflection
 import lab_pb2 as pb
 import lab_pb2_grpc as rpc
 
-db = sqlite3.connect(":memory:", check_same_thread=False)
+_conn = sqlite3.connect(":memory:", check_same_thread=False)
+
+
+class _Rows(list):
+    def fetchall(self):
+        return list(self)
+
+    def fetchone(self):
+        return self[0] if self else None
+
+
+class _LockedDB:
+    """One connection, many threads: sqlite3 isn't safe for both at once
+    (concurrent queries return wrong rows or fail), so every query holds a
+    lock."""
+    lock = threading.Lock()
+
+    def execute(self, *args):
+        with self.lock:
+            return _Rows(_conn.execute(*args).fetchall())
+
+    def executemany(self, *args):
+        with self.lock:
+            _conn.executemany(*args)
+
+
+db = _LockedDB()
 db.execute("CREATE TABLE items (name TEXT)")
 db.executemany("INSERT INTO items VALUES (?)", [("alpha",), ("beta",)])
 
