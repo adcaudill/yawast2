@@ -2,6 +2,7 @@
 package software
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 
@@ -35,22 +36,28 @@ func DataKey(product, version string) string {
 
 // Names maps version-data keys to display names.
 var Names = map[string]string{
-	"apache_httpd":   "Apache HTTP Server",
-	"nginx":          "nginx",
-	"php":            "PHP",
-	"iis":            "Microsoft IIS",
-	"aspnet":         "ASP.NET",
-	"aspnet_mvc":     "ASP.NET MVC",
-	"apache_tomcat":  "Apache Tomcat",
-	"wordpress":      "WordPress",
-	"openssl":        "OpenSSL",
-	"python":         "Python",
-	"perl":           "Perl",
-	"jenkins":        "Jenkins",
-	"jenkins_weekly": "Jenkins (weekly)",
-	"kibana":         "Kibana",
-	"jira":           "Jira",
-	"confluence":     "Confluence",
+	"apache_httpd":     "Apache HTTP Server",
+	"nginx":            "nginx",
+	"php":              "PHP",
+	"iis":              "Microsoft IIS",
+	"aspnet":           "ASP.NET",
+	"aspnet_mvc":       "ASP.NET MVC",
+	"apache_tomcat":    "Apache Tomcat",
+	"wordpress":        "WordPress",
+	"openssl":          "OpenSSL",
+	"python":           "Python",
+	"perl":             "Perl",
+	"jenkins":          "Jenkins",
+	"jenkins_weekly":   "Jenkins (weekly)",
+	"kibana":           "Kibana",
+	"jira":             "Jira",
+	"confluence":       "Confluence",
+	"apache_airflow":   "Apache Airflow",
+	"apache_druid":     "Apache Druid",
+	"apache_hugegraph": "Apache HugeGraph",
+	"apache_ofbiz":     "Apache OFBiz",
+	"apache_spark":     "Apache Spark",
+	"apache_superset":  "Apache Superset",
 }
 
 // Categories classifies products for inventory (observations).
@@ -61,6 +68,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
+	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application", "apache_spark": "application", "apache_superset": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -97,9 +105,19 @@ var (
 
 	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
 	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
-	wpGenerator    = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
-	wpFeed         = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
-	wpReadme       = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
+	// Airflow 1.x's pages link the documentation of their release.
+	// Superset's pages carry its version in their bootstrap data (HTML-escaped JSON).
+	supersetVersion = regexp.MustCompile(`(&#34;version_string&#34;:\s*&#34;(\d+\.\d+[\d.]*)[^&]*&#34;)`)
+	// Spark's web UIs show the version beside the logo.
+	sparkVersion = regexp.MustCompile(`(<span class="version"[^>]*>(\d+\.\d+[\d.]*)</span>)`)
+	// OFBiz's footer: its release (18.12 shows only the line).
+	ofbizRelease = regexp.MustCompile(`Apache OFBiz\.</a>\s*(Release\s+(?:release)?(\d+\.\d+(?:\.\d+)?))`)
+	// Druid's /status and HugeGraph's root name their version.
+	druidStatus = regexp.MustCompile(`("version"\s*:\s*"(\d+\.\d+[\w.-]*)")`)
+	airflowDocs = regexp.MustCompile(`<a href="(https://airflow\.apache\.org/docs/(\d+\.\d+[\d.]*))/?"`)
+	wpGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
+	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
+	wpReadme    = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
 )
 
 // Components returns the product/version tokens in a Server or
@@ -176,6 +194,18 @@ func Identify(ex *httpx.Exchange) []Detection {
 				}
 				out = append(out, Detection{Product: product, Version: string(m[2]), Source: "ajs-version-number meta tag", Raw: string(m[1])})
 			}
+			if m := supersetVersion.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_superset", Version: string(m[2]), Source: "bootstrap data", Raw: string(m[1])})
+			}
+			if m := sparkVersion.FindSubmatch(body); m != nil && bytes.Contains(body, []byte("spark-logo")) {
+				out = append(out, Detection{Product: "apache_spark", Version: string(m[2]), Source: "web UI", Raw: string(m[1])})
+			}
+			if m := ofbizRelease.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_ofbiz", Version: string(m[2]), Source: "page footer", Raw: string(m[1])})
+			}
+			if m := airflowDocs.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_airflow", Version: string(m[2]), Source: "documentation link", Raw: string(m[1])})
+			}
 			if m := wpGenerator.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "generator meta tag", Raw: string(m[1])})
 			}
@@ -195,6 +225,18 @@ func Identify(ex *httpx.Exchange) []Detection {
 				if m := wpReadme.FindSubmatch(body); m != nil {
 					out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "readme.html", Raw: string(m[1])})
 				}
+			}
+		}
+		// Druid's /status: its version, and the modules it loaded.
+		if strings.Contains(ct, "json") && strings.HasSuffix(ex.Request.URL.Path, "/status") && bytes.Contains(body, []byte(`"org.apache.druid.`)) {
+			if m := druidStatus.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_druid", Version: string(m[2]), Source: "/status", Raw: string(m[1])})
+			}
+		}
+		// HugeGraph Server describes itself at its root.
+		if strings.Contains(ct, "json") && bytes.Contains(body, []byte(`"service":"hugegraph"`)) {
+			if m := druidStatus.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_hugegraph", Version: string(m[2]), Source: "service description", Raw: string(m[1])})
 			}
 		}
 		if strings.Contains(ct, "xml") {

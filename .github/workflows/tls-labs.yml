@@ -37,6 +37,20 @@ on:
       - 'test/labs/jsonrpc/**'
       - 'test/labs/mtls/**'
       - 'test/labs/saml/**'
+      - 'test/labs/airflow/**'
+      - 'checks/apps/airflow.go'
+      - 'test/labs/druid/**'
+      - 'checks/apps/druid.go'
+      - 'test/labs/hugegraph/**'
+      - 'checks/apps/hugegraph.go'
+      - 'test/labs/ofbiz/**'
+      - 'checks/apps/ofbiz.go'
+      - 'internal/javaser/**'
+      - 'test/labs/spark/**'
+      - 'checks/apps/spark.go'
+      - 'test/labs/superset/**'
+      - 'checks/web/flasksession.go'
+      - 'internal/flasksession/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -96,6 +110,20 @@ on:
       - 'test/labs/jsonrpc/**'
       - 'test/labs/mtls/**'
       - 'test/labs/saml/**'
+      - 'test/labs/airflow/**'
+      - 'checks/apps/airflow.go'
+      - 'test/labs/druid/**'
+      - 'checks/apps/druid.go'
+      - 'test/labs/hugegraph/**'
+      - 'checks/apps/hugegraph.go'
+      - 'test/labs/ofbiz/**'
+      - 'checks/apps/ofbiz.go'
+      - 'internal/javaser/**'
+      - 'test/labs/spark/**'
+      - 'checks/apps/spark.go'
+      - 'test/labs/superset/**'
+      - 'checks/web/flasksession.go'
+      - 'internal/flasksession/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -170,6 +198,18 @@ jobs:
           - lab: mtls
             validate: python3 validate.py "$YAWAST"
           - lab: saml
+            validate: python3 validate.py "$YAWAST"
+          - lab: airflow
+            validate: python3 validate.py "$YAWAST"
+          - lab: druid
+            validate: python3 validate.py "$YAWAST"
+          - lab: hugegraph
+            validate: python3 validate.py "$YAWAST"
+          - lab: ofbiz
+            validate: python3 validate.py "$YAWAST"
+          - lab: spark
+            validate: python3 validate.py "$YAWAST"
+          - lab: superset
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

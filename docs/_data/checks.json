@@ -1208,6 +1208,23 @@
     ]
   },
   {
+    "id": "http.flask-session",
+    "name": "Flask session signed with a known key (CVE-2023-27524)",
+    "description": "Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset, asks for /login/ for a session when none was collected.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "http",
+      "session",
+      "flask",
+      "superset"
+    ],
+    "rules": [
+      "http.flask.weak-secret",
+      "app.superset.cve-2023-27524"
+    ]
+  },
+  {
     "id": "http.graphql",
     "name": "GraphQL",
     "description": "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, suggest field names, serve an IDE, batch operations, or run mutations sent as a form or over GET (CSRF), and makes the arguments of the schema's queries injection points.",
@@ -1606,6 +1623,36 @@
     ]
   },
   {
+    "id": "apps.airflow",
+    "name": "Apache Airflow example DAG command execution (CVE-2020-11978, CVE-2020-13927)",
+    "description": "On Apache Airflow, checks whether the experimental REST API answers without credentials, and whether the example DAG example_trigger_target_dag puts a run's message into its shell command, by reading both. Changes nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "airflow",
+      "rce"
+    ],
+    "rules": [
+      "app.airflow.cve-2020-13927",
+      "app.airflow.cve-2020-11978"
+    ],
+    "affects": [
+      {
+        "product": "apache_airflow",
+        "versions": [
+          "\u003c1.10.11"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Proves execution: unpauses the example DAG (pausing it again after), triggers a run whose message makes the shell print a random marker and a product, and reads it in the task's log. The run stays in the DAG's history."
+      }
+    ]
+  },
+  {
     "id": "apps.apache.proxy-ssrf",
     "name": "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
     "description": "On pages that may be reverse-proxied, sends \"?unix:\" with a long socket path and another page of the site after \"|\", and reports pages that answer with that other page.",
@@ -1694,6 +1741,44 @@
     ]
   },
   {
+    "id": "apps.druid",
+    "name": "Apache Druid JavaScript code execution (CVE-2021-25646)",
+    "description": "On Apache Druid, sends the indexer's sampler one inline row and a JavaScript parser function, with JavaScript turned on in the request, that returns a marker and a product: the product in the sample means the function ran. The sampler stores nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "druid",
+      "rce"
+    ],
+    "rules": [
+      "app.druid.cve-2021-25646"
+    ],
+    "affects": [
+      {
+        "product": "apache_druid",
+        "versions": [
+          "\u003c0.20.1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.hugegraph",
+    "name": "Apache HugeGraph Gremlin sandbox bypass (CVE-2024-27348)",
+    "description": "On Apache HugeGraph Server, sends /gremlin a read of a system property the sandbox refuses, and the same read after renaming the script's thread (put back after): allowed, the sandbox is bypassed and Gremlin runs any code. Reads one property; writes nothing and starts no process.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "hugegraph",
+      "rce"
+    ],
+    "rules": [
+      "app.hugegraph.cve-2024-27348"
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
@@ -1720,6 +1805,41 @@
       {
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      }
+    ]
+  },
+  {
+    "id": "apps.ofbiz",
+    "name": "Apache OFBiz authentication bypass and XML-RPC deserialization (CVE-2023-51467, CVE-2020-9496, CVE-2023-49070)",
+    "description": "On Apache OFBiz, asks /webtools/control/ping with and without requirePasswordChange=Y (the authentication bypass), and sends XML-RPC a harmless serialized object, without credentials and through the bypass: with --oob, a URLDNS object that only makes the server look up the callback host.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "auth",
+      "deserialization"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2023-51467",
+      "app.ofbiz.cve-2020-9496",
+      "app.ofbiz.cve-2023-49070"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.11"
+        ]
       }
     ]
   },
@@ -1898,6 +2018,38 @@
         "names": [
           "unix"
         ]
+      }
+    ]
+  },
+  {
+    "id": "apps.spark",
+    "name": "Apache Spark doAs command injection (CVE-2022-33891)",
+    "description": "On Apache Spark's web UI, asks with a random doAs user to see whether ACLs are on; if they are, with --oob sends a doAs that looks up the callback host, and otherwise reports an affected version (firm). At --level intrusive, doAs values that sleep, timed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spark",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.spark.cve-2022-33891"
+    ],
+    "affects": [
+      {
+        "product": "apache_spark",
+        "versions": [
+          "\u003c=3.0.3",
+          "3.1.1 - 3.1.2",
+          "3.2.0 - 3.2.1"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "doAs values that sleep 4 and 7 seconds, timed against a random user before and after: command execution confirmed without --oob."
       }
     ]
   },

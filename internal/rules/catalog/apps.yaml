@@ -832,3 +832,248 @@ rules:
     remediation: Turn debugging off in production (DEBUG = False, RAILS_ENV=production, APP_ENV=prod, APP_DEBUG=false, FLASK_DEBUG=0).
     cwe: [489, 215]
     tags: [apps, debug]
+
+  - id: app.airflow.cve-2020-13927
+    name: Airflow Experimental API Open Without Credentials (CVE-2020-13927)
+    severity: high
+    description: >-
+      Apache Airflow's experimental REST API answered without credentials.
+      Before 1.10.11 its default authentication backend lets every request
+      in, so anyone who can reach the web server can trigger any DAG with a
+      configuration of their own, read task details and pools, and, with a
+      DAG that runs what its configuration says (the example DAGs, loaded by
+      default, include one: CVE-2020-11978), run commands on the workers.
+    remediation: >-
+      Update Airflow (1.10.11 denies the experimental API by default; 2.x
+      turns it off). Until then, set [api] auth_backend =
+      airflow.api.auth.backend.deny_all, or an authenticating backend, and
+      keep the web server off networks that don't need it.
+    cwe: [306, 1188]
+    tags: [apps, airflow]
+    references:
+      - title: Apache Airflow - CVE-2020-13927
+        url: https://lists.apache.org/thread/mq1bpqf3ztg1nhyc5qbrjobfrzttwx1d
+      - title: CVE-2020-13927
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-13927
+
+  - id: app.airflow.cve-2020-11978
+    name: Airflow Example DAG Command Injection (CVE-2020-11978)
+    severity: critical
+    description: >-
+      Apache Airflow serves the example DAG example_trigger_target_dag with
+      its run's conf["message"] written into bash_task's shell command, and
+      its experimental REST API answers without credentials. Anyone who can
+      reach the web server can trigger a run with a message of their own
+      and run commands on the workers as the Airflow user, with its access
+      to the connections and secrets DAGs use. Metasploit's
+      apache_airflow_dag_rce module does this. Confirmed at --level
+      dangerous by a run that printed a marker the shell computed.
+    remediation: >-
+      Update Airflow to 1.10.11 or later. Until then, set [core]
+      load_examples = False and remove the example DAGs from the database,
+      and deny the experimental API ([api] auth_backend =
+      airflow.api.auth.backend.deny_all). Check DAG runs triggered
+      externally, and the workers, for signs of compromise.
+    cwe: [78, 306]
+    tags: [apps, airflow, rce]
+    references:
+      - title: Apache Airflow - CVE-2020-11978
+        url: https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx
+      - title: CVE-2020-11978
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-11978
+      - title: Metasploit - apache_airflow_dag_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_airflow_dag_rce.rb
+
+  - id: app.druid.cve-2021-25646
+    name: Apache Druid JavaScript Code Execution (CVE-2021-25646)
+    severity: critical
+    description: >-
+      Apache Druid ran a JavaScript function sent to its indexer's sampler,
+      with JavaScript turned on by the request itself: yawast's function
+      returned a product the server computed. Before 0.20.1 a spec can
+      enable JavaScript (which Druid keeps off by default) with an
+      empty-named property, and Druid's JavaScript can call any Java class,
+      so whoever can reach the sampler runs commands as the Druid user, with
+      its access to the data and to the deep storage and database
+      credentials in its configuration. Druid asks for no credentials by
+      default. Metasploit's apache_druid_js_rce module does this.
+    remediation: >-
+      Update Druid to 0.20.1 or later. Turn on authentication and
+      authorization (the druid-basic-security extension, or another
+      authenticator), and keep the Druid services off networks that don't
+      need them; until updated, block /druid/indexer/v1/sampler at the
+      router or a proxy.
+    cwe: [94, 306]
+    tags: [apps, druid, rce]
+    references:
+      - title: Apache Druid - CVE-2021-25646
+        url: https://lists.apache.org/thread.html/rfda8a3aa6ac06a80c5cbfdeae0fc85f88a5984e32ea05e6dda46f866%40%3Cdev.druid.apache.org%3E
+      - title: CVE-2021-25646
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-25646
+      - title: Metasploit - apache_druid_js_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_druid_js_rce.rb
+
+  - id: app.hugegraph.cve-2024-27348
+    name: Apache HugeGraph Gremlin Sandbox Bypass (CVE-2024-27348)
+    severity: critical
+    description: >-
+      Apache HugeGraph Server's Gremlin endpoint answered without
+      credentials, and its sandbox let a script read a system property it
+      had just refused, once the script renamed its own thread: the
+      sandbox trusts threads by name, so whoever can reach /gremlin runs any
+      code as the HugeGraph user (start processes, read and write files),
+      with the graph data and the backend's credentials. Metasploit's
+      apache_hugegraph_gremlin_rce module starts a shell this way. Apache's
+      fix is authentication: the sandbox is still bypassed in later
+      releases (yawast saw it on 1.7.0), so the version doesn't make a
+      server safe. Where the evidence says there's no sandbox, Gremlin ran
+      the read as it was.
+    remediation: >-
+      Turn on HugeGraph's authentication (bin/enable-auth.sh, or the image's
+      PASSWORD setting), on 1.3.0 or later with Java 11, and keep the server
+      off networks that don't need it; restrict /gremlin to the accounts
+      that need it, or block it at a proxy if nothing uses it.
+    cwe: [94, 306, 693]
+    tags: [apps, hugegraph, rce]
+    references:
+      - title: Apache HugeGraph - CVE-2024-27348
+        url: https://lists.apache.org/thread/nx6g6htyhpgtzsocybm242781o8w5kq9
+      - title: CVE-2024-27348
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-27348
+      - title: Metasploit - apache_hugegraph_gremlin_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_hugegraph_gremlin_rce.rb
+
+  - id: app.ofbiz.cve-2023-51467
+    name: Apache OFBiz Authentication Bypass (CVE-2023-51467)
+    severity: critical
+    description: >-
+      Apache OFBiz let a request without a session through its login check:
+      /webtools/control/ping answered PONG to a request with an empty
+      USERNAME, any PASSWORD, and requirePasswordChange=Y, and the login
+      page without them. Before 18.12.11 these parameters pass the check on
+      any request, so anyone reaches what needs a login: XML-RPC
+      (CVE-2023-49070), and webtools' ProgramExport, which runs Groovy
+      (code execution, exploited in the wild since January 2024).
+    remediation: >-
+      Update OFBiz to the newest release (24.09.x; 18.12 is no longer
+      maintained, and 18.12.11 to 18.12.15 fixed further bypasses such as
+      CVE-2024-38856). Keep webtools off networks that don't need it.
+    cwe: [287, 863]
+    tags: [apps, ofbiz, java, auth]
+    references:
+      - title: Apache OFBiz - CVE-2023-51467
+        url: https://ofbiz.apache.org/security.html
+      - title: CVE-2023-51467
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-51467
+      - title: CISA KEV - CVE-2023-51467
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.ofbiz.cve-2020-9496
+    name: Apache OFBiz XML-RPC Deserialization Without Credentials (CVE-2020-9496)
+    severity: critical
+    description: >-
+      Apache OFBiz's XML-RPC endpoint (/webtools/control/xmlrpc) takes
+      requests without credentials and deserializes the Java objects they
+      carry. OFBiz's libraries hold gadget chains (ROME,
+      CommonsBeanutils), so anyone can run commands as the OFBiz user;
+      Metasploit's apache_ofbiz_deserialization module does this. Certain
+      when the server looked up the callback host a URLDNS object names
+      (--oob); firm when XML-RPC answered a call carrying a harmless object,
+      as every release that has XML-RPC deserializes.
+    remediation: >-
+      Update OFBiz to the newest release (24.09.x). XML-RPC needs a login
+      from 17.12.04 and is gone from 18.12.10; until updated, block
+      /webtools/control/xmlrpc at a proxy.
+    cwe: [502, 306]
+    tags: [apps, ofbiz, java, deserialization, rce]
+    references:
+      - title: GHSL-2020-069 - Apache OFBiz XML-RPC deserialization
+        url: https://securitylab.github.com/advisories/GHSL-2020-069-apache_ofbiz
+      - title: CVE-2020-9496
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-9496
+      - title: Metasploit - apache_ofbiz_deserialization
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_ofbiz_deserialization.rb
+
+  - id: app.ofbiz.cve-2023-49070
+    name: Apache OFBiz XML-RPC Deserialization Through the Authentication Bypass (CVE-2023-49070)
+    severity: critical
+    description: >-
+      Apache OFBiz 18.12.09 or earlier still has its XML-RPC endpoint,
+      which deserializes the Java objects requests carry, behind a login
+      check that requirePasswordChange=Y passes (CVE-2023-51467): yawast
+      reached it that way, without credentials, so anyone can run commands
+      as the OFBiz user through OFBiz's gadget chains. Certain when the
+      server looked up the callback host a URLDNS object names (--oob);
+      firm when XML-RPC answered a call carrying a harmless object.
+    remediation: >-
+      Update OFBiz to the newest release (24.09.x): 18.12.10 removed
+      XML-RPC and 18.12.11 fixed the bypass. Until then, block
+      /webtools/control/xmlrpc at a proxy.
+    cwe: [502, 287]
+    tags: [apps, ofbiz, java, deserialization, rce]
+    references:
+      - title: Apache OFBiz - CVE-2023-49070
+        url: https://ofbiz.apache.org/security.html
+      - title: CVE-2023-49070
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-49070
+      - title: Metasploit - apache_ofbiz_deserialization
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_ofbiz_deserialization.rb
+
+  - id: app.spark.cve-2022-33891
+    name: Apache Spark doAs Command Injection (CVE-2022-33891)
+    severity: critical
+    description: >-
+      Apache Spark's web UI runs with ACLs on (spark.acls.enable), and checks
+      the user a request's doAs parameter names by running "id -Gn <user>"
+      in a shell, so a doAs of `command` runs it, as the Spark user, without
+      credentials (3.0.3 and earlier, 3.1.1 to 3.1.2, 3.2.0 to 3.2.1).
+      Metasploit's apache_spark_rce_cve_2022_33891 module does this.
+      Certain when a doAs value looked up yawast's callback host (--oob), or
+      slept as long as it asked (--level intrusive); firm when the UI is an
+      affected release and refused a random doAs user, so ACLs are on, with
+      nothing run.
+    remediation: >-
+      Update Spark to 3.2.2, 3.3.0, or later. Until then, turn ACLs off only
+      if nothing relies on them, or keep the UIs (masters, workers,
+      applications, history server) off networks that don't need them,
+      behind an authenticating proxy.
+    cwe: [78]
+    tags: [apps, spark, rce, injection]
+    references:
+      - title: Apache Spark - CVE-2022-33891
+        url: https://lists.apache.org/thread/p847l3kopoo5bjtmxrcwk21xp6tjxqlc
+      - title: CVE-2022-33891
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-33891
+      - title: Metasploit - apache_spark_rce_cve_2022_33891
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_spark_rce_cve_2022_33891.rb
+
+  - id: app.superset.cve-2023-27524
+    name: Apache Superset Session Signed With a Known Secret Key (CVE-2023-27524)
+    severity: critical
+    description: >-
+      Apache Superset signs its sessions with a secret key known to be used:
+      a default (the placeholder shipped from 1.4.1, which 2.1.0 refuses at
+      start, or the older one), or an example from its documentation or
+      Docker files (the evidence names which). Whoever
+      knows it can sign a session as any user, the administrator included,
+      and take over Superset: read every connected database, harvest the
+      users' password hashes, and run code (Metasploit's
+      apache_superset_cookie_sig_rce chains this with CVE-2023-39265 and
+      CVE-2023-37941). yawast verified the session cookie's signature
+      offline; it sent no forged session. Any version is affected when the
+      key is known.
+    remediation: >-
+      Set SUPERSET_SECRET_KEY (SECRET_KEY in superset_config.py) to a long
+      random value (openssl rand -base64 42), rotating the encrypted
+      database credentials with superset re-encrypt-secrets, and update to a
+      current release. Treat the instance as compromised if it was exposed:
+      check for administrators, databases, and dashboards you didn't add.
+    cwe: [1188, 321]
+    tags: [apps, superset, session, rce]
+    references:
+      - title: Apache Superset - CVE-2023-27524
+        url: https://lists.apache.org/thread/n0ftx60sllf527j7g11kmt24wvof8xyk
+      - title: Horizon3.ai - CVE-2023-27524 in Apache Superset
+        url: https://www.horizon3.ai/attack-research/disclosures/cve-2023-27524-insecure-default-configuration-in-apache-superset-leads-to-remote-code-execution/
+      - title: Metasploit - apache_superset_cookie_sig_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_superset_cookie_sig_rce.rb

@@ -3,6 +3,7 @@ package software
 import (
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -10,9 +11,13 @@ import (
 
 func exchange(path, body string) *httpx.Exchange {
 	u, _ := url.Parse("https://x.test" + path)
+	ct := "text/html"
+	if strings.HasPrefix(body, "{") {
+		ct = "application/json"
+	}
 	return &httpx.Exchange{
 		Request:  &http.Request{Method: "GET", URL: u},
-		Response: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/html"}}},
+		Response: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {ct}}},
 		Body:     []byte(body),
 	}
 }
@@ -22,6 +27,13 @@ func TestIdentifyPages(t *testing.T) {
 		{"/wp-login.php", `<link rel='stylesheet' href='https://x.test/wp-admin/load-styles.php?c=0&amp;dir=ltr&amp;load%5Bchunk_0%5D=dashicons,buttons&amp;ver=6.4.2' />` +
 			`<form name="loginform" id="loginform">`, "wordpress", "6.4.2"},
 		{"/wp-login.php", `<link href="/wp-admin/css/login.min.css?ver=5.8.1"><input name="log">`, "wordpress", "5.8.1"},
+		{"/admin/", `<title>Airflow - DAGs</title><a href="https://airflow.apache.org/docs/1.10.10">Docs</a>`, "apache_airflow", "1.10.10"},
+		{"/status", `{"version":"0.20.0","modules":[{"name":"org.apache.druid.common.aws.AWSModule"}]}`, "apache_druid", "0.20.0"},
+		{"/", `{"service":"hugegraph","version":"1.2.0","doc":"https://hugegraph.apache.org/docs/"}`, "apache_hugegraph", "1.2.0"},
+		{"/webtools/control/main", `<a href="http://ofbiz.apache.org" target="_blank">Apache OFBiz.</a> Release
+            17.12.01 </span>`, "apache_ofbiz", "17.12.01"},
+		{"/", `<img src="/static/spark-logo-77x50px-hd.png" /><span class="version" style="margin-right: 15px;">3.2.1</span>`, "apache_spark", "3.2.1"},
+		{"/login/", `<title>Superset</title><input id="app" data-bootstrap="{&#34;common&#34;: {&#34;version_string&#34;: &#34;2.0.1&#34;}}">`, "apache_superset", "2.0.1"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string
