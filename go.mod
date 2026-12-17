@@ -11,8 +11,8 @@ require (
 	github.com/adcaudill/xenon v0.97.0
 	github.com/beevik/etree v1.8.1
 	github.com/bufbuild/protocompile v0.14.1
-	github.com/chromedp/cdproto v0.160.12
-	github.com/chromedp/chromedp v0.24.3
+	github.com/chromedp/cdproto v0.161.4
+	github.com/chromedp/chromedp v0.24.8
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10
 	github.com/emersion/go-message v0.18.2
 	github.com/go-webauthn/webauthn v0.18.2
