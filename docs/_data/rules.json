@@ -14499,6 +14499,49 @@
     }
   },
   {
+    "id": "http.symfony.known-secret",
+    "name": "Symfony Fragments Signed With a Known APP_SECRET",
+    "severity": "critical",
+    "description": "Symfony's fragment handler (/_fragment) is on, and accepts URLs signed with an APP_SECRET known to be used: one Symfony or a project ships in its example configuration (the evidence names which). The handler renders whatever controller a signed URL names, with the arguments it gives, so whoever knows the secret runs code on the server (through Symfony's own controllers, or PHP functions they call). The secret also signs Symfony's remember-me cookies, login links, and CSRF tokens. yawast signed URLs naming a controller that doesn't exist: they got past the signature check, and a wrong signature didn't; no controller ran.",
+    "remediation": "Set APP_SECRET to a long random value (php -r \"echo bin2hex(random_bytes(32));\"), from the environment or Symfony's secrets vault, out of committed .env files; rotate it (sessions and remember-me cookies end). Turn fragments off unless ESI, SSI, or hinclude need them (framework.fragments), and keep Symfony updated.",
+    "cwe": [
+      321,
+      798,
+      94
+    ],
+    "tags": [
+      "http",
+      "symfony",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Symfony - APP_SECRET (framework.secret)",
+        "url": "https://symfony.com/doc/current/reference/configuration/framework.html#secret"
+      },
+      {
+        "title": "Ambionics - Symfony secret fragment",
+        "url": "https://www.ambionics.io/blog/symfony-secret-fragment"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A03",
+        "A07"
+      ]
+    }
+  },
+  {
     "id": "http.upload.active-content",
     "name": "Uploaded HTML or SVG Served From the Site",
     "severity": "medium",

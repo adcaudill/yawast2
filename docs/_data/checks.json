@@ -3078,6 +3078,30 @@
     ]
   },
   {
+    "id": "http.symfony-fragment",
+    "name": "Symfony fragments signed with a known APP_SECRET",
+    "description": "On PHP sites, asks for Symfony's /_fragment: when it's refused (fragments are on), signs fragment URLs naming a controller that doesn't exist with APP_SECRETs known to be used; one that gets past the signature check (to a missing controller, not a refusal) is the site's. No controller runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "http",
+      "symfony",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "http.symfony.known-secret"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ]
+  },
+  {
     "id": "http.upload",
     "name": "Unrestricted file upload",
     "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",

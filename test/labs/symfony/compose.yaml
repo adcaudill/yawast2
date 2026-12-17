@@ -1,0 +1,17 @@
+# Real Symfony apps for http.symfony-fragment: fragments on with a known
+# APP_SECRET (Symfony Standard Edition's), on with a random one, and off
+# (the skeleton's default) with the known one; see README.md.
+#   docker compose -f test/labs/symfony/compose.yaml up -d --build
+services:
+  symfony-known:
+    build: .
+    environment: {APP_SECRET: "ThisTokenIsNotSoSecretChangeIt"}
+    ports: ["127.0.0.1:9831:8000"]
+  symfony-random:
+    build: .
+    environment: {APP_SECRET: "lab-random-5e1c9a3f7b2d4e6f8a0c1e3b5d7f9a2c"}
+    ports: ["127.0.0.1:9832:8000"]
+  symfony-nofragments:
+    build: {context: ., args: {FRAGMENTS: "false"}}
+    environment: {APP_SECRET: "ThisTokenIsNotSoSecretChangeIt"}
+    ports: ["127.0.0.1:9833:8000"]
