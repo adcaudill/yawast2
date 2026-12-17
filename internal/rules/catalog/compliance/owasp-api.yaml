@@ -24,7 +24,7 @@ requirements:
     testable: true
     note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"
     cwes: [204, 307]
-    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted]
+    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted, http.grpc.gateway-auth-bypass]
 
   - id: "API3"
     title: "Broken Object Property Level Authorization"
@@ -38,7 +38,7 @@ requirements:
     testable: true
     note: "Covered: requests and inputs without limits"
     cwes: [400, 770, 799]
-    rules: [auth.password-reset.no-rate-limit, http.graphql.batching, http.graphql.no-depth-limit, http.upload.decompression-bomb, inject.redos, http.cookies.too-large]
+    rules: [http.grpc.message-size-raised, http.grpc.decompression-unlimited, auth.password-reset.no-rate-limit, http.graphql.batching, http.graphql.no-depth-limit, http.upload.decompression-bomb, inject.redos, http.cookies.too-large]
 
   - id: "API5"
     title: "Broken Function Level Authorization"
@@ -65,7 +65,7 @@ requirements:
     testable: true
     note: "Covered: headers, CORS, transport, errors, debug output, methods, and request parsing"
     cwes: [2, 16, 209, 319, 388, 444, 942]
-    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*, http.mcp.origin-not-validated, http.mcp.header-mismatch, http.mcp.secret-in-header, http.grpc.plaintext, http.grpc.web-cors, http.grpc.error-details, http.grpc.admin-exposed]
+    rules: [http.headers.*, http.cors.*, http.https.*, http.errors.*, http.debug.*, http.methods.*, http.smuggling*, app.debug-mode, tls.protocol.*, tls.cipher.*, http.mcp.origin-not-validated, http.mcp.header-mismatch, http.mcp.secret-in-header, http.grpc.plaintext, http.grpc.web-cors, http.grpc.error-details, http.grpc.admin-exposed, http.grpc.gateway-exposed]
 
   - id: "API9"
     title: "Improper Inventory Management"

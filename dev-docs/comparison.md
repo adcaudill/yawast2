@@ -443,7 +443,9 @@ read a safe subset of Nuclei templates (MIT licensed).
 | gRPC posture: reflection, cleartext, channelz and CSDS, error details, gRPC-Web CORS | ✅ (`test/labs/grpc`) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | gRPC authentication: per method, streams too; made-up tokens | ✅ read-only methods (writes at intrusive) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Injection through gRPC fields | ✅ read-only methods at every level, writes at intrusive, destructive never | 🟡 gRPC-Web text | ❌ | ❌ | ❌ | ❌ | – |
-| gRPC streaming methods fuzzed; transcoding gateways (`POST /pkg.Svc/Method` as JSON); message-size and decompression limits | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M |
+| gRPC transcoding gateways: methods as JSON at their gRPC paths, and around authentication | ✅ (`test/labs/grpc`: grpc-gateway) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| gRPC message-size and decompression limits | ✅ intrusive, one message each | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| gRPC streaming methods fuzzed | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M |
 
 ## TLS
 

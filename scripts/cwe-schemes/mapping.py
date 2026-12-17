@@ -29,6 +29,8 @@ TOP10_FAMILIES = [
     # Headers a gateway routes by that the server doesn't check against the
     # body: request parsing, as smuggling is (A06:2025 by CWE-436).
     (["http.mcp.header-mismatch"], None, "A05"),
+    # Methods a gateway maps that weren't meant for it: configuration.
+    (["http.grpc.gateway-exposed"], None, "A05"),
     # Authentication.
     (["auth.user-enum.*", "auth.initial-password.*", "ssh.auth.*", "auth.email-factor", "auth.mfa.*",
       "app.tomcat.manager-password", "http.content.password-shown"], "A07", "A07"),
@@ -36,7 +38,8 @@ TOP10_FAMILIES = [
     # redirect away from them.
     (["http.websocket.origin-not-checked", "http.redirect.page", "http.jsonp.callback"], "A01", "A01"),
     # Resources without limits.
-    (["http.upload.decompression-bomb", "http.upload.pixel-flood", "http.upload.size-unlimited", "http.graphql.no-depth-limit",
+    (["http.grpc.message-size-raised", "http.grpc.decompression-unlimited",
+      "http.upload.decompression-bomb", "http.upload.pixel-flood", "http.upload.size-unlimited", "http.graphql.no-depth-limit",
       "http.cookies.too-large", "tls.renegotiation.client", "inject.redos"], "A06", "A04"),
     # Known vulnerabilities in the site's software: also its components'
     # category, beside the weakness's own.
@@ -73,11 +76,11 @@ API = {
     "API2": (["auth.api.*", "auth.lockout.*", "auth.session.*", "auth.totp.*", "auth.email-code.*", "auth.default-credentials",
               "auth.password-reset.*", "auth.oauth.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*",
               "http.mcp.unauthenticated*", "http.mcp.fake-token-accepted", "http.mcp.session-*", "http.mcp.auth-metadata-*",
-              "http.grpc.unauthenticated*", "http.grpc.fake-token-accepted"],
+              "http.grpc.unauthenticated*", "http.grpc.fake-token-accepted", "http.grpc.gateway-auth-bypass"],
              "sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"),
     "API3": (["auth.mass-assignment.*", "http.content.secret-field", "http.api.undocumented-field", "auth.password-returned"],
              "properties written that shouldn't be (mass assignment), and ones returned that shouldn't be"),
-    "API4": (["auth.password-reset.no-rate-limit", "http.graphql.batching", "http.graphql.no-depth-limit",
+    "API4": (["http.grpc.message-size-raised", "http.grpc.decompression-unlimited", "auth.password-reset.no-rate-limit", "http.graphql.batching", "http.graphql.no-depth-limit",
               "http.upload.decompression-bomb", "inject.redos", "http.cookies.too-large"],
              "requests and inputs without limits"),
     "API5": (["auth.access.unauthenticated", "auth.api.unauthenticated", "auth.mass-assignment.privilege", "http.forbidden.bypass",
@@ -90,7 +93,7 @@ API = {
     "API8": (["http.headers.*", "http.cors.*", "http.https.*", "http.errors.*", "http.debug.*", "http.methods.*",
               "http.smuggling*", "app.debug-mode", "tls.protocol.*", "tls.cipher.*", "http.mcp.origin-not-validated",
               "http.mcp.header-mismatch", "http.mcp.secret-in-header", "http.grpc.plaintext", "http.grpc.web-cors",
-              "http.grpc.error-details", "http.grpc.admin-exposed"],
+              "http.grpc.error-details", "http.grpc.admin-exposed", "http.grpc.gateway-exposed"],
              "headers, CORS, transport, errors, debug output, methods, and request parsing"),
     "API9": (["http.api.old-version*", "http.api.spec-security-mismatch", "http.graphql.introspection", "http.graphql.ide",
               "http.graphql.suggestions", "http.debug.*", "app.debug-mode", "app.aspnet.debug", "http.grpc.reflection"],

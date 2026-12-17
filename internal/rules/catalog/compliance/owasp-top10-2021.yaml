@@ -36,16 +36,16 @@ requirements:
   - id: "A04"
     title: "Insecure Design"
     testable: true
-    note: "40 CWEs OWASP maps here; with rules by family: http.cookies.too-large, http.graphql.no-depth-limit, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client"
+    note: "40 CWEs OWASP maps here; with rules by family: http.cookies.too-large, http.graphql.no-depth-limit, http.grpc.decompression-unlimited, http.grpc.message-size-raised, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client"
     cwes: [73, 183, 209, 213, 235, 256, 257, 266, 269, 280, 311, 312, 313, 316, 419, 430, 434, 444, 451, 472, 501, 522, 525, 539, 579, 598, 602, 642, 646, 650, 653, 656, 657, 799, 807, 840, 841, 927, 1021, 1173]
-    rules: [http.cookies.too-large, http.graphql.no-depth-limit, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client]
+    rules: [http.cookies.too-large, http.graphql.no-depth-limit, http.grpc.decompression-unlimited, http.grpc.message-size-raised, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client]
 
   - id: "A05"
     title: "Security Misconfiguration"
     testable: true
-    note: "20 CWEs OWASP maps here; with rules by family: app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.mcp.header-mismatch, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*"
+    note: "20 CWEs OWASP maps here; with rules by family: app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.grpc.gateway-exposed, http.headers.*, http.mcp.header-mismatch, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*"
     cwes: [2, 11, 13, 15, 16, 260, 315, 520, 526, 537, 541, 547, 611, 614, 756, 776, 942, 1004, 1032, 1174]
-    rules: [app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.headers.*, http.mcp.header-mismatch, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*]
+    rules: [app.*.examples, app.*.sample, app.admin-panel, app.debug-mode, app.tomcat.host-manager, app.tomcat.manager, auth.use-notification.*, dns.*, http.api.old-version, http.api.spec-security-mismatch, http.clock-skew, http.content.default-page, http.cookies.*, http.csp.*, http.debug.*, http.files.*, http.grpc.gateway-exposed, http.headers.*, http.mcp.header-mismatch, http.methods.*, http.security-txt.*, mail.bimi.*, mail.dkim.*, mail.dmarc.*, mail.mx.*, mail.smtp.*, mail.spf.*]
 
   - id: "A06"
     title: "Vulnerable and Outdated Components"

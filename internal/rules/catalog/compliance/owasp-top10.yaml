@@ -50,9 +50,9 @@ requirements:
   - id: "A06"
     title: "Insecure Design"
     testable: true
-    note: "39 CWEs OWASP maps here; with rules by family: http.cookies.too-large, http.graphql.no-depth-limit, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client"
+    note: "39 CWEs OWASP maps here; with rules by family: http.cookies.too-large, http.graphql.no-depth-limit, http.grpc.decompression-unlimited, http.grpc.message-size-raised, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client"
     cwes: [73, 183, 256, 266, 269, 286, 311, 312, 313, 316, 362, 382, 419, 434, 436, 444, 451, 454, 472, 501, 522, 525, 539, 598, 602, 628, 642, 646, 653, 656, 657, 676, 693, 799, 807, 841, 1021, 1022, 1125]
-    rules: [http.cookies.too-large, http.graphql.no-depth-limit, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client]
+    rules: [http.cookies.too-large, http.graphql.no-depth-limit, http.grpc.decompression-unlimited, http.grpc.message-size-raised, http.upload.decompression-bomb, http.upload.pixel-flood, http.upload.size-unlimited, inject.redos, tls.renegotiation.client]
 
   - id: "A07"
     title: "Authentication Failures"

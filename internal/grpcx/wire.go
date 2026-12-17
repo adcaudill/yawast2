@@ -10,6 +10,7 @@ package grpcx
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
@@ -17,6 +18,8 @@ import (
 	"net/textproto"
 	"strconv"
 	"strings"
+
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // Status codes (google.rpc.Code).
@@ -50,6 +53,27 @@ func Frame(msg []byte) []byte {
 	binary.BigEndian.PutUint32(out[1:5], uint32(len(msg))) //nolint:gosec // messages yawast builds are small
 	copy(out[5:], msg)
 	return out
+}
+
+// FrameGzip wraps a message gzip-compressed, flagged as compressed (sent
+// with grpc-encoding: gzip).
+func FrameGzip(msg []byte) []byte {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	_, _ = w.Write(msg)
+	_ = w.Close()
+	out := Frame(b.Bytes())
+	out[0] = 1
+	return out
+}
+
+// Padded is msg with an unknown field (number 15999) of n zero bytes
+// appended: servers skip fields they don't know, so the message still
+// means what it did, n bytes larger.
+func Padded(msg []byte, n int) []byte {
+	out := protowire.AppendTag(append([]byte(nil), msg...), 15999, protowire.BytesType)
+	out = protowire.AppendVarint(out, uint64(n)) //nolint:gosec // n is small and positive
+	return append(out, make([]byte, n)...)
 }
 
 // errFraming says a body isn't gRPC framing.

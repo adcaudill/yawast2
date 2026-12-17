@@ -13,25 +13,37 @@ INJECT = "inject.sqli,inject.path-traversal,inject.cmdi,inject.ssrf"
 TOKEN = ["--header", "Authorization: Bearer lab-token"]
 PROTO = ["--grpc-proto", os.path.join(HERE, "lab.proto")]
 WEB = "recon.root,discovery.crawl,discovery.render,http.grpc,inject.sqli"
-VULN = {("http.grpc.reflection", "/", ""), ("http.grpc.plaintext", "/", ""), ("http.grpc.admin-exposed", "/", ""),
-        ("http.grpc.unauthenticated", "/", ""), ("http.grpc.fake-token-accepted", "/", ""), ("http.grpc.error-details", "/", ""),
-        ("inject.sqli", "/lab.v1.NotesService/SearchNotes", "SearchNotes.query"),
-        ("inject.path-traversal", "/lab.v1.NotesService/ReadAttachment", "ReadAttachment.path"),
-        ("inject.path-traversal", "/lab.v1.NotesService/FetchPreview", "FetchPreview.url"),
-        ("inject.ssrf", "/lab.v1.NotesService/FetchPreview", "FetchPreview.url"),
-        ("inject.cmdi", "/lab.v1.NotesService/PingHost", "PingHost.host")}
-GO = {("http.grpc.reflection", "/", ""), ("http.grpc.plaintext", "/", ""), ("http.grpc.admin-exposed", "/", ""),
-      ("http.grpc.unauthenticated-service", "/", ""), ("inject.path-traversal", "/lab.files.v1.FileService/ReadFile", "ReadFile.path")}
-GRPC_WEB = {("http.grpc.unauthenticated-service", "/", ""), ("http.grpc.web-cors", "/", ""),
-            ("inject.sqli", "/lab.search.v1.SearchService/Search", "Search.#1")}
+# Expected findings: (port, rule, path, field). Findings of a scan that
+# reaches two services are under each one's port.
+GRPC_VULN = {(9791, "http.grpc.reflection", "/", ""), (9791, "http.grpc.plaintext", "/", ""),
+             (9791, "http.grpc.admin-exposed", "/", ""), (9791, "http.grpc.unauthenticated", "/", ""),
+             (9791, "http.grpc.fake-token-accepted", "/", ""), (9791, "http.grpc.error-details", "/", "")}
+VULN = GRPC_VULN | {
+    (9791, "inject.sqli", "/lab.v1.NotesService/SearchNotes", "SearchNotes.query"),
+    (9791, "inject.path-traversal", "/lab.v1.NotesService/ReadAttachment", "ReadAttachment.path"),
+    (9791, "inject.path-traversal", "/lab.v1.NotesService/FetchPreview", "FetchPreview.url"),
+    (9791, "inject.ssrf", "/lab.v1.NotesService/FetchPreview", "FetchPreview.url"),
+    (9791, "inject.cmdi", "/lab.v1.NotesService/PingHost", "PingHost.host")}
+GRPC_GO = {(9797, "http.grpc.reflection", "/", ""), (9797, "http.grpc.plaintext", "/", ""), (9797, "http.grpc.admin-exposed", "/", ""),
+           (9797, "http.grpc.unauthenticated", "/", "")}
+GO = GRPC_GO | {(9797, "inject.path-traversal", "/lab.files.v1.FileService/ReadFile", "ReadFile.path")}
+GATEWAY = GRPC_GO | {(9799, "http.grpc.gateway-exposed", "/", ""), (9799, "http.grpc.gateway-auth-bypass", "/", "")}
+GRPC_WEB = {(9793, "http.grpc.unauthenticated-service", "/", ""), (9793, "http.grpc.web-cors", "/", ""),
+            (9793, "inject.sqli", "/lab.search.v1.SearchService/Search", "Search.#1")}
 SCANS = [  # name, URL, arguments, expected findings
     ("grpc-vulnerable", "http://127.0.0.1:9791/", ["--checks", "http.grpc," + INJECT] + TOKEN, VULN),
     ("grpc-fixed, no token", "https://127.0.0.1:9794/", ["--checks", "http.grpc," + INJECT] + PROTO, set()),
     ("grpc-fixed, token", "https://127.0.0.1:9794/", ["--checks", "http.grpc," + INJECT] + PROTO + TOKEN, set()),
     ("grpc-go", "http://127.0.0.1:9797/", ["--checks", "http.grpc," + INJECT], GO),
+    ("grpc-gateway (with grpc-go's schema)", "http://127.0.0.1:9799/", ["--checks", "http.grpc", "--grpc", "127.0.0.1:9797"], GATEWAY),
+    ("grpc-go, intrusive (limits held)", "http://127.0.0.1:9797/", ["--checks", "http.grpc", "--level", "intrusive"], GRPC_GO),
+    ("limits, intrusive", "http://127.0.0.1:9800/", ["--checks", "http.grpc", "--level", "intrusive"],
+     {(9800, "http.grpc.plaintext", "/", ""), (9800, "http.grpc.decompression-unlimited", "/", "")}),
     ("grpc-web", "http://127.0.0.1:9793/", ["--checks", WEB], GRPC_WEB),
-    ("grpc-web-fixed", "http://127.0.0.1:9796/", ["--checks", WEB], {("http.grpc.unauthenticated-service", "/", "")}),
+    ("grpc-web-fixed", "http://127.0.0.1:9796/", ["--checks", WEB], {(9796, "http.grpc.unauthenticated-service", "/", "")}),
 ]
+INTRUSIVE = GRPC_VULN | {(9791, "http.grpc.message-size-raised", "/", ""),
+                         (9791, "inject.sqli", "/lab.v1.NotesService/SearchNotes", "SearchNotes.query")}
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
@@ -64,26 +76,31 @@ def run(name, url, args):
 
 
 for u in ("http://127.0.0.1:9792/calls", "http://127.0.0.1:9795/calls", "http://127.0.0.1:9798/calls",
-          "http://127.0.0.1:9793/", "http://127.0.0.1:9796/"):
+          "http://127.0.0.1:9793/", "http://127.0.0.1:9796/", "http://127.0.0.1:9799/"):
     ready(u)
+def compare(name, url, out, want):
+    rep = json.load(open(out))
+    got = set()
+    for f in rep["findings"]:
+        if f["rule_id"].startswith(("http.grpc", "inject.")):
+            hostport, _, path = f["location"]["url"].split("://", 1)[1].partition("/")
+            got.add((int(hostport.rsplit(":", 1)[1]), f["rule_id"], "/" + path.split("?")[0], f["location"].get("parameter", "")))
+    print(f"{name} ({url}):")
+    good = True
+    for g in sorted(got | want):
+        mark = "" if g in got and g in want else ("   <-- MISSING" if g in want else "   <-- UNEXPECTED")
+        good = good and not mark
+        print(f"  {g[0]} {g[1]} {g[2]} {g[3]}{mark}")
+    if not got and not want:
+        print("  (none, as expected)")
+    return good
+
+
 ok = True
 procs = [(name, url, want, *run(name, url, args)) for name, url, args, want in SCANS]
 for name, url, want, p, out in procs:
     p.wait()
-    rep = json.load(open(out))
-    port = url.rsplit(":", 1)[1].strip("/")
-    got = set()
-    for f in rep["findings"]:
-        if f["rule_id"].startswith(("http.grpc", "inject.")):
-            path = "/" + f["location"]["url"].split(f":{port}", 1)[1].lstrip("/").split("?")[0]
-            got.add((f["rule_id"], path, f["location"].get("parameter", "")))
-    print(f"{name} ({url}):")
-    for g in sorted(got | want):
-        mark = "" if g in got and g in want else ("   <-- MISSING" if g in want else "   <-- UNEXPECTED")
-        ok = ok and not mark
-        print(f"  {g[0]} {g[1]} {g[2]}{mark}")
-    if not got and not want:
-        print("  (none, as expected)")
+    ok = compare(name, url, out, want) and ok
 for port, writes, destructive in ((9792, "CreateNote", "DeleteNote"), (9795, "CreateNote", "DeleteNote"), (9798, None, "RemoveFile")):
     c = calls(port)
     bad = c.get(destructive, 0) or (writes and c.get(writes, 0))
@@ -93,6 +110,7 @@ for port, writes, destructive in ((9792, "CreateNote", "DeleteNote"), (9795, "Cr
 # At --level intrusive, the write method is tested; the destructive one still never runs.
 p, out = run("grpc-vulnerable intrusive", "http://127.0.0.1:9791/", ["--level", "intrusive", "--checks", "http.grpc,inject.sqli"] + TOKEN)
 p.wait()
+ok = compare("grpc-vulnerable, intrusive (64 MiB taken)", "http://127.0.0.1:9791/", out, INTRUSIVE) and ok
 c = calls(9792)
 good = c["CreateNote"] > 0 and c["DeleteNote"] == 0
 ok = ok and good

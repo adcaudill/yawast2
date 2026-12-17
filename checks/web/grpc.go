@@ -54,16 +54,19 @@ func (GRPC) Meta() engine.Meta {
 		Description: "Finds gRPC services (native over HTTP/2, cleartext or TLS, and gRPC-Web) at --grpc, the target, and those " +
 			"the site's pages call, and tests each: server reflection, cleartext transport, admin services (channelz, " +
 			"CSDS), methods that answer without credentials (streaming ones too) or with a made-up token, error details, " +
-			"and gRPC-Web CORS; makes the string fields of its methods (from reflection, --grpc-proto, or the app's own " +
+			"gRPC-Web CORS, methods exposed as JSON by a transcoding gateway (and around authentication), and, when " +
+			"intrusive, raised message-size limits and decompression without one; makes the string fields of its methods (from reflection, --grpc-proto, or the app's own " +
 			"calls, without a schema) injection points.",
 		Phase:         engine.PhaseAnalysis, // before the injection checks, which test its points
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"api", "grpc"},
 		After:         []string{"discovery.render"},
 		Escalates: []engine.Escalation{{Level: engine.Intrusive,
-			Adds: "write methods probed for authentication (an empty message), and their fields tested by the injection checks"}},
+			Adds: "write methods probed for authentication (an empty message), and their fields tested by the injection checks; " +
+				"a message just over gRPC's 4 MiB limit, and 8 MiB compressed to about 16 KiB, to test the server's limits"}},
 		Rules: []string{ruleGRPCReflection, ruleGRPCPlaintext, ruleGRPCAdminExposed, ruleGRPCUnauthenticated, ruleGRPCUnauthService,
-			ruleGRPCFakeToken, ruleGRPCErrorDetails, ruleGRPCWebCORS},
+			ruleGRPCFakeToken, ruleGRPCErrorDetails, ruleGRPCWebCORS, ruleGRPCGatewayExposed, ruleGRPCGatewayAuthSkip,
+			ruleGRPCMessageSize, ruleGRPCDecompression},
 		Observes: []string{"grpc"},
 	}
 }
@@ -91,6 +94,7 @@ func (GRPC) Run(ctx context.Context, env *engine.Env) error {
 		testGRPCServer(ctx, env, s)
 		observeGRPC(env, s)
 	}
+	grpcGateway(ctx, env, servers)
 	return nil
 }
 
@@ -214,6 +218,7 @@ func testGRPCServer(ctx context.Context, env *engine.Env, s *grpcServer) {
 	grpcAuth(ctx, env, s)
 	grpcErrors(ctx, env, s)
 	grpcWebCORS(ctx, env, s)
+	grpcLimits(ctx, env, s)
 	grpcPoints(env, s)
 }
 

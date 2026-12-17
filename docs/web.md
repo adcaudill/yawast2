@@ -481,12 +481,18 @@ A server's methods are learned from its reflection service (v1, or v1alpha), or 
 | `http.grpc.fake-token-accepted` | a method that refused a call without credentials answered one with a made-up bearer token (random, or an unsigned JWT) |
 | `http.grpc.error-details` | an error's `grpc-message` or `grpc-status-details-bin` holds a stack trace, a database error, a file and line, or `google.rpc.DebugInfo` |
 | `http.grpc.web-cors` | a gRPC-Web service's preflight allows any origin with credentials |
+| `http.grpc.gateway-exposed` | the web front end answers methods as JSON at their gRPC paths (`POST /package.Service/Method`): a transcoding gateway maps every method (grpc-gateway's `generate_unbound_methods`, Envoy's `auto_mapping`, a pass-through route, Connect's JSON) |
+| `http.grpc.gateway-auth-bypass` | a method that refused a gRPC call without credentials answered the same call as JSON through the gateway, without credentials either (grpc-gateway's in-process handlers skip gRPC's interceptors) |
+| `http.grpc.message-size-raised` | intrusive: a message just over 5 MiB was taken, past gRPC's default limit of 4 MiB |
+| `http.grpc.decompression-unlimited` | intrusive: the 5 MiB message was refused, but 8 MiB of zeros compressed to about 16 KiB was taken, so the limit is checked before decompressing |
 
 Replies are read as text (the status, the message, and the reply as JSON, or by field number without a schema), so every injection check tests a method's text fields as it tests a form's. What a method may do decides when it's called:
 
 - **Read-only** (the `idempotency_level` option `NO_SIDE_EFFECTS`, or a name that starts with a read verb such as Get, List, Search, or Check, with no write or delete verb): at every level, and probed without credentials with a sample message; server-streaming ones with a two-second deadline.
 - **Write** (anything else): at `--level intrusive`, through the safety filter; probed without credentials with an empty message.
 - **Destructive** (a delete verb in the name: Delete, Remove, Purge, Drop, Reset, ...): never, unless `--destructive`.
+
+The gateway is tried at the target's origin and each gRPC-Web or TLS server's, with the read-only methods the servers told of, against a made-up method's answer. The limit probes send one message each, to a read-only method or the health service's `Check`, padded with a field the server skips, so it still means what it did.
 
 `--grpc-exclude-methods` names more methods never to call, by name, `Service/Method`, or `package.Service/Method`, with globs (`--grpc-exclude-methods '*Admin*,billing.*'`). Client-streaming and bidirectional methods aren't called.
 

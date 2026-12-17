@@ -6,7 +6,7 @@ see README.md. VARIANT picks one:
               WatchNotes, a stream, answers anyone); AdminService takes any
               bearer token; SQL injection, path traversal, command
               injection, and SSRF in NotesService's fields; errors with
-              stack traces. Calls of CreateNote (a write) and DeleteNote
+              stack traces; messages up to 64 MiB taken. Calls of CreateNote (a write) and DeleteNote
               (destructive) are counted at :8080/calls.
   fixed       TLS, no reflection or channelz, every call (unary and
               streaming) checked for the exact token, safe methods, generic
@@ -157,7 +157,9 @@ def tls():
 
 def main():
     threading.Thread(target=counters, daemon=True).start()
-    server = grpc.server(futures.ThreadPoolExecutor(16), interceptors=[Auth()])
+    # The vulnerable variant takes messages up to 64 MiB (the default is 4).
+    opts = [("grpc.max_receive_message_length", 64 << 20)] if VULN else []
+    server = grpc.server(futures.ThreadPoolExecutor(16), interceptors=[Auth()], options=opts)
     rpc.add_NotesServiceServicer_to_server(Notes(), server)
     rpc.add_AdminServiceServicer_to_server(Admin(), server)
     health_pb2_grpc.add_HealthServicer_to_server(health.HealthServicer(), server)
