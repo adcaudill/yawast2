@@ -54,6 +54,7 @@ adds its row.
 | CVE-2025-24813 | Session deserialization by partial PUT | `app.tomcat.cve-2025-24813` | `apps.tomcat.partial-put`, intrusive | Probe |
 | CVE-2025-55752 | RewriteValve path traversal to WEB-INF | `app.tomcat.cve-2025-55752` | `apps.tomcat.rewrite`, safe | Probe |
 | CVE-2019-0232 | CGI command injection | `app.tomcat.cgi-rce` | `apps.tomcat.cgi`, safe | Probe |
+| CVE-2020-1938 | Ghostcat: AJP file inclusion (WEB-INF/web.xml) | `app.tomcat.cve-2020-1938` | `apps.tomcat.ghostcat`, safe | Probe, validated (9.0.30) |
 | CVE-2016-5388 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 
 ### Varnish, HAProxy, Citrix NetScaler
@@ -71,6 +72,10 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
+| Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
+| Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
+| Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
 | Log4j | CVE-2021-44228 | Log4Shell (out of band; needs `--oob`) | `app.log4j.cve-2021-44228` | `apps.log4shell`, safe | Probe |
 | Apache Commons Text | CVE-2022-42889 | Text4Shell | `app.commons-text.cve-2022-42889` | `apps.text4shell`, safe | Probe |
 | Spring Framework | CVE-2022-22965 | Spring4Shell | `app.spring.cve-2022-22965` | `apps.spring4shell`, safe | Probe |
@@ -83,6 +88,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| PHP (CGI) | CVE-2012-1823 | Query string as php-cgi's arguments (`?-s` shows the source) | `app.php.cve-2012-1823` | `apps.php-cgi`, safe | Probe, validated (5.4.1) |
 | PHP-FPM | CVE-2019-11043 | Remote code execution through `PATH_INFO` | `app.php-fpm.cve-2019-11043` | `apps.php-fpm`, intrusive | Probe |
 | PHPUnit | CVE-2017-9841 | `eval-stdin.php` runs posted code | `app.phpunit.cve-2017-9841` | `apps.phpunit`, safe | Probe |
 | Laravel Ignition | CVE-2021-3129 | The debug page's solutions endpoint, which runs code | `app.laravel.ignition` | `discovery.files`, safe | Probe (exposure) |
@@ -104,6 +110,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Next.js | CVE-2025-29927 | Middleware bypass (`x-middleware-subrequest`) | `app.nextjs.cve-2025-29927` | `apps.nextjs-middleware`, safe | Probe, validated (15.2.2) |
 | React (and Next.js) | CVE-2025-55182, CVE-2025-66478 | React2Shell: Server Components code execution | `app.react.cve-2025-55182` | `apps.react2shell`, safe | Probe |
 | React | CVE-2025-55183 | Server Functions source exposure | `app.react.cve-2025-55183` | `apps.react-source`, safe | Probe |
 | React | CVE-2026-126187 | Server Components typed array misframing | `app.react.cve-2026-126187` | `apps.react-rsc-transport`, safe | Probe |

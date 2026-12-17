@@ -1640,6 +1640,23 @@
     ]
   },
   {
+    "id": "apps.activemq",
+    "name": "Apache ActiveMQ OpenWire class instantiation (CVE-2023-46604)",
+    "description": "Where the site shows ActiveMQ or Java, reads the broker's version from OpenWire (61616); with --oob, sends an ExceptionResponse that has a vulnerable broker fetch a URL on the callback host (nothing is created from it). Without --oob, an affected version is firm.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "rce",
+      "deserialization"
+    ],
+    "rules": [
+      "app.activemq.cve-2023-46604"
+    ]
+  },
+  {
     "id": "apps.airflow",
     "name": "Apache Airflow example DAG command execution (CVE-2020-11978, CVE-2020-13927)",
     "description": "On Apache Airflow, checks whether the experimental REST API answers without credentials, and whether the example DAG example_trigger_target_dag puts a run's message into its shell command, by reading both. Changes nothing.",
@@ -1826,6 +1843,22 @@
     ]
   },
   {
+    "id": "apps.nextjs-middleware",
+    "name": "Next.js middleware bypass (CVE-2025-29927)",
+    "description": "On Next.js sites, asks for pages that were redirected or refused again with an x-middleware-subrequest header naming the middleware: served with it, and refused again without it, the middleware's checks can be skipped. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nextjs",
+      "node",
+      "auth"
+    ],
+    "rules": [
+      "app.nextjs.cve-2025-29927"
+    ]
+  },
+  {
     "id": "apps.ofbiz",
     "name": "Apache OFBiz authentication bypass and XML-RPC deserialization (CVE-2023-51467, CVE-2020-9496, CVE-2023-49070)",
     "description": "On Apache OFBiz, asks /webtools/control/ping with and without requirePasswordChange=Y (the authentication bypass), and sends XML-RPC a harmless serialized object, without credentials and through the bypass: with --oob, a URLDNS object that only makes the server look up the callback host.",
@@ -1856,6 +1889,39 @@
         "product": "apache_ofbiz",
         "versions": [
           "\u003c18.12.11"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.php-cgi",
+    "name": "PHP-CGI query string arguments (CVE-2012-1823)",
+    "description": "On PHP sites, asks for .php pages with the query string -s, which PHP run as CGI before 5.3.12 and 5.4.2 takes as its command line: the page's own source, highlighted, means it did. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "php",
+      "rce",
+      "disclosure"
+    ],
+    "rules": [
+      "app.php.cve-2012-1823"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "php"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "php",
+        "versions": [
+          "\u003c5.3.12",
+          "5.4.0 - 5.4.1"
         ]
       }
     ]
@@ -2071,6 +2137,37 @@
     ]
   },
   {
+    "id": "apps.spring-cloud-function",
+    "name": "Spring Cloud Function routing expression SpEL injection (CVE-2022-22963)",
+    "description": "On Java sites with Spring Cloud Function's /functionRouter, sends a routing-expression header with a type reference: with --oob, a DNS lookup of the callback host made from Java. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.spring-cloud-function.cve-2022-22963"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "T(java.lang.Thread).sleep in the routing expression, 4 and 7 seconds, timed: confirmed without --oob."
+      }
+    ]
+  },
+  {
     "id": "apps.spring4shell",
     "name": "Spring Framework RCE (Spring4Shell, CVE-2022-22965)",
     "description": "Adds parameters that bind, through class.module.classLoader, to Tomcat's access log valve (with values that can't be set), showing whether the path the public exploit uses is open. Changes nothing.",
@@ -2109,6 +2206,33 @@
       {
         "level": "intrusive",
         "adds": "Probes forms that send data, not only GET parameters."
+      }
+    ]
+  },
+  {
+    "id": "apps.struts",
+    "name": "Apache Struts 2 OGNL injection (S2-045, S2-057)",
+    "description": "On Java sites, sends the target and the site's .action URLs a Content-Type whose OGNL adds a response header holding a product (S2-045), and ${a*b} as the namespace of action URLs (S2-057); the product in the response shows the expression ran. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.struts.cve-2017-5638",
+      "app.struts.cve-2018-11776"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ],
+        "evidence": true
       }
     ]
   },
@@ -2205,6 +2329,42 @@
           "\u003c=7.0.93",
           "8.0 - 8.5.39",
           "9.0.0 - 9.0.17"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.tomcat.ghostcat",
+    "name": "Tomcat AJP file inclusion (Ghostcat, CVE-2020-1938)",
+    "description": "On Java sites, connects to Tomcat's AJP port (8009) and asks, through the include attributes AJP trusts, for /WEB-INF/web.xml: the deployment descriptor in the answer means anyone reaching AJP reads the application's files. Reads one file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "tomcat",
+      "java",
+      "disclosure"
+    ],
+    "rules": [
+      "app.tomcat.cve-2020-1938"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ],
+        "evidence": true
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_tomcat",
+        "versions": [
+          "\u003c7.0.100",
+          "8.0",
+          "8.5.0 - 8.5.50",
+          "9.0.0 - 9.0.30"
         ]
       }
     ]

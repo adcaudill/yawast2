@@ -1,0 +1,11 @@
+# A minimal Next.js app whose middleware sends visitors without a session
+# to /login, for apps.nextjs-middleware (CVE-2025-29927): on 15.2.2
+# (vulnerable) and 15.2.3 (fixed); see README.md.
+#   docker compose -f test/labs/nextjs/compose.yaml up -d --build
+services:
+  next-1522:
+    build: {context: ./app, args: {NEXT: "15.2.2"}}
+    ports: ["127.0.0.1:9851:3000"]
+  next-1523:
+    build: {context: ./app, args: {NEXT: "15.2.3"}}
+    ports: ["127.0.0.1:9852:3000"]

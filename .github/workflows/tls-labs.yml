@@ -56,6 +56,18 @@ on:
       - 'checks/web/knownsecrets.go'
       - 'checks/web/symfonyfragment.go'
       - 'internal/knownkeys/**'
+      - 'test/labs/struts/**'
+      - 'test/labs/ghostcat/**'
+      - 'test/labs/php-cgi/**'
+      - 'test/labs/spring-cloud-function/**'
+      - 'test/labs/nextjs/**'
+      - 'test/labs/activemq/**'
+      - 'checks/apps/struts.go'
+      - 'checks/apps/ghostcat.go'
+      - 'checks/apps/phpcgi.go'
+      - 'checks/apps/springcloudfunction.go'
+      - 'checks/apps/nextmiddleware.go'
+      - 'checks/apps/activemq.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -134,6 +146,18 @@ on:
       - 'checks/web/knownsecrets.go'
       - 'checks/web/symfonyfragment.go'
       - 'internal/knownkeys/**'
+      - 'test/labs/struts/**'
+      - 'test/labs/ghostcat/**'
+      - 'test/labs/php-cgi/**'
+      - 'test/labs/spring-cloud-function/**'
+      - 'test/labs/nextjs/**'
+      - 'test/labs/activemq/**'
+      - 'checks/apps/struts.go'
+      - 'checks/apps/ghostcat.go'
+      - 'checks/apps/phpcgi.go'
+      - 'checks/apps/springcloudfunction.go'
+      - 'checks/apps/nextmiddleware.go'
+      - 'checks/apps/activemq.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -224,6 +248,18 @@ jobs:
           - lab: known-secrets
             validate: python3 validate.py "$YAWAST"
           - lab: symfony
+            validate: python3 validate.py "$YAWAST"
+          - lab: struts
+            validate: python3 validate.py "$YAWAST"
+          - lab: ghostcat
+            validate: python3 validate.py "$YAWAST"
+          - lab: php-cgi
+            validate: python3 validate.py "$YAWAST"
+          - lab: spring-cloud-function
+            validate: python3 validate.py "$YAWAST"
+          - lab: nextjs
+            validate: python3 validate.py "$YAWAST"
+          - lab: activemq
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"
