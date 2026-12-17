@@ -1423,3 +1423,28 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-1957
       - title: Apache Shiro - Security Reports
         url: https://shiro.apache.org/security-reports.html
+
+  - id: app.jenkins.cve-2024-23897
+    name: Jenkins CLI Arbitrary File Read (CVE-2024-23897)
+    severity: critical
+    description: >-
+      Jenkins's CLI parser (args4j) replaces an argument "@<file>" with the
+      file's lines (2.441 and earlier, LTS 2.426.2 and earlier): yawast ran
+      who-am-i over HTTP with @/proc/sys/kernel/ostype, and the error named
+      the file's line. Anyone reads the first lines of any file without
+      credentials (whole files with Overall/Read): the secrets in
+      JENKINS_HOME (secret.key, master.key, credentials), from which forged
+      sessions and code execution follow. Exploited widely since January
+      2024.
+    remediation: >-
+      Update Jenkins to 2.442 or LTS 2.426.3 or later. Until then, turn
+      off the CLI (or its @file expansion with
+      -Dhudson.cli.CLICommand.allowAtSyntax=false), and treat the secrets
+      in JENKINS_HOME as exposed if it was reachable.
+    cwe: [22, 200]
+    tags: [apps, jenkins, java, disclosure]
+    references:
+      - title: Jenkins Security Advisory 2024-01-24 (SECURITY-3314)
+        url: https://www.jenkins.io/security/advisory/2024-01-24/#SECURITY-3314
+      - title: CISA KEV - CVE-2024-23897
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
