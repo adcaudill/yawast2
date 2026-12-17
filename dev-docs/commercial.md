@@ -49,10 +49,10 @@ are 🟡.
 |---|---|---|---|
 | [Running in a pipeline](#running-in-a-pipeline) | One binary, no account, nothing leaves your network; SARIF, JUnit, Markdown, HTML; baselines; ignore rules with expiry | Burp (JUnit, thresholds), StackHawk (SARIF, PR comments) | **Ahead**: the only one that scans without a vendor account and keeps results local, and the only one with both baselines and expiring ignore rules |
 | [Finding what to test](#finding-what-to-test) | Crawl, SPA rendering, OpenAPI, GraphQL, SOAP, gRPC, path IDs, cookies, headers, hidden parameters | Invicti, Burp | **Behind**: no Postman or HAR import, which most of them have; ahead on gRPC |
-| [Signing in](#signing-in) | Forms, two-step, recorded, TOTP, passkeys, OAuth2, commands, Digest, NTLM, magic links, many accounts with roles | Burp, Escape | Level; ahead on passkeys (with Burp), inboxes you own, and accounts the scan registers; behind on mTLS and request signing |
+| [Signing in](#signing-in) | Forms, two-step, recorded, TOTP, passkeys, OAuth2, commands, Digest, NTLM, client certificates, magic links, many accounts with roles | Burp, Escape | Level; ahead on passkeys (with Burp), inboxes you own, and accounts the scan registers; behind on request signing |
 | [Server-side injection](#server-side-injection) | 20+ classes, confirmed before reported, out of band | Invicti, Burp | Level with the best; ahead on ReDoS, CSV injection, and second-order SQL injection's depth |
 | [XSS and client side](#xss-and-client-side) | Reflected, stored, DOM, CSTI, prototype pollution, WebSockets, data sent to third parties | Burp, Invicti | Level; **ahead** on WebSockets and third-party data leaks |
-| [Authentication and sessions](#authentication-and-sessions) | Enumeration, CSRF, JWT, fixation, sign-out, lockout, reset, MFA, OAuth, password policy, default credentials | Escape (mostly in its AI pentest product) | **Far ahead**: most of this isn't in any commercial scanner's DAST |
+| [Authentication and sessions](#authentication-and-sessions) | Enumeration, CSRF, JWT, fixation, sign-out, lockout, reset, MFA, OAuth, SAML, password policy, default credentials | Escape (mostly in its AI pentest product) | **Far ahead**: most of this isn't in any commercial scanner's DAST |
 | [Access control](#access-control) | Anonymous access, cross-account (pages and APIs), roles, 403 bypass, spec-declared security | Escape, StackHawk | Level; ahead outside APIs (the others need an OpenAPI or GraphQL schema) |
 | [HTTP and infrastructure](#http-and-infrastructure) | Smuggling (H1, H2), desync, cache poisoning and deception, uploads, CORS | Burp, Invicti | Level with Burp and Invicti; far ahead of the rest |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, depth, CSRF; responses against the spec | Escape, Invicti | Level on GraphQL; ahead on spec conformance; behind on rate limits |
@@ -119,7 +119,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Several accounts with roles | ✅ any number, every check | 🟡 one per scan, no comparison | 🟡 two users and an admin, APIs only | ✅ needs OpenAPI | 🟡 AI pentest module | ✅ | 🟡 a second user, APIs only | – |
 | Accounts the scan registers itself | ✅ up to five, confirmed through the inbox | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Secrets from a vault | ✅ 1Password, environment, files | ❔ | ✅ Vault, Azure Key Vault | ✅ environment | ❔ | ❔ | ✅ credentials manager | P3 S: HashiCorp Vault |
-| mTLS client certificates | ❌ | ❔ | ❔ | ✅ | ✅ smart cards too | ❔ | ✅ | P2 S |
+| mTLS client certificates | ✅ PEM or PKCS#12, every check and the browser; servers taking any certificate reported | ❔ | ❔ | ✅ | ✅ smart cards too | ❔ | ✅ | – |
 | Request signing (AWS SigV4, HMAC) | ❌ | ✅ SigV4, Hawk, EdgeGrid, OAuth 1.0a | 🟡 scripts | 🟡 scripts | 🟡 scripts | ❔ | ✅ | P2 M |
 
 ## Server-side injection
@@ -147,7 +147,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | ReDoS | ✅ `intrusive` | ❌ | ❔ | ❌ | 🟡 code fuzzing product | ❌ | ❔ | – |
 | CSV formula injection | ✅ | ❌ | ❌ | ❌ | ❔ | ❌ | ❔ | – |
 | Format string, type confusion, JSON injection | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | ❔ | – |
-| SAML attacks (signature exclusion, XSW) | ❌ | ❔ | ✅ | ❔ | ❔ | ❔ | ❔ | P2 M |
+| SAML attacks (signature exclusion, XSW) | ✅ signature removed, key from KeyInfo, three wrapping placements, comment in the NameID, replay; intrusive, signed in through the IdP | ❔ | ✅ | ❔ | ❔ | ❔ | ❔ | P3 M: wrapping a signed Response, encrypted assertions |
 
 ## XSS and client side
 
@@ -337,11 +337,14 @@ In order, with what to do:
    then a curated KEV set, as in `comparison.md`.
 3. **LLM endpoints** (P2 M): four of the six now test chatbots for prompt
    injection and leakage. (MCP servers: done, `http.mcp`.)
-4. **Enterprise integration** (P2 S): mTLS client certificates, request
-   signing (AWS SigV4), and a DefectDojo or Jira path for findings.
+4. **Enterprise integration** (P2 S): request signing (AWS SigV4), and a
+   DefectDojo or Jira path for findings. (mTLS client certificates: done,
+   `--client-cert`.)
 5. **User-written checks** (P2 M): Burp's BChecks, Invicti's JavaScript
    checks, and Escape's rules DSL; the declarative check format covers this.
-6. **SAML** (P2 M): Invicti tests signature exclusion and wrapping.
+6. **SAML** (P3 M): done, `auth.saml` (signature exclusion, KeyInfo keys,
+   wrapping, comment truncation, replay); left are wrapping a signed
+   Response and encrypted assertions.
 7. **Smaller** (P3): PDF output, a PR comment, scans narrowed to a diff,
    GraphQL alias and directive overloading, more compliance schemes.
 

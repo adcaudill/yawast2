@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 57 | 28 | 5 | 93 |
+| L2 | 183 | 59 | 27 | 3 | 93 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 135 | 48 | 7 | 155 |
+| All | 345 | 137 | 47 | 5 | 155 |
 
 ## Next
 
@@ -38,8 +38,7 @@ The ❌ items left, and why each waits.
 1. **Rarely reachable:** memcached commands (V1.3.9) and LaTeX (V1.2.8) need
    an application that passes input to them and shows the result; OAuth code
    lifetime and refresh-token replay (V10.4.3, V10.4.5) need a client's
-   tokens; SAML replay (V6.8.3) a SAML sign-in; WebRTC (V17.1.1, V17.2.2) a
-   media server.
+   tokens; WebRTC (V17.1.1, V17.2.2) a media server.
 
 `--compliance asvs` frames a report by this mapping: its scheme,
 `internal/rules/catalog/compliance/asvs.yaml`, is generated from the tables
@@ -294,8 +293,8 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.6.2 | Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… | ⛔ | needs out-of-band codes |
 | V6.6.3 | A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting | ✅ | `auth.email-code.no-limit` (wrong emailed codes at one prompt), `auth.totp.no-lockout` |
 | V6.8.1 | Verify that, if the application supports multiple identity providers (IdPs), the user's identity cannot be spoofed via another supported… | ⛔ | needs several identity providers |
-| V6.8.2 | Presence and integrity of digital signatures on authentication assertions (for example on JWTs or SAML assertions) are always validated,… | 🟡 | `http.jwt.signature-not-verified`, `.none-accepted`; SAML not tested |
-| V6.8.3 | SAML assertions are uniquely processed and used only once within the validity period to prevent replay attacks | ❌ | SAML assertion replay |
+| V6.8.2 | Presence and integrity of digital signatures on authentication assertions (for example on JWTs or SAML assertions) are always validated,… | ✅ | `http.jwt.signature-not-verified`, `.none-accepted`; `auth.saml.signature-not-verified`, `.untrusted-key`, `.signature-wrapping` |
+| V6.8.3 | SAML assertions are uniquely processed and used only once within the validity period to prevent replay attacks | ✅ | `auth.saml.replay` |
 | V6.8.4 | Verify that, if an application uses a separate Identity Provider (IdP) and expects specific authentication strength, methods, or… | ⛔ | IdP policy |
 
 ### V7 Session Management

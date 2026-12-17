@@ -473,6 +473,20 @@ At `--level intrusive`, with an account that signs in through the provider, `aut
 
 The check also finds flows a single-page app builds in script, by loading the site and the account's sign-in page in a browser. A callback's effect is judged on the client's home page, against what a visitor without cookies sees. It's judged only when the browser's cookies before the callback aren't signed in already, which isn't the case for a client on the provider's own host or one that signs in by script. The scan says when it can't judge.
 
+## SAML sign-in
+
+At `--level intrusive`, with a form account that signs in through a SAML identity provider, `auth.saml` tests how the service provider checks the responses it gets. Set the account's `url` to the service provider's sign-in page: the browser follows the redirect to the identity provider and fills its sign-in form there. The check holds the SAML response the browser posts back to the service provider's assertion consumer service, and sends forgeries of it instead, each from a sign-in of its own:
+
+| Finding | What it tried |
+|---|---|
+| `auth.saml.signature-not-verified` | the signature removed and the NameID changed to an identity no one has (`yawast-saml-<random>`, at the NameID's domain) |
+| `auth.saml.untrusted-key` | the assertion re-signed with a key yawast makes up, its certificate in KeyInfo, with the forged NameID |
+| `auth.saml.signature-wrapping` | the signed assertion left as it was, with a forged, unsigned assertion before it, around it, or after it |
+| `auth.saml.comment-truncation` | a comment in the signed NameID (`alice<!---->@example.com`), which leaves the signature valid; reported when it signs in as the part before the comment |
+| `auth.saml.replay` | the same response twice |
+
+A forgery is reported when the page it lands on shows the identity it claims (certain), or, where the service provider's pages don't show the NameID, when it lands signed in at all (firm). When the signature isn't checked, the other forgeries are skipped, since any of them would pass. The comment test needs the NameID on the page. The genuine response is sent first: when the service provider refuses it, or signed in looks the same as signed out, the scan notes it and skips the forgeries. Encrypted assertions (EncryptedAssertion) can't be read or forged without the service provider's key; the scan notes them and skips the check.
+
 ## JSON-RPC services
 
 `http.jsonrpc` finds JSON-RPC endpoints (2.0, and 1.0) and tests them. It tries `--jsonrpc` (URLs, or paths on the target), the target itself, the usual paths (`/rpc`, `/jsonrpc`, `/json-rpc`, `/api/rpc`, `/api/jsonrpc`, `/api_jsonrpc.php`, `/json`), and the endpoints the site's pages call, as seen in the browser. An endpoint is one that answers a method that doesn't exist with a JSON-RPC error.

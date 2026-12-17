@@ -38,6 +38,7 @@ import (
 	_ "github.com/adcaudill/yawast2/checks/passwordpolicy"
 	_ "github.com/adcaudill/yawast2/checks/privacy"
 	_ "github.com/adcaudill/yawast2/checks/recon"
+	_ "github.com/adcaudill/yawast2/checks/saml"
 	_ "github.com/adcaudill/yawast2/checks/software"
 	_ "github.com/adcaudill/yawast2/checks/ssh"
 	_ "github.com/adcaudill/yawast2/checks/tls"

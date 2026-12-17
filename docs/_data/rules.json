@@ -4665,6 +4665,193 @@
     }
   },
   {
+    "id": "auth.saml.comment-truncation",
+    "name": "SAML NameID Read Only Up to a Comment",
+    "severity": "high",
+    "description": "With an XML comment added inside the signed NameID (which leaves the signature valid: canonicalization drops comments), the service provider signed in as the NameID cut at the comment. Someone who can have the identity provider assert a NameID like admin@example.com.attacker.example (by registering it) can add a comment and sign in as admin@example.com.",
+    "remediation": "Read the NameID's whole text (every text node, not the first); update the SAML library (CVE-2017-11427 and its family).",
+    "cwe": [
+      436
+    ],
+    "tags": [
+      "auth",
+      "saml"
+    ],
+    "references": [
+      {
+        "title": "Duo - Duo Finds SAML Vulnerabilities Affecting Multiple Implementations",
+        "url": "https://duo.com/blog/duo-finds-saml-vulnerabilities-affecting-multiple-implementations"
+      },
+      {
+        "title": "CVE-2017-11427",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-11427"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ]
+    }
+  },
+  {
+    "id": "auth.saml.replay",
+    "name": "SAML Response Accepted Twice",
+    "severity": "medium",
+    "description": "The same SAML response signed in twice. The service provider keeps no record of the assertions it has taken, so a response that leaks (in browser history, a proxy or server log) signs in as its user again, until it expires.",
+    "remediation": "Record each assertion's ID until its NotOnOrAfter, and refuse one seen before; check InResponseTo against the requests the service provider sent.",
+    "cwe": [
+      294
+    ],
+    "tags": [
+      "auth",
+      "saml"
+    ],
+    "references": [
+      {
+        "title": "OWASP SAML Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.8.3"
+      ],
+      "nist-800-53": [
+        "IA-2(8)"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "auth.saml.signature-not-verified",
+    "name": "SAML Response Signature Not Verified",
+    "severity": "critical",
+    "description": "The service provider signed in with a SAML response whose signature had been removed and whose NameID had been changed to an identity no one has. It doesn't verify the signature on the responses it gets (or verifies one only when it's there), so anyone can sign in as any user by writing an assertion of their own.",
+    "remediation": "Require every assertion (or the response that holds it) to be signed by the identity provider's key, configured at the service provider; refuse a response with no valid signature. Use a maintained SAML library in strict mode.",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "saml"
+    ],
+    "references": [
+      {
+        "title": "OWASP SAML Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.8.2"
+      ],
+      "nist-800-53": [
+        "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
+  },
+  {
+    "id": "auth.saml.signature-wrapping",
+    "name": "SAML Signature Wrapping",
+    "severity": "critical",
+    "description": "The service provider signed in as a forged identity from a SAML response holding the identity provider's signed assertion unchanged and a second, unsigned assertion yawast added. It verifies the signature, then reads its user from an assertion other than the one signed (XML signature wrapping), so anyone with one valid response, their own, can sign in as any user.",
+    "remediation": "Read the user only from the element the signature covers (the one the verifier returns), and refuse a response holding more than one assertion; use a maintained SAML library in strict mode, with schema validation.",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "saml"
+    ],
+    "references": [
+      {
+        "title": "On Breaking SAML - Be Whoever You Want to Be (USENIX Security 2012)",
+        "url": "https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/somorovsky"
+      },
+      {
+        "title": "OWASP SAML Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.8.2"
+      ],
+      "nist-800-53": [
+        "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
+  },
+  {
+    "id": "auth.saml.untrusted-key",
+    "name": "SAML Response Signature Checked Against the Key It Carries",
+    "severity": "critical",
+    "description": "The service provider signed in with a SAML response re-signed with a key yawast made up, its certificate in the signature's KeyInfo, and the NameID changed to an identity no one has. It checks the signature with the certificate the response carries rather than the identity provider's, so anyone can sign an assertion of their own and sign in as any user.",
+    "remediation": "Verify signatures only with the identity provider's certificate (or key) from its metadata, configured at the service provider; ignore the certificate in KeyInfo, or require it to match exactly.",
+    "cwe": [
+      347
+    ],
+    "tags": [
+      "auth",
+      "saml"
+    ],
+    "references": [
+      {
+        "title": "OWASP SAML Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V6.8.2"
+      ],
+      "nist-800-53": [
+        "SC-23"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02"
+      ]
+    }
+  },
+  {
     "id": "auth.session.end-ineffective",
     "name": "Ending a Session Leaves It Signed In",
     "severity": "medium",
