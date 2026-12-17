@@ -52,7 +52,7 @@ are 🟡.
 | [Signing in](#signing-in) | Forms, two-step, recorded, TOTP, passkeys, OAuth2, commands, Digest, NTLM, client certificates, magic links, many accounts with roles | Burp, Escape | Level; ahead on passkeys (with Burp), inboxes you own, and accounts the scan registers; behind on request signing |
 | [Server-side injection](#server-side-injection) | 20+ classes, confirmed before reported, out of band | Invicti, Burp | Level with the best; ahead on ReDoS, CSV injection, and second-order SQL injection's depth |
 | [XSS and client side](#xss-and-client-side) | Reflected, stored, DOM, CSTI, prototype pollution, WebSockets, data sent to third parties | Burp, Invicti | Level; **ahead** on WebSockets and third-party data leaks |
-| [Authentication and sessions](#authentication-and-sessions) | Enumeration, CSRF, JWT, fixation, sign-out, lockout, reset, MFA, OAuth, SAML, password policy, default credentials | Escape (mostly in its AI pentest product) | **Far ahead**: most of this isn't in any commercial scanner's DAST |
+| [Authentication and sessions](#authentication-and-sessions) | Enumeration, CSRF, JWT, known framework secrets, fixation, sign-out, lockout, reset, MFA, OAuth, SAML, password policy, default credentials | Escape (mostly in its AI pentest product) | **Far ahead**: most of this isn't in any commercial scanner's DAST |
 | [Access control](#access-control) | Anonymous access, cross-account (pages and APIs), roles, 403 bypass, spec-declared security | Escape, StackHawk | Level; ahead outside APIs (the others need an OpenAPI or GraphQL schema) |
 | [HTTP and infrastructure](#http-and-infrastructure) | Smuggling (H1, H2), desync, cache poisoning and deception, uploads, CORS | Burp, Invicti | Level with Burp and Invicti; far ahead of the rest |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, depth, CSRF; responses against the spec | Escape, Invicti | Level on GraphQL; ahead on spec conformance; behind on rate limits |
@@ -173,6 +173,7 @@ mostly in their separate AI pentest products.
 | User enumeration | ✅ responses and timing; sign-in, reset, registration | ❌ | 🟡 per product | ❌ | 🟡 IDs, for BOLA | ✅ | ❔ | – |
 | CSRF, token not validated | ✅ also predictable tokens | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 missing token only | – |
 | JWT attacks | ✅ forgery, `none`, embedded keys, `kid`, `jku`, expiry, 100,000 secrets | ✅ | ✅ | 🟡 `none`, weak secrets | ✅ | ✅ | ✅ | – |
+| Known framework secrets (Flask, Express, Laravel, Rails, ASP.NET machineKey, Symfony) | ✅ verified offline (Symfony by a harmless signed fragment) | ❔ | 🟡 ViewState | ❔ | ❔ | ❔ | ❔ | – |
 | Session fixation | ✅ | ❌ | ✅ | ❌ | ❔ | 🟡 AI pentest | ❔ | – |
 | Session valid after sign-out | ✅ and its WebSockets | ❌ | ❔ | ❌ | 🟡 MCP only | 🟡 AI pentest | ❔ | – |
 | Idle timeout | ✅ opt-in | ❌ | ❔ | ❌ | ❔ | ❔ | ❔ | – |
