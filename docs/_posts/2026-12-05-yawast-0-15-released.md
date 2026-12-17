@@ -2,7 +2,6 @@
 layout: post
 title: "yawast 0.15: ready for CI, and testing a lot more"
 date: 2026-12-05 15:00:00 -0500
-author: 'Adam Caudill'
 description: yawast 0.15 adds what running it in CI needs (a config file, baselines, ignore rules, URL scoping, a GitHub Action, and container images) and tests APIs, new parameter types, and new classes of vulnerability.
 ---
 

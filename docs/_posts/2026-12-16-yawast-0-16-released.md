@@ -2,7 +2,6 @@
 layout: post
 title: "yawast 0.16: signed-in scans, compliance reports, and a lot more testing"
 date: 2026-12-16 15:00:00 -0500
-author: 'Adam Caudill'
 description: yawast 0.16 signs in to nearly any application, frames reports by PCI DSS, OWASP ASVS, NIST SP 800-53 and more, adds an HTML report and SSH scanning, and tests far more of what a penetration tester checks by hand.
 ---
 
