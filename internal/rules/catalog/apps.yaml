@@ -1148,3 +1148,27 @@ rules:
         url: https://github.com/advisories/GHSA-f82v-jwr5-mffw
       - title: Next.js and the corrupt middleware
         url: https://zhero-web-sec.github.io/research-and-things/nextjs-and-the-corrupt-middleware
+
+  - id: app.php.cve-2012-1823
+    name: PHP-CGI Takes Its Arguments From the Query String (CVE-2012-1823)
+    severity: critical
+    description: >-
+      PHP runs as CGI and passes a query string without "=" to php-cgi as
+      its command line (before 5.3.12 and 5.4.2): ?-s answered with the
+      page's own source. Anyone can read every script's source (database
+      passwords and keys in configuration files included), and with -d
+      options (allow_url_include and auto_prepend_file=php://input) run
+      code on the server, without credentials.
+    remediation: >-
+      Update PHP: 5.4 and every line before it are long unsupported, and
+      have many other flaws. Run PHP through PHP-FPM or mod_php rather than
+      CGI; until then, refuse query strings starting with "-" at the
+      server (Apache's RewriteCond %{QUERY_STRING} ^[^=]*$ with
+      RewriteCond %{QUERY_STRING} %2d|\- [NC]).
+    cwe: [88, 94]
+    tags: [apps, php, rce, disclosure]
+    references:
+      - title: CVE-2012-1823
+        url: https://nvd.nist.gov/vuln/detail/CVE-2012-1823
+      - title: CISA KEV - CVE-2012-1823
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

@@ -1,0 +1,15 @@
+# PHP 5.4.1 as CGI (CVE-2012-1823: the query string becomes php-cgi's
+# arguments), from vulhub's image, and PHP 7.4 under Apache's mod_php (not
+# CGI), for apps.php-cgi; see README.md.
+#   docker compose -f test/labs/php-cgi/compose.yaml up -d
+services:
+  php-541-cgi:
+    image: vulhub/php:5.4.1-cgi
+    platform: linux/amd64
+    volumes: ["./www:/var/www/html:ro"]
+    ports: ["127.0.0.1:9861:80"]
+  php-74-apache:
+    image: vulhub/php:7.4.33-apache
+    platform: linux/amd64
+    volumes: ["./www:/var/www/html:ro"]
+    ports: ["127.0.0.1:9862:80"]
