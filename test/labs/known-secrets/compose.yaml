@@ -1,0 +1,27 @@
+# Real Express, Laravel, and Rails apps whose cookies are signed with a known
+# secret, and twins with random ones, for http.known-secrets; see README.md.
+#   docker compose -f test/labs/known-secrets/compose.yaml up -d --build
+services:
+  express-known:
+    build: ./express
+    ports: ["127.0.0.1:9821:3000"]
+  express-random:
+    build: ./express
+    environment: {SECRET: "lab-random-0f3a9c2e7b5d1f4a8c6e0b2d4f6a8c1e"}
+    ports: ["127.0.0.1:9822:3000"]
+  laravel-known:          # Firefly III's example key
+    build: ./laravel
+    environment: {APP_KEY: "SomeRandomStringOf32CharsExactly", APP_ENV: production, APP_DEBUG: "false"}
+    ports: ["127.0.0.1:9823:8000"]
+  laravel-random:
+    build: ./laravel
+    environment: {APP_KEY: "base64:t2pXlVHk9Qm1y8wq3mJqzRZ2fH0rXc8oV3nV7xYk5sQ=", APP_ENV: production, APP_DEBUG: "false"}
+    ports: ["127.0.0.1:9824:8000"]
+  rails-known:            # Chatwoot's example key
+    build: ./rails
+    environment: {SECRET_KEY_BASE: "replace_with_lengthy_secure_hex"}
+    ports: ["127.0.0.1:9825:3000"]
+  rails-random:
+    build: ./rails
+    environment: {SECRET_KEY_BASE: "lab0random0c4f8e2a6d1b9f3e7c5a0d2b4f6e8a1c3e5d7f9b0a2c4e6f8a1b3c5d7e9f0a2b4c6d8e1f3a5c7e9b0d2f4a6c8e1b3d5f7a9c0e2b4d6f8"}
+    ports: ["127.0.0.1:9826:3000"]

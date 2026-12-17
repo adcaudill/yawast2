@@ -9463,6 +9463,39 @@
     }
   },
   {
+    "id": "http.express.known-secret",
+    "name": "Express Cookies Signed With a Known Secret",
+    "severity": "high",
+    "description": "The site signs its cookies (express-session's session ID, cookie-parser's signed cookies, or cookie-session's session) with a secret known to be used: one from Express's documentation or examples (\"keyboard cat\", from express-session's README, is the best known), or a placeholder. Whoever knows it can sign cookies of their own: a session ID of their choosing (session fixation, or guessing another user's), or, with cookie-session, the whole session, with whatever user and roles it holds. yawast verified the signature offline; it sent no forged cookie.",
+    "remediation": "Set the secret to a long random value kept out of source control (express-session's secret, cookieParser(secret), cookie-session's keys), from the environment or a secrets store; rotating it signs out every session.",
+    "cwe": [
+      321,
+      798
+    ],
+    "tags": [
+      "http",
+      "session",
+      "express",
+      "node"
+    ],
+    "references": [
+      {
+        "title": "express-session - secret",
+        "url": "https://github.com/expressjs/session#secret"
+      }
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07"
+      ]
+    }
+  },
+  {
     "id": "http.files.api-description",
     "name": "API Description Published",
     "severity": "info",
@@ -13282,6 +13315,49 @@
     }
   },
   {
+    "id": "http.laravel.known-key",
+    "name": "Laravel Cookies Encrypted With a Known APP_KEY",
+    "severity": "critical",
+    "description": "The site's Laravel cookies (the session, XSRF-TOKEN) carry a MAC made with an APP_KEY known to be used: Laravel's own example value before 5.3, or one a product ships in its example configuration (the evidence names which). With the key, anyone can decrypt the site's cookies and encrypt values it trusts: forged sessions and CSRF tokens, and, where Laravel unserializes what it decrypts (cookies before 5.6.30, CVE-2018-15133, and an application's own decrypt() calls), PHP objects whose gadget chains run code. Hundreds of leaked APP_KEYs have been used this way. yawast verified the MAC offline; it sent nothing forged.",
+    "remediation": "Generate a new key (php artisan key:generate), set it in APP_KEY from the environment rather than a committed .env, and keep it out of source control; rotating it invalidates sessions and anything the application encrypted with the old key (re-encrypt stored data, or use APP_PREVIOUS_KEYS). Update Laravel.",
+    "cwe": [
+      321,
+      798,
+      502
+    ],
+    "tags": [
+      "http",
+      "session",
+      "laravel",
+      "php"
+    ],
+    "references": [
+      {
+        "title": "Laravel - Encryption",
+        "url": "https://laravel.com/docs/encryption"
+      },
+      {
+        "title": "CVE-2018-15133",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-15133"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07",
+        "A08"
+      ]
+    }
+  },
+  {
     "id": "http.mcp.auth-metadata-invalid",
     "name": "MCP Server's Authentication Metadata Is Wrong",
     "severity": "low",
@@ -14103,6 +14179,45 @@
       ],
       "pci-dss": [
         "6.4.3"
+      ]
+    }
+  },
+  {
+    "id": "http.rails.known-secret",
+    "name": "Rails Session Cookie Made With a Known secret_key_base",
+    "severity": "critical",
+    "description": "The site's Rails session cookie is encrypted or signed with a secret_key_base (or, on Rails 3, secret_token) known to be used: one a product ships in its example configuration (the evidence names which). With it, anyone can read and forge the session, signing in as any user, and where the cookie serializer is Marshal (the default before Rails 4.1, and kept by many upgraded apps), forge Ruby objects that run code when the session is loaded. yawast verified the cookie offline; it sent nothing forged.",
+    "remediation": "Generate a new secret_key_base (bin/rails secret), set it through credentials or SECRET_KEY_BASE from the environment, and keep it out of source control; rotating it signs out every session. Use the JSON cookie serializer.",
+    "cwe": [
+      321,
+      798,
+      502
+    ],
+    "tags": [
+      "http",
+      "session",
+      "rails",
+      "ruby"
+    ],
+    "references": [
+      {
+        "title": "Rails - Securing Rails Applications, custom credentials",
+        "url": "https://guides.rubyonrails.org/security.html#custom-credentials"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07",
+        "A08"
       ]
     }
   },
