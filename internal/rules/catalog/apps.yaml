@@ -1377,3 +1377,27 @@ rules:
         url: https://www.drupal.org/sa-core-2018-002
       - title: CISA KEV - CVE-2018-7600
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.geoserver.cve-2024-36401
+    name: GeoServer Property Name Evaluation (CVE-2024-36401)
+    severity: critical
+    description: >-
+      GeoServer (through GeoTools) evaluates the property names of OGC
+      requests as XPath with commons-jxpath, which calls Java methods
+      (before 2.23.6, 2.24.4, and 2.25.2): asked for the property
+      java.util.Locale.getDefault(), it called it, and failed casting the
+      Locale it got. Anyone can run commands on the server without
+      credentials, through WFS, WMS, or WPS; exploited widely since July
+      2024.
+    remediation: >-
+      Update GeoServer to 2.23.6, 2.24.4, 2.25.2, or later. Until then,
+      remove gt-complex-x.y.jar from the WEB-INF/lib directory (Apache
+      Commons JXPath's entry point; complex features stop working), and
+      keep GeoServer off networks that don't need it.
+    cwe: [95, 94]
+    tags: [apps, geoserver, java, rce]
+    references:
+      - title: GeoServer - GHSA-6jj6-gm7p-fcvv (CVE-2024-36401)
+        url: https://github.com/geoserver/geoserver/security/advisories/GHSA-6jj6-gm7p-fcvv
+      - title: CISA KEV - CVE-2024-36401
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

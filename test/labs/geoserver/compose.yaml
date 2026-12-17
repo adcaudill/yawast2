@@ -1,0 +1,14 @@
+# GeoServer for apps.geoserver (CVE-2024-36401: WFS property names
+# evaluated as JXPath): 2.23.2 (vulhub's image) and 2.25.2 (fixed, the
+# official image, with its demo data); see README.md.
+#   docker compose -f test/labs/geoserver/compose.yaml up -d
+services:
+  geoserver-2232:
+    image: vulhub/geoserver:2.23.2
+    platform: linux/amd64
+    ports: ["127.0.0.1:9941:8080"]
+  geoserver-2252:
+    image: docker.osgeo.org/geoserver:2.25.2
+    platform: linux/amd64
+    environment: {SKIP_DEMO_DATA: "false"}
+    ports: ["127.0.0.1:9942:8080"]
