@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
@@ -108,7 +110,7 @@ func (MCP) Run(ctx context.Context, env *engine.Env) error {
 		if s == nil {
 			continue
 		}
-		key := s.key()
+		key := s.key(ctx)
 		if prev := seen[key]; prev != nil {
 			prev.also = append(prev.also, cand.u.String())
 			continue
@@ -190,13 +192,21 @@ func connectMCP(ctx context.Context, env *engine.Env, u *url.URL, given bool) *m
 	return s
 }
 
-// key identifies a server reached at several URLs (/mcp and /mcp/).
-func (s *mcpServer) key() string {
+// key identifies a server reached at several URLs (/mcp and /mcp/, or
+// every path under a prefix it's mounted at): on one host, the same
+// transport, name, version, and tools.
+func (s *mcpServer) key(ctx context.Context) string {
 	if s.c == nil {
 		return "refused " + s.url.Host + strings.TrimSuffix(s.url.Path, "/")
 	}
-	return string(s.c.Transport) + " " + s.c.Info.Name + " " + s.c.Info.Version + " " + s.c.Endpoint.Host +
-		strings.TrimSuffix(s.c.Endpoint.Path, "/")
+	tools, _, _ := s.c.Tools(ctx)
+	fps := make([]string, 0, len(tools))
+	for _, t := range tools {
+		fps = append(fps, t.Fingerprint())
+	}
+	sort.Strings(fps)
+	sum := sha256.Sum256([]byte(strings.Join(fps, "\x00")))
+	return strings.Join([]string{string(s.c.Transport), s.c.Info.Name, s.c.Info.Version, s.c.Endpoint.Host, hex.EncodeToString(sum[:8])}, " ")
 }
 
 // where is the URL a client connects to: the event stream for SSE.

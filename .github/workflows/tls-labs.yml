@@ -32,6 +32,9 @@ on:
       - 'checks/auth/totprace.go'
       - 'test/labs/api-access/**'
       - 'test/labs/websocket-auth/**'
+      - 'test/labs/mcp/**'
+      - 'checks/web/mcp*.go'
+      - 'internal/mcpx/**'
       - 'checks/web/websocket.go'
       - 'checks/web/wsauth.go'
       - 'checks/auth/wssession.go'
@@ -75,6 +78,9 @@ on:
       - 'checks/auth/totprace.go'
       - 'test/labs/api-access/**'
       - 'test/labs/websocket-auth/**'
+      - 'test/labs/mcp/**'
+      - 'checks/web/mcp*.go'
+      - 'internal/mcpx/**'
       - 'checks/web/websocket.go'
       - 'checks/web/wsauth.go'
       - 'checks/auth/wssession.go'
@@ -128,6 +134,8 @@ jobs:
           - lab: api-access
             validate: python3 validate.py "$YAWAST"
           - lab: websocket-auth
+            validate: python3 validate.py "$YAWAST"
+          - lab: mcp
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

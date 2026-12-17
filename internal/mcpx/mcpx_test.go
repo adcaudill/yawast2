@@ -215,8 +215,8 @@ func TestClassify(t *testing.T) {
 	}{
 		{Tool{Name: "search_notes", Annotations: &Annotations{ReadOnlyHint: &yes}}, ReadOnly},
 		{Tool{Name: "weather", Annotations: &Annotations{ReadOnlyHint: &yes}}, ReadOnly},
-		{Tool{Name: "search_notes"}, Write},                                                  // no annotation: may write
-		{Tool{Name: "sendEmail", Annotations: &Annotations{ReadOnlyHint: &yes}}, Write},       // the name says otherwise
+		{Tool{Name: "search_notes"}, Write},                                             // no annotation: may write
+		{Tool{Name: "sendEmail", Annotations: &Annotations{ReadOnlyHint: &yes}}, Write}, // the name says otherwise
 		{Tool{Name: "deleteAllNotes", Annotations: &Annotations{ReadOnlyHint: &yes}}, Destructive},
 		{Tool{Name: "tidy", Annotations: &Annotations{DestructiveHint: &yes}}, Destructive},
 		{Tool{Name: "tidy", Annotations: &Annotations{ReadOnlyHint: &no, DestructiveHint: &no}}, Write},

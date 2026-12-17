@@ -109,6 +109,10 @@ var (
 	hostName  = regexp.MustCompile(`(?i)(^|_)(host|hostname|domain|server|ip|address)($|_)|Host$`)
 	emailName = regexp.MustCompile(`(?i)e-?mail`)
 	idName    = regexp.MustCompile(`(?i)(^|_)id$|Id$`)
+	// searchName is a search's argument: "e", the commonest letter, finds
+	// something in nearly any collection, so a condition injected into the
+	// search changes what comes back.
+	searchName = regexp.MustCompile(`(?i)^(q|query|search|term|terms|keyword|keywords|filter|pattern|text_query|search_term)$`)
 )
 
 func stringSample(name, format string) string {
@@ -127,6 +131,8 @@ func stringSample(name, format string) string {
 		return "README.md"
 	case idName.MatchString(name):
 		return "1"
+	case searchName.MatchString(name):
+		return "e"
 	}
 	return "test"
 }
