@@ -110,6 +110,7 @@ type Client struct {
 	hc      *http.Client
 	slowHC  *http.Client // hc, with a longer timeout (Slow)
 	h2cHC   *http.Client // hc, speaking HTTP/2 in the clear (HTTP2)
+	h2Hosts sync.Map     // hosts that speak only HTTP/2 (PreferHTTP2)
 	opts    Options
 	proxy   *url.URL // nil for direct connections
 	limiter *rate.Limiter
@@ -332,6 +333,17 @@ type http2Key struct{}
 // HTTP2 marks a request that must be sent over HTTP/2: gRPC. Over https
 // it is anyway (ALPN); over http it's sent with prior knowledge (h2c).
 func HTTP2(ctx context.Context) context.Context { return context.WithValue(ctx, http2Key{}, true) }
+
+// PreferHTTP2 sends every cleartext request to host (host:port) over
+// HTTP/2 with prior knowledge: a server that speaks nothing else (gRPC).
+func (c *Client) PreferHTTP2(host string) { c.h2Hosts.Store(strings.ToLower(host), true) }
+
+// HTTP2Only reports an error from a server that answered HTTP/1.1 with
+// HTTP/2 frames (its SETTINGS frame): it speaks only HTTP/2, as gRPC
+// servers do.
+func HTTP2Only(err error) bool {
+	return err != nil && strings.Contains(err.Error(), `malformed HTTP response "\x00\x00`)
+}
 
 // Decoder turns a response body that isn't text (a gRPC message) into text
 // checks can read: what they match and the evidence shows. resp's trailers
@@ -845,7 +857,8 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if ctx.Value(slowKey{}) != nil && c.slowHC != nil {
 		hc = c.slowHC
 	}
-	if ctx.Value(http2Key{}) != nil && req.URL.Scheme == "http" && c.h2cHC != nil {
+	_, h2Only := c.h2Hosts.Load(strings.ToLower(req.URL.Host))
+	if (ctx.Value(http2Key{}) != nil || h2Only) && req.URL.Scheme == "http" && c.h2cHC != nil {
 		hc = c.h2cHC
 	}
 	c.count.Add(1)

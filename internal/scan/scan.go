@@ -22,6 +22,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/datafile"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/grpcx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -541,6 +542,35 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 	}
 	s.GraphQLURL = v.String("graphql-url")
 	s.MCPServers, s.MCPExcludeTools = v.Strings("mcp"), v.Strings("mcp-exclude-tools")
+	s.GRPCServers, s.GRPCExcludeMethods = v.Strings("grpc"), v.Strings("grpc-exclude-methods")
+	if specs := v.Strings("grpc-proto"); len(specs) > 0 {
+		var protos []string
+		for _, spec := range specs {
+			if strings.HasSuffix(strings.ToLower(spec), ".proto") {
+				protos = append(protos, spec)
+				continue
+			}
+			b, err := datafile.Read(ctx, spec, maxAPIDoc)
+			if err != nil {
+				return s, hopts, fmt.Errorf("reading --grpc-proto %s: %w", spec, err)
+			}
+			fds, err := grpcx.ParseDescriptorSet(b)
+			if err != nil {
+				return s, hopts, fmt.Errorf("--grpc-proto %s: %w", spec, err)
+			}
+			s.GRPCFiles = append(s.GRPCFiles, fds...)
+		}
+		if len(protos) > 0 {
+			fds, err := grpcx.CompileProtos(ctx, protos)
+			if err != nil {
+				return s, hopts, fmt.Errorf("--grpc-proto: %w", err)
+			}
+			s.GRPCFiles = append(s.GRPCFiles, fds...)
+		}
+		if _, err := grpcx.FromFiles(s.GRPCFiles); err != nil {
+			return s, hopts, fmt.Errorf("--grpc-proto: %w", err)
+		}
+	}
 	if spec := v.String("asn-data"); spec != "embedded" && spec != "" {
 		if s.ASN, err = asn.Load(ctx, spec); err != nil {
 			return s, hopts, fmt.Errorf("loading ASN data: %w", err)
