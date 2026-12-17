@@ -11,6 +11,9 @@ networks:
       config: [{subnet: 172.31.44.0/24}]
 x-activemq: &activemq
   platform: linux/amd64
+  # 5.17.3's JDK 11 crashes reading cgroup v2 limits (GitHub's runners):
+  # skip its container detection.
+  environment: {JAVA_TOOL_OPTIONS: "-XX:-UseContainerSupport"}
   dns: [172.31.44.10]
   depends_on: [interactsh]
   ports: ["127.0.0.1:61616:61616", "127.0.0.1:9891:8161"]
