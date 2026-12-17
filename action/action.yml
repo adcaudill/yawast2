@@ -39,7 +39,7 @@ inputs:
     required: false
     default: "true"
   version:
-    description: The yawast release to install (0.15.0, or latest), or "none" to use yawast already on PATH. Default the release matching this action's tag, else latest.
+    description: The yawast release to install (0.16.0, or latest), or "none" to use yawast already on PATH. Default the release matching this action's tag, else latest.
     required: false
     default: ""
 
