@@ -1,0 +1,19 @@
+# ThinkPHP from vulhub's images, for apps.thinkphp: 5.0.20 (the
+# invokefunction route, CVE-2018-20062, and the _method override), 5.0.23
+# (the _method override), and 6.0.12 (neither); see README.md.
+#   docker compose -f test/labs/thinkphp/compose.yaml up -d
+x-tp: &tp
+  platform: linux/amd64
+services:
+  thinkphp-5020:
+    <<: *tp
+    image: vulhub/thinkphp:5.0.20
+    ports: ["127.0.0.1:9901:80"]
+  thinkphp-5023:
+    <<: *tp
+    image: vulhub/thinkphp:5.0.23
+    ports: ["127.0.0.1:9902:80"]
+  thinkphp-6012:
+    <<: *tp
+    image: vulhub/thinkphp:6.0.12
+    ports: ["127.0.0.1:9903:80"]
