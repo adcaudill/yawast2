@@ -29,6 +29,6 @@ func newTLSCmd(g *globalOpts) *cobra.Command {
 	}
 	addScanFlags(cmd.Flags(), o, scan.TLS)
 	cmd.Flags().StringVar(&o.targetsFile, "targets", "", "read more targets from a file, one per line (# comments)")
-	cmd.Flags().StringVar(&o.outDir, "output-dir", "", "write a report per target to this directory (needed for several targets in json, sarif, junit, or html)")
+	cmd.Flags().StringVar(&o.outDir, "output-dir", "", "write a report per target to this directory (needed for several targets in json, sarif, junit, html, or pdf)")
 	return cmd
 }

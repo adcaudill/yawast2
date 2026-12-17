@@ -16,6 +16,10 @@ description: What changed in each version of yawast.
 * SAML sign-in (`auth.saml`, `--level intrusive`, with an account that signs in through the identity provider): holds the SAML response the browser posts to the service provider and sends forgeries of it, reporting a service provider that doesn't verify the signature, verifies it with the key the response carries, reads its user from an assertion other than the signed one (signature wrapping), stops reading the NameID at a comment, or takes the same response twice.
 * MCP servers (`http.mcp`): finds Model Context Protocol servers, in every revision of the protocol (stateless Streamable HTTP, sessions, and HTTP+SSE), and reports use without credentials or with a made-up token, sessions taken for authentication, missing Origin checks, routing headers that contradict the body, predictable or undying sessions, broken OAuth metadata, instructions and hidden text in tool descriptions, escape sequences in what tools return, and tools that change mid-scan. Its tools' and prompts' arguments are tested by the injection checks: read-only tools at every level, others at `--level intrusive`, destructive ones never. `--mcp` names servers to test, and `--mcp-exclude-tools` tools never to call.
 
+**Reports**
+
+* `--format pdf`: the HTML report as a PDF, with page numbers and a bookmark for each finding, printed with headless Chrome or Chromium (scripts off, nothing loaded from the network). `yawast report` renders one from a saved JSON report.
+
 **Mutual TLS**
 
 * Client certificates (`--client-cert`, PEM or PKCS#12, with `--client-key` and `--client-cert-password`), presented to the target's host (and `--client-cert-host`'s) by every check, gRPC included, and by the headless browser through a local proxy, so signing in and rendering work. A new check, `tls.client-cert`, records whether a site asks for one or requires it, and reports a site that takes any certificate (`tls.client-cert.untrusted-accepted`).

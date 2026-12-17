@@ -20,7 +20,7 @@ dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; 
 .counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 .count { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-width: 96px; } .count b { display: block; font-size: 22px; } .count span { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-th { color: var(--muted); font-weight: 600; } td.url, .facts td { word-break: break-all; }
+th { color: var(--muted); font-weight: 600; } td.url, .facts td { word-break: break-all; } td.val { overflow-wrap: anywhere; min-width: 9em; }
 .facts { margin: 0 0 6px; } .facts th { width: 150px; white-space: nowrap; }
 .sev { display: inline-block; font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; padding: 4px 7px; border-radius: 4px; color: #fff; vertical-align: 2px; }
 .sev-critical { background: var(--critical); } .sev-high { background: var(--high); } .sev-medium { background: var(--medium); } .sev-low { background: var(--low); } .sev-info { background: var(--info); }
@@ -171,7 +171,7 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
     <thead><tr><th>Kind</th><th>Subject</th><th>Value</th></tr></thead>
     <tbody>
     {{- range .Observations}}
-      <tr><td>{{.Kind}}</td><td class="url">{{.Subject}}</td><td class="url">{{.Value}}{{range .Items}}<div>{{.}}</div>{{end}}</td></tr>
+      <tr><td>{{.Kind}}</td><td class="url">{{.Subject}}</td><td class="val">{{.Value}}{{range .Items}}<div>{{.}}</div>{{end}}</td></tr>
     {{- end}}
     </tbody>
   </table>

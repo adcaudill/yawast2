@@ -130,6 +130,9 @@ func runScan(cmd *cobra.Command, g *globalOpts, o *selectionOpts, mode scan.Mode
 	if _, err := output.New(o.format, io.Discard); err != nil {
 		return usageErr(err)
 	}
+	if err := preparePDF(cmd, o.format, o.outFile != "" || o.outDir != ""); err != nil {
+		return usageErr(err)
+	}
 
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -222,8 +225,33 @@ func scanTarget(ctx context.Context, cmd *cobra.Command, g *globalOpts, o *selec
 }
 
 // concatenable are the formats whose reports can follow one another in a
-// stream: several targets' JSON, SARIF, JUnit, or HTML need --output-dir.
+// stream: several targets' JSON, SARIF, JUnit, HTML, or PDF need
+// --output-dir.
 var concatenable = map[string]bool{"text": true, "markdown": true, "jsonl": true}
+
+// preparePDF readies a PDF report before anything runs: it's printed with
+// Chrome or Chromium (--browser, where the command has it), so one must be
+// there, and it isn't written to a terminal. toFile says the report goes to
+// a file.
+func preparePDF(cmd *cobra.Command, format string, toFile bool) error {
+	if !strings.EqualFold(format, "pdf") {
+		return nil
+	}
+	if f := cmd.Flags().Lookup("browser"); f != nil {
+		output.PDFBrowser = f.Value.String()
+	}
+	if !output.PDFAvailable() {
+		return errors.New("--format pdf prints the report with Chrome or Chromium, and none was found (install one, or set --browser)")
+	}
+	if !toFile {
+		if fh, ok := cmd.OutOrStdout().(*os.File); ok {
+			if fi, err := fh.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+				return errors.New("--format pdf writes a binary file: give --output (or redirect it)")
+			}
+		}
+	}
+	return nil
+}
 
 // checkMultiOutput refuses output that several targets' reports would make
 // invalid, and --output-dir with --output.
@@ -265,7 +293,7 @@ func readTargets(path string) ([]string, error) {
 
 // reportExt is each format's file extension.
 var reportExt = map[string]string{"text": "txt", "json": "json", "jsonl": "jsonl", "sarif": "sarif", "markdown": "md",
-	"junit": "xml", "html": "html"}
+	"junit": "xml", "html": "html", "pdf": "pdf"}
 
 // reportName is a target's report file name: its host and port, with
 // anything else replaced.
