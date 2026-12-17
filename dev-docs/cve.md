@@ -129,6 +129,10 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Apache Airflow | CVE-2020-13927 | The experimental REST API open without credentials | `app.airflow.cve-2020-13927` | `apps.airflow`, safe | Probe |
+| Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
+| Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |
+| Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
