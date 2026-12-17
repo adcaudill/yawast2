@@ -7,13 +7,6 @@ agents first, humans too. It is a redesign and rewrite in Go of
 **Website and documentation: [yawast.com](https://yawast.com)** (source in
 [`docs/`](docs/); developer documentation is in [`dev-docs/`](dev-docs/)).
 
-> **Status:** under active development. Coverage includes server- and
-> client-side injection (with out-of-band testing), authentication, sessions,
-> and access control (signed in, with several accounts), APIs (OpenAPI,
-> GraphQL, SOAP), request smuggling, WebSockets, sensitive files, headers,
-> cookies, CORS, known vulnerabilities, outdated software, DNS, SSH, and TLS
-> (for HTTPS and any other TLS service, including STARTTLS).
-
 ## Highlights
 
 - **Targeted scans.** Select checks by ID pattern, tag, or intrusiveness level, and

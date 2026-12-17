@@ -95,13 +95,23 @@ jobs:
   # fresh TOTP codes, on a runner of their own so they don't share the test
   # job's CPU.
   auth:
+    name: auth (${{ matrix.part.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Split in two, each well under -timeout: the account lifecycle
+        # tests (19 registrations, each waiting on mail) and the admin
+        # tests, then everything else, so a new test lands in the second.
+        part:
+          - {name: lifecycle, args: "-run '^(TestAccountLifecycle|TestAdminSessions)$'"}
+          - {name: others, args: "-skip '^(TestAccountLifecycle|TestAdminSessions)$'"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go test -race -timeout 20m ./checks/auth/
+      - run: go test -race -timeout 20m ${{ matrix.part.args }} ./checks/auth/
       # Fail fast: on a pull request, a failed job cancels the run's other
       # jobs rather than leaving them to finish a run that has failed.
       - name: Cancel the run

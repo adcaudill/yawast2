@@ -2,7 +2,6 @@
 layout: post
 title: "yawast 0.14: rewritten in Go, built for automation"
 date: 2026-12-05 02:00:00 -0500
-author: 'Adam Caudill'
 description: yawast 0.14 is a ground-up rewrite in Go — one signed binary for websites, TLS, DNS, and mail, with structured output for CI and an MCP server for AI agents.
 ---
 

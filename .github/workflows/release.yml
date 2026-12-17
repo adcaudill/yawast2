@@ -27,7 +27,27 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go list ./... | grep -v '/test/integration$' | xargs go test -race -timeout 20m
+      - run: go list ./... | grep -v -e '/test/integration$' -e '/checks/auth$' | xargs go test -race -timeout 20m
+
+  # The sign-in tests (checks/auth), split as in ci.yml.
+  auth:
+    name: auth (${{ matrix.part.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Split in two, each well under -timeout: the account lifecycle
+        # tests (19 registrations, each waiting on mail) and the admin
+        # tests, then everything else, so a new test lands in the second.
+        part:
+          - {name: lifecycle, args: "-run '^(TestAccountLifecycle|TestAdminSessions)$'"}
+          - {name: others, args: "-skip '^(TestAccountLifecycle|TestAdminSessions)$'"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -race -timeout 20m ${{ matrix.part.args }} ./checks/auth/
 
   # The xenon integration suite, which runs xenon in-process: each scheme's
   # full scan on a runner of its own (on one runner they share its CPU, and
@@ -52,7 +72,7 @@ jobs:
       - run: go test -race -timeout 40m ${{ matrix.part.args }} ./test/integration/
 
   release:
-    needs: [test, integration]
+    needs: [test, auth, integration]
     runs-on: ubuntu-latest
     environment: release
     permissions:
