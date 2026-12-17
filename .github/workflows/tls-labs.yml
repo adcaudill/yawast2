@@ -48,6 +48,9 @@ on:
       - 'internal/javaser/**'
       - 'test/labs/spark/**'
       - 'checks/apps/spark.go'
+      - 'test/labs/superset/**'
+      - 'checks/web/flasksession.go'
+      - 'internal/flasksession/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -118,6 +121,9 @@ on:
       - 'internal/javaser/**'
       - 'test/labs/spark/**'
       - 'checks/apps/spark.go'
+      - 'test/labs/superset/**'
+      - 'checks/web/flasksession.go'
+      - 'internal/flasksession/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -202,6 +208,8 @@ jobs:
           - lab: ofbiz
             validate: python3 validate.py "$YAWAST"
           - lab: spark
+            validate: python3 validate.py "$YAWAST"
+          - lab: superset
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

@@ -1046,3 +1046,34 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2022-33891
       - title: Metasploit - apache_spark_rce_cve_2022_33891
         url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_spark_rce_cve_2022_33891.rb
+
+  - id: app.superset.cve-2023-27524
+    name: Apache Superset Session Signed With a Known Secret Key (CVE-2023-27524)
+    severity: critical
+    description: >-
+      Apache Superset signs its sessions with a secret key known to be used:
+      a default (the placeholder shipped from 1.4.1, which 2.1.0 refuses at
+      start, or the older one), or an example from its documentation or
+      Docker files (the evidence names which). Whoever
+      knows it can sign a session as any user, the administrator included,
+      and take over Superset: read every connected database, harvest the
+      users' password hashes, and run code (Metasploit's
+      apache_superset_cookie_sig_rce chains this with CVE-2023-39265 and
+      CVE-2023-37941). yawast verified the session cookie's signature
+      offline; it sent no forged session. Any version is affected when the
+      key is known.
+    remediation: >-
+      Set SUPERSET_SECRET_KEY (SECRET_KEY in superset_config.py) to a long
+      random value (openssl rand -base64 42), rotating the encrypted
+      database credentials with superset re-encrypt-secrets, and update to a
+      current release. Treat the instance as compromised if it was exposed:
+      check for administrators, databases, and dashboards you didn't add.
+    cwe: [1188, 321]
+    tags: [apps, superset, session, rce]
+    references:
+      - title: Apache Superset - CVE-2023-27524
+        url: https://lists.apache.org/thread/n0ftx60sllf527j7g11kmt24wvof8xyk
+      - title: Horizon3.ai - CVE-2023-27524 in Apache Superset
+        url: https://www.horizon3.ai/attack-research/disclosures/cve-2023-27524-insecure-default-configuration-in-apache-superset-leads-to-remote-code-execution/
+      - title: Metasploit - apache_superset_cookie_sig_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_superset_cookie_sig_rce.rb

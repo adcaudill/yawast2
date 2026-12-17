@@ -23,6 +23,7 @@ description: What changed in each version of yawast.
 * Apache HugeGraph Server (`apps.hugegraph`): the Gremlin sandbox bypass (CVE-2024-27348), shown by a system property the sandbox refuses, then allows once the script renames its thread; nothing is written and no process starts. Every release without authentication is affected, so the version doesn't rule it out.
 * Apache OFBiz (`apps.ofbiz`): the authentication bypass (CVE-2023-51467), shown on `ping`; and XML-RPC deserializing objects, without credentials (CVE-2020-9496) or through the bypass (CVE-2023-49070), firm from a harmless object and certain with `--oob` (a URLDNS object, which only makes the server look up a host). OFBiz's version is read from its pages.
 * Apache Spark (`apps.spark`): the web UI's `doAs` command injection with ACLs on (CVE-2022-33891). A refused random user shows ACLs are on; an affected version is then firm, a DNS lookup with `--oob` or timed sleeps at `--level intrusive` certain. Spark's version is read from its UI.
+* Flask session keys (`http.flask-session`): session cookies signed with a known key, verified offline from the signature, nothing forged sent. On Apache Superset, its defaults and documented keys (CVE-2023-27524) on any version; elsewhere, Flask's tutorial keys and placeholders. Superset's version is read from its pages.
 
 **Reports**
 

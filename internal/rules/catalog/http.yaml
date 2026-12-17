@@ -3205,3 +3205,26 @@ rules:
     references:
       - title: JSON-RPC 2.0 Specification (Batch)
         url: https://www.jsonrpc.org/specification#batch
+
+  - id: http.flask.weak-secret
+    name: Flask Session Signed With a Known Secret Key
+    severity: high
+    description: >-
+      The site's Flask session cookie is signed with a secret key known to
+      be used: a framework or project default, or one printed in
+      documentation or a tutorial (the evidence names which). Whoever knows
+      the key can sign a session of their own, with any contents the
+      application trusts there (who is signed in, their roles, a cart),
+      and the site accepts it. yawast verified the cookie's signature
+      offline; it sent no forged session.
+    remediation: >-
+      Set SECRET_KEY to a long random value kept out of source control (for
+      example, secrets.token_hex(32), from the environment or a secrets
+      store), and rotate it: changing it signs out every session.
+    cwe: [321, 798]
+    tags: [http, session, flask]
+    references:
+      - title: Flask - SECRET_KEY
+        url: https://flask.palletsprojects.com/en/stable/config/#SECRET_KEY
+      - title: Flask-Unsign
+        url: https://github.com/Paradoxis/Flask-Unsign

@@ -1208,6 +1208,23 @@
     ]
   },
   {
+    "id": "http.flask-session",
+    "name": "Flask session signed with a known key (CVE-2023-27524)",
+    "description": "Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset, asks for /login/ for a session when none was collected.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "http",
+      "session",
+      "flask",
+      "superset"
+    ],
+    "rules": [
+      "http.flask.weak-secret",
+      "app.superset.cve-2023-27524"
+    ]
+  },
+  {
     "id": "http.graphql",
     "name": "GraphQL",
     "description": "Looks for GraphQL endpoints at common paths and crawled URLs, checks whether they answer introspection queries, suggest field names, serve an IDE, batch operations, or run mutations sent as a form or over GET (CSRF), and makes the arguments of the schema's queries injection points.",

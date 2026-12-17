@@ -1,0 +1,33 @@
+# Apache Superset with known and random session keys, and a Flask app, for
+# http.flask-session (CVE-2023-27524); see README.md.
+#   docker compose -f test/labs/superset/compose.yaml up -d --build
+x-superset: &superset
+  platform: linux/amd64
+  # SQLite, initialized on start; a login page is enough (no examples).
+  entrypoint: ["/bin/sh", "-c"]
+  command: ["superset db upgrade >/dev/null 2>&1 && superset init >/dev/null 2>&1; exec gunicorn -b 0.0.0.0:8088 --workers 2 --timeout 120 'superset.app:create_app()'"]
+services:
+  superset-201-default:   # 2.0.1 with the default key (CVE-2023-27524)
+    <<: *superset
+    image: apache/superset:2.0.1
+    ports: ["127.0.0.1:9811:8088"]
+  superset-210-random:    # 2.1.0 with a random key: not vulnerable
+    <<: *superset
+    image: apache/superset:2.1.0
+    environment:
+      SUPERSET_SECRET_KEY: "lab-random-key-7f3c9a1e5b2d4086a9e1c3f5b7d9e1a3"
+    ports: ["127.0.0.1:9812:8088"]
+  superset-411-docs:      # 4.1.1 with a key copied from the docs: vulnerable whatever the version
+    <<: *superset
+    image: apache/superset:4.1.1
+    environment:
+      SUPERSET_SECRET_KEY: "YOUR_OWN_RANDOM_GENERATED_SECRET_KEY"
+    ports: ["127.0.0.1:9813:8088"]
+  flask-weak:             # a Flask app signing its session with "secret"
+    build: ./flaskapp
+    ports: ["127.0.0.1:9814:8000"]
+  flask-strong:           # the same with a random key
+    build: ./flaskapp
+    environment:
+      SECRET_KEY: "lab-random-key-0a2c4e6f8b1d3f5a7c9e0b2d4f6a8c1e"
+    ports: ["127.0.0.1:9815:8000"]
