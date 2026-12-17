@@ -1,0 +1,28 @@
+# A Spring Cloud Function app (one function, uppercase) on 3.2.2
+# (CVE-2022-22963: SpEL in the spring.cloud.function.routing-expression
+# header) and 3.2.3 (fixed), for apps.spring-cloud-function. A
+# self-hosted interactsh-server answers the lab's DNS (*.oast.lab), for
+# --oob; see README.md.
+#   docker compose -f test/labs/spring-cloud-function/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.43.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.43.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.43.10}}
+    ports: ["127.0.0.1:9880:80"]
+  scf-322:
+    build: {context: ./app, args: {SCF: "3.2.2"}}
+    dns: [172.31.43.10]
+    networks: {oob: {ipv4_address: 172.31.43.21}}
+    ports: ["127.0.0.1:9881:8080"]
+    depends_on: [interactsh]
+  scf-323:
+    build: {context: ./app, args: {SCF: "3.2.3"}}
+    dns: [172.31.43.10]
+    networks: {oob: {ipv4_address: 172.31.43.22}}
+    ports: ["127.0.0.1:9882:8080"]
+    depends_on: [interactsh]

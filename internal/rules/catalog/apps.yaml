@@ -1200,3 +1200,25 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-1938
       - title: CISA KEV - CVE-2020-1938
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.spring-cloud-function.cve-2022-22963
+    name: Spring Cloud Function Routing Expression SpEL Injection (CVE-2022-22963)
+    severity: critical
+    description: >-
+      Spring Cloud Function's function router evaluated the
+      spring.cloud.function.routing-expression header as SpEL with a full
+      evaluation context (3.1.6, 3.2.2, and earlier): yawast's expression
+      reached a Java class (a DNS lookup of its callback host, or a sleep).
+      Anyone who can reach the router runs code on the server without
+      credentials.
+    remediation: >-
+      Update Spring Cloud Function to 3.1.7, 3.2.3, or later, which
+      evaluate the header in a restricted context. Until then, strip the
+      header at a proxy, or don't expose the function router.
+    cwe: [917, 94]
+    tags: [apps, spring, java, rce, injection]
+    references:
+      - title: Spring - CVE-2022-22963
+        url: https://spring.io/security/cve-2022-22963
+      - title: CISA KEV - CVE-2022-22963
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
