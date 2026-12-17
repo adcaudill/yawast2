@@ -11,16 +11,16 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 |---|---|---|---|
 | A01 Broken Access Control | 139 | 136 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
-| A03 Software Supply Chain Failures | 40 | 6 | 34 |
+| A03 Software Supply Chain Failures | 42 | 6 | 36 |
 | A04 Cryptographic Failures | 157 | 95 | 62 |
-| A05 Injection | 68 | 61 | 7 |
+| A05 Injection | 69 | 62 | 7 |
 | A06 Insecure Design | 88 | 79 | 9 |
-| A07 Authentication Failures | 143 | 138 | 5 |
+| A07 Authentication Failures | 145 | 140 | 5 |
 | A08 Software or Data Integrity Failures | 27 | 27 | 0 |
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-618 of 619 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+620 of 621 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
@@ -28,16 +28,16 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 |---|---|---|---|
 | A01 Broken Access Control | 129 | 126 | 3 |
 | A02 Cryptographic Failures | 157 | 96 | 61 |
-| A03 Injection | 68 | 61 | 7 |
+| A03 Injection | 69 | 62 | 7 |
 | A04 Insecure Design | 70 | 61 | 9 |
 | A05 Security Misconfiguration | 158 | 18 | 140 |
-| A06 Vulnerable and Outdated Components | 40 | 6 | 34 |
-| A07 Identification and Authentication Failures | 138 | 130 | 8 |
+| A06 Vulnerable and Outdated Components | 42 | 6 | 36 |
+| A07 Identification and Authentication Failures | 140 | 132 | 8 |
 | A08 Software and Data Integrity Failures | 26 | 26 | 0 |
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
 
-617 of 619 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
+619 of 621 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -51,7 +51,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 7 |
 | 7 | CWE-416 Use After Free | 1 |
 | 8 | CWE-125 Out-of-bounds Read | 1 |
-| 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 4 |
+| 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 5 |
 | 10 | CWE-94 Improper Control of Generation of Code | 11 |
 | 11 | CWE-120 Buffer Copy without Checking Size of Input | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 12 | CWE-434 Unrestricted Upload of File with Dangerous Type | 6 |
@@ -63,13 +63,13 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 18 | CWE-20 Improper Input Validation | 12 |
 | 19 | CWE-284 Improper Access Control | 8 |
 | 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 52 |
-| 21 | CWE-306 Missing Authentication for Critical Functionality | 23 |
+| 21 | CWE-306 Missing Authentication for Critical Functionality | 25 |
 | 22 | CWE-918 Server-Side Request Forgery | 6 |
 | 23 | CWE-77 Improper Neutralization of Special Elements used in a Command | 1 |
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-162 of 619 rules sit under one of the 25.
+164 of 621 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 

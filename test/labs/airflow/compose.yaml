@@ -1,0 +1,21 @@
+# Apache Airflow 1.10.10 (CVE-2020-11978, CVE-2020-13927) and 1.10.11 (both
+# fixed), each a webserver and scheduler on SQLite with the example DAGs, for
+# apps.airflow; see README.md.
+#   docker compose -f test/labs/airflow/compose.yaml up -d
+x-airflow: &airflow
+  platform: linux/amd64
+  entrypoint: ["/bin/bash", "-c"]
+  command: ["airflow initdb >/dev/null && (airflow scheduler >/dev/null 2>&1 &) && exec airflow webserver -p 8080"]
+  environment:
+    AIRFLOW__CORE__LOAD_EXAMPLES: "True"
+    AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "10"
+services:
+  airflow-11010:
+    <<: *airflow
+    image: apache/airflow:1.10.10
+    ports: ["127.0.0.1:9761:8080"]
+  airflow-11011:
+    <<: *airflow
+    image: apache/airflow:1.10.11
+    ports: ["127.0.0.1:9762:8080"]

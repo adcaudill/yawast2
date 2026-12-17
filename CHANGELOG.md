@@ -12,6 +12,10 @@ YAWAST before it): its history follows the 0.14.0 entry.
 * SAML sign-in (`auth.saml`, `--level intrusive`, with an account that signs in through the identity provider): holds the SAML response the browser posts to the service provider and sends forgeries of it, reporting a service provider that doesn't verify the signature, verifies it with the key the response carries, reads its user from an assertion other than the signed one (signature wrapping), stops reading the NameID at a comment, or takes the same response twice.
 * MCP servers (`http.mcp`): finds Model Context Protocol servers, in every revision of the protocol (stateless Streamable HTTP, sessions, and HTTP+SSE), and reports use without credentials or with a made-up token, sessions taken for authentication, missing Origin checks, routing headers that contradict the body, predictable or undying sessions, broken OAuth metadata, instructions and hidden text in tool descriptions, escape sequences in what tools return, and tools that change mid-scan. Its tools' and prompts' arguments are tested by the injection checks: read-only tools at every level, others at `--level intrusive`, destructive ones never. `--mcp` names servers to test, and `--mcp-exclude-tools` tools never to call.
 
+**Known vulnerabilities**
+
+* Apache Airflow before 1.10.11 (`apps.airflow`): the experimental REST API open without credentials (CVE-2020-13927), and the example DAG that runs a triggered run's message as a shell command (CVE-2020-11978), shown by reading both; at `--level dangerous`, proved by a run that prints a marker the shell computes. Airflow's version is now read from its pages, for outdated-software findings.
+
 **Reports**
 
 * `--format pdf`: the HTML report as a PDF, with page numbers and a bookmark for each finding, printed with headless Chrome or Chromium (scripts off, nothing loaded from the network). `yawast report` renders one from a saved JSON report.

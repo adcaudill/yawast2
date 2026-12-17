@@ -37,6 +37,8 @@ on:
       - 'test/labs/jsonrpc/**'
       - 'test/labs/mtls/**'
       - 'test/labs/saml/**'
+      - 'test/labs/airflow/**'
+      - 'checks/apps/airflow.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -96,6 +98,8 @@ on:
       - 'test/labs/jsonrpc/**'
       - 'test/labs/mtls/**'
       - 'test/labs/saml/**'
+      - 'test/labs/airflow/**'
+      - 'checks/apps/airflow.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -170,6 +174,8 @@ jobs:
           - lab: mtls
             validate: python3 validate.py "$YAWAST"
           - lab: saml
+            validate: python3 validate.py "$YAWAST"
+          - lab: airflow
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

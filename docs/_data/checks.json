@@ -1606,6 +1606,36 @@
     ]
   },
   {
+    "id": "apps.airflow",
+    "name": "Apache Airflow example DAG command execution (CVE-2020-11978, CVE-2020-13927)",
+    "description": "On Apache Airflow, checks whether the experimental REST API answers without credentials, and whether the example DAG example_trigger_target_dag puts a run's message into its shell command, by reading both. Changes nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "airflow",
+      "rce"
+    ],
+    "rules": [
+      "app.airflow.cve-2020-13927",
+      "app.airflow.cve-2020-11978"
+    ],
+    "affects": [
+      {
+        "product": "apache_airflow",
+        "versions": [
+          "\u003c1.10.11"
+        ]
+      }
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Proves execution: unpauses the example DAG (pausing it again after), triggers a run whose message makes the shell print a random marker and a product, and reads it in the task's log. The run stays in the DAG's history."
+      }
+    ]
+  },
+  {
     "id": "apps.apache.proxy-ssrf",
     "name": "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
     "description": "On pages that may be reverse-proxied, sends \"?unix:\" with a long socket path and another page of the site after \"|\", and reports pages that answer with that other page.",

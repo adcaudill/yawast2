@@ -51,6 +51,7 @@ var Names = map[string]string{
 	"kibana":         "Kibana",
 	"jira":           "Jira",
 	"confluence":     "Confluence",
+	"apache_airflow": "Apache Airflow",
 }
 
 // Categories classifies products for inventory (observations).
@@ -61,6 +62,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
+	"apache_airflow": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -97,9 +99,11 @@ var (
 
 	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
 	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
-	wpGenerator    = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
-	wpFeed         = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
-	wpReadme       = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
+	// Airflow 1.x's pages link the documentation of their release.
+	airflowDocs = regexp.MustCompile(`<a href="(https://airflow\.apache\.org/docs/(\d+\.\d+[\d.]*))/?"`)
+	wpGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
+	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
+	wpReadme    = regexp.MustCompile(`(?s)WordPress.{0,200}?(Version (\d[\d.]*))`)
 )
 
 // Components returns the product/version tokens in a Server or
@@ -175,6 +179,9 @@ func Identify(ex *httpx.Exchange) []Detection {
 					product = "confluence"
 				}
 				out = append(out, Detection{Product: product, Version: string(m[2]), Source: "ajs-version-number meta tag", Raw: string(m[1])})
+			}
+			if m := airflowDocs.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_airflow", Version: string(m[2]), Source: "documentation link", Raw: string(m[1])})
 			}
 			if m := wpGenerator.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "generator meta tag", Raw: string(m[1])})

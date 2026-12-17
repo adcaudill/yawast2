@@ -30,6 +30,102 @@
     }
   },
   {
+    "id": "app.airflow.cve-2020-11978",
+    "name": "Airflow Example DAG Command Injection (CVE-2020-11978)",
+    "severity": "critical",
+    "description": "Apache Airflow serves the example DAG example_trigger_target_dag with its run's conf[\"message\"] written into bash_task's shell command, and its experimental REST API answers without credentials. Anyone who can reach the web server can trigger a run with a message of their own and run commands on the workers as the Airflow user, with its access to the connections and secrets DAGs use. Metasploit's apache_airflow_dag_rce module does this. Confirmed at --level dangerous by a run that printed a marker the shell computed.",
+    "remediation": "Update Airflow to 1.10.11 or later. Until then, set [core] load_examples = False and remove the example DAGs from the database, and deny the experimental API ([api] auth_backend = airflow.api.auth.backend.deny_all). Check DAG runs triggered externally, and the workers, for signs of compromise.",
+    "cwe": [
+      78,
+      306
+    ],
+    "tags": [
+      "apps",
+      "airflow",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Apache Airflow - CVE-2020-11978",
+        "url": "https://lists.apache.org/thread/cn57zwylxsnzjyjztwqxpmly0x9q5ljx"
+      },
+      {
+        "title": "CVE-2020-11978",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-11978"
+      },
+      {
+        "title": "Metasploit - apache_airflow_dag_rce",
+        "url": "https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_airflow_dag_rce.rb"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.airflow.cve-2020-13927",
+    "name": "Airflow Experimental API Open Without Credentials (CVE-2020-13927)",
+    "severity": "high",
+    "description": "Apache Airflow's experimental REST API answered without credentials. Before 1.10.11 its default authentication backend lets every request in, so anyone who can reach the web server can trigger any DAG with a configuration of their own, read task details and pools, and, with a DAG that runs what its configuration says (the example DAGs, loaded by default, include one: CVE-2020-11978), run commands on the workers.",
+    "remediation": "Update Airflow (1.10.11 denies the experimental API by default; 2.x turns it off). Until then, set [api] auth_backend = airflow.api.auth.backend.deny_all, or an authenticating backend, and keep the web server off networks that don't need it.",
+    "cwe": [
+      306,
+      1188
+    ],
+    "tags": [
+      "apps",
+      "airflow"
+    ],
+    "references": [
+      {
+        "title": "Apache Airflow - CVE-2020-13927",
+        "url": "https://lists.apache.org/thread/mq1bpqf3ztg1nhyc5qbrjobfrzttwx1d"
+      },
+      {
+        "title": "CVE-2020-13927",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-13927"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.apache.cve-2021-40438",
     "name": "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
     "severity": "high",

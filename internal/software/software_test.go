@@ -22,6 +22,7 @@ func TestIdentifyPages(t *testing.T) {
 		{"/wp-login.php", `<link rel='stylesheet' href='https://x.test/wp-admin/load-styles.php?c=0&amp;dir=ltr&amp;load%5Bchunk_0%5D=dashicons,buttons&amp;ver=6.4.2' />` +
 			`<form name="loginform" id="loginform">`, "wordpress", "6.4.2"},
 		{"/wp-login.php", `<link href="/wp-admin/css/login.min.css?ver=5.8.1"><input name="log">`, "wordpress", "5.8.1"},
+		{"/admin/", `<title>Airflow - DAGs</title><a href="https://airflow.apache.org/docs/1.10.10">Docs</a>`, "apache_airflow", "1.10.10"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string
