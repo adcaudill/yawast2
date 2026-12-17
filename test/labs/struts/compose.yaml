@@ -1,0 +1,21 @@
+# Apache Struts 2 from vulhub's images, for apps.struts: 2.3.30 (S2-045,
+# CVE-2017-5638), the 2.3.34 showcase with an action-chaining config
+# (S2-057, CVE-2018-11776; vulhub's), and 2.5.25 (both fixed); see
+# README.md.
+#   docker compose -f test/labs/struts/compose.yaml up -d
+x-struts: &struts
+  platform: linux/amd64
+services:
+  struts-2330:
+    <<: *struts
+    image: vulhub/struts2:2.3.30
+    ports: ["127.0.0.1:9841:8080"]
+  struts-2334:
+    <<: *struts
+    image: vulhub/struts2:2.3.34-showcase
+    volumes: ["./struts-actionchaining.xml:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/struts-actionchaining.xml"]
+    ports: ["127.0.0.1:9842:8080"]
+  struts-2525:
+    <<: *struts
+    image: vulhub/struts2:2.5.25
+    ports: ["127.0.0.1:9843:8080"]

@@ -1077,3 +1077,74 @@ rules:
         url: https://www.horizon3.ai/attack-research/disclosures/cve-2023-27524-insecure-default-configuration-in-apache-superset-leads-to-remote-code-execution/
       - title: Metasploit - apache_superset_cookie_sig_rce
         url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_superset_cookie_sig_rce.rb
+
+  - id: app.struts.cve-2017-5638
+    name: Apache Struts 2 OGNL Injection in Content-Type (S2-045, CVE-2017-5638)
+    severity: critical
+    description: >-
+      Apache Struts 2's multipart parser evaluated OGNL from the request's
+      Content-Type (2.3.5 to 2.3.31, 2.5 to 2.5.10): yawast's Content-Type
+      had the response carry a header holding a product the expression
+      computed. Anyone can run commands on the server without credentials;
+      this is the flaw behind the 2017 Equifax breach, exploited at scale
+      within days of its release and still.
+    remediation: >-
+      Update Struts to the newest release (2.3.32 and 2.5.10.1 fixed this,
+      but later releases fix further OGNL injections). Until then, filter
+      Content-Type headers holding OGNL (%{ or ${) at a proxy, or switch to
+      the Jakarta Stream or Pell multipart parser.
+    cwe: [917, 94]
+    tags: [apps, struts, java, rce, injection]
+    references:
+      - title: Apache Struts - S2-045
+        url: https://cwiki.apache.org/confluence/display/WW/S2-045
+      - title: CVE-2017-5638
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-5638
+      - title: CISA KEV - CVE-2017-5638
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.struts.cve-2018-11776
+    name: Apache Struts 2 OGNL Injection in the Namespace (S2-057, CVE-2018-11776)
+    severity: critical
+    description: >-
+      An Apache Struts 2 action without a namespace took its namespace from
+      the URL and evaluated it as OGNL in its result (to 2.3.34, 2.5 to
+      2.5.16, with alwaysSelectFullNamespace on and a redirect, chain, or
+      postback result): yawast put ${a*b} where the namespace goes, and the
+      redirect carried the product. Anyone can run commands on the server
+      without credentials.
+    remediation: >-
+      Update Struts to the newest release (2.3.35 and 2.5.17 fixed this).
+      Until then, give every action and result a namespace, and turn
+      alwaysSelectFullNamespace off.
+    cwe: [917, 94]
+    tags: [apps, struts, java, rce, injection]
+    references:
+      - title: Apache Struts - S2-057
+        url: https://cwiki.apache.org/confluence/display/WW/S2-057
+      - title: CVE-2018-11776
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-11776
+
+  - id: app.nextjs.cve-2025-29927
+    name: Next.js Middleware Bypass (CVE-2025-29927)
+    severity: critical
+    description: >-
+      Next.js served a page its middleware turns away (a redirect to
+      sign in, or a refusal) when the request's x-middleware-subrequest
+      header named the middleware: Next.js takes that header as "the
+      middleware already ran", and skips it (before 12.3.5, 13.5.9,
+      14.2.25, and 15.2.3). Whatever the middleware enforces, signing in,
+      authorization, rewrites, security headers, doesn't apply to anyone
+      who sends the header.
+    remediation: >-
+      Update Next.js (12.3.5, 13.5.9, 14.2.25, 15.2.3, or later). Until
+      then, strip x-middleware-subrequest from incoming requests at the
+      proxy or CDN, and check authorization in the pages and API routes
+      themselves, not only in middleware.
+    cwe: [285, 863]
+    tags: [apps, nextjs, node, auth]
+    references:
+      - title: GHSA-f82v-jwr5-mffw (CVE-2025-29927)
+        url: https://github.com/advisories/GHSA-f82v-jwr5-mffw
+      - title: Next.js and the corrupt middleware
+        url: https://zhero-web-sec.github.io/research-and-things/nextjs-and-the-corrupt-middleware
