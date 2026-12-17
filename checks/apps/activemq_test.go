@@ -38,7 +38,7 @@ func fakeBroker(t *testing.T, version string, vulnerable bool, hit func(string))
 			info := append([]byte{1}, "ActiveMQ"...)
 			info = append(info, 0, 0, 0, 12, 1)
 			info = append(info, "ProviderVersion\x09\x00"...)
-			info = append(append(info, byte(len(version))), version...) //nolint:gosec // a short version string
+			info = append(append(info, byte(len(version))), version...)    //nolint:gosec // a short version string
 			frame := binary.BigEndian.AppendUint32(nil, uint32(len(info))) //nolint:gosec // a short test frame
 			_, _ = c.Write(append(frame, info...))
 			_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
