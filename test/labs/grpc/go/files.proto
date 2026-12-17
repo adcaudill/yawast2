@@ -1,0 +1,16 @@
+syntax = "proto3";
+package lab.files.v1;
+option go_package = "grpclab/filespb";
+
+message ReadFileRequest { string path = 1; }
+message ReadFileResponse { string content = 1; }
+message ListFilesRequest { string folder = 1; }
+message ListFilesResponse { repeated string names = 1; }
+message RemoveFileRequest { string path = 1; }
+message RemoveFileResponse {}
+
+service FileService {
+  rpc ReadFile(ReadFileRequest) returns (ReadFileResponse);
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  rpc RemoveFile(RemoveFileRequest) returns (RemoveFileResponse);
+}

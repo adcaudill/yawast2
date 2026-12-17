@@ -153,7 +153,7 @@ func grpcServers(ctx context.Context, env *engine.Env) []*grpcServer {
 	}
 	origin := add(&url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host})
 	for _, ex := range pages(env) {
-		if !strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "javascript") {
+		if ct := strings.ToLower(ex.Response.Header.Get("Content-Type")); !strings.Contains(ct, "javascript") && !strings.Contains(ct, "html") {
 			continue
 		}
 		for _, m := range grpcMethodPath.FindAllStringSubmatch(string(ex.Body), 200) {

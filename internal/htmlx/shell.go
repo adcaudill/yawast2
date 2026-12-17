@@ -47,6 +47,7 @@ func ClientRendered(body []byte) Shell {
 		mountEmpty            bool
 		mountName             string
 		emberConfig           bool // ember-cli's <meta name="app/config/environment">
+		grpcWeb               bool // an inline script that makes gRPC-Web calls
 	)
 	for {
 		tt := z.Next()
@@ -114,6 +115,9 @@ func ClientRendered(body []byte) Shell {
 			if t == "" {
 				continue
 			}
+			if skip == "script" && strings.Contains(t, "application/grpc-web") {
+				grpcWeb = true
+			}
 			switch skip {
 			case "noscript":
 				noscriptText.WriteString(t + " ")
@@ -126,6 +130,13 @@ func ClientRendered(body []byte) Shell {
 		}
 	}
 done:
+	// A script that calls a gRPC-Web service fetches what the page shows:
+	// its calls are found only in a browser.
+	if grpcWeb {
+		s.Signals = append(s.Signals, "gRPC-Web calls in its scripts")
+		s.Needed = true
+		return s
+	}
 	if scripts == 0 {
 		return s
 	}

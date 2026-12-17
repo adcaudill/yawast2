@@ -1,0 +1,33 @@
+// The lab's services; see README.md.
+syntax = "proto3";
+package lab.v1;
+
+message Note { string id = 1; string title = 2; string body = 3; }
+message GetNoteRequest { string id = 1; }
+message SearchNotesRequest { string query = 1; int32 limit = 2; }
+message SearchNotesResponse { repeated Note notes = 1; }
+message ReadAttachmentRequest { string path = 1; }
+message ReadAttachmentResponse { string content = 1; }
+message PingHostRequest { string host = 1; }
+message PingHostResponse { string output = 1; }
+message FetchPreviewRequest { string url = 1; }
+message FetchPreviewResponse { string text = 1; }
+message CreateNoteRequest { Note note = 1; }
+message DeleteNoteRequest { string id = 1; }
+message Empty {}
+message Stats { int64 notes = 1; string version = 2; }
+
+service NotesService {
+  rpc GetNote(GetNoteRequest) returns (Note);
+  rpc SearchNotes(SearchNotesRequest) returns (SearchNotesResponse);
+  rpc ReadAttachment(ReadAttachmentRequest) returns (ReadAttachmentResponse);
+  rpc PingHost(PingHostRequest) returns (PingHostResponse) { option idempotency_level = NO_SIDE_EFFECTS; }
+  rpc FetchPreview(FetchPreviewRequest) returns (FetchPreviewResponse) { option idempotency_level = NO_SIDE_EFFECTS; }
+  rpc CreateNote(CreateNoteRequest) returns (Note);
+  rpc DeleteNote(DeleteNoteRequest) returns (Empty);
+  rpc WatchNotes(GetNoteRequest) returns (stream Note);
+}
+
+service AdminService {
+  rpc GetStats(Empty) returns (Stats);
+}
