@@ -98,7 +98,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | HAR files | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | **P1 S** |
 | Burp or proxy traffic | ❌ | ✅ | ✅ Burp | 🟡 proxy discovery | ❔ | ❔ | ❔ | **P1 S** (in `comparison.md`) |
 | gRPC | ✅ native and gRPC-Web; reflection, `.proto`, descriptor sets, or the app's own calls without a schema | ❌ (manual BApps) | 🟡 `.proto` import, one service a scan | ✅ reflection, descriptor sets | 🟡 gRPC-Web from traffic, no schema | 🟡 discovered only | ❌ | – (`test/labs/grpc`) |
-| JSON-RPC | ❌ | ❔ | ❔ | ✅ | ❔ | ❔ | ❔ | P3 S |
+| JSON-RPC | ✅ OpenRPC, `system.listMethods`, captured calls; products (Ethereum, aria2, Kodi, Bitcoin Core, Transmission) | ❌ | ❌ | ✅ OpenRPC, `rpc.discover`; fuzzing (2.0 only) | ❌ | ❌ | ❌ | – (`test/labs/jsonrpc`) |
 | Hidden parameters | ✅ batches of common and site-wide names | ❔ | ❔ | ❌ | ❔ | ❔ | ❔ | – |
 | Cookies and headers as inputs | ✅ where the app reads them | ✅ | ✅ | ✅ | ❔ | ❔ | ❔ | – |
 | Specs generated from source code | ❌ | ❌ | ❌ | 🟡 connected repositories (paid) | ❔ | 🟡 | 🟡 AI, from a linked repository | – (a scanner's input, not its job) |
@@ -293,6 +293,13 @@ Most of it is outside what yawast is for, but users will ask.
 - **Access control without a schema.** yawast compares accounts on the pages
   the crawl reached, not only on documented API operations; Invicti, Snyk,
   and StackHawk need an OpenAPI or GraphQL schema to test it.
+- **JSON-RPC.** Beyond StackHawk's OpenRPC fuzzing (the only vendor that
+  documents any): JSON-RPC 1.0 too, the site's own calls captured in the
+  browser, products whose open RPC gives control (Ethereum clients' admin
+  and debug namespaces and keyed accounts, aria2, Transmission, Kodi,
+  Bitcoin Core), a per-method authentication matrix, made-up tokens, error
+  data, CORS, batching beside sign-in methods, and methods classified by
+  name so destructive ones are never called.
 - **gRPC.** Native gRPC and gRPC-Web, with every schema source (reflection
   v1 and v1alpha, `.proto` files, descriptor sets) and none: the app's own
   gRPC-Web calls, captured in the browser, are fuzzed by field number. And

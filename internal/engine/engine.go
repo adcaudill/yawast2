@@ -75,6 +75,11 @@ type Settings struct {
 	// WSDLDocs are WSDL documents given with --wsdl (files or URLs), read
 	// for the target whatever addresses they name.
 	WSDLDocs []APIDoc
+	// JSONRPCServers are JSON-RPC endpoints (URLs, or paths on the target)
+	// given with --jsonrpc; JSONRPCExcludeMethods glob patterns of methods
+	// never called (--jsonrpc-exclude-methods).
+	JSONRPCServers        []string
+	JSONRPCExcludeMethods []string
 	// GRPCServers are gRPC servers (URLs, or host:port) given with --grpc;
 	// GRPCFiles their schema, from --grpc-proto (.proto files or descriptor
 	// sets), for servers without reflection; GRPCExcludeMethods glob patterns

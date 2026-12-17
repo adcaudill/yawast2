@@ -59,7 +59,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets; MCP servers; gRPC | Burp, Nuclei | Level; ahead on MCP servers (beside Burp's MCP extension) and gRPC |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets; MCP servers; gRPC; JSON-RPC | Burp, Nuclei | Level; ahead on MCP servers (beside Burp's MCP extension), gRPC, and JSON-RPC |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing, each vulnerability probe checked against the real vulnerable release in CI; a grade, client simulation, and a remediation plan with each change's cost to clients; the application's other hosts, ticket key rotation, CT against CAA, a certificate calendar | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, name server redundancy, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes; reports framed by PCI DSS, OWASP ASVS, or NIST SP 800-53 | ZAP | Ahead |
@@ -446,6 +446,10 @@ read a safe subset of Nuclei templates (MIT licensed).
 | gRPC transcoding gateways: methods as JSON at their gRPC paths, and around authentication | ✅ (`test/labs/grpc`: grpc-gateway) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | gRPC message-size and decompression limits | ✅ intrusive, one message each | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | gRPC streaming methods fuzzed | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M |
+| JSON-RPC endpoints found, and their methods (OpenRPC, `system.listMethods`, captured calls) | ✅ 2.0 and 1.0 | 🟡 generic JSON | 🟡 generic JSON | ❌ | ❌ | ❌ | – |
+| JSON-RPC products with open control (Ethereum admin/debug and accounts, aria2, Transmission, Kodi, Bitcoin Core) | ✅ (`test/labs/jsonrpc`: geth, aria2, Transmission) | ❌ | ❌ | 🟡 Ethereum detection, debug and txpool | ❌ | ❌ | – |
+| JSON-RPC authentication matrix, made-up tokens, error data, CORS, batching | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| JSON-RPC over WebSocket | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M |
 
 ## TLS
 

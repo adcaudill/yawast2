@@ -16,6 +16,7 @@ yawast scan https://staging.example.com
 2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters, including identifiers in paths (`/item/42`). Cookies and headers become inputs too where pages read them: the site's own cookies, headers its responses name in `Vary`, and `X-Forwarded-For`, `Referer`, `User-Agent`, and `Accept-Language`.
    - Client-rendered applications are loaded in headless Chrome, so their routes, forms, and API calls are found too.
    - APIs described by an OpenAPI (Swagger) document, a GraphQL schema that answers introspection, or a SOAP service's WSDL (found on the site, or asked for with `?wsdl`), are added from their descriptions, so the injection checks test them even when no page calls them. Descriptions in files can be given with `--openapi`, `--graphql-schema`, and `--wsdl`. SOAP operations that don't look like reads (Get..., Find..., Search...), and POST, PUT, and PATCH operations, are tested at `--level intrusive`. Operations that look destructive (DELETE, and anything named like deleting, paying, or changing a password) are left out, as are GraphQL mutations; see [requests yawast leaves alone](/usage/#requests-yawast-leaves-alone).
+   - JSON-RPC services (the target, common paths, `--jsonrpc`, and the calls the site's pages make) add their methods' parameters; see [JSON-RPC services](#json-rpc-services).
    - gRPC services (the target, `--grpc`, and gRPC-Web services the site's pages call) add their methods' fields; see [gRPC services](#grpc-services).
    - MCP servers (at the usual paths, crawled URLs, or `--mcp`) add their tools' and prompts' arguments; see [MCP servers](#mcp-servers).
    - A target with a path (`https://example.com/app/`) is scanned as that application: the crawl stays under `/app/`, and known files are looked for in `/app/` as well as at the root. Scan the root to crawl the whole site.
@@ -34,6 +35,7 @@ yawast scan https://staging.example.com
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), Next.js and React Server Components (React2Shell, CVE-2025-55182), Spring Framework (Spring4Shell, CVE-2022-22965), Log4j (Log4Shell, CVE-2021-44228, out of band), Apache Commons Text (Text4Shell, CVE-2022-42889, out of band), bash in CGI scripts (Shellshock, CVE-2014-6271 and CVE-2014-6278), Apache httpd's Optionsbleed (CVE-2017-9798), sample CGI scripts that print their environment, debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar, with whether their stored request records can be read; ChromeLogger and FirePHP logs in headers; framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).
 - **Access control:** signed-in pages served without the session, pages one account reaches that the site shows only another (with `--login-user2`), access rules bypassed (a path written another way, rewrite headers, loopback client addresses), and the client's address taken from a header anyone can send.
 - **Accounts:** password change forms that don't ask for the current password, user enumeration through login forms, and password reset forms for the accounts given with `--username` (reset forms send email, so guessed addresses are never tried), with no username submitted more than four times per kind of form, below common lockout limits; session fixation, sessions still valid after signing out, the password shown back after signing in, pages a redirect to sign in carries anyway, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
+- **JSON-RPC services:** products whose open RPC gives control (Ethereum clients' admin and debug namespaces, aria2 without a secret, Kodi, Bitcoin Core), published method lists, methods that answer without credentials or with a made-up token, error details, CORS, and batching beside sign-in methods; their methods' parameters are tested for injection ([below](#json-rpc-services)).
 - **gRPC services:** server reflection left on, gRPC over cleartext, admin services (channelz, CSDS) open to anyone, methods that answer without credentials (including streaming methods an interceptor skips) or with a made-up token, error details (stack traces, SQL, DebugInfo), and gRPC-Web services that allow any origin; their methods' fields are tested for injection ([below](#grpc-services)).
 - **MCP servers:** Model Context Protocol servers that answer without credentials or with a made-up token, take a session for authentication, don't check Origin or their routing headers, hand out predictable session IDs, publish broken OAuth metadata, carry instructions or hidden text in their tool descriptions, return escape sequences, or change their tools mid-scan; their tools' arguments are tested for injection ([below](#mcp-servers)).
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
@@ -459,6 +461,36 @@ At `--level intrusive`, with an account that signs in through the provider, `aut
 | `auth.oauth.pkce-not-enforced` | for a public client, a code asked for with a PKCE challenge, exchanged without the verifier |
 
 The check also finds flows a single-page app builds in script, by loading the site and the account's sign-in page in a browser. A callback's effect is judged on the client's home page, against what a visitor without cookies sees. It's judged only when the browser's cookies before the callback aren't signed in already, which isn't the case for a client on the provider's own host or one that signs in by script. The scan says when it can't judge.
+
+## JSON-RPC services
+
+`http.jsonrpc` finds JSON-RPC endpoints (2.0, and 1.0) and tests them. It tries `--jsonrpc` (URLs, or paths on the target), the target itself, the usual paths (`/rpc`, `/jsonrpc`, `/json-rpc`, `/api/rpc`, `/api/jsonrpc`, `/api_jsonrpc.php`, `/json`), and the endpoints the site's pages call, as seen in the browser. An endpoint is one that answers a method that doesn't exist with a JSON-RPC error.
+
+```sh
+yawast scan http://10.0.0.7:8545/ --checks http.jsonrpc
+yawast scan https://app.example.com --jsonrpc /api/rpc --header "Authorization: Bearer $TOKEN"
+```
+
+Its methods are learned from an OpenRPC document (`rpc.discover`, or `openrpc.json` beside the endpoint), `system.listMethods`, and the calls the site's pages make. A harmless call each identifies products whose open RPC gives control: an Ethereum client (`web3_clientVersion`, then `rpc_modules` and `eth_accounts`), aria2 (`aria2.getVersion`), Kodi (`JSONRPC.Version`), Bitcoin Core (`getblockchaininfo`), and Transmission (`session-get` at `/transmission/rpc`, past its session header). Each endpoint is recorded as a `jsonrpc` observation. It reports:
+
+| Finding | What it saw |
+|---|---|
+| `http.jsonrpc.privileged-exposed` | a product's control API open without credentials: an Ethereum client's admin, debug, personal, or miner namespaces, or accounts it holds keys for; aria2 without `--rpc-secret`; Kodi; Bitcoin Core; Transmission without a password |
+| `http.jsonrpc.discovery-exposed` | the method list (OpenRPC, or `system.listMethods`) handed out without credentials (not for known products, whose methods are no secret) |
+| `http.jsonrpc.unauthenticated` | without credentials, some read-only methods refused (HTTP 401 or 403, or an error saying so) while others answered |
+| `http.jsonrpc.unauthenticated-service` | without credentials, the read-only methods answered and none refused (low) |
+| `http.jsonrpc.fake-token-accepted` | a method that refused a call without credentials answered one with a made-up bearer token |
+| `http.jsonrpc.error-details` | an error's message or `data` holds a stack trace, a database error, or file paths |
+| `http.jsonrpc.cors` | the endpoint's preflight allows any origin (a page can call a node or tool on the visitor's machine) |
+| `http.jsonrpc.batch-unlimited` | where there are sign-in or code methods, a batch of 20 calls was answered whole (guesses past limits that count requests) |
+
+The parameters of methods an OpenRPC document describes become injection points, and so do the site's own calls, seen in the browser, with the values they sent. What a method may do is read from its name past its namespace (`eth_getBalance` is a get, `aria2.addUri` an add):
+
+- **Read-only** (a read verb such as get, list, search, or lookup, with no write or delete verb): at every level, and probed without credentials.
+- **Write** (anything else, including names without a verb): at `--level intrusive`, through the safety filter.
+- **Destructive** (a delete verb: delete, remove, purge, ...): never, unless `--destructive`.
+
+`--jsonrpc-exclude-methods` names more methods never to call (`--jsonrpc-exclude-methods 'admin_*,*.reset'`).
 
 ## gRPC services
 

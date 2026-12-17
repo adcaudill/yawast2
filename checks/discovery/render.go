@@ -20,6 +20,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/jsonrpc"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -370,7 +371,23 @@ func (r *renderRun) apiPoints() (n int, otherHosts []string) {
 			}
 			continue
 		}
-		r.points.add(inject.FromRequest(req.Method, u, req.ContentType, req.Body, req.Headers, "api@"+req.Page)...)
+		pts := inject.FromRequest(req.Method, u, req.ContentType, req.Body, req.Headers, "api@"+req.Page)
+		// A JSON-RPC call: what it may do is in its method's name, not its
+		// HTTP method (always POST).
+		if m, ok := jsonrpc.FromBody(req.Body); ok {
+			safety := jsonrpc.Classify(m.Name)
+			if safety == jsonrpc.Destructive && !r.env.Settings.Destructive {
+				continue
+			}
+			for i := range pts {
+				pts[i].ReadOnly = safety == jsonrpc.ReadOnly
+				pts[i].Context = append(pts[i].Context, m.Name)
+				if jp := pts[i].JSONPath; len(jp) >= 2 && jp[0] == "params" {
+					pts[i].Name = m.Name + strings.TrimPrefix(pts[i].Name, "params")
+				}
+			}
+		}
+		r.points.add(pts...)
 	}
 	sort.Strings(otherHosts)
 	return len(r.points.list) - before, otherHosts

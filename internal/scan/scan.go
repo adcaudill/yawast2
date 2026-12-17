@@ -543,6 +543,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 	s.GraphQLURL = v.String("graphql-url")
 	s.MCPServers, s.MCPExcludeTools = v.Strings("mcp"), v.Strings("mcp-exclude-tools")
 	s.GRPCServers, s.GRPCExcludeMethods = v.Strings("grpc"), v.Strings("grpc-exclude-methods")
+	s.JSONRPCServers, s.JSONRPCExcludeMethods = v.Strings("jsonrpc"), v.Strings("jsonrpc-exclude-methods")
 	if specs := v.Strings("grpc-proto"); len(specs) > 0 {
 		var protos []string
 		for _, spec := range specs {
