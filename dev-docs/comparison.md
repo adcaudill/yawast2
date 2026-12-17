@@ -3,7 +3,8 @@
 `parity.md` made sure the rewrite kept what yawast-ng did. This file looks
 outward: what the other tools people use for DAST in CI check, how yawast
 compares, and what to build next. It's grouped by topic, so it's clear where
-yawast leads, where it's level, and where it's behind.
+yawast leads, where it's level, and where it's behind. `commercial.md` does
+the same for commercial DAST products sold for CI.
 
 ## The tools
 
