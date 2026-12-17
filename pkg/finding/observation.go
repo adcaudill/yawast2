@@ -70,6 +70,9 @@ var ObservationKinds = map[string]string{
 	"jsonrpc": "A JSON-RPC endpoint (http.jsonrpc). Subject: its URL; Value: 2.0 or 1.0. Items: the methods known. Data: product " +
 		"(Ethereum client, aria2, Kodi, Bitcoin Core, and its version), discovery (rpc.discover, openrpc.json, system.listMethods), " +
 		"methods, read_only, write, destructive, captured (the site's own calls seen), points, not_called.",
+	"tls.client-auth": "How an HTTPS target treats TLS client certificates (tls.client-cert), when it asks for one. Subject: host:port; " +
+		"Value: required or optional. Items: the certificate authorities it names. Data: acceptable_cas, without_certificate, " +
+		"untrusted_certificate (a self-signed one yawast made), scan_certificate (--client-cert's): each the status, or how it was refused.",
 	"mcp": "A Model Context Protocol server (http.mcp). Subject: its URL (the event stream for HTTP+SSE); Value: its transport " +
 		"(streamable-http-stateless, streamable-http, http+sse) and protocol version, or \"requires credentials\". Items: its tools. " +
 		"Data: server (name and version), auth (none or required), tools, read_only, write, destructive (by what calling them may do), " +

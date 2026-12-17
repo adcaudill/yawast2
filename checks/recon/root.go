@@ -4,6 +4,7 @@ package recon
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -46,6 +47,10 @@ func (Root) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	if err != nil {
+		if m := err.Error(); strings.Contains(m, "tls: certificate required") || strings.Contains(m, "tls: bad certificate") ||
+			strings.Contains(m, "tls: unknown certificate") {
+			return fmt.Errorf("fetching target: %w (the server wants a TLS client certificate: --client-cert)", err)
+		}
 		return fmt.Errorf("fetching target: %w", err)
 	}
 	engine.Set(env.KB, facts.Root, ex)

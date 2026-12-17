@@ -35,6 +35,10 @@ on:
       - 'test/labs/mcp/**'
       - 'test/labs/grpc/**'
       - 'test/labs/jsonrpc/**'
+      - 'test/labs/mtls/**'
+      - 'internal/httpx/clientcert.go'
+      - 'internal/browser/certproxy.go'
+      - 'checks/web/clientcert.go'
       - 'checks/web/jsonrpc.go'
       - 'internal/jsonrpc/**'
       - 'checks/web/grpc*.go'
@@ -87,6 +91,10 @@ on:
       - 'test/labs/mcp/**'
       - 'test/labs/grpc/**'
       - 'test/labs/jsonrpc/**'
+      - 'test/labs/mtls/**'
+      - 'internal/httpx/clientcert.go'
+      - 'internal/browser/certproxy.go'
+      - 'checks/web/clientcert.go'
       - 'checks/web/jsonrpc.go'
       - 'internal/jsonrpc/**'
       - 'checks/web/grpc*.go'
@@ -152,6 +160,8 @@ jobs:
           - lab: grpc
             validate: python3 validate.py "$YAWAST"
           - lab: jsonrpc
+            validate: python3 validate.py "$YAWAST"
+          - lab: mtls
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

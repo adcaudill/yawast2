@@ -279,6 +279,9 @@ func BrowserConfig(c *httpx.Client, exec string) browser.Config {
 	cfg := browser.Config{Exec: exec}
 	if c != nil {
 		cfg.Proxy, cfg.UserAgent, cfg.Account = c.Proxy(), c.UserAgent(), c.Account
+		if cert := c.ClientCert(); cert != nil {
+			cfg.ClientCert, cfg.ClientCertFor = cert, func(h string) bool { return c.ClientCertFor(h) }
+		}
 	}
 	return cfg
 }

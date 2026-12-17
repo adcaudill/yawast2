@@ -1,0 +1,5 @@
+syntax = "proto3";
+package lab.mtls.v1;
+message SearchRequest { string query = 1; }
+message SearchReply { repeated string names = 1; }
+service ItemService { rpc SearchItems(SearchRequest) returns (SearchReply); }

@@ -24,7 +24,7 @@ requirements:
     testable: true
     note: "Covered: sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too"
     cwes: [204, 307]
-    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted, http.grpc.gateway-auth-bypass, http.jsonrpc.unauthenticated*, http.jsonrpc.fake-token-accepted, http.jsonrpc.privileged-exposed, http.jsonrpc.batch-unlimited]
+    rules: [auth.api.*, auth.lockout.*, auth.session.*, auth.totp.*, auth.email-code.*, auth.default-credentials, auth.password-reset.*, auth.oauth.*, auth.user-enum.*, http.jwt.*, auth.password.*, http.mcp.unauthenticated*, http.mcp.fake-token-accepted, http.mcp.session-*, http.mcp.auth-metadata-*, http.grpc.unauthenticated*, http.grpc.fake-token-accepted, http.grpc.gateway-auth-bypass, http.jsonrpc.unauthenticated*, http.jsonrpc.fake-token-accepted, http.jsonrpc.privileged-exposed, http.jsonrpc.batch-unlimited, tls.client-cert.untrusted-accepted]
 
   - id: "API3"
     title: "Broken Object Property Level Authorization"

@@ -73,6 +73,14 @@ func (c *Client) DialALPN(ctx context.Context, target *url.URL, protos []string)
 	}
 	cfg := scanTLS(c.opts.InsecureSkipVerify)
 	cfg.NextProtos = protos
+	if o, ok := ctx.Value(certOverrideKey{}).(certOverride); ok {
+		if o.cert != nil {
+			cfg.GetClientCertificate = presenting(o.cert)
+		}
+	} else if c.ClientCertFor(target.Host) && ctx.Value(anonymousCtxKey{}) == nil {
+		cfg.GetClientCertificate = presenting(c.opts.ClientCert)
+		cfg.Renegotiation = tls.RenegotiateOnceAsClient
+	}
 	if net.ParseIP(target.Hostname()) == nil {
 		cfg.ServerName = target.Hostname()
 	}

@@ -96,6 +96,17 @@ YAWAST_LOGIN_PASSWORD='…' YAWAST_LOGIN_PASSWORD2='…' yawast scan https://app
 
 Signed in, yawast also tests how the application handles sessions, in a session of its own so the scan's is never signed out. It reports **session fixation** (the session ID the browser had before signing in still works after it) and a **session that survives signing out** (it clicks the application's Sign out link or button, then replays the session from before), and the **password kept in browser storage** (`localStorage` or `sessionStorage`, signed in, as it is or encoded). It judges whether a request is signed in on the page signing in led to, or on `--login-check-url` when given.
 
+### Client certificates (mutual TLS)
+
+A site that wants a TLS client certificate gets the one `--client-cert` names: PEM (the certificate, and its key unless `--client-key` names a file of its own), or PKCS#12 (`.p12`, `.pfx`), whose password comes from `--client-cert-password` or `YAWAST_CLIENT_CERT_PASSWORD`. Every request to the target's host carries it, the checks' and the crawler's, gRPC included; `--client-cert-host` adds more hosts (`*.example.com`). It's presented whatever certificate authorities the server names. The headless browser, which can't take one itself, goes through a local proxy that presents it, so signing in and client-rendered pages work too.
+
+```sh
+YAWAST_CLIENT_CERT_PASSWORD=... yawast scan https://internal.example.com --client-cert client.p12
+yawast scan https://api.example.com --client-cert client.pem --client-key client.key --client-cert-host auth.example.com
+```
+
+`tls.client-cert` records whether a site asks for a client certificate, requires it, and which authorities it names, and reports one that takes a self-signed certificate yawast makes up (`tls.client-cert.untrusted-accepted`): the server, or the application behind it, checks that a certificate came, not who issued it. Requests the scan makes "without credentials" leave the certificate out too. Without `--client-cert`, a site that requires one is noted.
+
 ### Accounts in a configuration file
 
 The `auth` section of a `--config` file describes each account in one place, with its own sign-in method, lost-session hints, and hosts. Use it for anything the flags can't express: HTTP Basic, an API token, a second account that signs in differently, or credentials kept in files. The first account is the scan's own; a second is the one tried on the first's pages.

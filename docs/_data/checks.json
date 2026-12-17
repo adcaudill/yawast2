@@ -1538,6 +1538,23 @@
     ]
   },
   {
+    "id": "tls.client-cert",
+    "name": "TLS client certificates",
+    "description": "Finds whether an HTTPS target asks for a TLS client certificate (mutual TLS), which certificate authorities it names, and whether it requires one, and reports a target that takes a self-signed client certificate yawast makes up, as if any certificate were proof of identity.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "tls",
+      "auth"
+    ],
+    "rules": [
+      "tls.client-cert.untrusted-accepted"
+    ],
+    "observes": [
+      "tls.client-auth"
+    ]
+  },
+  {
     "id": "tls.clients",
     "name": "TLS client simulation",
     "description": "Works out, from the enumeration (nothing sent), the protocol, suite, and group each of a set of real clients would negotiate (their ClientHellos captured from the clients), and reports current clients that can't connect.",

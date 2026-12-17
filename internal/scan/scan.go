@@ -321,6 +321,23 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 		}
 		hopts.Scope = scope
 	}
+	if hopts.ClientCert != nil {
+		// The certificate names its holder: it goes to the target and the
+		// hosts named for it, not to every host a page loads from.
+		hosts := append([]string{strings.ToLower(target.Hostname())}, v.Strings("client-cert-host")...)
+		hopts.ClientCertFor = func(h string) bool {
+			for _, want := range hosts {
+				want = strings.ToLower(strings.TrimSpace(want))
+				if h == want || (strings.HasPrefix(want, "*.") && strings.HasSuffix(h, want[1:])) {
+					return true
+				}
+			}
+			return false
+		}
+		if p := httpx.ClientCertProblem(hopts.ClientCert, time.Now()); p != "" {
+			notes = append(notes, p+"; servers will likely refuse it")
+		}
+	}
 	// Sign-out links are held from the signed-in session whatever the
 	// level (as the safety filter holds them, even with --destructive).
 	hopts.SignsOut = func(method string, u *url.URL) bool {
@@ -471,6 +488,15 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 	hopts.Proxy = v.String("proxy")
 	if p := hopts.Proxy; p != "" && !strings.Contains(p, "://") {
 		hopts.Proxy = "http://" + p // host:port, as yawast-ng took it
+	}
+	if path := v.String("client-cert"); path != "" {
+		pw := v.String("client-cert-password")
+		if pw == "" {
+			pw = os.Getenv("YAWAST_CLIENT_CERT_PASSWORD")
+		}
+		if hopts.ClientCert, err = httpx.LoadClientCert(path, v.String("client-key"), pw); err != nil {
+			return s, hopts, fmt.Errorf("--client-cert: %w", err)
+		}
 	}
 	hopts.Timeout = v.Duration("timeout")
 	hopts.RequestsPerSecond = v.Float("rate")
