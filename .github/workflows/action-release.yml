@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The release to test (0.15.0, or latest)
+        description: The release to test (0.16.0, or latest)
         default: latest
 
 permissions:

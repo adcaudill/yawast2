@@ -7,11 +7,12 @@ agents first, humans too. It is a redesign and rewrite in Go of
 **Website and documentation: [yawast.com](https://yawast.com)** (source in
 [`docs/`](docs/); developer documentation is in [`dev-docs/`](dev-docs/)).
 
-> **Status:** early development. Injection (SQL, XSS, command), user
-> enumeration, sensitive files, headers, cookies, CORS, outdated software,
-> DNS, and TLS (certificates, configuration, protocol features, and
-> implementation vulnerabilities such as Heartbleed and ROBOT, for HTTPS and
-> any other TLS service, including STARTTLS) are covered.
+> **Status:** under active development. Coverage includes server- and
+> client-side injection (with out-of-band testing), authentication, sessions,
+> and access control (signed in, with several accounts), APIs (OpenAPI,
+> GraphQL, SOAP), request smuggling, WebSockets, sensitive files, headers,
+> cookies, CORS, known vulnerabilities, outdated software, DNS, SSH, and TLS
+> (for HTTPS and any other TLS service, including STARTTLS).
 
 ## Highlights
 
@@ -19,8 +20,9 @@ agents first, humans too. It is a redesign and rewrite in Go of
   test one request's parameters directly (`--data`, `--param`), without a crawl.
 - **For agents.** `yawast mcp` serves the same scans to AI agents over the Model
   Context Protocol, within limits set by whoever runs it.
-- **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, Markdown,
-  JUnit XML, and text.
+- **Structured output.** JSON (versioned schema), streaming JSONL, SARIF, HTML,
+  Markdown, JUnit XML, and text; reports framed by PCI DSS, OWASP ASVS, NIST
+  SP 800-53, the OWASP Top 10s, and the CWE Top 25 (`--compliance`).
   Findings (problems) are kept apart from observations (the technologies and
   versions in use, allowed methods, third-party scripts, crawl coverage), so
   an inventory never fails a build.
@@ -28,7 +30,11 @@ agents first, humans too. It is a redesign and rewrite in Go of
   a config file, ignore rules with expiry dates, and baselines, so builds fail
   only on new findings; URL scoping; a GitHub Action and container images.
 - **Active testing.** Injection checks run against discovered parameters, gated
-  by an explicit intrusiveness level.
+  by an explicit intrusiveness level, with a safety filter that holds back
+  requests that look destructive.
+- **Signed-in scans.** Forms, tokens, OAuth2, Digest and NTLM, recorded
+  sign-ins, passkeys, and TOTP; several accounts with roles; lost sessions
+  restored automatically.
 - **Single static binary.** No runtime dependencies.
 
 ## Usage
