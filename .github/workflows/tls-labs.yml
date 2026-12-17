@@ -51,6 +51,11 @@ on:
       - 'test/labs/superset/**'
       - 'checks/web/flasksession.go'
       - 'internal/flasksession/**'
+      - 'test/labs/known-secrets/**'
+      - 'test/labs/symfony/**'
+      - 'checks/web/knownsecrets.go'
+      - 'checks/web/symfonyfragment.go'
+      - 'internal/knownkeys/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -124,6 +129,11 @@ on:
       - 'test/labs/superset/**'
       - 'checks/web/flasksession.go'
       - 'internal/flasksession/**'
+      - 'test/labs/known-secrets/**'
+      - 'test/labs/symfony/**'
+      - 'checks/web/knownsecrets.go'
+      - 'checks/web/symfonyfragment.go'
+      - 'internal/knownkeys/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -210,6 +220,10 @@ jobs:
           - lab: spark
             validate: python3 validate.py "$YAWAST"
           - lab: superset
+            validate: python3 validate.py "$YAWAST"
+          - lab: known-secrets
+            validate: python3 validate.py "$YAWAST"
+          - lab: symfony
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"
