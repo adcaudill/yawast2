@@ -55,6 +55,7 @@ var Names = map[string]string{
 	"apache_airflow":   "Apache Airflow",
 	"apache_druid":     "Apache Druid",
 	"apache_hugegraph": "Apache HugeGraph",
+	"apache_ofbiz":     "Apache OFBiz",
 }
 
 // Categories classifies products for inventory (observations).
@@ -65,7 +66,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
-	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application",
+	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -103,6 +104,8 @@ var (
 	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
 	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
 	// Airflow 1.x's pages link the documentation of their release.
+	// OFBiz's footer: its release (18.12 shows only the line).
+	ofbizRelease = regexp.MustCompile(`Apache OFBiz\.</a>\s*(Release\s+(?:release)?(\d+\.\d+(?:\.\d+)?))`)
 	// Druid's /status and HugeGraph's root name their version.
 	druidStatus = regexp.MustCompile(`("version"\s*:\s*"(\d+\.\d+[\w.-]*)")`)
 	airflowDocs = regexp.MustCompile(`<a href="(https://airflow\.apache\.org/docs/(\d+\.\d+[\d.]*))/?"`)
@@ -184,6 +187,9 @@ func Identify(ex *httpx.Exchange) []Detection {
 					product = "confluence"
 				}
 				out = append(out, Detection{Product: product, Version: string(m[2]), Source: "ajs-version-number meta tag", Raw: string(m[1])})
+			}
+			if m := ofbizRelease.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_ofbiz", Version: string(m[2]), Source: "page footer", Raw: string(m[1])})
 			}
 			if m := airflowDocs.FindSubmatch(body); m != nil {
 				out = append(out, Detection{Product: "apache_airflow", Version: string(m[2]), Source: "documentation link", Raw: string(m[1])})

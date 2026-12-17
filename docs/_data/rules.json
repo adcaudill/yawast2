@@ -725,6 +725,165 @@
     }
   },
   {
+    "id": "app.ofbiz.cve-2020-9496",
+    "name": "Apache OFBiz XML-RPC Deserialization Without Credentials (CVE-2020-9496)",
+    "severity": "critical",
+    "description": "Apache OFBiz's XML-RPC endpoint (/webtools/control/xmlrpc) takes requests without credentials and deserializes the Java objects they carry. OFBiz's libraries hold gadget chains (ROME, CommonsBeanutils), so anyone can run commands as the OFBiz user; Metasploit's apache_ofbiz_deserialization module does this. Certain when the server looked up the callback host a URLDNS object names (--oob); firm when XML-RPC answered a call carrying a harmless object, as every release that has XML-RPC deserializes.",
+    "remediation": "Update OFBiz to the newest release (24.09.x). XML-RPC needs a login from 17.12.04 and is gone from 18.12.10; until updated, block /webtools/control/xmlrpc at a proxy.",
+    "cwe": [
+      502,
+      306
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSL-2020-069 - Apache OFBiz XML-RPC deserialization",
+        "url": "https://securitylab.github.com/advisories/GHSL-2020-069-apache_ofbiz"
+      },
+      {
+        "title": "CVE-2020-9496",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-9496"
+      },
+      {
+        "title": "Metasploit - apache_ofbiz_deserialization",
+        "url": "https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_ofbiz_deserialization.rb"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.ofbiz.cve-2023-49070",
+    "name": "Apache OFBiz XML-RPC Deserialization Through the Authentication Bypass (CVE-2023-49070)",
+    "severity": "critical",
+    "description": "Apache OFBiz 18.12.09 or earlier still has its XML-RPC endpoint, which deserializes the Java objects requests carry, behind a login check that requirePasswordChange=Y passes (CVE-2023-51467): yawast reached it that way, without credentials, so anyone can run commands as the OFBiz user through OFBiz's gadget chains. Certain when the server looked up the callback host a URLDNS object names (--oob); firm when XML-RPC answered a call carrying a harmless object.",
+    "remediation": "Update OFBiz to the newest release (24.09.x): 18.12.10 removed XML-RPC and 18.12.11 fixed the bypass. Until then, block /webtools/control/xmlrpc at a proxy.",
+    "cwe": [
+      502,
+      287
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - CVE-2023-49070",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CVE-2023-49070",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-49070"
+      },
+      {
+        "title": "Metasploit - apache_ofbiz_deserialization",
+        "url": "https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_ofbiz_deserialization.rb"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.ofbiz.cve-2023-51467",
+    "name": "Apache OFBiz Authentication Bypass (CVE-2023-51467)",
+    "severity": "critical",
+    "description": "Apache OFBiz let a request without a session through its login check: /webtools/control/ping answered PONG to a request with an empty USERNAME, any PASSWORD, and requirePasswordChange=Y, and the login page without them. Before 18.12.11 these parameters pass the check on any request, so anyone reaches what needs a login: XML-RPC (CVE-2023-49070), and webtools' ProgramExport, which runs Groovy (code execution, exploited in the wild since January 2024).",
+    "remediation": "Update OFBiz to the newest release (24.09.x; 18.12 is no longer maintained, and 18.12.11 to 18.12.15 fixed further bypasses such as CVE-2024-38856). Keep webtools off networks that don't need it.",
+    "cwe": [
+      287,
+      863
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - CVE-2023-51467",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CVE-2023-51467",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51467"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-51467",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",

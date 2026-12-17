@@ -1792,6 +1792,41 @@
     ]
   },
   {
+    "id": "apps.ofbiz",
+    "name": "Apache OFBiz authentication bypass and XML-RPC deserialization (CVE-2023-51467, CVE-2020-9496, CVE-2023-49070)",
+    "description": "On Apache OFBiz, asks /webtools/control/ping with and without requirePasswordChange=Y (the authentication bypass), and sends XML-RPC a harmless serialized object, without credentials and through the bypass: with --oob, a URLDNS object that only makes the server look up the callback host.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "auth",
+      "deserialization"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2023-51467",
+      "app.ofbiz.cve-2020-9496",
+      "app.ofbiz.cve-2023-49070"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.11"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.php-fpm",
     "name": "PHP-FPM remote code execution (CVE-2019-11043)",
     "description": "On nginx + PHP sites, sends the public PoC's detection requests (newline in PATH_INFO, query strings of 1500-1950 bytes), which crash vulnerable PHP-FPM workers. Off by default.",

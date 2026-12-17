@@ -43,6 +43,9 @@ on:
       - 'checks/apps/druid.go'
       - 'test/labs/hugegraph/**'
       - 'checks/apps/hugegraph.go'
+      - 'test/labs/ofbiz/**'
+      - 'checks/apps/ofbiz.go'
+      - 'internal/javaser/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -108,6 +111,9 @@ on:
       - 'checks/apps/druid.go'
       - 'test/labs/hugegraph/**'
       - 'checks/apps/hugegraph.go'
+      - 'test/labs/ofbiz/**'
+      - 'checks/apps/ofbiz.go'
+      - 'internal/javaser/**'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -188,6 +194,8 @@ jobs:
           - lab: druid
             validate: python3 validate.py "$YAWAST"
           - lab: hugegraph
+            validate: python3 validate.py "$YAWAST"
+          - lab: ofbiz
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"
