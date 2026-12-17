@@ -1354,3 +1354,26 @@ rules:
     references:
       - title: Nacos - Authentication
         url: https://nacos.io/en/docs/latest/manual/admin/auth/
+
+  - id: app.drupal.cve-2018-7600
+    name: Drupal Render Array Injection (Drupalgeddon2, CVE-2018-7600)
+    severity: critical
+    description: >-
+      Drupal kept the "#" keys of form API requests (before 7.58, 8.3.9,
+      8.4.6, and 8.5.1), so a request's render array names a #post_render
+      callback, any PHP function, which runs as the form is rendered:
+      yawast's had sprintf format a marker, and the response carried the
+      result. Anyone can run commands on the server without credentials;
+      it was exploited within hours of its disclosure, and still is.
+    remediation: >-
+      Update Drupal (7.58, 8.3.9, 8.4.6, 8.5.1, or later; and keep it
+      current: 8 itself is long unsupported). Treat a site that was
+      exposed as compromised: check for files, users, and cron jobs you
+      didn't add.
+    cwe: [94, 20]
+    tags: [apps, drupal, php, rce]
+    references:
+      - title: Drupal - SA-CORE-2018-002
+        url: https://www.drupal.org/sa-core-2018-002
+      - title: CISA KEV - CVE-2018-7600
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

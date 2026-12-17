@@ -16,7 +16,7 @@ import (
 func init() { engine.Register(Nacos{}) }
 
 const (
-	ruleNacosUABypass = "app.nacos.cve-2021-29441"
+	ruleNacosUABypass = "app.nacos.cve-2021-29441" //nolint:gosec // a rule ID, not a credential
 	ruleNacosNoAuth   = "app.nacos.unauthenticated"
 )
 
