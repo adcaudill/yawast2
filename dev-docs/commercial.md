@@ -298,8 +298,9 @@ Most of it is outside what yawast is for, but users will ask.
   gRPC-Web calls, captured in the browser, are fuzzed by field number. And
   the findings no commercial tool documents: reflection, cleartext, admin
   services, a per-method authentication matrix (streaming methods too, where
-  unary-only interceptors leave gaps), made-up tokens, error details, and
-  gRPC-Web CORS. StackHawk, the closest, documents reflection and descriptor
+  unary-only interceptors leave gaps), made-up tokens, error details,
+  gRPC-Web CORS, transcoding gateways that expose methods as JSON (and
+  around authentication), and message-size and decompression limits. StackHawk, the closest, documents reflection and descriptor
   sets but not what it tests; none says how it avoids destructive methods.
 - **MCP servers.** Every revision (stateless 2026-07-28, sessions, and
   HTTP+SSE), and the protocol layer the vendors mostly skip: made-up tokens,

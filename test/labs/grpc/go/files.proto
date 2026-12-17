@@ -9,6 +9,13 @@ message ListFilesResponse { repeated string names = 1; }
 message RemoveFileRequest { string path = 1; }
 message RemoveFileResponse {}
 
+message GetAccountRequest { string id = 1; }
+message Account { string id = 1; string email = 2; string role = 3; }
+
+service AccountsService {
+  rpc GetAccount(GetAccountRequest) returns (Account);
+}
+
 service FileService {
   rpc ReadFile(ReadFileRequest) returns (ReadFileResponse);
   rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);

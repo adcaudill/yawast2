@@ -124,6 +124,30 @@ func (c *Client) Invoke(ctx context.Context, fullMethod string, msgs ...[]byte) 
 	return ParseReply(ex), nil
 }
 
+// InvokeFramed calls a method with a body already framed (a compressed
+// message, an oversized one), and extra headers (grpc-encoding).
+func (c *Client) InvokeFramed(ctx context.Context, fullMethod string, framed []byte, extra http.Header) (*Result, error) {
+	if c.Context != nil {
+		ctx = c.Context(ctx)
+	}
+	if c.Protocol == Native {
+		ctx = httpx.HTTP2(ctx)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL(fullMethod).String(), bytes.NewReader(framed))
+	if err != nil {
+		return nil, err
+	}
+	req.Header = c.Headers()
+	for k, vs := range extra {
+		req.Header[k] = append([]string(nil), vs...)
+	}
+	ex, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReply(ex), nil
+}
+
 // ParseReply reads a reply: its framing (binary, or gRPC-Web's text form)
 // and status.
 func ParseReply(ex *httpx.Exchange) *Result {

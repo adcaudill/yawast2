@@ -1232,7 +1232,7 @@
   {
     "id": "http.grpc",
     "name": "gRPC services",
-    "description": "Finds gRPC services (native over HTTP/2, cleartext or TLS, and gRPC-Web) at --grpc, the target, and those the site's pages call, and tests each: server reflection, cleartext transport, admin services (channelz, CSDS), methods that answer without credentials (streaming ones too) or with a made-up token, error details, and gRPC-Web CORS; makes the string fields of its methods (from reflection, --grpc-proto, or the app's own calls, without a schema) injection points.",
+    "description": "Finds gRPC services (native over HTTP/2, cleartext or TLS, and gRPC-Web) at --grpc, the target, and those the site's pages call, and tests each: server reflection, cleartext transport, admin services (channelz, CSDS), methods that answer without credentials (streaming ones too) or with a made-up token, error details, gRPC-Web CORS, methods exposed as JSON by a transcoding gateway (and around authentication), and, when intrusive, raised message-size limits and decompression without one; makes the string fields of its methods (from reflection, --grpc-proto, or the app's own calls, without a schema) injection points.",
     "phase": "analysis",
     "intrusiveness": "safe",
     "tags": [
@@ -1247,7 +1247,11 @@
       "http.grpc.unauthenticated-service",
       "http.grpc.fake-token-accepted",
       "http.grpc.error-details",
-      "http.grpc.web-cors"
+      "http.grpc.web-cors",
+      "http.grpc.gateway-exposed",
+      "http.grpc.gateway-auth-bypass",
+      "http.grpc.message-size-raised",
+      "http.grpc.decompression-unlimited"
     ],
     "observes": [
       "grpc"
@@ -1258,7 +1262,7 @@
     "escalates": [
       {
         "level": "intrusive",
-        "adds": "write methods probed for authentication (an empty message), and their fields tested by the injection checks"
+        "adds": "write methods probed for authentication (an empty message), and their fields tested by the injection checks; a message just over gRPC's 4 MiB limit, and 8 MiB compressed to about 16 KiB, to test the server's limits"
       }
     ]
   },

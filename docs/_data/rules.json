@@ -10009,6 +10009,38 @@
     }
   },
   {
+    "id": "http.grpc.decompression-unlimited",
+    "name": "gRPC Decompresses Messages Past Its Limit",
+    "severity": "medium",
+    "description": "A gRPC server refused a 5 MiB message sent as it is, but accepted 8 MiB of zeros compressed with gzip to about 16 KiB: it checks a message's size before decompressing it, not after. A request of a few kilobytes can make it allocate any amount of memory (a decompression bomb), and a few at once can take it down. yawast's message was small, once, at the intrusive level.",
+    "remediation": "Apply the message-size limit to the decompressed message (bounded reads while decompressing, as grpc-go does), update the gRPC library where it doesn't, or turn off compression the server doesn't need.",
+    "cwe": [
+      409
+    ],
+    "tags": [
+      "api",
+      "grpc",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "CWE-409 - Improper Handling of Highly Compressed Data",
+        "url": "https://cwe.mitre.org/data/definitions/409.html"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
     "id": "http.grpc.error-details",
     "name": "gRPC Errors Give Away Internal Details",
     "severity": "low",
@@ -10069,6 +10101,112 @@
       ],
       "owasp-top10-2021": [
         "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.grpc.gateway-auth-bypass",
+    "name": "gRPC Authentication Bypassed Through a JSON Gateway",
+    "severity": "high",
+    "description": "A gRPC method refused a call without credentials, but answered the same call made as JSON through the web front end's transcoding gateway, without credentials either. The gateway reaches the method without the server's authentication: grpc-gateway's in-process handlers (RegisterXxxHandlerServer) call the implementation directly, skipping every gRPC interceptor, or the gateway connects to the backend with credentials of its own.",
+    "remediation": "Have the gateway dial the gRPC server (RegisterXxxHandlerFromEndpoint) so interceptors run on every call, forward the caller's credentials as metadata, and authenticate in the gateway too; never give the gateway's own connection more access than its callers.",
+    "cwe": [
+      288,
+      306
+    ],
+    "tags": [
+      "api",
+      "grpc",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "grpc-gateway - RegisterXxxHandlerServer skips gRPC interceptors",
+        "url": "https://grpc-ecosystem.github.io/grpc-gateway/docs/operations/inject_router/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "owasp-api": [
+        "API2"
+      ],
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
+      ]
+    }
+  },
+  {
+    "id": "http.grpc.gateway-exposed",
+    "name": "gRPC Methods Exposed as JSON by a Gateway",
+    "severity": "low",
+    "description": "The web front end answers gRPC methods as JSON at their gRPC paths (POST /package.Service/Method), so a transcoding gateway maps every method, not only those given REST routes: grpc-gateway with generate_unbound_methods, Envoy's gRPC-JSON transcoder with auto_mapping, a pass-through route, or a Connect server's JSON. Internal and administrative methods meant for other services become reachable over plain HTTP, past proxies and policies that filter gRPC. The evidence lists the methods that answered.",
+    "remediation": "Map only the methods meant for REST (google.api.http options), and turn off generate_unbound_methods or auto_mapping; have the gateway refuse unknown methods (Envoy's reject_unknown_method), and keep internal services on an internal listener.",
+    "cwe": [
+      749
+    ],
+    "tags": [
+      "api",
+      "grpc"
+    ],
+    "references": [
+      {
+        "title": "grpc-gateway - generate_unbound_methods",
+        "url": "https://grpc-ecosystem.github.io/grpc-gateway/docs/mapping/customizing_your_gateway/"
+      },
+      {
+        "title": "Envoy - gRPC-JSON transcoder",
+        "url": "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/grpc_json_transcoder_filter"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
+  },
+  {
+    "id": "http.grpc.message-size-raised",
+    "name": "gRPC Message Size Limit Raised",
+    "severity": "low",
+    "description": "A gRPC server accepted a message just over 5 MiB, past gRPC's default limit of 4 MiB, so its limit was raised (or removed). Every message is read whole into memory before the method sees it: a handful of calls with large messages tie up memory and CPU, and a limit raised for one method applies to all. yawast sent a single such message, at the intrusive level.",
+    "remediation": "Keep the default limit (grpc.MaxRecvMsgSize in grpc-go, grpc.max_receive_message_length in grpcio), or raise it only as far as the largest real message, and stream large payloads in chunks instead.",
+    "cwe": [
+      770
+    ],
+    "tags": [
+      "api",
+      "grpc",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "OWASP gRPC Security Cheat Sheet (Denial of Service)",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/gRPC_Security_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-770"
+      ],
+      "owasp-api": [
+        "API4"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
       ]
     }
   },
