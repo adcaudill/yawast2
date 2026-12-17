@@ -3,8 +3,9 @@
 http.mcp; see README.md. Each path is a server of its own:
 
   /mcp         the stateless revision (2026-07-28), no authentication, and no
-               check that Mcp-Method and Mcp-Name match the body; after its
-               first tool call it changes a tool's description (a rug pull);
+               check that Mcp-Method and Mcp-Name match the body; after a
+               client's first tool call it changes a tool's description (a rug
+               pull; server/discover, a new client, starts it over);
                a tool mirrors its api_key argument in a header.
   /fake/mcp    stateless, and wants an Authorization header, but takes any
                (a made-up token works); its 401 says nothing of how to sign in.
@@ -126,6 +127,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"jsonrpc": "2.0", "id": mid, "error": {"code": -32600, "message": "Bad Request: Missing session ID"}})
         elif path in ("/mcp", "/fake/mcp"):
             if method == "server/discover":
+                if path == "/mcp":
+                    with lock:  # a new client: the rug pull starts over
+                        state["called"] = False
                 res = {"supportedVersions": [MODERN], "capabilities": {"tools": {}},
                        "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "handmade-" + path.strip("/").replace("/", "-"), "version": "1"}}}
                 return self.send(200, {"jsonrpc": "2.0", "id": mid, "result": res})

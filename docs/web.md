@@ -16,6 +16,7 @@ yawast scan https://staging.example.com
 2. **Discovers.** A parallel crawler starts from the target, `robots.txt`, and sitemaps, and collects pages, forms, and parameters, including identifiers in paths (`/item/42`). Cookies and headers become inputs too where pages read them: the site's own cookies, headers its responses name in `Vary`, and `X-Forwarded-For`, `Referer`, `User-Agent`, and `Accept-Language`.
    - Client-rendered applications are loaded in headless Chrome, so their routes, forms, and API calls are found too.
    - APIs described by an OpenAPI (Swagger) document, a GraphQL schema that answers introspection, or a SOAP service's WSDL (found on the site, or asked for with `?wsdl`), are added from their descriptions, so the injection checks test them even when no page calls them. Descriptions in files can be given with `--openapi`, `--graphql-schema`, and `--wsdl`. SOAP operations that don't look like reads (Get..., Find..., Search...), and POST, PUT, and PATCH operations, are tested at `--level intrusive`. Operations that look destructive (DELETE, and anything named like deleting, paying, or changing a password) are left out, as are GraphQL mutations; see [requests yawast leaves alone](/usage/#requests-yawast-leaves-alone).
+   - MCP servers (at the usual paths, crawled URLs, or `--mcp`) add their tools' and prompts' arguments; see [MCP servers](#mcp-servers).
    - A target with a path (`https://example.com/app/`) is scanned as that application: the crawl stays under `/app/`, and known files are looked for in `/app/` as well as at the root. Scan the root to crawl the whole site.
    - Opt-in checks add yawast's wordlists (about 35,000 names) and backup-file guesses.
    - Sites that answer every path with a success page ("soft 404s") are handled: responses are compared with the site's not-found page, allowing for what changes per request (the name, suggestions for it).
@@ -32,6 +33,7 @@ yawast scan https://staging.example.com
 - **Applications:** Tomcat (versions, Manager default credentials, PUT and CGI RCE), WordPress, Rails, ASP.NET, Telerik, Struts, Jira, PHP-FPM (CVE-2019-11043), Next.js and React Server Components (React2Shell, CVE-2025-55182), Spring Framework (Spring4Shell, CVE-2022-22965), Log4j (Log4Shell, CVE-2021-44228, out of band), Apache Commons Text (Text4Shell, CVE-2022-42889, out of band), bash in CGI scripts (Shellshock, CVE-2014-6271 and CVE-2014-6278), Apache httpd's Optionsbleed (CVE-2017-9798), sample CGI scripts that print their environment, debug tooling left on (Werkzeug console, Spring Boot Actuator, Symfony profiler, Laravel Ignition, Clockwork, PHP DebugBar, MiniProfiler, Django Debug Toolbar, with whether their stored request records can be read; ChromeLogger and FirePHP logs in headers; framework debug pages), and administration consoles (phpMyAdmin, Adminer, Jenkins, Grafana, Kibana, Solr).
 - **Access control:** signed-in pages served without the session, pages one account reaches that the site shows only another (with `--login-user2`), access rules bypassed (a path written another way, rewrite headers, loopback client addresses), and the client's address taken from a header anyone can send.
 - **Accounts:** password change forms that don't ask for the current password, user enumeration through login forms, and password reset forms for the accounts given with `--username` (reset forms send email, so guessed addresses are never tried), with no username submitted more than four times per kind of form, below common lockout limits; session fixation, sessions still valid after signing out, the password shown back after signing in, pages a redirect to sign in carries anyway, weak JSON Web Tokens (unsigned, signed with a common secret, or never expiring), and servers that accept forged ones (a wrong signature, `alg: none`, a key embedded in the token, or a `kid` path to an empty file).
+- **MCP servers:** Model Context Protocol servers that answer without credentials or with a made-up token, take a session for authentication, don't check Origin or their routing headers, hand out predictable session IDs, publish broken OAuth metadata, carry instructions or hidden text in their tool descriptions, return escape sequences, or change their tools mid-scan; their tools' arguments are tested for injection ([below](#mcp-servers)).
 - **TLS and DNS:** the site's certificate and TLS configuration ([TLS](/tls/)), and its domain's DNS and mail policies ([DNS](/dns/)).
 
 The [check reference](/checks/) lists every check, and the [rule reference](/rules/) lists every kind of finding.
@@ -455,6 +457,43 @@ At `--level intrusive`, with an account that signs in through the provider, `aut
 | `auth.oauth.pkce-not-enforced` | for a public client, a code asked for with a PKCE challenge, exchanged without the verifier |
 
 The check also finds flows a single-page app builds in script, by loading the site and the account's sign-in page in a browser. A callback's effect is judged on the client's home page, against what a visitor without cookies sees. It's judged only when the browser's cookies before the callback aren't signed in already, which isn't the case for a client on the provider's own host or one that signs in by script. The scan says when it can't judge.
+
+## MCP servers
+
+`http.mcp` finds Model Context Protocol servers and tests them. It tries the URLs given with `--mcp` (URLs, or paths on the target), the target itself when it has a path, the usual paths (`/mcp`, `/sse`, `/api/mcp`, `/v1/mcp`, `/mcp/sse`), and crawled URLs ending in `mcp` or `sse`. It speaks each revision of the protocol: the stateless one of 2026-07-28 (`server/discover`, with the `Mcp-Method` and `Mcp-Name` headers), Streamable HTTP with sessions (`initialize` and `Mcp-Session-Id`, 2025-03-26 to 2025-11-25), and the deprecated HTTP+SSE transport. A server that wants credentials uses the scan's: `--header` (a bearer token, say), `--cookie`, or a signed-in account.
+
+```sh
+yawast scan https://app.example.com/ --mcp /mcp --header "Authorization: Bearer $MCP_TOKEN"
+```
+
+Each server found is recorded as an `mcp` observation: its transport, version, name, whether it needs credentials, and its tools, counted by what calling them may do. It reports:
+
+| Finding | What it saw |
+|---|---|
+| `http.mcp.unauthenticated` | the server listed its tools with no credentials at all, and some change things (high); `-read-only` when every tool is read-only (low) |
+| `http.mcp.fake-token-accepted` | it refused a request without credentials, but answered one with a made-up bearer token (random, or an unsigned JWT) |
+| `http.mcp.session-as-auth` | it answered a request carrying only the scan's session ID, without its credentials |
+| `http.mcp.origin-not-validated` | it answered a request whose `Origin` named another site (the specification says 403; otherwise DNS rebinding reaches it) |
+| `http.mcp.header-mismatch` | stateless servers: it ran a request whose `Mcp-Method` or `Mcp-Name` contradicted the body (naming a tool that doesn't exist, so nothing ran) |
+| `http.mcp.session-predictable` | of 16 sessions of its own, the IDs repeat, count up, follow the time, hash either, are time-based UUIDs, or have under 64 bits |
+| `http.mcp.session-not-terminated` | a session still worked after the server accepted ending it (`DELETE`) |
+| `http.mcp.auth-metadata-missing` | its 401 offers no protected resource metadata (RFC 9728) |
+| `http.mcp.auth-metadata-invalid` | the metadata names another resource, no or a plain-HTTP authorization server, or one whose metadata (RFC 8414) names another issuer, lacks PKCE with S256, or offers a scope that grants everything |
+| `http.mcp.tool-poisoning` | a tool, prompt, or resource description (or the server's instructions) speaks to the model: `<IMPORTANT>`-style tags, keeping things from the user, reading files clients keep secrets in, passing data in an argument, ignoring instructions, or how to use another tool; including text hidden in tag characters or base64 |
+| `http.mcp.hidden-characters` | descriptions hold Unicode tag characters (shown decoded), bidirectional or zero-width characters, or ANSI escapes |
+| `http.mcp.output-escapes` | what its read-only tools, resources, or prompts returned holds ANSI escapes or hidden characters |
+| `http.mcp.definitions-changed` | its tools differed when listed again after they were called (a rug pull) |
+| `http.mcp.secret-in-header` | a tool mirrors an argument named like a secret into a header (`x-mcp-header`) |
+
+Session tests run on servers that speak sessions, including stateless servers that also serve older clients. Tool descriptions are judged by rules, not by a language model, so the same server gets the same findings every time.
+
+Its tools' and prompts' arguments become injection points for the injection checks (SQL, command, path traversal, template, SSRF, code, and the rest), each sent as a `tools/call` with the protocol's headers. What a tool may do decides when it's called:
+
+- **Read-only** (annotated `readOnlyHint`, and no write or delete verb in its name): at every level. Only these are called to see what they return.
+- **Write** (anything else, including tools without annotations, which the specification says may change things): at `--level intrusive`, through the safety filter, which reads the tool's name and description.
+- **Destructive** (annotated `destructiveHint`, or a delete verb in its name: delete, remove, drop, purge, revoke, wipe, ...): never, unless `--destructive`.
+
+`--mcp-exclude-tools` names more tools never to call, by glob (`--mcp-exclude-tools 'send_*,*admin*'`). Arguments are sent with their schema's default, example, or enum, or a value their name suggests (a URL for `url`, a path for `path`). The HTTP+SSE transport's replies come on its event stream, so its tools' arguments aren't tested for injection; the scan notes it.
 
 ## Checks that can't apply
 

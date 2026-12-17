@@ -3,6 +3,7 @@ package mcpx
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -170,8 +171,8 @@ func TestConnectAuth(t *testing.T) {
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL + "/mcp")
 	_, err := Connect(context.Background(), newDoer(t), u, Options{Transports: []Transport{Modern, Session}})
-	ae, ok := err.(*AuthError)
-	if !ok || ae.Exchange.Response.Header.Get("WWW-Authenticate") == "" {
+	var ae *AuthError
+	if !errors.As(err, &ae) || ae.Exchange.Response.Header.Get("WWW-Authenticate") == "" {
 		t.Fatalf("err %v", err)
 	}
 }
@@ -259,7 +260,7 @@ func TestContent(t *testing.T) {
 			t.Errorf("found %v in %q", got, s)
 		}
 	}
-	h := FindHidden("Weather\x1b[8mhidden\x1b[0m" + tag("hi") + "​")
+	h := FindHidden("Weather\x1b[8mhidden\x1b[0m" + tag("hi") + "\u200b")
 	kinds := map[string]bool{}
 	for _, x := range h {
 		kinds[x.Kind] = true

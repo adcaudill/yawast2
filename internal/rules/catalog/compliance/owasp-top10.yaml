@@ -43,9 +43,9 @@ requirements:
   - id: "A05"
     title: "Injection"
     testable: true
-    note: "37 CWEs OWASP maps here; with rules by family: inject.csv, inject.format-string, inject.nosqli, inject.prototype-pollution.*, inject.redos"
+    note: "37 CWEs OWASP maps here; with rules by family: http.mcp.tool-poisoning, inject.csv, inject.format-string, inject.nosqli, inject.prototype-pollution.*, inject.redos"
     cwes: [20, 74, 76, 77, 78, 79, 80, 83, 86, 88, 89, 90, 91, 93, 94, 95, 96, 97, 98, 99, 103, 104, 112, 113, 114, 115, 116, 129, 159, 470, 493, 500, 564, 610, 643, 644, 917]
-    rules: [inject.csv, inject.format-string, inject.nosqli, inject.prototype-pollution.*, inject.redos]
+    rules: [http.mcp.tool-poisoning, inject.csv, inject.format-string, inject.nosqli, inject.prototype-pollution.*, inject.redos]
 
   - id: "A06"
     title: "Insecure Design"

@@ -26,7 +26,7 @@ func init() { engine.Register(MCP{}) }
 const (
 	ruleMCPUnauthenticated         = "http.mcp.unauthenticated"
 	ruleMCPUnauthenticatedReadOnly = "http.mcp.unauthenticated-read-only"
-	ruleMCPFakeToken               = "http.mcp.fake-token-accepted"
+	ruleMCPFakeToken               = "http.mcp.fake-token-accepted" //nolint:gosec // a rule ID, not a credential
 	ruleMCPSessionAsAuth           = "http.mcp.session-as-auth"
 	ruleMCPOrigin                  = "http.mcp.origin-not-validated"
 	ruleMCPHeaderMismatch          = "http.mcp.header-mismatch"
@@ -38,7 +38,7 @@ const (
 	ruleMCPHiddenCharacters        = "http.mcp.hidden-characters"
 	ruleMCPOutputEscapes           = "http.mcp.output-escapes"
 	ruleMCPDefinitionsChanged      = "http.mcp.definitions-changed"
-	ruleMCPSecretInHeader          = "http.mcp.secret-in-header"
+	ruleMCPSecretInHeader          = "http.mcp.secret-in-header" //nolint:gosec // a rule ID, not a credential
 )
 
 // mcpPaths are where MCP servers are commonly served, relative to the site

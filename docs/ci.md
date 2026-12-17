@@ -159,6 +159,13 @@ yawast scan https://staging.example.com --openapi api/openapi.yaml --graphql-sch
 yawast scan https://staging.example.com --wsdl services/Inventory.wsdl --level intrusive --checks 'discovery.wsdl,inject.*'
 ```
 
+An MCP server deployed beside the application is found at the usual paths (`/mcp`, `/sse`); `--mcp` names one elsewhere, and the scan's `--header` reaches one that wants a token. Testing its tools for injection calls them, so write tools wait for `--level intrusive`, destructive ones are never called, and `--mcp-exclude-tools` holds back more:
+
+```sh
+yawast scan https://staging.example.com --mcp /api/mcp --header "Authorization: Bearer $MCP_TOKEN" \
+  --checks 'http.mcp,inject.*' --mcp-exclude-tools 'send_*'
+```
+
 ### Choosing checks
 
 A pull request pipeline rarely needs everything. Scope the scan:

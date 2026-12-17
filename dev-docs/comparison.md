@@ -59,7 +59,7 @@ coverage is wide but shallow per class. Nuclei's injection testing needs
 | [Information disclosure](#information-disclosure) | Errors, IPs, secrets, versions, sensitive URLs, ViewState, data sent to third parties | ZAP | Ahead: on secrets, and only yawast finds data pages send to third parties |
 | [Exposed files and paths](#exposed-files-and-paths) | 96 probes, wordlists, backups, alias traversal | Nuclei, Nikto | Behind on breadth, ahead on precision |
 | [Known vulnerabilities and products](#known-vulnerabilities-and-products) | 14 products by version, Retire.js, ~30 CVE probes (Vite and React Server Components among the newest) | Nuclei | **Far behind on breadth**; ahead on the CVEs it has, each confirmed without a harmful payload (a callback only for Log4Shell, with `--oob`) |
-| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets | Burp, Nuclei | Level |
+| [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, CSRF; SOAP action spoofing; API docs as targets; MCP servers | Burp, Nuclei | Level; ahead on MCP servers, beside Burp's MCP extension |
 | [TLS](#tls) | Full protocol, cipher, cert, and vulnerability testing, each vulnerability probe checked against the real vulnerable release in CI; a grade, client simulation, and a remediation plan with each change's cost to clients; the application's other hosts, ticket key rotation, CT against CAA, a certificate calendar | None close | **Far ahead** |
 | [DNS and mail](#dns-and-mail) | CAA, DNSSEC, AXFR, name server redundancy, takeover, SPF/DKIM/DMARC, MTA-STS, SMTP | Nuclei | **Far ahead** |
 | [CI and reporting](#ci-and-reporting) | SARIF, JUnit, baselines, Action, exit codes; reports framed by PCI DSS, OWASP ASVS, or NIST SP 800-53 | ZAP | Ahead |
@@ -431,6 +431,12 @@ read a safe subset of Nuclei templates (MIT licensed).
 | API operations answered without credentials, or with made-up ones | ✅ from OpenAPI security requirements and the app's own token-signed requests: no credentials, then a random token, key, or Basic pair (`test/labs/api-access`) | 🟡 by hand | 🟡 by hand | ❌ | ❌ | ❌ | – |
 | Answers with fields the API description doesn't document | ✅ each GET answer against its response schema; sensitive names reported | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Older API versions still served (and without credentials) | ✅ `/v1/` beside `/v2/`, after a version that can't exist | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| MCP servers found (stateless, sessions, HTTP+SSE) | ✅ at the usual paths, crawled URLs, or `--mcp` | 🟡 MCP Integration add-on, given the URL | 🟡 MCP Server Scanner BApp; Burp Suite DAST as an API site | 🟡 detection templates | ❌ | ❌ | – |
+| MCP authentication: none, made-up tokens, sessions as auth | ✅ (`test/labs/mcp`) | ❌ | 🟡 BApp | 🟡 exposed servers | ❌ | ❌ | – |
+| MCP protocol: Origin, `Mcp-Method`/`Mcp-Name` against the body, session IDs, sessions after `DELETE`, OAuth metadata | ✅ | ❌ | 🟡 BApp (no header mismatch, no passive metadata) | ❌ | ❌ | ❌ | – |
+| MCP tool poisoning, hidden text, escapes in output, rug pulls | ✅ by rules, no LLM service | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Injection through MCP tool and prompt arguments | ✅ read-only tools at every level, writes at intrusive, destructive never | 🟡 generic rules over the tools | 🟡 BApp | ❌ | ❌ | ❌ | – |
+| MCP: cross-user access, OAuth audience and consent, same-id response leaks | ❌ | ❌ | 🟡 BApp | ❌ | ❌ | ❌ | P2 M |
 
 ## TLS
 

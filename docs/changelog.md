@@ -7,6 +7,12 @@ description: What changed in each version of yawast.
 
 <!-- Generated from CHANGELOG.md by scripts/update-site-data.sh; edit that instead. -->
 
+## 0.17.0 - In Development
+
+**New checks**
+
+* MCP servers (`http.mcp`): finds Model Context Protocol servers, in every revision of the protocol (stateless Streamable HTTP, sessions, and HTTP+SSE), and reports use without credentials or with a made-up token, sessions taken for authentication, missing Origin checks, routing headers that contradict the body, predictable or undying sessions, broken OAuth metadata, instructions and hidden text in tool descriptions, escape sequences in what tools return, and tools that change mid-scan. Its tools' and prompts' arguments are tested by the injection checks: read-only tools at every level, others at `--level intrusive`, destructive ones never. `--mcp` names servers to test, and `--mcp-exclude-tools` tools never to call.
+
 ## 0.16.0 - 2026-12-16
 
 This release adds a large number of new checks, makes signed-in scans work

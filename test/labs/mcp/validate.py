@@ -4,7 +4,7 @@ the expected ones, each at its server's path (and, for injection, its tool
 argument), nothing on the fixed server, signed in or not; and that yawast
 never called a destructive tool, nor a write tool below --level intrusive.
 Pass yawast's path as the first argument, or have it on PATH."""
-import json, os, shutil, subprocess, sys, tempfile, urllib.request
+import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 INJECT = "inject.sqli,inject.path-traversal,inject.cmdi,inject.ssti,inject.ssrf,inject.code"
 SDK_VULN = {("http.mcp.unauthenticated", "/mcp", ""), ("http.mcp.origin-not-validated", "/mcp", ""),
@@ -54,6 +54,20 @@ def calls(port):
         return json.load(r)
 
 
+def ready(port, path):
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5)
+            return
+        except urllib.error.HTTPError:
+            return  # answering
+        except OSError:
+            time.sleep(1)
+    raise SystemExit(f"nothing answers on port {port}")
+
+
+for port, path in ((9681, "/lab/calls"), (9682, "/lab/calls"), (9683, "/"), (9684, "/lab/calls"), (9685, "/lab/calls")):
+    ready(port, path)
 ok = True
 procs = [(name, port, want, *run(name, port, args)) for name, port, args, want in SCANS]
 for name, port, want, p, out in procs:
