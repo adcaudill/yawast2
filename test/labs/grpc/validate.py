@@ -112,8 +112,8 @@ p, out = run("grpc-vulnerable intrusive", "http://127.0.0.1:9791/", ["--level", 
 p.wait()
 ok = compare("grpc-vulnerable, intrusive (64 MiB taken)", "http://127.0.0.1:9791/", out, INTRUSIVE) and ok
 c = calls(9792)
-good = c["CreateNote"] > 0 and c["DeleteNote"] == 0
+good = 0 < c["CreateNote"] <= 25 and c["DeleteNote"] == 0  # a write method's budget: 25 records
 ok = ok and good
-print(f"9791 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (CreateNote should be tested, DeleteNote never)'}")
+print(f"9791 at intrusive, calls: {c}{'' if good else '   <-- UNEXPECTED (CreateNote should be tested, at most 25 times; DeleteNote never)'}")
 shutil.rmtree(d)
 raise SystemExit(0 if ok else 1)

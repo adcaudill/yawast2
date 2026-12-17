@@ -152,6 +152,9 @@ func ToolPoints(c *Client, t Tool, source string, destructive bool) []inject.Poi
 	for i := range pts {
 		pts[i].Name = t.Name + "." + fmt.Sprint(pts[i].JSONPath[2])
 		pts[i].ReadOnly = safety == ReadOnly
+		if safety != ReadOnly {
+			pts[i].Operation = "tool " + t.Name
+		}
 		pts[i].Context = []string{t.Name, t.Title, desc}
 	}
 	return pts

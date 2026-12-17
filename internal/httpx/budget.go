@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -35,10 +36,49 @@ type creations struct {
 	mu      sync.Mutex
 	limit   int
 	made    map[string]int
+	pending map[string]int // operations' calls in flight (WithOperation)
 	seenIDs map[string]map[string]bool
 	full    map[string]bool
 	held    int
 }
+
+// operationKey is the context key of an RPC write operation (WithOperation).
+type operationKey struct{}
+
+// WithOperation marks a request as a call of an RPC operation that may
+// write (an MCP tool, a gRPC or JSON-RPC method): its calls share one path
+// with other operations, and their answers don't say whether they made a
+// record, so each successful call counts against the operation's own
+// budget, and no more calls are sent than it has left.
+func WithOperation(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, operationKey{}, name)
+}
+
+func operationOf(req *http.Request) string {
+	s, _ := req.Context().Value(operationKey{}).(string)
+	return s
+}
+
+// callSucceeded reports an RPC call that worked: a 2xx, without a JSON-RPC
+// error member, and with gRPC status 0 where there is one.
+func callSucceeded(ex *Exchange) bool {
+	if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 {
+		return false
+	}
+	for _, h := range []http.Header{ex.Response.Trailer, ex.Response.Header} {
+		if st := h.Get("Grpc-Status"); st != "" {
+			return strings.TrimSpace(st) == "0"
+		}
+	}
+	body := ex.Raw
+	if body == nil {
+		body = ex.Body
+	}
+	return !rpcError.Match(body)
+}
+
+// rpcError is a JSON-RPC reply's error member (not null).
+var rpcError = regexp.MustCompile(`"error"\s*:\s*\{`)
 
 // pathID is a path segment that is an ID: a number, a UUID, or a long hex
 // or base64-ish token.
@@ -64,22 +104,52 @@ func writes(method string) bool {
 
 // allows reports whether a request may be sent, holding one to an endpoint
 // whose budget is spent.
-func (b *creations) allows(method, path string) bool {
-	if b == nil || b.limit <= 0 || !writes(method) {
+func (b *creations) allows(req *http.Request) bool {
+	if b == nil || b.limit <= 0 || !writes(req.Method) {
 		return true
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.full[endpointKey(method, path)] {
+	k := endpointKey(req.Method, req.URL.Path)
+	if op := operationOf(req); op != "" {
+		// An operation reserves its call, so calls in flight can't take
+		// it past its budget.
+		k += " (" + op + ")"
+		if b.made[k]+b.pending[k] >= b.limit {
+			b.full[k] = true
+			b.held++
+			return false
+		}
+		b.pending[k]++
+		return true
+	}
+	if b.full[k] {
 		b.held++
 		return false
 	}
 	return true
 }
 
-// record counts a response that made a record.
-func (b *creations) record(method, path string, ex *Exchange) {
-	if b == nil || b.limit <= 0 || !writes(method) || ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 400 {
+// record counts a response that made a record: for an operation, a call
+// that succeeded.
+func (b *creations) record(req *http.Request, ex *Exchange) {
+	if b == nil || b.limit <= 0 || !writes(req.Method) {
+		return
+	}
+	method, path := req.Method, req.URL.Path
+	if op := operationOf(req); op != "" {
+		k := endpointKey(method, path) + " (" + op + ")"
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if b.pending[k] > 0 {
+			b.pending[k]--
+		}
+		if callSucceeded(ex) {
+			b.count(k)
+		}
+		return
+	}
+	if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 400 {
 		return
 	}
 	k := endpointKey(method, path)

@@ -11,6 +11,10 @@ YAWAST before it): its history follows the 0.14.0 entry.
 * gRPC services (`http.grpc`): native gRPC (TLS or cleartext) and gRPC-Web, as the target, with `--grpc`, or called by the site's pages. It reports server reflection, cleartext transport, exposed admin services (channelz, CSDS), methods that answer without credentials (including streaming methods an interceptor skips) or with a made-up token, error details, gRPC-Web CORS, methods a transcoding gateway exposes as JSON (and answers around the server's authentication), and, at `--level intrusive`, raised message-size limits and decompression past the limit. Methods' fields are tested by the injection checks, with the schema from reflection or `--grpc-proto` (`.proto` files or descriptor sets), or without one from the app's own gRPC-Web calls captured in the browser. Read-only methods are tested at every level, others at `--level intrusive`, destructive ones never; `--grpc-exclude-methods` holds back more.
 * MCP servers (`http.mcp`): finds Model Context Protocol servers, in every revision of the protocol (stateless Streamable HTTP, sessions, and HTTP+SSE), and reports use without credentials or with a made-up token, sessions taken for authentication, missing Origin checks, routing headers that contradict the body, predictable or undying sessions, broken OAuth metadata, instructions and hidden text in tool descriptions, escape sequences in what tools return, and tools that change mid-scan. Its tools' and prompts' arguments are tested by the injection checks: read-only tools at every level, others at `--level intrusive`, destructive ones never. `--mcp` names servers to test, and `--mcp-exclude-tools` tools never to call.
 
+**Safer scanning**
+
+* Write operations of MCP tools, gRPC methods, and JSON-RPC methods (tested at `--level intrusive`) are limited to 25 successful calls each, as other endpoints are limited to 25 records. Their calls share a path and their answers don't show a record being made, so the limit hadn't applied: a lab's write tool was called 96 times, a gRPC method 150.
+
 ## 0.16.0 - 2026-12-16
 
 This release adds a large number of new checks, makes signed-in scans work
