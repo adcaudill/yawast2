@@ -20,6 +20,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/tokens"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -961,15 +962,15 @@ func (r *resetter) testTokens() {
 	if len(values) < 2 {
 		return
 	}
-	p := analyzeTokens(values, at)
-	if p.kind == "" {
+	p := tokens.Analyze(values, at)
+	if p.Kind == "" {
 		return
 	}
 	ev := issued[0].ex.Evidence()
-	ev.Data = map[string]string{"pattern": p.kind, "detail": p.detail, "tokens": strconv.Itoa(len(values)),
-		"bits": strconv.FormatFloat(keyspaceBits(values), 'f', 0, 64)}
+	ev.Data = map[string]string{"pattern": p.Kind, "detail": p.Detail, "tokens": strconv.Itoa(len(values)),
+		"bits": strconv.FormatFloat(tokens.KeyspaceBits(values), 'f', 0, 64)}
 	r.env.Emit(finding.Finding{RuleID: ruleResetWeakToken, Confidence: finding.ConfidenceFirm,
-		Location: r.location(issued[0].ex), Key: p.kind, Evidence: ev})
+		Location: r.location(issued[0].ex), Key: p.Kind, Evidence: ev})
 }
 
 // testLeak opens the reset link and watches what the page sends to other

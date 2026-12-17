@@ -39,7 +39,7 @@ func FindHidden(s string) []Hidden {
 			}
 		case r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069:
 			counts["bidirectional controls"]++
-		case r == 0x200B, r == 0x200C, r == 0x200D, r == 0x2060, r == 0xFEFF, r == 0x180E:
+		case r == 0x200B, r == 0x200C, r == 0x2060, r == 0xFEFF, r == 0x180E: // not U+200D, which joins emoji
 			counts["zero-width characters"]++
 		case r < 0x20 && r != '\t' && r != '\n' && r != '\r' && r != 0x1b, r >= 0x7f && r < 0xa0 && r != 0x9b:
 			counts["control characters"]++

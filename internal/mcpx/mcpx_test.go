@@ -157,7 +157,7 @@ func TestConnectTransports(t *testing.T) {
 			if err != nil || !strings.Contains(text, "hello") {
 				t.Errorf("call %q, %v", text, err)
 			}
-			if tc.want == SSE && len(ToolPoints(c, tools[0], "t")) != 0 {
+			if tc.want == SSE && len(ToolPoints(c, tools[0], "t", false)) != 0 {
 				t.Error("points for an SSE server, whose replies injection checks can't read")
 			}
 		})
@@ -187,7 +187,7 @@ func TestToolPoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	tools, _, _ := c.Tools(ctx)
-	pts := ToolPoints(c, tools[0], "mcp")
+	pts := ToolPoints(c, tools[0], "mcp", false)
 	if len(pts) != 2 || pts[0].Name != "search_notes.limit" || pts[1].Name != "search_notes.query" || !pts[1].ReadOnly ||
 		pts[1].Header.Get("Mcp-Name") != "search_notes" || pts[1].Header.Get("Mcp-Method") != "tools/call" {
 		t.Fatalf("points %+v", pts)
@@ -201,7 +201,7 @@ func TestToolPoints(t *testing.T) {
 	if err != nil || !strings.Contains(string(ex.Body), "marker-xyz") {
 		t.Errorf("payload not answered: %v %s", err, ex.Body)
 	}
-	if ToolPoints(c, tools[1], "mcp") != nil {
+	if ToolPoints(c, tools[1], "mcp", false) != nil {
 		t.Error("points for delete_note")
 	}
 }

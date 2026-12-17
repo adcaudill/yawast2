@@ -135,12 +135,13 @@ func stringSample(name, format string) string {
 // a tools/call for each, with the other arguments at their samples. A
 // read-only tool's points are read-only (tested at every level); others are
 // tested at the intrusive level, through the safety filter, which reads the
-// tool's name and description. Destructive tools get none. Arguments mirrored
+// tool's name and description. Destructive tools get none unless destructive
+// (--destructive). Arguments mirrored
 // in a header (x-mcp-header) are left out: the header must match the body,
 // so a payload in one alone is refused.
-func ToolPoints(c *Client, t Tool, source string) []inject.Point {
+func ToolPoints(c *Client, t Tool, source string, destructive bool) []inject.Point {
 	safety := Classify(t)
-	if safety == Destructive {
+	if safety == Destructive && !destructive {
 		return nil
 	}
 	props, _ := t.InputSchema["properties"].(map[string]any)

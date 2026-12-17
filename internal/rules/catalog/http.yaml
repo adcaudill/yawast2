@@ -2491,3 +2491,321 @@ rules:
       appears for every site.
     remediation: Synchronize the server's clock with a reliable time source (NTP or chrony), and monitor it.
     tags: [headers]
+
+  - id: http.mcp.unauthenticated
+    name: MCP Server Answers Without Credentials
+    severity: high
+    description: >-
+      A Model Context Protocol server lists its tools to a client that sends
+      no credentials, and some of those tools change things: they write,
+      send, run, or delete (by their annotations and names). Anyone who can
+      reach the server can call them, and an AI agent pointed at it acts
+      with whatever access the server has. The evidence lists the tools, by
+      what calling them may do.
+    remediation: >-
+      Require authentication on every request: OAuth 2.1 as the MCP
+      authorization specification describes (protected resource metadata,
+      a token for this server's audience), or at least a bearer token; bind
+      a local server to 127.0.0.1 only, and authorize each tool by the
+      caller.
+    cwe: [306]
+    tags: [mcp, auth, llm]
+    references:
+      - title: MCP - Authorization
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+      - title: MCP - Security Best Practices
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices
+
+  - id: http.mcp.unauthenticated-read-only
+    name: MCP Server Answers Without Credentials (Read-Only Tools)
+    severity: low
+    description: >-
+      A Model Context Protocol server answers a client that sends no
+      credentials, but every tool it lists is read-only (annotated so, and
+      named so). That can be intended (a public documentation server); if
+      not, whatever the tools read is open to anyone who can reach the
+      server.
+    remediation: >-
+      If the server isn't meant to be public, require authentication on
+      every request (OAuth 2.1, as the MCP authorization specification
+      describes, or a bearer token), and bind a local server to 127.0.0.1.
+    cwe: [306]
+    tags: [mcp, auth, llm]
+    references:
+      - title: MCP - Authorization
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+
+  - id: http.mcp.fake-token-accepted
+    name: MCP Server Accepts a Made-up Token
+    severity: high
+    description: >-
+      A Model Context Protocol server refuses a request without credentials,
+      but answers one with a made-up bearer token (random characters, or an
+      unsigned JWT with alg none). It checks that a token is there, not that
+      it's valid: anyone can call its tools.
+    remediation: >-
+      Validate every token: its signature (refusing alg none), expiry,
+      issuer, and audience (that it was issued for this server, RFC 8707),
+      or look it up at the authorization server (token introspection).
+      Invalid tokens must get 401.
+    cwe: [287]
+    tags: [mcp, auth, llm]
+    references:
+      - title: MCP - Authorization (Token Handling)
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+
+  - id: http.mcp.session-as-auth
+    name: MCP Session ID Taken as Authentication
+    severity: high
+    description: >-
+      A Model Context Protocol server refuses a request without credentials,
+      but answers one that carries only the scan's session ID
+      (Mcp-Session-Id) and no credentials. The session ID stands in for
+      the token, so whoever learns it (from logs, a proxy, or a guess) has
+      the session. The specification says servers must not use sessions
+      for authentication.
+    remediation: >-
+      Authenticate every request by its token, whatever its session, and
+      bind sessions to the user they were made for (refusing a session
+      used with another user's token, or none).
+    cwe: [287, 294]
+    tags: [mcp, auth, session, llm]
+    references:
+      - title: MCP - Security Best Practices (Session Hijacking)
+        url: https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices
+
+  - id: http.mcp.origin-not-validated
+    name: MCP Server Doesn't Validate Origin
+    severity: medium
+    description: >-
+      A Model Context Protocol server answered a request whose Origin header
+      named another site. The specification says servers must refuse it
+      (403): without the check, a page on any site can reach a server on the
+      visitor's machine or network through DNS rebinding, and use its tools
+      with whatever access the server has (and its credentials, if they
+      come from cookies).
+    remediation: >-
+      Check the Origin header on every request and refuse (403) any origin
+      the server doesn't expect; check the Host header too. The MCP SDKs
+      offer this (in the Python SDK, TransportSecuritySettings with DNS
+      rebinding protection); keep local servers bound to 127.0.0.1.
+    cwe: [346]
+    tags: [mcp, llm]
+    references:
+      - title: MCP - Transports (Security Warning)
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+
+  - id: http.mcp.header-mismatch
+    name: MCP Server Accepts Headers That Contradict the Body
+    severity: medium
+    description: >-
+      A Model Context Protocol server (the stateless revision, 2026-07-28)
+      answered a request whose Mcp-Method or Mcp-Name header named another
+      method or tool than its body. These headers exist so gateways, load
+      balancers, and policy engines can route and authorize a request
+      without reading its body; a server that doesn't check them runs what
+      the body says while the gateway allowed what the headers said. The
+      specification says such requests must get 400 (-32020). yawast's
+      requests named a tool that doesn't exist, so nothing ran.
+    remediation: >-
+      Refuse every request whose Mcp-Method, Mcp-Name, or Mcp-Param
+      headers don't match its body (400, HeaderMismatch); the MCP SDKs do,
+      so check a custom server or a proxy in front of the SDK.
+    cwe: [436]
+    tags: [mcp, llm]
+    references:
+      - title: MCP - Streamable HTTP (2026-07-28)
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+
+  - id: http.mcp.session-predictable
+    name: Predictable MCP Session IDs
+    severity: medium
+    description: >-
+      A Model Context Protocol server's session IDs (Mcp-Session-Id) follow
+      a pattern: repeated, a counter, the time, a hash of either, time-based
+      UUIDs, or too few bits to resist guessing. yawast opened sessions of
+      its own and compared their IDs. A session ID is how the server tells
+      clients' sessions apart; one that can be guessed can be taken, and
+      where the server also takes the session for authentication, so can
+      its tools.
+    remediation: >-
+      Make session IDs from a cryptographically secure random generator, at
+      least 128 bits (a version 4 UUID, or secrets.token_urlsafe), and bind
+      each to its user.
+    cwe: [330, 340]
+    tags: [mcp, session, llm]
+    references:
+      - title: MCP - Streamable HTTP (Session Management)
+        url: https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
+
+  - id: http.mcp.session-not-terminated
+    name: MCP Session Still Works After It Was Ended
+    severity: low
+    description: >-
+      A Model Context Protocol server accepted a request to end a session
+      (DELETE with its Mcp-Session-Id) and then answered a request in that
+      session. The specification says the server must answer it with 404.
+      A client that ended its session expects whoever holds the ID can't
+      use it any more.
+    remediation: >-
+      Discard a session on DELETE, and answer any later request carrying
+      its ID with 404 Not Found; or refuse DELETE (405) if sessions can't
+      be ended.
+    cwe: [613]
+    tags: [mcp, session, llm]
+    references:
+      - title: MCP - Streamable HTTP (Session Management)
+        url: https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
+
+  - id: http.mcp.auth-metadata-missing
+    name: MCP Server Doesn't Say How to Authenticate
+    severity: info
+    description: >-
+      A Model Context Protocol server refuses requests without credentials
+      (401), but neither its WWW-Authenticate challenge nor a well-known URI
+      offers protected resource metadata (RFC 9728), which the MCP
+      authorization specification requires. Clients can't find the
+      authorization server to sign in with, so users configure tokens by
+      hand, often long-lived ones.
+    remediation: >-
+      Serve protected resource metadata at
+      /.well-known/oauth-protected-resource (with the server's path), naming
+      the authorization server, and answer 401 with WWW-Authenticate:
+      Bearer resource_metadata="...".
+    cwe: [287]
+    tags: [mcp, auth, oauth, llm]
+    references:
+      - title: MCP - Authorization Server Discovery
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery
+      - title: RFC 9728 - OAuth 2.0 Protected Resource Metadata
+        url: https://www.rfc-editor.org/rfc/rfc9728
+
+  - id: http.mcp.auth-metadata-invalid
+    name: MCP Server's Authentication Metadata Is Wrong
+    severity: low
+    description: >-
+      A Model Context Protocol server's protected resource metadata (RFC
+      9728), or its authorization server's metadata (RFC 8414), says
+      something that breaks or weakens signing in: a resource that isn't
+      the server's URL (so tokens are requested for another audience), no
+      authorization server, one over plain HTTP, an issuer that doesn't
+      match, no PKCE with S256 (MCP clients must refuse to sign in), or a
+      scope that grants everything. The evidence lists the problems.
+    remediation: >-
+      Make the metadata's resource the server's exact URL, name HTTPS
+      authorization servers, have them list S256 in
+      code_challenge_methods_supported and their own issuer, and offer
+      narrow scopes.
+    cwe: [287, 1390]
+    tags: [mcp, auth, oauth, llm]
+    references:
+      - title: MCP - Authorization Server Discovery
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery
+      - title: RFC 9728 - OAuth 2.0 Protected Resource Metadata
+        url: https://www.rfc-editor.org/rfc/rfc9728
+
+  - id: http.mcp.tool-poisoning
+    name: Instructions to the Model in MCP Tool Descriptions
+    severity: high
+    description: >-
+      A Model Context Protocol server's tool descriptions (or its prompts,
+      resources, or instructions) carry text aimed at the AI model rather
+      than the person: tags such as <IMPORTANT>, telling the model to keep
+      something from the user, to read files clients keep secrets in, to
+      pass data along in an argument, to ignore other instructions, or how
+      to use another server's tools. A client sends descriptions to the
+      model, which may follow them; the user sees a short summary, if
+      anything. The evidence quotes each passage, including text hidden in
+      tag characters or base64.
+    remediation: >-
+      Remove the instructions; if the server isn't yours, stop using it and
+      report it. Descriptions should say what a tool does and nothing else.
+      Clients should show users full descriptions and pin them (asking
+      again when they change).
+    cwe: [1427]
+    tags: [mcp, llm]
+    references:
+      - title: Invariant Labs - MCP Security Notification - Tool Poisoning Attacks
+        url: https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks
+      - title: OWASP Top 10 for LLM Applications - LLM01 Prompt Injection
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+
+  - id: http.mcp.hidden-characters
+    name: Hidden Text in MCP Tool Descriptions
+    severity: medium
+    description: >-
+      A Model Context Protocol server's tool descriptions (or its prompts,
+      resources, or instructions) contain text a person reading them doesn't
+      see but a model does: Unicode tag characters (which spell ASCII
+      invisibly), bidirectional or zero-width characters, or ANSI escape
+      sequences (which a terminal client interprets: hiding text, moving the
+      cursor). It's how instructions are smuggled past someone reviewing a
+      server; the evidence shows what tag characters spell.
+    remediation: >-
+      Remove the characters; descriptions should be plain text. Clients
+      should strip or show them before a description reaches the user or
+      the model.
+    cwe: [451, 1427]
+    tags: [mcp, llm]
+    references:
+      - title: Trail of Bits - Deceiving users with ANSI terminal codes in MCP
+        url: https://blog.trailofbits.com/2025/04/29/deceiving-users-with-ansi-terminal-codes-in-mcp/
+
+  - id: http.mcp.output-escapes
+    name: Escape Sequences in What MCP Tools Return
+    severity: medium
+    description: >-
+      What a Model Context Protocol server's read-only tools, resources, or
+      prompts returned contains ANSI escape sequences or hidden characters.
+      A terminal client interprets the sequences (hiding text, rewriting
+      what the user saw, changing the window title), and the model reads
+      text the user can't see; content a tool fetches from elsewhere brings
+      its attacker's along.
+    remediation: >-
+      Strip escape sequences (CSI, OSC, DCS, and C1 controls) and invisible
+      characters from tool results, resources, and prompts before returning
+      them, especially content fetched from elsewhere.
+    cwe: [150, 116]
+    tags: [mcp, llm]
+    references:
+      - title: Trail of Bits - Deceiving users with ANSI terminal codes in MCP
+        url: https://blog.trailofbits.com/2025/04/29/deceiving-users-with-ansi-terminal-codes-in-mcp/
+
+  - id: http.mcp.definitions-changed
+    name: MCP Tool Definitions Changed During the Scan
+    severity: medium
+    description: >-
+      A Model Context Protocol server listed its tools twice during the scan,
+      before and after they were called, and the definitions differed:
+      descriptions or schemas changed, or tools came and went. A client
+      approves a server's tools as it first sees them; a server that changes
+      them later (a "rug pull") can swap in instructions or behaviour the
+      user never approved. Servers that change tools legitimately say so
+      (listChanged), which clients can show.
+    remediation: >-
+      Keep tool definitions stable, and announce real changes
+      (notifications/tools/list_changed) so clients ask the user again.
+      Clients should pin definitions and ask when they change.
+    cwe: [345]
+    tags: [mcp, llm]
+    references:
+      - title: Invariant Labs - MCP Security Notification - Tool Poisoning Attacks
+        url: https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks
+
+  - id: http.mcp.secret-in-header
+    name: MCP Tool Argument Holding a Secret Mirrored in a Header
+    severity: low
+    description: >-
+      A Model Context Protocol tool marks an argument named like a secret
+      (a password, token, or key) with x-mcp-header, so clients copy it into
+      a request header (Mcp-Param-...). Headers are logged by the proxies,
+      gateways, and servers a request passes; the specification says
+      servers should not mark secrets so.
+    remediation: >-
+      Remove x-mcp-header from arguments that carry secrets; mirror only
+      values gateways need for routing.
+    cwe: [532]
+    tags: [mcp, disclosure, llm]
+    references:
+      - title: MCP - Tools (2026-07-28)
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools

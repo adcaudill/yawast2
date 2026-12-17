@@ -1,4 +1,4 @@
-package auth
+package tokens
 
 import (
 	"crypto/md5" //nolint:gosec // making test tokens as DVWA does
@@ -57,7 +57,7 @@ func TestAnalyzeTokens(t *testing.T) {
 		}), "hashed timestamp"},
 		{"six random hex", series(20, random(3)), "short"},
 		{"a random UUID-length hex", series(20, random(16)), ""},
-		// 64 to 127 bits: unguessable, but under what ASVS asks.
+		// 64 to 127 Bits: unguessable, but under what ASVS asks.
 		{"twelve random bytes", series(20, random(12)), "under-128"},
 		{"ASP.NET session ID", series(20, func(int) string {
 			b := make([]byte, 15)
@@ -68,8 +68,8 @@ func TestAnalyzeTokens(t *testing.T) {
 		// A large random number isn't a counter.
 		{"random numbers", series(20, func(i int) string { return strconv.Itoa(98765432 * (i*7919%13 + 1)) }), "short"},
 	} {
-		if got := analyzeTokens(tt.values, at); got.kind != tt.want {
-			t.Errorf("%s: %q (%s), want %q", tt.name, got.kind, got.detail, tt.want)
+		if got := Analyze(tt.values, at); got.Kind != tt.want {
+			t.Errorf("%s: %q (%s), want %q", tt.name, got.Kind, got.Detail, tt.want)
 		}
 	}
 }

@@ -73,6 +73,11 @@ type Settings struct {
 	// WSDLDocs are WSDL documents given with --wsdl (files or URLs), read
 	// for the target whatever addresses they name.
 	WSDLDocs []APIDoc
+	// MCPServers are MCP server URLs (or paths on the target) given with
+	// --mcp, and MCPExcludeTools glob patterns of tool names never called
+	// (--mcp-exclude-tools).
+	MCPServers      []string
+	MCPExcludeTools []string
 	// GraphQLSchema is a schema given with --graphql-schema (introspection
 	// JSON or SDL), for the endpoint at GraphQLURL.
 	GraphQLSchema []byte

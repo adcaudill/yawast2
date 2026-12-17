@@ -540,6 +540,7 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 		}
 	}
 	s.GraphQLURL = v.String("graphql-url")
+	s.MCPServers, s.MCPExcludeTools = v.Strings("mcp"), v.Strings("mcp-exclude-tools")
 	if spec := v.String("asn-data"); spec != "embedded" && spec != "" {
 		if s.ASN, err = asn.Load(ctx, spec); err != nil {
 			return s, hopts, fmt.Errorf("loading ASN data: %w", err)

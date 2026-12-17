@@ -63,6 +63,10 @@ var ObservationKinds = map[string]string{
 	"injection.points": "Parameters the injection checks can test. Subject: the site; Items: \"METHOD path parameter (location)\".",
 	"graphql": "A GraphQL endpoint. Subject: its URL; Value: introspection enabled, introspection disabled, or schema from --graphql-schema. " +
 		"Data: points (injection points built from the schema).",
+	"mcp": "A Model Context Protocol server (http.mcp). Subject: its URL (the event stream for HTTP+SSE); Value: its transport " +
+		"(streamable-http-stateless, streamable-http, http+sse) and protocol version, or \"requires credentials\". Items: its tools. " +
+		"Data: server (name and version), auth (none or required), tools, read_only, write, destructive (by what calling them may do), " +
+		"prompts, resources, templates, points (injection points made), not_called (tools never called), also_at.",
 	"proxy": "What recon.proxy found of a reverse proxy in front of the target. Subject: the site; Value: \"reverse proxy\", " +
 		"\"one server seen\", or \"not determined\"; Items: the evidence. Data: front (what rejected malformed requests), " +
 		"origin (what answered a missing page).",
