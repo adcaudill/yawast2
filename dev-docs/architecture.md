@@ -556,7 +556,8 @@ policy host) connect to the hosts those records name.
 
 See [parity.md](parity.md) for a check-by-check comparison with yawast-ng, and
 [comparison.md](comparison.md) for how yawast compares with ZAP, Burp Scanner,
-Nuclei, Wapiti, and Nikto, and what to build next.
+Nuclei, Wapiti, and Nikto, and what to build next; [commercial.md](commercial.md)
+does the same for commercial DAST products used in CI.
 Not yet built, roughly in order:
 
 - **Declarative checks:** generalize `files.yaml` into request/match
