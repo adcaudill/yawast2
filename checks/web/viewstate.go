@@ -13,6 +13,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/knownkeys"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -21,7 +22,12 @@ func init() { engine.Register(ViewState{}) }
 const (
 	ruleViewStateNoMAC   = "http.viewstate.no-mac"
 	ruleJSFStateUnsigned = "http.viewstate.jsf-unencrypted"
+	ruleViewStateKnown   = "http.viewstate.known-key"
 )
+
+// viewStateGenerator is a page's __VIEWSTATEGENERATOR, either attribute
+// order.
+var viewStateGenerator = regexp.MustCompile(`(?i)name="__VIEWSTATEGENERATOR"[^>]*?value="([0-9a-f]{8})"|value="([0-9a-f]{8})"[^>]*?name="__VIEWSTATEGENERATOR"`)
 
 // ViewState reads the state ASP.NET WebForms and JavaServer Faces put in
 // pages' forms, as served, for state a client can forge: a crafted state
@@ -32,7 +38,10 @@ const (
 //     (EnableViewStateMac off, which .NET 4.5.2 and later no longer allow
 //     unless a registry setting turns the MAC off), and 20 to 64 bytes
 //     after it are the MAC. Mono pads its state with zeros, the MAC after
-//     them: zeros at the end mean none.
+//     them: zeros at the end mean none. A MAC is checked against
+//     machineKeys known to be used (internal/knownkeys), in legacy and
+//     4.5 modes, with the page's __VIEWSTATEGENERATOR and path: one that
+//     verifies means anyone can forge a state the server runs.
 //   - JSF javax.faces.ViewState / jakarta.faces.ViewState: a value that
 //     decodes (after gunzip, if compressed) to a Java serialized object
 //     ("AC ED 00 05") is client-side state, neither encrypted nor signed:
@@ -48,13 +57,14 @@ type ViewState struct{}
 func (ViewState) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.viewstate",
-		Name: "ViewState without a MAC, and unencrypted JSF state",
+		Name: "ViewState without a MAC or with a known key, and unencrypted JSF state",
 		Description: "Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a " +
-			"client could forge: ASP.NET's without a MAC, and JSF's client-side state as a plain Java serialized object.",
+			"client could forge: ASP.NET's without a MAC, or with a MAC made with a machineKey known to be used " +
+			"(verified offline), and JSF's client-side state as a plain Java serialized object.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Passive,
 		Tags:          []string{"deserialization", "aspnet", "java"},
-		Rules:         []string{ruleViewStateNoMAC, ruleJSFStateUnsigned},
+		Rules:         []string{ruleViewStateNoMAC, ruleViewStateKnown, ruleJSFStateUnsigned},
 	}
 }
 
@@ -135,7 +145,7 @@ func aspNetState(ex *httpx.Exchange, value string) *finding.Finding {
 	case err == nil && end == len(d):
 		how = "the serialized state ends at the last byte: no MAC follows it"
 	case err == nil && macLengths[len(d)-end]:
-		return nil // a MAC
+		return knownViewStateKey(ex, d, len(d)-end) // a MAC: is its key known?
 	default:
 		// Not Microsoft's layout (Mono's tokens differ: its first is
 		// often a one-byte token in Microsoft's): Mono pads the state with
@@ -151,6 +161,25 @@ func aspNetState(ex *httpx.Exchange, value string) *finding.Finding {
 	ev.Highlight = "__VIEWSTATE"
 	ev.Data = map[string]string{"field": "__VIEWSTATE", "decoded_bytes": strconv.Itoa(len(d)), "shown": how}
 	return &finding.Finding{RuleID: ruleViewStateNoMAC, Confidence: conf,
+		Location: finding.Location{URL: ex.Request.URL.String(), Method: ex.Request.Method, Parameter: "__VIEWSTATE", ParameterIn: "body-form"},
+		Evidence: ev}
+}
+
+// knownViewStateKey reports a ViewState MAC made with a known machineKey.
+func knownViewStateKey(ex *httpx.Exchange, state []byte, macLen int) *finding.Finding {
+	gen := ""
+	if m := viewStateGenerator.FindSubmatch(ex.Body); m != nil {
+		gen = string(m[1]) + string(m[2])
+	}
+	k, mode, ok := knownkeys.ViewStateKey(state, macLen, knownkeys.ViewStatePage{Generator: gen, Path: ex.Request.URL.Path})
+	if !ok {
+		return nil
+	}
+	ev := ex.Evidence()
+	ev.Highlight = "__VIEWSTATE"
+	ev.Data = map[string]string{"field": "__VIEWSTATE", "validation_key": k.Validation, "decryption_key": k.Decryption,
+		"key_source": k.Source, "verified": mode, "generator": gen}
+	return &finding.Finding{RuleID: ruleViewStateKnown, Confidence: finding.ConfidenceCertain,
 		Location: finding.Location{URL: ex.Request.URL.String(), Method: ex.Request.Method, Parameter: "__VIEWSTATE", ParameterIn: "body-form"},
 		Evidence: ev}
 }

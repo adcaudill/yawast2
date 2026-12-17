@@ -20,7 +20,7 @@ Save state on the server (javax.faces.STATE_SAVING_METHOD server, the default), 
 
 ## How yawast finds it
 
-The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC, and unencrypted JSF state): Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, and JSF's client-side state as a plain Java serialized object. It runs at the passive level.
+The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC or with a known key, and unencrypted JSF state): Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, or with a MAC made with a machineKey known to be used (verified offline), and JSF's client-side state as a plain Java serialized object. It runs at the passive level.
 
 ## References
 
@@ -29,6 +29,7 @@ The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC, 
 
 ## Related findings
 
+- [ASP.NET ViewState Signed With a Known machineKey](/rules/http.viewstate.known-key/) (`http.viewstate.known-key`)
 - [ASP.NET ViewState Without a MAC](/rules/http.viewstate.no-mac/) (`http.viewstate.no-mac`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

@@ -4287,8 +4287,8 @@
   },
   {
     "id": "http.viewstate",
-    "name": "ViewState without a MAC, and unencrypted JSF state",
-    "description": "Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, and JSF's client-side state as a plain Java serialized object.",
+    "name": "ViewState without a MAC or with a known key, and unencrypted JSF state",
+    "description": "Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, or with a MAC made with a machineKey known to be used (verified offline), and JSF's client-side state as a plain Java serialized object.",
     "phase": "final",
     "intrusiveness": "passive",
     "tags": [
@@ -4298,6 +4298,7 @@
     ],
     "rules": [
       "http.viewstate.no-mac",
+      "http.viewstate.known-key",
       "http.viewstate.jsf-unencrypted"
     ]
   },

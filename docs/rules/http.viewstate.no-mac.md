@@ -20,7 +20,7 @@ Turn the MAC back on (remove enableViewStateMac="false" and the AspNetEnforceVie
 
 ## How yawast finds it
 
-The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC, and unencrypted JSF state): Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, and JSF's client-side state as a plain Java serialized object. It runs at the passive level.
+The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC or with a known key, and unencrypted JSF state): Decodes the ASP.NET __VIEWSTATE and JSF ViewState in pages' forms and reports state a client could forge: ASP.NET's without a MAC, or with a MAC made with a machineKey known to be used (verified offline), and JSF's client-side state as a plain Java serialized object. It runs at the passive level.
 
 ## References
 
@@ -31,6 +31,7 @@ The [`http.viewstate`](/checks/#http.viewstate) check (ViewState without a MAC, 
 ## Related findings
 
 - [JSF Client-Side State Neither Encrypted Nor Signed](/rules/http.viewstate.jsf-unencrypted/) (`http.viewstate.jsf-unencrypted`)
+- [ASP.NET ViewState Signed With a Known machineKey](/rules/http.viewstate.known-key/) (`http.viewstate.known-key`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

@@ -21,6 +21,13 @@ can't run: Mono is the closest. `http.viewstate`'s parser for Microsoft's
 format is tested against published states and hand-built ones in
 `checks/web/viewstate_test.go`.
 
+`http.viewstate.known-key` (a MAC made with a published machineKey) isn't
+in this lab either: Mono's MAC scheme isn't .NET's, and Mono can't even
+load the published keys (its key parser wants other lengths). Its legacy
+and 4.5 verification is tested in `internal/knownkeys` against states
+yawast signed that badsecrets, an independent implementation built
+against IIS, verified for the same key and mode.
+
 ## Running it
 
 ```sh

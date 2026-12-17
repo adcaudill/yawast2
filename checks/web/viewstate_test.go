@@ -109,3 +109,31 @@ func TestViewState(t *testing.T) {
 		t.Errorf("got  %v\nwant %v", got, want)
 	}
 }
+
+// TestViewStateKnownKey: pages whose ViewState MAC a known machineKey made
+// (states internal/knownkeys's tests cross-checked with badsecrets) are
+// reported; one with another key isn't.
+func TestViewStateKnownKey(t *testing.T) {
+	t.Parallel()
+	for state, want := range map[string]bool{
+		"/wEFXnlhd2FzdC10ZXN0LXZpZXdzdGF0ZS0wMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp1Gweb7fbJcIBETPtmI216DtdrBIg4kpQ+lYq8f7gCSA==": true, // DNN's key, 4.5 mode
+		"/wEFXnlhd2FzdC10ZXN0LXZpZXdzdGF0ZS0wMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp376piWwdPipu2ABF8gsMQgelCRQ==":                 true, // Microsoft's documented key, legacy, HMAC-SHA1
+		"/wEFXnlhd2FzdC10ZXN0LXZpZXdzdGF0ZS0wMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU2Nzg5YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=":     false,
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprintf(w, `<html><form method="post" action="./Default.aspx"><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="%s" />`+
+				`<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="CA0B0334" /></form></html>`, state)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/Default.aspx", engine.Safe, recon.Root{}, ViewState{})
+		srv.Close()
+		got := false
+		for _, f := range rep.Findings {
+			if f.RuleID == ruleViewStateKnown {
+				got = true
+			}
+		}
+		if got != want {
+			t.Errorf("%.30s: reported %v, want %v", state, got, want)
+		}
+	}
+}

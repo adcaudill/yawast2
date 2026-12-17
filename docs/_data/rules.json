@@ -14954,6 +14954,54 @@
     }
   },
   {
+    "id": "http.viewstate.known-key",
+    "name": "ASP.NET ViewState Signed With a Known machineKey",
+    "severity": "critical",
+    "description": "The page's __VIEWSTATE carries a MAC made with an ASP.NET machineKey known to be used: one published in documentation or a product's shipped configuration (the evidence names it, and which mode verified it: legacy, or 4.5's per-page derived key). The server deserializes the ViewState it gets back after checking that MAC, so anyone with the key can forge one that runs code on the server through a gadget chain (ysoserial.net's TypeConfuseDelegate, for example): Microsoft reported attackers using some 3,000 publicly disclosed keys this way in 2025, and Sitecore's sample key (CVE-2025-53690) the same year. yawast verified the MAC offline; it sent nothing forged.",
+    "remediation": "Generate new keys (IIS Manager's Machine Key feature, or a script), unique to the site and kept out of source control and published configuration, and rotate them across every server in the farm; treat the server as compromised if the page was reachable, and investigate it. Encrypt the ViewState too (viewStateEncryptionMode Always), and keep .NET Framework updated.",
+    "cwe": [
+      321,
+      502,
+      798
+    ],
+    "tags": [
+      "deserialization",
+      "aspnet",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Microsoft - Code injection attacks using publicly disclosed ASP.NET machine keys",
+        "url": "https://www.microsoft.com/en-us/security/blog/2025/02/06/code-injection-attacks-using-publicly-disclosed-asp-net-machine-keys/"
+      },
+      {
+        "title": "Mandiant - ViewState deserialization zero-day in Sitecore (CVE-2025-53690)",
+        "url": "https://cloud.google.com/blog/topics/threat-intelligence/viewstate-deserialization-zero-day-vulnerability"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V1.5.2"
+      ],
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "owasp-top10": [
+        "A04",
+        "A07",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A07",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "http.viewstate.no-mac",
     "name": "ASP.NET ViewState Without a MAC",
     "severity": "high",
