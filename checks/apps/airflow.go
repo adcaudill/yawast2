@@ -245,7 +245,8 @@ func proveAirflow(ctx context.Context, env *engine.Env, base, dag *url.URL) (*ht
 	return log, want, fmt.Sprintf("a run triggered with message %q printed %s in the task's log", fmt.Sprintf(`"; echo %s-$((%d*%d)); #`, marker, x, y), want)
 }
 
-// airflowFactor is a random number from 100 to 999.
+// airflowFactor is a random number from 100 to 999, for a product a
+// proof asks the target to compute.
 func airflowFactor() int64 {
 	n, _ := rand.Int(rand.Reader, big.NewInt(900))
 	return n.Int64() + 100

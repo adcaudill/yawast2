@@ -1,0 +1,44 @@
+# Apache Druid 0.20.0 (CVE-2021-25646) and 0.20.1 (fixed): each a
+# coordinator that is also the overlord (which serves the indexer's
+# sampler), on ZooKeeper and Derby, for apps.druid; see README.md.
+#   docker compose -f test/labs/druid/compose.yaml up -d
+x-druid: &druid
+  command: ["coordinator"]
+  environment: &env
+    DRUID_XMX: 768m
+    DRUID_XMS: 256m
+    DRUID_MAXDIRECTMEMORYSIZE: 256m
+    druid_extensions_loadList: "[]"
+    druid_metadata_storage_type: derby
+    druid_metadata_storage_connector_connectURI: "jdbc:derby://localhost:1527/var/druid/metadata.db;create=true"
+    druid_metadata_storage_connector_host: localhost
+    druid_metadata_storage_connector_port: "1527"
+    druid_coordinator_asOverlord_enabled: "true"
+    druid_coordinator_asOverlord_overlordService: druid/overlord
+    druid_indexer_runner_type: local
+    druid_indexer_storage_type: metadata
+    druid_storage_type: local
+    druid_storage_storageDirectory: /opt/druid/var/segments
+    druid_indexer_logs_type: file
+    druid_indexer_logs_directory: /opt/druid/var/indexing-logs
+services:
+  zk-0200:
+    image: zookeeper:3.5.10
+  druid-0200:
+    <<: *druid
+    image: apache/druid:0.20.0
+    environment:
+      <<: *env
+      druid_zk_service_host: zk-0200
+    depends_on: [zk-0200]
+    ports: ["127.0.0.1:9771:8081"]
+  zk-0201:
+    image: zookeeper:3.5.10
+  druid-0201:
+    <<: *druid
+    image: apache/druid:0.20.1
+    environment:
+      <<: *env
+      druid_zk_service_host: zk-0201
+    depends_on: [zk-0201]
+    ports: ["127.0.0.1:9772:8081"]

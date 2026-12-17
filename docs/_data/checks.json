@@ -1724,6 +1724,29 @@
     ]
   },
   {
+    "id": "apps.druid",
+    "name": "Apache Druid JavaScript code execution (CVE-2021-25646)",
+    "description": "On Apache Druid, sends the indexer's sampler one inline row and a JavaScript parser function, with JavaScript turned on in the request, that returns a marker and a product: the product in the sample means the function ran. The sampler stores nothing.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "druid",
+      "rce"
+    ],
+    "rules": [
+      "app.druid.cve-2021-25646"
+    ],
+    "affects": [
+      {
+        "product": "apache_druid",
+        "versions": [
+          "\u003c0.20.1"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",

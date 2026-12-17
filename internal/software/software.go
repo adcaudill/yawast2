@@ -2,6 +2,7 @@
 package software
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 
@@ -52,6 +53,7 @@ var Names = map[string]string{
 	"jira":           "Jira",
 	"confluence":     "Confluence",
 	"apache_airflow": "Apache Airflow",
+	"apache_druid":   "Apache Druid",
 }
 
 // Categories classifies products for inventory (observations).
@@ -62,7 +64,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
-	"apache_airflow": "application",
+	"apache_airflow": "application", "apache_druid": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -100,6 +102,8 @@ var (
 	ajsVersion     = regexp.MustCompile(`(?i)(<meta[^>]+name=["']ajs-version-number["'][^>]+content=["'](\d[\d.]*)["'])`)
 	confluencePage = regexp.MustCompile(`(?i)<meta[^>]+name=["']confluence-|ajs-context-path["'][^>]+content=["'][^"']*/wiki|>Confluence<`)
 	// Airflow 1.x's pages link the documentation of their release.
+	// Druid's /status names its version.
+	druidStatus = regexp.MustCompile(`("version"\s*:\s*"(\d+\.\d+[\w.-]*)")`)
 	airflowDocs = regexp.MustCompile(`<a href="(https://airflow\.apache\.org/docs/(\d+\.\d+[\d.]*))/?"`)
 	wpGenerator = regexp.MustCompile(`(?i)<meta[^>]+name=["']generator["'][^>]+content=["'](WordPress (\d[\d.]*))["']`)
 	wpFeed      = regexp.MustCompile(`(<generator>https?://wordpress\.org/\?v=(\d[\d.]*)</generator>)`)
@@ -202,6 +206,12 @@ func Identify(ex *httpx.Exchange) []Detection {
 				if m := wpReadme.FindSubmatch(body); m != nil {
 					out = append(out, Detection{Product: "wordpress", Version: string(m[2]), Source: "readme.html", Raw: string(m[1])})
 				}
+			}
+		}
+		// Druid's /status: its version, and the modules it loaded.
+		if strings.Contains(ct, "json") && strings.HasSuffix(ex.Request.URL.Path, "/status") && bytes.Contains(body, []byte(`"org.apache.druid.`)) {
+			if m := druidStatus.FindSubmatch(body); m != nil {
+				out = append(out, Detection{Product: "apache_druid", Version: string(m[2]), Source: "/status", Raw: string(m[1])})
 			}
 		}
 		if strings.Contains(ct, "xml") {

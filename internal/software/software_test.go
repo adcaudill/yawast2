@@ -3,6 +3,7 @@ package software
 import (
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -10,9 +11,13 @@ import (
 
 func exchange(path, body string) *httpx.Exchange {
 	u, _ := url.Parse("https://x.test" + path)
+	ct := "text/html"
+	if strings.HasPrefix(body, "{") {
+		ct = "application/json"
+	}
 	return &httpx.Exchange{
 		Request:  &http.Request{Method: "GET", URL: u},
-		Response: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/html"}}},
+		Response: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {ct}}},
 		Body:     []byte(body),
 	}
 }
@@ -23,6 +28,7 @@ func TestIdentifyPages(t *testing.T) {
 			`<form name="loginform" id="loginform">`, "wordpress", "6.4.2"},
 		{"/wp-login.php", `<link href="/wp-admin/css/login.min.css?ver=5.8.1"><input name="log">`, "wordpress", "5.8.1"},
 		{"/admin/", `<title>Airflow - DAGs</title><a href="https://airflow.apache.org/docs/1.10.10">Docs</a>`, "apache_airflow", "1.10.10"},
+		{"/status", `{"version":"0.20.0","modules":[{"name":"org.apache.druid.common.aws.AWSModule"}]}`, "apache_druid", "0.20.0"},
 		{"/info.php", `<title>PHP 7.4.3 - phpinfo()</title><h1 class="p">PHP Version 7.4.3-4ubuntu2.19</h1>`, "php", "7.4.3-4ubuntu2.19"},
 	} {
 		var got []string

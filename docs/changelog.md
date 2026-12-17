@@ -19,6 +19,7 @@ description: What changed in each version of yawast.
 **Known vulnerabilities**
 
 * Apache Airflow before 1.10.11 (`apps.airflow`): the experimental REST API open without credentials (CVE-2020-13927), and the example DAG that runs a triggered run's message as a shell command (CVE-2020-11978), shown by reading both; at `--level dangerous`, proved by a run that prints a marker the shell computes. Airflow's version is now read from its pages, for outdated-software findings.
+* Apache Druid before 0.20.1 (`apps.druid`): the indexer's sampler running JavaScript the request turns on (CVE-2021-25646), proved by a function returning a product the server computes; the sampler stores nothing. Druid's version is read from `/status`.
 
 **Reports**
 

@@ -883,3 +883,32 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-11978
       - title: Metasploit - apache_airflow_dag_rce
         url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_airflow_dag_rce.rb
+
+  - id: app.druid.cve-2021-25646
+    name: Apache Druid JavaScript Code Execution (CVE-2021-25646)
+    severity: critical
+    description: >-
+      Apache Druid ran a JavaScript function sent to its indexer's sampler,
+      with JavaScript turned on by the request itself: yawast's function
+      returned a product the server computed. Before 0.20.1 a spec can
+      enable JavaScript (which Druid keeps off by default) with an
+      empty-named property, and Druid's JavaScript can call any Java class,
+      so whoever can reach the sampler runs commands as the Druid user, with
+      its access to the data and to the deep storage and database
+      credentials in its configuration. Druid asks for no credentials by
+      default. Metasploit's apache_druid_js_rce module does this.
+    remediation: >-
+      Update Druid to 0.20.1 or later. Turn on authentication and
+      authorization (the druid-basic-security extension, or another
+      authenticator), and keep the Druid services off networks that don't
+      need them; until updated, block /druid/indexer/v1/sampler at the
+      router or a proxy.
+    cwe: [94, 306]
+    tags: [apps, druid, rce]
+    references:
+      - title: Apache Druid - CVE-2021-25646
+        url: https://lists.apache.org/thread.html/rfda8a3aa6ac06a80c5cbfdeae0fc85f88a5984e32ea05e6dda46f866%40%3Cdev.druid.apache.org%3E
+      - title: CVE-2021-25646
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-25646
+      - title: Metasploit - apache_druid_js_rce
+        url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_druid_js_rce.rb
