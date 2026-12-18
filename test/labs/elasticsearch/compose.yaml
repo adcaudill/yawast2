@@ -1,0 +1,27 @@
+# Elasticsearch for apps.elasticsearch-scripting, from vulhub's images:
+# 1.1.1 (CVE-2014-3120: dynamic MVEL scripts on by default), 1.4.2
+# (CVE-2015-1427: the Groovy sandbox escaped by reflection), and 1.6.0
+# (neither). validate.py indexes one document in each (scripts run on
+# search hits); see README.md.
+#   docker compose -f test/labs/elasticsearch/compose.yaml up -d
+x-es: &es
+  platform: linux/amd64
+services:
+  es-111:
+    <<: *es
+    # Its own cluster: 1.x nodes find each other by multicast otherwise.
+    command: ["elasticsearch", "-Des.cluster.name=lab-es-111", "-Des.discovery.zen.ping.multicast.enabled=false"]
+    image: vulhub/elasticsearch:1.1.1
+    ports: ["127.0.0.1:9971:9200"]
+  es-142:
+    <<: *es
+    # Its own cluster: 1.x nodes find each other by multicast otherwise.
+    command: ["elasticsearch", "-Des.cluster.name=lab-es-142", "-Des.discovery.zen.ping.multicast.enabled=false"]
+    image: vulhub/elasticsearch:1.4.2
+    ports: ["127.0.0.1:9972:9200"]
+  es-160:
+    <<: *es
+    # Its own cluster: 1.x nodes find each other by multicast otherwise.
+    command: ["elasticsearch", "-Des.cluster.name=lab-es-160", "-Des.discovery.zen.ping.multicast.enabled=false"]
+    image: vulhub/elasticsearch:1.6.0
+    ports: ["127.0.0.1:9973:9200"]

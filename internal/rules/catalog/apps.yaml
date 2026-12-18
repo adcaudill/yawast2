@@ -1448,3 +1448,47 @@ rules:
         url: https://www.jenkins.io/security/advisory/2024-01-24/#SECURITY-3314
       - title: CISA KEV - CVE-2024-23897
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.elasticsearch.cve-2014-3120
+    name: Elasticsearch Dynamic MVEL Scripting (CVE-2014-3120)
+    severity: critical
+    description: >-
+      Elasticsearch (before 1.2.0) runs MVEL scripts sent in search
+      requests, by default, and MVEL has no sandbox: an MVEL script field
+      computed a product yawast asked for. Anyone who can reach the HTTP
+      API runs commands on the server without credentials; exploited
+      widely (botnets) since 2014.
+    remediation: >-
+      Update Elasticsearch: 1.x is long unsupported. Until then, set
+      script.disable_dynamic: true, and keep the HTTP API (9200) off
+      networks that don't need it, behind authentication.
+    cwe: [94, 306]
+    tags: [apps, elasticsearch, java, rce]
+    references:
+      - title: CVE-2014-3120
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-3120
+      - title: CISA KEV - CVE-2014-3120
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.elasticsearch.cve-2015-1427
+    name: Elasticsearch Groovy Sandbox Escape (CVE-2015-1427)
+    severity: critical
+    description: >-
+      Elasticsearch's Groovy sandbox (1.3.0 to 1.3.7, 1.4.0 to 1.4.2) lets
+      scripts sent in search requests reach classes by reflection: a Groovy
+      script field reached java.util.Locale through Class.forName and
+      returned the default locale. Anyone who can reach the HTTP API runs
+      commands on the server without credentials; exploited widely since
+      2015.
+    remediation: >-
+      Update Elasticsearch: 1.x is long unsupported (1.3.8 and 1.4.3 fixed
+      this). Until then, set script.groovy.sandbox.enabled: false, and keep
+      the HTTP API (9200) off networks that don't need it, behind
+      authentication.
+    cwe: [94, 693]
+    tags: [apps, elasticsearch, java, rce]
+    references:
+      - title: CVE-2015-1427
+        url: https://nvd.nist.gov/vuln/detail/CVE-2015-1427
+      - title: CISA KEV - CVE-2015-1427
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
