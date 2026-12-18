@@ -2848,3 +2848,25 @@ rules:
     references:
       - title: CVE-2023-25157
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-25157
+
+  - id: app.druid.cve-2023-25194
+    name: Apache Druid Kafka JndiLoginModule Lookup (CVE-2023-25194)
+    severity: high
+    description: >-
+      Apache Druid before 26.0.0 ships kafka-clients before 3.4, which runs
+      the JAAS login module a consumer's sasl.jaas.config names,
+      JndiLoginModule included; and the indexer's sampler, open without
+      credentials by default, builds a Kafka consumer from the properties
+      it is sent. Druid looked up yawast's out-of-band LDAP URL. Anyone
+      makes Druid load JNDI objects from a server of theirs: on older Java,
+      or with a deserialization gadget on its classpath, code on the
+      server.
+    remediation: >-
+      Update Druid to 26.0.0 or later, turn on its authentication and
+      authorization, and keep the overlord's API off networks that don't
+      need it.
+    cwe: [502, 20]
+    tags: [apps, druid, java, jndi, oob]
+    references:
+      - title: CVE-2023-25194
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-25194
