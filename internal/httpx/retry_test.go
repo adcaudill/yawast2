@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // dropFirst closes the connection on the first n requests without an
@@ -68,5 +69,37 @@ func TestAddressesPinIPv4First(t *testing.T) {
 	}
 	if again, p := c.Addresses(context.Background(), "LOCALHOST"); p != pinned || len(again) != len(addrs) {
 		t.Errorf("not cached: %v %q", again, p)
+	}
+}
+
+// TestRetryAfterStaleConnection: a POST sent on a keep-alive connection
+// that sat idle, which the server drops (it closed the connection while
+// idle: WebLogic), is sent again on a new connection.
+func TestRetryAfterStaleConnection(t *testing.T) {
+	t.Parallel()
+	var posts atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && posts.Add(1) == 1 {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Get(context.Background(), srv.URL+"/"); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(staleIdle + 200*time.Millisecond)
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL+"/", strings.NewReader("x=1"))
+	ex, err := c.Do(req)
+	if err != nil || string(ex.Body) != "ok" || posts.Load() != 2 {
+		t.Errorf("POST: %v, sent %d times", err, posts.Load())
 	}
 }

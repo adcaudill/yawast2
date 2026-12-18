@@ -13,6 +13,8 @@ products:
   - name: Apache OFBiz
     pages: ['Powered by.{0,80}Apache OFBiz', 'OFBiz\.Visitor']
     headers: {Set-Cookie: 'OFBiz\.Visitor'}
+    # Its root is a 404: the apps are under /webtools/, /accounting/, ...
+    probe: {path: /webtools/control/main, match: 'OFBiz'}
     endpoints:
       - method: POST
         path: /webtools/control/xmlrpc
@@ -47,11 +49,13 @@ products:
   - name: Cacti
     pages: ['<title>[^<]*Cacti', 'Cacti\.[a-z]', 'cactiVersion']
     endpoints:
+      # rfilter is a regular expression for graph titles: "." lists them
+      # all, so a condition on it shows.
       - path: /graph_view.php
-        query: "action=tree_content&node=1-1-tree_anchor&rfilter=yawast"
+        query: "action=tree_content&node=1-1-tree_anchor&rfilter=."
 
   - name: phpMyAdmin
-    pages: ['<title>phpMyAdmin', 'pma_absolute_uri|PMA_commonParams']
+    pages: ['<title>[^<]*phpMyAdmin', 'pma_absolute_uri|PMA_commonParams']
     endpoints:
       - {path: /index.php, query: "target=db_sql.php"}
 

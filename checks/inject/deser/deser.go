@@ -180,13 +180,16 @@ func xmlrpcSerializable(ctx context.Context, env *engine.Env) {
 		if ctype == "" {
 			ctype = "text/xml"
 		}
-		req, err := http.NewRequestWithContext(ctx, p.Method, p.URL.String(), bytes.NewReader(body))
-		if err != nil {
-			continue
-		}
-		req.Header.Set("Content-Type", ctype)
-		if ex, err := env.HTTP.Do(req); err == nil {
-			sent.Sent(ex)
+		for range 2 { // again if the first fails in transport: a lookup twice is harmless
+			req, err := http.NewRequestWithContext(ctx, p.Method, p.URL.String(), bytes.NewReader(body))
+			if err != nil {
+				break
+			}
+			req.Header.Set("Content-Type", ctype)
+			if ex, err := env.HTTP.Do(req); err == nil {
+				sent.Sent(ex)
+				break
+			}
 		}
 	}
 }
@@ -216,8 +219,13 @@ func xmlDecoderLookup(ctx context.Context, env *engine.Env, c carrier) {
 	call := `<object class="java.net.InetAddress" method="getByName"><string>` + host + `</string></object>`
 	data := xmlDecoderBody.ReplaceAll(c.v.data, []byte("${1}"+call+"${2}"))
 	payload = string(data)
-	if ex, err := c.send(ctx, c.v.enc.encode(data)); err == nil {
-		sent.Sent(ex)
+	// Sent again if the first try fails in transport (a connection the
+	// server dropped: WebLogic): a lookup sent twice is harmless.
+	for range 2 {
+		if ex, err := c.send(ctx, c.v.enc.encode(data)); err == nil {
+			sent.Sent(ex)
+			break
+		}
 	}
 }
 

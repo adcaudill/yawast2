@@ -287,7 +287,7 @@ func SortedPages(kb *engine.KB) []*httpx.Exchange {
 // request's first, then those discovered, once each (by Point.Key), and
 // only the parameters named by --param, if any.
 func InjectionPoints(env *engine.Env) []inject.Point {
-	seen := map[string]bool{}
+	seen := map[string]int{} // key: its index in out
 	var out []inject.Point
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
@@ -296,9 +296,18 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		if ownSignInName(env, p) {
 			continue
 		}
-		if k := p.Key(); !seen[k] {
-			seen[k] = true
+		k := p.Key()
+		i, dup := seen[k]
+		if !dup {
+			seen[k] = len(out)
 			out = append(out, p)
+			continue
+		}
+		// The same input seen again: one with a value is kept over one
+		// without (a link's empty target= beside a product's known
+		// target=db_sql.php: the value shows what the input takes).
+		if out[i].Value == "" && p.Value != "" {
+			out[i] = p
 		}
 	}
 	return out

@@ -14,6 +14,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"regexp"
 	"slices"
@@ -705,6 +706,21 @@ func retryable(req *http.Request, err error) bool {
 	return errors.As(err, &op) && op.Op == "dial"
 }
 
+// staleIdle is how long a keep-alive connection must have sat idle for an
+// EOF on it to be the server having closed it meanwhile.
+const staleIdle = 500 * time.Millisecond
+
+// staleConnection reports whether a request failed because the keep-alive
+// connection it was sent on, idle for a while, had been closed by the server
+// (EOF before any response): the request never reached the server, so even
+// one that changes something is sent again. WebLogic closes idle
+// connections soon; Go's transport retries this itself only for requests
+// that change nothing. A connection used at once and dropped (a server that
+// read the request, then failed) isn't this: that request isn't resent.
+func staleConnection(err error, idleBefore bool) bool {
+	return idleBefore && (errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)) && !errors.Is(err, context.DeadlineExceeded)
+}
+
 // RequestCount returns the number of requests sent so far.
 func (c *Client) RequestCount() int64 { return c.count.Load() }
 
@@ -883,8 +899,15 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	c.count.Add(1)
 	start := time.Now()
+	// Whether the request went on a keep-alive connection that had sat idle:
+	// one the server closed meanwhile fails with EOF before the request
+	// reaches it.
+	var idle atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		GotConn: func(i httptrace.GotConnInfo) { idle.Store(i.Reused && i.WasIdle && i.IdleTime >= staleIdle) },
+	}))
 	resp, err := hc.Do(req) //nolint:gosec,bodyclose // requesting scan URLs is this client's purpose; each body is closed, in the throttle loop or below
-	for attempt := 1; err != nil && attempt <= maxRetries && retryable(req, err); attempt++ {
+	for attempt := 1; err != nil && attempt <= maxRetries && (retryable(req, err) || staleConnection(err, idle.Load())); attempt++ {
 		select {
 		case <-ctx.Done():
 		case <-time.After(time.Duration(attempt*attempt) * 300 * time.Millisecond):

@@ -47,6 +47,7 @@ yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
     raise SystemExit("yawast not found (pass its path)")
 insecure = ssl._create_unverified_context()
+insecure.set_ciphers("DEFAULT:@SECLEVEL=0")  # old labs' TLS (Webmin 1.910)
 
 
 def up(url):
