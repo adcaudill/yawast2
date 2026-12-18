@@ -1,0 +1,12 @@
+# vulhub's Spring Security demo, /admin/* guarded by a regex matcher, for
+# http.forbidden.bypass (CVE-2022-22978: "." doesn't match a newline, so
+# /admin/index%0a slips past): 5.6.3 and 5.6.4 (fixed), both built from
+# app/. See README.md.
+#   docker compose -f test/labs/spring-security/compose.yaml up -d --build
+services:
+  security-563:
+    build: {context: ./app, args: {SECURITY: "5.6.3"}}
+    ports: ["127.0.0.1:9311:8080"]
+  security-564:
+    build: {context: ./app, args: {SECURITY: "5.6.4"}}
+    ports: ["127.0.0.1:9312:8080"]

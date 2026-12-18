@@ -832,7 +832,9 @@ rules:
     description: >-
       A URL the site refuses (401, 403) is served another way: with its path
       written differently (a trailing slash, a matrix parameter such as ..;/
-      that Tomcat and Spring drop, %2e, upper case), through a front end's
+      that Tomcat and Spring drop, %2e, upper case, a trailing %0a that
+      Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978),
+      through a front end's
       rewrite header (X-Original-URL), or with the client's address claimed
       as loopback in a header anyone can send. The rule refusing it matches
       the request as written, or trusts the header, while the application

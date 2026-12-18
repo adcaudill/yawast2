@@ -39,6 +39,12 @@ func TestForbiddenBypass(t *testing.T) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 		case path == "/vault" || strings.HasPrefix(path, "/vault"):
 			http.Error(w, "Forbidden", http.StatusForbidden)
+		case path == "/manage/index%0A" || path == "/manage/index%0a":
+			// Spring Security's regex matcher missed the line feed; the
+			// application trims the name.
+			fmt.Fprint(w, "<html><body><h1>Management</h1><p>Nodes: 7</p></body></html>")
+		case path == "/manage/index":
+			http.Error(w, "Forbidden", http.StatusForbidden)
 		case path == "/app/secret":
 			http.Error(w, "Forbidden", http.StatusForbidden)
 		case strings.HasPrefix(path, "/app/"):
@@ -52,13 +58,13 @@ func TestForbiddenBypass(t *testing.T) {
 	}))
 	defer srv.Close()
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe,
-		fetchPages{[]string{"/admin", "/internal", "/console", "/vault", "/app/secret"}}, Forbidden{})
+		fetchPages{[]string{"/admin", "/internal", "/console", "/vault", "/app/secret", "/manage/index"}}, Forbidden{})
 	got := map[string]string{}
 	for _, f := range enginetest.Find(rep, ruleForbiddenBypass) {
 		got[strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data["technique"]
 	}
 	if got["/admin"] != "trailing slash" || got["/internal"] != "loopback client address" || got["/console"] != "X-Original-URL" ||
-		len(got) != 3 {
+		got["/manage/index"] != "encoded line feed" || len(got) != 4 {
 		t.Errorf("findings: %v", got)
 	}
 }
