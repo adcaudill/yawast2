@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Scans the lab's OFBiz servers (at once) with apps.ofbiz-programexport
-and checks: 18.12.14 reports CVE-2024-38856 (Groovy run by ProgramExport
-through webtools' main page, its exception holding a computed product),
-18.12.15 nothing. A server the scan couldn't reach fails. Pass yawast's
-path as the first argument, or have it on PATH."""
+and checks: 18.12.12, 18.12.13 and 18.12.14 report CVE-2024-38856
+(ProgramExport ran Groovy without a login; on the first two it also stands
+for CVE-2024-32113 and CVE-2024-36104, the same view reached through
+forgotPassword), 18.12.15 nothing. Pass yawast's path as the first
+argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.request
 
 RULE = "app.ofbiz.cve-2024-38856"
-TARGETS = [("18.12.14", "https://127.0.0.1:9261/", True), ("18.12.15", "https://127.0.0.1:9262/", False)]
+TARGETS = [
+    ("18.12.12", "https://127.0.0.1:9263/", True),
+    ("18.12.13", "https://127.0.0.1:9264/", True),
+    ("18.12.14", "https://127.0.0.1:9261/", True),
+    ("18.12.15", "https://127.0.0.1:9262/", False),
+]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:

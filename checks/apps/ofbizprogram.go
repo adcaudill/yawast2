@@ -29,8 +29,14 @@ const ruleOFBizProgramExport = "app.ofbiz.cve-2024-38856"
 // It posts ProgramExport, through main, Groovy that throws an exception
 // whose message is a random marker and a product: both in the page mean
 // the Groovy ran. It runs nothing else (and passes the denylist OFBiz
-// added to its forms). Validated on 18.12.14 and 18.12.15 in
-// test/labs/ofbiz.
+// added to its forms).
+//
+// CVE-2024-32113 (forgotPassword;/ProgramExport, before 18.12.13) and
+// CVE-2024-36104 (forgotPassword/%2e/%2e/ProgramExport, before 18.12.14)
+// reach the same view; every release they affect also has this flaw (and
+// answers every one of those paths), so this finding stands for them.
+// Validated on 18.12.12, 18.12.13, 18.12.14 and 18.12.15 in
+// test/labs/ofbiz-programexport.
 type OFBizProgramExport struct{}
 
 func (OFBizProgramExport) Meta() engine.Meta {
