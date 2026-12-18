@@ -1,0 +1,28 @@
+# GeoServer with a PostGIS layer, for apps.geoserver-sqli (CVE-2023-25157:
+# OGC filter functions such as strStartsWith reach a JDBC store's SQL
+# unescaped): 2.22.1 (vulhub's image) and 2.22.2 (fixed, the official
+# image), each given vulhub's data store and table by setup.sh. See
+# README.md.
+#   docker compose -f test/labs/geoserver-sqli/compose.yaml up -d
+services:
+  postgres:
+    image: postgis/postgis:14-3.3-alpine
+    platform: linux/amd64
+    environment: {POSTGRES_PASSWORD: lab-only}
+    volumes: ["./init.sql:/docker-entrypoint-initdb.d/20-lab.sql:ro"]
+  geoserver-2221:
+    image: vulhub/geoserver:2.22.1
+    platform: linux/amd64
+    command: ["bash", "-c", "exec /mnt/geoserver/bin/startup.sh"]
+    depends_on: [postgres]
+    ports: ["127.0.0.1:10211:8080"]
+  geoserver-2222:
+    image: docker.osgeo.org/geoserver:2.22.2
+    platform: linux/amd64
+    depends_on: [postgres]
+    ports: ["127.0.0.1:10212:8080"]
+  setup:
+    image: curlimages/curl:latest
+    volumes: ["./setup.sh:/setup.sh:ro"]
+    entrypoint: ["sh", "/setup.sh"]
+    depends_on: [geoserver-2221, geoserver-2222]

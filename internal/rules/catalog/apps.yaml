@@ -2829,3 +2829,22 @@ rules:
     references:
       - title: CVE-2025-2294
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-2294
+
+  - id: app.geoserver.cve-2023-25157
+    name: GeoServer OGC Filter SQL Injection (CVE-2023-25157)
+    severity: critical
+    description: >-
+      GeoServer before 2.21.4 and 2.22.2 encodes OGC filter functions such
+      as strStartsWith into a JDBC data store's SQL without escaping:
+      yawast's CQL filter closed the SQL string and cast a computed text to
+      an integer, and the database's error named it. Anyone who can query
+      the layer (by default, anyone) runs SQL on the database behind it.
+    remediation: >-
+      Update GeoServer to 2.21.4, 2.22.2 or later; until then, turn off
+      "encode functions" and turn on prepared statements in its JDBC
+      (PostGIS) data stores.
+    cwe: [89]
+    tags: [apps, geoserver, java, sqli]
+    references:
+      - title: CVE-2023-25157
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-25157
