@@ -165,3 +165,64 @@ func (c *Client) exchangeOn(ctx context.Context, conn net.Conn, br *bufio.Reader
 	c.recordServerError(ex)
 	return ex, nil
 }
+
+// maxRawHead bounds the header block RawHead reads.
+const maxRawHead = 32 << 10
+
+// RawHead sends req as built (its own headers, none added) over a new
+// connection from Dial and returns the response's header block, the status
+// line through the blank line, unparsed: what a check needs when Go's
+// parser refuses a response (a header line with a bare carriage return)
+// and the bytes themselves are the evidence. Scope, rate limiting and
+// request counting apply; the body isn't read.
+func (c *Client) RawHead(ctx context.Context, req *http.Request) ([]byte, error) {
+	if !c.opts.Scope.Allows(req.URL) {
+		c.outOfScope.Add(1)
+		return nil, ErrOutOfScope
+	}
+	if err := c.throttle.wait(ctx); err != nil {
+		return nil, err
+	}
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return nil, err
+		}
+	}
+	var raw strings.Builder
+	r := req.Clone(ctx)
+	r.Close = true
+	if r.Header.Get("User-Agent") == "" {
+		r.Header.Set("User-Agent", c.opts.UserAgent)
+	}
+	if err := r.Write(&raw); err != nil {
+		return nil, err
+	}
+	conn, err := c.Dial(ctx, req.URL)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(c.timeout()))
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	defer stop()
+	c.count.Add(1)
+	if _, err := io.WriteString(conn, raw.String()); err != nil {
+		return nil, err
+	}
+	var head []byte
+	buf := make([]byte, 4096)
+	for len(head) < maxRawHead {
+		n, err := conn.Read(buf)
+		head = append(head, buf[:n]...)
+		if i := strings.Index(string(head), "\r\n\r\n"); i >= 0 {
+			return head[:i+4], nil
+		}
+		if err != nil {
+			if len(head) > 0 && errors.Is(err, io.EOF) {
+				return head, nil
+			}
+			return nil, err
+		}
+	}
+	return head, nil
+}

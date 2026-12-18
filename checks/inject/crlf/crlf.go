@@ -26,14 +26,18 @@ const (
 
 // breaks are the line breaks tried: CR LF, a bare LF or CR (which some
 // servers and proxies accept), the same encoded once more (for applications
-// that decode twice), and U+560A U+560D, whose low bytes are LF and CR
-// (servers that truncate characters to bytes).
+// that decode twice), and U+560A U+560D, whose low bytes are LF and CR,
+// in that order and the other (servers that truncate characters to bytes).
 var breaks = []struct{ name, seq string }{
 	{"crlf", "\r\n"},
 	{"lf", "\n"},
 	{"cr", "\r"},
 	{"double-encoded", "%0d%0a"},
 	{"unicode-truncation", "嘊嘍"},
+	// The same in CR LF order: Node.js before 4.3.0 and 5.6.0 truncated
+	// header values' characters to bytes after checking them
+	// (CVE-2016-2216), and its parser wants CR LF.
+	{"unicode-truncation-crlf", "嘍嘊"},
 }
 
 // Check tests each injection point for CRLF injection: it first checks
@@ -120,6 +124,13 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 		value := inject.Token(8)
 		payload := b.seq + name + ": " + value
 		ex, err := send(ctx, env, p, payload)
+		if err != nil && strings.Contains(err.Error(), "malformed MIME header") {
+			// A header block Go refuses: read it as sent.
+			if f := rawHead(ctx, env, p, payload, name, value, b.name); f != nil {
+				return f
+			}
+			continue
+		}
 		if err != nil || ex.Response.Header.Get(name) != value {
 			continue
 		}
@@ -139,6 +150,39 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 		}
 	}
 	return cookieTest(ctx, env, p, ex, marker)
+}
+
+// rawHead reads the header block of payload's response as sent, when Go's
+// parser refused it: the header following a bare CR (or LF) there means
+// the server wrote the line break as given. Clients and proxies that end a
+// line at a lone CR read the header as one of its own (Puma before 4.3.3,
+// CVE-2020-5247, which splits only at LF).
+func rawHead(ctx context.Context, env *engine.Env, p inject.Point, payload, name, value, technique string) *finding.Finding {
+	req, err := p.Build(ctx, payload, inject.Append)
+	if err != nil {
+		return nil
+	}
+	head, err := env.HTTP.RawHead(ctx, req)
+	if err != nil {
+		return nil
+	}
+	line := name + ": " + value
+	i := strings.Index(string(head), line)
+	if i <= 0 || (head[i-1] != '\r' && head[i-1] != '\n') {
+		return nil
+	}
+	shown := strings.NewReplacer("\r\n", "\n", "\r", "\\r").Replace(string(head))
+	return &finding.Finding{
+		RuleID: rule, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
+		Evidence: finding.Evidence{
+			Request: &finding.HTTPMessage{Method: req.Method, URL: req.URL.String()},
+			Payload: payload, Highlight: line,
+			Data: map[string]string{"technique": technique, "headers": shown,
+				"how": "the response's header block, which Go's HTTP parser refused, holds the header after a line break " +
+					"as sent: clients and proxies that end a line there read it as a header of its own"},
+		},
+	}
 }
 
 // dispositionTest tries, for a value written into Content-Disposition (a
