@@ -28,3 +28,9 @@ signed in. It reads the page only. CVE-2017-10271's sends wls-wsat a
 WorkContext whose XMLDecoder calls `InetAddress.getByName`: first for a
 `.invalid` host (a SOAP fault that doesn't name the patch's "invalid
 element" is firm), then, with `--oob`, the out-of-band host.
+
+The generic `inject.ssrf` finds CVE-2014-4210 on 10.3.6, started at UDDI
+Explorer's search (`uddiexplorer/SearchPublicRegistries.jsp?...&operator=...`):
+firm without `--oob` (WebLogic's SOAP client "could not connect over HTTP"
+to a closed port on the loopback address), certain with it (the lookup).
+12.2.1.3 has no UDDI Explorer. `validate.py` runs both.

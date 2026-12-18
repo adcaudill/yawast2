@@ -376,3 +376,27 @@ func TestAffectsNotApplicable(t *testing.T) {
 		}
 	}
 }
+
+// TestDuplicateKeepsMostConfident: the same finding reported again with more
+// confidence (an in-band SSRF's firm, then its out-of-band lookup's
+// certain) is kept once, as the more confident report; less confident
+// repeats change nothing.
+func TestDuplicateKeepsMostConfident(t *testing.T) {
+	c := fakeCheck{
+		meta: engine.Meta{ID: "a.reporter", Phase: engine.PhaseAnalysis, Rules: []string{testRule}},
+		run: func(_ context.Context, env *engine.Env) error {
+			loc := finding.Location{URL: "http://example.test/?u=1", Parameter: "u"}
+			env.Emit(finding.Finding{RuleID: testRule, Confidence: finding.ConfidenceFirm, Location: loc})
+			env.Emit(finding.Finding{RuleID: testRule, Confidence: finding.ConfidenceCertain, Location: loc})
+			env.Emit(finding.Finding{RuleID: testRule, Confidence: finding.ConfidenceTentative, Location: loc})
+			return nil
+		},
+	}
+	rep, err := run(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Findings) != 1 || rep.Findings[0].Confidence != finding.ConfidenceCertain {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}

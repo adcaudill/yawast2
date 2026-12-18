@@ -29,7 +29,9 @@ var localFiles = []struct {
 // connRefused are the messages of HTTP clients that tried to connect to a
 // closed port: the server made the request, whatever it shows of it.
 var connRefused = regexp.MustCompile(`(?i)connection refused|ECONNREFUSED|cURL error 7|Failed to connect to|couldn't connect to host|` +
-	`No connection could be made because the target machine actively refused|Errno 111|connect\(\) failed|java\.net\.ConnectException`)
+	`No connection could be made because the target machine actively refused|Errno 111|connect\(\) failed|java\.net\.ConnectException|` +
+	// WebLogic's SOAP client (UDDI Explorer's operator=, CVE-2014-4210).
+	`could not connect over HTTP to server`)
 
 // loopbackForms are other ways to write 127.0.0.1, for a filter that
 // refuses the usual ones.
