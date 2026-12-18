@@ -161,7 +161,7 @@ with yawast's path.
 | [django-sqli](django-sqli/) | `inject.sqli` | vulhub's Django apps: CVE-2022-34265 on 4.0.5 (found) and 4.0.6, CVE-2021-35042 on 3.2.4 (not found: README.md) and 3.2.5; checked by `validate.py` |
 | [zabbix-sqli](zabbix-sqli/) | `inject.sqli` | Zabbix's front end 3.0.3 (CVE-2016-10134) and 3.0.4; checked by `validate.py` |
 | [cacti-sqli](cacti-sqli/) | `inject.sqli` | Cacti 1.2.24 (CVE-2023-39361) and 1.2.25, guest access on, a graph on the tree; checked by `validate.py` |
-| [struts-ognl](struts-ognl/) | `inject.el` | Struts S2-001 and S2-053 forms (at `--level intrusive`); checked by `validate.py` |
+| [struts-ognl](struts-ognl/) | `inject.el`, `inject.ssti`, `inject.deserialization` | Struts S2-001, S2-007, S2-012, S2-013, S2-048, S2-052, S2-053, and S2-059 (forms at `--level intrusive`); checked by `validate.py` |
 | [fastjson](fastjson/) | `inject.deserialization` | fastjson 1.2.24 (autoType), 1.2.45 (the 1.2.47 bypass), and 1.2.83; checked by `validate.py` |
 | [phpmyadmin-lfi](phpmyadmin-lfi/) | `inject.path-traversal` | phpMyAdmin 4.8.1 (CVE-2018-12613) and 4.8.2; checked by `validate.py` |
 | [mongo-express](mongo-express/) | `apps.mongo-express` | mongo-express 0.53.0 (CVE-2019-10758) and 0.54.0; checked by `validate.py` |
@@ -169,6 +169,7 @@ with yawast's path.
 | [ruby-netftp](ruby-netftp/) | `inject.cmdi` | Ruby 2.4.1 (Net::FTP, CVE-2017-17405) and 2.4.3, with an FTP server; checked by `validate.py` |
 | [grafana-redirect](grafana-redirect/) | `apps.grafana-redirect` | Grafana 11.6.0 (CVE-2025-4123) and 11.6.2; checked by `validate.py` |
 | [static-traversal](static-traversal/) | `http.static-traversal` | no services: validates the generic check against apache-traversal, aiohttp, uwsgi, node-traversal, and nexus; checked by `validate.py` |
+| [jupyter-redirect](jupyter-redirect/) | `inject.redirect` | Jupyter Notebook 6.1.4 (CVE-2020-26215) and 6.1.5; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |

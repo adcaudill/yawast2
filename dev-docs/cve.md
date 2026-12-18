@@ -115,6 +115,12 @@ adds its row.
 | Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
 | Apache Struts 2 | CVE-2007-4556 | S2-001: a form redisplayed after failed validation evaluates its values as `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (2.0.1) |
 | Apache Struts 2 | CVE-2017-12611 | S2-053: a Freemarker tag built from a form value evaluates `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-053's example) |
+| Apache Struts 2 | CVE-2012-0838 | S2-007: a type conversion error evaluates the value in a quoted string (`' + (a*b) + '`) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-007's example) |
+| Apache Struts 2 | CVE-2013-1965 | S2-012: a redirect result evaluates the value into its URL (the product in the Location) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-012's example) |
+| Apache Struts 2 | CVE-2013-1966 | S2-013: links that include the query evaluate it (a computed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (S2-013's example) |
+| Apache Struts 2 | CVE-2017-9791 | S2-048: the Struts 1 plugin's message evaluates a form value (a computed product; the form filled) | `inject.ssti` | `inject.ssti`, intrusive (a form) | Generic, validated (2.3.32) |
+| Apache Struts 2 | CVE-2017-9805 | S2-052: the REST plugin's XStream deserializes the body (a class looked up by name) | `inject.deserialization` | `inject.deserialization`, intrusive (an XML body) | Generic, validated (2.5.12) |
+| Apache Struts 2 | CVE-2019-0230 | S2-059: a tag's `id` evaluated again (a computed product) | `inject.el` | `inject.ssti`, safe | Generic, validated (2.5.16) |
 | Spring Security OAuth | CVE-2016-4977 | The authorization error page evaluates `${...}` in `response_type` and `redirect_uri` (a computed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (2.0.8) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
@@ -145,6 +151,7 @@ adds its row.
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
 | Django | CVE-2018-14574 | `CommonMiddleware` redirects `//host` to `//host/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.0.7) |
+| Jupyter Notebook | CVE-2020-26215 | Its trailing-slash handler redirects `//<host>/` to `//<host>` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (6.1.4) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
