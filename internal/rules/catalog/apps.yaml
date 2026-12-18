@@ -2791,3 +2791,21 @@ rules:
     references:
       - title: Apache Solr - CVE-2024-45216
         url: https://solr.apache.org/security.html#cve-2024-45216-apache-solr-authentication-bypass-possible-using-a-fake-url-path-ending
+
+  - id: app.calibre.cve-2024-6781
+    name: calibre Content Server Arbitrary File Read (CVE-2024-6781)
+    severity: high
+    description: >-
+      calibre's content server before 7.16.0 runs the calibredb export
+      command for anyone (it is read-only), and the command reads a book's
+      "extra file" from a path joined to the book's folder unchecked:
+      yawast read /etc/passwd through ../. Anyone reads any file the
+      server can: the library, its configuration, the users' database.
+    remediation: >-
+      Update calibre to 7.16.0 or later (7.15.0 still has this), and turn
+      on the server's authentication if it is reachable by others.
+    cwe: [22]
+    tags: [apps, calibre, python, disclosure]
+    references:
+      - title: STAR Labs - CVE-2024-6781
+        url: https://www.starlabs.sg/advisories/24/24-6781/
