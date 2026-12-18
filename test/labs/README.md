@@ -168,6 +168,7 @@ with yawast's path.
 | [spring-oauth](spring-oauth/) | `inject.ssti` | Spring Security OAuth 2.0.8 (CVE-2016-4977) and 2.0.10; checked by `validate.py` |
 | [ruby-netftp](ruby-netftp/) | `inject.cmdi` | Ruby 2.4.1 (Net::FTP, CVE-2017-17405) and 2.4.3, with an FTP server; checked by `validate.py` |
 | [grafana-redirect](grafana-redirect/) | `apps.grafana-redirect` | Grafana 11.6.0 (CVE-2025-4123) and 11.6.2; checked by `validate.py` |
+| [static-traversal](static-traversal/) | `http.static-traversal` | no services: validates the generic check against apache-traversal, aiohttp, uwsgi, node-traversal, and nexus; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |

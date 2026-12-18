@@ -28,8 +28,10 @@ Not listed:
   against CVEs.
 - CVEs a lab ran that yawast didn't find, such as most of the WordPress
   plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346,
-  Django's CVE-2021-35042 (`test/labs/django-sqli`), and Drupalgeddon's
-  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`). The labs' READMEs say
+  Django's CVE-2021-35042 (`test/labs/django-sqli`), Drupalgeddon's
+  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`), and
+  Flink's CVE-2020-17519 and Grafana's CVE-2021-43798 for the generic
+  `http.static-traversal` (`test/labs/static-traversal`). The labs' READMEs say
   why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
@@ -42,6 +44,7 @@ adds its row.
 | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|
 | CVE-2021-41773, CVE-2021-42013 | Path traversal and code execution | `app.apache.cve-2021-41773` | `apps.apache.traversal`, safe | Probe |
+| CVE-2021-41773, CVE-2021-42013 | The same traversal, files read through `/cgi-bin/` (`%2e%2e`, `%%32%65`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.49, 2.4.50) |
 | CVE-2021-40438 | mod_proxy SSRF | `app.apache.cve-2021-40438` | `apps.apache.proxy-ssrf`, safe | Probe |
 | CVE-2017-9798 | Optionsbleed | `http.apache.optionsbleed` | `http.optionsbleed`, safe | Probe |
 | CVE-2025-49812 | Opossum: an HTTP Upgrade to TLS accepted | `tls.opossum` | `tls.opossum`, safe | Probe |
@@ -83,6 +86,7 @@ adds its row.
 | nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
 | Embedthis Appweb | CVE-2018-8715 | Digest (and form) authentication passed by a header naming a user and nothing else | `app.digest-auth-bypass` | `apps.digest-bypass`, safe | Weakness, validated (7.0.1) |
 | uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
+| uWSGI (PHP plugin) | CVE-2018-7490 | The same, from the root | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.0.16) |
 
 ## Languages, runtimes, and frameworks
 
@@ -144,8 +148,10 @@ adds its row.
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
+| aiohttp | CVE-2024-23334 | The same, through `/static/` as written | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.9.1) |
 | Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
+| Node.js 8.5.0 | CVE-2017-14849 | The same, through a detour (`../../../../yw/../../../../../`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
@@ -197,6 +203,7 @@ adds its row.
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
+| Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |

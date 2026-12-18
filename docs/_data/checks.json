@@ -4401,6 +4401,19 @@
     ]
   },
   {
+    "id": "http.static-traversal",
+    "name": "Static file path traversal",
+    "description": "Requests /etc/passwd and win.ini through each directory the site serves files from (and the usual static ones), climbing out with ../ as written, encoded and double-encoded: the file served is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "traversal"
+    ],
+    "rules": [
+      "http.static-traversal"
+    ]
+  },
+  {
     "id": "http.symfony-fragment",
     "name": "Symfony fragments signed with a known APP_SECRET",
     "description": "On PHP sites, asks for Symfony's /_fragment: when it's refused (fragments are on), signs fragment URLs naming a controller that doesn't exist with APP_SECRETs known to be used; one that gets past the signature check (to a missing controller, not a refusal) is the site's. No controller runs.",

@@ -9,7 +9,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 182 | 179 | 3 |
+| A01 Broken Access Control | 183 | 180 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
 | A03 Software Supply Chain Failures | 132 | 6 | 126 |
 | A04 Cryptographic Failures | 169 | 107 | 62 |
@@ -20,13 +20,13 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-721 of 722 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+722 of 723 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 171 | 168 | 3 |
+| A01 Broken Access Control | 172 | 169 | 3 |
 | A02 Cryptographic Failures | 169 | 108 | 61 |
 | A03 Injection | 111 | 104 | 7 |
 | A04 Insecure Design | 71 | 62 | 9 |
@@ -37,7 +37,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 7 | 7 | 0 |
 
-720 of 722 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
+721 of 723 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -48,7 +48,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 3 | CWE-352 Cross-Site Request Forgery | 8 |
 | 4 | CWE-862 Missing Authorization | 3 |
 | 5 | CWE-787 Out-of-bounds Write | 1 |
-| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 37 |
+| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 38 |
 | 7 | CWE-416 Use After Free | 1 |
 | 8 | CWE-125 Out-of-bounds Read | 1 |
 | 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 7 |
@@ -69,7 +69,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-254 of 722 rules sit under one of the 25.
+255 of 723 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 
