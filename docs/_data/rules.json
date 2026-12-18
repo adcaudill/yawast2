@@ -2650,6 +2650,48 @@
     }
   },
   {
+    "id": "app.mongo-express.cve-2019-10758",
+    "name": "mongo-express checkValid Code Execution (CVE-2019-10758)",
+    "severity": "critical",
+    "description": "mongo-express before 0.54.0 evaluates the document /checkValid is sent as JavaScript, where this.constructor.constructor is Function, outside any sandbox: yawast's document reached process (its answer followed a condition on process.pid). Anyone who reaches the console, often unauthenticated or with its documented admin / pass, runs code on the server, and reads and changes every database it connects to.",
+    "remediation": "Update mongo-express to 0.54.0 or later, set its basic authentication's credentials, and keep it off networks that don't need it.",
+    "cwe": [
+      94,
+      95
+    ],
+    "tags": [
+      "apps",
+      "mongo-express",
+      "node",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-10758",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-10758"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.n8n.cve-2026-21858",
     "name": "n8n Form Webhook Arbitrary File Read (CVE-2026-21858)",
     "severity": "critical",

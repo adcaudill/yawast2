@@ -27,8 +27,9 @@ Not listed:
   compare a version against the current release and its end of life, not
   against CVEs.
 - CVEs a lab ran that yawast didn't find, such as most of the WordPress
-  plugins in `test/labs/wordpress-auth` and HAProxy's CVE-2021-40346. The
-  labs' READMEs say why.
+  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346, and
+  Django's CVE-2021-35042 (`test/labs/django-sqli`). The labs' READMEs say
+  why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
 adds its row.
@@ -106,6 +107,8 @@ adds its row.
 | Apache Struts 2 | CVE-2020-17530 | S2-061 (and S2-059): tag attributes evaluate `%{param}` again (a computed attribute) | `app.struts.cve-2020-17530` | `apps.struts`, safe | Probe, validated (2.5.25) |
 | Apache Struts 2 | CVE-2016-3081 | S2-032: OGNL in a `method:` parameter (a computed header) | `app.struts.cve-2016-3081` | `apps.struts`, safe | Probe, validated (2.3.28) |
 | Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
+| Apache Struts 2 | CVE-2007-4556 | S2-001: a form redisplayed after failed validation evaluates its values as `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (2.0.1) |
+| Apache Struts 2 | CVE-2017-12611 | S2-053: a Freemarker tag built from a form value evaluates `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-053's example) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
 | Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
@@ -115,7 +118,7 @@ adds its row.
 | Apache Shiro | CVE-2016-4437 | rememberMe deserialization with a published key | `inject.deserialization` | `inject.deserialization`, safe | Probe |
 | Jackson | CVE-2017-7525 | Polymorphic deserialization (default typing) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (2.8.8) |
 | XStream | CVE-2021-21351 | Deserialization of an XML body | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (1.4.15) |
-| fastjson | CVE-2017-18349 | `@type` deserialization (1.2.24 and earlier) | `inject.deserialization` | `inject.deserialization`, safe | Probe |
+| fastjson | CVE-2017-18349 | `@type` deserialization (1.2.24 and earlier; and the 1.2.47 bypass through `java.lang.Class`) | `inject.deserialization` | `inject.deserialization`, intrusive (a JSON body) | Generic, validated (1.2.24, 1.2.45) |
 
 ### PHP
 
@@ -135,6 +138,7 @@ adds its row.
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
 | Django | CVE-2018-14574 | `CommonMiddleware` redirects `//host` to `//host/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.0.7) |
+| Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
 | Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
@@ -227,6 +231,10 @@ adds its row.
 | XWiki | CVE-2025-24893 | SolrSearch's RSS search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2025-24893` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3, 15.10.10) |
 | XWiki | CVE-2024-31982 | DatabaseSearch's search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2024-31982` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3) |
 | calibre | CVE-2024-6781 | The content server's export command reads any file as a book's extra file (reads /etc/passwd) | `app.calibre.cve-2024-6781` | `apps.calibre-export`, safe | Probe, validated (7.14.0) |
+| Zabbix | CVE-2016-10134 | `jsrpc.php`'s `profileIdx2` reaches an INSERT, without a login (MySQL computes a text into its error) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.3) |
+| Cacti | CVE-2023-39361 | `graph_view.php`'s `rfilter` reaches SQL, for the guest (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.24) |
+| phpMyAdmin | CVE-2018-12613 | `index.php?target=` includes a file past an allow list cut at `?` (reads /etc/passwd) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.8.1) |
+| mongo-express | CVE-2019-10758 | `/checkValid` evaluates documents with `Function` reachable (a condition on `process.pid`) | `app.mongo-express.cve-2019-10758` | `apps.mongo-express`, safe | Probe, validated (0.53.0) |
 | Apache Spark | CVE-2022-33891 | `doAs` command injection in the web UI (with ACLs on) | `app.spark.cve-2022-33891` | `apps.spark`, safe (firm: version and ACLs; certain with `--oob`); intrusive (timed sleeps) | Probe, validated (3.2.1) |
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |

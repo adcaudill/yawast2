@@ -2483,6 +2483,22 @@
     ]
   },
   {
+    "id": "apps.mongo-express",
+    "name": "mongo-express checkValid code execution (CVE-2019-10758)",
+    "description": "On mongo-express, sends /checkValid documents that reach process through Function, valid only when a condition on its pid holds: Valid, then Invalid, means anyone reaching it runs code on the server.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "mongo-express",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.mongo-express.cve-2019-10758"
+    ]
+  },
+  {
     "id": "apps.n8n-form",
     "name": "n8n form webhook arbitrary file read (CVE-2026-21858)",
     "description": "On the n8n forms the scan reached, posts a JSON body whose file entry names /etc/passwd: the file in the answer means any file can be read. Shown where the workflow returns its upload.",
