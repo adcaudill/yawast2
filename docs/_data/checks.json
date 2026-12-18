@@ -1057,6 +1057,20 @@
     ]
   },
   {
+    "id": "discovery.product-endpoints",
+    "name": "Product endpoints",
+    "description": "Recognizes products from the collected pages and makes their known parameterized endpoints (XML-RPC handlers, RPC scripts, APIs taking a URL) injection points for the generic checks.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "injection"
+    ],
+    "after": [
+      "discovery.render"
+    ]
+  },
+  {
     "id": "discovery.render",
     "name": "Client-rendered pages",
     "description": "Detects JavaScript application shells and renders them in headless Chrome to find their links, forms, parameters, and API requests (--render).",

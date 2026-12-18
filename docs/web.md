@@ -75,6 +75,8 @@ A target that connected to the host (HTTP, LDAP) is reported as certain. One tha
 
 `--render auto` (the default) loads pages in headless Chrome when they need it: an empty framework mount point, or a `<noscript>` asking for JavaScript. yawast then adds the routes and forms they render, and turns the API requests they make into injection points. `--render always` renders every page, and `--render never` turns rendering off.
 
+Products recognized from the site's pages (Zabbix, Cacti, phpMyAdmin, Joomla, Metabase, Apache OFBiz, Oracle WebLogic, Apache Spark, Webmin, and others) also have their known parameterized endpoints, which nothing on the site links to, made injection points: Zabbix's `jsrpc.php`, OFBiz's XML-RPC handler, WebLogic's `wls-wsat` and UDDI search, Metabase's GeoJSON API. The injection checks test them as they test what the crawl finds. And when the target redirects within the site, the page it leads to is taken as one of the site's pages, without the crawl.
+
 ## Signing in
 
 To scan what a signed-in user sees:

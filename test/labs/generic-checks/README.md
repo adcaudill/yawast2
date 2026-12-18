@@ -29,3 +29,17 @@ ones (Metabase, OFBiz) fit best a batch at a time.
 docker compose -f test/labs/spark/compose.yaml up -d   # and the others
 python3 test/labs/generic-checks/validate.py
 ```
+
+## From the root
+
+`from_root.py` scans the same labs (and Zabbix, Cacti, phpMyAdmin,
+Joomla, and Webmin) from the site's root, with no start URL and no
+request given: the crawl, `recon.root`'s redirects, and
+`discovery.product-endpoints` (the catalog in `internal/endpoints`) must
+reach the input themselves. Let each lab finish starting (Zabbix's front
+end answers before its database is ready; wordpress-kubio's setup runs
+after the site answers) before running it.
+
+```sh
+python3 test/labs/generic-checks/from_root.py
+```
