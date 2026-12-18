@@ -21,6 +21,9 @@ TARGETS = [  # lab, name, URL, the climb form expected (None: nothing)
     ("nexus", "Nexus 3.69.0", "http://127.0.0.1:9232/", None),
     ("glassfish", "GlassFish 4.1 (CVE-2017-1000028)", "https://127.0.0.1:9351/", "overlong-utf8-dots"),
     ("glassfish", "GlassFish 5.1", "https://127.0.0.1:9352/", None),
+    ("jetty", "Jetty 9.4.37 (CVE-2021-28164)", "http://127.0.0.1:9721/", "webinf-encoded-dot"),
+    ("jetty", "Jetty 9.4.40 (CVE-2021-34429)", "http://127.0.0.1:9722/", "webinf-unicode-dot"),
+    ("jetty", "Jetty 9.4.43", "http://127.0.0.1:9723/", None),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

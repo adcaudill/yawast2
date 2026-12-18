@@ -63,3 +63,36 @@ func TestStaticTraversal(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalWebInf: a Java container whose WEB-INF protection
+// misses a dot segment written as %2e (Jetty 9.4.37, CVE-2021-28164)
+// serves web.xml through it; one that refuses it, or a site not on Java,
+// isn't reported.
+func TestStaticTraversalWebInf(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct{ java, vulnerable, want bool }{{true, true, true}, {true, false, false}, {false, true, false}} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if tt.java {
+				w.Header().Add("Set-Cookie", "JSESSIONID=node0abc; Path=/")
+			}
+			switch r.RequestURI {
+			case "/%2e/WEB-INF/web.xml":
+				if tt.vulnerable {
+					fmt.Fprint(w, `<?xml version="1.0"?><web-app version="3.1"></web-app>`)
+					return
+				}
+				http.NotFound(w, r)
+			case "/":
+				fmt.Fprint(w, "<html>app</html>")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if (len(fs) == 1) != tt.want {
+			t.Errorf("%+v: %v", tt, fs)
+		}
+	}
+}
