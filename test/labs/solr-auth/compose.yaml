@@ -1,0 +1,18 @@
+# Apache Solr in cloud mode with basic authentication, for apps.solr-pki
+# (CVE-2024-45216: a path ending in :/admin/info/key with a SolrAuth header
+# skips authentication): 9.6.1 and 9.7.0 (fixed). See README.md.
+#   docker compose -f test/labs/solr-auth/compose.yaml up -d
+x-solr: &solr
+  volumes: ["./security.json:/lab/security.json:ro"]
+  # Cloud mode; once its ZooKeeper is up, the basic-auth security.json is
+  # copied in (Solr picks it up live).
+  command: ["bash", "-c", "(until solr zk cp file:/lab/security.json zk:/security.json -z localhost:9983; do sleep 3; done) & exec solr-foreground -c"]
+services:
+  solr-961:
+    <<: *solr
+    image: solr:9.6.1
+    ports: ["127.0.0.1:10171:8983"]
+  solr-970:
+    <<: *solr
+    image: solr:9.7.0
+    ports: ["127.0.0.1:10172:8983"]

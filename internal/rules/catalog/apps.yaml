@@ -2769,3 +2769,25 @@ rules:
     references:
       - title: ownCloud - WebDAV API authentication bypass (CVE-2023-49105)
         url: https://owncloud.com/security-advisories/webdav-api-authentication-bypass-using-pre-signed-urls/
+
+  - id: app.solr.cve-2024-45216
+    name: Apache Solr PKI Authentication Bypass (CVE-2024-45216)
+    severity: critical
+    description: >-
+      Apache Solr 5.3.0 to 8.11.3 and 9.x before 9.7.0, with authentication
+      on, lets a request with a PKI header (meant for its own nodes) past
+      authentication when its path ends in /admin/info/key, then serves the
+      path before a ":" in it: yawast listed collections through
+      /solr/admin/collections:/admin/info/key, which refused it without
+      credentials. Anyone reaches what authorization doesn't restrict by
+      role (often all but the security API): collections, configsets,
+      cores and their data.
+    remediation: >-
+      Update Solr to 9.7.0 or 8.11.4 or later, give every permission a role
+      (an "all" permission last), and keep Solr off networks that don't need
+      it.
+    cwe: [863, 287]
+    tags: [apps, solr, java, auth]
+    references:
+      - title: Apache Solr - CVE-2024-45216
+        url: https://solr.apache.org/security.html#cve-2024-45216-apache-solr-authentication-bypass-possible-using-a-fake-url-path-ending
