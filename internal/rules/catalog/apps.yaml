@@ -2651,3 +2651,44 @@ rules:
     references:
       - title: GHSA-gw94-hprh-4wj8 (CVE-2026-31816)
         url: https://github.com/Budibase/budibase/security/advisories/GHSA-gw94-hprh-4wj8
+
+  - id: app.dataease.cve-2024-56511
+    name: DataEase Authentication Bypass Through /geo/../ (CVE-2024-56511)
+    severity: critical
+    description: >-
+      DataEase to 2.10.3 matches its token filter's allow list against the
+      raw request URI, so a path starting /geo/../ passes as an allowed
+      /geo/ request, and Tomcat then serves the API behind it: yawast read
+      the datasource types, refused without a token, through
+      /geo/../<base>de2api/. Anyone reaches every API: users, datasources
+      and their credentials, dashboards, and the datasource check that runs
+      code (CVE-2025-32966).
+    remediation: >-
+      Update DataEase to 2.10.11 or later (the fix for this is 2.10.4; later
+      releases fix further bypasses), and rotate the credentials its
+      datasources hold.
+    cwe: [287, 22]
+    tags: [apps, dataease, java, auth]
+    references:
+      - title: GHSA-9f69-p73j-m73x (CVE-2024-56511)
+        url: https://github.com/dataease/dataease/security/advisories/GHSA-9f69-p73j-m73x
+
+  - id: app.dataease.cve-2025-49001
+    name: DataEase Token Signature Not Enforced (CVE-2025-49001)
+    severity: critical
+    description: >-
+      DataEase to 2.10.10 answers a token whose signature fails with 401,
+      but lets the request through to the API anyway: a token yawast signed
+      with a random secret, claiming the administrator, reached
+      /de2api/user/info's controller (it answered after the filter had
+      begun its 401). Anyone acts as the administrator on any API, for its
+      effects if not always its answer: users, datasources, dashboards,
+      and the datasource check that runs code.
+    remediation: >-
+      Update DataEase to 2.10.11 or later, and rotate the credentials its
+      datasources hold.
+    cwe: [347, 287]
+    tags: [apps, dataease, java, auth]
+    references:
+      - title: GHSA-xx2m-gmwg-mf3r (CVE-2025-49001)
+        url: https://github.com/dataease/dataease/security/advisories/GHSA-xx2m-gmwg-mf3r

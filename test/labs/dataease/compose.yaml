@@ -1,0 +1,34 @@
+# DataEase for apps.dataease: CVE-2024-56511 (the token filter's allow list
+# sees /geo/../ before Tomcat normalizes it) and CVE-2025-49001 (a token
+# with a bad signature is let through). 2.10.3 (vulhub's image, under the
+# /dataease context path: both), 2.10.7 (vulhub's: CVE-2025-49001) and
+# 2.10.11 (fixed: vulhub's recipe on the official image, fixed/). One MySQL.
+# See README.md.
+#   docker compose -f test/labs/dataease/compose.yaml up -d --build
+x-dataease: &dataease
+  depends_on: [db]
+  restart: on-failure  # until MySQL is ready
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: lab-only-root
+    volumes: ["./init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+  dataease-2103:
+    <<: *dataease
+    image: vulhub/dataease:2.10.3
+    platform: linux/amd64
+    environment: {MYSQL_HOST: db, MYSQL_DB: dataease2103, MYSQL_PASSWORD: lab-only-root}
+    ports: ["127.0.0.1:10151:8100"]
+  dataease-2107:
+    <<: *dataease
+    image: vulhub/dataease:2.10.7
+    platform: linux/amd64
+    environment: {MYSQL_HOST: db, MYSQL_DB: dataease2107, MYSQL_PASSWORD: lab-only-root}
+    ports: ["127.0.0.1:10152:8100"]
+  dataease-21011:
+    <<: *dataease
+    build: ./fixed
+    platform: linux/amd64
+    environment: {MYSQL_HOST: db, MYSQL_DB: dataease21011, MYSQL_PASSWORD: lab-only-root}
+    ports: ["127.0.0.1:10153:8100"]
