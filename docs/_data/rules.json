@@ -651,6 +651,47 @@
     }
   },
   {
+    "id": "app.calibre.cve-2024-6781",
+    "name": "calibre Content Server Arbitrary File Read (CVE-2024-6781)",
+    "severity": "high",
+    "description": "calibre's content server before 7.16.0 runs the calibredb export command for anyone (it is read-only), and the command reads a book's \"extra file\" from a path joined to the book's folder unchecked: yawast read /etc/passwd through ../. Anyone reads any file the server can: the library, its configuration, the users' database.",
+    "remediation": "Update calibre to 7.16.0 or later (7.15.0 still has this), and turn on the server's authentication if it is reachable by others.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "calibre",
+      "python",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "STAR Labs - CVE-2024-6781",
+        "url": "https://www.starlabs.sg/advisories/24/24-6781/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.comfyui.cve-2025-67303",
     "name": "ComfyUI-Manager Configuration Exposed (CVE-2025-67303)",
     "severity": "critical",
@@ -943,6 +984,52 @@
         "A03",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.druid.cve-2023-25194",
+    "name": "Apache Druid Kafka JndiLoginModule Lookup (CVE-2023-25194)",
+    "severity": "high",
+    "description": "Apache Druid before 26.0.0 ships kafka-clients before 3.4, which runs the JAAS login module a consumer's sasl.jaas.config names, JndiLoginModule included; and the indexer's sampler, open without credentials by default, builds a Kafka consumer from the properties it is sent. Druid looked up yawast's out-of-band LDAP URL. Anyone makes Druid load JNDI objects from a server of theirs: on older Java, or with a deserialization gadget on its classpath, code on the server.",
+    "remediation": "Update Druid to 26.0.0 or later, turn on its authentication and authorization, and keep the overlord's API off networks that don't need it.",
+    "cwe": [
+      502,
+      20
+    ],
+    "tags": [
+      "apps",
+      "druid",
+      "java",
+      "jndi",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-25194",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25194"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1251,6 +1338,47 @@
       ],
       "owasp-top10-2021": [
         "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.geoserver.cve-2023-25157",
+    "name": "GeoServer OGC Filter SQL Injection (CVE-2023-25157)",
+    "severity": "critical",
+    "description": "GeoServer before 2.21.4 and 2.22.2 encodes OGC filter functions such as strStartsWith into a JDBC data store's SQL without escaping: yawast's CQL filter closed the SQL string and cast a computed text to an integer, and the database's error named it. Anyone who can query the layer (by default, anyone) runs SQL on the database behind it.",
+    "remediation": "Update GeoServer to 2.21.4, 2.22.2 or later; until then, turn off \"encode functions\" and turn on prepared statements in its JDBC (PostGIS) data stores.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-25157",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25157"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
         "A06"
       ],
       "pci-dss": [
@@ -3266,6 +3394,47 @@
     }
   },
   {
+    "id": "app.owncloud.cve-2023-49105",
+    "name": "ownCloud Pre-Signed URL With an Empty Signing Key (CVE-2023-49105)",
+    "severity": "critical",
+    "description": "ownCloud Server 10.6.0 to 10.13.0 checks a pre-signed WebDAV URL against the user's signing key, and a user who never made one (the default) has none: the signature is then PBKDF2 over the URL with an empty key, which anyone computes. yawast's PROPFIND for admin's files, refused without credentials, was answered pre-signed that way. Anyone who knows a user's name reads, changes and deletes their files.",
+    "remediation": "Update ownCloud Server to 10.13.1 or later.",
+    "cwe": [
+      287,
+      347
+    ],
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "ownCloud - WebDAV API authentication bypass (CVE-2023-49105)",
+        "url": "https://owncloud.com/security-advisories/webdav-api-authentication-bypass-using-pre-signed-urls/"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",
@@ -3776,6 +3945,50 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.solr.cve-2024-45216",
+    "name": "Apache Solr PKI Authentication Bypass (CVE-2024-45216)",
+    "severity": "critical",
+    "description": "Apache Solr 5.3.0 to 8.11.3 and 9.x before 9.7.0, with authentication on, lets a request with a PKI header (meant for its own nodes) past authentication when its path ends in /admin/info/key, then serves the path before a \":\" in it: yawast listed collections through /solr/admin/collections:/admin/info/key, which refused it without credentials. Anyone reaches what authorization doesn't restrict by role (often all but the security API): collections, configsets, cores and their data.",
+    "remediation": "Update Solr to 9.7.0 or 8.11.4 or later, give every permission a role (an \"all\" permission last), and keep Solr off networks that don't need it.",
+    "cwe": [
+      863,
+      287
+    ],
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache Solr - CVE-2024-45216",
+        "url": "https://solr.apache.org/security.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -4533,6 +4746,50 @@
       {
         "title": "CISA KEV - CVE-2024-27198",
         "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.teamcity.cve-2024-27199",
+    "name": "JetBrains TeamCity Path Traversal Past the Login (CVE-2024-27199)",
+    "severity": "medium",
+    "description": "TeamCity On-Premises before 2023.11.4 serves a few pages behind its login through ../ from a public path: /res/../admin/diagnostic.jsp served yawast the diagnostics page, which /admin/diagnostic.jsp refused. Anyone reads the server's diagnostics and changes its HTTPS settings (uploading a certificate: a denial of service, or one that intercepts its traffic).",
+    "remediation": "Update TeamCity to 2023.11.4 or later (or apply JetBrains' security patch plugin), and keep it off networks that don't need it.",
+    "cwe": [
+      22,
+      288
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JetBrains - TeamCity 2023.11.4 security fixes",
+        "url": "https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/"
       }
     ],
     "compliance": {
@@ -5555,6 +5812,50 @@
     }
   },
   {
+    "id": "app.wordpress.cve-2025-2294",
+    "name": "WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)",
+    "severity": "critical",
+    "description": "The Kubio AI Page Builder plugin for WordPress before 2.5.2 includes the PHP file named in its __kubio-site-edit-iframe-classic-template parameter, a path not confined to the plugin, for anyone: yawast had the home page include /etc/passwd. Anyone reads any file the server can (as PHP), wp-config.php's secrets among what its output shows, and runs code where a PHP file of theirs is on the server, an upload.",
+    "remediation": "Update Kubio to 2.5.2 or later, or remove it: it has since been closed on wordpress.org.",
+    "cwe": [
+      98,
+      22
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "lfi"
+    ],
+    "references": [
+      {
+        "title": "CVE-2025-2294",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-2294"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.wordpress.cve-2026-63030",
     "name": "WordPress Unauthenticated SQL Injection, Leading to Code Execution (wp2shell, CVE-2026-63030, CVE-2026-60137)",
     "severity": "critical",
@@ -5663,6 +5964,94 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.xwiki.cve-2024-31982",
+    "name": "XWiki DatabaseSearch Groovy Injection (CVE-2024-31982)",
+    "severity": "critical",
+    "description": "XWiki before 14.10.20, 15.5.4 and 15.10-rc-1 renders Main.DatabaseSearch's search text as wiki syntax: text closing the heading runs its own macros, Groovy among them, for anyone. yawast's search had Groovy print a marker and a computed product. Anyone runs code on the server as XWiki.",
+    "remediation": "Update XWiki to 14.10.20, 15.5.4, 15.10 or later; or, unless it is used, delete the Main.DatabaseSearch page.",
+    "cwe": [
+      95,
+      94
+    ],
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-2858-8cfx-69m9 (CVE-2024-31982)",
+        "url": "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-2858-8cfx-69m9"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.xwiki.cve-2025-24893",
+    "name": "XWiki SolrSearch Groovy Injection (CVE-2025-24893)",
+    "severity": "critical",
+    "description": "XWiki before 15.10.11, 16.4.1 and 16.5.0 renders Main.SolrSearch's search text, in its RSS output, as wiki syntax: text closing the heading runs its own macros, Groovy among them, for anyone. yawast's search had Groovy print a marker and a computed product. Anyone runs code on the server as XWiki: its database, its files, and every page. Exploited (CISA KEV).",
+    "remediation": "Update XWiki to 15.10.11, 16.4.1, 16.5.0 or later, or apply the advisory's patch to Main.SolrSearchMacros.",
+    "cwe": [
+      95,
+      94
+    ],
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-rr6p-3pfg-562j (CVE-2025-24893)",
+        "url": "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rr6p-3pfg-562j"
+      },
+      {
+        "title": "CISA KEV - CVE-2025-24893",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },

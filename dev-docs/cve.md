@@ -98,6 +98,7 @@ adds its row.
 | Apache Shiro | CVE-2010-3863 | Paths compared uncanonicalized (`/./page` passes the rules) | `app.shiro.cve-2010-3863` | `apps.shiro-bypass`, safe | Probe, validated (1.0.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
+| GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
 | Elasticsearch | CVE-2015-3337 | Site plugins serve files through `../` (reads /etc/passwd) | `app.elasticsearch.cve-2015-3337` | `apps.elasticsearch-plugin`, safe | Probe, validated (1.4.4) |
@@ -183,10 +184,12 @@ adds its row.
 | InfluxDB | CVE-2019-20933 | A JWT signed with an empty secret passes (SHOW DATABASES) | `app.influxdb.cve-2019-20933` | `apps.influxdb`, safe | Probe, validated (1.6.6) |
 | Webmin | CVE-2019-15107 | The `password_change.cgi` backdoor runs `old=` (echoes a marker and a product) | `app.webmin.cve-2019-15107` | `apps.webmin`, safe | Probe, validated (1.910) |
 | ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
+| ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
+| JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
@@ -204,9 +207,11 @@ adds its row.
 | Apache Airflow | CVE-2020-13927 | The experimental REST API open without credentials | `app.airflow.cve-2020-13927` | `apps.airflow`, safe | Probe |
 | Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
 | Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |
+| Apache Druid | CVE-2023-25194 | The sampler's Kafka properties run kafka-clients' JndiLoginModule (an out-of-band LDAP lookup) | `app.druid.cve-2023-25194` | `apps.druid-kafka-jndi`, safe (with `--oob`) | Probe, validated (25.0.0) |
 | Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
 | Apache OFBiz | CVE-2024-45507 | StatsSinceStart, past the login, loads a screen from any URL (an out-of-band fetch) | `app.ofbiz.cve-2024-45507` | `apps.ofbiz-ssrf`, safe (with `--oob`) | Probe, validated (18.12.15) |
 | Apache OFBiz | CVE-2024-38856 | ProgramExport reached through webtools' main page runs Groovy (an exception holding a computed product) | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Probe, validated (17.12.01 to 18.12.14) |
+| Apache OFBiz | CVE-2024-32113, CVE-2024-36104 | ProgramExport through `forgotPassword;/` and `/%2e/%2e/`; every release they affect also has CVE-2024-38856, which reports them | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Covered, validated (18.12.12, 18.12.13) |
 | Apache OFBiz | CVE-2023-51467 | Authentication bypass (`requirePasswordChange=Y`) | `app.ofbiz.cve-2023-51467` | `apps.ofbiz`, safe | Probe, validated (18.12.09, 18.12.10) |
 | Apache OFBiz | CVE-2020-9496 | XML-RPC deserializes objects without credentials | `app.ofbiz.cve-2020-9496` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (17.12.01) |
 | Apache OFBiz | CVE-2023-49070 | XML-RPC deserialization through the authentication bypass | `app.ofbiz.cve-2023-49070` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (18.12.09) |
@@ -219,11 +224,16 @@ adds its row.
 | JimuReport | CVE-2023-4450 | FreeMarker in `queryFieldBySql` (a String built with `ObjectConstructor`, holding a marker and a product) | `app.jimureport.cve-2023-4450` | `apps.jimureport`, safe | Probe, validated (1.6.0) |
 | MinIO | CVE-2023-28432 | A cluster's bootstrap check returns its environment, root credentials with it (only variable names kept) | `app.minio.cve-2023-28432` | `apps.minio-bootstrap`, safe | Probe, validated (RELEASE.2023-02-27, cluster) |
 | Apache HugeGraph | CVE-2024-43441 | The default JWT secret signs an admin token (lists graphs) | `app.hugegraph.cve-2024-43441` | `apps.hugegraph-jwt`, safe | Probe, validated (1.3.0) |
+| XWiki | CVE-2025-24893 | SolrSearch's RSS search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2025-24893` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3, 15.10.10) |
+| XWiki | CVE-2024-31982 | DatabaseSearch's search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2024-31982` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3) |
+| calibre | CVE-2024-6781 | The content server's export command reads any file as a book's extra file (reads /etc/passwd) | `app.calibre.cve-2024-6781` | `apps.calibre-export`, safe | Probe, validated (7.14.0) |
 | Apache Spark | CVE-2022-33891 | `doAs` command injection in the web UI (with ACLs on) | `app.spark.cve-2022-33891` | `apps.spark`, safe (firm: version and ACLs; certain with `--oob`); intrusive (timed sleeps) | Probe, validated (3.2.1) |
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
+| Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
+| Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
 | MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |
 | Kimai | CVE-2026-28685 | IDOR: another team's invoices through the API | `auth.access.idor` | `auth.cross-account`, safe | Generic, validated |

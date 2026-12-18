@@ -1864,6 +1864,22 @@
     ]
   },
   {
+    "id": "apps.calibre-export",
+    "name": "calibre content server arbitrary file read (CVE-2024-6781)",
+    "description": "On calibre's content server, asks the calibredb export command for a book's extra file ../(...)/etc/passwd: the file in the answer means anyone reads any file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "calibre",
+      "python",
+      "disclosure"
+    ],
+    "rules": [
+      "app.calibre.cve-2024-6781"
+    ]
+  },
+  {
     "id": "apps.comfyui-manager",
     "name": "ComfyUI-Manager configuration exposed (CVE-2025-67303)",
     "description": "On ComfyUI, reads ComfyUI-Manager's config.ini through /userdata/: served means anyone can rewrite its security level and install custom nodes. Reads only.",
@@ -1941,6 +1957,23 @@
           "\u003c0.20.1"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.druid-kafka-jndi",
+    "name": "Apache Druid Kafka JndiLoginModule lookup (CVE-2023-25194)",
+    "description": "With --oob, on Apache Druid, samples a Kafka source whose sasl.jaas.config is JndiLoginModule with an LDAP URL on the out-of-band host: the lookup means anyone makes Druid load JNDI objects. Nothing is stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "druid",
+      "java",
+      "jndi",
+      "oob"
+    ],
+    "rules": [
+      "app.druid.cve-2023-25194"
     ]
   },
   {
@@ -2056,6 +2089,30 @@
     ],
     "rules": [
       "app.geoserver.cve-2024-36401"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.geoserver-sqli",
+    "name": "GeoServer OGC filter SQL injection (CVE-2023-25157)",
+    "description": "On GeoServer, asks WFS GetFeature for each layer's string attribute with a strStartsWith filter closing the SQL: the database's error naming a computed text means anyone runs SQL on the layer's store.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "sqli"
+    ],
+    "rules": [
+      "app.geoserver.cve-2023-25157"
     ],
     "requires": [
       {
@@ -2690,6 +2747,22 @@
     ]
   },
   {
+    "id": "apps.owncloud-signed-url",
+    "name": "ownCloud pre-signed URL with an empty signing key (CVE-2023-49105)",
+    "description": "On ownCloud, sends PROPFIND for admin's files pre-signed with an empty key: answered (207) where it is refused without credentials means anyone reaches a user's files knowing their name.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "auth"
+    ],
+    "rules": [
+      "app.owncloud.cve-2023-49105"
+    ]
+  },
+  {
     "id": "apps.php-backdoor",
     "name": "PHP 8.1.0-dev backdoor (zerodium)",
     "description": "On a page served by PHP 8.1.0-dev, sends the backdoor's User-Agentt header with code echoing a marker and a product: both in the page mean the backdoor ran it.",
@@ -2942,6 +3015,22 @@
     ]
   },
   {
+    "id": "apps.solr-pki",
+    "name": "Apache Solr PKI authentication bypass (CVE-2024-45216)",
+    "description": "On Solr asking for credentials, lists collections through /solr/admin/collections:/admin/info/key with a PKI header: answered means authentication is skipped for anyone. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.solr.cve-2024-45216"
+    ]
+  },
+  {
     "id": "apps.spark",
     "name": "Apache Spark doAs command injection (CVE-2022-33891)",
     "description": "On Apache Spark's web UI, asks with a random doAs user to see whether ACLs are on; if they are, with --oob sends a doAs that looks up the callback host, and otherwise reports an affected version (firm). At --level intrusive, doAs values that sleep, timed.",
@@ -3167,8 +3256,8 @@
   },
   {
     "id": "apps.teamcity",
-    "name": "JetBrains TeamCity authentication bypass (CVE-2024-27198)",
-    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. GET requests only.",
+    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199)",
+    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3178,7 +3267,8 @@
       "auth"
     ],
     "rules": [
-      "app.teamcity.cve-2024-27198"
+      "app.teamcity.cve-2024-27198",
+      "app.teamcity.cve-2024-27199"
     ]
   },
   {
@@ -3551,6 +3641,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-kubio",
+    "name": "WordPress Kubio AI Page Builder file inclusion (CVE-2025-2294)",
+    "description": "On WordPress with the Kubio plugin, asks the home page to include /etc/passwd through Kubio's classic-template parameter: the file in the page means any file is included without credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "lfi"
+    ],
+    "rules": [
+      "app.wordpress.cve-2025-2294"
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",
@@ -3581,6 +3687,23 @@
           "7.0 - 7.0.1"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.xwiki-groovy",
+    "name": "XWiki search Groovy injection (CVE-2025-24893, CVE-2024-31982)",
+    "description": "On XWiki, asks SolrSearch (RSS) and DatabaseSearch with text that closes the heading and has Groovy print a marker and a product: printed means anyone runs code on the wiki's server.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.xwiki.cve-2025-24893",
+      "app.xwiki.cve-2024-31982"
     ]
   },
   {

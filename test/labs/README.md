@@ -130,8 +130,8 @@ with yawast's path.
 | [vite-fs](vite-fs/) | `apps.vite-files` | Vite 6.2.2 (CVE-2025-30208, CVE-2025-32395), 6.2.3 and 6.2.5 (CVE-2025-32395), and 6.2.6; checked by `validate.py` |
 | [aiohttp](aiohttp/) | `apps.aiohttp-static` | an aiohttp app with a `follow_symlinks` static route on 3.9.1 (CVE-2024-23334) and 3.9.2; checked by `validate.py` |
 | [nexus](nexus/) | `apps.nexus-traversal` | Nexus Repository 3.68.0 (CVE-2024-4956) and 3.69.0; checked by `validate.py` |
-| [teamcity](teamcity/) | `apps.teamcity` | TeamCity 2023.11.3 (CVE-2024-27198) and 2023.11.4 (its license agreement accepted by `validate.py`); checked by `validate.py` |
-| [ofbiz-programexport](ofbiz-programexport/) | `apps.ofbiz-programexport` | OFBiz 18.12.14 (CVE-2024-38856) and 18.12.15; checked by `validate.py` |
+| [teamcity](teamcity/) | `apps.teamcity` | TeamCity 2023.11.3 (CVE-2024-27198, CVE-2024-27199) and 2023.11.4 (its license agreement accepted by `validate.py`); checked by `validate.py` |
+| [ofbiz-programexport](ofbiz-programexport/) | `apps.ofbiz-programexport` | OFBiz 18.12.12, 18.12.13, 18.12.14 (CVE-2024-38856, standing for CVE-2024-32113 and CVE-2024-36104 on the first two) and 18.12.15; checked by `validate.py` |
 | [activemq-api](activemq-api/) | `apps.activemq-api` | ActiveMQ Classic 6.1.1 (CVE-2024-32114) and 6.1.2; checked by `validate.py` |
 | [metabase-geojson](metabase-geojson/) | `apps.metabase` | Metabase 0.40.4 (CVE-2021-41277) and 0.40.5; checked by `validate.py` |
 | [appweb](appweb/) | `apps.digest-bypass` | Appweb 7.0.1 with digest (CVE-2018-8715) and with basic authentication; checked by `validate.py` |
@@ -140,7 +140,7 @@ with yawast's path.
 | [webmin](webmin/) | `apps.webmin` | Webmin 1.910 (CVE-2019-15107) and 1.930; checked by `validate.py` |
 | [joomla-fields](joomla-fields/) | `apps.joomla-fields` | Joomla 3.7.0 (CVE-2017-8917) and 3.7.1, each installing itself; checked by `validate.py` |
 | [drupal7](drupal7/) | `apps.drupalgeddon` | Drupal 7.31 (CVE-2014-3704) and 7.32, installed on first start; checked by `validate.py` |
-| [owncloud](owncloud/) | `apps.owncloud-graphapi` | ownCloud 10.12.1 (CVE-2023-49103) and 10.13.4; checked by `validate.py` |
+| [owncloud](owncloud/) | `apps.owncloud-graphapi`, `apps.owncloud-signed-url` | ownCloud 10.12.1 (CVE-2023-49103, CVE-2023-49105) and 10.13.4; checked by `validate.py` |
 | [jetty-concat](jetty-concat/) | `apps.jetty-concat` | Jetty 9.4.40 (CVE-2021-28169) and 9.4.43 with ConcatServlet; checked by `validate.py` |
 | [elasticsearch-plugin](elasticsearch-plugin/) | `apps.elasticsearch-plugin` | Elasticsearch 1.4.4 (CVE-2015-3337) and 1.6.0 with the head site plugin; checked by `validate.py` |
 | [spring-jetty](spring-jetty/) | `apps.spring-jetty-traversal` | Spring Boot on Jetty with Spring Framework 6.1.5 (CVE-2025-41242) and 6.2.10; checked by `validate.py` |
@@ -152,6 +152,12 @@ with yawast's path.
 | [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf` | OFBiz 18.12.15 (CVE-2024-45507) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
 | [budibase](budibase/) | `apps.budibase-webhook` | Budibase 3.31.4 (CVE-2026-31816) and 3.31.7; checked by `validate.py` |
 | [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 under `/dataease` (CVE-2024-56511, CVE-2025-49001), 2.10.7 (CVE-2025-49001), and 2.10.11, on one MySQL; checked by `validate.py` |
+| [xwiki](xwiki/) | `apps.xwiki-groovy` | XWiki 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
+| [solr-auth](solr-auth/) | `apps.solr-pki` | SolrCloud 9.6.1 (CVE-2024-45216) and 9.7.0 with basic authentication; checked by `validate.py` |
+| [calibre](calibre/) | `apps.calibre-export` | calibre's content server 7.14.0 (CVE-2024-6781) and 7.16.0; checked by `validate.py` |
+| [wordpress-kubio](wordpress-kubio/) | `apps.wordpress-kubio` | WordPress with Kubio 2.5.1 (CVE-2025-2294) and 2.5.2; checked by `validate.py` |
+| [geoserver-sqli](geoserver-sqli/) | `apps.geoserver-sqli` | GeoServer 2.22.1 (CVE-2023-25157) and 2.22.2 with a PostGIS layer; checked by `validate.py` |
+| [druid-kafka](druid-kafka/) | `apps.druid-kafka-jndi` | Druid 25.0.0 (CVE-2023-25194) and 26.0.0 with the Kafka extension, and an interactsh-server for `--oob`; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |
