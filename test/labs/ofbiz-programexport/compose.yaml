@@ -1,0 +1,13 @@
+# Apache OFBiz, vulhub's images, for apps.ofbiz-programexport
+# (CVE-2024-38856: /webtools/control/main/ProgramExport runs Groovy without
+# a login): 18.12.14 and 18.12.15 (fixed). HTTPS on 8443. See README.md.
+#   docker compose -f test/labs/ofbiz-programexport/compose.yaml up -d
+services:
+  ofbiz-181214:
+    image: vulhub/ofbiz:18.12.14
+    platform: linux/amd64
+    ports: ["127.0.0.1:9261:8443"]
+  ofbiz-181215:
+    image: vulhub/ofbiz:18.12.15
+    platform: linux/amd64
+    ports: ["127.0.0.1:9262:8443"]
