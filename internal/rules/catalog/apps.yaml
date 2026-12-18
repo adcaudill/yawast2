@@ -2179,3 +2179,25 @@ rules:
         url: https://support.sonatype.com/hc/en-us/articles/29416509323923-CVE-2024-4956-Nexus-Repository-3-Path-Traversal-2024-05-16
       - title: CISA KEV - CVE-2024-4956
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.teamcity.cve-2024-27198
+    name: JetBrains TeamCity Authentication Bypass (CVE-2024-27198)
+    severity: critical
+    description: >-
+      JetBrains TeamCity On-Premises (before 2023.11.4) forwards a request
+      for a page that doesn't exist, with ?jsp=<path>;.jsp, to that path
+      without authentication: yawast read the REST API's server description
+      that way, where /app/rest/server itself was refused. Anyone creates
+      administrators and access tokens through the REST API, and runs code
+      through builds. Exploited widely (CISA KEV).
+    remediation: >-
+      Update TeamCity to 2023.11.4 or later (or install JetBrains' security
+      patch plugin), and look for administrators, tokens, and plugins
+      nobody added.
+    cwe: [288, 22]
+    tags: [apps, teamcity, java, auth]
+    references:
+      - title: JetBrains - CVE-2024-27198
+        url: https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/
+      - title: CISA KEV - CVE-2024-27198
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
