@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Scans the lab's Shiro apps (at once) with apps.shiro-bypass and checks:
 Shiro 1.5.1 reports CVE-2020-1957 (/admin/settings, which redirects to
-sign in, served as /yawast/..;/admin/settings); 1.5.2 reports nothing.
+sign in, served as /yawast/..;/admin/settings); 1.5.2 reports nothing;
+vulhub's 1.0.0 app reports CVE-2010-3863 (/admin served as /./admin), and
+not CVE-2020-1957.
 Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
-RULE = "app.shiro.cve-2020-1957"
-TARGETS = [("1.5.1", "http://127.0.0.1:9951/", True), ("1.5.2", "http://127.0.0.1:9952/", False)]
+RULE, DOT = "app.shiro.cve-2020-1957", "app.shiro.cve-2010-3863"
+TARGETS = [("1.5.1", "http://127.0.0.1:9951/", {RULE}), ("1.5.2", "http://127.0.0.1:9952/", set()),
+           # vulhub's 1.0.0 app links nothing: the scan starts at its /admin.
+           ("1.0.0", "http://127.0.0.1:9953/admin", {DOT})]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
@@ -22,22 +26,22 @@ def up(url):
 
 
 for _ in range(90):
-    if all(up(u) for _, u, _ in TARGETS):
+    if all(up(u.rsplit("/", 1)[0] + "/") for _, u, _ in TARGETS):
         break
     time.sleep(2)
 
 d = tempfile.mkdtemp()
 procs = []
-for name, url, vulnerable in TARGETS:
+for name, url, want in TARGETS:
     out = os.path.join(d, name + ".json")
     p = subprocess.Popen([yawast, "scan", url, "--checks", "recon.root,discovery.crawl,apps.shiro*", "--format", "json", "--output", out],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    procs.append((name, vulnerable, p, out))
+    procs.append((name, want, p, out))
 ok = True
-for name, vulnerable, p, out in procs:
+for name, want, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] == RULE})
-    good = got == ([RULE] if vulnerable else [])
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (RULE, DOT)})
+    good = got == sorted(want)
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
 shutil.rmtree(d)

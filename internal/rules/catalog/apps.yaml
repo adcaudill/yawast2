@@ -1971,3 +1971,21 @@ rules:
         url: https://developer.joomla.org/security-centre/894-20230201-core-improper-access-check-in-webservice-endpoints.html
       - title: CISA KEV - CVE-2023-23752
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.shiro.cve-2010-3863
+    name: Apache Shiro Uncanonicalized Path Bypass (CVE-2010-3863)
+    severity: high
+    description: >-
+      Apache Shiro before 1.1.0 (and JSecurity 0.9) compares request paths
+      to its rules without canonicalizing them, so /./page matches no rule
+      while the container serves /page: a page that redirected to the
+      sign-in was served that way, without signing in.
+    remediation: >-
+      Update Shiro (1.1.0 fixed this; later 1.x releases fixed further
+      bypasses, so update to the latest). Enforce access in the
+      application as well as in path rules.
+    cwe: [22, 863]
+    tags: [apps, shiro, java, auth]
+    references:
+      - title: CVE-2010-3863
+        url: https://nvd.nist.gov/vuln/detail/CVE-2010-3863
