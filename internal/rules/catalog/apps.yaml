@@ -2258,3 +2258,23 @@ rules:
     references:
       - title: GHSA-w73v-6p7p-fpfr (CVE-2021-41277)
         url: https://github.com/metabase/metabase/security/advisories/GHSA-w73v-6p7p-fpfr
+
+  - id: app.nacos.cve-2021-29442
+    name: Nacos Derby Console Without Credentials (CVE-2021-29442)
+    severity: critical
+    description: >-
+      Nacos before 1.4.1 serves its embedded Derby database's console,
+      /nacos/v1/cs/ops/derby, without credentials whatever its
+      authentication setting: yawast's read-only SELECT computed a product
+      there. Anyone reads the database (users and password hashes,
+      configuration, its secrets), and Derby's procedures load Java code,
+      running it on the server.
+    remediation: >-
+      Update Nacos to 1.4.1 or later, turn authentication on
+      (nacos.core.auth.enabled), and use an external database rather than
+      the embedded one in production.
+    cwe: [306, 89]
+    tags: [apps, nacos, java, auth]
+    references:
+      - title: Nacos issue 4463 (CVE-2021-29442)
+        url: https://github.com/alibaba/nacos/issues/4463
