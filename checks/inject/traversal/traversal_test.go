@@ -127,3 +127,40 @@ func TestTraversalJava(t *testing.T) {
 		t.Errorf("without Java: %v", got)
 	}
 }
+
+// TestTraversalAllowedPage: an include whose allow list checks only what
+// comes before a ? (phpMyAdmin 4.8.1's target=, CVE-2018-12613) is read
+// with the allowed page kept, then ?/../.. ; a list that checks the whole
+// value (4.8.2) refuses it.
+func TestTraversalAllowedPage(t *testing.T) {
+	for _, vulnerable := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
+			target := r.URL.Query().Get("target")
+			if target == "" {
+				fmt.Fprint(w, `<a href="/?target=db_sql.php">sql</a>`)
+				return
+			}
+			page := target
+			if vulnerable {
+				page, _, _ = strings.Cut(target, "?")
+			}
+			if page != "db_sql.php" {
+				fmt.Fprint(w, "<html>home</html>")
+				return
+			}
+			if path.Clean("/var/www/html/"+target) == "/etc/passwd" || strings.HasSuffix(path.Clean("/x/"+strings.ReplaceAll(target, "?", "/")), "/etc/passwd") {
+				fmt.Fprint(w, passwd)
+				return
+			}
+			fmt.Fprint(w, "<html>SQL</html>")
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, traversal.Check{})
+		srv.Close()
+		got := len(enginetest.Find(rep, "inject.path-traversal")) == 1
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}

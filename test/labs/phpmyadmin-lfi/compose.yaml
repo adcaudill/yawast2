@@ -1,0 +1,23 @@
+# phpMyAdmin with "config" authentication (no login), for validating
+# inject.traversal against CVE-2018-12613 (index.php?target= includes a
+# page that passes the allow list with a double-encoded ? after an allowed
+# name, then climbs out): 4.8.1 (vulhub's image, its config.inc.php) and
+# 4.8.2 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/phpmyadmin-lfi/compose.yaml up -d
+services:
+  mysql:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_RANDOM_ROOT_PASSWORD: "yes", MYSQL_DATABASE: test, MYSQL_USER: test, MYSQL_PASSWORD: test}
+  pma-481:
+    image: vulhub/phpmyadmin:4.8.1
+    platform: linux/amd64
+    volumes: ["./config.inc.php:/var/www/html/config.inc.php:ro"]
+    depends_on: [mysql]
+    ports: ["127.0.0.1:10281:80"]
+  pma-482:
+    image: phpmyadmin/phpmyadmin:4.8.2
+    platform: linux/amd64
+    environment: {PMA_HOST: mysql, PMA_USER: test, PMA_PASSWORD: test}
+    depends_on: [mysql]
+    ports: ["127.0.0.1:10282:80"]
