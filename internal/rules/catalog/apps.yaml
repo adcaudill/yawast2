@@ -1810,3 +1810,23 @@ rules:
         url: https://github.com/h2database/h2database/security/advisories/GHSA-h376-j262-vhq6
       - title: JFrog - Unauthenticated RCE in H2 Database Console
         url: https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console/
+
+  - id: app.nginx.cve-2017-7529
+    name: nginx Range Filter Integer Overflow (CVE-2017-7529)
+    severity: medium
+    description: >-
+      nginx (0.5.6 to 1.13.2, and 1.12.0) serves this page from its cache,
+      and its range filter's integer overflow lets two suffix ranges whose
+      sum wraps read before the response body: yawast read the cache file's
+      key line that way. The rest of that header is the upstream's
+      response headers as cached (session cookies, internal addresses,
+      application headers), readable by anyone. The response body is
+      left out of the evidence.
+    remediation: >-
+      Update nginx to 1.13.3 or 1.12.1 or later. Until then, set
+      max_ranges 1; in the cached locations.
+    cwe: [190, 200]
+    tags: [apps, nginx, disclosure]
+    references:
+      - title: nginx security advisory (CVE-2017-7529)
+        url: https://mailman.nginx.org/pipermail/nginx-announce/2017/000200.html
