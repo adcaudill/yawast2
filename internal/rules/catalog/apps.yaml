@@ -2201,3 +2201,42 @@ rules:
         url: https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/
       - title: CISA KEV - CVE-2024-27198
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.ofbiz.cve-2024-38856
+    name: Apache OFBiz ProgramExport Without Credentials (CVE-2024-38856)
+    severity: critical
+    description: >-
+      Apache OFBiz (18.12.14 and earlier) renders a view named after
+      webtools' main page (/webtools/control/main/ProgramExport) without the
+      login check, and ProgramExport runs the Groovy it is given: yawast's
+      Groovy threw an exception holding a product it computed, shown in the
+      page. Anyone runs code on the server. Exploited widely (CISA KEV).
+    remediation: >-
+      Update OFBiz to 18.12.15 or later (18.12.16 for the related
+      CVE-2024-45195), and keep webtools off networks that don't need it.
+    cwe: [94, 863]
+    tags: [apps, ofbiz, java, rce, auth]
+    references:
+      - title: Apache OFBiz - CVE-2024-38856
+        url: https://ofbiz.apache.org/security.html
+      - title: CISA KEV - CVE-2024-38856
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.activemq.cve-2024-32114
+    name: Apache ActiveMQ Jolokia and REST API Without Credentials (CVE-2024-32114)
+    severity: high
+    description: >-
+      Apache ActiveMQ Classic 6 (6.0.0 to 6.1.1) leaves its web console's
+      /api context unauthenticated by default: Jolokia answered at
+      /api/jolokia without credentials. Anyone reads, sends, and purges
+      messages (/api/message) and invokes the broker's MBean operations,
+      which, with CVE-2026-34197, runs code on the server.
+    remediation: >-
+      Update ActiveMQ to 6.1.2 or later, or add a security constraint for
+      /api/* to conf/jetty.xml. Keep the web console (8161) off networks
+      that don't need it.
+    cwe: [306, 1188]
+    tags: [apps, activemq, java, auth]
+    references:
+      - title: Apache ActiveMQ - CVE-2024-32114
+        url: https://activemq.apache.org/security-advisories.data/CVE-2024-32114-announcement.txt
