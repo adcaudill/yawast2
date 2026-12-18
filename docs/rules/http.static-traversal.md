@@ -4,7 +4,7 @@ title: "Path Traversal Through a Static File Handler"
 permalink: /rules/http.static-traversal/
 section: reference
 rule: http.static-traversal
-description: "The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini."
+description: "The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot segment the container's protection misses)."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "The server serves files outside the directory a URL maps to: yawas
 
 ## What it means
 
-The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini. Anyone reads any file the server process can: the application's source and configuration, its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49 and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map.
+The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot segment the container's protection misses). Anyone reads any file the server process can: the application's source and configuration, its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49 and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's WEB-INF through %2e and %u002e.
 
 ## How to fix it
 

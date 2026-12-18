@@ -30,8 +30,10 @@ Not listed:
   plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346,
   Django's CVE-2021-35042 (`test/labs/django-sqli`), Drupalgeddon's
   CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`), and
-  Flink's CVE-2020-17519 and Grafana's CVE-2021-43798 for the generic
-  `http.static-traversal` (`test/labs/static-traversal`). The labs' READMEs say
+  Flink's CVE-2020-17519, Grafana's CVE-2021-43798 and Gradio's
+  CVE-2023-51449 for the generic `http.static-traversal`
+  (`test/labs/static-traversal`), and Langflow's CVE-2025-3248 for the
+  generic `inject.code` (`test/labs/generic-checks`). The labs' READMEs say
   why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
@@ -78,11 +80,14 @@ adds its row.
 | Eclipse Jetty | CVE-2021-28169 | ConcatServlet serves WEB-INF through a double-encoded W (reads web.xml) | `app.jetty.cve-2021-28169` | `apps.jetty-concat`, safe | Probe, validated (9.4.40) |
 | Eclipse Jetty | CVE-2021-28164 | WEB-INF served through `%2e` (reads web.xml) | `app.jetty.cve-2021-28164` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37) |
 | Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
+| Eclipse Jetty | CVE-2021-28164, CVE-2021-34429 | The same, found through disguised dot segments on Java | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (9.4.37, 9.4.40) |
 | Oracle WebLogic | CVE-2020-14882 | The console served signed in through `/console/css/%252e%252e%252f` (reads its home page) | `app.weblogic.cve-2020-14882` | `apps.weblogic`, safe | Probe, validated (10.3.6, 12.2.1.3) |
 | Oracle WebLogic | CVE-2017-10271 | wls-wsat's XMLDecoder runs a described call (a DNS lookup) | `app.weblogic.cve-2017-10271` | `apps.weblogic`, safe (firm; certain with `--oob`) | Probe, validated (10.3.6) |
+| Oracle WebLogic | CVE-2017-10271 | The same, from a WorkContext given as `--data` (an XMLDecoder lookup with `--oob`) | `inject.deserialization` | `inject.deserialization`, intrusive (with `--oob`) | Generic, validated (10.3.6) |
 | Oracle WebLogic | CVE-2014-4210 | UDDI Explorer's search fetches `operator=` (a closed port's connection error; the lookup with `--oob`) | `inject.ssrf` | `inject.ssrf`, safe (certain with `--oob`) | Generic, validated (10.3.6) |
 | Openfire | CVE-2023-32315 | The admin console reached from `/setup/` through `%u002e%u002e` (its log viewer; the log not kept) | `app.openfire.cve-2023-32315` | `apps.openfire`, safe | Probe, validated (4.7.4) |
 | GlassFish | CVE-2017-1000028 | The admin listener's `/theme/` climbs with overlong UTF-8 dots (reads /etc/passwd) | `app.glassfish.cve-2017-1000028` | `apps.glassfish-traversal`, safe | Probe, validated (4.1) |
+| GlassFish | CVE-2017-1000028 | The same, from `/theme/META-INF/` (overlong UTF-8 dots) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (4.1) |
 | nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
 | Embedthis Appweb | CVE-2018-8715 | Digest (and form) authentication passed by a header naming a user and nothing else | `app.digest-auth-bypass` | `apps.digest-bypass`, safe | Weakness, validated (7.0.1) |
 | uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
@@ -218,6 +223,7 @@ adds its row.
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
+| Metabase | CVE-2021-41277 | The same, `url=file:///etc/passwd` | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
 | Joomla 3.7.0 | CVE-2017-8917 | `com_fields` ordering injection (a product in MySQL's error) | `app.joomla.cve-2017-8917` | `apps.joomla-fields`, safe | Probe, validated (3.7.0) |
 | Joomla 3.7.0 | CVE-2017-8917 | The same ordering injection (MySQL computes a text into its error) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.7.0) |
@@ -239,6 +245,7 @@ adds its row.
 | Apache OFBiz | CVE-2024-32113, CVE-2024-36104 | ProgramExport through `forgotPassword;/` and `/%2e/%2e/`; every release they affect also has CVE-2024-38856, which reports them | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Covered, validated (18.12.12, 18.12.13) |
 | Apache OFBiz | CVE-2023-51467 | Authentication bypass (`requirePasswordChange=Y`) | `app.ofbiz.cve-2023-51467` | `apps.ofbiz`, safe | Probe, validated (18.12.09, 18.12.10) |
 | Apache OFBiz | CVE-2020-9496 | XML-RPC deserializes objects without credentials | `app.ofbiz.cve-2020-9496` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (17.12.01) |
+| Apache OFBiz | CVE-2020-9496 | The same, from an XML-RPC call given as `--data` (a URLDNS lookup with `--oob`) | `inject.deserialization` | `inject.deserialization`, intrusive (with `--oob`) | Generic, validated (17.12.01) |
 | Apache OFBiz | CVE-2023-49070 | XML-RPC deserialization through the authentication bypass | `app.ofbiz.cve-2023-49070` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (18.12.09) |
 | nginx-ui | CVE-2026-27944 | `/api/backup` answers anyone with a backup and its key (only the zip's presence kept) | `app.nginx-ui.cve-2026-27944` | `apps.nginx-ui`, safe | Probe, validated (2.3.2) |
 | ComfyUI-Manager | CVE-2025-67303 | Its configuration readable through `/userdata/` | `app.comfyui.cve-2025-67303` | `apps.comfyui-manager`, safe | Probe, validated (3.37) |
@@ -257,9 +264,11 @@ adds its row.
 | phpMyAdmin | CVE-2018-12613 | `index.php?target=` includes a file past an allow list cut at `?` (reads /etc/passwd) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.8.1) |
 | mongo-express | CVE-2019-10758 | `/checkValid` evaluates documents with `Function` reachable (a condition on `process.pid`) | `app.mongo-express.cve-2019-10758` | `apps.mongo-express`, safe | Probe, validated (0.53.0) |
 | Apache Spark | CVE-2022-33891 | `doAs` command injection in the web UI (with ACLs on) | `app.spark.cve-2022-33891` | `apps.spark`, safe (firm: version and ACLs; certain with `--oob`); intrusive (timed sleeps) | Probe, validated (3.2.1) |
+| Apache Spark | CVE-2022-33891 | The same, `doAs` (a delay) | `inject.cmdi` | `inject.cmdi`, intrusive | Generic, validated (3.2.1) |
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
+| Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | The same, its classic-template parameter | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (2.5.1) |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
 | Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
