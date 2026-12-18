@@ -101,6 +101,11 @@ expose them.
 | [geoserver](geoserver/) | `apps.geoserver` | GeoServer 2.23.2 (CVE-2024-36401) and 2.25.2; checked by `validate.py` |
 | [nacos](nacos/) | `apps.nacos` | Nacos 1.4.0 with authentication on (CVE-2021-29441) and off, and 1.4.1; checked by `validate.py` |
 | [grafana](grafana/) | `apps.grafana-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
+| [jenkins](jenkins/) | `apps.jenkins-cli` | Jenkins 2.441 (CVE-2024-23897) and 2.442; checked by `validate.py` |
+| [elasticsearch](elasticsearch/) | `apps.elasticsearch-scripting` | Elasticsearch 1.1.1 (CVE-2014-3120), 1.4.2 (CVE-2015-1427), and 1.6.0, one document each; checked by `validate.py` |
+| [apisix](apisix/) | `apps.apisix` | APISIX 2.11.0 with the default Admin API keys (CVE-2020-13945) and with its own; checked by `validate.py` |
+| [metabase](metabase/) | `apps.metabase` | Metabase 0.46.6 (CVE-2023-38646) and 0.46.6.1, set up by `validate.py`, which checks them |
+| [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |
 | [urls](urls/) | `http.cors`, `http.urls` | CORS in Express's `cors` package, Flask-CORS, and nginx (reflected, `null`, prefix, suffix, and unanchored matches, subdomains, an optional scheme, and exact lists), over HTTP and HTTPS; sessions in URLs from PHP's `session.use_trans_sid` and Tomcat's URL rewriting, and cookie-only twins; PHP sign-in forms (GET, no method, POST, and a redirect with the password in the URL) and links with an API key, an email address, and a reset token |

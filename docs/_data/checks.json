@@ -1752,6 +1752,22 @@
     ]
   },
   {
+    "id": "apps.apisix",
+    "name": "Apache APISIX Admin API default key (CVE-2020-13945)",
+    "description": "On APISIX, lists the Admin API's routes with the default admin and viewer keys: listed with one (and refused without), the key is in use. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "apisix",
+      "auth",
+      "default-credentials"
+    ],
+    "rules": [
+      "app.apisix.cve-2020-13945"
+    ]
+  },
+  {
     "id": "apps.aspnet",
     "name": "ASP.NET configuration",
     "description": "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
@@ -1811,6 +1827,23 @@
     ],
     "rules": [
       "app.drupal.cve-2018-7600"
+    ]
+  },
+  {
+    "id": "apps.elasticsearch-scripting",
+    "name": "Elasticsearch search scripts run Java (CVE-2014-3120, CVE-2015-1427)",
+    "description": "On Elasticsearch, searches with script fields: an MVEL script computing a product, and a Groovy script reaching java.util.Locale by reflection; their results mean search requests run Java. Searches only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "elasticsearch",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.elasticsearch.cve-2014-3120",
+      "app.elasticsearch.cve-2015-1427"
     ]
   },
   {
@@ -1877,6 +1910,30 @@
     ]
   },
   {
+    "id": "apps.jenkins-cli",
+    "name": "Jenkins CLI file read (CVE-2024-23897)",
+    "description": "On Jenkins, runs the CLI's who-am-i over HTTP with the argument @/proc/sys/kernel/ostype (win.ini on Windows): the file's first line in the error means any file can be read. Reads a harmless file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jenkins",
+      "java",
+      "disclosure"
+    ],
+    "rules": [
+      "app.jenkins.cve-2024-23897"
+    ],
+    "affects": [
+      {
+        "product": "jenkins",
+        "versions": [
+          "\u003c2.442"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
@@ -1904,6 +1961,22 @@
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
+    ]
+  },
+  {
+    "id": "apps.metabase",
+    "name": "Metabase setup token after setup (CVE-2023-38646)",
+    "description": "On a Metabase that is set up and still shows its setup token, has /api/setup/validate test a connection to port 1 on the server's loopback: tried rather than refused means the token still unlocks database validation, the path to code execution. Nothing connects.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "metabase",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.metabase.cve-2023-38646"
     ]
   },
   {
@@ -2269,6 +2342,28 @@
       {
         "level": "intrusive",
         "adds": "T(java.lang.Thread).sleep in the routing expression, 4 and 7 seconds, timed: confirmed without --oob."
+      }
+    ]
+  },
+  {
+    "id": "apps.spring-cloud-gateway",
+    "name": "Spring Cloud Gateway actuator SpEL injection (CVE-2022-22947)",
+    "description": "Looks for the gateway actuator's routes list (a note); the proof, which changes the routes, runs at --level dangerous.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.spring-cloud-gateway.cve-2022-22947"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Proves execution: adds a route (matching only a random path) whose filter computes a product through T(java.lang.Math), refreshes the routes, reads it back, then deletes it and refreshes again."
       }
     ]
   },

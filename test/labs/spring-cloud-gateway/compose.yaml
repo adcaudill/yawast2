@@ -1,0 +1,12 @@
+# Spring Cloud Gateway for apps.spring-cloud-gateway (CVE-2022-22947: SpEL
+# in routes added through the actuator): 3.1.0 (vulhub's image) and 3.1.1
+# (fixed, vulhub's demo rebuilt; app/). See README.md.
+#   docker compose -f test/labs/spring-cloud-gateway/compose.yaml up -d --build
+services:
+  gateway-310:
+    image: vulhub/spring-cloud-gateway:3.1.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:9701:8080"]
+  gateway-311:
+    build: {context: ./app, args: {GATEWAY: "3.1.1"}}
+    ports: ["127.0.0.1:9702:8080"]

@@ -1,0 +1,14 @@
+# Jenkins for apps.jenkins-cli (CVE-2024-23897: the CLI's argument parser
+# reads @file arguments): 2.441 (vulhub's image) and 2.442 (fixed, the
+# official image, setup wizard off); see README.md.
+#   docker compose -f test/labs/jenkins/compose.yaml up -d
+services:
+  jenkins-2441:
+    image: vulhub/jenkins:2.441
+    platform: linux/amd64
+    ports: ["127.0.0.1:9961:8080"]
+  jenkins-2442:
+    image: jenkins/jenkins:2.442
+    platform: linux/amd64
+    environment: {JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"}
+    ports: ["127.0.0.1:9962:8080"]

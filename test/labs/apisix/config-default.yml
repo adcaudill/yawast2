@@ -1,0 +1,13 @@
+# APISIX's configuration (Apache-2.0), as vulhub's lab sets it: the Admin
+# API open to any address, and no admin_key: the default keys.
+apisix:
+  node_listen: 9080
+  enable_ipv6: false
+  allow_admin:
+    - 0.0.0.0/0
+
+etcd:
+  host:
+    - "http://etcd:2379"
+  prefix: "/apisix-default"
+  timeout: 30

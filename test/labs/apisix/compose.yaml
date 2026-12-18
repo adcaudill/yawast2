@@ -1,0 +1,20 @@
+# Apache APISIX 2.11.0 (vulhub's image) for apps.apisix (CVE-2020-13945:
+# the Admin API's default key): with the default keys, and with a key of
+# its own (the fix); one etcd, a prefix each. See README.md.
+#   docker compose -f test/labs/apisix/compose.yaml up -d
+x-apisix: &apisix
+  image: vulhub/apisix:2.11.0
+  platform: linux/amd64
+  depends_on: [etcd]
+services:
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.4.15
+    command: ["/usr/local/bin/etcd", "--listen-client-urls=http://0.0.0.0:2379", "--advertise-client-urls=http://0.0.0.0:2379"]
+  apisix-default:
+    <<: *apisix
+    volumes: ["./config-default.yml:/usr/local/apisix/conf/config.yaml:ro"]
+    ports: ["127.0.0.1:9981:9080"]
+  apisix-custom:
+    <<: *apisix
+    volumes: ["./config-custom.yml:/usr/local/apisix/conf/config.yaml:ro"]
+    ports: ["127.0.0.1:9982:9080"]

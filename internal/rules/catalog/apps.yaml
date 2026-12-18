@@ -1423,3 +1423,143 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-1957
       - title: Apache Shiro - Security Reports
         url: https://shiro.apache.org/security-reports.html
+
+  - id: app.jenkins.cve-2024-23897
+    name: Jenkins CLI Arbitrary File Read (CVE-2024-23897)
+    severity: critical
+    description: >-
+      Jenkins's CLI parser (args4j) replaces an argument "@<file>" with the
+      file's lines (2.441 and earlier, LTS 2.426.2 and earlier): yawast ran
+      who-am-i over HTTP with @/proc/sys/kernel/ostype, and the error named
+      the file's line. Anyone reads the first lines of any file without
+      credentials (whole files with Overall/Read): the secrets in
+      JENKINS_HOME (secret.key, master.key, credentials), from which forged
+      sessions and code execution follow. Exploited widely since January
+      2024.
+    remediation: >-
+      Update Jenkins to 2.442 or LTS 2.426.3 or later. Until then, turn
+      off the CLI (or its @file expansion with
+      -Dhudson.cli.CLICommand.allowAtSyntax=false), and treat the secrets
+      in JENKINS_HOME as exposed if it was reachable.
+    cwe: [22, 200]
+    tags: [apps, jenkins, java, disclosure]
+    references:
+      - title: Jenkins Security Advisory 2024-01-24 (SECURITY-3314)
+        url: https://www.jenkins.io/security/advisory/2024-01-24/#SECURITY-3314
+      - title: CISA KEV - CVE-2024-23897
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.elasticsearch.cve-2014-3120
+    name: Elasticsearch Dynamic MVEL Scripting (CVE-2014-3120)
+    severity: critical
+    description: >-
+      Elasticsearch (before 1.2.0) runs MVEL scripts sent in search
+      requests, by default, and MVEL has no sandbox: an MVEL script field
+      computed a product yawast asked for. Anyone who can reach the HTTP
+      API runs commands on the server without credentials; exploited
+      widely (botnets) since 2014.
+    remediation: >-
+      Update Elasticsearch: 1.x is long unsupported. Until then, set
+      script.disable_dynamic: true, and keep the HTTP API (9200) off
+      networks that don't need it, behind authentication.
+    cwe: [94, 306]
+    tags: [apps, elasticsearch, java, rce]
+    references:
+      - title: CVE-2014-3120
+        url: https://nvd.nist.gov/vuln/detail/CVE-2014-3120
+      - title: CISA KEV - CVE-2014-3120
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.elasticsearch.cve-2015-1427
+    name: Elasticsearch Groovy Sandbox Escape (CVE-2015-1427)
+    severity: critical
+    description: >-
+      Elasticsearch's Groovy sandbox (1.3.0 to 1.3.7, 1.4.0 to 1.4.2) lets
+      scripts sent in search requests reach classes by reflection: a Groovy
+      script field reached java.util.Locale through Class.forName and
+      returned the default locale. Anyone who can reach the HTTP API runs
+      commands on the server without credentials; exploited widely since
+      2015.
+    remediation: >-
+      Update Elasticsearch: 1.x is long unsupported (1.3.8 and 1.4.3 fixed
+      this). Until then, set script.groovy.sandbox.enabled: false, and keep
+      the HTTP API (9200) off networks that don't need it, behind
+      authentication.
+    cwe: [94, 693]
+    tags: [apps, elasticsearch, java, rce]
+    references:
+      - title: CVE-2015-1427
+        url: https://nvd.nist.gov/vuln/detail/CVE-2015-1427
+      - title: CISA KEV - CVE-2015-1427
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.apisix.cve-2020-13945
+    name: Apache APISIX Admin API Default Key (CVE-2020-13945)
+    severity: critical
+    description: >-
+      Apache APISIX's Admin API accepts the key its default configuration
+      ships (before 3.0, where config.yaml sets none): it listed the routes
+      with the default key, and refused a request without one. With the
+      admin key, anyone who reaches the Admin API rewrites the gateway's
+      routes (sending traffic where they like) and runs Lua on it through
+      the serverless plugins; with the viewer key, reads every route,
+      upstream, and consumer, with their credentials.
+    remediation: >-
+      Set apisix.admin_key in config.yaml to keys of your own, and restrict
+      the Admin API (allow_admin, or on 3.x its own listener) to the
+      addresses that administer it. Update APISIX (3.x generates a key
+      when none is set).
+    cwe: [798, 1188]
+    tags: [apps, apisix, auth, default-credentials]
+    references:
+      - title: CVE-2020-13945
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-13945
+      - title: APISIX - Admin API
+        url: https://apisix.apache.org/docs/apisix/admin-api/
+
+  - id: app.metabase.cve-2023-38646
+    name: Metabase Pre-Auth RCE via Setup Token (CVE-2023-38646)
+    severity: critical
+    description: >-
+      Metabase (before 0.46.6.1, 0.45.4.1, 0.44.7.1, 0.43.7.2, and the
+      matching Enterprise 1.x releases) keeps showing its setup token in
+      /api/session/properties after setup, and /api/setup/validate still
+      accepts it: yawast's harmless connection test (to port 1 on the
+      server's loopback) was tried rather than refused. With an H2
+      connection string there, anyone runs code on the server without
+      credentials. Exploited widely since July 2023.
+    remediation: >-
+      Update Metabase to 0.46.6.1 (or 0.45.4.1, 0.44.7.1, 0.43.7.2, or the
+      matching Enterprise release) or later. Until then, block
+      /api/setup/* at the proxy. Check the server for signs of compromise
+      if it was reachable.
+    cwe: [94, 287]
+    tags: [apps, metabase, java, rce]
+    references:
+      - title: Metabase - Security advisory (July 2023)
+        url: https://www.metabase.com/blog/security-advisory
+      - title: CISA KEV - CVE-2023-38646
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.spring-cloud-gateway.cve-2022-22947
+    name: Spring Cloud Gateway Actuator SpEL Injection (CVE-2022-22947)
+    severity: critical
+    description: >-
+      Spring Cloud Gateway (before 3.1.1 and 3.0.7) evaluates SpEL in the
+      filters of routes added through its actuator with full access to
+      Java: a route yawast added computed a product through
+      T(java.lang.Math) (yawast deleted the route afterwards). Anyone who
+      reaches the exposed actuator runs code on the gateway; exploited
+      widely since March 2022.
+    remediation: >-
+      Update Spring Cloud Gateway to 3.1.1 or 3.0.7 or later. Don't expose
+      the gateway actuator (management.endpoint.gateway.enabled: false, or
+      leave it out of management.endpoints.web.exposure.include), and keep
+      actuators off public listeners, behind authentication.
+    cwe: [917, 94]
+    tags: [apps, spring, java, rce]
+    references:
+      - title: Spring - CVE-2022-22947
+        url: https://spring.io/security/cve-2022-22947
+      - title: CISA KEV - CVE-2022-22947
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

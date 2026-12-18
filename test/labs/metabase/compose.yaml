@@ -1,0 +1,13 @@
+# Metabase for apps.metabase (CVE-2023-38646: the setup token still served
+# after setup): 0.46.6 (vulhub's image) and 0.46.6.1 (fixed, the official
+# image). validate.py completes each one's setup first; see README.md.
+#   docker compose -f test/labs/metabase/compose.yaml up -d
+services:
+  metabase-0466:
+    image: vulhub/metabase:0.46.6
+    platform: linux/amd64
+    ports: ["127.0.0.1:9991:3000"]
+  metabase-04661:
+    image: metabase/metabase:v0.46.6.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:9992:3000"]
