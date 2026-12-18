@@ -1516,3 +1516,27 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-13945
       - title: APISIX - Admin API
         url: https://apisix.apache.org/docs/apisix/admin-api/
+
+  - id: app.metabase.cve-2023-38646
+    name: Metabase Pre-Auth RCE via Setup Token (CVE-2023-38646)
+    severity: critical
+    description: >-
+      Metabase (before 0.46.6.1, 0.45.4.1, 0.44.7.1, 0.43.7.2, and the
+      matching Enterprise 1.x releases) keeps showing its setup token in
+      /api/session/properties after setup, and /api/setup/validate still
+      accepts it: yawast's harmless connection test (to port 1 on the
+      server's loopback) was tried rather than refused. With an H2
+      connection string there, anyone runs code on the server without
+      credentials. Exploited widely since July 2023.
+    remediation: >-
+      Update Metabase to 0.46.6.1 (or 0.45.4.1, 0.44.7.1, 0.43.7.2, or the
+      matching Enterprise release) or later. Until then, block
+      /api/setup/* at the proxy. Check the server for signs of compromise
+      if it was reachable.
+    cwe: [94, 287]
+    tags: [apps, metabase, java, rce]
+    references:
+      - title: Metabase - Security advisory (July 2023)
+        url: https://www.metabase.com/blog/security-advisory
+      - title: CISA KEV - CVE-2023-38646
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

@@ -12,7 +12,7 @@ import (
 
 func init() { engine.Register(APISIX{}) }
 
-const ruleAPISIXKey = "app.apisix.cve-2020-13945" //nolint:gosec // a rule ID, not a credential
+const ruleAPISIXKey = "app.apisix.cve-2020-13945"
 
 // apisixKeys are the Admin API keys APISIX's conf/config-default.yaml ships
 // (before 3.0), used where config.yaml sets none.
