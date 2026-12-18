@@ -2471,3 +2471,23 @@ rules:
     references:
       - title: CVE-2015-3337
         url: https://nvd.nist.gov/vuln/detail/CVE-2015-3337
+
+  - id: app.spring.cve-2025-41242
+    name: Spring Framework on Jetty Path Traversal (CVE-2025-41242)
+    severity: medium
+    description: >-
+      Spring MVC's static resource handling (Spring Framework 6.1.x before
+      6.1.22, 6.2.x before 6.2.10, and earlier lines), on Jetty, decodes the
+      path with a decoder that truncates characters to their low byte, so
+      UTF-8 characters become ASCII its checks never saw, which Jetty
+      resolves into ../: yawast read /etc/passwd that way. Any file the
+      application can read is exposed.
+    remediation: >-
+      Update Spring Framework to 6.2.10 or later (6.1.22 and 5.3.44 are
+      commercial releases), or serve static resources from a front end or a
+      servlet container that rejects such paths.
+    cwe: [22, 176]
+    tags: [apps, spring, java, jetty, traversal, disclosure]
+    references:
+      - title: Spring - CVE-2025-41242
+        url: https://spring.io/security/cve-2025-41242

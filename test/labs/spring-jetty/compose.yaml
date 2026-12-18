@@ -1,0 +1,14 @@
+# Spring Boot 3.2.4 on embedded Jetty, for apps.spring-jetty-traversal
+# (CVE-2025-41242: Spring's decoder drops UTF-8 characters' high bits into
+# ASCII, which Jetty then resolves as ../): Spring Framework 6.1.5 (vulhub's
+# image) and 6.2.10 (fixed: vulhub's app on Spring Boot 3.5.5; app/). See
+# README.md.
+#   docker compose -f test/labs/spring-jetty/compose.yaml up -d --build
+services:
+  spring-615:
+    image: vulhub/spring-boot-jetty:3.2.4
+    platform: linux/amd64
+    ports: ["127.0.0.1:10071:8080"]
+  spring-6210:
+    build: {context: ./app, args: {BOOT: "3.5.5"}}
+    ports: ["127.0.0.1:10072:8080"]
