@@ -2549,3 +2549,22 @@ rules:
     references:
       - title: GHSA-f697-gm3h-xrf9 (CVE-2024-43441)
         url: https://github.com/advisories/GHSA-f697-gm3h-xrf9
+
+  - id: app.jimureport.cve-2023-4450
+    name: JimuReport FreeMarker Template Injection (CVE-2023-4450)
+    severity: critical
+    description: >-
+      JimuReport before 1.6.1 renders the SQL posted to
+      /jmreport/queryFieldBySql as a FreeMarker template, without
+      credentials, and lets ?new() instantiate any class: yawast's template
+      built a String through ObjectConstructor. The same template reaches
+      freemarker.template.utility.Execute, which runs commands on the
+      server.
+    remediation: >-
+      Update JimuReport to 1.6.1 or later (it sets a safe class resolver),
+      and keep its endpoints behind authentication.
+    cwe: [1336, 94]
+    tags: [apps, jimureport, java, ssti, rce]
+    references:
+      - title: CVE-2023-4450
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-4450
