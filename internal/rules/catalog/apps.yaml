@@ -1850,3 +1850,21 @@ rules:
     references:
       - title: Supervisor issue 964 (CVE-2017-11610)
         url: https://github.com/Supervisor/supervisor/issues/964
+
+  - id: app.glassfish.cve-2017-1000028
+    name: GlassFish Admin Listener File Read (CVE-2017-1000028)
+    severity: high
+    description: >-
+      GlassFish's admin listener (4.1 and earlier) decodes overlong UTF-8
+      (%c0%ae) as a dot, so its /theme/ resources climb to any file,
+      without credentials: yawast read /etc/passwd that way. The domain's
+      keystores, password files, and configuration can be read the same
+      way, and from them, the admin console.
+    remediation: >-
+      Update GlassFish (5.x, or Payara), and keep the admin listener
+      (4848) off networks that don't need it.
+    cwe: [22]
+    tags: [apps, glassfish, java, traversal, disclosure]
+    references:
+      - title: Trustwave TWSL2015-016 (CVE-2017-1000028)
+        url: https://www.trustwave.com/en-us/resources/security-resources/security-advisories/?fid=6904

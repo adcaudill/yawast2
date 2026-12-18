@@ -1,0 +1,16 @@
+# GlassFish's admin listener (HTTPS on 4848) for apps.glassfish-traversal
+# (CVE-2017-1000028: overlong UTF-8 dots, %c0%ae, climb out of /theme/):
+# 4.1 and 5.1 (fixed), vulhub's images. See README.md.
+#   docker compose -f test/labs/glassfish/compose.yaml up -d
+x-glassfish: &glassfish
+  platform: linux/amd64
+  environment: {ADMIN_PASSWORD: lab-only-admin-password}
+services:
+  glassfish-41:
+    <<: *glassfish
+    image: vulhub/glassfish:4.1
+    ports: ["127.0.0.1:9351:4848", "127.0.0.1:9353:8080", "127.0.0.1:4848:4848"]
+  glassfish-51:
+    <<: *glassfish
+    image: vulhub/glassfish:5.1
+    ports: ["127.0.0.1:9352:4848", "127.0.0.1:9354:8080"]
