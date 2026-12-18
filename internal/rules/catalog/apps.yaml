@@ -2530,3 +2530,22 @@ rules:
     references:
       - title: CVE-2025-67303
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-67303
+
+  - id: app.hugegraph.cve-2024-43441
+    name: Apache HugeGraph Default JWT Secret (CVE-2024-43441)
+    severity: critical
+    description: >-
+      Apache HugeGraph Server before 1.5.0, with authentication on and
+      auth.token_secret unset, signs and accepts JWTs with a secret in its
+      source: yawast's admin token, signed with it, listed /graphs, which
+      refused an anonymous request. Anyone acts as the administrator, and
+      through Gremlin runs code on the server.
+    remediation: >-
+      Update HugeGraph to 1.5.0 or later, set auth.token_secret to a long
+      random value, and keep the REST API (8080) off networks that don't
+      need it.
+    cwe: [321, 798]
+    tags: [apps, hugegraph, java, auth]
+    references:
+      - title: GHSA-f697-gm3h-xrf9 (CVE-2024-43441)
+        url: https://github.com/advisories/GHSA-f697-gm3h-xrf9
