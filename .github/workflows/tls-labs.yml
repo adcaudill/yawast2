@@ -80,6 +80,16 @@ on:
       - 'checks/apps/geoserver.go'
       - 'checks/apps/nacos.go'
       - 'checks/apps/grafana.go'
+      - 'test/labs/jenkins/**'
+      - 'test/labs/elasticsearch/**'
+      - 'test/labs/apisix/**'
+      - 'test/labs/metabase/**'
+      - 'test/labs/spring-cloud-gateway/**'
+      - 'checks/apps/jenkinscli.go'
+      - 'checks/apps/elasticsearch.go'
+      - 'checks/apps/apisix.go'
+      - 'checks/apps/metabase.go'
+      - 'checks/apps/springcloudgateway.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -182,6 +192,16 @@ on:
       - 'checks/apps/geoserver.go'
       - 'checks/apps/nacos.go'
       - 'checks/apps/grafana.go'
+      - 'test/labs/jenkins/**'
+      - 'test/labs/elasticsearch/**'
+      - 'test/labs/apisix/**'
+      - 'test/labs/metabase/**'
+      - 'test/labs/spring-cloud-gateway/**'
+      - 'checks/apps/jenkinscli.go'
+      - 'checks/apps/elasticsearch.go'
+      - 'checks/apps/apisix.go'
+      - 'checks/apps/metabase.go'
+      - 'checks/apps/springcloudgateway.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -296,6 +316,16 @@ jobs:
           - lab: nacos
             validate: python3 validate.py "$YAWAST"
           - lab: grafana
+            validate: python3 validate.py "$YAWAST"
+          - lab: jenkins
+            validate: python3 validate.py "$YAWAST"
+          - lab: elasticsearch
+            validate: python3 validate.py "$YAWAST"
+          - lab: apisix
+            validate: python3 validate.py "$YAWAST"
+          - lab: metabase
+            validate: python3 validate.py "$YAWAST"
+          - lab: spring-cloud-gateway
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"
