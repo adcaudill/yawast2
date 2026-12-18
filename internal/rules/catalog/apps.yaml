@@ -2351,3 +2351,25 @@ rules:
     references:
       - title: GHSA-6qm2-wpxq-7qh2 (CVE-2023-51449)
         url: https://github.com/gradio-app/gradio/security/advisories/GHSA-6qm2-wpxq-7qh2
+
+  - id: app.webmin.cve-2019-15107
+    name: Webmin password_change.cgi Backdoor (CVE-2019-15107)
+    severity: critical
+    description: >-
+      Webmin 1.882 to 1.921 shipped with a backdoor planted in the project's
+      build server, which runs password_change.cgi's old= parameter as a
+      shell command, without credentials, wherever password changes are
+      allowed: yawast's command echoed a marker and a product into the page.
+      Anyone runs commands on the server as root. Exploited widely (CISA
+      KEV).
+    remediation: >-
+      Update Webmin to 1.930 or later (or remove the backdoor's lines from
+      password_change.cgi), keep Webmin (10000) off networks that don't need
+      it, and treat the server as compromised if it was reachable.
+    cwe: [506, 78]
+    tags: [apps, webmin, perl, rce]
+    references:
+      - title: Webmin - Exploit disclosure (CVE-2019-15107)
+        url: https://www.webmin.com/exploit.html
+      - title: CISA KEV - CVE-2019-15107
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

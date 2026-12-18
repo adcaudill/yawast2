@@ -1,0 +1,13 @@
+# Webmin (HTTPS on 10000) for apps.webmin (CVE-2019-15107: the backdoor in
+# password_change.cgi's old= parameter, where password changes are
+# allowed): 1.910 (vulhub's image) and 1.930 (fixed; fixed/). See README.md.
+#   docker compose -f test/labs/webmin/compose.yaml up -d --build
+services:
+  webmin-1910:
+    image: vulhub/webmin:1.910
+    platform: linux/amd64
+    ports: ["127.0.0.1:10011:10000"]
+  webmin-1930:
+    build: ./fixed
+    platform: linux/amd64
+    ports: ["127.0.0.1:10012:10000"]
