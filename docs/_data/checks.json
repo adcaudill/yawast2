@@ -1209,8 +1209,8 @@
   },
   {
     "id": "http.flask-session",
-    "name": "Flask session signed with a known key (CVE-2023-27524)",
-    "description": "Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset, asks for /login/ for a session when none was collected.",
+    "name": "Flask session signed with a known key (CVE-2023-27524, CVE-2020-17526)",
+    "description": "Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Apache Airflow's default, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset and Airflow, asks for a page that sets a session when none was collected.",
     "phase": "analysis",
     "intrusiveness": "safe",
     "tags": [
@@ -1221,7 +1221,8 @@
     ],
     "rules": [
       "http.flask.weak-secret",
-      "app.superset.cve-2023-27524"
+      "app.superset.cve-2023-27524",
+      "app.airflow.cve-2020-17526"
     ]
   },
   {
@@ -2065,6 +2066,22 @@
     ]
   },
   {
+    "id": "apps.joomla-api",
+    "name": "Joomla API information disclosure (CVE-2023-23752)",
+    "description": "On Joomla, asks the web services API for /v1/config/application?public=true: the site's configuration (database credentials included) in the answer is the finding. Only the settings' names are kept. One GET request.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "disclosure"
+    ],
+    "rules": [
+      "app.joomla.cve-2023-23752"
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
@@ -2445,8 +2462,8 @@
   },
   {
     "id": "apps.shiro-bypass",
-    "name": "Apache Shiro authentication bypass (CVE-2020-1957)",
-    "description": "On Java sites, asks for pages that redirected to a sign-in again as /yawast/..;/page and /;/page: served that way, and redirected without, Shiro's rules can be passed. GET requests only.",
+    "name": "Apache Shiro authentication bypass (CVE-2020-1957, CVE-2010-3863)",
+    "description": "On Java sites, asks for pages that redirected to a sign-in again as /./page, /yawast/..;/page, and /;/page: served that way, and redirected without, Shiro's rules can be passed. GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2456,6 +2473,7 @@
       "auth"
     ],
     "rules": [
+      "app.shiro.cve-2010-3863",
       "app.shiro.cve-2020-1957"
     ],
     "requires": [
@@ -2995,6 +3013,25 @@
     ],
     "rules": [
       "app.vite.cve-2025-67489"
+    ]
+  },
+  {
+    "id": "apps.weblogic",
+    "name": "Oracle WebLogic console bypass and wls-wsat XMLDecoder (CVE-2020-14882, CVE-2017-10271)",
+    "description": "On WebLogic, asks for the console's home page through /console/css/%252e%252e%252f (served signed in: CVE-2020-14882), and sends wls-wsat a WorkContext whose XMLDecoder looks up a host (the --oob host: CVE-2017-10271). Reads a page and makes a DNS lookup; nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "weblogic",
+      "java",
+      "rce",
+      "auth",
+      "oob"
+    ],
+    "rules": [
+      "app.weblogic.cve-2020-14882",
+      "app.weblogic.cve-2017-10271"
     ]
   },
   {

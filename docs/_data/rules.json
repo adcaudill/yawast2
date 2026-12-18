@@ -175,6 +175,45 @@
     }
   },
   {
+    "id": "app.airflow.cve-2020-17526",
+    "name": "Apache Airflow Default Secret Key (CVE-2020-17526)",
+    "severity": "high",
+    "description": "Apache Airflow's webserver signs its sessions with the default secret_key, temporary_key (before 1.10.15 and 2.0.0, which generate one): yawast verified the session cookie's signature against it, sending nothing. Anyone can sign a session of their own: signed in as any user, administrators included, where authentication is on, and from there trigger DAGs (code on the workers).",
+    "remediation": "Set [webserver] secret_key (AIRFLOW__WEBSERVER__SECRET_KEY) to a long random value, the same on every webserver, and update Airflow (1.10 is long out of support). Sessions signed with the old key stop working when it changes.",
+    "cwe": [
+      1188,
+      321
+    ],
+    "tags": [
+      "apps",
+      "airflow",
+      "session",
+      "flask"
+    ],
+    "references": [
+      {
+        "title": "Apache Airflow - CVE-2020-17526",
+        "url": "https://lists.apache.org/thread/rxn1y1f9fco3w983vk80ps6l32rzm6t0"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.apache.cve-2021-40438",
     "name": "Apache httpd mod_proxy SSRF (CVE-2021-40438)",
     "severity": "high",
@@ -1487,6 +1526,53 @@
     }
   },
   {
+    "id": "app.joomla.cve-2023-23752",
+    "name": "Joomla Web Services API Information Disclosure (CVE-2023-23752)",
+    "severity": "high",
+    "description": "Joomla 4.0.0 to 4.2.7 skip the web services API's access checks when a request adds public=true: yawast read /api/index.php/v1/config/application without credentials, and it listed the site's configuration, the database's host, user, and password among it (the evidence keeps only the settings' names). With them, the database (and often the administrator account) is open to anyone who reaches it. Exploited widely.",
+    "remediation": "Update Joomla to 4.2.8 or later. Change the database password and the site's secret, as they were readable, and block /api/ at the front end if the web services aren't used.",
+    "cwe": [
+      284,
+      200
+    ],
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Joomla Security Announcement 20230201 (CVE-2023-23752)",
+        "url": "https://developer.joomla.org/security-centre/894-20230201-core-improper-access-check-in-webservice-endpoints.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-23752",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-284",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.laravel.ignition",
     "name": "Laravel Ignition Can Execute Commands",
     "severity": "high",
@@ -2372,6 +2458,49 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.shiro.cve-2010-3863",
+    "name": "Apache Shiro Uncanonicalized Path Bypass (CVE-2010-3863)",
+    "severity": "high",
+    "description": "Apache Shiro before 1.1.0 (and JSecurity 0.9) compares request paths to its rules without canonicalizing them, so /./page matches no rule while the container serves /page: a page that redirected to the sign-in was served that way, without signing in.",
+    "remediation": "Update Shiro (1.1.0 fixed this; later 1.x releases fixed further bypasses, so update to the latest). Enforce access in the application as well as in path rules.",
+    "cwe": [
+      22,
+      863
+    ],
+    "tags": [
+      "apps",
+      "shiro",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2010-3863",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2010-3863"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
         "A06"
       ],
       "pci-dss": [
@@ -3817,6 +3946,106 @@
       "owasp-top10-2021": [
         "A01",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.weblogic.cve-2017-10271",
+    "name": "Oracle WebLogic wls-wsat XMLDecoder Deserialization (CVE-2017-10271)",
+    "severity": "critical",
+    "description": "Oracle WebLogic Server's wls-wsat component (10.3.6, 12.1.3, 12.2.1.1, 12.2.1.2, before the October 2017 patches) decodes a SOAP header's WorkContext with java.beans.XMLDecoder, which runs the calls it describes: yawast described a DNS lookup of its out-of-band host, and the server made it (without --oob: the endpoint took a \u003cvoid\u003e call the patch refuses). Anyone runs code on the server, without credentials. Exploited widely (cryptominers).",
+    "remediation": "Apply Oracle's October 2017 Critical Patch Update (and later ones), and remove or block wls-wsat (/wls-wsat/*) if it isn't used.",
+    "cwe": [
+      502,
+      20
+    ],
+    "tags": [
+      "apps",
+      "weblogic",
+      "java",
+      "rce",
+      "deserialization",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Oracle Critical Patch Update - October 2017",
+        "url": "https://www.oracle.com/security-alerts/cpuoct2017.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2017-10271",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.weblogic.cve-2020-14882",
+    "name": "Oracle WebLogic Console Authentication Bypass (CVE-2020-14882)",
+    "severity": "critical",
+    "description": "Oracle WebLogic Server's administration console (10.3.6 to 14.1.1, before the October 2020 patches) serves its portal through /console/css/%252e%252e%252f without credentials: yawast was served the console's home page, signed in, that way. With CVE-2020-14883 (the console's handle parameter), anyone runs code on the server. Exploited widely, within days of the patch.",
+    "remediation": "Apply Oracle's October 2020 Critical Patch Update (and later ones), and keep the console (/console on the admin port) off networks that don't need it.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "weblogic",
+      "java",
+      "auth",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Oracle Security Alert - CVE-2020-14882",
+        "url": "https://www.oracle.com/security-alerts/cpuoct2020.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-14882",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"

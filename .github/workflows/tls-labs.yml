@@ -116,6 +116,10 @@ on:
       - 'checks/apps/supervisor.go'
       - 'checks/apps/glassfish.go'
       - 'checks/apps/apisixdashboard.go'
+      - 'test/labs/joomla/**'
+      - 'test/labs/weblogic/**'
+      - 'checks/apps/joomla.go'
+      - 'checks/apps/weblogic.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -256,6 +260,10 @@ on:
       - 'checks/apps/supervisor.go'
       - 'checks/apps/glassfish.go'
       - 'checks/apps/apisixdashboard.go'
+      - 'test/labs/joomla/**'
+      - 'test/labs/weblogic/**'
+      - 'checks/apps/joomla.go'
+      - 'checks/apps/weblogic.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -408,6 +416,10 @@ jobs:
           - lab: glassfish
             validate: python3 validate.py "$YAWAST"
           - lab: apisix-dashboard
+            validate: python3 validate.py "$YAWAST"
+          - lab: joomla
+            validate: python3 validate.py "$YAWAST"
+          - lab: weblogic
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

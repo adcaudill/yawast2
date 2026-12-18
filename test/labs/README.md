@@ -81,7 +81,7 @@ expose them.
 | [put](put/) | `http.put` | nginx `dav_methods` on `/uploads/`, Apache `mod_dav` on `/webdav/`, and Tomcat 11 with `readonly=false` (writable); the first two behind a password, all three as shipped; and two Express apps that answer PUT without storing (201, and the body echoed) |
 | [react2shell](react2shell/) | `apps.react2shell` (CVE-2025-55182) | Next.js 16.0.6, 15.5.6 (vulnerable); 16.0.7, 15.5.7 (first fixes); 16.5.0; a Pages Router app on 16.0.6 (not affected) |
 | [apache-proxy](apache-proxy/) | `apps.apache.proxy-ssrf` | Apache httpd 2.4.48 reverse-proxying the whole site and one prefix (CVE-2021-40438), 2.4.49 (fixed), and 2.4.48 without mod_proxy, in front of a small backend; checks visitors' pages stay correct after scans |
-| [airflow](airflow/) | `apps.airflow` | Apache Airflow 1.10.10 (CVE-2020-11978, CVE-2020-13927: the open experimental API and the example DAG's command injection, proved at `--level dangerous` by a run printing a computed marker) and 1.10.11, ruled out by its version; checked by `validate.py` |
+| [airflow](airflow/) | `apps.airflow` | Apache Airflow 1.10.10 (CVE-2020-11978, CVE-2020-13927: the open experimental API and the example DAG's command injection, proved at `--level dangerous` by a run printing a computed marker) and 1.10.11, ruled out by its version; for `http.flask-session`, 1.10.10 and 1.10.11 (the default key, CVE-2020-17526) and 1.10.15; checked by `validate.py` |
 | [druid](druid/) | `apps.druid` | Apache Druid 0.20.0 (CVE-2021-25646: JavaScript turned on by the sampler's spec, proved by a function computing a product; nothing runs on the system, nothing is stored) and 0.20.1, ruled out by its `/status`; checked by `validate.py` |
 | [hugegraph](hugegraph/) | `apps.hugegraph` | Apache HugeGraph Server 1.2.0 and 1.7.0 without authentication (CVE-2024-27348: the Gremlin sandbox bypassed by renaming the script's thread, shown by a system property it refused, then allowed) and 1.3.0 with authentication (Apache's fix); checked by `validate.py` |
 | [ofbiz](ofbiz/) | `apps.ofbiz` | Apache OFBiz 17.12.01 (XML-RPC deserialization without credentials, CVE-2020-9496), 18.12.09 (the `requirePasswordChange` bypass, CVE-2023-51467, and XML-RPC behind it, CVE-2023-49070), 18.12.10 (the bypass), and 18.12.14, with an interactsh-server for `--oob` (URLDNS); checked by `validate.py` |
@@ -97,7 +97,7 @@ expose them.
 | [activemq](activemq/) | `apps.activemq` | ActiveMQ 5.17.3 (CVE-2023-46604) and 6.1.1, taking turns on 61616, with an interactsh-server; checked by `validate.py` |
 | [thinkphp](thinkphp/) | `apps.thinkphp` | ThinkPHP 5.0.20 (invokefunction), 5.0.23 (the `_method` override), and 6.0.12; checked by `validate.py` |
 | [drupal](drupal/) | `apps.drupal` | Drupal 8.5.0 (CVE-2018-7600) and 8.5.1, installed on first start (standard profile, SQLite); checked by `validate.py` |
-| [shiro](shiro/) | `apps.shiro-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2; checked by `validate.py` |
+| [shiro](shiro/) | `apps.shiro-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2, and vulhub's Shiro 1.0.0 app (CVE-2010-3863); checked by `validate.py` |
 | [geoserver](geoserver/) | `apps.geoserver` | GeoServer 2.23.2 (CVE-2024-36401) and 2.25.2; checked by `validate.py` |
 | [nacos](nacos/) | `apps.nacos` | Nacos 1.4.0 with authentication on (CVE-2021-29441) and off, and 1.4.1; checked by `validate.py` |
 | [grafana](grafana/) | `apps.grafana-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
@@ -118,6 +118,8 @@ expose them.
 | [supervisor](supervisor/) | `apps.supervisor` | Supervisor's web interface on 3.3.2 (CVE-2017-11610) and 3.3.3; checked by `validate.py` |
 | [glassfish](glassfish/) | `apps.glassfish-traversal` | GlassFish 4.1 (CVE-2017-1000028; its admin listener also on host port 4848) and 5.1; checked by `validate.py` |
 | [apisix-dashboard](apisix-dashboard/) | `apps.apisix-dashboard` | APISIX Dashboard 2.9.0 (CVE-2021-45232) and 2.10.1, with etcd; checked by `validate.py` |
+| [joomla](joomla/) | `apps.joomla-api` | Joomla 4.2.7 (CVE-2023-23752) and 4.2.8, each installing itself; checked by `validate.py` |
+| [weblogic](weblogic/) | `apps.weblogic` | WebLogic 10.3.6 (CVE-2020-14882, CVE-2017-10271) and 12.2.1.3 (CVE-2020-14882), with an interactsh-server; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |

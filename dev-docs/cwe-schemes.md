@@ -9,35 +9,35 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 153 | 150 | 3 |
+| A01 Broken Access Control | 156 | 153 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
-| A03 Software Supply Chain Failures | 84 | 6 | 78 |
-| A04 Cryptographic Failures | 164 | 102 | 62 |
-| A05 Injection | 93 | 86 | 7 |
+| A03 Software Supply Chain Failures | 89 | 6 | 83 |
+| A04 Cryptographic Failures | 165 | 103 | 62 |
+| A05 Injection | 94 | 87 | 7 |
 | A06 Insecure Design | 90 | 81 | 9 |
-| A07 Authentication Failures | 166 | 161 | 5 |
-| A08 Software or Data Integrity Failures | 38 | 38 | 0 |
+| A07 Authentication Failures | 167 | 162 | 5 |
+| A08 Software or Data Integrity Failures | 39 | 39 | 0 |
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-672 of 673 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+677 of 678 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 143 | 140 | 3 |
-| A02 Cryptographic Failures | 164 | 103 | 61 |
-| A03 Injection | 93 | 86 | 7 |
+| A01 Broken Access Control | 146 | 143 | 3 |
+| A02 Cryptographic Failures | 165 | 104 | 61 |
+| A03 Injection | 94 | 87 | 7 |
 | A04 Insecure Design | 70 | 61 | 9 |
 | A05 Security Misconfiguration | 158 | 18 | 140 |
-| A06 Vulnerable and Outdated Components | 84 | 6 | 78 |
-| A07 Identification and Authentication Failures | 161 | 153 | 8 |
-| A08 Software and Data Integrity Failures | 36 | 36 | 0 |
+| A06 Vulnerable and Outdated Components | 89 | 6 | 83 |
+| A07 Identification and Authentication Failures | 162 | 154 | 8 |
+| A08 Software and Data Integrity Failures | 37 | 37 | 0 |
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
 | A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
 
-671 of 673 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
+676 of 678 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -48,7 +48,7 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 3 | CWE-352 Cross-Site Request Forgery | 8 |
 | 4 | CWE-862 Missing Authorization | 3 |
 | 5 | CWE-787 Out-of-bounds Write | 1 |
-| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 18 |
+| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 20 |
 | 7 | CWE-416 Use After Free | 1 |
 | 8 | CWE-125 Out-of-bounds Read | 1 |
 | 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 6 |
@@ -57,19 +57,19 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 12 | CWE-434 Unrestricted Upload of File with Dangerous Type | 6 |
 | 13 | CWE-476 NULL Pointer Dereference | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 14 | CWE-121 Stack-based Buffer Overflow | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
-| 15 | CWE-502 Deserialization of Untrusted Data | 18 |
+| 15 | CWE-502 Deserialization of Untrusted Data | 19 |
 | 16 | CWE-122 Heap-based Buffer Overflow | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
-| 17 | CWE-863 Incorrect Authorization | 4 |
-| 18 | CWE-20 Improper Input Validation | 13 |
-| 19 | CWE-284 Improper Access Control | 8 |
-| 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 57 |
+| 17 | CWE-863 Incorrect Authorization | 5 |
+| 18 | CWE-20 Improper Input Validation | 14 |
+| 19 | CWE-284 Improper Access Control | 9 |
+| 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 58 |
 | 21 | CWE-306 Missing Authentication for Critical Functionality | 34 |
 | 22 | CWE-918 Server-Side Request Forgery | 6 |
 | 23 | CWE-77 Improper Neutralization of Special Elements used in a Command | 1 |
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-211 of 673 rules sit under one of the 25.
+215 of 678 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 

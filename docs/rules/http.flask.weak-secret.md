@@ -20,7 +20,7 @@ Set SECRET_KEY to a long random value kept out of source control (for example, s
 
 ## How yawast finds it
 
-The [`http.flask-session`](/checks/#http.flask-session) check (Flask session signed with a known key (CVE-2023-27524)): Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset, asks for /login/ for a session when none was collected. It runs at the safe level.
+The [`http.flask-session`](/checks/#http.flask-session) check (Flask session signed with a known key (CVE-2023-27524, CVE-2020-17526)): Checks the Flask session cookies the site sets against secret keys known to be used (Apache Superset's defaults and documented examples, Apache Airflow's default, Flask's tutorials, placeholders), by their signature: nothing is sent. On Superset and Airflow, asks for a page that sets a session when none was collected. It runs at the safe level.
 
 ## References
 
@@ -31,6 +31,7 @@ The [`http.flask-session`](/checks/#http.flask-session) check (Flask session sig
 
 ## Related findings
 
+- [Apache Airflow Default Secret Key (CVE-2020-17526)](/rules/app.airflow.cve-2020-17526/) (`app.airflow.cve-2020-17526`)
 - [Apache Superset Session Signed With a Known Secret Key (CVE-2023-27524)](/rules/app.superset.cve-2023-27524/) (`app.superset.cve-2023-27524`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
