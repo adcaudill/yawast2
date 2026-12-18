@@ -205,10 +205,20 @@ adds its row.
 | Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
 | Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |
 | Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
+| Apache OFBiz | CVE-2024-45507 | StatsSinceStart, past the login, loads a screen from any URL (an out-of-band fetch) | `app.ofbiz.cve-2024-45507` | `apps.ofbiz-ssrf`, safe (with `--oob`) | Probe, validated (18.12.15) |
 | Apache OFBiz | CVE-2024-38856 | ProgramExport reached through webtools' main page runs Groovy (an exception holding a computed product) | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Probe, validated (17.12.01 to 18.12.14) |
 | Apache OFBiz | CVE-2023-51467 | Authentication bypass (`requirePasswordChange=Y`) | `app.ofbiz.cve-2023-51467` | `apps.ofbiz`, safe | Probe, validated (18.12.09, 18.12.10) |
 | Apache OFBiz | CVE-2020-9496 | XML-RPC deserializes objects without credentials | `app.ofbiz.cve-2020-9496` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (17.12.01) |
 | Apache OFBiz | CVE-2023-49070 | XML-RPC deserialization through the authentication bypass | `app.ofbiz.cve-2023-49070` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (18.12.09) |
+| nginx-ui | CVE-2026-27944 | `/api/backup` answers anyone with a backup and its key (only the zip's presence kept) | `app.nginx-ui.cve-2026-27944` | `apps.nginx-ui`, safe | Probe, validated (2.3.2) |
+| ComfyUI-Manager | CVE-2025-67303 | Its configuration readable through `/userdata/` | `app.comfyui.cve-2025-67303` | `apps.comfyui-manager`, safe | Probe, validated (3.37) |
+| n8n | CVE-2026-21858 | A form webhook takes a JSON body's file entry as an upload (reads /etc/passwd, where the workflow returns it) | `app.n8n.cve-2026-21858` | `apps.n8n-form`, safe | Probe, validated (1.65.0) |
+| Budibase | CVE-2026-31816 | Authorization skipped for `?/webhooks/trigger` (the integrations list, 401 without it) | `app.budibase.cve-2026-31816` | `apps.budibase-webhook`, safe | Probe, validated (3.31.4) |
+| DataEase | CVE-2024-56511 | The token filter's allow list sees `/geo/../` (the datasource types) | `app.dataease.cve-2024-56511` | `apps.dataease`, safe | Probe, validated (2.10.3) |
+| DataEase | CVE-2025-49001 | A token with a bad signature still reaches the controller | `app.dataease.cve-2025-49001` | `apps.dataease`, safe (firm) | Probe, validated (2.10.3, 2.10.7) |
+| JimuReport | CVE-2023-4450 | FreeMarker in `queryFieldBySql` (a String built with `ObjectConstructor`, holding a marker and a product) | `app.jimureport.cve-2023-4450` | `apps.jimureport`, safe | Probe, validated (1.6.0) |
+| MinIO | CVE-2023-28432 | A cluster's bootstrap check returns its environment, root credentials with it (only variable names kept) | `app.minio.cve-2023-28432` | `apps.minio-bootstrap`, safe | Probe, validated (RELEASE.2023-02-27, cluster) |
+| Apache HugeGraph | CVE-2024-43441 | The default JWT secret signs an admin token (lists graphs) | `app.hugegraph.cve-2024-43441` | `apps.hugegraph-jwt`, safe | Probe, validated (1.3.0) |
 | Apache Spark | CVE-2022-33891 | `doAs` command injection in the web UI (with ACLs on) | `app.spark.cve-2022-33891` | `apps.spark`, safe (firm: version and ACLs; certain with `--oob`); intrusive (timed sleeps) | Probe, validated (3.2.1) |
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |

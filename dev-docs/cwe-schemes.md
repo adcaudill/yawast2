@@ -9,35 +9,35 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 170 | 167 | 3 |
+| A01 Broken Access Control | 177 | 174 | 3 |
 | A02 Security Misconfiguration | 160 | 25 | 135 |
-| A03 Software Supply Chain Failures | 111 | 6 | 105 |
-| A04 Cryptographic Failures | 166 | 104 | 62 |
-| A05 Injection | 101 | 94 | 7 |
+| A03 Software Supply Chain Failures | 121 | 6 | 115 |
+| A04 Cryptographic Failures | 168 | 106 | 62 |
+| A05 Injection | 104 | 97 | 7 |
 | A06 Insecure Design | 91 | 82 | 9 |
-| A07 Authentication Failures | 174 | 169 | 5 |
+| A07 Authentication Failures | 179 | 174 | 5 |
 | A08 Software or Data Integrity Failures | 40 | 40 | 0 |
 | A09 Security Logging & Alerting Failures | 5 | 5 | 0 |
 | A10 Mishandling of Exceptional Conditions | 12 | 12 | 0 |
 
-700 of 701 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
+710 of 711 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`
 
 ## OWASP Top 10:2021 (`--compliance owasp-top10-2021`)
 
 | Category | Rules | By CWE | Added by family |
 |---|---|---|---|
-| A01 Broken Access Control | 160 | 157 | 3 |
-| A02 Cryptographic Failures | 166 | 105 | 61 |
-| A03 Injection | 101 | 94 | 7 |
+| A01 Broken Access Control | 166 | 163 | 3 |
+| A02 Cryptographic Failures | 168 | 107 | 61 |
+| A03 Injection | 104 | 97 | 7 |
 | A04 Insecure Design | 71 | 62 | 9 |
 | A05 Security Misconfiguration | 158 | 18 | 140 |
-| A06 Vulnerable and Outdated Components | 111 | 6 | 105 |
-| A07 Identification and Authentication Failures | 169 | 161 | 8 |
+| A06 Vulnerable and Outdated Components | 121 | 6 | 115 |
+| A07 Identification and Authentication Failures | 174 | 166 | 8 |
 | A08 Software and Data Integrity Failures | 37 | 37 | 0 |
 | A09 Security Logging and Monitoring Failures | 5 | 5 | 0 |
-| A10 Server-Side Request Forgery (SSRF) | 6 | 6 | 0 |
+| A10 Server-Side Request Forgery (SSRF) | 7 | 7 | 0 |
 
-699 of 701 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
+709 of 711 rules mapped. Not mapped (informational, or outside the Top 10): `app.jira.detected`, `auth.saml.comment-truncation`
 
 ## CWE Top 25 (2025) (`--compliance cwe-top25`)
 
@@ -48,42 +48,42 @@ the scheme lists for it, when yawast loads the scheme, and the rules
 | 3 | CWE-352 Cross-Site Request Forgery | 8 |
 | 4 | CWE-862 Missing Authorization | 3 |
 | 5 | CWE-787 Out-of-bounds Write | 1 |
-| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 32 |
+| 6 | CWE-22 Improper Limitation of a Pathname to a Restricted Directory | 34 |
 | 7 | CWE-416 Use After Free | 1 |
 | 8 | CWE-125 Out-of-bounds Read | 1 |
 | 9 | CWE-78 Improper Neutralization of Special Elements used in an OS Command | 7 |
-| 10 | CWE-94 Improper Control of Generation of Code | 35 |
+| 10 | CWE-94 Improper Control of Generation of Code | 37 |
 | 11 | CWE-120 Buffer Copy without Checking Size of Input | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 12 | CWE-434 Unrestricted Upload of File with Dangerous Type | 6 |
 | 13 | CWE-476 NULL Pointer Dereference | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 14 | CWE-121 Stack-based Buffer Overflow | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
 | 15 | CWE-502 Deserialization of Untrusted Data | 19 |
 | 16 | CWE-122 Heap-based Buffer Overflow | not testable: memory safety in the server's own code: seen from outside only as known vulnerabilities, which yawast reports under their own CWEs |
-| 17 | CWE-863 Incorrect Authorization | 6 |
-| 18 | CWE-20 Improper Input Validation | 14 |
+| 17 | CWE-863 Incorrect Authorization | 7 |
+| 18 | CWE-20 Improper Input Validation | 15 |
 | 19 | CWE-284 Improper Access Control | 9 |
-| 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 62 |
-| 21 | CWE-306 Missing Authentication for Critical Functionality | 37 |
-| 22 | CWE-918 Server-Side Request Forgery | 6 |
+| 20 | CWE-200 Exposure of Sensitive Information to an Unauthorized Actor | 64 |
+| 21 | CWE-306 Missing Authentication for Critical Functionality | 39 |
+| 22 | CWE-918 Server-Side Request Forgery | 7 |
 | 23 | CWE-77 Improper Neutralization of Special Elements used in a Command | 1 |
 | 24 | CWE-639 Authorization Bypass Through User-Controlled Key | 1 |
 | 25 | CWE-770 Allocation of Resources Without Limits or Throttling | 5 |
 
-236 of 701 rules sit under one of the 25.
+244 of 711 rules sit under one of the 25.
 
 ## OWASP API Security Top 10:2023 (`--compliance owasp-api`)
 
 | Category | Rules | What |
 |---|---|---|
-| API1 Broken Object Level Authorization | 3 | objects of one account reached by another (a second account, or IDs in requests) |
+| API1 Broken Object Level Authorization | 4 | objects of one account reached by another (a second account, or IDs in requests) |
 | API2 Broken Authentication | 107 | sign-in, sessions, tokens, second factors, resets, and their limits, MCP servers' too |
 | API3 Broken Object Property Level Authorization | 7 | properties written that shouldn't be (mass assignment), and ones returned that shouldn't be |
 | API4 Unrestricted Resource Consumption | 12 | requests and inputs without limits |
-| API5 Broken Function Level Authorization | 11 | functions reached without the session, past a 403, or by method |
+| API5 Broken Function Level Authorization | 12 | functions reached without the session, past a 403, or by method |
 | API6 Unrestricted Access to Sensitive Business Flows | 7 | sign-in, reset, and second-factor flows used in bursts or without limit; the site's own business flows need its rules |
-| API7 Server Side Request Forgery | 7 | server-side request forgery |
+| API7 Server Side Request Forgery | 8 | server-side request forgery |
 | API8 Security Misconfiguration | 106 | headers, CORS, transport, errors, debug output, methods, and request parsing |
 | API9 Improper Inventory Management | 13 | older API versions still served, descriptions that disagree with the API, and schemas, consoles, and debug endpoints left reachable |
 | API10 Unsafe Consumption of APIs | not testable | how the API treats what it gets from the third-party APIs it calls isn't observable from outside |
 
-249 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.
+251 rules mapped. API6 and API9 are only partly within a scan's reach: see each note.

@@ -605,6 +605,97 @@
     }
   },
   {
+    "id": "app.budibase.cve-2026-31816",
+    "name": "Budibase Authorization Bypass Through a Webhook Path (CVE-2026-31816)",
+    "severity": "critical",
+    "description": "Budibase before 3.31.7 lets through, unchecked, any app API request whose URL matches a webhook path anywhere, the query string included: /api/integrations answered 401 without a session, and its list once yawast appended ?/webhooks/trigger. Anyone reads and changes every app's rows, tables, datasources (with their credentials) and automations.",
+    "remediation": "Update Budibase to 3.31.7 or later (the advisory names 3.31.4 as the last affected, but 3.31.5 and 3.31.6 carry the same code), and rotate the credentials its datasources hold.",
+    "cwe": [
+      863,
+      285
+    ],
+    "tags": [
+      "apps",
+      "budibase",
+      "node",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-gw94-hprh-4wj8 (CVE-2026-31816)",
+        "url": "https://github.com/Budibase/budibase/security/advisories/GHSA-gw94-hprh-4wj8"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API1",
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.comfyui.cve-2025-67303",
+    "name": "ComfyUI-Manager Configuration Exposed (CVE-2025-67303)",
+    "severity": "critical",
+    "description": "ComfyUI-Manager before 3.38 keeps its config.ini in user/default/, which ComfyUI's /userdata/ API reads and writes without credentials: yawast read it. Anyone sets security_level to weak and installs a custom node from any git URL, running code on the server (and its GPUs).",
+    "remediation": "Update ComfyUI-Manager to 3.39.2 or later (3.38 moved the configuration, and 3.39.2 fixed a CRLF injection into it, CVE-2026-22777), and keep ComfyUI off networks that don't need it.",
+    "cwe": [
+      306,
+      552
+    ],
+    "tags": [
+      "apps",
+      "comfyui",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2025-67303",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-67303"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.commons-text.cve-2022-42889",
     "name": "Apache Commons Text Interpolation (Text4Shell, CVE-2022-42889)",
     "severity": "critical",
@@ -647,6 +738,91 @@
       "owasp-top10-2021": [
         "A03",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.dataease.cve-2024-56511",
+    "name": "DataEase Authentication Bypass Through /geo/../ (CVE-2024-56511)",
+    "severity": "critical",
+    "description": "DataEase to 2.10.3 matches its token filter's allow list against the raw request URI, so a path starting /geo/../ passes as an allowed /geo/ request, and Tomcat then serves the API behind it: yawast read the datasource types, refused without a token, through /geo/../\u003cbase\u003ede2api/. Anyone reaches every API: users, datasources and their credentials, dashboards, and the datasource check that runs code (CVE-2025-32966).",
+    "remediation": "Update DataEase to 2.10.11 or later (the fix for this is 2.10.4; later releases fix further bypasses), and rotate the credentials its datasources hold.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-9f69-p73j-m73x (CVE-2024-56511)",
+        "url": "https://github.com/dataease/dataease/security/advisories/GHSA-9f69-p73j-m73x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.dataease.cve-2025-49001",
+    "name": "DataEase Token Signature Not Enforced (CVE-2025-49001)",
+    "severity": "critical",
+    "description": "DataEase to 2.10.10 answers a token whose signature fails with 401, but lets the request through to the API anyway: a token yawast signed with a random secret, claiming the administrator, reached /de2api/user/info's controller (it answered after the filter had begun its 401). Anyone acts as the administrator on any API, for its effects if not always its answer: users, datasources, dashboards, and the datasource check that runs code.",
+    "remediation": "Update DataEase to 2.10.11 or later, and rotate the credentials its datasources hold.",
+    "cwe": [
+      347,
+      287
+    ],
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xx2m-gmwg-mf3r (CVE-2025-49001)",
+        "url": "https://github.com/dataease/dataease/security/advisories/GHSA-xx2m-gmwg-mf3r"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1495,6 +1671,47 @@
     }
   },
   {
+    "id": "app.hugegraph.cve-2024-43441",
+    "name": "Apache HugeGraph Default JWT Secret (CVE-2024-43441)",
+    "severity": "critical",
+    "description": "Apache HugeGraph Server before 1.5.0, with authentication on and auth.token_secret unset, signs and accepts JWTs with a secret in its source: yawast's admin token, signed with it, listed /graphs, which refused an anonymous request. Anyone acts as the administrator, and through Gremlin runs code on the server.",
+    "remediation": "Update HugeGraph to 1.5.0 or later, set auth.token_secret to a long random value, and keep the REST API (8080) off networks that don't need it.",
+    "cwe": [
+      321,
+      798
+    ],
+    "tags": [
+      "apps",
+      "hugegraph",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-f697-gm3h-xrf9 (CVE-2024-43441)",
+        "url": "https://github.com/advisories/GHSA-f697-gm3h-xrf9"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.influxdb.cve-2019-20933",
     "name": "InfluxDB JWT with an Empty Secret (CVE-2019-20933)",
     "severity": "critical",
@@ -1838,6 +2055,49 @@
       ],
       "owasp-top10-2021": [
         "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jimureport.cve-2023-4450",
+    "name": "JimuReport FreeMarker Template Injection (CVE-2023-4450)",
+    "severity": "critical",
+    "description": "JimuReport before 1.6.1 renders the SQL posted to /jmreport/queryFieldBySql as a FreeMarker template, without credentials, and lets ?new() instantiate any class: yawast's template built a String through ObjectConstructor. The same template reaches freemarker.template.utility.Execute, which runs commands on the server.",
+    "remediation": "Update JimuReport to 1.6.1 or later (it sets a safe class resolver), and keep its endpoints behind authentication.",
+    "cwe": [
+      1336,
+      94
+    ],
+    "tags": [
+      "apps",
+      "jimureport",
+      "java",
+      "ssti",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-4450",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4450"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
         "A06"
       ],
       "pci-dss": [
@@ -2216,6 +2476,97 @@
     }
   },
   {
+    "id": "app.minio.cve-2023-28432",
+    "name": "MinIO Cluster Environment Disclosure (CVE-2023-28432)",
+    "severity": "high",
+    "description": "MinIO before RELEASE.2023-03-20T20-16-18Z, in cluster mode, answers anyone's POST to /minio/bootstrap/v1/verify with the server's environment: yawast was sent it (the evidence keeps only the variables' names). It holds MINIO_ROOT_USER and MINIO_ROOT_PASSWORD, the administrator's credentials: every bucket and object, and the server's configuration. Exploited widely (CISA KEV).",
+    "remediation": "Update MinIO, change the root credentials (and any secrets in its environment), and keep the S3 API off networks that don't need it.",
+    "cwe": [
+      200,
+      497
+    ],
+    "tags": [
+      "apps",
+      "minio",
+      "go",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-6xvq-wj2x-3h3q (CVE-2023-28432)",
+        "url": "https://github.com/minio/minio/security/advisories/GHSA-6xvq-wj2x-3h3q"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-28432",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.n8n.cve-2026-21858",
+    "name": "n8n Form Webhook Arbitrary File Read (CVE-2026-21858)",
+    "severity": "critical",
+    "description": "n8n 1.65.0 to 1.120.x takes a form webhook's JSON body as if it held uploads, without checking the Content-Type, so a file entry's filepath names any file on the server: yawast's form submission named /etc/passwd, and the workflow sent it back. Anyone reads n8n's database and config (every stored credential, the encryption key), and from them signs in as the owner and runs code.",
+    "remediation": "Update n8n to 1.121.0 or later, rotate the credentials and encryption key it stores, and put public forms behind authentication where you can.",
+    "cwe": [
+      22,
+      20
+    ],
+    "tags": [
+      "apps",
+      "n8n",
+      "node",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "CVE-2026-21858",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21858"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.nacos.cve-2021-29441",
     "name": "Nacos Authentication Bypass by User-Agent (CVE-2021-29441)",
     "severity": "critical",
@@ -2424,6 +2775,52 @@
       "owasp-top10-2021": [
         "A01",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nginx-ui.cve-2026-27944",
+    "name": "Nginx UI Backup Without Authentication (CVE-2026-27944)",
+    "severity": "critical",
+    "description": "Nginx UI before 2.3.3 registers /api/backup without authentication: yawast was sent the full backup, and the key that decrypts it in the X-Backup-Security header (neither is kept). Anyone takes the node secret, which signs in as an administrator, every user's credentials, and the nginx configuration, and from the admin API, a shell on the server.",
+    "remediation": "Update Nginx UI to 2.3.3 or later, change the node secret, JWT secret, and every user's password, and keep the UI (9000) off networks that don't need it.",
+    "cwe": [
+      306,
+      200
+    ],
+    "tags": [
+      "apps",
+      "nginx-ui",
+      "go",
+      "auth",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-g9w5-qffc-6762 (CVE-2026-27944)",
+        "url": "https://github.com/0xJacky/nginx-ui/security/advisories/GHSA-g9w5-qffc-6762"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -2715,6 +3112,59 @@
         "A01",
         "A03",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.ofbiz.cve-2024-45507",
+    "name": "Apache OFBiz StatsSinceStart Server-Side Request (CVE-2024-45507)",
+    "severity": "critical",
+    "description": "Apache OFBiz before 18.12.16 lets StatsSinceStart be reached past the login check (/webtools/control/forgotPassword/StatsSinceStart), and it loads the screen definition at the URL given in statsDecoratorLocation: OFBiz fetched yawast's out-of-band URL, without credentials. Anyone makes the server request any address, and a screen definition holding Groovy runs code on it. Exploited (CISA KEV).",
+    "remediation": "Update OFBiz to 18.12.16 or later, and keep webtools off networks that don't need it.",
+    "cwe": [
+      918,
+      94
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "ssrf",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - security",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-45507",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A10"
       ],
       "pci-dss": [
         "6.3.3"

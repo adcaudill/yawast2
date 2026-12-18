@@ -1848,6 +1848,64 @@
     ]
   },
   {
+    "id": "apps.budibase-webhook",
+    "name": "Budibase authorization bypass through a webhook path (CVE-2026-31816)",
+    "description": "On Budibase, asks /api/integrations (401 without a session) with ?/webhooks/trigger appended: the list in the answer means every app API is reachable without credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "budibase",
+      "node",
+      "auth"
+    ],
+    "rules": [
+      "app.budibase.cve-2026-31816"
+    ]
+  },
+  {
+    "id": "apps.comfyui-manager",
+    "name": "ComfyUI-Manager configuration exposed (CVE-2025-67303)",
+    "description": "On ComfyUI, reads ComfyUI-Manager's config.ini through /userdata/: served means anyone can rewrite its security level and install custom nodes. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "comfyui",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "rules": [
+      "app.comfyui.cve-2025-67303"
+    ]
+  },
+  {
+    "id": "apps.dataease",
+    "name": "DataEase authentication bypasses (CVE-2024-56511, CVE-2025-49001)",
+    "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.dataease.cve-2024-56511",
+      "app.dataease.cve-2025-49001"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.digest-bypass",
     "name": "Digest authentication bypassed by a bare user name (CVE-2018-8715)",
     "description": "Asks pages that answered 401 with a Digest challenge again with Authorization: Digest username=admin (and root), nothing else: served means the credentials aren't checked. GET requests only.",
@@ -2103,6 +2161,30 @@
     ]
   },
   {
+    "id": "apps.hugegraph-jwt",
+    "name": "Apache HugeGraph default JWT secret (CVE-2024-43441)",
+    "description": "On HugeGraph with authentication on, lists /graphs with an admin JWT signed with the default secret, after an anonymous request is refused: the list means anyone can sign in as admin. Read only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "hugegraph",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.hugegraph.cve-2024-43441"
+    ],
+    "affects": [
+      {
+        "product": "apache_hugegraph",
+        "versions": [
+          "\u003c1.5.0"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.influxdb",
     "name": "InfluxDB JWT with an empty secret (CVE-2019-20933)",
     "description": "On InfluxDB 1.x, sends SHOW DATABASES with a JWT naming admin signed with an empty secret, after an anonymous one is refused: the list returned means anyone can act as any user. Read only.",
@@ -2215,6 +2297,23 @@
     ]
   },
   {
+    "id": "apps.jimureport",
+    "name": "JimuReport FreeMarker template injection (CVE-2023-4450)",
+    "description": "On JimuReport, posts queryFieldBySql a template that builds a String through ObjectConstructor?new(): the marker and product back mean any class can be instantiated (Execute too). A SELECT of a string.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jimureport",
+      "java",
+      "ssti",
+      "rce"
+    ],
+    "rules": [
+      "app.jimureport.cve-2023-4450"
+    ]
+  },
+  {
     "id": "apps.joomla-api",
     "name": "Joomla API information disclosure (CVE-2023-23752)",
     "description": "On Joomla, asks the web services API for /v1/config/application?public=true: the site's configuration (database credentials included) in the answer is the finding. Only the settings' names are kept. One GET request.",
@@ -2311,6 +2410,38 @@
     ]
   },
   {
+    "id": "apps.minio-bootstrap",
+    "name": "MinIO cluster environment disclosure (CVE-2023-28432)",
+    "description": "On MinIO, posts /minio/bootstrap/v1/verify: an answer holding the server's environment means its root credentials are readable without credentials. Only variable names are kept.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "minio",
+      "go",
+      "disclosure"
+    ],
+    "rules": [
+      "app.minio.cve-2023-28432"
+    ]
+  },
+  {
+    "id": "apps.n8n-form",
+    "name": "n8n form webhook arbitrary file read (CVE-2026-21858)",
+    "description": "On the n8n forms the scan reached, posts a JSON body whose file entry names /etc/passwd: the file in the answer means any file can be read. Shown where the workflow returns its upload.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "n8n",
+      "node",
+      "disclosure"
+    ],
+    "rules": [
+      "app.n8n.cve-2026-21858"
+    ]
+  },
+  {
     "id": "apps.nacos",
     "name": "Nacos without authentication, its User-Agent bypass, and its Derby console (CVE-2021-29441, CVE-2021-29442)",
     "description": "On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. And asks the Derby console for a read-only SELECT computing a product (CVE-2021-29442). GET requests only.",
@@ -2393,6 +2524,23 @@
     ]
   },
   {
+    "id": "apps.nginx-ui",
+    "name": "Nginx UI backup without authentication (CVE-2026-27944)",
+    "description": "On Nginx UI, asks for /api/backup without credentials: a zip with its decryption key (X-Backup-Security) means anyone can take the server's secrets. Neither is kept. One GET request.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nginx-ui",
+      "go",
+      "auth",
+      "disclosure"
+    ],
+    "rules": [
+      "app.nginx-ui.cve-2026-27944"
+    ]
+  },
+  {
     "id": "apps.node-traversal",
     "name": "Node.js 8.5.0 path traversal (CVE-2017-14849)",
     "description": "On Express, requests /etc/passwd from the site's static directories through ../../../a/../../../../etc/passwd, which Node.js 8.5.0's path.normalize lets out. Reads only.",
@@ -2472,6 +2620,39 @@
         "product": "apache_ofbiz",
         "versions": [
           "\u003c18.12.15"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.ofbiz-ssrf",
+    "name": "Apache OFBiz StatsSinceStart server-side request (CVE-2024-45507)",
+    "description": "With --oob, on OFBiz, posts StatsSinceStart (through forgotPassword) a statsDecoratorLocation on the out-of-band host: the fetch means OFBiz loads screen definitions from any URL. Nothing runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "ssrf",
+      "oob"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2024-45507"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.16"
         ]
       }
     ]
