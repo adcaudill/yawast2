@@ -556,6 +556,24 @@ rules:
     cwe: [1021]
     tags: [headers]
 
+  - id: http.static-traversal
+    name: Path Traversal Through a Static File Handler
+    severity: high
+    description: >-
+      The server serves files outside the directory a URL maps to: yawast
+      climbed out of it with ../ (as written, encoded, or encoded twice,
+      as a handler decodes after checking the path) and was sent
+      /etc/passwd or win.ini. Anyone reads any file the server process
+      can: the application's source and configuration, its keys and
+      database passwords. Many servers' CVEs are this: Apache httpd 2.4.49
+      and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map.
+    remediation: >-
+      Update the server or framework serving the files; keep static
+      directories mapped to a directory holding only public files, and run
+      the server as a user that can't read the rest.
+    cwe: [22, 23]
+    tags: [traversal]
+
   - id: http.alias-traversal
     name: Path Traversal Through an Alias (nginx Off-by-Slash)
     severity: high
