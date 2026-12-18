@@ -1707,3 +1707,24 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2018-7490
       - title: uWSGI 2.0.17 release notes
         url: https://uwsgi-docs.readthedocs.io/en/latest/Changelog-2.0.17.html
+
+  - id: app.flink.cve-2020-17519
+    name: Apache Flink Arbitrary File Read (CVE-2020-17519)
+    severity: high
+    description: >-
+      Apache Flink 1.11.0 to 1.11.2 decode the job manager's log file name
+      twice, so /jobmanager/logs/..%252f... reads any file the process
+      can: yawast read /etc/passwd that way. Flink's REST API has no
+      authentication, so anyone who reaches it reads the configuration
+      and secrets on the job manager. Exploited widely (CISA KEV).
+    remediation: >-
+      Update Flink to 1.11.3 or 1.12.0 or later, and keep its REST API and
+      web UI (8081) off networks that don't need them, behind
+      authentication.
+    cwe: [22]
+    tags: [apps, flink, java, traversal, disclosure]
+    references:
+      - title: Apache Flink - CVE-2020-17519
+        url: https://flink.apache.org/news/2021/01/05/security-advisory.html
+      - title: CISA KEV - CVE-2020-17519
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

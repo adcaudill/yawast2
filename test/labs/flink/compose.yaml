@@ -1,0 +1,15 @@
+# Apache Flink's job manager for apps.flink (CVE-2020-17519: the REST API's
+# log handler reads any file through ..%252f): 1.11.2 (vulhub's image) and
+# 1.11.3 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/flink/compose.yaml up -d
+services:
+  flink-1112:
+    image: vulhub/flink:1.11.2
+    platform: linux/amd64
+    command: jobmanager
+    ports: ["127.0.0.1:9371:8081"]
+  flink-1113:
+    image: flink:1.11.3
+    platform: linux/amd64
+    command: jobmanager
+    ports: ["127.0.0.1:9372:8081"]
