@@ -276,6 +276,48 @@
     }
   },
   {
+    "id": "app.apisix-dashboard.cve-2021-45232",
+    "name": "Apache APISIX Dashboard Authentication Bypass (CVE-2021-45232)",
+    "severity": "critical",
+    "description": "Apache APISIX Dashboard (before 2.10.1) routes the Manager API's /apisix/admin/migrate/export and /import around its authentication: yawast exported the gateway's configuration without a token, while the route list was refused. Anyone reads every route, upstream, and consumer (with their credentials), and imports routes whose serverless plugins run Lua on the gateway (code execution).",
+    "remediation": "Update APISIX Dashboard to 2.10.1 or later, and keep it (port 9000) off networks that don't need it (conf.allow_list).",
+    "cwe": [
+      287,
+      306
+    ],
+    "tags": [
+      "apps",
+      "apisix",
+      "auth",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Apache APISIX Dashboard - CVE-2021-45232",
+        "url": "https://apisix.apache.org/blog/2021/12/28/dashboard-cve-2021-45232/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.apisix.cve-2020-13945",
     "name": "Apache APISIX Admin API Default Key (CVE-2020-13945)",
     "severity": "critical",
@@ -845,6 +887,48 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.glassfish.cve-2017-1000028",
+    "name": "GlassFish Admin Listener File Read (CVE-2017-1000028)",
+    "severity": "high",
+    "description": "GlassFish's admin listener (4.1 and earlier) decodes overlong UTF-8 (%c0%ae) as a dot, so its /theme/ resources climb to any file, without credentials: yawast read /etc/passwd that way. The domain's keystores, password files, and configuration can be read the same way, and from them, the admin console.",
+    "remediation": "Update GlassFish (5.x, or Payara), and keep the admin listener (4848) off networks that don't need it.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "glassfish",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Trustwave TWSL2015-016 (CVE-2017-1000028)",
+        "url": "https://www.trustwave.com/en-us/resources/security-resources/security-advisories/?fid=6904"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
         "A06"
       ],
       "pci-dss": [
@@ -2660,6 +2744,53 @@
     }
   },
   {
+    "id": "app.struts.cve-2013-2251",
+    "name": "Apache Struts 2 redirect Prefix OGNL Injection (S2-016, CVE-2013-2251)",
+    "severity": "critical",
+    "description": "Apache Struts 2 (2.0.0 to 2.3.15) evaluates what follows a \"redirect:\" (or \"action:\", \"redirectAction:\") parameter prefix as OGNL, on any action: yawast's redirect:%{a*b} redirected to the product. Anyone runs code on the server, without credentials. Exploited widely.",
+    "remediation": "Update Struts 2: 2.3.15.1 fixed this, and 2.x before 2.5.33 has later OGNL injections too.",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "Apache Struts S2-016",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-016"
+      },
+      {
+        "title": "CISA KEV - CVE-2013-2251",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.struts.cve-2017-5638",
     "name": "Apache Struts 2 OGNL Injection in Content-Type (S2-045, CVE-2017-5638)",
     "severity": "critical",
@@ -2758,6 +2889,53 @@
     }
   },
   {
+    "id": "app.struts.cve-2020-17530",
+    "name": "Apache Struts 2 Forced Double OGNL Evaluation (S2-061, CVE-2020-17530)",
+    "severity": "critical",
+    "description": "Apache Struts 2 (2.0.0 to 2.5.25) evaluates a tag attribute holding %{param} once more, so the parameter's value runs as OGNL (S2-061; S2-059 before it): yawast set a query parameter to %{a*b} and the page carried the product in an attribute. Anyone runs code on the server, without credentials. Exploited widely.",
+    "remediation": "Update Struts 2 to 2.5.26 or later (2.5.33 or 6.x for later issues), and don't put request values in tag attributes with %{...}.",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "Apache Struts S2-061",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-061"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-17530",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.struts.sample",
     "name": "Apache Struts Sample Application",
     "severity": "low",
@@ -2831,6 +3009,51 @@
       "owasp-top10-2021": [
         "A02",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.supervisor.cve-2017-11610",
+    "name": "Supervisor XML-RPC Code Execution (CVE-2017-11610)",
+    "severity": "critical",
+    "description": "Supervisor's XML-RPC interface resolves dotted method names attribute by attribute (before 3.3.3, 3.2.4, 3.1.4, 3.0.1), so a call walks into the modules Supervisor imports: yawast called os.path.basename that way and got its marker back. The same walk reaches os.system: anyone who can call the interface runs commands as Supervisor's user (often root), and without a username set, that is anyone who reaches it.",
+    "remediation": "Update Supervisor to 3.3.3 (or 3.2.4, 3.1.4, 3.0.1) or later. Set a username and password in [inet_http_server], or use the UNIX socket, and keep port 9001 off networks that don't need it.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "supervisor",
+      "python",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Supervisor issue 964 (CVE-2017-11610)",
+        "url": "https://github.com/Supervisor/supervisor/issues/964"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"

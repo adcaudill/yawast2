@@ -110,6 +110,12 @@ on:
       - 'checks/apps/sprockets.go'
       - 'checks/apps/h2console.go'
       - 'checks/apps/nginxrange.go'
+      - 'test/labs/supervisor/**'
+      - 'test/labs/glassfish/**'
+      - 'test/labs/apisix-dashboard/**'
+      - 'checks/apps/supervisor.go'
+      - 'checks/apps/glassfish.go'
+      - 'checks/apps/apisixdashboard.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -244,6 +250,12 @@ on:
       - 'checks/apps/sprockets.go'
       - 'checks/apps/h2console.go'
       - 'checks/apps/nginxrange.go'
+      - 'test/labs/supervisor/**'
+      - 'test/labs/glassfish/**'
+      - 'test/labs/apisix-dashboard/**'
+      - 'checks/apps/supervisor.go'
+      - 'checks/apps/glassfish.go'
+      - 'checks/apps/apisixdashboard.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -390,6 +402,12 @@ jobs:
           - lab: spring-security
             validate: python3 validate.py "$YAWAST"
           - lab: nginx-range
+            validate: python3 validate.py "$YAWAST"
+          - lab: supervisor
+            validate: python3 validate.py "$YAWAST"
+          - lab: glassfish
+            validate: python3 validate.py "$YAWAST"
+          - lab: apisix-dashboard
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

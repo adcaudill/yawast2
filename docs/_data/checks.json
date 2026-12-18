@@ -1768,6 +1768,22 @@
     ]
   },
   {
+    "id": "apps.apisix-dashboard",
+    "name": "Apache APISIX Dashboard authentication bypass (CVE-2021-45232)",
+    "description": "On APISIX Dashboard (its version endpoint), asks for the Manager API's configuration export without a token, after a route list is refused: an export means the configuration can be read, and imported. GET requests only; only the export's section names are kept.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "apisix",
+      "auth",
+      "rce"
+    ],
+    "rules": [
+      "app.apisix-dashboard.cve-2021-45232"
+    ]
+  },
+  {
     "id": "apps.aspnet",
     "name": "ASP.NET configuration",
     "description": "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
@@ -1901,6 +1917,23 @@
           "java"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.glassfish-traversal",
+    "name": "GlassFish admin listener file read (CVE-2017-1000028)",
+    "description": "On GlassFish, requests /etc/passwd from the admin listener (the scanned origin, and port 4848) through /theme/META-INF/ and overlong UTF-8 dots (%c0%ae): the file means any file can be read. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "glassfish",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.glassfish.cve-2017-1000028"
     ]
   },
   {
@@ -2589,8 +2622,8 @@
   },
   {
     "id": "apps.struts",
-    "name": "Apache Struts 2 OGNL injection (S2-045, S2-057)",
-    "description": "On Java sites, sends the target and the site's .action URLs a Content-Type whose OGNL adds a response header holding a product (S2-045), and ${a*b} as the namespace of action URLs (S2-057); the product in the response shows the expression ran. Nothing else runs.",
+    "name": "Apache Struts 2 OGNL injection (S2-045, S2-057, S2-016, S2-061)",
+    "description": "On Java sites, sends the target and the site's .action URLs a Content-Type whose OGNL adds a response header holding a product (S2-045), ${a*b} as the namespace of action URLs (S2-057), ?redirect:%{a*b} (S2-016), and %{a*b} as query parameters' values (S2-061); the product in the response shows the expression ran. Nothing else runs.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2602,7 +2635,9 @@
     ],
     "rules": [
       "app.struts.cve-2017-5638",
-      "app.struts.cve-2018-11776"
+      "app.struts.cve-2018-11776",
+      "app.struts.cve-2013-2251",
+      "app.struts.cve-2020-17530"
     ],
     "requires": [
       {
@@ -2612,6 +2647,22 @@
         ],
         "evidence": true
       }
+    ]
+  },
+  {
+    "id": "apps.supervisor",
+    "name": "Supervisor XML-RPC code execution (CVE-2017-11610)",
+    "description": "On Supervisor's web interface, calls os.path.basename through the XML-RPC method name supervisor.supervisord.options.warnings.linecache.os.path: a random marker returned means any function (os.system) can be called. Nothing runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "supervisor",
+      "python",
+      "rce"
+    ],
+    "rules": [
+      "app.supervisor.cve-2017-11610"
     ]
   },
   {

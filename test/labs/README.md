@@ -89,7 +89,7 @@ expose them.
 | [superset](superset/) | `http.flask-session` | Apache Superset 2.0.1 (its default key) and 4.1.1 (a documented key), CVE-2023-27524, and 2.1.0 with a random key; Flask apps signing sessions with `secret` and a random key; checked by `validate.py` |
 | [known-secrets](known-secrets/) | `http.known-secrets` | real Express, Laravel, and Rails apps whose cookies are signed or encrypted with a secret from documentation or a product's example configuration, and twins with random ones; checked by `validate.py` |
 | [symfony](symfony/) | `http.symfony-fragment` | the Symfony skeleton with fragments on (a known and a random `APP_SECRET`) and off; checked by `validate.py` |
-| [struts](struts/) | `apps.struts` | Apache Struts 2.3.30 (S2-045), the 2.3.34 showcase with action chaining (S2-057), and 2.5.25; checked by `validate.py` |
+| [struts](struts/) | `apps.struts` | Apache Struts 2.3.30 (S2-045), the 2.3.34 showcase with action chaining (S2-057), 2.5.25 (S2-061), 2.3.13 (S2-016), and 2.5.26; checked by `validate.py` |
 | [ghostcat](ghostcat/) | `apps.tomcat.ghostcat` | Tomcat 9.0.30 with AJP published (CVE-2020-1938) and 9.0.97 (AJP off, ruled out by version); checked by `validate.py` |
 | [php-cgi](php-cgi/) | `apps.php-cgi` | PHP 5.4.1 as CGI (CVE-2012-1823) and PHP 7.4 under mod_php; checked by `validate.py` |
 | [spring-cloud-function](spring-cloud-function/) | `apps.spring-cloud-function` | a Spring Cloud Function app on 3.2.2 (CVE-2022-22963) and 3.2.3, with an interactsh-server; checked by `validate.py` |
@@ -115,6 +115,9 @@ expose them.
 | [h2-console](h2-console/) | `apps.h2-console` | the H2 web console open to others on 1.4.197, 2.0.204, 2.0.206, and 2.1.210, with an interactsh-server; checked by `validate.py` |
 | [spring-security](spring-security/) | `http.forbidden-bypass` | `regexMatchers` guarding `/admin/*` on Spring Security 5.6.3 (CVE-2022-22978) and 5.6.4; checked by `validate.py` |
 | [nginx-range](nginx-range/) | `apps.nginx-range` | nginx 1.13.2 (CVE-2017-7529) and 1.13.3 caching a proxied page; checked by `validate.py` |
+| [supervisor](supervisor/) | `apps.supervisor` | Supervisor's web interface on 3.3.2 (CVE-2017-11610) and 3.3.3; checked by `validate.py` |
+| [glassfish](glassfish/) | `apps.glassfish-traversal` | GlassFish 4.1 (CVE-2017-1000028; its admin listener also on host port 4848) and 5.1; checked by `validate.py` |
+| [apisix-dashboard](apisix-dashboard/) | `apps.apisix-dashboard` | APISIX Dashboard 2.9.0 (CVE-2021-45232) and 2.10.1, with etcd; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |
