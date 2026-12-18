@@ -1748,3 +1748,65 @@ rules:
     references:
       - title: Rails security announcement - CVE-2018-3760
         url: https://groups.google.com/g/rubyonrails-security/c/ft_J--l55fM
+
+  - id: app.h2.cve-2018-10054
+    name: H2 Console In-Memory Database Code Execution (CVE-2018-10054)
+    severity: critical
+    description: >-
+      The H2 web console is open to other hosts and creates databases on
+      request (H2 1.4.197 and earlier): yawast signed in to a new
+      in-memory database whose INIT computed a product into an error. An
+      INIT can CREATE ALIAS a Java method, so anyone who reaches the
+      console runs code on the server, without credentials.
+    remediation: >-
+      Turn the console off where it isn't needed (spring.h2.console.enabled:
+      false), and never allow other hosts (webAllowOthers,
+      spring.h2.console.settings.web-allow-others). Update H2 to 2.1.210 or
+      later.
+    cwe: [94, 306]
+    tags: [apps, h2, java, rce]
+    references:
+      - title: CVE-2018-10054
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-10054
+
+  - id: app.h2.cve-2022-23221
+    name: H2 Console FORBID_CREATION Bypass Code Execution (CVE-2022-23221)
+    severity: critical
+    description: >-
+      The H2 web console is open to other hosts, and its
+      FORBID_CREATION=TRUE is undone by FORBID_CREATION=FALSE and a
+      trailing backslash in the JDBC URL (H2 1.4.198 to 2.1.209): yawast
+      signed in to a new in-memory database that way, whose INIT computed a
+      product into an error. An INIT can CREATE ALIAS a Java method (or a
+      trigger, a script), so anyone who reaches the console runs code on
+      the server, without credentials.
+    remediation: >-
+      Update H2 to 2.1.210 or later. Turn the console off where it isn't
+      needed (spring.h2.console.enabled: false), and never allow other
+      hosts (spring.h2.console.settings.web-allow-others).
+    cwe: [94, 306]
+    tags: [apps, h2, java, rce]
+    references:
+      - title: GHSA-45hx-wfhj-473x (CVE-2022-23221)
+        url: https://github.com/h2database/h2database/security/advisories/GHSA-45hx-wfhj-473x
+
+  - id: app.h2.cve-2021-42392
+    name: H2 Console JNDI Injection (CVE-2021-42392)
+    severity: critical
+    description: >-
+      The H2 web console is open to other hosts and takes
+      javax.naming.InitialContext as the driver (H2 1.1.100 to 2.0.204),
+      so the JDBC URL is a JNDI name: yawast named an LDAP URL on its
+      out-of-band host, and the server looked it up. An LDAP server that
+      answers with a reference loads Java code, so anyone who reaches the
+      console runs code on the server, without credentials.
+    remediation: >-
+      Update H2 to 2.1.210 or later (2.0.206 fixed the JNDI driver). Turn
+      the console off where it isn't needed, and never allow other hosts.
+    cwe: [74, 502]
+    tags: [apps, h2, java, rce, oob]
+    references:
+      - title: GHSA-h376-j262-vhq6 (CVE-2021-42392)
+        url: https://github.com/h2database/h2database/security/advisories/GHSA-h376-j262-vhq6
+      - title: JFrog - Unauthenticated RCE in H2 Database Console
+        url: https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console/
