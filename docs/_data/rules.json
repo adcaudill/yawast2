@@ -1606,6 +1606,50 @@
     }
   },
   {
+    "id": "app.grafana.cve-2025-4123",
+    "name": "Grafana Static Path Open Redirect (CVE-2025-4123)",
+    "severity": "medium",
+    "description": "Grafana before 10.4.18, 11.2.9, 11.3.6, 11.4.4, 11.5.4 and 11.6.1 (each with its security release) and 12.0.0+security-01 redirects a static path whose encoded climb it cleans to the result: yawast's /public/..%2F%5c\u003chost\u003e%2F%3F%2F..%2F.. was redirected to /\\\u003chost\u003e, which browsers follow to that host. A link on Grafana's domain sends its users anywhere, and, where the Image Renderer plugin or anonymous access allows a frontend plugin to load from there, runs script on Grafana's origin (account takeover).",
+    "remediation": "Update Grafana to a release with the fix (11.6.2 and later, or the +security-01 release of your line), and set a Content Security Policy that limits where scripts load from.",
+    "cwe": [
+      601,
+      79
+    ],
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "redirect"
+    ],
+    "references": [
+      {
+        "title": "Grafana - CVE-2025-4123",
+        "url": "https://grafana.com/security/security-advisories/cve-2025-4123/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-79"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.h2.cve-2018-10054",
     "name": "H2 Console In-Memory Database Code Execution (CVE-2018-10054)",
     "severity": "critical",

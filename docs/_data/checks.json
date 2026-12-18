@@ -2160,6 +2160,22 @@
     ]
   },
   {
+    "id": "apps.grafana-redirect",
+    "name": "Grafana static path open redirect (CVE-2025-4123)",
+    "description": "On Grafana, asks /public/..%2F%5c\u003chost\u003e%2F%3F%2F..%2F..: a redirect to /\\\u003chost\u003e (another site, to a browser) means the static handler redirects anywhere.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "redirect"
+    ],
+    "rules": [
+      "app.grafana.cve-2025-4123"
+    ]
+  },
+  {
     "id": "apps.grafana-traversal",
     "name": "Grafana plugin path traversal (CVE-2021-43798)",
     "description": "On Grafana, asks for conf/defaults.ini through a bundled plugin's static files with ../: the file's contents mean any file the server reads can be read without signing in. Reads one file.",

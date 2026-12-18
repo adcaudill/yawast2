@@ -27,8 +27,9 @@ Not listed:
   compare a version against the current release and its end of life, not
   against CVEs.
 - CVEs a lab ran that yawast didn't find, such as most of the WordPress
-  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346, and
-  Django's CVE-2021-35042 (`test/labs/django-sqli`). The labs' READMEs say
+  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346,
+  Django's CVE-2021-35042 (`test/labs/django-sqli`), and Drupalgeddon's
+  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`). The labs' READMEs say
   why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
@@ -76,6 +77,7 @@ adds its row.
 | Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
 | Oracle WebLogic | CVE-2020-14882 | The console served signed in through `/console/css/%252e%252e%252f` (reads its home page) | `app.weblogic.cve-2020-14882` | `apps.weblogic`, safe | Probe, validated (10.3.6, 12.2.1.3) |
 | Oracle WebLogic | CVE-2017-10271 | wls-wsat's XMLDecoder runs a described call (a DNS lookup) | `app.weblogic.cve-2017-10271` | `apps.weblogic`, safe (firm; certain with `--oob`) | Probe, validated (10.3.6) |
+| Oracle WebLogic | CVE-2014-4210 | UDDI Explorer's search fetches `operator=` (a closed port's connection error; the lookup with `--oob`) | `inject.ssrf` | `inject.ssrf`, safe (certain with `--oob`) | Generic, validated (10.3.6) |
 | Openfire | CVE-2023-32315 | The admin console reached from `/setup/` through `%u002e%u002e` (its log viewer; the log not kept) | `app.openfire.cve-2023-32315` | `apps.openfire`, safe | Probe, validated (4.7.4) |
 | GlassFish | CVE-2017-1000028 | The admin listener's `/theme/` climbs with overlong UTF-8 dots (reads /etc/passwd) | `app.glassfish.cve-2017-1000028` | `apps.glassfish-traversal`, safe | Probe, validated (4.1) |
 | nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
@@ -109,6 +111,7 @@ adds its row.
 | Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
 | Apache Struts 2 | CVE-2007-4556 | S2-001: a form redisplayed after failed validation evaluates its values as `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (2.0.1) |
 | Apache Struts 2 | CVE-2017-12611 | S2-053: a Freemarker tag built from a form value evaluates `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-053's example) |
+| Spring Security OAuth | CVE-2016-4977 | The authorization error page evaluates `${...}` in `response_type` and `redirect_uri` (a computed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (2.0.8) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
 | Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
@@ -145,6 +148,7 @@ adds its row.
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
+| Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
 | lodash | CVE-2018-3721 | Server-side prototype pollution through `merge` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.17.4) |
@@ -187,6 +191,7 @@ adds its row.
 | Gradio | CVE-2023-51449 | `/file=` climbs out of an upload's directory (reads /etc/passwd) | `app.gradio.cve-2023-51449` | `apps.gradio-files`, safe | Probe, validated (4.10.0) |
 | InfluxDB | CVE-2019-20933 | A JWT signed with an empty secret passes (SHOW DATABASES) | `app.influxdb.cve-2019-20933` | `apps.influxdb`, safe | Probe, validated (1.6.6) |
 | Webmin | CVE-2019-15107 | The `password_change.cgi` backdoor runs `old=` (echoes a marker and a product) | `app.webmin.cve-2019-15107` | `apps.webmin`, safe | Probe, validated (1.910) |
+| Webmin | CVE-2019-15107 | The same backdoor, in `password_change.cgi`'s form (an unknown user) | `inject.cmdi` | `inject.cmdi`, intrusive (a form) | Generic, validated (1.910) |
 | ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
@@ -201,10 +206,12 @@ adds its row.
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
 | Joomla 3.7.0 | CVE-2017-8917 | `com_fields` ordering injection (a product in MySQL's error) | `app.joomla.cve-2017-8917` | `apps.joomla-fields`, safe | Probe, validated (3.7.0) |
+| Joomla 3.7.0 | CVE-2017-8917 | The same ordering injection (MySQL computes a text into its error) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.7.0) |
 | Drupal 7 | CVE-2014-3704 | Drupalgeddon: `name[]` keys reach SQL (a product in MySQL's error) | `app.drupal.cve-2014-3704` | `apps.drupalgeddon`, safe | Probe, validated (7.31) |
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
+| Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
 | Nacos | CVE-2021-29442 | The Derby console runs SQL without credentials (a read-only SELECT) | `app.nacos.cve-2021-29442` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Apache Airflow | CVE-2020-17526 | Sessions signed with the default `secret_key` (`temporary_key`), verified offline | `app.airflow.cve-2020-17526` | `http.flask-session`, safe | Probe, validated (1.10.10, 1.10.11) |
