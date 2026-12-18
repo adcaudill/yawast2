@@ -3,6 +3,7 @@ package sqli
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"math/rand/v2"
 	"regexp"
@@ -169,18 +170,25 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 
 // extractExprs are, per database, an expression whose error message holds
 // a text the database computed: %[1]s and %[2]s are halves of a marker, and
-// %[3]d*%[4]d a product, so the request never holds the text itself.
+// %[3]d*%[4]d a product, so the request never holds the text itself. MySQL's
+// halves are hex literals: no quotes, which an app may escape (Joomla's).
 var extractExprs = map[string]string{
-	"MySQL":                `updatexml(1,concat(0x7e,'%[1]s','%[2]s',(%[3]d*%[4]d)),1)`,
-	"MariaDB":              `updatexml(1,concat(0x7e,'%[1]s','%[2]s',(%[3]d*%[4]d)),1)`,
+	"MySQL":                `updatexml(1,concat(0x7e,0x%[1]s,0x%[2]s,(%[3]d*%[4]d)),1)`,
+	"MariaDB":              `updatexml(1,concat(0x7e,0x%[1]s,0x%[2]s,(%[3]d*%[4]d)),1)`,
 	"PostgreSQL":           `CAST('%[1]s'||'%[2]s'||(%[3]d*%[4]d) AS int)=1`,
 	"Microsoft SQL Server": `CONVERT(int,'%[1]s'+'%[2]s'+CAST(%[3]d*%[4]d AS varchar(20)))=1`,
 }
 
 // extractContexts put an expression after the value with AND, in a number,
-// a single-quoted string and a double-quoted one: AND only, and nothing
-// that ends the statement, as every payload here (see Check).
-var extractContexts = []string{" AND %s", "' AND %s AND '1'='1", `" AND %s AND "1"="1`}
+// a single-quoted string and a double-quoted one; after a comma, as
+// another ORDER BY term; and in place of the value (replace), where an
+// ORDER BY evaluates a constant even over no rows (Joomla's com_fields,
+// CVE-2017-8917, with an empty table). AND only, and nothing that ends the
+// statement, as every payload here (see Check).
+var extractContexts = []struct {
+	tmpl    string
+	replace bool
+}{{" AND %s", false}, {"' AND %s AND '1'='1", false}, {`" AND %s AND "1"="1`, false}, {",%s", false}, {"%s", true}}
 
 // extract confirms an error-based hit whose balanced input errs too: it
 // has the database compute a marker and a product into its own error
@@ -197,8 +205,20 @@ func (t *tester) extract(ctx context.Context, h *hit) *finding.Finding {
 		}
 		head, tail := "yw"+strings.ToLower(inject.Letters(4)), strings.ToLower(inject.Letters(4))
 		a, b := 100+rand.Int64N(900), 100+rand.Int64N(900) //nolint:gosec // a marker, not a secret
-		payload := fmt.Sprintf(c, fmt.Sprintf(tmpl, head, tail, a, b))
-		ex, err := t.send(ctx, payload)
+		h1, h2 := head, tail
+		if h.dbms == "MySQL" || h.dbms == "MariaDB" {
+			h1, h2 = hex.EncodeToString([]byte(head)), hex.EncodeToString([]byte(tail))
+		}
+		payload := fmt.Sprintf(c.tmpl, fmt.Sprintf(tmpl, h1, h2, a, b))
+		mode := inject.Append
+		if c.replace {
+			mode = inject.Replace
+		}
+		req, err := t.p.Build(ctx, payload, mode)
+		if err != nil {
+			continue
+		}
+		ex, err := t.env.HTTP.Do(req)
 		if err != nil {
 			continue
 		}

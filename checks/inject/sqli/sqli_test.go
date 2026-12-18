@@ -1,6 +1,7 @@
 package sqli_test
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -265,7 +266,7 @@ func TestAlternatingPage(t *testing.T) {
 	}
 }
 
-var updatexmlRe = regexp.MustCompile(`^\d+ AND updatexml\(1,concat\(0x7e,'(\w+)','(\w+)',\((\d+)\*(\d+)\)\),1\)$`)
+var updatexmlRe = regexp.MustCompile(`^\d+ AND updatexml\(1,concat\(0x7e,0x([0-9a-f]+),0x([0-9a-f]+),\((\d+)\*(\d+)\)\),1\)$`)
 
 // TestErrorExtraction: a number in an INSERT (Zabbix's profileIdx2,
 // CVE-2016-10134) errs on 1' and on the balanced 1” alike; the database
@@ -288,7 +289,9 @@ func TestErrorExtraction(t *testing.T) {
 			if m := updatexmlRe.FindStringSubmatch(v); m != nil {
 				a, _ := strconv.ParseInt(m[3], 10, 64)
 				b, _ := strconv.ParseInt(m[4], 10, 64)
-				fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES (%s)] [XPATH syntax error: '~%s%s%d']", v, m[1], m[2], a*b)
+				h1, _ := hex.DecodeString(m[1])
+				h2, _ := hex.DecodeString(m[2])
+				fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES (%s)] [XPATH syntax error: '~%s%s%d']", v, h1, h2, a*b)
 				return
 			}
 			fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES (%s)] [%s near '%s' at line 1]", v, mysqlErr, v)

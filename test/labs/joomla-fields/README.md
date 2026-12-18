@@ -19,3 +19,9 @@ docker compose -f test/labs/joomla-fields/compose.yaml down
 
 The check orders by `updatexml(0x23,concat(0x7e,(select a*b)),1)`: the
 product comes back in MySQL's XPath error. A read-only expression.
+
+The generic `inject.sqli` finds it too (certain), started at com_fields'
+ordering URL (`index.php?option=com_fields&view=fields&layout=modal&list[fullordering]=a.title`):
+a quote breaks the ORDER BY, and MySQL computes a marker (hex literals:
+Joomla escapes quotes) and a product into its XPATH error. `validate.py`
+runs both.
