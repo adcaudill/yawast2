@@ -1641,3 +1641,47 @@ rules:
     references:
       - title: Node.js - September 2017 path validation vulnerability
         url: https://nodejs.org/en/blog/vulnerability/september-2017-path-validation/
+
+  - id: app.jboss.cve-2017-12149
+    name: JBoss ReadOnlyAccessFilter Deserialization (CVE-2017-12149)
+    severity: critical
+    description: >-
+      JBoss's HTTP invoker deserializes what's posted to /invoker/readonly
+      without credentials (JBoss AS 5 and 6, EAP 5): yawast posted a
+      serialized object and the filter read it (with --oob, a URLDNS object
+      made the server look a host up). With the gadget chains JBoss ships
+      (Commons Collections), anyone runs code on the server. Exploited
+      widely.
+    remediation: >-
+      Remove the HTTP invoker (deploy/http-invoker.sar) if nothing uses it,
+      or require authentication on /invoker/*. JBoss AS 5 and 6 are long
+      unsupported: move to a supported WildFly or JBoss EAP.
+    cwe: [502]
+    tags: [apps, jboss, java, deserialization, rce]
+    references:
+      - title: Red Hat - CVE-2017-12149
+        url: https://access.redhat.com/security/cve/cve-2017-12149
+      - title: CISA KEV - CVE-2017-12149
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.jboss.cve-2015-7501
+    name: JBoss Invoker Servlet Deserialization (CVE-2015-7501)
+    severity: critical
+    description: >-
+      JBoss's JMX or EJB invoker servlet (/invoker/JMXInvokerServlet,
+      /invoker/EJBInvokerServlet) deserializes what's posted to it without
+      credentials: yawast posted a serialized object and it answered with a
+      serialized MarshalledValue (with --oob, a URLDNS object made the
+      server look a host up). With the Commons Collections gadgets JBoss
+      ships, anyone runs code on the server. Exploited widely.
+    remediation: >-
+      Remove the HTTP invoker (deploy/http-invoker.sar) if nothing uses it,
+      or require authentication on /invoker/*; update Commons Collections
+      to 3.2.2 or 4.1. Move to a supported WildFly or JBoss EAP.
+    cwe: [502]
+    tags: [apps, jboss, java, deserialization, rce]
+    references:
+      - title: Red Hat - CVE-2015-7501
+        url: https://access.redhat.com/security/cve/cve-2015-7501
+      - title: CISA KEV - CVE-2015-7501
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
