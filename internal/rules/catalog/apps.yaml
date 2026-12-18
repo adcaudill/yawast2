@@ -1492,3 +1492,27 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2015-1427
       - title: CISA KEV - CVE-2015-1427
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.apisix.cve-2020-13945
+    name: Apache APISIX Admin API Default Key (CVE-2020-13945)
+    severity: critical
+    description: >-
+      Apache APISIX's Admin API accepts the key its default configuration
+      ships (before 3.0, where config.yaml sets none): it listed the routes
+      with the default key, and refused a request without one. With the
+      admin key, anyone who reaches the Admin API rewrites the gateway's
+      routes (sending traffic where they like) and runs Lua on it through
+      the serverless plugins; with the viewer key, reads every route,
+      upstream, and consumer, with their credentials.
+    remediation: >-
+      Set apisix.admin_key in config.yaml to keys of your own, and restrict
+      the Admin API (allow_admin, or on 3.x its own listener) to the
+      addresses that administer it. Update APISIX (3.x generates a key
+      when none is set).
+    cwe: [798, 1188]
+    tags: [apps, apisix, auth, default-credentials]
+    references:
+      - title: CVE-2020-13945
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-13945
+      - title: APISIX - Admin API
+        url: https://apisix.apache.org/docs/apisix/admin-api/
