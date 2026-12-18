@@ -1,0 +1,14 @@
+# Rails 5.0.7 in development (vulhub's app) for apps.sprockets
+# (CVE-2018-3760: the development asset server reads any file through
+# file:// and %252e%252e): Sprockets 3.7.1 (vulhub's image) and 3.7.2
+# (fixed, built from fixed/). See README.md.
+#   docker compose -f test/labs/sprockets/compose.yaml up -d --build
+services:
+  sprockets-371:
+    image: vulhub/rails:5.0.7
+    platform: linux/amd64
+    ports: ["127.0.0.1:9381:3000"]
+  sprockets-372:
+    build: ./fixed
+    platform: linux/amd64
+    ports: ["127.0.0.1:9382:3000"]

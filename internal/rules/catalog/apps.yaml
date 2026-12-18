@@ -1728,3 +1728,23 @@ rules:
         url: https://flink.apache.org/news/2021/01/05/security-advisory.html
       - title: CISA KEV - CVE-2020-17519
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.sprockets.cve-2018-3760
+    name: Rails Sprockets Arbitrary File Read (CVE-2018-3760)
+    severity: high
+    description: >-
+      Rails compiles assets on request here (development mode, or
+      config.assets.compile in production), with Sprockets 3.7.1 or
+      earlier: a file:// asset name decoded twice climbs out of the load
+      paths. yawast read /etc/passwd that way. Any file the application
+      can read is exposed (its source, credentials, and secret_key_base),
+      and ERB files are run.
+    remediation: >-
+      Don't run development mode where it can be reached, and turn
+      config.assets.compile off in production (precompile assets). Update
+      Sprockets to 3.7.2, 4.0.0.beta8, or later.
+    cwe: [22]
+    tags: [apps, rails, ruby, traversal, disclosure]
+    references:
+      - title: Rails security announcement - CVE-2018-3760
+        url: https://groups.google.com/g/rubyonrails-security/c/ft_J--l55fM
