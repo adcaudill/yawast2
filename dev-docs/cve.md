@@ -66,12 +66,13 @@ adds its row.
 | HAProxy | CVE-2019-18277 | Request smuggling in legacy mode | `http.smuggling` | `http.smuggling`, intrusive | Generic, validated (2.0.5) |
 | Citrix NetScaler | CVE-2007-6192 | Internal address in the load-balancing cookie | `http.cookies.netscaler.ip-disclosure` | `http.cookies`, passive | Probe |
 
-### Eclipse Jetty, uWSGI
+### Eclipse Jetty, uWSGI, nginx
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
 | Eclipse Jetty | CVE-2021-28164 | WEB-INF served through `%2e` (reads web.xml) | `app.jetty.cve-2021-28164` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37) |
 | Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
+| nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
 | uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
 
 ## Languages, runtimes, and frameworks
@@ -80,6 +81,11 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| H2 (web console) | CVE-2022-23221 | `FORBID_CREATION` undone; an in-memory database's INIT computes a product into an error | `app.h2.cve-2022-23221` | `apps.h2-console`, safe | Probe, validated (2.0.204, 2.0.206) |
+| H2 (web console) | CVE-2018-10054 | An in-memory database's INIT runs (a computed error) | `app.h2.cve-2018-10054` | `apps.h2-console`, safe | Probe, validated (1.4.197) |
+| H2 (web console) | CVE-2021-42392 | JNDI through the `javax.naming.InitialContext` driver | `app.h2.cve-2021-42392` | `apps.h2-console`, safe (`--oob`: an LDAP lookup) | Probe, validated (1.4.197, 2.0.204) |
+| Apache Flink | CVE-2020-17519 | The log handler reads any file (`..%252f`, /etc/passwd) | `app.flink.cve-2020-17519` | `apps.flink`, safe | Probe, validated (1.11.2) |
+| Spring Security | CVE-2022-22978 | Regex matchers miss a trailing `%0a`/`%0d` (a guarded page served) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (5.6.3) |
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
@@ -114,6 +120,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |

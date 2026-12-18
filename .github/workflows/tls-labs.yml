@@ -101,6 +101,16 @@ on:
       - 'checks/apps/jetty.go'
       - 'checks/apps/nodetraversal.go'
       - 'checks/apps/encodedtraversal.go'
+      - 'test/labs/flink/**'
+      - 'test/labs/sprockets/**'
+      - 'test/labs/h2-console/**'
+      - 'test/labs/spring-security/**'
+      - 'test/labs/nginx-range/**'
+      - 'checks/apps/flink.go'
+      - 'checks/apps/sprockets.go'
+      - 'checks/apps/h2console.go'
+      - 'checks/apps/nginxrange.go'
+      - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
@@ -225,6 +235,16 @@ on:
       - 'checks/apps/jetty.go'
       - 'checks/apps/nodetraversal.go'
       - 'checks/apps/encodedtraversal.go'
+      - 'test/labs/flink/**'
+      - 'test/labs/sprockets/**'
+      - 'test/labs/h2-console/**'
+      - 'test/labs/spring-security/**'
+      - 'test/labs/nginx-range/**'
+      - 'checks/apps/flink.go'
+      - 'checks/apps/sprockets.go'
+      - 'checks/apps/h2console.go'
+      - 'checks/apps/nginxrange.go'
+      - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
@@ -360,6 +380,16 @@ jobs:
           - lab: uwsgi
             validate: python3 validate.py "$YAWAST"
           - lab: jboss
+            validate: python3 validate.py "$YAWAST"
+          - lab: flink
+            validate: python3 validate.py "$YAWAST"
+          - lab: sprockets
+            validate: python3 validate.py "$YAWAST"
+          - lab: h2-console
+            validate: python3 validate.py "$YAWAST"
+          - lab: spring-security
+            validate: python3 validate.py "$YAWAST"
+          - lab: nginx-range
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

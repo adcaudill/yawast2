@@ -1863,6 +1863,23 @@
     ]
   },
   {
+    "id": "apps.flink",
+    "name": "Apache Flink file read (CVE-2020-17519)",
+    "description": "On Flink (its REST API's /config), requests /etc/passwd through the job manager's log handler (..%252f): the file in the response means any file can be read. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "flink",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.flink.cve-2020-17519"
+    ]
+  },
+  {
     "id": "apps.geoserver",
     "name": "GeoServer property name evaluation (CVE-2024-36401)",
     "description": "On GeoServer, asks WFS GetPropertyValue for the property java.util.Locale.getDefault(): a server that calls it (and names the Locale it can't cast) runs Java from requests. Changes nothing.",
@@ -1908,6 +1925,25 @@
           "8.0.0 - 8.3.0"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.h2-console",
+    "name": "H2 console JDBC URL code execution (CVE-2022-23221, CVE-2018-10054, CVE-2021-42392)",
+    "description": "On an H2 web console, signs in to a new in-memory database whose INIT computes a product into an error (with FORBID_CREATION undone, as CVE-2022-23221 allows); with --oob, names an LDAP URL through JNDI (CVE-2021-42392). No code runs; nothing is written.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "rules": [
+      "app.h2.cve-2018-10054",
+      "app.h2.cve-2022-23221",
+      "app.h2.cve-2021-42392"
     ]
   },
   {
@@ -2071,6 +2107,30 @@
     ],
     "rules": [
       "app.nextjs.cve-2025-29927"
+    ]
+  },
+  {
+    "id": "apps.nginx-range",
+    "name": "nginx range filter overflow (CVE-2017-7529)",
+    "description": "On a page nginx serves from its cache, requests two suffix ranges whose sum overflows: the cache file's key in the answer means the cache file's header (the upstream's response headers) can be read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nginx",
+      "disclosure"
+    ],
+    "rules": [
+      "app.nginx.cve-2017-7529"
+    ],
+    "affects": [
+      {
+        "product": "nginx",
+        "versions": [
+          "0.5.6 - 1.12.0",
+          "1.13.0 - 1.13.2"
+        ]
+      }
     ]
   },
   {
@@ -2499,6 +2559,31 @@
       {
         "level": "intrusive",
         "adds": "Probes forms that send data, not only GET parameters."
+      }
+    ]
+  },
+  {
+    "id": "apps.sprockets",
+    "name": "Rails Sprockets file read (CVE-2018-3760)",
+    "description": "Asks Rails' asset server for a file:// asset: where it lists its load paths, reads /etc/passwd from the first through %252e%252e segments. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "rails",
+      "ruby",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.sprockets.cve-2018-3760"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "ruby"
+        ]
       }
     ]
   },

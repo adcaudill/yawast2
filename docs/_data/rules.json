@@ -761,6 +761,52 @@
     }
   },
   {
+    "id": "app.flink.cve-2020-17519",
+    "name": "Apache Flink Arbitrary File Read (CVE-2020-17519)",
+    "severity": "high",
+    "description": "Apache Flink 1.11.0 to 1.11.2 decode the job manager's log file name twice, so /jobmanager/logs/..%252f... reads any file the process can: yawast read /etc/passwd that way. Flink's REST API has no authentication, so anyone who reaches it reads the configuration and secrets on the job manager. Exploited widely (CISA KEV).",
+    "remediation": "Update Flink to 1.11.3 or 1.12.0 or later, and keep its REST API and web UI (8081) off networks that don't need them, behind authentication.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "flink",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Apache Flink - CVE-2020-17519",
+        "url": "https://flink.apache.org/news/2021/01/05/security-advisory.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-17519",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.geoserver.cve-2024-36401",
     "name": "GeoServer Property Name Evaluation (CVE-2024-36401)",
     "severity": "critical",
@@ -845,6 +891,145 @@
       "owasp-top10-2021": [
         "A01",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2018-10054",
+    "name": "H2 Console In-Memory Database Code Execution (CVE-2018-10054)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts and creates databases on request (H2 1.4.197 and earlier): yawast signed in to a new in-memory database whose INIT computed a product into an error. An INIT can CREATE ALIAS a Java method, so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Turn the console off where it isn't needed (spring.h2.console.enabled: false), and never allow other hosts (webAllowOthers, spring.h2.console.settings.web-allow-others). Update H2 to 2.1.210 or later.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2018-10054",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-10054"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2021-42392",
+    "name": "H2 Console JNDI Injection (CVE-2021-42392)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts and takes javax.naming.InitialContext as the driver (H2 1.1.100 to 2.0.204), so the JDBC URL is a JNDI name: yawast named an LDAP URL on its out-of-band host, and the server looked it up. An LDAP server that answers with a reference loads Java code, so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Update H2 to 2.1.210 or later (2.0.206 fixed the JNDI driver). Turn the console off where it isn't needed, and never allow other hosts.",
+    "cwe": [
+      74,
+      502
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "GHSA-h376-j262-vhq6 (CVE-2021-42392)",
+        "url": "https://github.com/h2database/h2database/security/advisories/GHSA-h376-j262-vhq6"
+      },
+      {
+        "title": "JFrog - Unauthenticated RCE in H2 Database Console",
+        "url": "https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2022-23221",
+    "name": "H2 Console FORBID_CREATION Bypass Code Execution (CVE-2022-23221)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts, and its FORBID_CREATION=TRUE is undone by FORBID_CREATION=FALSE and a trailing backslash in the JDBC URL (H2 1.4.198 to 2.1.209): yawast signed in to a new in-memory database that way, whose INIT computed a product into an error. An INIT can CREATE ALIAS a Java method (or a trigger, a script), so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Update H2 to 2.1.210 or later. Turn the console off where it isn't needed (spring.h2.console.enabled: false), and never allow other hosts (spring.h2.console.settings.web-allow-others).",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-45hx-wfhj-473x (CVE-2022-23221)",
+        "url": "https://github.com/h2database/h2database/security/advisories/GHSA-45hx-wfhj-473x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1470,6 +1655,47 @@
       "owasp-api": [
         "API1",
         "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nginx.cve-2017-7529",
+    "name": "nginx Range Filter Integer Overflow (CVE-2017-7529)",
+    "severity": "medium",
+    "description": "nginx (0.5.6 to 1.13.2, and 1.12.0) serves this page from its cache, and its range filter's integer overflow lets two suffix ranges whose sum wraps read before the response body: yawast read the cache file's key line that way. The rest of that header is the upstream's response headers as cached (session cookies, internal addresses, application headers), readable by anyone. The response body is left out of the evidence.",
+    "remediation": "Update nginx to 1.13.3 or 1.12.1 or later. Until then, set max_ranges 1; in the cached locations.",
+    "cwe": [
+      190,
+      200
+    ],
+    "tags": [
+      "apps",
+      "nginx",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "nginx security advisory (CVE-2017-7529)",
+        "url": "https://mailman.nginx.org/pipermail/nginx-announce/2017/000200.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
       ],
       "owasp-top10": [
         "A01",
@@ -2384,6 +2610,48 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.sprockets.cve-2018-3760",
+    "name": "Rails Sprockets Arbitrary File Read (CVE-2018-3760)",
+    "severity": "high",
+    "description": "Rails compiles assets on request here (development mode, or config.assets.compile in production), with Sprockets 3.7.1 or earlier: a file:// asset name decoded twice climbs out of the load paths. yawast read /etc/passwd that way. Any file the application can read is exposed (its source, credentials, and secret_key_base), and ERB files are run.",
+    "remediation": "Don't run development mode where it can be reached, and turn config.assets.compile off in production (precompile assets). Update Sprockets to 3.7.2, 4.0.0.beta8, or later.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "rails",
+      "ruby",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Rails security announcement - CVE-2018-3760",
+        "url": "https://groups.google.com/g/rubyonrails-security/c/ft_J--l55fM"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
         "A06"
       ],
       "pci-dss": [
@@ -11666,7 +11934,7 @@
     "id": "http.forbidden.bypass",
     "name": "Access Rule Bypassed",
     "severity": "medium",
-    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
+    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
     "remediation": "Enforce access in the application, on the path it actually serves, not (only) in a front end matching URLs as written. Normalize paths before matching rules; don't honour X-Original-URL or X-Rewrite-URL from clients; take the client's address only from proxies you run.",
     "cwe": [
       284,
