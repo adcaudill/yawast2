@@ -31,6 +31,10 @@ var elForms = []elForm{
 	{name: "dollar-curly", open: "${", close: "}", engines: "Jakarta EL, JSP EL, Spring EL in Thymeleaf"},
 	{name: "hash-curly", open: "#{", close: "}", engines: "SpEL templates, Jakarta EL (deferred)"},
 	{name: "percent-curly", open: "%{", close: "}", engines: "OGNL (Struts 2)"},
+	// Closing a quoted string the value is placed in, joining the
+	// expression, and reopening it (Struts 2's type conversion error, S2-007:
+	// '<value>' evaluated as OGNL).
+	{name: "quoted-string", open: "' + (", close: ") + '", replace: true, engines: "OGNL in a quoted string (Struts 2)"},
 }
 
 func (f elForm) wrap(e string) string { return f.open + e + f.close }
@@ -137,10 +141,18 @@ func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Findi
 	return nil
 }
 
-// evaluated sends a product of two random numbers as the whole value and
-// in %{...}: the product, which the payload doesn't hold, twice.
+// shows reports whether s is in ex's page, or in the Location it redirects
+// to (Struts 2's redirect result, S2-012: the evaluated value goes in the
+// URL, not a page).
+func shows(ex *httpx.Exchange, s string) bool {
+	return strings.Contains(string(ex.Body), s) || strings.Contains(ex.Response.Header.Get("Location"), s)
+}
+
+// evaluated sends a product of two random numbers as the whole value, in
+// %{...}, and joined into a quoted string: the product, which the payload
+// doesn't hold, twice, in the page or a redirect's Location.
 func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
-	for _, name := range []string{"whole value", "percent-curly"} {
+	for _, name := range []string{"whole value", "percent-curly", "quoted-string"} {
 		f := formNamed(name)
 		if t.removed(f) {
 			continue
@@ -152,7 +164,7 @@ func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
 				return nil, "", "", false
 			}
 			product := strconv.Itoa(a * b)
-			return ex, payload, product, strings.Contains(string(ex.Body), product)
+			return ex, payload, product, shows(ex, product)
 		}
 		ex, payload, product, ok := try()
 		if !ok {
@@ -166,7 +178,7 @@ func (t *elTester) evaluated(ctx context.Context) *finding.Finding {
 		// String.concat).
 		x, y := strings.ToLower(inject.Letters(6)), strings.ToLower(inject.Letters(6))
 		cex, cpayload, err := t.send(ctx, f, "'"+x+"'+'"+y+"'")
-		if err != nil || !strings.Contains(string(cex.Body), x+y) {
+		if err != nil || !shows(cex, x+y) {
 			continue
 		}
 		return t.finding("evaluation", payload, finding.ConfidenceCertain, ex, product,

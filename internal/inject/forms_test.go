@@ -26,3 +26,30 @@ func TestSafeSubmit(t *testing.T) {
 		t.Errorf("a deleting form came out safe: %+v", pts)
 	}
 }
+
+// TestFromFormFills: a form's empty visible fields are filled as a person
+// would (a text field named age with a number, an email with an address),
+// so a field is tested with the rest valid (Struts' showcase, S2-048);
+// hidden fields and filled ones keep their values.
+func TestFromFormFills(t *testing.T) {
+	action, _ := url.Parse("https://example.com/save")
+	f := htmlx.Form{Method: "POST", Action: action, Fields: []htmlx.Field{
+		{Name: "name", Type: "text"},
+		{Name: "age", Type: "text"},
+		{Name: "contact_email", Type: "text"},
+		{Name: "description", Type: "textarea"},
+		{Name: "token", Type: "hidden"},
+		{Name: "city", Type: "text", Value: "Lyon"},
+	}}
+	pts := FromForm(f, "x")
+	if len(pts) == 0 {
+		t.Fatal("no points")
+	}
+	b := pts[0].Body
+	for k, want := range map[string]string{"name": "yawast", "age": "1", "contact_email": "yawast@example.com",
+		"description": "yawast", "token": "", "city": "Lyon"} {
+		if got := b.Get(k); got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+}

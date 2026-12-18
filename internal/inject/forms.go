@@ -151,6 +151,15 @@ func safeSubmit(f htmlx.Form) htmlx.Form {
 func FromForm(f htmlx.Form, source string) []Point {
 	f = safeSubmit(f)
 	values := submitted(f)
+	// Empty visible fields get a plausible value, as a person fills them:
+	// a field tested with the others empty would only show the form's
+	// validation (Struts' showcase answers an empty age with its form
+	// again, never reaching the message S2-048 evaluates).
+	for _, fld := range f.Fields {
+		if fld.Name != "" && values.Has(fld.Name) && values.Get(fld.Name) == "" && fillable[fld.Type] {
+			values.Set(fld.Name, PlausibleFor(fld.Name, fld.Type, "yawast"))
+		}
+	}
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
 	for _, fld := range f.Fields {
@@ -188,6 +197,11 @@ func FromForm(f htmlx.Form, source string) []Point {
 	}
 	return pts
 }
+
+// fillable are the field types FromForm gives a plausible value when empty:
+// those a person types into (not hidden fields, choices, or buttons).
+var fillable = map[string]bool{"": true, "text": true, "textarea": true, "email": true, "number": true, "tel": true,
+	"url": true, "search": true, "date": true}
 
 // FromURL returns a query point for each parameter in u's query string.
 func FromURL(u *url.URL, source string) []Point {
