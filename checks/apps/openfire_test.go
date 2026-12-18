@@ -26,8 +26,11 @@ func openfireSite(version string, vulnerable bool) http.Handler {
 	})
 }
 
-func TestOpenfire(t *testing.T) {
-	t.Parallel()
+func TestOpenfire(t *testing.T) { // not parallel: swaps openfireBypass
+	// Go's server refuses %u002e; the probe's shape is the same.
+	saved := openfireBypass
+	openfireBypass = "/setup/setup-s/%2e%2e/%2e%2e/log.jsp" //nolint:gosec // a path, not a credential
+	defer func() { openfireBypass = saved }()
 	for _, tt := range []struct {
 		version    string
 		vulnerable bool

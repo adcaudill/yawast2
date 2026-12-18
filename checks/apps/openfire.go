@@ -18,8 +18,9 @@ const ruleOpenfireSetup = "app.openfire.cve-2023-32315"
 
 // openfireBypass reaches the console's log viewer from /setup/, which
 // needs no session, through %u002e%u002e, which Openfire's path traversal
-// filter doesn't decode.
-const openfireBypass = "/setup/setup-s/%u002e%u002e/%u002e%u002e/log.jsp"
+// filter doesn't decode. A variable for the tests: Go's server refuses
+// %u escapes.
+var openfireBypass = "/setup/setup-s/%u002e%u002e/%u002e%u002e/log.jsp" //nolint:gosec // a path, not a credential
 
 var openfireVersion = regexp.MustCompile(`Openfire, Version: ([0-9.]+)`)
 
