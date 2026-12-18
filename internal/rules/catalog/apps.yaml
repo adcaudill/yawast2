@@ -2391,3 +2391,22 @@ rules:
     references:
       - title: Joomla Security Announcement 20170501 (CVE-2017-8917)
         url: https://developer.joomla.org/security-centre/692-20170501-core-sql-injection.html
+
+  - id: app.drupal.cve-2014-3704
+    name: Drupal 7 SQL Injection, Drupalgeddon (CVE-2014-3704)
+    severity: critical
+    description: >-
+      Drupal 7.0 to 7.31 expand an array argument's keys into SQL
+      unescaped, and the login form passes name[] to a query: yawast's key,
+      updatexml() over a SELECT computing a product, came back in MySQL's
+      error. Anyone runs SQL without credentials (creating administrators,
+      then code). Exploited within hours of the patch, at scale.
+    remediation: >-
+      Update Drupal (7.32 fixed this; 7 reached end of life in 2025, so
+      move to a supported release), and treat a site that was reachable
+      unpatched as compromised.
+    cwe: [89]
+    tags: [apps, drupal, php, sqli]
+    references:
+      - title: Drupal SA-CORE-2014-005 (CVE-2014-3704)
+        url: https://www.drupal.org/forum/newsletters/security-advisories-for-drupal-core/2014-10-15/sa-core-2014-005-drupal-core-sql
