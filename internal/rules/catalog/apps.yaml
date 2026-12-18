@@ -1830,3 +1830,23 @@ rules:
     references:
       - title: nginx security advisory (CVE-2017-7529)
         url: https://mailman.nginx.org/pipermail/nginx-announce/2017/000200.html
+
+  - id: app.supervisor.cve-2017-11610
+    name: Supervisor XML-RPC Code Execution (CVE-2017-11610)
+    severity: critical
+    description: >-
+      Supervisor's XML-RPC interface resolves dotted method names attribute
+      by attribute (before 3.3.3, 3.2.4, 3.1.4, 3.0.1), so a call walks into
+      the modules Supervisor imports: yawast called os.path.basename that
+      way and got its marker back. The same walk reaches os.system: anyone
+      who can call the interface runs commands as Supervisor's user (often
+      root), and without a username set, that is anyone who reaches it.
+    remediation: >-
+      Update Supervisor to 3.3.3 (or 3.2.4, 3.1.4, 3.0.1) or later. Set a
+      username and password in [inet_http_server], or use the UNIX socket,
+      and keep port 9001 off networks that don't need it.
+    cwe: [94, 306]
+    tags: [apps, supervisor, python, rce]
+    references:
+      - title: Supervisor issue 964 (CVE-2017-11610)
+        url: https://github.com/Supervisor/supervisor/issues/964
