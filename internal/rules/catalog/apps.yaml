@@ -1685,3 +1685,25 @@ rules:
         url: https://access.redhat.com/security/cve/cve-2015-7501
       - title: CISA KEV - CVE-2015-7501
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.encoded-slash-traversal
+    name: Path Traversal through Encoded Slashes (CVE-2018-7490)
+    severity: high
+    description: >-
+      The server serves files outside its document root when the path
+      climbs with encoded slashes ("..%2f"): it checks for "../" before
+      decoding them. yawast read a file every system has that way. uWSGI's
+      PHP plugin before 2.0.17 is the known case (CVE-2018-7490); its PHP
+      plugin can run PHP files the same way. The application's source,
+      configuration, and secrets can be read.
+    remediation: >-
+      Update the server (uWSGI to 2.0.17 or later). Reject paths whose
+      decoded form climbs above the root, and keep the application server
+      behind a front end that normalizes paths.
+    cwe: [22]
+    tags: [apps, uwsgi, traversal, disclosure]
+    references:
+      - title: CVE-2018-7490
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-7490
+      - title: uWSGI 2.0.17 release notes
+        url: https://uwsgi-docs.readthedocs.io/en/latest/Changelog-2.0.17.html
