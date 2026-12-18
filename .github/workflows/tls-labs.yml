@@ -46,6 +46,8 @@ on:
       - 'test/labs/ofbiz/**'
       - 'checks/apps/ofbiz.go'
       - 'internal/javaser/**'
+      - 'internal/software/**'
+      - 'checks/apps/apachetraversal.go'
       - 'test/labs/spark/**'
       - 'checks/apps/spark.go'
       - 'test/labs/superset/**'
@@ -90,6 +92,16 @@ on:
       - 'checks/apps/apisix.go'
       - 'checks/apps/metabase.go'
       - 'checks/apps/springcloudgateway.go'
+      - 'test/labs/php-backdoor/**'
+      - 'test/labs/jetty/**'
+      - 'test/labs/node-traversal/**'
+      - 'test/labs/uwsgi/**'
+      - 'test/labs/jboss/**'
+      - 'checks/apps/phpbackdoor.go'
+      - 'checks/apps/jetty.go'
+      - 'checks/apps/nodetraversal.go'
+      - 'checks/apps/encodedtraversal.go'
+      - 'checks/apps/jboss.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -158,6 +170,8 @@ on:
       - 'test/labs/ofbiz/**'
       - 'checks/apps/ofbiz.go'
       - 'internal/javaser/**'
+      - 'internal/software/**'
+      - 'checks/apps/apachetraversal.go'
       - 'test/labs/spark/**'
       - 'checks/apps/spark.go'
       - 'test/labs/superset/**'
@@ -202,6 +216,16 @@ on:
       - 'checks/apps/apisix.go'
       - 'checks/apps/metabase.go'
       - 'checks/apps/springcloudgateway.go'
+      - 'test/labs/php-backdoor/**'
+      - 'test/labs/jetty/**'
+      - 'test/labs/node-traversal/**'
+      - 'test/labs/uwsgi/**'
+      - 'test/labs/jboss/**'
+      - 'checks/apps/phpbackdoor.go'
+      - 'checks/apps/jetty.go'
+      - 'checks/apps/nodetraversal.go'
+      - 'checks/apps/encodedtraversal.go'
+      - 'checks/apps/jboss.go'
       - 'checks/saml/**'
       - 'internal/saml/**'
       - 'internal/httpx/clientcert.go'
@@ -326,6 +350,16 @@ jobs:
           - lab: metabase
             validate: python3 validate.py "$YAWAST"
           - lab: spring-cloud-gateway
+            validate: python3 validate.py "$YAWAST"
+          - lab: php-backdoor
+            validate: python3 validate.py "$YAWAST"
+          - lab: jetty
+            validate: python3 validate.py "$YAWAST"
+          - lab: node-traversal
+            validate: python3 validate.py "$YAWAST"
+          - lab: uwsgi
+            validate: python3 validate.py "$YAWAST"
+          - lab: jboss
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

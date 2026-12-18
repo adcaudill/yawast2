@@ -66,12 +66,22 @@ adds its row.
 | HAProxy | CVE-2019-18277 | Request smuggling in legacy mode | `http.smuggling` | `http.smuggling`, intrusive | Generic, validated (2.0.5) |
 | Citrix NetScaler | CVE-2007-6192 | Internal address in the load-balancing cookie | `http.cookies.netscaler.ip-disclosure` | `http.cookies`, passive | Probe |
 
+### Eclipse Jetty, uWSGI
+
+| Product | CVE | What | Rule | Check, level | Kind |
+|---|---|---|---|---|---|
+| Eclipse Jetty | CVE-2021-28164 | WEB-INF served through `%2e` (reads web.xml) | `app.jetty.cve-2021-28164` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37) |
+| Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
+| uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
+
 ## Languages, runtimes, and frameworks
 
 ### Java
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
+| JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
@@ -91,6 +101,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| PHP 8.1.0-dev | (no CVE) | The zerodium backdoor in php-src: `User-Agentt` runs as PHP (echoes a marker and a product) | `app.php.zerodium-backdoor` | `apps.php-backdoor`, safe | Probe, validated |
 | ThinkPHP 5 | CVE-2018-20062 | The invokefunction route calls any function (md5 of a marker) | `app.thinkphp.cve-2018-20062` | `apps.thinkphp`, safe | Probe, validated (5.0.20) |
 | ThinkPHP 5.0 | (no CVE) | The `_method` override runs request filters (md5 of a marker) | `app.thinkphp.method-override-rce` | `apps.thinkphp`, safe | Probe, validated (5.0.23) |
 | PHP (CGI) | CVE-2012-1823 | Query string as php-cgi's arguments (`?-s` shows the source) | `app.php.cve-2012-1823` | `apps.php-cgi`, safe | Probe, validated (5.4.1) |
@@ -103,6 +114,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |

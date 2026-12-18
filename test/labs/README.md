@@ -105,6 +105,11 @@ expose them.
 | [elasticsearch](elasticsearch/) | `apps.elasticsearch-scripting` | Elasticsearch 1.1.1 (CVE-2014-3120), 1.4.2 (CVE-2015-1427), and 1.6.0, one document each; checked by `validate.py` |
 | [apisix](apisix/) | `apps.apisix` | APISIX 2.11.0 with the default Admin API keys (CVE-2020-13945) and with its own; checked by `validate.py` |
 | [metabase](metabase/) | `apps.metabase` | Metabase 0.46.6 (CVE-2023-38646) and 0.46.6.1, set up by `validate.py`, which checks them |
+| [php-backdoor](php-backdoor/) | `apps.php-backdoor` | the backdoored PHP 8.1.0-dev build and PHP 8.1; checked by `validate.py` |
+| [jetty](jetty/) | `apps.jetty-webinf` | Jetty 9.4.37 (CVE-2021-28164, CVE-2021-34429), 9.4.40 (CVE-2021-34429), and 9.4.43; checked by `validate.py` |
+| [node-traversal](node-traversal/) | `apps.node-traversal` | an Express app on Node.js 8.5.0 (CVE-2017-14849) and 8.6.0; checked by `validate.py` |
+| [uwsgi](uwsgi/) | `apps.encoded-traversal` | uWSGI's PHP plugin on 2.0.16 (CVE-2018-7490) and 2.0.17; checked by `validate.py` |
+| [jboss](jboss/) | `apps.jboss-invoker` | JBoss AS 6.1.0 with its HTTP invoker (CVE-2017-12149, CVE-2015-7501) and without, with an interactsh-server; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |
