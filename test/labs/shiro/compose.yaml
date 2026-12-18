@@ -10,3 +10,8 @@ services:
   shiro-152:
     build: {context: ./app, args: {SHIRO: "1.5.2"}}
     ports: ["127.0.0.1:9952:8080"]
+  shiro-100:
+    # vulhub's Shiro 1.0.0 app (CVE-2010-3863: /./admin).
+    image: vulhub/shiro:1.0.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:9953:8080"]

@@ -1,0 +1,17 @@
+# The dashboard's configuration, as vulhub's lab sets it (Apache-2.0):
+# open to any address, etcd beside it, one lab-only user.
+conf:
+  listen:
+    host: 0.0.0.0
+    port: 9000
+  allow_list:
+    - 0.0.0.0/0
+  etcd:
+    endpoints:
+      - "http://etcd:2379"
+authentication:
+  secret: lab-only-jwt-secret
+  expire_time: 3600
+  users:
+    - username: admin
+      password: lab-only-password

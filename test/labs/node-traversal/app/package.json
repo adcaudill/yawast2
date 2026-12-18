@@ -1,0 +1,5 @@
+{
+  "name": "yawast-node-traversal-lab",
+  "private": true,
+  "dependencies": {"express": "4.15.5"}
+}

@@ -4,7 +4,7 @@ title: "Access Rule Bypassed"
 permalink: /rules/http.forbidden.bypass/
 section: reference
 rule: http.forbidden.bypass
-description: "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send."
+description: "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A URL the site refuses (401, 403) is served another way: with its 
 
 ## What it means
 
-A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.
+A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.
 
 ## How to fix it
 

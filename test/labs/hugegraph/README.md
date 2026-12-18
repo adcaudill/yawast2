@@ -9,7 +9,8 @@ renames its own thread with reflection gets past it, and can do anything.
 |---|---|---|
 | 9781 | 1.2.0, no authentication (the default) | `app.hugegraph.cve-2024-27348` (certain) |
 | 9782 | 1.7.0, no authentication | `app.hugegraph.cve-2024-27348` (certain): the newest release's sandbox is bypassed too |
-| 9783 | 1.3.0, authentication on (`PASSWORD`) | nothing: every request needs credentials |
+| 9783 | 1.3.0, authentication on (`PASSWORD`) | `apps.hugegraph`: nothing (every request needs credentials); `apps.hugegraph-jwt` reports `app.hugegraph.cve-2024-43441` (an admin JWT signed with the default secret) |
+| 9784 | 1.7.0, authentication on (`PASSWORD`) | nothing from either: credentials needed, and its JWT secret isn't a default |
 
 Apache's fix for the CVE is "1.3.0 with Java 11 and the auth system
 enabled": the sandbox itself was never fixed (1.7.0 in its default mode is

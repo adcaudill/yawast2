@@ -1,0 +1,18 @@
+# Gradio for apps.gradio-files: 4.10.0 (CVE-2023-51449, /file= climbing out
+# of an upload's directory; and CVE-2024-1561), 4.12.0 (CVE-2024-1561:
+# component_server copies any file into the cache), vulhub's images; 4.13.0
+# (both fixed), built from app/. See README.md.
+#   docker compose -f test/labs/gradio/compose.yaml up -d --build
+services:
+  gradio-4100:
+    image: vulhub/gradio:4.10.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:9411:7860"]
+  gradio-4120:
+    image: vulhub/gradio:4.12.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:9412:7860"]
+  gradio-4130:
+    build: {context: ./app, args: {GRADIO: "4.13.0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:9413:7860"]

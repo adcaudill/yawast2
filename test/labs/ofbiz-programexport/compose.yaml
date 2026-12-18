@@ -1,0 +1,22 @@
+# Apache OFBiz for apps.ofbiz-programexport: ProgramExport, which runs
+# Groovy, reached without a login through main/ (CVE-2024-38856),
+# forgotPassword;/ (CVE-2024-32113) and forgotPassword/%2e/%2e/
+# (CVE-2024-36104). 18.12.14 and 18.12.15 (fixed), vulhub's images;
+# 18.12.12 and 18.12.13, vulhub's recipe (build/) for the host's
+# architecture. HTTPS on 8443. See README.md.
+#   docker compose -f test/labs/ofbiz-programexport/compose.yaml up -d --build
+services:
+  ofbiz-181214:
+    image: vulhub/ofbiz:18.12.14
+    platform: linux/amd64
+    ports: ["127.0.0.1:9261:8443"]
+  ofbiz-181215:
+    image: vulhub/ofbiz:18.12.15
+    platform: linux/amd64
+    ports: ["127.0.0.1:9262:8443"]
+  ofbiz-181212:
+    build: {context: ./build, args: {VERSION: "18.12.12"}}
+    ports: ["127.0.0.1:9263:8443"]
+  ofbiz-181213:
+    build: {context: ./build, args: {VERSION: "18.12.13"}}
+    ports: ["127.0.0.1:9264:8443"]

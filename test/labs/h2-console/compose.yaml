@@ -1,0 +1,40 @@
+# Spring Boot with the H2 web console open to other hosts, for
+# apps.h2-console: H2 1.4.197 (CVE-2018-10054), 2.0.204 (CVE-2021-42392 and CVE-2022-23221) and
+# 2.0.206 (CVE-2022-23221), vulhub's images, and 2.1.210 (fixed, vulhub's
+# demo rebuilt; app/). A self-hosted interactsh-server answers the lab's
+# DNS (*.oast.lab), for --oob; see README.md.
+#   docker compose -f test/labs/h2-console/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.48.0/24}]
+x-h2: &h2
+  platform: linux/amd64
+  dns: [172.31.48.10]
+  depends_on: [interactsh]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.48.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.48.10}}
+    ports: ["127.0.0.1:9390:80"]
+  h2-197:
+    <<: *h2
+    image: vulhub/spring-with-h2database:1.4.197
+    networks: {oob: {ipv4_address: 172.31.48.20}}
+    ports: ["127.0.0.1:9394:8080"]
+  h2-204:
+    <<: *h2
+    image: vulhub/spring-with-h2database:2.0.204
+    networks: {oob: {ipv4_address: 172.31.48.21}}
+    ports: ["127.0.0.1:9391:8080"]
+  h2-206:
+    <<: *h2
+    image: vulhub/spring-with-h2database:2.0.206
+    networks: {oob: {ipv4_address: 172.31.48.22}}
+    ports: ["127.0.0.1:9392:8080"]
+  h2-210:
+    <<: *h2
+    build: {context: ./app, args: {H2: "2.1.210"}}
+    networks: {oob: {ipv4_address: 172.31.48.23}}
+    ports: ["127.0.0.1:9393:8080"]

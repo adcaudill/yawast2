@@ -1,0 +1,19 @@
+# Nginx UI for apps.nginx-ui (CVE-2026-27944: /api/backup, registered
+# without authentication, hands anyone the full backup and its key): 2.3.2
+# (vulhub's image) and 2.3.3 (fixed: vulhub's build on the official 2.3.3
+# image; fixed/), installation skipped. See README.md.
+#   docker compose -f test/labs/nginx-ui/compose.yaml up -d --build
+x-nginx-ui: &nginx-ui
+  platform: linux/amd64
+  environment:
+    NGINX_UI_NODE_SKIP_INSTALLATION: "true"
+    NGINX_UI_NODE_SECRET: lab-only-node-secret
+services:
+  nginx-ui-232:
+    <<: *nginx-ui
+    image: vulhub/nginx-ui:2.3.2
+    ports: ["127.0.0.1:10081:9000"]
+  nginx-ui-233:
+    <<: *nginx-ui
+    build: ./fixed
+    ports: ["127.0.0.1:10082:9000"]

@@ -1,0 +1,23 @@
+# Langflow for apps.langflow (CVE-2025-3248: /api/v1/validate/code runs
+# decorators and default arguments, without credentials): 1.2.0 (vulhub's
+# image) and 1.3.0 (fixed, the official image), sign-in required (auto
+# login off) on both. See README.md.
+#   docker compose -f test/labs/langflow/compose.yaml up -d
+x-langflow: &langflow
+  platform: linux/amd64
+  environment:
+    LANGFLOW_HOST: 0.0.0.0
+    LANGFLOW_AUTO_LOGIN: "false"
+    LANGFLOW_SUPERUSER: administrator
+    LANGFLOW_SUPERUSER_PASSWORD: lab-only-password
+    DO_NOT_TRACK: "true"
+    GIT_PYTHON_REFRESH: quiet
+services:
+  langflow-120:
+    <<: *langflow
+    image: vulhub/langflow:1.2.0
+    ports: ["127.0.0.1:9431:7860"]
+  langflow-130:
+    <<: *langflow
+    image: langflowai/langflow:1.3.0
+    ports: ["127.0.0.1:9432:7860"]

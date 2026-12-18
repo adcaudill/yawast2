@@ -1,0 +1,16 @@
+# nginx caching a proxied page, for apps.nginx-range (CVE-2017-7529: the
+# range filter's integer overflow reads the cache file's header): 1.13.2
+# (vulhub's image) and 1.13.3 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/nginx-range/compose.yaml up -d
+x-nginx: &nginx
+  platform: linux/amd64
+  volumes: ["./default.conf:/etc/nginx/conf.d/default.conf:ro"]
+services:
+  nginx-1132:
+    <<: *nginx
+    image: vulhub/nginx:1.13.2
+    ports: ["127.0.0.1:9321:8080"]
+  nginx-1133:
+    <<: *nginx
+    image: nginx:1.13.3
+    ports: ["127.0.0.1:9322:8080"]

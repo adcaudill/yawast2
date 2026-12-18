@@ -20,7 +20,7 @@ Turn authentication on (nacos.core.auth.enabled=true), with a non-default token 
 
 ## How yawast finds it
 
-The [`apps.nacos`](/checks/#apps.nacos) check (Nacos without authentication, and its User-Agent bypass (CVE-2021-29441)): On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. GET requests only. It runs at the safe level.
+The [`apps.nacos`](/checks/#apps.nacos) check (Nacos without authentication, its User-Agent bypass, and its Derby console (CVE-2021-29441, CVE-2021-29442)): On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. And asks the Derby console for a read-only SELECT computing a product (CVE-2021-29442). GET requests only. It runs at the safe level.
 
 ## References
 
@@ -30,6 +30,7 @@ The [`apps.nacos`](/checks/#apps.nacos) check (Nacos without authentication, and
 ## Related findings
 
 - [Nacos Authentication Bypass by User-Agent (CVE-2021-29441)](/rules/app.nacos.cve-2021-29441/) (`app.nacos.cve-2021-29441`)
+- [Nacos Derby Console Without Credentials (CVE-2021-29442)](/rules/app.nacos.cve-2021-29442/) (`app.nacos.cve-2021-29442`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

@@ -1,0 +1,12 @@
+# calibre's content server for apps.calibre-export (CVE-2024-6781: the
+# calibredb export command, open without credentials, reads a book's
+# "extra file" from a path that climbs out with ../): 7.14.0 and 7.16.0
+# (fixed; 7.15.0 still reads it). See README.md.
+#   docker compose -f test/labs/calibre/compose.yaml up -d --build
+services:
+  calibre-7140:
+    build: {context: ./app, args: {CALIBRE: "7.14.0"}}
+    ports: ["127.0.0.1:10181:8080"]
+  calibre-7160:
+    build: {context: ./app, args: {CALIBRE: "7.16.0"}}
+    ports: ["127.0.0.1:10182:8080"]

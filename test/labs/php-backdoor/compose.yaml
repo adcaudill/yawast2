@@ -1,0 +1,15 @@
+# PHP for apps.php-backdoor (the 8.1.0-dev "zerodium" backdoor pushed to
+# php-src in March 2021): vulhub's build of the backdoored commit, and
+# PHP 8.1 (the official image). See README.md.
+#   docker compose -f test/labs/php-backdoor/compose.yaml up -d
+services:
+  php-backdoor:
+    image: vulhub/php:8.1-backdoor
+    platform: linux/amd64
+    volumes: ["./index.php:/var/www/html/index.php:ro"]
+    ports: ["127.0.0.1:9711:80"]
+  php-81:
+    image: php:8.1-apache
+    platform: linux/amd64
+    command: ["sh", "-c", "echo 'expose_php=On' > /usr/local/etc/php/conf.d/expose.ini && echo '<?php echo \"hello\";' > /var/www/html/index.php && exec apache2-foreground"]
+    ports: ["127.0.0.1:9712:80"]

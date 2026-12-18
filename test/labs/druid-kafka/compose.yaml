@@ -1,0 +1,62 @@
+# Apache Druid with its Kafka extension, for apps.druid-kafka-jndi
+# (CVE-2023-25194: the indexer's sampler, open without credentials, hands
+# its Kafka consumer properties to kafka-clients, which before 3.4 runs
+# JndiLoginModule from sasl.jaas.config, a JNDI lookup of any URL): 25.0.0
+# (kafka-clients 3.3) and 26.0.0 (3.4, fixed). Each is a coordinator that
+# is also the overlord, on ZooKeeper and Derby, as test/labs/druid. A
+# self-hosted interactsh-server answers the lab's DNS (*.oast.example.com),
+# for --oob; see README.md.
+#   docker compose -f test/labs/druid-kafka/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.51.0/24}]
+x-druid: &druid
+  command: ["coordinator"]
+  dns: [172.31.51.10]
+  networks: [oob]
+  environment: &env
+    DRUID_XMX: 768m
+    DRUID_XMS: 256m
+    DRUID_MAXDIRECTMEMORYSIZE: 256m
+    druid_extensions_loadList: '["druid-kafka-indexing-service"]'
+    druid_metadata_storage_type: derby
+    druid_metadata_storage_connector_connectURI: "jdbc:derby://localhost:1527/var/druid/metadata.db;create=true"
+    druid_metadata_storage_connector_host: localhost
+    druid_metadata_storage_connector_port: "1527"
+    druid_coordinator_asOverlord_enabled: "true"
+    druid_coordinator_asOverlord_overlordService: druid/overlord
+    druid_indexer_runner_type: local
+    druid_indexer_storage_type: metadata
+    druid_storage_type: local
+    druid_storage_storageDirectory: /opt/druid/var/segments
+    druid_indexer_logs_type: file
+    druid_indexer_logs_directory: /opt/druid/var/indexing-logs
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.51.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.51.10}}
+    ports: ["127.0.0.1:10220:80"]
+  zk-2500:
+    image: zookeeper:3.5.10
+    networks: [oob]
+  druid-2500:
+    <<: *druid
+    image: apache/druid:25.0.0
+    environment:
+      <<: *env
+      druid_zk_service_host: zk-2500
+    depends_on: [zk-2500, interactsh]
+    ports: ["127.0.0.1:10221:8081"]
+  zk-2600:
+    image: zookeeper:3.5.10
+    networks: [oob]
+  druid-2600:
+    <<: *druid
+    image: apache/druid:26.0.0
+    environment:
+      <<: *env
+      druid_zk_service_host: zk-2600
+    depends_on: [zk-2600, interactsh]
+    ports: ["127.0.0.1:10222:8081"]

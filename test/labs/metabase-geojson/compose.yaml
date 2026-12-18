@@ -1,0 +1,13 @@
+# Metabase for apps.metabase's GeoJSON probe (CVE-2021-41277: /api/geojson
+# fetches file: URLs without credentials): 0.40.4 (vulhub's image) and
+# 0.40.5 (fixed, the official image), not set up. See README.md.
+#   docker compose -f test/labs/metabase-geojson/compose.yaml up -d
+services:
+  metabase-0404:
+    image: vulhub/metabase:0.40.4
+    platform: linux/amd64
+    ports: ["127.0.0.1:9271:3000"]
+  metabase-0405:
+    image: metabase/metabase:v0.40.5
+    platform: linux/amd64
+    ports: ["127.0.0.1:9272:3000"]

@@ -1,0 +1,28 @@
+# Joomla 3.7 for apps.joomla-fields (CVE-2017-8917: com_fields' ordering
+# goes into SQL unescaped): 3.7.0 (vulhub's image) and 3.7.1 (fixed;
+# vulhub's image with 3.7.1, fixed/), each installing itself on first start
+# into its own database. See README.md.
+#   docker compose -f test/labs/joomla-fields/compose.yaml up -d --build
+x-joomla: &joomla
+  platform: linux/amd64
+  depends_on: [mysql]
+x-db: &db
+  JOOMLA_DB_HOST: mysql
+  JOOMLA_DB_PORT: "3306"
+  JOOMLA_DB_USER: root
+  JOOMLA_DB_PASSWORD: lab-only-db-password
+services:
+  mysql:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-db-password}
+  joomla-370:
+    <<: *joomla
+    image: vulhub/joomla:3.7.0
+    environment: {<<: *db, JOOMLA_DB_NAME: joomla370}
+    ports: ["127.0.0.1:10021:80"]
+  joomla-371:
+    <<: *joomla
+    build: ./fixed
+    environment: {<<: *db, JOOMLA_DB_NAME: joomla371}
+    ports: ["127.0.0.1:10022:80"]

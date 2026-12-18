@@ -1,0 +1,26 @@
+# Budibase (the all-in-one image) for apps.budibase-webhook
+# (CVE-2026-31816: the API's authorization skips any request whose URL,
+# query string included, matches a webhook path): 3.31.4 and 3.31.7
+# (fixed; 3.31.5 and 3.31.6 aren't). See README.md.
+#   docker compose -f test/labs/budibase/compose.yaml up -d
+x-budibase: &budibase
+  environment:
+    JWT_SECRET: lab-only-jwt-secret
+    MINIO_ACCESS_KEY: lab-only-minio
+    MINIO_SECRET_KEY: lab-only-minio-secret
+    REDIS_PASSWORD: lab-only-redis
+    COUCHDB_USER: admin
+    COUCHDB_PASSWORD: lab-only-couch
+    INTERNAL_API_KEY: lab-only-internal-key
+    API_ENCRYPTION_KEY: lab-only-api-encryption-key
+    BB_ADMIN_USER_EMAIL: admin@lab.test
+    BB_ADMIN_USER_PASSWORD: Lab-only-Passw0rd
+services:
+  budibase-3314:
+    <<: *budibase
+    image: budibase/budibase:3.31.4
+    ports: ["127.0.0.1:10141:80"]
+  budibase-3317:
+    <<: *budibase
+    image: budibase/budibase:3.31.7
+    ports: ["127.0.0.1:10142:80"]

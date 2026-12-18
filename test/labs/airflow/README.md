@@ -1,6 +1,7 @@
 # Apache Airflow lab
 
-Apache Airflow 1.10.10 and 1.10.11, for `apps.airflow`: the two flaws
+Apache Airflow 1.10.10, 1.10.11, and 1.10.15, for `apps.airflow` and
+`http.flask-session`. For `apps.airflow`, the two flaws
 Metasploit's `apache_airflow_dag_rce` chains for unauthenticated command
 execution.
 
@@ -14,6 +15,13 @@ execution.
 |---|---|---|
 | 9761 | 1.10.10 | `app.airflow.cve-2020-13927` (certain); `app.airflow.cve-2020-11978` (firm at safe, certain at dangerous) |
 | 9762 | 1.10.11 | nothing: ruled out by its version (its API refuses too) |
+| 9764 | 1.10.15 | nothing (here only for `http.flask-session`) |
+
+With `http.flask-session`, 1.10.10 and 1.10.11 report
+`app.airflow.cve-2020-17526`: their sessions (set on `/admin/` for every
+visitor) are signed with the default `secret_key`, `temporary_key`, which
+the check verifies offline. 1.10.15 generates its key, and reports
+nothing.
 
 Each runs the web server and the scheduler (SequentialExecutor, SQLite)
 with the example DAGs, without authentication, as Airflow 1.10 ships. The

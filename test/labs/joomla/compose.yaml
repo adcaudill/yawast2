@@ -1,0 +1,28 @@
+# Joomla for apps.joomla (CVE-2023-23752: the web services API's public=true
+# skips access checks): 4.2.7 (vulhub's image) and 4.2.8 (fixed; vulhub's
+# image with 4.2.8, fixed/), each installing itself on first start into
+# its own database. See README.md.
+#   docker compose -f test/labs/joomla/compose.yaml up -d --build
+x-joomla: &joomla
+  platform: linux/amd64
+  depends_on: [mysql]
+x-db: &db
+  JOOMLA_DB_HOST: mysql
+  JOOMLA_DB_PORT: "3306"
+  JOOMLA_DB_USER: root
+  JOOMLA_DB_PASSWORD: lab-only-db-password
+services:
+  mysql:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-db-password}
+  joomla-427:
+    <<: *joomla
+    image: vulhub/joomla:4.2.7
+    environment: {<<: *db, JOOMLA_DB_NAME: joomla427}
+    ports: ["127.0.0.1:9401:80"]
+  joomla-428:
+    <<: *joomla
+    build: ./fixed
+    environment: {<<: *db, JOOMLA_DB_NAME: joomla428}
+    ports: ["127.0.0.1:9402:80"]

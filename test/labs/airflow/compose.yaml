@@ -1,6 +1,8 @@
-# Apache Airflow 1.10.10 (CVE-2020-11978, CVE-2020-13927) and 1.10.11 (both
-# fixed), each a webserver and scheduler on SQLite with the example DAGs, for
-# apps.airflow; see README.md.
+# Apache Airflow 1.10.10 (CVE-2020-11978, CVE-2020-13927), 1.10.11 (both
+# fixed), and 1.10.15 (its secret key generated, CVE-2020-17526 fixed; the
+# others share the default temporary_key), each a webserver and scheduler
+# on SQLite with the example DAGs, for apps.airflow and http.flask-session;
+# see README.md.
 #   docker compose -f test/labs/airflow/compose.yaml up -d
 x-airflow: &airflow
   platform: linux/amd64
@@ -19,3 +21,7 @@ services:
     <<: *airflow
     image: apache/airflow:1.10.11
     ports: ["127.0.0.1:9762:8080"]
+  airflow-11015:
+    <<: *airflow
+    image: apache/airflow:1.10.15
+    ports: ["127.0.0.1:9764:8080"]

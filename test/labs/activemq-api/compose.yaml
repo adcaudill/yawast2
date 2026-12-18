@@ -1,0 +1,16 @@
+# Apache ActiveMQ Classic 6, the official images, for apps.activemq-api
+# (CVE-2024-32114: the web console's /api context, Jolokia among it, asks
+# for no credentials by default): 6.1.1 and 6.1.2 (fixed). See README.md.
+#   docker compose -f test/labs/activemq-api/compose.yaml up -d
+x-activemq: &activemq
+  platform: linux/amd64
+  environment: {ACTIVEMQ_WEB_HOST: 0.0.0.0}
+services:
+  activemq-611:
+    <<: *activemq
+    image: apache/activemq-classic:6.1.1
+    ports: ["127.0.0.1:9251:8161"]
+  activemq-612:
+    <<: *activemq
+    image: apache/activemq-classic:6.1.2
+    ports: ["127.0.0.1:9252:8161"]

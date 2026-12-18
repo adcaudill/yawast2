@@ -2,13 +2,15 @@
 """Scans the lab's Nacos servers (at once) with apps.nacos and checks:
 1.4.0 with authentication on reports CVE-2021-29441 (the role list served
 only with User-Agent: Nacos-Server); 1.4.1 with it on, nothing; 1.4.0 with
-it off, Nacos without authentication. Pass yawast's path as the first
-argument, or have it on PATH."""
+it off, Nacos without authentication; and both 1.4.0s CVE-2021-29442 (the
+Derby console's SELECT, whatever the setting). Pass yawast's path as the
+first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
-TARGETS = [("1.4.0, authentication on", "http://127.0.0.1:9921/nacos/", {"app.nacos.cve-2021-29441"}),
+DERBY = "app.nacos.cve-2021-29442"  # 1.4.0 whatever the authentication setting
+TARGETS = [("1.4.0, authentication on", "http://127.0.0.1:9921/nacos/", {"app.nacos.cve-2021-29441", DERBY}),
            ("1.4.1, authentication on", "http://127.0.0.1:9922/nacos/", set()),
-           ("1.4.0, authentication off", "http://127.0.0.1:9923/nacos/", {"app.nacos.unauthenticated"})]
+           ("1.4.0, authentication off", "http://127.0.0.1:9923/nacos/", {"app.nacos.unauthenticated", DERBY})]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/recon"
@@ -46,6 +48,36 @@ func TestNacos(t *testing.T) {
 		}
 		if got != tt.want {
 			t.Errorf("open %v bypass %v: %q, want %q", tt.open, tt.bypass, got, tt.want)
+		}
+	}
+}
+
+var nacosSelect = regexp.MustCompile(`^select (\d+)\*(\d+) from sysibm\.sysdummy1$`)
+
+func TestNacosDerby(t *testing.T) {
+	t.Parallel()
+	for _, open := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/nacos/":
+				fmt.Fprint(w, "<html><title>Nacos</title></html>")
+			case "/nacos/v1/cs/ops/derby":
+				if m := nacosSelect.FindStringSubmatch(r.URL.Query().Get("sql")); open && m != nil {
+					a, _ := strconv.Atoi(m[1])
+					b, _ := strconv.Atoi(m[2])
+					fmt.Fprintf(w, `{"code":200,"message":null,"data":[{"1":%d}]}`, a*b)
+					return
+				}
+				w.WriteHeader(http.StatusForbidden)
+			default:
+				w.WriteHeader(http.StatusForbidden)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/nacos/", engine.Safe, recon.Root{}, Nacos{})
+		srv.Close()
+		got := len(enginetest.Find(rep, ruleNacosDerby)) == 1
+		if got != open {
+			t.Errorf("open %v: %v", open, enginetest.RuleIDs(rep))
 		}
 	}
 }

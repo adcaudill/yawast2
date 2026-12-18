@@ -1,0 +1,29 @@
+# Apache OFBiz for apps.ofbiz-ssrf (CVE-2024-45507: StatsSinceStart, past
+# the login, fetches the URL in statsDecoratorLocation): 18.12.15
+# (vulhub's image) and 18.12.16 (fixed: vulhub's recipe, fixed/, built for
+# the host's architecture). HTTPS on 8443. A self-hosted interactsh-server
+# answers the lab's DNS and HTTP (*.oast.example.com: OFBiz drops URLs whose top-level domain isn't real, as .lab), for --oob; see README.md.
+#   docker compose -f test/labs/ofbiz-ssrf/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.50.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.50.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.50.10}}
+    ports: ["127.0.0.1:10130:80"]
+  ofbiz-181215:
+    image: vulhub/ofbiz:18.12.15
+    platform: linux/amd64
+    dns: [172.31.50.10]
+    depends_on: [interactsh]
+    networks: {oob: {ipv4_address: 172.31.50.21}}
+    ports: ["127.0.0.1:10131:8443"]
+  ofbiz-181216:
+    build: ./fixed
+    dns: [172.31.50.10]
+    depends_on: [interactsh]
+    networks: {oob: {ipv4_address: 172.31.50.22}}
+    ports: ["127.0.0.1:10132:8443"]

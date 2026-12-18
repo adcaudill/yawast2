@@ -1,0 +1,14 @@
+# ComfyUI with ComfyUI-Manager for apps.comfyui-manager (CVE-2025-67303:
+# the manager's config.ini sits in user/default/, which /userdata/ reads
+# and writes without credentials): Manager 3.37 and 3.39.1 (fixed),
+# vulhub's images. See README.md.
+#   docker compose -f test/labs/comfyui/compose.yaml up -d
+services:
+  comfyui-337:
+    image: vulhub/comfyui:3.37-with-manager
+    platform: linux/amd64
+    ports: ["127.0.0.1:10091:8188"]
+  comfyui-3391:
+    image: vulhub/comfyui:3.39.1-with-manager
+    platform: linux/amd64
+    ports: ["127.0.0.1:10092:8188"]

@@ -1,0 +1,25 @@
+# Drupal 7 for apps.drupalgeddon (CVE-2014-3704: the database layer expands
+# an array's keys into SQL unescaped): 7.31 (vulhub's image) and 7.32
+# (fixed; 7.32 over vulhub's image, fixed/), each installed on first start
+# (install.php: the minimal profile) into its own database. See README.md.
+#   docker compose -f test/labs/drupal7/compose.yaml up -d --build
+x-drupal: &drupal
+  platform: linux/amd64
+  depends_on: [mysql]
+  volumes: ["./install.php:/opt/lab-install.php:ro"]
+  entrypoint: ["/bin/sh", "-c"]
+services:
+  mysql:
+    image: mysql:5.5
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-db-password}
+  drupal-731:
+    <<: *drupal
+    image: vulhub/drupal:7.31
+    command: ["cd /var/www/html && until php -r 'new PDO(\"mysql:host=mysql\", \"root\", \"lab-only-db-password\");' >/dev/null 2>&1; do sleep 2; done; php -r '$$p=new PDO(\"mysql:host=mysql\", \"root\", \"lab-only-db-password\"); $$p->exec(\"CREATE DATABASE IF NOT EXISTS drupal731\");'; mkdir -p sites/default/files; [ -f sites/default/settings.php ] || cp sites/default/default.settings.php sites/default/settings.php; chown -R www-data sites/default; [ -f sites/default/files/.installed ] || (php -d mbstring.http_input=pass -d mbstring.http_output=pass /opt/lab-install.php drupal731 && touch sites/default/files/.installed); chown -R www-data sites/default; exec apache2-foreground"]
+    ports: ["127.0.0.1:10031:80"]
+  drupal-732:
+    <<: *drupal
+    build: ./fixed
+    command: ["cd /var/www/html && until php -r 'new PDO(\"mysql:host=mysql\", \"root\", \"lab-only-db-password\");' >/dev/null 2>&1; do sleep 2; done; php -r '$$p=new PDO(\"mysql:host=mysql\", \"root\", \"lab-only-db-password\"); $$p->exec(\"CREATE DATABASE IF NOT EXISTS drupal732\");'; mkdir -p sites/default/files; [ -f sites/default/settings.php ] || cp sites/default/default.settings.php sites/default/settings.php; chown -R www-data sites/default; [ -f sites/default/files/.installed ] || (php -d mbstring.http_input=pass -d mbstring.http_output=pass /opt/lab-install.php drupal732 && touch sites/default/files/.installed); chown -R www-data sites/default; exec apache2-foreground"]
+    ports: ["127.0.0.1:10032:80"]

@@ -93,44 +93,48 @@ func (c Cookie) Key(keys []string) (string, bool) {
 // Key is a secret key known to be used, and where it comes from.
 type Key struct {
 	Secret, Source string
-	// Superset marks Apache Superset's defaults and documented examples
-	// (CVE-2023-27524).
-	Superset bool
+	// Product names the product whose default or documented example it
+	// is: "superset" (CVE-2023-27524), "airflow" (CVE-2020-17526), or ""
+	// for Flask's tutorials and placeholders.
+	Product string
 }
 
 // Known are secret keys shipped as defaults or printed in documentation and
 // tutorials, which deployments keep.
 var Known = []Key{
 	// Apache Superset (Horizon3.ai's list for CVE-2023-27524).
-	{"\x02\x01thisismyscretkey\x01\x02\\e\\y\\y\\h", "Apache Superset's default before 1.4.1", true},
-	{"CHANGE_ME_TO_A_COMPLEX_RANDOM_SECRET", "Apache Superset's default from 1.4.1 (2.1.0 refuses to start with it, unless told to)", true},
-	{"thisISaSECRET_1234", "Apache Superset's Docker documentation", true},
-	{"YOUR_OWN_RANDOM_GENERATED_SECRET_KEY", "Apache Superset's configuration documentation", true},
-	{"TEST_NON_DEV_SECRET", "Apache Superset's docker-compose files", true},
+	{"\x02\x01thisismyscretkey\x01\x02\\e\\y\\y\\h", "Apache Superset's default before 1.4.1", "superset"},
+	{"CHANGE_ME_TO_A_COMPLEX_RANDOM_SECRET", "Apache Superset's default from 1.4.1 (2.1.0 refuses to start with it, unless told to)", "superset"},
+	{"thisISaSECRET_1234", "Apache Superset's Docker documentation", "superset"},
+	{"YOUR_OWN_RANDOM_GENERATED_SECRET_KEY", "Apache Superset's configuration documentation", "superset"},
+	{"TEST_NON_DEV_SECRET", "Apache Superset's docker-compose files", "superset"},
+	// Apache Airflow's default [webserver] secret_key before 1.10.15 and
+	// 2.0.0, which generate one (CVE-2020-17526).
+	{"temporary_key", "Apache Airflow's default before 1.10.15", "airflow"},
 	// Flask's documentation and tutorials, and the usual placeholders.
-	{"dev", "the Flask tutorial (flaskr)", false},
-	{"development key", "the Flask tutorial (before 1.0)", false},
-	{"you-will-never-guess", "the Flask Mega-Tutorial", false},
-	{"hard to guess string", "Flask Web Development (the book)", false},
-	{"super secret key", "Flask examples", false},
-	{"secret", "a common placeholder", false},
-	{"secret_key", "a common placeholder", false},
-	{"secret-key", "a common placeholder", false},
-	{"secretkey", "a common placeholder", false},
-	{"SECRET_KEY", "a common placeholder", false},
-	{"changeme", "a common placeholder", false},
-	{"change_me", "a common placeholder", false},
-	{"change-me", "a common placeholder", false},
-	{"supersecretkey", "a common placeholder", false},
-	{"mysecretkey", "a common placeholder", false},
-	{"my_secret_key", "a common placeholder", false},
-	{"your-secret-key", "a common placeholder", false},
-	{"your_secret_key", "a common placeholder", false},
-	{"your_secret_key_here", "a common placeholder", false},
-	{"development", "a common placeholder", false},
-	{"flask", "a common placeholder", false},
-	{"password", "a common placeholder", false},
-	{"key", "a common placeholder", false},
+	{"dev", "the Flask tutorial (flaskr)", ""},
+	{"development key", "the Flask tutorial (before 1.0)", ""},
+	{"you-will-never-guess", "the Flask Mega-Tutorial", ""},
+	{"hard to guess string", "Flask Web Development (the book)", ""},
+	{"super secret key", "Flask examples", ""},
+	{"secret", "a common placeholder", ""},
+	{"secret_key", "a common placeholder", ""},
+	{"secret-key", "a common placeholder", ""},
+	{"secretkey", "a common placeholder", ""},
+	{"SECRET_KEY", "a common placeholder", ""},
+	{"changeme", "a common placeholder", ""},
+	{"change_me", "a common placeholder", ""},
+	{"change-me", "a common placeholder", ""},
+	{"supersecretkey", "a common placeholder", ""},
+	{"mysecretkey", "a common placeholder", ""},
+	{"my_secret_key", "a common placeholder", ""},
+	{"your-secret-key", "a common placeholder", ""},
+	{"your_secret_key", "a common placeholder", ""},
+	{"your_secret_key_here", "a common placeholder", ""},
+	{"development", "a common placeholder", ""},
+	{"flask", "a common placeholder", ""},
+	{"password", "a common placeholder", ""},
+	{"key", "a common placeholder", ""},
 }
 
 // Known returns the known key that signed the cookie.

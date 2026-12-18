@@ -49,6 +49,48 @@
     }
   },
   {
+    "id": "app.activemq.cve-2024-32114",
+    "name": "Apache ActiveMQ Jolokia and REST API Without Credentials (CVE-2024-32114)",
+    "severity": "high",
+    "description": "Apache ActiveMQ Classic 6 (6.0.0 to 6.1.1) leaves its web console's /api context unauthenticated by default: Jolokia answered at /api/jolokia without credentials. Anyone reads, sends, and purges messages (/api/message) and invokes the broker's MBean operations, which, with CVE-2026-34197, runs code on the server.",
+    "remediation": "Update ActiveMQ to 6.1.2 or later, or add a security constraint for /api/* to conf/jetty.xml. Keep the web console (8161) off networks that don't need it.",
+    "cwe": [
+      306,
+      1188
+    ],
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache ActiveMQ - CVE-2024-32114",
+        "url": "https://activemq.apache.org/security-advisories.data/CVE-2024-32114-announcement.txt"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.admin-panel",
     "name": "Administration Console Exposed",
     "severity": "low",
@@ -75,6 +117,47 @@
       ],
       "owasp-top10-2021": [
         "A05"
+      ]
+    }
+  },
+  {
+    "id": "app.aiohttp.cve-2024-23334",
+    "name": "aiohttp Static Route Path Traversal (CVE-2024-23334)",
+    "severity": "high",
+    "description": "The site runs aiohttp before 3.9.2 with a static route added with follow_symlinks=True, which doesn't keep requests inside its directory: yawast read /etc/passwd through ../ segments. Any file the process can read (source, configuration, keys) is exposed. Exploited (ransomware groups, 2024).",
+    "remediation": "Update aiohttp to 3.9.2 or later, don't set follow_symlinks=True, and serve static files from a front end (nginx) rather than the application where you can.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "python",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-5h86-8mv2-jq9f (CVE-2024-23334)",
+        "url": "https://github.com/aio-libs/aiohttp/security/advisories/GHSA-5h86-8mv2-jq9f"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -168,6 +251,45 @@
       "owasp-top10-2021": [
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.airflow.cve-2020-17526",
+    "name": "Apache Airflow Default Secret Key (CVE-2020-17526)",
+    "severity": "high",
+    "description": "Apache Airflow's webserver signs its sessions with the default secret_key, temporary_key (before 1.10.15 and 2.0.0, which generate one): yawast verified the session cookie's signature against it, sending nothing. Anyone can sign a session of their own: signed in as any user, administrators included, where authentication is on, and from there trigger DAGs (code on the workers).",
+    "remediation": "Set [webserver] secret_key (AIRFLOW__WEBSERVER__SECRET_KEY) to a long random value, the same on every webserver, and update Airflow (1.10 is long out of support). Sessions signed with the old key stop working when it changes.",
+    "cwe": [
+      1188,
+      321
+    ],
+    "tags": [
+      "apps",
+      "airflow",
+      "session",
+      "flask"
+    ],
+    "references": [
+      {
+        "title": "Apache Airflow - CVE-2020-17526",
+        "url": "https://lists.apache.org/thread/rxn1y1f9fco3w983vk80ps6l32rzm6t0"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -269,6 +391,48 @@
         "A01",
         "A03",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.apisix-dashboard.cve-2021-45232",
+    "name": "Apache APISIX Dashboard Authentication Bypass (CVE-2021-45232)",
+    "severity": "critical",
+    "description": "Apache APISIX Dashboard (before 2.10.1) routes the Manager API's /apisix/admin/migrate/export and /import around its authentication: yawast exported the gateway's configuration without a token, while the route list was refused. Anyone reads every route, upstream, and consumer (with their credentials), and imports routes whose serverless plugins run Lua on the gateway (code execution).",
+    "remediation": "Update APISIX Dashboard to 2.10.1 or later, and keep it (port 9000) off networks that don't need it (conf.allow_list).",
+    "cwe": [
+      287,
+      306
+    ],
+    "tags": [
+      "apps",
+      "apisix",
+      "auth",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Apache APISIX Dashboard - CVE-2021-45232",
+        "url": "https://apisix.apache.org/blog/2021/12/28/dashboard-cve-2021-45232/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -441,6 +605,138 @@
     }
   },
   {
+    "id": "app.budibase.cve-2026-31816",
+    "name": "Budibase Authorization Bypass Through a Webhook Path (CVE-2026-31816)",
+    "severity": "critical",
+    "description": "Budibase before 3.31.7 lets through, unchecked, any app API request whose URL matches a webhook path anywhere, the query string included: /api/integrations answered 401 without a session, and its list once yawast appended ?/webhooks/trigger. Anyone reads and changes every app's rows, tables, datasources (with their credentials) and automations.",
+    "remediation": "Update Budibase to 3.31.7 or later (the advisory names 3.31.4 as the last affected, but 3.31.5 and 3.31.6 carry the same code), and rotate the credentials its datasources hold.",
+    "cwe": [
+      863,
+      285
+    ],
+    "tags": [
+      "apps",
+      "budibase",
+      "node",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-gw94-hprh-4wj8 (CVE-2026-31816)",
+        "url": "https://github.com/Budibase/budibase/security/advisories/GHSA-gw94-hprh-4wj8"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API1",
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.calibre.cve-2024-6781",
+    "name": "calibre Content Server Arbitrary File Read (CVE-2024-6781)",
+    "severity": "high",
+    "description": "calibre's content server before 7.16.0 runs the calibredb export command for anyone (it is read-only), and the command reads a book's \"extra file\" from a path joined to the book's folder unchecked: yawast read /etc/passwd through ../. Anyone reads any file the server can: the library, its configuration, the users' database.",
+    "remediation": "Update calibre to 7.16.0 or later (7.15.0 still has this), and turn on the server's authentication if it is reachable by others.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "calibre",
+      "python",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "STAR Labs - CVE-2024-6781",
+        "url": "https://www.starlabs.sg/advisories/24/24-6781/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.comfyui.cve-2025-67303",
+    "name": "ComfyUI-Manager Configuration Exposed (CVE-2025-67303)",
+    "severity": "critical",
+    "description": "ComfyUI-Manager before 3.38 keeps its config.ini in user/default/, which ComfyUI's /userdata/ API reads and writes without credentials: yawast read it. Anyone sets security_level to weak and installs a custom node from any git URL, running code on the server (and its GPUs).",
+    "remediation": "Update ComfyUI-Manager to 3.39.2 or later (3.38 moved the configuration, and 3.39.2 fixed a CRLF injection into it, CVE-2026-22777), and keep ComfyUI off networks that don't need it.",
+    "cwe": [
+      306,
+      552
+    ],
+    "tags": [
+      "apps",
+      "comfyui",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2025-67303",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-67303"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.commons-text.cve-2022-42889",
     "name": "Apache Commons Text Interpolation (Text4Shell, CVE-2022-42889)",
     "severity": "critical",
@@ -490,6 +786,91 @@
     }
   },
   {
+    "id": "app.dataease.cve-2024-56511",
+    "name": "DataEase Authentication Bypass Through /geo/../ (CVE-2024-56511)",
+    "severity": "critical",
+    "description": "DataEase to 2.10.3 matches its token filter's allow list against the raw request URI, so a path starting /geo/../ passes as an allowed /geo/ request, and Tomcat then serves the API behind it: yawast read the datasource types, refused without a token, through /geo/../\u003cbase\u003ede2api/. Anyone reaches every API: users, datasources and their credentials, dashboards, and the datasource check that runs code (CVE-2025-32966).",
+    "remediation": "Update DataEase to 2.10.11 or later (the fix for this is 2.10.4; later releases fix further bypasses), and rotate the credentials its datasources hold.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-9f69-p73j-m73x (CVE-2024-56511)",
+        "url": "https://github.com/dataease/dataease/security/advisories/GHSA-9f69-p73j-m73x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.dataease.cve-2025-49001",
+    "name": "DataEase Token Signature Not Enforced (CVE-2025-49001)",
+    "severity": "critical",
+    "description": "DataEase to 2.10.10 answers a token whose signature fails with 401, but lets the request through to the API anyway: a token yawast signed with a random secret, claiming the administrator, reached /de2api/user/info's controller (it answered after the filter had begun its 401). Anyone acts as the administrator on any API, for its effects if not always its answer: users, datasources, dashboards, and the datasource check that runs code.",
+    "remediation": "Update DataEase to 2.10.11 or later, and rotate the credentials its datasources hold.",
+    "cwe": [
+      347,
+      287
+    ],
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xx2m-gmwg-mf3r (CVE-2025-49001)",
+        "url": "https://github.com/dataease/dataease/security/advisories/GHSA-xx2m-gmwg-mf3r"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.debug-mode",
     "name": "Framework Debug Mode Enabled",
     "severity": "medium",
@@ -525,6 +906,35 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.digest-auth-bypass",
+    "name": "Digest Authentication Bypassed by a Bare User Name (CVE-2018-8715)",
+    "severity": "critical",
+    "description": "The server's HTTP Digest authentication lets a request through on an Authorization header naming a user and nothing else (no nonce, response, or realm): a page that asked for Digest credentials was served that way. Embedthis Appweb before 7.0.3 does this for digest and form authentication (CVE-2018-8715), common in embedded devices' web interfaces. Anyone signs in as that user.",
+    "remediation": "Update Appweb to 7.0.3 or later (or the device's firmware), and keep management interfaces off networks that don't need them.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "apps",
+      "auth",
+      "appweb"
+    ],
+    "references": [
+      {
+        "title": "Tenable - Appweb authentication bypass (CVE-2018-8715)",
+        "url": "https://www.tenable.com/security/research/tra-2018-04"
+      }
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -574,6 +984,93 @@
         "A03",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.druid.cve-2023-25194",
+    "name": "Apache Druid Kafka JndiLoginModule Lookup (CVE-2023-25194)",
+    "severity": "high",
+    "description": "Apache Druid before 26.0.0 ships kafka-clients before 3.4, which runs the JAAS login module a consumer's sasl.jaas.config names, JndiLoginModule included; and the indexer's sampler, open without credentials by default, builds a Kafka consumer from the properties it is sent. Druid looked up yawast's out-of-band LDAP URL. Anyone makes Druid load JNDI objects from a server of theirs: on older Java, or with a deserialization gadget on its classpath, code on the server.",
+    "remediation": "Update Druid to 26.0.0 or later, turn on its authentication and authorization, and keep the overlord's API off networks that don't need it.",
+    "cwe": [
+      502,
+      20
+    ],
+    "tags": [
+      "apps",
+      "druid",
+      "java",
+      "jndi",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-25194",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25194"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.drupal.cve-2014-3704",
+    "name": "Drupal 7 SQL Injection, Drupalgeddon (CVE-2014-3704)",
+    "severity": "critical",
+    "description": "Drupal 7.0 to 7.31 expand an array argument's keys into SQL unescaped, and the login form passes name[] to a query: yawast's key, updatexml() over a SELECT computing a product, came back in MySQL's error. Anyone runs SQL without credentials (creating administrators, then code). Exploited within hours of the patch, at scale.",
+    "remediation": "Update Drupal (7.32 fixed this; 7 reached end of life in 2025, so move to a supported release), and treat a site that was reachable unpatched as compromised.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "Drupal SA-CORE-2014-005 (CVE-2014-3704)",
+        "url": "https://www.drupal.org/forum/newsletters/security-advisories-for-drupal-core/2014-10-15/sa-core-2014-005-drupal-core-sql"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -724,6 +1221,172 @@
     }
   },
   {
+    "id": "app.elasticsearch.cve-2015-3337",
+    "name": "Elasticsearch Site Plugin Path Traversal (CVE-2015-3337)",
+    "severity": "high",
+    "description": "Elasticsearch before 1.4.5 (and 1.5.0 to 1.5.1) serves a site plugin's files from a path that ../ climbs out of, without credentials: yawast read /etc/passwd through a site plugin. Any file the node can read is exposed: its configuration, keystores, and index data.",
+    "remediation": "Update Elasticsearch (1.x is long unsupported), remove site plugins, and keep the HTTP API (9200) off networks that don't need it, behind authentication.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "elasticsearch",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "CVE-2015-3337",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2015-3337"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.encoded-slash-traversal",
+    "name": "Path Traversal through Encoded Slashes (CVE-2018-7490)",
+    "severity": "high",
+    "description": "The server serves files outside its document root when the path climbs with encoded slashes (\"..%2f\"): it checks for \"../\" before decoding them. yawast read a file every system has that way. uWSGI's PHP plugin before 2.0.17 is the known case (CVE-2018-7490); its PHP plugin can run PHP files the same way. The application's source, configuration, and secrets can be read.",
+    "remediation": "Update the server (uWSGI to 2.0.17 or later). Reject paths whose decoded form climbs above the root, and keep the application server behind a front end that normalizes paths.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "uwsgi",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "CVE-2018-7490",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-7490"
+      },
+      {
+        "title": "uWSGI 2.0.17 release notes",
+        "url": "https://uwsgi-docs.readthedocs.io/en/latest/Changelog-2.0.17.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.flink.cve-2020-17519",
+    "name": "Apache Flink Arbitrary File Read (CVE-2020-17519)",
+    "severity": "high",
+    "description": "Apache Flink 1.11.0 to 1.11.2 decode the job manager's log file name twice, so /jobmanager/logs/..%252f... reads any file the process can: yawast read /etc/passwd that way. Flink's REST API has no authentication, so anyone who reaches it reads the configuration and secrets on the job manager. Exploited widely (CISA KEV).",
+    "remediation": "Update Flink to 1.11.3 or 1.12.0 or later, and keep its REST API and web UI (8081) off networks that don't need them, behind authentication.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "flink",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Apache Flink - CVE-2020-17519",
+        "url": "https://flink.apache.org/news/2021/01/05/security-advisory.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-17519",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.geoserver.cve-2023-25157",
+    "name": "GeoServer OGC Filter SQL Injection (CVE-2023-25157)",
+    "severity": "critical",
+    "description": "GeoServer before 2.21.4 and 2.22.2 encodes OGC filter functions such as strStartsWith into a JDBC data store's SQL without escaping: yawast's CQL filter closed the SQL string and cast a computed text to an integer, and the database's error named it. Anyone who can query the layer (by default, anyone) runs SQL on the database behind it.",
+    "remediation": "Update GeoServer to 2.21.4, 2.22.2 or later; until then, turn off \"encode functions\" and turn on prepared statements in its JDBC (PostGIS) data stores.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-25157",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25157"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.geoserver.cve-2024-36401",
     "name": "GeoServer Property Name Evaluation (CVE-2024-36401)",
     "severity": "critical",
@@ -770,6 +1433,134 @@
     }
   },
   {
+    "id": "app.glassfish.cve-2017-1000028",
+    "name": "GlassFish Admin Listener File Read (CVE-2017-1000028)",
+    "severity": "high",
+    "description": "GlassFish's admin listener (4.1 and earlier) decodes overlong UTF-8 (%c0%ae) as a dot, so its /theme/ resources climb to any file, without credentials: yawast read /etc/passwd that way. The domain's keystores, password files, and configuration can be read the same way, and from them, the admin console.",
+    "remediation": "Update GlassFish (5.x, or Payara), and keep the admin listener (4848) off networks that don't need it.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "glassfish",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Trustwave TWSL2015-016 (CVE-2017-1000028)",
+        "url": "https://www.trustwave.com/en-us/resources/security-resources/security-advisories/?fid=6904"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gradio.cve-2023-51449",
+    "name": "Gradio /file= Path Traversal (CVE-2023-51449)",
+    "severity": "high",
+    "description": "Gradio 4.0 to 4.10 doesn't keep /file= requests inside an upload's directory, without credentials: yawast uploaded a small marker file and read /etc/passwd through ../ from its directory. Any file the app can read (its source, API keys, model credentials) is exposed.",
+    "remediation": "Update Gradio to 4.11.0 or later (4.13.0 for CVE-2024-1561), and require authentication on apps shared beyond their author.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-6qm2-wpxq-7qh2 (CVE-2023-51449)",
+        "url": "https://github.com/gradio-app/gradio/security/advisories/GHSA-6qm2-wpxq-7qh2"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gradio.cve-2024-1561",
+    "name": "Gradio component_server Arbitrary File Read (CVE-2024-1561)",
+    "severity": "high",
+    "description": "Gradio before 4.13.0 lets /component_server call any method of an app's components, without credentials: yawast had move_resource_to_block_cache copy /etc/passwd into Gradio's cache and read the copy through /file=. Any file the app can read (its source, API keys, model credentials) is exposed.",
+    "remediation": "Update Gradio to 4.13.0 or later, and require authentication on apps shared beyond their author (launch(auth=...), or a front end).",
+    "cwe": [
+      22,
+      749
+    ],
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "huntr - CVE-2024-1561",
+        "url": "https://huntr.com/bounties/4acf584e-2fe8-490e-878d-2d9bf2698338"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.grafana.cve-2021-43798",
     "name": "Grafana Plugin Path Traversal (CVE-2021-43798)",
     "severity": "high",
@@ -808,6 +1599,145 @@
       "owasp-top10-2021": [
         "A01",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2018-10054",
+    "name": "H2 Console In-Memory Database Code Execution (CVE-2018-10054)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts and creates databases on request (H2 1.4.197 and earlier): yawast signed in to a new in-memory database whose INIT computed a product into an error. An INIT can CREATE ALIAS a Java method, so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Turn the console off where it isn't needed (spring.h2.console.enabled: false), and never allow other hosts (webAllowOthers, spring.h2.console.settings.web-allow-others). Update H2 to 2.1.210 or later.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2018-10054",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-10054"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2021-42392",
+    "name": "H2 Console JNDI Injection (CVE-2021-42392)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts and takes javax.naming.InitialContext as the driver (H2 1.1.100 to 2.0.204), so the JDBC URL is a JNDI name: yawast named an LDAP URL on its out-of-band host, and the server looked it up. An LDAP server that answers with a reference loads Java code, so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Update H2 to 2.1.210 or later (2.0.206 fixed the JNDI driver). Turn the console off where it isn't needed, and never allow other hosts.",
+    "cwe": [
+      74,
+      502
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "GHSA-h376-j262-vhq6 (CVE-2021-42392)",
+        "url": "https://github.com/h2database/h2database/security/advisories/GHSA-h376-j262-vhq6"
+      },
+      {
+        "title": "JFrog - Unauthenticated RCE in H2 Database Console",
+        "url": "https://jfrog.com/blog/the-jndi-strikes-back-unauthenticated-rce-in-h2-database-console/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2.cve-2022-23221",
+    "name": "H2 Console FORBID_CREATION Bypass Code Execution (CVE-2022-23221)",
+    "severity": "critical",
+    "description": "The H2 web console is open to other hosts, and its FORBID_CREATION=TRUE is undone by FORBID_CREATION=FALSE and a trailing backslash in the JDBC URL (H2 1.4.198 to 2.1.209): yawast signed in to a new in-memory database that way, whose INIT computed a product into an error. An INIT can CREATE ALIAS a Java method (or a trigger, a script), so anyone who reaches the console runs code on the server, without credentials.",
+    "remediation": "Update H2 to 2.1.210 or later. Turn the console off where it isn't needed (spring.h2.console.enabled: false), and never allow other hosts (spring.h2.console.settings.web-allow-others).",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "h2",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-45hx-wfhj-473x (CVE-2022-23221)",
+        "url": "https://github.com/h2database/h2database/security/advisories/GHSA-45hx-wfhj-473x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -862,6 +1792,180 @@
         "A03",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.hugegraph.cve-2024-43441",
+    "name": "Apache HugeGraph Default JWT Secret (CVE-2024-43441)",
+    "severity": "critical",
+    "description": "Apache HugeGraph Server before 1.5.0, with authentication on and auth.token_secret unset, signs and accepts JWTs with a secret in its source: yawast's admin token, signed with it, listed /graphs, which refused an anonymous request. Anyone acts as the administrator, and through Gremlin runs code on the server.",
+    "remediation": "Update HugeGraph to 1.5.0 or later, set auth.token_secret to a long random value, and keep the REST API (8080) off networks that don't need it.",
+    "cwe": [
+      321,
+      798
+    ],
+    "tags": [
+      "apps",
+      "hugegraph",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-f697-gm3h-xrf9 (CVE-2024-43441)",
+        "url": "https://github.com/advisories/GHSA-f697-gm3h-xrf9"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.influxdb.cve-2019-20933",
+    "name": "InfluxDB JWT with an Empty Secret (CVE-2019-20933)",
+    "severity": "critical",
+    "description": "InfluxDB 1.x before 1.7.6, with authentication on and no shared secret configured, accepts a JWT signed with an empty secret: yawast's token naming an existing user ran SHOW DATABASES, which was refused without it. Anyone acts as any user, administrators included: reads and writes every database, and creates users.",
+    "remediation": "Update InfluxDB to 1.7.6 or later, set [http] shared-secret if JWTs are used, and keep the HTTP API (8086) off networks that don't need it.",
+    "cwe": [
+      287,
+      347
+    ],
+    "tags": [
+      "apps",
+      "influxdb",
+      "go",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-20933",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-20933"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jboss.cve-2015-7501",
+    "name": "JBoss Invoker Servlet Deserialization (CVE-2015-7501)",
+    "severity": "critical",
+    "description": "JBoss's JMX or EJB invoker servlet (/invoker/JMXInvokerServlet, /invoker/EJBInvokerServlet) deserializes what's posted to it without credentials: yawast posted a serialized object and it answered with a serialized MarshalledValue (with --oob, a URLDNS object made the server look a host up). With the Commons Collections gadgets JBoss ships, anyone runs code on the server. Exploited widely.",
+    "remediation": "Remove the HTTP invoker (deploy/http-invoker.sar) if nothing uses it, or require authentication on /invoker/*; update Commons Collections to 3.2.2 or 4.1. Move to a supported WildFly or JBoss EAP.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "jboss",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Red Hat - CVE-2015-7501",
+        "url": "https://access.redhat.com/security/cve/cve-2015-7501"
+      },
+      {
+        "title": "CISA KEV - CVE-2015-7501",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jboss.cve-2017-12149",
+    "name": "JBoss ReadOnlyAccessFilter Deserialization (CVE-2017-12149)",
+    "severity": "critical",
+    "description": "JBoss's HTTP invoker deserializes what's posted to /invoker/readonly without credentials (JBoss AS 5 and 6, EAP 5): yawast posted a serialized object and the filter read it (with --oob, a URLDNS object made the server look a host up). With the gadget chains JBoss ships (Commons Collections), anyone runs code on the server. Exploited widely.",
+    "remediation": "Remove the HTTP invoker (deploy/http-invoker.sar) if nothing uses it, or require authentication on /invoker/*. JBoss AS 5 and 6 are long unsupported: move to a supported WildFly or JBoss EAP.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "jboss",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Red Hat - CVE-2017-12149",
+        "url": "https://access.redhat.com/security/cve/cve-2017-12149"
+      },
+      {
+        "title": "CISA KEV - CVE-2017-12149",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
       ],
       "pci-dss": [
         "6.3.3"
@@ -958,6 +2062,178 @@
     }
   },
   {
+    "id": "app.jetty.cve-2021-28164",
+    "name": "Jetty WEB-INF Disclosure through %2e (CVE-2021-28164)",
+    "severity": "high",
+    "description": "Eclipse Jetty 9.4.37 and 9.4.38 keep an encoded dot segment (%2e) through path normalization, so /%2e/WEB-INF/web.xml is served though WEB-INF is protected: yawast read the deployment descriptor that way, after a direct request was refused. The same path serves the application's classes and libraries (its code, configuration, and the secrets in them).",
+    "remediation": "Update Jetty to 9.4.43, 10.0.6, or 11.0.6 or later (9.4.39 fixed this path, but not CVE-2021-34429's). Keep secrets out of WEB-INF where you can.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "jetty",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-v7ff-8wcx-gmc5 (CVE-2021-28164)",
+        "url": "https://github.com/eclipse/jetty.project/security/advisories/GHSA-v7ff-8wcx-gmc5"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jetty.cve-2021-28169",
+    "name": "Jetty ConcatServlet WEB-INF Disclosure (CVE-2021-28169)",
+    "severity": "medium",
+    "description": "Eclipse Jetty's ConcatServlet (9.4.40 and earlier, 10.0.0 to 10.0.2, 11.0.0 to 11.0.2) decodes the files it joins twice, so a double-encoded WEB-INF slips past its check: yawast read the deployment descriptor through ?/%2557EB-INF/web.xml, which it refused asked plainly. The application's classes and libraries (its code, configuration, and secrets) can be read the same way.",
+    "remediation": "Update Jetty to 9.4.41, 10.0.3, or 11.0.3 or later, or stop mapping ConcatServlet (serve static files from a front end).",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "jetty",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-gwcr-j4wh-j3cq (CVE-2021-28169)",
+        "url": "https://github.com/eclipse/jetty.project/security/advisories/GHSA-gwcr-j4wh-j3cq"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jetty.cve-2021-34429",
+    "name": "Jetty WEB-INF Disclosure through Encoded Dots (CVE-2021-34429)",
+    "severity": "high",
+    "description": "Eclipse Jetty 9.4.37 to 9.4.42 (10.0.1 to 10.0.5, 11.0.1 to 11.0.5) serve WEB-INF through dot segments written as %u002e or followed by a NUL (.%00), gaps in CVE-2021-28164's fix: yawast read the deployment descriptor that way, after a direct request was refused. The same path serves the application's classes and libraries (its code, configuration, and the secrets in them).",
+    "remediation": "Update Jetty to 9.4.43, 10.0.6, or 11.0.6 or later. Keep secrets out of WEB-INF where you can.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "jetty",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-vjv5-gp2w-65vm (CVE-2021-34429)",
+        "url": "https://github.com/eclipse/jetty.project/security/advisories/GHSA-vjv5-gp2w-65vm"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jimureport.cve-2023-4450",
+    "name": "JimuReport FreeMarker Template Injection (CVE-2023-4450)",
+    "severity": "critical",
+    "description": "JimuReport before 1.6.1 renders the SQL posted to /jmreport/queryFieldBySql as a FreeMarker template, without credentials, and lets ?new() instantiate any class: yawast's template built a String through ObjectConstructor. The same template reaches freemarker.template.utility.Execute, which runs commands on the server.",
+    "remediation": "Update JimuReport to 1.6.1 or later (it sets a safe class resolver), and keep its endpoints behind authentication.",
+    "cwe": [
+      1336,
+      94
+    ],
+    "tags": [
+      "apps",
+      "jimureport",
+      "java",
+      "ssti",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2023-4450",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4450"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.jira.detected",
     "name": "Jira Detected",
     "severity": "info",
@@ -999,6 +2275,144 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.joomla.cve-2017-8917",
+    "name": "Joomla com_fields SQL Injection (CVE-2017-8917)",
+    "severity": "critical",
+    "description": "Joomla 3.7.0's com_fields puts list[fullordering] into its SQL query unescaped, without credentials: yawast's ordering, updatexml() over a SELECT computing a product, came back in MySQL's error. Anyone reads the whole database (administrators' password hashes, session ids) and can take over the site. Exploited widely.",
+    "remediation": "Update Joomla (3.7.1 fixed this; 3.x is long unsupported, so move to a supported release), and turn off error reporting in production.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "Joomla Security Announcement 20170501 (CVE-2017-8917)",
+        "url": "https://developer.joomla.org/security-centre/692-20170501-core-sql-injection.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.joomla.cve-2023-23752",
+    "name": "Joomla Web Services API Information Disclosure (CVE-2023-23752)",
+    "severity": "high",
+    "description": "Joomla 4.0.0 to 4.2.7 skip the web services API's access checks when a request adds public=true: yawast read /api/index.php/v1/config/application without credentials, and it listed the site's configuration, the database's host, user, and password among it (the evidence keeps only the settings' names). With them, the database (and often the administrator account) is open to anyone who reaches it. Exploited widely.",
+    "remediation": "Update Joomla to 4.2.8 or later. Change the database password and the site's secret, as they were readable, and block /api/ at the front end if the web services aren't used.",
+    "cwe": [
+      284,
+      200
+    ],
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Joomla Security Announcement 20230201 (CVE-2023-23752)",
+        "url": "https://developer.joomla.org/security-centre/894-20230201-core-improper-access-check-in-webservice-endpoints.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-23752",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-284",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.langflow.cve-2025-3248",
+    "name": "Langflow Unauthenticated Code Execution (CVE-2025-3248)",
+    "severity": "critical",
+    "description": "Langflow before 1.3.0 compiles and runs the function definitions posted to /api/v1/validate/code, which needs no credentials, and Python runs a definition's decorators and default arguments as it defines it: yawast's decorator raised an exception holding a product it computed, which came back in the errors. Anyone runs code on the server (and reaches the API keys and model credentials it holds). Exploited widely (CISA KEV).",
+    "remediation": "Update Langflow to 1.3.0 or later, require sign-in (LANGFLOW_AUTO_LOGIN=false), and keep it off networks that don't need it. Rotate the credentials stored in its flows if it was reachable.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "langflow",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Horizon3.ai - Unsafe at Any Speed (CVE-2025-3248)",
+        "url": "https://horizon3.ai/attack-research/disclosures/unsafe-at-any-speed-abusing-python-exec-for-unauth-rce-in-langflow-ai/"
+      },
+      {
+        "title": "CISA KEV - CVE-2025-3248",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -1098,6 +2512,50 @@
     }
   },
   {
+    "id": "app.metabase.cve-2021-41277",
+    "name": "Metabase GeoJSON Local File Inclusion (CVE-2021-41277)",
+    "severity": "critical",
+    "description": "Metabase (x.33.0 to x.40.4) fetches the URL /api/geojson is given for a custom map, without credentials and with file: URLs allowed: yawast read /etc/passwd that way. Any file the server can read is exposed, its environment variables (/proc/self/environ: database credentials, the encryption key) included. Exploited widely.",
+    "remediation": "Update Metabase to 0.40.5 or 1.40.5 (or later), and keep it off networks that don't need it.",
+    "cwe": [
+      22,
+      73
+    ],
+    "tags": [
+      "apps",
+      "metabase",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-w73v-6p7p-fpfr (CVE-2021-41277)",
+        "url": "https://github.com/metabase/metabase/security/advisories/GHSA-w73v-6p7p-fpfr"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.metabase.cve-2023-38646",
     "name": "Metabase Pre-Auth RCE via Setup Token (CVE-2023-38646)",
     "severity": "critical",
@@ -1146,6 +2604,97 @@
     }
   },
   {
+    "id": "app.minio.cve-2023-28432",
+    "name": "MinIO Cluster Environment Disclosure (CVE-2023-28432)",
+    "severity": "high",
+    "description": "MinIO before RELEASE.2023-03-20T20-16-18Z, in cluster mode, answers anyone's POST to /minio/bootstrap/v1/verify with the server's environment: yawast was sent it (the evidence keeps only the variables' names). It holds MINIO_ROOT_USER and MINIO_ROOT_PASSWORD, the administrator's credentials: every bucket and object, and the server's configuration. Exploited widely (CISA KEV).",
+    "remediation": "Update MinIO, change the root credentials (and any secrets in its environment), and keep the S3 API off networks that don't need it.",
+    "cwe": [
+      200,
+      497
+    ],
+    "tags": [
+      "apps",
+      "minio",
+      "go",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-6xvq-wj2x-3h3q (CVE-2023-28432)",
+        "url": "https://github.com/minio/minio/security/advisories/GHSA-6xvq-wj2x-3h3q"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-28432",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.n8n.cve-2026-21858",
+    "name": "n8n Form Webhook Arbitrary File Read (CVE-2026-21858)",
+    "severity": "critical",
+    "description": "n8n 1.65.0 to 1.120.x takes a form webhook's JSON body as if it held uploads, without checking the Content-Type, so a file entry's filepath names any file on the server: yawast's form submission named /etc/passwd, and the workflow sent it back. Anyone reads n8n's database and config (every stored credential, the encryption key), and from them signs in as the owner and runs code.",
+    "remediation": "Update n8n to 1.121.0 or later, rotate the credentials and encryption key it stores, and put public forms behind authentication where you can.",
+    "cwe": [
+      22,
+      20
+    ],
+    "tags": [
+      "apps",
+      "n8n",
+      "node",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "CVE-2026-21858",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21858"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.nacos.cve-2021-29441",
     "name": "Nacos Authentication Bypass by User-Agent (CVE-2021-29441)",
     "severity": "critical",
@@ -1179,6 +2728,51 @@
         "A07"
       ],
       "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nacos.cve-2021-29442",
+    "name": "Nacos Derby Console Without Credentials (CVE-2021-29442)",
+    "severity": "critical",
+    "description": "Nacos before 1.4.1 serves its embedded Derby database's console, /nacos/v1/cs/ops/derby, without credentials whatever its authentication setting: yawast's read-only SELECT computed a product there. Anyone reads the database (users and password hashes, configuration, its secrets), and Derby's procedures load Java code, running it on the server.",
+    "remediation": "Update Nacos to 1.4.1 or later, turn authentication on (nacos.core.auth.enabled), and use an external database rather than the embedded one in production.",
+    "cwe": [
+      306,
+      89
+    ],
+    "tags": [
+      "apps",
+      "nacos",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Nacos issue 4463 (CVE-2021-29442)",
+        "url": "https://github.com/alibaba/nacos/issues/4463"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
         "A06",
         "A07"
       ],
@@ -1255,6 +2849,180 @@
       "owasp-api": [
         "API1",
         "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nexus.cve-2024-4956",
+    "name": "Sonatype Nexus Repository Path Traversal (CVE-2024-4956)",
+    "severity": "high",
+    "description": "Sonatype Nexus Repository 3 (before 3.68.1) serves any file the server can read through a path of encoded slashes and dot segments, without credentials: yawast read /etc/passwd that way. The same path reads Nexus's admin.password, its database, and keys. Exploited widely (CISA KEV).",
+    "remediation": "Update Nexus Repository to 3.68.1 or later (or apply Sonatype's jetty.xml mitigation), and change the admin password and any keys stored under its data directory if it was reachable.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Sonatype - CVE-2024-4956",
+        "url": "https://support.sonatype.com/hc/en-us/articles/29416509323923-CVE-2024-4956-Nexus-Repository-3-Path-Traversal-2024-05-16"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-4956",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nginx-ui.cve-2026-27944",
+    "name": "Nginx UI Backup Without Authentication (CVE-2026-27944)",
+    "severity": "critical",
+    "description": "Nginx UI before 2.3.3 registers /api/backup without authentication: yawast was sent the full backup, and the key that decrypts it in the X-Backup-Security header (neither is kept). Anyone takes the node secret, which signs in as an administrator, every user's credentials, and the nginx configuration, and from the admin API, a shell on the server.",
+    "remediation": "Update Nginx UI to 2.3.3 or later, change the node secret, JWT secret, and every user's password, and keep the UI (9000) off networks that don't need it.",
+    "cwe": [
+      306,
+      200
+    ],
+    "tags": [
+      "apps",
+      "nginx-ui",
+      "go",
+      "auth",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-g9w5-qffc-6762 (CVE-2026-27944)",
+        "url": "https://github.com/0xJacky/nginx-ui/security/advisories/GHSA-g9w5-qffc-6762"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nginx.cve-2017-7529",
+    "name": "nginx Range Filter Integer Overflow (CVE-2017-7529)",
+    "severity": "medium",
+    "description": "nginx (0.5.6 to 1.13.2, and 1.12.0) serves this page from its cache, and its range filter's integer overflow lets two suffix ranges whose sum wraps read before the response body: yawast read the cache file's key line that way. The rest of that header is the upstream's response headers as cached (session cookies, internal addresses, application headers), readable by anyone. The response body is left out of the evidence.",
+    "remediation": "Update nginx to 1.13.3 or 1.12.1 or later. Until then, set max_ranges 1; in the cached locations.",
+    "cwe": [
+      190,
+      200
+    ],
+    "tags": [
+      "apps",
+      "nginx",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "nginx security advisory (CVE-2017-7529)",
+        "url": "https://mailman.nginx.org/pipermail/nginx-announce/2017/000200.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.node.cve-2017-14849",
+    "name": "Node.js 8.5.0 Path Traversal (CVE-2017-14849)",
+    "severity": "high",
+    "description": "The site runs on Node.js 8.5.0, whose path.normalize mishandles \"foo/../\" after leading \"..\": static file servers that check its result (Express's express.static) serve any file the process can read. yawast read /etc/passwd from a static directory that way: the application's source, configuration, and secrets can be read the same way.",
+    "remediation": "Update Node.js: 8.5.0 was fixed in 8.6.0, and the 8.x line is long out of support. Treat the files the process could read (its configuration and secrets) as exposed.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Node.js - September 2017 path validation vulnerability",
+        "url": "https://nodejs.org/en/blog/vulnerability/september-2017-path-validation/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
       ],
       "owasp-top10": [
         "A01",
@@ -1429,6 +3197,244 @@
     }
   },
   {
+    "id": "app.ofbiz.cve-2024-38856",
+    "name": "Apache OFBiz ProgramExport Without Credentials (CVE-2024-38856)",
+    "severity": "critical",
+    "description": "Apache OFBiz (18.12.14 and earlier) renders a view named after webtools' main page (/webtools/control/main/ProgramExport) without the login check, and ProgramExport runs the Groovy it is given: yawast's Groovy threw an exception holding a product it computed, shown in the page. Anyone runs code on the server. Exploited widely (CISA KEV).",
+    "remediation": "Update OFBiz to 18.12.15 or later (18.12.16 for the related CVE-2024-45195), and keep webtools off networks that don't need it.",
+    "cwe": [
+      94,
+      863
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - CVE-2024-38856",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-38856",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.ofbiz.cve-2024-45507",
+    "name": "Apache OFBiz StatsSinceStart Server-Side Request (CVE-2024-45507)",
+    "severity": "critical",
+    "description": "Apache OFBiz before 18.12.16 lets StatsSinceStart be reached past the login check (/webtools/control/forgotPassword/StatsSinceStart), and it loads the screen definition at the URL given in statsDecoratorLocation: OFBiz fetched yawast's out-of-band URL, without credentials. Anyone makes the server request any address, and a screen definition holding Groovy runs code on it. Exploited (CISA KEV).",
+    "remediation": "Update OFBiz to 18.12.16 or later, and keep webtools off networks that don't need it.",
+    "cwe": [
+      918,
+      94
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "ssrf",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - security",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-45507",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.openfire.cve-2023-32315",
+    "name": "Openfire Admin Console Authentication Bypass (CVE-2023-32315)",
+    "severity": "critical",
+    "description": "Openfire's admin console (3.10.0 to 4.6.7, 4.7.0 to 4.7.4) lets /setup/ pages through without a session, and a UTF-16 escaped ../ (%u002e%u002e) from there reaches any console page: yawast was served the console's log viewer that way, without credentials (the log isn't kept). Anyone creates an administrator and uploads a plugin, running code on the server. Exploited widely (CISA KEV).",
+    "remediation": "Update Openfire to 4.6.8, 4.7.5, or 4.8.0 or later, keep the admin console (9090, 9091) off networks that don't need it, and look for administrators and plugins nobody added.",
+    "cwe": [
+      22,
+      287
+    ],
+    "tags": [
+      "apps",
+      "openfire",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "GHSA-gw42-f939-fhvm (CVE-2023-32315)",
+        "url": "https://github.com/igniterealtime/Openfire/security/advisories/GHSA-gw42-f939-fhvm"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-32315",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.owncloud.cve-2023-49103",
+    "name": "ownCloud graphapi phpinfo() Disclosure (CVE-2023-49103)",
+    "severity": "critical",
+    "description": "ownCloud Server before 10.13.3 bundles graphapi 0.2.0 to 0.3.0, whose library ships a test page calling phpinfo(), reached past ownCloud's rewrite rules with a path ending in /.css, without credentials: yawast was served phpinfo(). In containers that shows the environment: the admin password, database and mail credentials, storage keys (the evidence keeps only the variables' names). Exploited widely (CISA KEV).",
+    "remediation": "Update ownCloud to 10.13.3 or later (or graphapi to 0.3.1, or delete apps/graphapi/vendor/microsoft/microsoft-graph/tests/GetPhpInfo.php), and change every secret the environment held: the admin password, database, mail, and storage credentials.",
+    "cwe": [
+      200,
+      497
+    ],
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "ownCloud - CVE-2023-49103",
+        "url": "https://owncloud.com/security-advisories/disclosure-of-sensitive-credentials-and-configuration-in-containerized-deployments/"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-49103",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.owncloud.cve-2023-49105",
+    "name": "ownCloud Pre-Signed URL With an Empty Signing Key (CVE-2023-49105)",
+    "severity": "critical",
+    "description": "ownCloud Server 10.6.0 to 10.13.0 checks a pre-signed WebDAV URL against the user's signing key, and a user who never made one (the default) has none: the signature is then PBKDF2 over the URL with an empty key, which anyone computes. yawast's PROPFIND for admin's files, refused without credentials, was answered pre-signed that way. Anyone who knows a user's name reads, changes and deletes their files.",
+    "remediation": "Update ownCloud Server to 10.13.1 or later.",
+    "cwe": [
+      287,
+      347
+    ],
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "ownCloud - WebDAV API authentication bypass (CVE-2023-49105)",
+        "url": "https://owncloud.com/security-advisories/webdav-api-authentication-bypass-using-pre-signed-urls/"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",
@@ -1513,6 +3519,40 @@
       ],
       "pci-dss": [
         "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.php.zerodium-backdoor",
+    "name": "PHP 8.1.0-dev Backdoor (zerodium)",
+    "severity": "critical",
+    "description": "The server runs a build of PHP 8.1.0-dev from the php-src commits backdoored in March 2021: a User-Agentt header starting \"zerodium\" has the rest run as PHP. yawast's header echoed a marker and a product into the page. Anyone runs code on the server without credentials.",
+    "remediation": "Replace this PHP build with a release from php.net or your distribution (8.1.0-dev was never a release), and treat the server as compromised: anyone who knew of the backdoor could use it.",
+    "cwe": [
+      506,
+      94
+    ],
+    "tags": [
+      "apps",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "php-src - Changes to Git commit workflow (the backdoor)",
+        "url": "https://news-web.php.net/php.internals/113838"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ]
     }
   },
@@ -1780,6 +3820,49 @@
     }
   },
   {
+    "id": "app.shiro.cve-2010-3863",
+    "name": "Apache Shiro Uncanonicalized Path Bypass (CVE-2010-3863)",
+    "severity": "high",
+    "description": "Apache Shiro before 1.1.0 (and JSecurity 0.9) compares request paths to its rules without canonicalizing them, so /./page matches no rule while the container serves /page: a page that redirected to the sign-in was served that way, without signing in.",
+    "remediation": "Update Shiro (1.1.0 fixed this; later 1.x releases fixed further bypasses, so update to the latest). Enforce access in the application as well as in path rules.",
+    "cwe": [
+      22,
+      863
+    ],
+    "tags": [
+      "apps",
+      "shiro",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2010-3863",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2010-3863"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.shiro.cve-2020-1957",
     "name": "Apache Shiro Authentication Bypass (CVE-2020-1957)",
     "severity": "critical",
@@ -1862,6 +3945,50 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.solr.cve-2024-45216",
+    "name": "Apache Solr PKI Authentication Bypass (CVE-2024-45216)",
+    "severity": "critical",
+    "description": "Apache Solr 5.3.0 to 8.11.3 and 9.x before 9.7.0, with authentication on, lets a request with a PKI header (meant for its own nodes) past authentication when its path ends in /admin/info/key, then serves the path before a \":\" in it: yawast listed collections through /solr/admin/collections:/admin/info/key, which refused it without credentials. Anyone reaches what authorization doesn't restrict by role (often all but the security API): collections, configsets, cores and their data.",
+    "remediation": "Update Solr to 9.7.0 or 8.11.4 or later, give every permission a role (an \"all\" permission last), and keep Solr off networks that don't need it.",
+    "cwe": [
+      863,
+      287
+    ],
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache Solr - CVE-2024-45216",
+        "url": "https://solr.apache.org/security.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -2102,6 +4229,186 @@
     }
   },
   {
+    "id": "app.spring.cve-2025-41242",
+    "name": "Spring Framework on Jetty Path Traversal (CVE-2025-41242)",
+    "severity": "medium",
+    "description": "Spring MVC's static resource handling (Spring Framework 6.1.x before 6.1.22, 6.2.x before 6.2.10, and earlier lines), on Jetty, decodes the path with a decoder that truncates characters to their low byte, so UTF-8 characters become ASCII its checks never saw, which Jetty resolves into ../: yawast read /etc/passwd that way. Any file the application can read is exposed.",
+    "remediation": "Update Spring Framework to 6.2.10 or later (6.1.22 and 5.3.44 are commercial releases), or serve static resources from a front end or a servlet container that rejects such paths.",
+    "cwe": [
+      22,
+      176
+    ],
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "jetty",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Spring - CVE-2025-41242",
+        "url": "https://spring.io/security/cve-2025-41242"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.sprockets.cve-2018-3760",
+    "name": "Rails Sprockets Arbitrary File Read (CVE-2018-3760)",
+    "severity": "high",
+    "description": "Rails compiles assets on request here (development mode, or config.assets.compile in production), with Sprockets 3.7.1 or earlier: a file:// asset name decoded twice climbs out of the load paths. yawast read /etc/passwd that way. Any file the application can read is exposed (its source, credentials, and secret_key_base), and ERB files are run.",
+    "remediation": "Don't run development mode where it can be reached, and turn config.assets.compile off in production (precompile assets). Update Sprockets to 3.7.2, 4.0.0.beta8, or later.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "rails",
+      "ruby",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Rails security announcement - CVE-2018-3760",
+        "url": "https://groups.google.com/g/rubyonrails-security/c/ft_J--l55fM"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.struts.cve-2013-2251",
+    "name": "Apache Struts 2 redirect Prefix OGNL Injection (S2-016, CVE-2013-2251)",
+    "severity": "critical",
+    "description": "Apache Struts 2 (2.0.0 to 2.3.15) evaluates what follows a \"redirect:\" (or \"action:\", \"redirectAction:\") parameter prefix as OGNL, on any action: yawast's redirect:%{a*b} redirected to the product. Anyone runs code on the server, without credentials. Exploited widely.",
+    "remediation": "Update Struts 2: 2.3.15.1 fixed this, and 2.x before 2.5.33 has later OGNL injections too.",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "Apache Struts S2-016",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-016"
+      },
+      {
+        "title": "CISA KEV - CVE-2013-2251",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.struts.cve-2016-3081",
+    "name": "Apache Struts 2 Dynamic Method Invocation OGNL Injection (S2-032, CVE-2016-3081)",
+    "severity": "critical",
+    "description": "Apache Struts 2 (2.3.20 to 2.3.28, with dynamic method invocation on) evaluates a \"method:\" parameter's name as OGNL: yawast's added a response header holding a product it computed. Anyone runs code on the server, without credentials. Exploited widely.",
+    "remediation": "Update Struts 2 (2.3.28.1 fixed this; later 2.x releases have later OGNL injections, so update to the latest), and turn dynamic method invocation off (struts.enable.DynamicMethodInvocation=false).",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "Apache Struts S2-032",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-032"
+      },
+      {
+        "title": "CISA KEV - CVE-2016-3081",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.struts.cve-2017-5638",
     "name": "Apache Struts 2 OGNL Injection in Content-Type (S2-045, CVE-2017-5638)",
     "severity": "critical",
@@ -2177,6 +4484,53 @@
       {
         "title": "CVE-2018-11776",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-11776"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.struts.cve-2020-17530",
+    "name": "Apache Struts 2 Forced Double OGNL Evaluation (S2-061, CVE-2020-17530)",
+    "severity": "critical",
+    "description": "Apache Struts 2 (2.0.0 to 2.5.25) evaluates a tag attribute holding %{param} once more, so the parameter's value runs as OGNL (S2-061; S2-059 before it): yawast set a query parameter to %{a*b} and the page carried the product in an attribute. Anyone runs code on the server, without credentials. Exploited widely.",
+    "remediation": "Update Struts 2 to 2.5.26 or later (2.5.33 or 6.x for later issues), and don't put request values in tag attributes with %{...}.",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "Apache Struts S2-061",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-061"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-17530",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
       }
     ],
     "compliance": {
@@ -2280,6 +4634,51 @@
     }
   },
   {
+    "id": "app.supervisor.cve-2017-11610",
+    "name": "Supervisor XML-RPC Code Execution (CVE-2017-11610)",
+    "severity": "critical",
+    "description": "Supervisor's XML-RPC interface resolves dotted method names attribute by attribute (before 3.3.3, 3.2.4, 3.1.4, 3.0.1), so a call walks into the modules Supervisor imports: yawast called os.path.basename that way and got its marker back. The same walk reaches os.system: anyone who can call the interface runs commands as Supervisor's user (often root), and without a username set, that is anyone who reaches it.",
+    "remediation": "Update Supervisor to 3.3.3 (or 3.2.4, 3.1.4, 3.0.1) or later. Set a username and password in [inet_http_server], or use the UNIX socket, and keep port 9001 off networks that don't need it.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "supervisor",
+      "python",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Supervisor issue 964 (CVE-2017-11610)",
+        "url": "https://github.com/Supervisor/supervisor/issues/964"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.symfony.profiler",
     "name": "Symfony Profiler Exposed",
     "severity": "high",
@@ -2320,6 +4719,98 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.teamcity.cve-2024-27198",
+    "name": "JetBrains TeamCity Authentication Bypass (CVE-2024-27198)",
+    "severity": "critical",
+    "description": "JetBrains TeamCity On-Premises (before 2023.11.4) forwards a request for a page that doesn't exist, with ?jsp=\u003cpath\u003e;.jsp, to that path without authentication: yawast read the REST API's server description that way, where /app/rest/server itself was refused. Anyone creates administrators and access tokens through the REST API, and runs code through builds. Exploited widely (CISA KEV).",
+    "remediation": "Update TeamCity to 2023.11.4 or later (or install JetBrains' security patch plugin), and look for administrators, tokens, and plugins nobody added.",
+    "cwe": [
+      288,
+      22
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JetBrains - CVE-2024-27198",
+        "url": "https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-27198",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.teamcity.cve-2024-27199",
+    "name": "JetBrains TeamCity Path Traversal Past the Login (CVE-2024-27199)",
+    "severity": "medium",
+    "description": "TeamCity On-Premises before 2023.11.4 serves a few pages behind its login through ../ from a public path: /res/../admin/diagnostic.jsp served yawast the diagnostics page, which /admin/diagnostic.jsp refused. Anyone reads the server's diagnostics and changes its HTTPS settings (uploading a certificate: a denial of service, or one that intercepts its traffic).",
+    "remediation": "Update TeamCity to 2023.11.4 or later (or apply JetBrains' security patch plugin), and keep it off networks that don't need it.",
+    "cwe": [
+      22,
+      288
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JetBrains - TeamCity 2023.11.4 security fixes",
+        "url": "https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -2853,6 +5344,94 @@
     }
   },
   {
+    "id": "app.vite.cve-2025-30208",
+    "name": "Vite server.fs Bypass with ?raw?? (CVE-2025-30208)",
+    "severity": "high",
+    "description": "This Vite dev server (before 6.2.3, 6.1.2, 6.0.12, 5.4.15, and 4.5.10), exposed to the network, serves files outside the project when the /@fs/ URL ends in ?raw?? or ?import\u0026raw??: yawast read /etc/passwd that way, where /@fs/etc/passwd itself was refused. Any file the developer's account can read (keys, credentials, source) is exposed. Exploited (CISA KEV).",
+    "remediation": "Update Vite (6.2.3, 6.1.2, 6.0.12, 5.4.15, 4.5.10, or later), and don't expose the dev server (--host, server.host) to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-x574-m823-4x7w (CVE-2025-30208)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-x574-m823-4x7w"
+      },
+      {
+        "title": "CISA KEV - CVE-2025-30208",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vite.cve-2025-32395",
+    "name": "Vite server.fs Bypass with a",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.6, 6.1.5, 6.0.15, 5.4.18, and 4.5.13), exposed to the network on Node or Bun, skips its server.fs check for a request whose path holds a # (which Node passes on): yawast read /etc/passwd through /@fs/x/#/../.., where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.6, 6.1.5, 6.0.15, 5.4.18, 4.5.13, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-356w-63v5-8wf4 (CVE-2025-32395)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-356w-63v5-8wf4"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.vite.cve-2025-67489",
     "name": "Vite RSC Plugin Server Function Import (CVE-2025-67489)",
     "severity": "critical",
@@ -3043,6 +5622,153 @@
     }
   },
   {
+    "id": "app.weblogic.cve-2017-10271",
+    "name": "Oracle WebLogic wls-wsat XMLDecoder Deserialization (CVE-2017-10271)",
+    "severity": "critical",
+    "description": "Oracle WebLogic Server's wls-wsat component (10.3.6, 12.1.3, 12.2.1.1, 12.2.1.2, before the October 2017 patches) decodes a SOAP header's WorkContext with java.beans.XMLDecoder, which runs the calls it describes: yawast described a DNS lookup of its out-of-band host, and the server made it (without --oob: the endpoint took a \u003cvoid\u003e call the patch refuses). Anyone runs code on the server, without credentials. Exploited widely (cryptominers).",
+    "remediation": "Apply Oracle's October 2017 Critical Patch Update (and later ones), and remove or block wls-wsat (/wls-wsat/*) if it isn't used.",
+    "cwe": [
+      502,
+      20
+    ],
+    "tags": [
+      "apps",
+      "weblogic",
+      "java",
+      "rce",
+      "deserialization",
+      "oob"
+    ],
+    "references": [
+      {
+        "title": "Oracle Critical Patch Update - October 2017",
+        "url": "https://www.oracle.com/security-alerts/cpuoct2017.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2017-10271",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.weblogic.cve-2020-14882",
+    "name": "Oracle WebLogic Console Authentication Bypass (CVE-2020-14882)",
+    "severity": "critical",
+    "description": "Oracle WebLogic Server's administration console (10.3.6 to 14.1.1, before the October 2020 patches) serves its portal through /console/css/%252e%252e%252f without credentials: yawast was served the console's home page, signed in, that way. With CVE-2020-14883 (the console's handle parameter), anyone runs code on the server. Exploited widely, within days of the patch.",
+    "remediation": "Apply Oracle's October 2020 Critical Patch Update (and later ones), and keep the console (/console on the admin port) off networks that don't need it.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "weblogic",
+      "java",
+      "auth",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Oracle Security Alert - CVE-2020-14882",
+        "url": "https://www.oracle.com/security-alerts/cpuoct2020.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2020-14882",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.webmin.cve-2019-15107",
+    "name": "Webmin password_change.cgi Backdoor (CVE-2019-15107)",
+    "severity": "critical",
+    "description": "Webmin 1.882 to 1.921 shipped with a backdoor planted in the project's build server, which runs password_change.cgi's old= parameter as a shell command, without credentials, wherever password changes are allowed: yawast's command echoed a marker and a product into the page. Anyone runs commands on the server as root. Exploited widely (CISA KEV).",
+    "remediation": "Update Webmin to 1.930 or later (or remove the backdoor's lines from password_change.cgi), keep Webmin (10000) off networks that don't need it, and treat the server as compromised if it was reachable.",
+    "cwe": [
+      506,
+      78
+    ],
+    "tags": [
+      "apps",
+      "webmin",
+      "perl",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Webmin - Exploit disclosure (CVE-2019-15107)",
+        "url": "https://www.webmin.com/exploit.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2019-15107",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.werkzeug.console",
     "name": "Werkzeug Debugger Console Exposed",
     "severity": "high",
@@ -3082,6 +5808,50 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2025-2294",
+    "name": "WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)",
+    "severity": "critical",
+    "description": "The Kubio AI Page Builder plugin for WordPress before 2.5.2 includes the PHP file named in its __kubio-site-edit-iframe-classic-template parameter, a path not confined to the plugin, for anyone: yawast had the home page include /etc/passwd. Anyone reads any file the server can (as PHP), wp-config.php's secrets among what its output shows, and runs code where a PHP file of theirs is on the server, an upload.",
+    "remediation": "Update Kubio to 2.5.2 or later, or remove it: it has since been closed on wordpress.org.",
+    "cwe": [
+      98,
+      22
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "lfi"
+    ],
+    "references": [
+      {
+        "title": "CVE-2025-2294",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-2294"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -3194,6 +5964,94 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.xwiki.cve-2024-31982",
+    "name": "XWiki DatabaseSearch Groovy Injection (CVE-2024-31982)",
+    "severity": "critical",
+    "description": "XWiki before 14.10.20, 15.5.4 and 15.10-rc-1 renders Main.DatabaseSearch's search text as wiki syntax: text closing the heading runs its own macros, Groovy among them, for anyone. yawast's search had Groovy print a marker and a computed product. Anyone runs code on the server as XWiki.",
+    "remediation": "Update XWiki to 14.10.20, 15.5.4, 15.10 or later; or, unless it is used, delete the Main.DatabaseSearch page.",
+    "cwe": [
+      95,
+      94
+    ],
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-2858-8cfx-69m9 (CVE-2024-31982)",
+        "url": "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-2858-8cfx-69m9"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.xwiki.cve-2025-24893",
+    "name": "XWiki SolrSearch Groovy Injection (CVE-2025-24893)",
+    "severity": "critical",
+    "description": "XWiki before 15.10.11, 16.4.1 and 16.5.0 renders Main.SolrSearch's search text, in its RSS output, as wiki syntax: text closing the heading runs its own macros, Groovy among them, for anyone. yawast's search had Groovy print a marker and a computed product. Anyone runs code on the server as XWiki: its database, its files, and every page. Exploited (CISA KEV).",
+    "remediation": "Update XWiki to 15.10.11, 16.4.1, 16.5.0 or later, or apply the advisory's patch to Main.SolrSearchMacros.",
+    "cwe": [
+      95,
+      94
+    ],
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-rr6p-3pfg-562j (CVE-2025-24893)",
+        "url": "https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rr6p-3pfg-562j"
+      },
+      {
+        "title": "CISA KEV - CVE-2025-24893",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -11376,7 +14234,7 @@
     "id": "http.forbidden.bypass",
     "name": "Access Rule Bypassed",
     "severity": "medium",
-    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
+    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
     "remediation": "Enforce access in the application, on the path it actually serves, not (only) in a front end matching URLs as written. Normalize paths before matching rules; don't honour X-Original-URL or X-Rewrite-URL from clients; take the client's address only from proxies you run.",
     "cwe": [
       284,

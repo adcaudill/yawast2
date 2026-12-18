@@ -1,0 +1,13 @@
+# Supervisor's web interface for apps.supervisor (CVE-2017-11610: XML-RPC
+# method names walk into Python modules): 3.3.2 (vulhub's image) and 3.3.3
+# (fixed, built from app/). See README.md.
+#   docker compose -f test/labs/supervisor/compose.yaml up -d --build
+services:
+  supervisor-332:
+    image: vulhub/supervisor:3.3.2
+    platform: linux/amd64
+    ports: ["127.0.0.1:9331:9001"]
+  supervisor-333:
+    build: {context: ./app, args: {SUPERVISOR: "3.3.3"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:9332:9001"]

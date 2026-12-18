@@ -1,0 +1,27 @@
+# JimuReport for apps.jimureport (CVE-2023-4450: queryFieldBySql renders
+# the SQL it's given as a FreeMarker template, without credentials): 1.6.0
+# (vulhub's image) and 1.6.1 (fixed: vulhub's recipe; fixed/), each with
+# its own MySQL database (init.sql). See README.md.
+#   docker compose -f test/labs/jimureport/compose.yaml up -d --build
+x-db: &db
+  MYSQL_HOST: db
+  MYSQL_PORT: "3306"
+  MYSQL_USER: root
+  MYSQL_PASSWORD: lab-only-db-password
+services:
+  db:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-db-password}
+    volumes: ["./init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+  jimureport-160:
+    image: vulhub/jimureport:1.6.0
+    platform: linux/amd64
+    depends_on: [db]
+    environment: {<<: *db, MYSQL_DB: jimureport160}
+    ports: ["127.0.0.1:10101:8085"]
+  jimureport-161:
+    build: ./fixed  # built for the host's architecture: Java, and its tarball won't unpack emulated
+    depends_on: [db]
+    environment: {<<: *db, MYSQL_DB: jimureport161}
+    ports: ["127.0.0.1:10102:8085"]

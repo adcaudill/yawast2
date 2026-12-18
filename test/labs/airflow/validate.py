@@ -4,11 +4,16 @@
 experimental API (certain) and the example DAG's command injection (firm
 at safe; certain at dangerous, from a run that printed the shell's
 product); 1.10.11 reports nothing, ruled out by its version; and the
-dangerous scan left the example DAG paused, as it found it. Pass yawast's
-path as the first argument, or have it on PATH."""
+dangerous scan left the example DAG paused, as it found it. Then, with
+http.flask-session: 1.10.10 and 1.10.11 report CVE-2020-17526 (sessions
+signed with the default temporary_key), 1.10.15 nothing (its key is
+generated). Pass yawast's path as the first argument, or have it on
+PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
-V10, V11 = "http://127.0.0.1:9761/", "http://127.0.0.1:9762/"
+V10, V11, V15 = "http://127.0.0.1:9761/", "http://127.0.0.1:9762/", "http://127.0.0.1:9764/"
+SECRET = "app.airflow.cve-2020-17526"
+SESSIONS = [("1.10.10", V10, True), ("1.10.11", V11, True), ("1.10.15", V15, False)]
 API, DAG = "api/experimental/", "api/experimental/dags/example_trigger_target_dag/"
 SCANS = [  # name, URL, level, expected {rule: confidence}
     ("1.10.10, safe", V10, "safe", {"app.airflow.cve-2020-13927": "certain", "app.airflow.cve-2020-11978": "firm"}),
@@ -35,7 +40,7 @@ def get(url):
 # Airflow takes a minute to start, and its scheduler longer to load the
 # example DAGs.
 for _ in range(90):
-    if get(V10 + DAG + "tasks/bash_task")[0] == 200 and get(V11 + "admin/")[0] == 200:
+    if get(V10 + DAG + "tasks/bash_task")[0] == 200 and get(V11 + "admin/")[0] == 200 and get(V15 + "admin/")[0] == 200:
         break
     time.sleep(2)
 time.sleep(5)
@@ -69,5 +74,13 @@ status, body = get(V10 + DAG + "paused")
 good = status == 200 and json.loads(body).get("is_paused") is True
 ok = ok and good
 print(f"example DAG paused after the scans: {good}{'' if good else '   <-- UNEXPECTED: ' + body}")
+for name, url, vulnerable in SESSIONS:
+    out = os.path.join(d, "session.json")
+    subprocess.run([yawast, "scan", url, "--checks", "recon.root,http.flask-session", "--format", "json", "--output", out],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] == SECRET})
+    good = got == ([SECRET] if vulnerable else [])
+    ok = ok and good
+    print(f"{name}, session key: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
 shutil.rmtree(d)
 raise SystemExit(0 if ok else 1)

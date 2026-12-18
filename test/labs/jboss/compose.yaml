@@ -1,0 +1,32 @@
+# JBoss AS 6.1.0 (vulhub's image) for apps.jboss-invoker: its HTTP invoker
+# deserializes what's posted to /invoker/readonly (CVE-2017-12149) and
+# /invoker/JMXInvokerServlet (CVE-2015-7501), without credentials; and the
+# same with the invoker removed (the documented mitigation). A self-hosted
+# interactsh-server answers the lab's DNS (*.oast.lab), for --oob; see
+# README.md.
+#   docker compose -f test/labs/jboss/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.47.0/24}]
+x-jboss: &jboss
+  image: vulhub/jboss:as-6.1.0
+  platform: linux/amd64
+  dns: [172.31.47.10]
+  depends_on: [interactsh]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.47.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.47.10}}
+    ports: ["127.0.0.1:9360:80"]
+  jboss-invoker:
+    <<: *jboss
+    networks: {oob: {ipv4_address: 172.31.47.21}}
+    ports: ["127.0.0.1:9361:8080"]
+  jboss-no-invoker:
+    <<: *jboss
+    # The mitigation: the HTTP invoker removed before start.
+    command: ["sh", "-c", "rm -rf /jboss-6.1.0.Final/server/default/deploy/http-invoker.sar && exec /run.sh"]
+    networks: {oob: {ipv4_address: 172.31.47.22}}
+    ports: ["127.0.0.1:9362:8080"]

@@ -1,0 +1,18 @@
+# JetBrains TeamCity for apps.teamcity (CVE-2024-27198: a missing page
+# with ?jsp=<REST path>;.jsp forwards to the REST API without
+# authentication): 2023.11.3 (vulhub's image) and 2023.11.4 (fixed, the
+# official image). See README.md.
+#   docker compose -f test/labs/teamcity/compose.yaml up -d
+x-teamcity: &teamcity
+  platform: linux/amd64
+  environment:
+    TEAMCITY_SERVER_OPTS: "-Dteamcity.startup.maintenance=false -Dteamcity.firstStart.setupAdmin.enabled=false -Dteamcity.updateCheck.enabled=false"
+services:
+  teamcity-2023113:
+    <<: *teamcity
+    image: vulhub/teamcity:2023.11.3
+    ports: ["127.0.0.1:9241:8111"]
+  teamcity-2023114:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2023.11.4
+    ports: ["127.0.0.1:9242:8111"]

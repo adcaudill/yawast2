@@ -1,0 +1,13 @@
+# uWSGI with its PHP plugin for apps.uwsgi-traversal (CVE-2018-7490: ..%2f
+# past DOCUMENT_ROOT): 2.0.16 (vulhub's image) and 2.0.17 (fixed, built
+# from app/). See README.md.
+#   docker compose -f test/labs/uwsgi/compose.yaml up -d --build
+services:
+  uwsgi-2016:
+    image: vulhub/uwsgi-php:2.0.16
+    platform: linux/amd64
+    ports: ["127.0.0.1:9751:8080"]
+  uwsgi-2017:
+    build: {context: ./app, args: {UWSGI: "2.0.17"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:9752:8080"]

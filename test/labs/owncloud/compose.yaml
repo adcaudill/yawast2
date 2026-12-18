@@ -1,0 +1,20 @@
+# ownCloud Server for apps.owncloud-graphapi (CVE-2023-49103: graphapi's
+# bundled GetPhpInfo.php, reached with /.css past the rewrite rules,
+# prints phpinfo(), the environment's secrets with it): 10.12.1 (vulhub's
+# image) and 10.13.4 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/owncloud/compose.yaml up -d
+x-owncloud: &owncloud
+  platform: linux/amd64
+  environment:
+    OWNCLOUD_ADMIN_USERNAME: admin
+    OWNCLOUD_ADMIN_PASSWORD: lab-only-admin-password
+    OWNCLOUD_TRUSTED_DOMAINS: "127.0.0.1,localhost"
+services:
+  owncloud-10121:
+    <<: *owncloud
+    image: vulhub/owncloud:10.12.1
+    ports: ["127.0.0.1:10041:8080"]
+  owncloud-10134:
+    <<: *owncloud
+    image: owncloud/server:10.13.4
+    ports: ["127.0.0.1:10042:8080"]

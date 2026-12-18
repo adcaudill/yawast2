@@ -3,9 +3,11 @@ package apps
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -18,6 +20,7 @@ func init() { engine.Register(Nacos{}) }
 const (
 	ruleNacosUABypass = "app.nacos.cve-2021-29441" //nolint:gosec // a rule ID, not a credential
 	ruleNacosNoAuth   = "app.nacos.unauthenticated"
+	ruleNacosDerby    = "app.nacos.cve-2021-29442"
 )
 
 // nacosPage recognizes Nacos's console.
@@ -39,18 +42,25 @@ var nacosPage = regexp.MustCompile(`<title>Nacos</title>|/nacos/console-fe/|cons
 // It runs where the target is Nacos (its console under /nacos/, or the
 // target itself). GET requests only. Validated on 1.4.0 with
 // authentication on and off and 1.4.1 in test/labs/nacos.
+//
+// It also checks CVE-2021-29442 (before 1.4.1): the embedded Derby
+// database's console, /v1/cs/ops/derby, runs SQL without credentials
+// whatever the authentication setting (and Derby's procedures load Java
+// code). It sends a read-only SELECT computing a product: the product in
+// the answer is the finding.
 type Nacos struct{}
 
 func (Nacos) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "apps.nacos",
-		Name: "Nacos without authentication, and its User-Agent bypass (CVE-2021-29441)",
+		Name: "Nacos without authentication, its User-Agent bypass, and its Derby console (CVE-2021-29441, CVE-2021-29442)",
 		Description: "On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served " +
-			"either way, authentication is off; refused without it and served with it, it's bypassed. GET requests only.",
+			"either way, authentication is off; refused without it and served with it, it's bypassed. And asks the Derby " +
+			"console for a read-only SELECT computing a product (CVE-2021-29442). GET requests only.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "nacos", "auth"},
-		Rules:         []string{ruleNacosUABypass, ruleNacosNoAuth},
+		Rules:         []string{ruleNacosUABypass, ruleNacosNoAuth, ruleNacosDerby},
 	}
 }
 
@@ -79,6 +89,7 @@ func (Nacos) Run(ctx context.Context, env *engine.Env) error {
 	if base == nil {
 		return nil
 	}
+	nacosDerby(ctx, env, base)
 	roles := base.ResolveReference(&url.URL{Path: "v1/auth/roles", RawQuery: "pageNo=1&pageSize=1"}).String()
 	get := func(ua string) (*httpx.Exchange, bool) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, roles, nil)
@@ -124,4 +135,23 @@ func emitNacos(env *engine.Env, rule string, ex *httpx.Exchange, loc finding.Loc
 	ev.Highlight = `"pageItems"`
 	ev.Data = map[string]string{"shown": how}
 	env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: loc, Evidence: ev})
+}
+
+// nacosDerby asks the embedded Derby console, which before 1.4.1 needs no
+// credentials whatever the authentication setting, for a product: a
+// read-only SELECT.
+func nacosDerby(ctx context.Context, env *engine.Env, base *url.URL) {
+	a, b := airflowFactor(), airflowFactor()
+	sql := fmt.Sprintf("select %d*%d from sysibm.sysdummy1", a, b)
+	u := base.ResolveReference(&url.URL{Path: "v1/cs/ops/derby", RawQuery: url.Values{"sql": {sql}}.Encode()}).String()
+	ex, err := env.HTTP.Get(ctx, u)
+	if err != nil || ex.Response.StatusCode != http.StatusOK {
+		return
+	}
+	want := ":" + strconv.FormatInt(a*b, 10) + "}"
+	if !strings.Contains(string(ex.Body), want) {
+		return
+	}
+	emitNacos(env, ruleNacosDerby, ex, finding.Location{URL: u, Method: http.MethodGet, Parameter: "sql", ParameterIn: "query"},
+		sql, "the embedded Derby database ran a SELECT computing "+strconv.FormatInt(a*b, 10)+" for an anonymous request")
 }

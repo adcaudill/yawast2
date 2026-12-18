@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The lab's application: static files concatenated by Jetty's
+     ConcatServlet at /static, as vulhub's lab does. -->
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee" version="3.1">
+  <display-name>yawast jetty concat lab</display-name>
+  <servlet>
+    <servlet-name>Concat</servlet-name>
+    <servlet-class>org.eclipse.jetty.servlets.ConcatServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>Concat</servlet-name>
+    <url-pattern>/static</url-pattern>
+  </servlet-mapping>
+</web-app>
