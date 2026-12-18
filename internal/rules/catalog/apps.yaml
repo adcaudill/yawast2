@@ -1540,3 +1540,26 @@ rules:
         url: https://www.metabase.com/blog/security-advisory
       - title: CISA KEV - CVE-2023-38646
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.spring-cloud-gateway.cve-2022-22947
+    name: Spring Cloud Gateway Actuator SpEL Injection (CVE-2022-22947)
+    severity: critical
+    description: >-
+      Spring Cloud Gateway (before 3.1.1 and 3.0.7) evaluates SpEL in the
+      filters of routes added through its actuator with full access to
+      Java: a route yawast added computed a product through
+      T(java.lang.Math) (yawast deleted the route afterwards). Anyone who
+      reaches the exposed actuator runs code on the gateway; exploited
+      widely since March 2022.
+    remediation: >-
+      Update Spring Cloud Gateway to 3.1.1 or 3.0.7 or later. Don't expose
+      the gateway actuator (management.endpoint.gateway.enabled: false, or
+      leave it out of management.endpoints.web.exposure.include), and keep
+      actuators off public listeners, behind authentication.
+    cwe: [917, 94]
+    tags: [apps, spring, java, rce]
+    references:
+      - title: Spring - CVE-2022-22947
+        url: https://spring.io/security/cve-2022-22947
+      - title: CISA KEV - CVE-2022-22947
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
