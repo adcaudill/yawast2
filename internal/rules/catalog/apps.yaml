@@ -2790,7 +2790,7 @@ rules:
     tags: [apps, solr, java, auth]
     references:
       - title: Apache Solr - CVE-2024-45216
-        url: https://solr.apache.org/security.html#cve-2024-45216-apache-solr-authentication-bypass-possible-using-a-fake-url-path-ending
+        url: https://solr.apache.org/security.html
 
   - id: app.calibre.cve-2024-6781
     name: calibre Content Server Arbitrary File Read (CVE-2024-6781)
@@ -2809,3 +2809,23 @@ rules:
     references:
       - title: STAR Labs - CVE-2024-6781
         url: https://www.starlabs.sg/advisories/24/24-6781/
+
+  - id: app.wordpress.cve-2025-2294
+    name: WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)
+    severity: critical
+    description: >-
+      The Kubio AI Page Builder plugin for WordPress before 2.5.2 includes
+      the PHP file named in its __kubio-site-edit-iframe-classic-template
+      parameter, a path not confined to the plugin, for anyone: yawast had
+      the home page include /etc/passwd. Anyone reads any file the server
+      can (as PHP), wp-config.php's secrets among what its output shows,
+      and runs code where a PHP file of theirs is on the server, an
+      upload.
+    remediation: >-
+      Update Kubio to 2.5.2 or later, or remove it: it has since been
+      closed on wordpress.org.
+    cwe: [98, 22]
+    tags: [apps, wordpress, php, lfi]
+    references:
+      - title: CVE-2025-2294
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-2294
