@@ -198,3 +198,38 @@ func TestJSONStackTrace(t *testing.T) {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+// TestPathInfo: a script that writes its own address (PATH_INFO included,
+// decoded) into a link, as $_SERVER['PHP_SELF'] does (MantisBT's
+// view_filters_page.php, CVE-2018-16514), is found through a segment added
+// after it, without the query the crawl reached it with (a variant that
+// doesn't write it); pages that aren't scripts aren't tried.
+func TestPathInfo(t *testing.T) {
+	var htmlTried bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		switch {
+		case p == "/":
+			fmt.Fprint(w, `<html><body><a href="/filters.php?static=1">Filters</a> <a href="/about.html">About</a></body></html>`)
+		case p == "/filters.php" || strings.HasPrefix(p, "/filters.php/"):
+			if r.URL.Query().Get("static") != "" {
+				fmt.Fprint(w, `<html><body>Static filters</body></html>`)
+				return
+			}
+			fmt.Fprintf(w, `<html><body><a href="%s?for_screen=1">Simple</a></body></html>`, p)
+		case strings.HasPrefix(p, "/about.html/"):
+			htmlTried = true
+			http.NotFound(w, r)
+		case p == "/about.html":
+			fmt.Fprint(w, `<html><body>About</body></html>`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10}, xss.Check{})
+	fs := enginetest.Find(rep, "inject.xss.reflected")
+	if len(fs) != 1 || fs[0].Location.Parameter != "PATH_INFO" || !strings.HasPrefix(fs[0].Location.URL, srv.URL+"/filters.php/") || htmlTried {
+		t.Errorf("findings: %+v (html page tried: %v)", fs, htmlTried)
+	}
+}

@@ -74,6 +74,11 @@ type Point struct {
 	// Segment is the index of a LocPath point's segment in the URL's path,
 	// split on "/" (so 1 is the first segment).
 	Segment int
+	// Tail says a LocPath point is the path's end after a script
+	// (PATH_INFO): slashes in a value are sent as written, as servers
+	// refuse encoded ones (Apache's AllowEncodedSlashes) and PATH_INFO
+	// takes them.
+	Tail bool
 	// Multipart says Body is sent as multipart/form-data (LocMultipart
 	// points, and other points of such a request), with a small text file
 	// for each of Files, the form's file inputs.
@@ -174,6 +179,9 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 			return nil, fmt.Errorf("inject: no path segment %d in %s", p.Segment, u.Path)
 		}
 		segs[p.Segment] = url.PathEscape(val)
+		if p.Tail {
+			segs[p.Segment] = strings.ReplaceAll(segs[p.Segment], "%2F", "/")
+		}
 		raw := strings.Join(segs, "/")
 		dec, err := url.PathUnescape(raw)
 		if err != nil {

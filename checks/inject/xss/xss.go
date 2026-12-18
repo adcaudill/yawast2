@@ -4,6 +4,7 @@ package xss
 import (
 	"bytes"
 	"context"
+	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
@@ -46,6 +47,17 @@ func (Check) Meta() engine.Meta {
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	var skipped atomic.Int64
 	for _, p := range facts.InjectionPoints(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !env.AllowsPoint(p) {
+			continue
+		}
+		if f := testPoint(ctx, env, p, &skipped); f != nil {
+			env.Emit(*f)
+		}
+	}
+	for _, p := range pathInfoPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -569,4 +581,48 @@ func attrValueContaining(body []byte, attr, marker string) (string, bool) {
 			}
 		}
 	}
+}
+
+// scriptPage is a path ending in a script the server runs, which takes text
+// after it as PATH_INFO.
+var scriptPage = regexp.MustCompile(`(?i)\.(?:php\d?|phtml|cgi|pl|asp)$`)
+
+// maxPathInfoPages bounds the scripts tried (one request each, where
+// PATH_INFO isn't shown).
+const maxPathInfoPages = 50
+
+// pathInfoPoints are the site's scripts (PHP, CGI) with a segment added
+// after them: PATH_INFO, which pages write back as their own address
+// ($_SERVER['PHP_SELF'] in a form's action, a link to themselves),
+// decoded by the web server (MantisBT's view_filters_page.php,
+// CVE-2018-16514). Scripts whose page names their own path first (those
+// that write their address), then the others, one a script.
+func pathInfoPoints(env *engine.Env) []inject.Point {
+	seen := map[string]bool{}
+	var self, other []inject.Point
+	for _, ex := range facts.SortedPages(env.KB) {
+		u := ex.Request.URL
+		if st := ex.Response.StatusCode; st < 200 || st >= 300 || !scriptPage.MatchString(u.Path) ||
+			!strings.EqualFold(u.Host, env.Target.Host) || seen[u.Path] {
+			continue
+		}
+		seen[u.Path] = true
+		// The script alone: its page as the crawl saw it may be a variant
+		// a query selects (a static view without its own links).
+		pu := *u
+		pu.Path, pu.RawPath, pu.RawQuery, pu.Fragment = u.Path+"/yw", u.EscapedPath()+"/yw", "", ""
+		p := inject.Point{Method: http.MethodGet, URL: &pu, Location: inject.LocPath, Name: "PATH_INFO",
+			Value: "yw", Segment: strings.Count(pu.EscapedPath(), "/"), Tail: true, Source: "path-info"}
+		if bytes.Contains(ex.Body, []byte(u.EscapedPath()+"?")) || bytes.Contains(ex.Body, []byte(u.EscapedPath()+`"`)) {
+			self = append(self, p)
+		} else {
+			other = append(other, p)
+		}
+	}
+	self = append(self, other...)
+	out := self
+	if len(out) > maxPathInfoPages {
+		out = out[:maxPathInfoPages]
+	}
+	return out
 }
