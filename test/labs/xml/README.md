@@ -69,9 +69,9 @@ As of the checks' creation (yawast 0.16.0 in development):
 | xslt/errors | R | R | R |
 | xslt/generic | S | S | S |
 | xslt/safe | - | - | - |
-| xsltdoc/error | S | S | S |
-| xsltdoc/errors | R | R | R |
-| xsltdoc/generic | S | S | S |
+| xsltdoc/error | S | S | ES |
+| xsltdoc/errors | R | R | ER |
+| xsltdoc/generic | S | S | ES |
 | xsltdoc/safe | - | - | - |
 | xxe/error | E | E | E |
 | xxe/errors | - | E | E |
@@ -84,6 +84,11 @@ Every `safe` case is clean, on every stack.
   PHP's `DOMXPath::query()`, the JDK's `misquoted literal`), or, with errors
   hidden, by `count(/*)=1` against a false count, which only XPath evaluates.
 - **XInclude** reads `/etc/passwd` in-band on all three.
+- **XXE in a stylesheet:** the JDK's XSLT processor resolves external
+  entities in the stylesheet `xsltdoc` takes as a form field, which
+  `inject.xxe` tests as it tests an XML body (a parameter holding an XML
+  document): `/etc/passwd` in-band, or, with errors only, the missing file
+  named. lxml and PHP's XSL don't resolve them there.
 - **XSLT** computes the product in a template and as a whole stylesheet; the
   evidence names the processor (libxslt, Xalan XSLTC).
 - **XML injection** is found by markup the parser decoded, or by a parse

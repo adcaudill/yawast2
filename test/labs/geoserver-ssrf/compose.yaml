@@ -1,0 +1,13 @@
+# GeoServer for the generic inject.ssrf (CVE-2021-40822: TestWfsPost
+# fetches the url it's given, when its host is the request's Host): 2.19.1
+# (vulhub's image) and 2.22.1 (fixed since 2.19.3). See README.md.
+#   docker compose -f test/labs/geoserver-ssrf/compose.yaml up -d
+services:
+  geoserver-2191:
+    image: vulhub/geoserver:2.19.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10361:8080"]
+  geoserver-2221:
+    image: vulhub/geoserver:2.22.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10362:8080"]

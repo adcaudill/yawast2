@@ -5060,7 +5060,7 @@
   {
     "id": "inject.xxe",
     "name": "XML external entities",
-    "description": "Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a system file, and reports requests whose responses contain the file.",
+    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

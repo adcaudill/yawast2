@@ -92,7 +92,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Crawl links and forms | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | JavaScript apps in a browser | ✅ renders app shells, router tables, API calls; submits forms at intrusive | ✅ | ✅ | 🟡 AJAX spider, off by default | ✅ | ✅ | ✅ | – |
 | OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| GraphQL | ✅ introspection or SDL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| GraphQL | ✅ introspection or SDL, input objects' fields too | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | SOAP and WSDL | ✅ found, `?wsdl`, or given | ✅ | ✅ | ✅ | ❔ | 🟡 discovered only | ❔ | – |
 | Postman collections | ❌ | ✅ | ✅ | 🟡 newman through its proxy | ✅ | ✅ | ✅ also Bruno | **P1 S** |
 | HAR files | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | **P1 S** |
@@ -132,7 +132,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Code injection | ✅ PHP, JavaScript, Python, Ruby, Perl | ✅ | ✅ | 🟡 ASP only | 🟡 server-side JavaScript | ❌ | ✅ | – |
 | Template injection | ✅ 8 syntaxes in band, 14 engines blind | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Expression language | ✅ SpEL, OGNL, Jakarta EL, MVEL, JEXL | ✅ | ✅ | 🟡 generic | ❔ | ❌ | 🟡 two CVEs | – |
-| XXE | ✅ in band, error, out of band | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| XXE | ✅ in band, error, out of band; bodies and parameters holding XML | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | LDAP and XPath injection | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | 🟡 XPath | – |
 | SSI and ESI | ✅ both | ✅ | 🟡 ESI | 🟡 SSI | ❔ | ❌ | ❔ | – |
 | Insecure deserialization | ✅ Java, .NET, Python, PHP, Ruby, Node.js, typed JSON | 🟡 passive, and a BApp | ✅ | 🟡 passive | ❔ | 🟡 ViewState | 🟡 PHP | – |
@@ -207,7 +207,7 @@ mostly in their separate AI pentest products.
 | Cache deception | ✅ | ✅ | ✅ | ✅ | ❔ | ❌ | ❔ | – |
 | Host header injection | ✅ | 🟡 BApp | ✅ | ❌ | ❔ | ✅ | ❔ | – |
 | CORS | ✅ look-alikes, subdomains, `http://` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| Open redirect | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Open redirect | ✅ parameters, and the path (`//host`, directory redirects keeping `//host/%2e%2e`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | File upload | ✅ served, run, hostile, metadata, malware scanning | 🟡 informational | ✅ | ❌ | ✅ | ✅ | ❔ | – |
 | Open proxy, Host routing SSRF | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | ❔ | – |
 | Headers and cookies | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |

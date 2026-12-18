@@ -1,0 +1,48 @@
+# Apache SkyWalking for the generic inject.sqli through GraphQL, the
+# official OAP server and UI images, each OAP on H2 (the UI serves
+# /graphql): 7.0.0 (CVE-2020-9483, CVE-2020-13921: values put in H2 queries
+# unescaped), 8.3.0 (queryLogs' condition.metricName put in a query's FROM;
+# vulhub's 8.3.0-sqli, no CVE) and 8.4.0 (neither). See README.md.
+#   docker compose -f test/labs/skywalking-sqli/compose.yaml up -d
+x-oap: &oap
+  platform: linux/amd64
+  environment: [SW_STORAGE=h2]
+x-ui: &ui
+  platform: linux/amd64
+services:
+  oap-830:
+    <<: *oap
+    image: apache/skywalking-oap-server:8.3.0-es7
+  ui-830:
+    <<: *ui
+    image: apache/skywalking-ui:8.3.0
+    depends_on: [oap-830]
+    environment: [SW_OAP_ADDRESS=oap-830:12800]
+    ports: ["127.0.0.1:10411:8080"]
+  oap-840:
+    <<: *oap
+    image: apache/skywalking-oap-server:8.4.0-es7
+  ui-840:
+    <<: *ui
+    image: apache/skywalking-ui:8.4.0
+    depends_on: [oap-840]
+    environment: [SW_OAP_ADDRESS=oap-840:12800]
+    ports: ["127.0.0.1:10412:8080"]
+  oap-700:
+    <<: *oap
+    image: apache/skywalking-oap-server:7.0.0-es7
+  ui-700:
+    <<: *ui
+    image: apache/skywalking-ui:7.0.0
+    depends_on: [oap-700]
+    environment: [SW_OAP_ADDRESS=oap-700:12800]
+    ports: ["127.0.0.1:10413:8080"]
+  oap-650:
+    <<: *oap
+    image: apache/skywalking-oap-server:6.5.0
+  ui-650:
+    <<: *ui
+    image: apache/skywalking-ui:6.5.0
+    depends_on: [oap-650]
+    environment: [SW_OAP_ADDRESS=oap-650:12800]
+    ports: ["127.0.0.1:10414:8080"]

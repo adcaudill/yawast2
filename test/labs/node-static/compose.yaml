@@ -1,0 +1,15 @@
+# st, the Node.js static file server, for the generic
+# http.static-traversal: 0.2.4 (CVE-2014-3744: %2e%2e and %2f climb out),
+# 0.2.5 (the CVE's fix; an encoded backslash still climbs, no CVE known)
+# and 1.2.2 (neither). See README.md.
+#   docker compose -f test/labs/node-static/compose.yaml up -d --build
+services:
+  st-024:
+    build: {context: ./st, args: {ST: 0.2.4}}
+    ports: ["127.0.0.1:10423:3000"]
+  st-025:
+    build: {context: ./st, args: {ST: 0.2.5}}
+    ports: ["127.0.0.1:10424:3000"]
+  st-122:
+    build: {context: ./st, args: {ST: 1.2.2}}
+    ports: ["127.0.0.1:10425:3000"]

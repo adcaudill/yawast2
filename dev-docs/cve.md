@@ -31,6 +31,9 @@ Not listed:
   Django's CVE-2021-35042 (`test/labs/django-sqli`), Drupalgeddon's
   CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`),
   GeoServer's CVE-2023-25157 for it too (`test/labs/geoserver-sqli`),
+  SkyWalking's CVE-2020-9483 (`test/labs/skywalking-sqli`), Tornado's
+  CVE-2023-28370 for the generic `inject.redirect`
+  (`test/labs/static-redirect`),
   Gradio's CVE-2023-51449 for the generic `http.static-traversal`
   (`test/labs/static-traversal`), DataEase's CVE-2024-56511 and
   Openfire's CVE-2023-32315 for the generic `http.forbidden-bypass`
@@ -65,6 +68,7 @@ adds its row.
 | CVE-2019-0232 | CGI command injection | `app.tomcat.cgi-rce` | `apps.tomcat.cgi`, safe | Probe |
 | CVE-2020-1938 | Ghostcat: AJP file inclusion (WEB-INF/web.xml) | `app.tomcat.cve-2020-1938` | `apps.tomcat.ghostcat`, safe | Probe, validated (9.0.30) |
 | CVE-2016-5388 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+| CVE-2018-11784 | The default servlet redirects a directory to the path as asked for, `//<host>/%2e%2e/<dir>` kept (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (9.0.11) |
 
 ### Varnish, HAProxy, Citrix NetScaler
 
@@ -116,6 +120,7 @@ adds its row.
 | Apache Shiro | CVE-2020-1957 | The same, `/yw/..;/page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.5.1) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
+| GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | The same segments, from the root (Java only) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.5) |
@@ -164,6 +169,10 @@ adds its row.
 |---|---|---|---|---|---|
 | Django | CVE-2018-14574 | `CommonMiddleware` redirects `//host` to `//host/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.0.7) |
 | Jupyter Notebook | CVE-2020-26215 | Its trailing-slash handler redirects `//<host>/` to `//<host>` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (6.1.4) |
+| serve-static (Express) | CVE-2015-1164 | Its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (1.7.1) |
+| aiohttp | CVE-2021-21330 | `normalize_path_middleware` redirects `//<host>` to `//<host>/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (3.7.3) |
+| fastify-static | CVE-2021-22963 | With `redirect: true`, its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (4.2.3) |
+| st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
@@ -248,6 +257,7 @@ adds its row.
 | Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
 | Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |
 | Apache Druid | CVE-2023-25194 | The sampler's Kafka properties run kafka-clients' JndiLoginModule (an out-of-band LDAP lookup) | `app.druid.cve-2023-25194` | `apps.druid-kafka-jndi`, safe (with `--oob`) | Probe, validated (25.0.0) |
+| Apache Druid | CVE-2021-36749 | The sampler's HTTP input source reads `file:` URIs (/etc/passwd; the product catalog gives the request) | `inject.ssrf` | `inject.ssrf`, intrusive (a JSON body) | Generic, validated (0.20.0, 0.20.1) |
 | Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
 | Apache OFBiz | CVE-2024-45507 | StatsSinceStart, past the login, loads a screen from any URL (an out-of-band fetch) | `app.ofbiz.cve-2024-45507` | `apps.ofbiz-ssrf`, safe (with `--oob`) | Probe, validated (18.12.15) |
 | Apache OFBiz | CVE-2024-38856 | ProgramExport reached through webtools' main page runs Groovy (an exception holding a computed product) | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Probe, validated (17.12.01 to 18.12.14) |
@@ -283,6 +293,9 @@ adds its row.
 | WP Google Maps (WordPress plugin) | CVE-2019-10692 | Its REST markers route puts `fields` in the SELECT, time-based (the product catalog names the route) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.11.17) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
 | Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
+| Apache Solr | CVE-2017-12629 | The XML query parser resolves external entities in `q` (a missing file named in its error; the select URL given) | `inject.xxe` | `inject.xxe`, safe | Generic, validated (7.0.1) |
+| Apache SkyWalking | CVE-2020-13921 | H2 storage: GraphQL's `searchEndpoint` keyword reaches a LIKE unescaped (a syntax error its doubled quote doesn't cause) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (6.5.0, 7.0.0) |
+| Adobe ColdFusion | CVE-2010-2861 | The administrator's `enter.cfm` reads the file its `locale` names, cut at a null byte (/etc/passwd; the product catalog gives the page) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (8.0.1) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
 | MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |
 | Kimai | CVE-2026-28685 | IDOR: another team's invoices through the API | `auth.access.idor` | `auth.cross-account`, safe | Generic, validated |

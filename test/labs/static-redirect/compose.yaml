@@ -1,0 +1,30 @@
+# Directory redirects that write the path as asked for, for the generic
+# inject.redirect: //<host>/%2e%2e/<dir> resolves to a directory, and the
+# redirect adding its slash keeps //<host> (see README.md). Each server at
+# a vulnerable release and the fix:
+#   docker compose -f test/labs/static-redirect/compose.yaml up -d --build
+services:
+  tomcat-9011:   # CVE-2018-11784
+    image: tomcat:9.0.11
+    ports: ["127.0.0.1:10401:8080"]
+  tomcat-9012:
+    image: tomcat:9.0.12
+    ports: ["127.0.0.1:10402:8080"]
+  serve-static-171:   # CVE-2015-1164
+    build: {context: ./express, args: {SERVE_STATIC: 1.7.1}}
+    ports: ["127.0.0.1:10403:3000"]
+  serve-static-172:
+    build: {context: ./express, args: {SERVE_STATIC: 1.7.2}}
+    ports: ["127.0.0.1:10404:3000"]
+  aiohttp-373:   # CVE-2021-21330
+    build: {context: ./aiohttp, args: {AIOHTTP: 3.7.3}}
+    ports: ["127.0.0.1:10405:3000"]
+  aiohttp-374:
+    build: {context: ./aiohttp, args: {AIOHTTP: 3.7.4}}
+    ports: ["127.0.0.1:10406:3000"]
+  fastify-static-423:   # CVE-2021-22963
+    build: {context: ./fastify, args: {FASTIFY_STATIC: 4.2.3}}
+    ports: ["127.0.0.1:10407:3000"]
+  fastify-static-424:
+    build: {context: ./fastify, args: {FASTIFY_STATIC: 4.2.4}}
+    ports: ["127.0.0.1:10408:3000"]

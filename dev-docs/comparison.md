@@ -76,7 +76,7 @@ check.
 | robots.txt and sitemaps | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | – |
 | Wordlist discovery of paths | ✅ | 🟡 add-on | ❌ | 🟡 templates | ✅ buster | ✅ | – |
 | OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ❌ | – |
-| GraphQL schemas | ✅ introspection or SDL | ✅ | ✅ | ❌ | ❌ | ❌ | – |
+| GraphQL schemas | ✅ introspection or SDL, input objects' fields too (required fields filled in) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | SOAP and WSDL | ✅ found, asked for (`?wsdl`), or given (`--wsdl`); WSDL 1.1, SOAP 1.1 and 1.2, imports | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Postman collections | ❌ | ✅ | ✅ | ❌ (convert to OpenAPI) | ❌ | ❌ | **P1 S** |
 | HAR files (from Playwright, Cypress, or a browser) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | **P1 S**: lets CI reuse end-to-end tests to reach every screen |
@@ -124,7 +124,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | Code injection (PHP, JavaScript, Python, Ruby, Perl) | ✅ each, named by an expression only that language computes; as the whole value and in string literals; eval parse errors; blind by constructs only that language parses, then (intrusive) a sleep no other language or SQL runs; validated on the real interpreters (`test/labs/code`); with `--oob`, a lookup in a form only each language parses, for code evaluated where nothing shows (`test/labs/oob`) | 🟡 PHP, ASP | ✅ each | 🟡 Python | ✅ | ❌ | – |
 | Server-side template injection | ✅ 8 syntaxes; blind with `--oob`: each engine's way to a lookup (Jinja2, Mako, Tornado, Twig, Smarty, Nunjucks, EJS, Pug, ERB, FreeMarker, Velocity, Thymeleaf, Pebble, Razor), validated on the real engines (`test/labs/oob`) | ✅ | ✅ | ✅ 24 engines | ❌ | ❌ | – |
 | Expression Language (EL, OGNL, SpEL) | ✅ SpEL, OGNL (and Struts `%{}`), Jakarta EL, MVEL, JEXL: evaluated, by parse exception, or by `Thread.sleep` (`test/labs/el`) | ✅ | ✅ | 🟡 | ❌ | ❌ | – |
-| XXE, in-band | ✅ including JSON switched to XML, validated on lxml, PHP, and the JDK (`test/labs/xml`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| XXE, in-band | ✅ including JSON switched to XML and parameters holding an XML document (Solr's `q`), validated on lxml, PHP, and the JDK (`test/labs/xml`, `test/labs/solr-xxe`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | XXE, blind | ✅ error-based (a missing file named in the parser's error: PHP, the JDK), and out of band (a general entity and an external DTD naming the host; `--oob`, `test/labs/oob`) | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | XML injection, XSLT, XInclude | ✅ all three (`test/labs/xml`) | ✅ XSLT | ✅ XML | ✅ XInclude | ❌ | ❌ | – |
 | LDAP injection | ✅ filter errors, true and false conditions, and an RFC 4515 escape with a wildcard, from a value that finds an entry (found by `*` and letters when none is known); signed in, a wildcard in the account's name (`auth.ldap-login`); validated on six LDAP libraries, Moonraker, and Thunderdome (`test/labs/ldap`) | 🟡 alpha | ✅ | ❌ | ✅ | ❌ | – |

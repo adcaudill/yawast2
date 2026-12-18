@@ -21437,7 +21437,7 @@
     "id": "inject.xxe",
     "name": "XML External Entity Injection",
     "severity": "high",
-    "description": "The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML.",
+    "description": "The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML; xml-parameter, that a parameter holding an XML document is parsed (Solr's XML query parser, CVE-2017-12629).",
     "remediation": "Disable DTDs (or at least external entities and external DTDs) in the XML parser; most parsers have a secure-processing setting. If an endpoint does not need XML, reject XML content types.",
     "cwe": [
       611

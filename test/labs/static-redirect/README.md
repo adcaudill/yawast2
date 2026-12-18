@@ -1,0 +1,36 @@
+# Directory redirect lab
+
+Servers whose redirect for a directory asked for without its slash writes
+the path as it was asked for, for the generic `inject.redirect`:
+`//<host>/%2e%2e/<dir>` (or `//<host>/%2e%2e`, the root) resolves to the
+directory, and the redirect adding the slash keeps `//<host>`, which the
+browser takes for another site.
+
+| Port | Server | Expected |
+|---|---|---|
+| 10401 | Tomcat 9.0.11 (CVE-2018-11784; the official image) | `inject.redirect.open` in the path, from a directory of its pages |
+| 10402 | Tomcat 9.0.12 | nothing |
+| 10403 | serve-static 1.7.1 (CVE-2015-1164; `express/`) | `inject.redirect.open` in the path |
+| 10404 | serve-static 1.7.2 | nothing |
+| 10405 | aiohttp 3.7.3 with `normalize_path_middleware` (CVE-2021-21330; `aiohttp/`) | `inject.redirect.open` in the path |
+| 10406 | aiohttp 3.7.4 | nothing |
+| 10407 | fastify-static 4.2.3 with `redirect: true` (CVE-2021-22963; `fastify/`) | `inject.redirect.open` in the path |
+| 10408 | fastify-static 4.2.4 | nothing |
+
+```sh
+docker compose -f test/labs/static-redirect/compose.yaml up -d --build
+python3 test/labs/static-redirect/validate.py
+docker compose -f test/labs/static-redirect/compose.yaml down
+```
+
+The apps are each library as its documentation uses it, serving a small
+site. Tomcat redirects only inside a webapp (its default servlet; the
+context root is the mapper's, which isn't affected), so the check asks
+under the directories of the pages it crawled (`/examples/...`). aiohttp
+3.7.3 is found by the plain `//<host>` already (its middleware adds the
+slash to that too).
+
+Tornado's StaticFileHandler (CVE-2023-28370) was tried and isn't here: its
+route takes the path after the first slash as a file path, so
+`//<host>/...` is an absolute path outside the root (403), and the redirect
+needs the server's own directory in the URL.
