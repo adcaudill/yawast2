@@ -2373,3 +2373,21 @@ rules:
         url: https://www.webmin.com/exploit.html
       - title: CISA KEV - CVE-2019-15107
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.joomla.cve-2017-8917
+    name: Joomla com_fields SQL Injection (CVE-2017-8917)
+    severity: critical
+    description: >-
+      Joomla 3.7.0's com_fields puts list[fullordering] into its SQL query
+      unescaped, without credentials: yawast's ordering, updatexml() over a
+      SELECT computing a product, came back in MySQL's error. Anyone reads
+      the whole database (administrators' password hashes, session ids) and
+      can take over the site. Exploited widely.
+    remediation: >-
+      Update Joomla (3.7.1 fixed this; 3.x is long unsupported, so move to a
+      supported release), and turn off error reporting in production.
+    cwe: [89]
+    tags: [apps, joomla, php, sqli]
+    references:
+      - title: Joomla Security Announcement 20170501 (CVE-2017-8917)
+        url: https://developer.joomla.org/security-centre/692-20170501-core-sql-injection.html
