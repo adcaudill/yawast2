@@ -21,3 +21,9 @@ The check takes the pages the crawl saw redirected to sign in (the home
 page links `/admin/settings`; vulhub's 1.0.0 app links nothing, so its
 scan starts at `/admin`) and asks for them with the prefixes. GET
 requests only.
+
+## Generic checks
+
+`http.forbidden-bypass` finds both too, on the same pages: a page that
+redirects to sign in counts as refused, and it asks for it after `/yw/..;`
+(1.5.1) and after `/.` (1.0.0). `validate.py` expects both findings.

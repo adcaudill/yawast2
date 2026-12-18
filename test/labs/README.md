@@ -101,10 +101,10 @@ with yawast's path.
 | [activemq](activemq/) | `apps.activemq` | ActiveMQ 5.17.3 (CVE-2023-46604) and 6.1.1, taking turns on 61616, with an interactsh-server; checked by `validate.py` |
 | [thinkphp](thinkphp/) | `apps.thinkphp` | ThinkPHP 5.0.20 (invokefunction), 5.0.23 (the `_method` override), and 6.0.12; checked by `validate.py` |
 | [drupal](drupal/) | `apps.drupal` | Drupal 8.5.0 (CVE-2018-7600) and 8.5.1, installed on first start (standard profile, SQLite); checked by `validate.py` |
-| [shiro](shiro/) | `apps.shiro-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2, and vulhub's Shiro 1.0.0 app (CVE-2010-3863); checked by `validate.py` |
+| [shiro](shiro/) | `apps.shiro-bypass`, `http.forbidden-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2, and vulhub's Shiro 1.0.0 app (CVE-2010-3863); checked by `validate.py` |
 | [geoserver](geoserver/) | `apps.geoserver` | GeoServer 2.23.2 (CVE-2024-36401) and 2.25.2; checked by `validate.py` |
 | [nacos](nacos/) | `apps.nacos` | Nacos 1.4.0 with authentication on (CVE-2021-29441) and off (both CVE-2021-29442, the Derby console), and 1.4.1; checked by `validate.py` |
-| [grafana](grafana/) | `apps.grafana-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
+| [grafana](grafana/) | `apps.grafana-traversal`, `http.static-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
 | [jenkins](jenkins/) | `apps.jenkins-cli` | Jenkins 2.441 (CVE-2024-23897) and 2.442; checked by `validate.py` |
 | [elasticsearch](elasticsearch/) | `apps.elasticsearch-scripting` | Elasticsearch 1.1.1 (CVE-2014-3120), 1.4.2 (CVE-2015-1427), and 1.6.0, one document each; checked by `validate.py` |
 | [apisix](apisix/) | `apps.apisix` | APISIX 2.11.0 with the default Admin API keys (CVE-2020-13945) and with its own; checked by `validate.py` |
@@ -114,7 +114,7 @@ with yawast's path.
 | [node-traversal](node-traversal/) | `apps.node-traversal` | an Express app on Node.js 8.5.0 (CVE-2017-14849) and 8.6.0; checked by `validate.py` |
 | [uwsgi](uwsgi/) | `apps.encoded-traversal` | uWSGI's PHP plugin on 2.0.16 (CVE-2018-7490) and 2.0.17; checked by `validate.py` |
 | [jboss](jboss/) | `apps.jboss-invoker` | JBoss AS 6.1.0 with its HTTP invoker (CVE-2017-12149, CVE-2015-7501) and without, with an interactsh-server; checked by `validate.py` |
-| [flink](flink/) | `apps.flink` | Flink 1.11.2 (CVE-2020-17519) and 1.11.3; checked by `validate.py` |
+| [flink](flink/) | `apps.flink`, `http.static-traversal` | Flink 1.11.2 (CVE-2020-17519) and 1.11.3; checked by `validate.py` |
 | [sprockets](sprockets/) | `apps.sprockets` | Rails 5.0.7 in development with Sprockets 3.7.1 (CVE-2018-3760) and 3.7.2; checked by `validate.py` |
 | [h2-console](h2-console/) | `apps.h2-console` | the H2 web console open to others on 1.4.197, 2.0.204, 2.0.206, and 2.1.210, with an interactsh-server; checked by `validate.py` |
 | [spring-security](spring-security/) | `http.forbidden-bypass` | `regexMatchers` guarding `/admin/*` on Spring Security 5.6.3 (CVE-2022-22978) and 5.6.4; checked by `validate.py` |
@@ -130,7 +130,7 @@ with yawast's path.
 | [vite-fs](vite-fs/) | `apps.vite-files` | Vite 6.2.2 (CVE-2025-30208, CVE-2025-32395), 6.2.3 and 6.2.5 (CVE-2025-32395), and 6.2.6; checked by `validate.py` |
 | [aiohttp](aiohttp/) | `apps.aiohttp-static` | an aiohttp app with a `follow_symlinks` static route on 3.9.1 (CVE-2024-23334) and 3.9.2; checked by `validate.py` |
 | [nexus](nexus/) | `apps.nexus-traversal` | Nexus Repository 3.68.0 (CVE-2024-4956) and 3.69.0; checked by `validate.py` |
-| [teamcity](teamcity/) | `apps.teamcity` | TeamCity 2023.11.3 (CVE-2024-27198, CVE-2024-27199) and 2023.11.4 (its license agreement accepted by `validate.py`); checked by `validate.py` |
+| [teamcity](teamcity/) | `apps.teamcity`, `http.forbidden-bypass` | TeamCity 2023.11.3 (CVE-2024-27198, CVE-2024-27199) and 2023.11.4 (its license agreement accepted by `validate.py`); checked by `validate.py` |
 | [ofbiz-programexport](ofbiz-programexport/) | `apps.ofbiz-programexport` | OFBiz 18.12.12, 18.12.13, 18.12.14 (CVE-2024-38856, standing for CVE-2024-32113 and CVE-2024-36104 on the first two) and 18.12.15; checked by `validate.py` |
 | [activemq-api](activemq-api/) | `apps.activemq-api` | ActiveMQ Classic 6.1.1 (CVE-2024-32114) and 6.1.2; checked by `validate.py` |
 | [metabase-geojson](metabase-geojson/) | `apps.metabase` | Metabase 0.40.4 (CVE-2021-41277) and 0.40.5; checked by `validate.py` |
@@ -142,8 +142,9 @@ with yawast's path.
 | [drupal7](drupal7/) | `apps.drupalgeddon` | Drupal 7.31 (CVE-2014-3704) and 7.32, installed on first start; checked by `validate.py` |
 | [owncloud](owncloud/) | `apps.owncloud-graphapi`, `apps.owncloud-signed-url` | ownCloud 10.12.1 (CVE-2023-49103, CVE-2023-49105) and 10.13.4; checked by `validate.py` |
 | [jetty-concat](jetty-concat/) | `apps.jetty-concat` | Jetty 9.4.40 (CVE-2021-28169) and 9.4.43 with ConcatServlet; checked by `validate.py` |
-| [elasticsearch-plugin](elasticsearch-plugin/) | `apps.elasticsearch-plugin` | Elasticsearch 1.4.4 (CVE-2015-3337) and 1.6.0 with the head site plugin; checked by `validate.py` |
-| [spring-jetty](spring-jetty/) | `apps.spring-jetty-traversal` | Spring Boot on Jetty with Spring Framework 6.1.5 (CVE-2025-41242) and 6.2.10; checked by `validate.py` |
+| [elasticsearch-plugin](elasticsearch-plugin/) | `apps.elasticsearch-plugin`, `http.static-traversal` | Elasticsearch 1.4.4 (CVE-2015-3337) and 1.6.0 with the head site plugin; checked by `validate.py` |
+| [spring-jetty](spring-jetty/) | `apps.spring-jetty-traversal`, `http.static-traversal` | Spring Boot on Jetty with Spring Framework 6.1.5 (CVE-2025-41242) and 6.2.10; checked by `validate.py` |
+| [rails-accept](rails-accept/) | `apps.rails` | Rails 5.2.2 rendering a file with `render file:` (vulhub's app; CVE-2019-5418) and 5.2.2.1; checked by `validate.py` |
 | [nginx-ui](nginx-ui/) | `apps.nginx-ui` | nginx-ui 2.3.2 (CVE-2026-27944) and 2.3.3; checked by `validate.py` |
 | [comfyui](comfyui/) | `apps.comfyui-manager` | ComfyUI with ComfyUI-Manager 3.37 (CVE-2025-67303) and 3.39.1; checked by `validate.py` |
 | [jimureport](jimureport/) | `apps.jimureport` | JimuReport 1.6.0 (CVE-2023-4450) and 1.6.1, on one MySQL; checked by `validate.py` |

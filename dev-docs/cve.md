@@ -26,15 +26,17 @@ Not listed:
 - **Outdated software:** `software.outdated` and `software.unsupported`
   compare a version against the current release and its end of life, not
   against CVEs.
-- CVEs a lab ran that yawast didn't find, such as most of the WordPress
+- CVEs a lab ran that yawast didn't find, such as some of the WordPress
   plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346,
   Django's CVE-2021-35042 (`test/labs/django-sqli`), Drupalgeddon's
-  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`), and
-  Flink's CVE-2020-17519, Grafana's CVE-2021-43798 and Gradio's
-  CVE-2023-51449 for the generic `http.static-traversal`
-  (`test/labs/static-traversal`), and Langflow's CVE-2025-3248 for the
-  generic `inject.code` (`test/labs/generic-checks`). The labs' READMEs say
-  why.
+  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`),
+  GeoServer's CVE-2023-25157 for it too (`test/labs/geoserver-sqli`),
+  Gradio's CVE-2023-51449 for the generic `http.static-traversal`
+  (`test/labs/static-traversal`), DataEase's CVE-2024-56511 and
+  Openfire's CVE-2023-32315 for the generic `http.forbidden-bypass`
+  (`test/labs/dataease`, `test/labs/openfire`), and Langflow's
+  CVE-2025-3248 for the generic `inject.code` (`test/labs/generic-checks`).
+  The labs' READMEs say why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
 adds its row.
@@ -103,17 +105,22 @@ adds its row.
 | H2 (web console) | CVE-2018-10054 | An in-memory database's INIT runs (a computed error) | `app.h2.cve-2018-10054` | `apps.h2-console`, safe | Probe, validated (1.4.197) |
 | H2 (web console) | CVE-2021-42392 | JNDI through the `javax.naming.InitialContext` driver | `app.h2.cve-2021-42392` | `apps.h2-console`, safe (`--oob`: an LDAP lookup) | Probe, validated (1.4.197, 2.0.204) |
 | Apache Flink | CVE-2020-17519 | The log handler reads any file (`..%252f`, /etc/passwd) | `app.flink.cve-2020-17519` | `apps.flink`, safe | Probe, validated (1.11.2) |
+| Apache Flink | CVE-2020-17519 | The same, from `/jobmanager/logs/` (the product catalog names it) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.11.2) |
 | Spring Security | CVE-2022-22978 | Regex matchers miss a trailing `%0a`/`%0d` (a guarded page served) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (5.6.3) |
 | Apache ActiveMQ 6 | CVE-2024-32114 | Jolokia and the message API without credentials (Jolokia's version read) | `app.activemq.cve-2024-32114` | `apps.activemq-api`, safe | Probe, validated (6.1.1) |
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | Apache Shiro | CVE-2010-3863 | Paths compared uncanonicalized (`/./page` passes the rules) | `app.shiro.cve-2010-3863` | `apps.shiro-bypass`, safe | Probe, validated (1.0.0) |
+| Apache Shiro | CVE-2010-3863 | The same, `/./page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.0.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
+| Apache Shiro | CVE-2020-1957 | The same, `/yw/..;/page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.5.1) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
+| Spring Framework (on Jetty) | CVE-2025-41242 | The same segments, from the root (Java only) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.5) |
 | Elasticsearch | CVE-2015-3337 | Site plugins serve files through `../` (reads /etc/passwd) | `app.elasticsearch.cve-2015-3337` | `apps.elasticsearch-plugin`, safe | Probe, validated (1.4.4) |
+| Elasticsearch | CVE-2015-3337 | The same, from `/_plugin/head/` (the product catalog names it) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.4.4) |
 | Apache Struts 2 | CVE-2013-2251 | S2-016: OGNL after a `redirect:` prefix (a computed redirect) | `app.struts.cve-2013-2251` | `apps.struts`, safe | Probe, validated (2.3.13) |
 | Apache Struts 2 | CVE-2020-17530 | S2-061 (and S2-059): tag attributes evaluate `%{param}` again (a computed attribute) | `app.struts.cve-2020-17530` | `apps.struts`, safe | Probe, validated (2.5.25) |
 | Apache Struts 2 | CVE-2016-3081 | S2-032: OGNL in a `method:` parameter (a computed header) | `app.struts.cve-2016-3081` | `apps.struts`, safe | Probe, validated (2.3.28) |
@@ -164,7 +171,7 @@ adds its row.
 | Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Node.js 8.5.0 | CVE-2017-14849 | The same, through a detour (`../../../../yw/../../../../../`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.5.0) |
-| Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
+| Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe, validated (5.2.2) |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
@@ -218,6 +225,7 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
+| JetBrains TeamCity | CVE-2024-27199 | The same, for the diagnostics page, which redirects to sign in (the scan given it) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
@@ -231,6 +239,7 @@ adds its row.
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
+| Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
 | Nacos | CVE-2021-29442 | The Derby console runs SQL without credentials (a read-only SELECT) | `app.nacos.cve-2021-29442` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
@@ -270,6 +279,8 @@ adds its row.
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | The same, its classic-template parameter | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (2.5.1) |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
+| Duplicator (WordPress plugin) | CVE-2020-11738 | Its download action reads any file (`file=`; the product catalog names the action) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (1.3.26) |
+| WP Google Maps (WordPress plugin) | CVE-2019-10692 | Its REST markers route puts `fields` in the SELECT, time-based (the product catalog names the route) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.11.17) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
 | Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |

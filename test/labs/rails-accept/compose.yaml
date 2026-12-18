@@ -1,0 +1,16 @@
+# Rails rendering a file with render file: (vulhub's app) for apps.rails
+# (CVE-2019-5418: the Accept header names the template, so
+# ../../../../etc/passwd{{ reads any file): Rails 5.2.2 and 5.2.2.1 (the
+# fix). See README.md.
+#   docker compose -f test/labs/rails-accept/compose.yaml up -d --build
+services:
+  rails-522:
+    build: ./app
+    platform: linux/amd64
+    ports: ["127.0.0.1:10341:3000"]
+  rails-5221:
+    build:
+      context: ./app
+      args: {RAILS: 5.2.2.1}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10342:3000"]

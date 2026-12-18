@@ -22,3 +22,9 @@ docker compose -f test/labs/spring-jetty/compose.yaml down
 The check sends `/` + seven `阮严灵丰丰甲来/` + `etc/passw%64`, the UTF-8
 bytes as written (browsers and curl would encode them), wherever the stack
 doesn't rule out Java. One GET request.
+
+## Generic checks
+
+`http.static-traversal` finds 6.1.5 too, with the same segments: on Java
+it climbs with them from each directory it tries, the root first.
+`validate.py` expects both findings.

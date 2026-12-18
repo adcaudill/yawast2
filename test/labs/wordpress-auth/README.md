@@ -50,8 +50,8 @@ As of yawast 0.16.0 in development (about 110 minutes, 250,000 requests,
 | Plugin / area | Found |
 |---|---|
 | WP Statistics SQL injection | `inject.sqli` at `admin.php?page=wps_pages_page` `ID` (time-based, MySQL) |
-| WP Google Maps SQL injection | not found: `discovery.wp-rest` finds the route and `discovery.params` its undeclared `fields`, but the injection also needs `filter={}` and a column name as the value |
-| Duplicator path traversal | not found: `admin-ajax.php?action=duplicator_download` is linked from nowhere (a known-vulnerability check's job) |
+| WP Google Maps SQL injection | not found in that scan (the route without `filter={}` and a column name); since then `discovery.product-endpoints` recognizes the plugin by its readme and gives `inject.sqli` the route with both, which finds it time-based (`fields`) |
+| Duplicator path traversal | not found in that scan (the action is linked from nowhere); since then `discovery.product-endpoints` recognizes the plugin by its readme and gives `inject.path-traversal` the action, which reads a file outside the plugin's directory (certain, without signing in) |
 | Loginizer SQL injection | not found: the sign-in form isn't injected into, as a failed sign-in counts toward a lockout (Loginizer's own, here) |
 | Photo Gallery, Contact Form 7, wpDiscuz | not found: no gallery is set up; the form has no file field; wpDiscuz's upload is an AJAX action no page names |
 | WordPress | outdated and unsupported (5.4.2), users listed (REST API and archives), `readme.html` and `license.txt`, a password change without the current password (WordPress's design), comments' HTML stored for administrators (`unfiltered_html`, by design) |

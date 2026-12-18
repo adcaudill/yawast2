@@ -21,3 +21,10 @@ docker compose -f test/labs/elasticsearch-plugin/compose.yaml down
 
 The check lists the site plugins (`/_nodes/plugins`) and asks each for
 `/_plugin/<name>/../…/etc/passwd`, sent as written.
+
+## Generic checks
+
+`http.static-traversal` finds 1.4.4 too: `discovery.product-endpoints`
+recognizes Elasticsearch by its root's JSON and names `/_plugin/head/`,
+and the plain climb out of it reads /etc/passwd. `validate.py` expects both
+findings.

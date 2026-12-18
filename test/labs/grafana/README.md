@@ -18,3 +18,10 @@ docker compose -f test/labs/grafana/compose.yaml down
 The check reads Grafana's own `conf/defaults.ini` (no secrets) through a
 bundled plugin (`alertlist`, and others if that's removed). The root
 redirects to `/login`, whose boot data shows Grafana and its version.
+
+## Generic checks
+
+`http.static-traversal` finds 8.2.6 too: `discovery.product-endpoints`
+recognizes Grafana and names the bundled plugins' directories
+(`/public/plugins/alertlist/`), which nothing links to, and the plain
+climb out of them reads /etc/passwd. `validate.py` expects both findings.

@@ -3,12 +3,15 @@
 start shows it), scans both servers (at once) with apps.teamcity, and
 checks: 2023.11.3 reports CVE-2024-27198 (the REST API's server
 description through a missing page's jsp parameter) and CVE-2024-27199
-(the diagnostics page through /res/../), 2023.11.4 nothing.
+(the diagnostics page through /res/../), 2023.11.4 nothing. Then scans
+the diagnostics page itself (it redirects to sign in) with
+http.forbidden-bypass, which finds the same /res/../ on 2023.11.3.
 Pass yawast's path as the first argument, or have it on PATH."""
 import http.cookiejar, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 
 RULES = ["app.teamcity.cve-2024-27198", "app.teamcity.cve-2024-27199"]
 TARGETS = [("2023.11.3", "http://127.0.0.1:9241/", True), ("2023.11.4", "http://127.0.0.1:9242/", False)]
+GENERIC = "http.forbidden.bypass"
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
@@ -51,15 +54,16 @@ time.sleep(3)
 d = tempfile.mkdtemp()
 procs = []
 for name, url, vulnerable in TARGETS:
-    out = os.path.join(d, "".join(c if c.isalnum() else "_" for c in name) + ".json")
-    p = subprocess.Popen([yawast, "scan", url, "--checks", "recon.root,apps.teamcity", "--format", "json", "--output", out],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    procs.append((name, vulnerable, p, out))
+    for check, target, want in (("apps.teamcity", url, RULES), ("http.forbidden-bypass", url + "admin/diagnostic.jsp", [GENERIC])):
+        out = os.path.join(d, "".join(c if c.isalnum() else "_" for c in name + check) + ".json")
+        p = subprocess.Popen([yawast, "scan", target, "--checks", "recon.root,discovery.crawl," + check, "--format", "json", "--output", out],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        procs.append((f"{name}, {check}", want if vulnerable else [], p, out))
 ok = True
-for name, vulnerable, p, out in procs:
+for name, want, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in RULES})
-    good = got == (RULES if vulnerable else [])
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in RULES + [GENERIC]})
+    good = got == want
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
 shutil.rmtree(d)

@@ -24,3 +24,11 @@ The check reads `/login.jsp` (Openfire and its version), confirms
 keeps the page's title, not the log. (Decorated console pages answer
 that path with an error, as no user is signed in; the log viewer isn't
 decorated.)
+
+## Generic checks
+
+`http.forbidden-bypass` doesn't find CVE-2023-32315: the console's pages
+redirect to sign in, so they count as refused, but the way past is
+`%u002e%u002e` out of `/setup/setup-s/`, a directory nothing links to,
+written in an encoding only this flaw needs. The dedicated check is the
+one that finds it.
