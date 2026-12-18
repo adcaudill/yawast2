@@ -205,3 +205,31 @@ func TestPathRedirect(t *testing.T) {
 		}
 	}
 }
+
+// TestPathRedirectTrailingSlash: a handler stripping a trailing slash
+// (Jupyter Notebook's TrailingSlashHandler before 6.1.5, CVE-2020-26215)
+// sends //host/ to //host; 6.1.5 strips the leading slashes too.
+func TestPathRedirectTrailingSlash(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.EscapedPath()
+			if len(p) > 1 && strings.HasSuffix(p, "/") {
+				loc := "/" + strings.Trim(p, "/") // 6.1.5
+				if vulnerable {
+					loc = strings.TrimRight(p, "/") // 6.1.4
+				}
+				w.Header().Set("Location", loc)
+				w.WriteHeader(http.StatusFound)
+				return
+			}
+			fmt.Fprint(w, "<html>Hello, world.</html>")
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, redirect.Check{})
+		srv.Close()
+		got := len(rep.Findings) == 1 && rep.Findings[0].Location.ParameterIn == "path"
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}

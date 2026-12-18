@@ -164,36 +164,45 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 	return nil
 }
 
-// pathRedirect asks for //<marker host> at the site's root: a server that
-// redirects it to //<marker host>/ (Django's CommonMiddleware adding a
-// slash before 2.0.8 and 1.11.15, CVE-2018-14574, where a catch-all
-// pattern makes the slashed path exist) sends the browser to that host.
+// pathRedirect asks for //<marker host>, and //<marker host>/, at the site's
+// root: a server that redirects one to the other, adding the slash
+// (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, where
+// a catch-all pattern makes the slashed path exist) or stripping it
+// (Jupyter Notebook before 6.1.5, CVE-2020-26215), sends the browser to
+// that host.
 func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
-	u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "//" + host}
-	// In Path, not Opaque: Go sends a path starting with // as written,
-	// where an opaque one would become an absolute URL.
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
-	if err != nil {
-		return nil
+	for _, v := range []struct{ path, how string }{
+		{"//" + host, "//<host> sent to //<host>/ (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, " +
+			"does this where a catch-all URL pattern makes the slashed path exist)"},
+		{"//" + host + "/", "//<host>/ sent to //<host>, its trailing slash stripped (Jupyter Notebook before 6.1.5, " +
+			"CVE-2020-26215)"},
+	} {
+		u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: v.path}
+		// In Path, not Opaque: Go sends a path starting with // as written,
+		// where an opaque one would become an absolute URL.
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
+		if err != nil {
+			return nil
+		}
+		req.URL = &u
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		how, highlight, conf := redirectsTo(ex, host)
+		if how == "" {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = v.path
+		ev.Highlight = highlight
+		ev.Data = map[string]string{"redirect": how, "in": "the path: " + v.how}
+		return &finding.Finding{RuleID: rule, Confidence: conf,
+			Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
+			Evidence: ev}
 	}
-	req.URL = &u
-	ex, err := env.HTTP.Do(req)
-	if err != nil {
-		return nil
-	}
-	how, highlight, conf := redirectsTo(ex, host)
-	if how == "" {
-		return nil
-	}
-	ev := ex.Evidence()
-	ev.Payload = "//" + host
-	ev.Highlight = highlight
-	ev.Data = map[string]string{"redirect": how, "in": "the path: //<host> sent to //<host>/ (Django's CommonMiddleware " +
-		"before 2.0.8 and 1.11.15, CVE-2018-14574, does this where a catch-all URL pattern makes the slashed path exist)"}
-	return &finding.Finding{RuleID: rule, Confidence: conf,
-		Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
-		Evidence: ev}
+	return nil
 }
 
 // targetHost resolves a redirect target against base as a browser does
