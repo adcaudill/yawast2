@@ -49,8 +49,13 @@ func (Check) Meta() engine.Meta {
 	}
 }
 
-// wrapper places a command after the original value. {c} is the command.
+// wrapper places a command after the original value (or, for the open-*
+// wrappers, in place of it). {c} is the command.
 type wrapper struct{ name, tmpl string }
+
+// replaces reports whether w's payload replaces the value rather than
+// follows it.
+func (w wrapper) replaces() bool { return strings.HasPrefix(w.name, "open-") }
 
 var posixWrappers = []wrapper{
 	{"semicolon", ";{c}"},
@@ -64,6 +69,10 @@ var posixWrappers = []wrapper{
 	// Closing a quoted argument first.
 	{"quote-semicolon", "';{c};'"},
 	{"dquote-semicolon", `";{c};"`},
+	// In place of the value: a file name opened by Ruby's Kernel#open
+	// (Net::FTP's getbinaryfile, CVE-2017-17405) or Perl's two-argument
+	// open runs a command when it starts with |.
+	{"open-pipe", "|{c}"},
 }
 
 // noSpaceWrappers run the command with ${IFS} for spaces, for inputs that
@@ -133,8 +142,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
-func send(ctx context.Context, env *engine.Env, p inject.Point, payload string) (*httpx.Exchange, error) {
-	req, err := p.Build(ctx, payload, inject.Append)
+func send(ctx context.Context, env *engine.Env, p inject.Point, w wrapper, payload string) (*httpx.Exchange, error) {
+	mode := inject.Append
+	if w.replaces() {
+		mode = inject.Replace
+	}
+	req, err := p.Build(ctx, payload, mode)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +223,7 @@ func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells
 	try := func(w wrapper, k shellKind) (*httpx.Exchange, string, string, bool) {
 		cmd, marker := echoCommand(k)
 		payload := strings.ReplaceAll(w.tmpl, "{c}", cmd)
-		ex, err := send(ctx, env, p, payload)
+		ex, err := send(ctx, env, p, w, payload)
 		if err != nil {
 			return nil, "", "", false
 		}
@@ -265,6 +278,7 @@ var timeWrappers = []struct {
 	{posixWrappers[7], "sleep {d}"},
 	{posixWrappers[8], "sleep {d}"},
 	{posixWrappers[9], "sleep {d}"},
+	{posixWrappers[10], "sleep {d}"},
 	// ping -n N waits about N-1 seconds; {d1} is seconds+1.
 	{windowsWrappers[0], "ping -n {d1} 127.0.0.1"},
 }
@@ -283,7 +297,7 @@ func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) 
 		probe := func(ctx context.Context, secs int) (time.Duration, error) {
 			cmd := strings.NewReplacer("{d}", strconv.Itoa(secs), "{d1}", strconv.Itoa(secs+1)).Replace(tw.cmd)
 			payload := strings.ReplaceAll(tw.tmpl, "{c}", cmd)
-			ex, err := send(ctx, env, p, payload)
+			ex, err := send(ctx, env, p, tw.wrapper, payload)
 			if err != nil {
 				return 0, err
 			}
@@ -338,6 +352,7 @@ var oobWrappers = []struct {
 	{wrapper{"backtick", "`{c}`"}, false},
 	{wrapper{"quote-semicolon", "';{c};'"}, false},
 	{wrapper{"dquote-semicolon", `";{c};"`}, false},
+	{wrapper{"open-pipe", "|{c}"}, false},
 }
 
 // oobBased runs a lookup of an out-of-band host through each separator,
@@ -371,7 +386,7 @@ func oobBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) {
 			return
 		}
 		payload = strings.ReplaceAll(w.tmpl, "{c}", "nslookup "+host+" || ping -c 1 "+host)
-		if ex, err := send(ctx, env, p, payload); err == nil {
+		if ex, err := send(ctx, env, p, w.wrapper, payload); err == nil {
 			sent.Sent(ex)
 		}
 	}

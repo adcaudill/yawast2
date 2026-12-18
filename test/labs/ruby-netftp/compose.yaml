@@ -1,0 +1,24 @@
+# vulhub's Sinatra app downloading over FTP with Net::FTP, for validating
+# inject.cmdi against CVE-2017-17405 (getbinaryfile opens the local file
+# with Kernel#open, so a name starting with | runs a command): Ruby 2.4.1
+# (vulhub's image) and 2.4.3 (fixed, fixed/), and an anonymous FTP server
+# (ftp/). See README.md.
+#   docker compose -f test/labs/ruby-netftp/compose.yaml up -d --build
+x-web: &web
+  command: ["ruby", "web.rb", "-p", "8080", "-o", "0.0.0.0"]
+  working_dir: /usr/src
+  volumes: ["./web.rb:/usr/src/web.rb:ro"]
+  depends_on: [ftp]
+services:
+  ftp:
+    build: ./ftp
+  ruby-241:
+    <<: *web
+    image: vulhub/ruby:2.4.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10311:8080"]
+  ruby-243:
+    <<: *web
+    build: ./fixed
+    platform: linux/amd64
+    ports: ["127.0.0.1:10312:8080"]
