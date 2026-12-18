@@ -1,0 +1,18 @@
+# Elasticsearch 1.x with the head site plugin, for
+# apps.elasticsearch-plugin (CVE-2015-3337: site plugins serve files
+# outside their directory): 1.4.4 and 1.6.0 (fixed), vulhub's images with
+# the plugin added (Dockerfile). See README.md.
+#   docker compose -f test/labs/elasticsearch-plugin/compose.yaml up -d --build
+x-es: &es
+  platform: linux/amd64
+services:
+  es-144:
+    <<: *es
+    build: {context: ., args: {ES: "1.4.4"}}
+    command: ["elasticsearch", "-Des.cluster.name=lab-es-144", "-Des.discovery.zen.ping.multicast.enabled=false"]
+    ports: ["127.0.0.1:10061:9200"]
+  es-160:
+    <<: *es
+    build: {context: ., args: {ES: "1.6.0"}}
+    command: ["elasticsearch", "-Des.cluster.name=lab-es-160", "-Des.discovery.zen.ping.multicast.enabled=false"]
+    ports: ["127.0.0.1:10062:9200"]

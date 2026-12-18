@@ -2453,3 +2453,21 @@ rules:
     references:
       - title: GHSA-gwcr-j4wh-j3cq (CVE-2021-28169)
         url: https://github.com/eclipse/jetty.project/security/advisories/GHSA-gwcr-j4wh-j3cq
+
+  - id: app.elasticsearch.cve-2015-3337
+    name: Elasticsearch Site Plugin Path Traversal (CVE-2015-3337)
+    severity: high
+    description: >-
+      Elasticsearch before 1.4.5 (and 1.5.0 to 1.5.1) serves a site plugin's
+      files from a path that ../ climbs out of, without credentials: yawast
+      read /etc/passwd through a site plugin. Any file the node can read is
+      exposed: its configuration, keystores, and index data.
+    remediation: >-
+      Update Elasticsearch (1.x is long unsupported), remove site plugins,
+      and keep the HTTP API (9200) off networks that don't need it, behind
+      authentication.
+    cwe: [22]
+    tags: [apps, elasticsearch, java, traversal, disclosure]
+    references:
+      - title: CVE-2015-3337
+        url: https://nvd.nist.gov/vuln/detail/CVE-2015-3337
