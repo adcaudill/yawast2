@@ -1,0 +1,14 @@
+# n8n with a file-upload form workflow (vulhub's), for apps.n8n-form
+# (CVE-2026-21858: a form webhook takes a JSON body's files as uploads, so
+# a file path reads any file): 1.65.0 (vulhub's image) and 1.121.0 (fixed:
+# the official image with vulhub's setup, app/). See README.md.
+#   docker compose -f test/labs/n8n/compose.yaml up -d --build
+services:
+  n8n-1650:
+    image: vulhub/n8n:1.65.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10111:5678"]
+  n8n-11210:
+    build: {context: ./app, args: {N8N: "1.121.0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10112:5678"]
