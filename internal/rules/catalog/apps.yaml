@@ -2491,3 +2491,23 @@ rules:
     references:
       - title: Spring - CVE-2025-41242
         url: https://spring.io/security/cve-2025-41242
+
+  - id: app.nginx-ui.cve-2026-27944
+    name: Nginx UI Backup Without Authentication (CVE-2026-27944)
+    severity: critical
+    description: >-
+      Nginx UI before 2.3.3 registers /api/backup without authentication:
+      yawast was sent the full backup, and the key that decrypts it in the
+      X-Backup-Security header (neither is kept). Anyone takes the node
+      secret, which signs in as an administrator, every user's credentials,
+      and the nginx configuration, and from the admin API, a shell on the
+      server.
+    remediation: >-
+      Update Nginx UI to 2.3.3 or later, change the node secret, JWT
+      secret, and every user's password, and keep the UI (9000) off
+      networks that don't need it.
+    cwe: [306, 200]
+    tags: [apps, nginx-ui, go, auth, disclosure]
+    references:
+      - title: GHSA-g9w5-qffc-6762 (CVE-2026-27944)
+        url: https://github.com/0xJacky/nginx-ui/security/advisories/GHSA-g9w5-qffc-6762
