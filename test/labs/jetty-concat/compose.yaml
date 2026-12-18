@@ -1,0 +1,17 @@
+# Eclipse Jetty serving an app that concatenates its static files with
+# ConcatServlet, for apps.jetty-concat (CVE-2021-28169: a double-encoded
+# WEB-INF slips past it): 9.4.40 (vulhub's image, servlets module on) and
+# 9.4.43 (fixed, the official image, servlets module added). See README.md.
+#   docker compose -f test/labs/jetty-concat/compose.yaml up -d
+services:
+  jetty-9440:
+    image: vulhub/jetty:9.4.40
+    platform: linux/amd64
+    volumes: ["./webapp:/opt/jetty/webapps/ROOT:ro"]
+    ports: ["127.0.0.1:10051:8080"]
+  jetty-9443:
+    image: jetty:9.4.43
+    platform: linux/amd64
+    command: ["sh", "-c", "java -jar $$JETTY_HOME/start.jar --add-to-start=servlets && exec /docker-entrypoint.sh java -jar $$JETTY_HOME/start.jar"]
+    volumes: ["./webapp:/var/lib/jetty/webapps/ROOT:ro"]
+    ports: ["127.0.0.1:10052:8080"]

@@ -2434,3 +2434,22 @@ rules:
         url: https://owncloud.com/security-advisories/disclosure-of-sensitive-credentials-and-configuration-in-containerized-deployments/
       - title: CISA KEV - CVE-2023-49103
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.jetty.cve-2021-28169
+    name: Jetty ConcatServlet WEB-INF Disclosure (CVE-2021-28169)
+    severity: medium
+    description: >-
+      Eclipse Jetty's ConcatServlet (9.4.40 and earlier, 10.0.0 to 10.0.2,
+      11.0.0 to 11.0.2) decodes the files it joins twice, so a
+      double-encoded WEB-INF slips past its check: yawast read the
+      deployment descriptor through ?/%2557EB-INF/web.xml, which it refused
+      asked plainly. The application's classes and libraries (its code,
+      configuration, and secrets) can be read the same way.
+    remediation: >-
+      Update Jetty to 9.4.41, 10.0.3, or 11.0.3 or later, or stop mapping
+      ConcatServlet (serve static files from a front end).
+    cwe: [22, 200]
+    tags: [apps, jetty, java, disclosure]
+    references:
+      - title: GHSA-gwcr-j4wh-j3cq (CVE-2021-28169)
+        url: https://github.com/eclipse/jetty.project/security/advisories/GHSA-gwcr-j4wh-j3cq
