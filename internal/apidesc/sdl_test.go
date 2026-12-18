@@ -48,9 +48,9 @@ func TestParseSDL(t *testing.T) {
 		names = append(names, p.Name)
 	}
 	sort.Strings(names)
-	// search needs an input object; the enum argument of order is optional,
-	// so it is left out; mutations are never tested.
-	if got := strings.Join(names, " "); got != "order.id product.name products.category user.login" {
+	// search's input object gives its text field; the enum argument of
+	// order is optional, so it is left out; mutations are never tested.
+	if got := strings.Join(names, " "); got != "order.id product.name products.category search.filter.text user.login" {
 		t.Errorf("points: %s", got)
 	}
 

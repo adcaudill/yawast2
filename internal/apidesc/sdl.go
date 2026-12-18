@@ -15,6 +15,8 @@ var (
 	sdlSchemaQuery = regexp.MustCompile(`\bschema\s*(?:@\w+(?:\([^)]*\))?\s*)*\{[^}]*\bquery\s*:\s*([_A-Za-z]\w*)`)
 	sdlField       = regexp.MustCompile(`([_A-Za-z]\w*)\s*(\([^)]*\))?\s*:\s*([\[\]\w!\s]+?)(?:\s*@|\s+[_A-Za-z]\w*\s*[(:]|\s*$)`)
 	sdlArg         = regexp.MustCompile(`([_A-Za-z]\w*)\s*:\s*([\[\]\w!]+)`)
+	sdlEnumValue   = regexp.MustCompile(`\b[_A-Za-z]\w*\b`)
+	sdlDirective   = regexp.MustCompile(`@\w+(?:\([^)]*\))?`)
 )
 
 var builtinScalars = map[string]bool{"String": true, "ID": true, "Int": true, "Float": true, "Boolean": true}
@@ -68,9 +70,27 @@ func ParseSDL(sdl string) (*Schema, error) {
 	}{query}
 	for name, kind := range kinds {
 		t := schemaType{Kind: kind, Name: name}
-		if name == query {
-			for _, body := range typeBodies(src, query) {
+		switch {
+		case name == query:
+			for _, body := range typeBodies(src, "type", query) {
 				t.Fields = append(t.Fields, parseFields(body, kinds)...)
+			}
+		case kind == "INPUT_OBJECT":
+			for _, body := range typeBodies(src, "input", name) {
+				for _, f := range parseFields(body, kinds) {
+					t.InputFields = append(t.InputFields, struct {
+						Name string   `json:"name"`
+						Type *TypeRef `json:"type"`
+					}{f.Name, f.Type})
+				}
+			}
+		case kind == "ENUM":
+			for _, body := range typeBodies(src, "enum", name) {
+				for _, v := range sdlEnumValue.FindAllString(sdlDirective.ReplaceAllString(body, ""), -1) {
+					t.EnumValues = append(t.EnumValues, struct {
+						Name string `json:"name"`
+					}{v})
+				}
 			}
 		}
 		s.Types = append(s.Types, t)
@@ -90,6 +110,13 @@ type schemaType = struct {
 		} `json:"args"`
 		Type *TypeRef `json:"type"`
 	} `json:"fields"`
+	InputFields []struct {
+		Name string   `json:"name"`
+		Type *TypeRef `json:"type"`
+	} `json:"inputFields"`
+	EnumValues []struct {
+		Name string `json:"name"`
+	} `json:"enumValues"`
 }
 
 type schemaField = struct {
@@ -101,10 +128,10 @@ type schemaField = struct {
 	Type *TypeRef `json:"type"`
 }
 
-// typeBodies returns the bodies (between braces) of type name's
-// declaration and extensions.
-func typeBodies(src, name string) []string {
-	re := regexp.MustCompile(`\btype\s+` + regexp.QuoteMeta(name) + `\b[^{]*\{`)
+// typeBodies returns the bodies (between braces) of the declaration and
+// extensions of name, a keyword's (type, input, enum).
+func typeBodies(src, keyword, name string) []string {
+	re := regexp.MustCompile(`\b` + keyword + `\s+` + regexp.QuoteMeta(name) + `\b[^{]*\{`)
 	var out []string
 	for _, loc := range re.FindAllStringIndex(src, -1) {
 		depth, start := 1, loc[1]
