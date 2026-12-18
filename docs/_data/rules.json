@@ -49,6 +49,48 @@
     }
   },
   {
+    "id": "app.activemq.cve-2024-32114",
+    "name": "Apache ActiveMQ Jolokia and REST API Without Credentials (CVE-2024-32114)",
+    "severity": "high",
+    "description": "Apache ActiveMQ Classic 6 (6.0.0 to 6.1.1) leaves its web console's /api context unauthenticated by default: Jolokia answered at /api/jolokia without credentials. Anyone reads, sends, and purges messages (/api/message) and invokes the broker's MBean operations, which, with CVE-2026-34197, runs code on the server.",
+    "remediation": "Update ActiveMQ to 6.1.2 or later, or add a security constraint for /api/* to conf/jetty.xml. Keep the web console (8161) off networks that don't need it.",
+    "cwe": [
+      306,
+      1188
+    ],
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache ActiveMQ - CVE-2024-32114",
+        "url": "https://activemq.apache.org/security-advisories.data/CVE-2024-32114-announcement.txt"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.admin-panel",
     "name": "Administration Console Exposed",
     "severity": "low",
@@ -75,6 +117,47 @@
       ],
       "owasp-top10-2021": [
         "A05"
+      ]
+    }
+  },
+  {
+    "id": "app.aiohttp.cve-2024-23334",
+    "name": "aiohttp Static Route Path Traversal (CVE-2024-23334)",
+    "severity": "high",
+    "description": "The site runs aiohttp before 3.9.2 with a static route added with follow_symlinks=True, which doesn't keep requests inside its directory: yawast read /etc/passwd through ../ segments. Any file the process can read (source, configuration, keys) is exposed. Exploited (ransomware groups, 2024).",
+    "remediation": "Update aiohttp to 3.9.2 or later, don't set follow_symlinks=True, and serve static files from a front end (nginx) rather than the application where you can.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "python",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-5h86-8mv2-jq9f (CVE-2024-23334)",
+        "url": "https://github.com/aio-libs/aiohttp/security/advisories/GHSA-5h86-8mv2-jq9f"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -606,6 +689,35 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.digest-auth-bypass",
+    "name": "Digest Authentication Bypassed by a Bare User Name (CVE-2018-8715)",
+    "severity": "critical",
+    "description": "The server's HTTP Digest authentication lets a request through on an Authorization header naming a user and nothing else (no nonce, response, or realm): a page that asked for Digest credentials was served that way. Embedthis Appweb before 7.0.3 does this for digest and form authentication (CVE-2018-8715), common in embedded devices' web interfaces. Anyone signs in as that user.",
+    "remediation": "Update Appweb to 7.0.3 or later (or the device's firmware), and keep management interfaces off networks that don't need them.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "apps",
+      "auth",
+      "appweb"
+    ],
+    "references": [
+      {
+        "title": "Tenable - Appweb authentication bypass (CVE-2018-8715)",
+        "url": "https://www.tenable.com/security/research/tra-2018-04"
+      }
+    ],
+    "compliance": {
+      "owasp-top10": [
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A07"
       ]
     }
   },
@@ -1718,6 +1830,50 @@
     }
   },
   {
+    "id": "app.metabase.cve-2021-41277",
+    "name": "Metabase GeoJSON Local File Inclusion (CVE-2021-41277)",
+    "severity": "critical",
+    "description": "Metabase (x.33.0 to x.40.4) fetches the URL /api/geojson is given for a custom map, without credentials and with file: URLs allowed: yawast read /etc/passwd that way. Any file the server can read is exposed, its environment variables (/proc/self/environ: database credentials, the encryption key) included. Exploited widely.",
+    "remediation": "Update Metabase to 0.40.5 or 1.40.5 (or later), and keep it off networks that don't need it.",
+    "cwe": [
+      22,
+      73
+    ],
+    "tags": [
+      "apps",
+      "metabase",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-w73v-6p7p-fpfr (CVE-2021-41277)",
+        "url": "https://github.com/metabase/metabase/security/advisories/GHSA-w73v-6p7p-fpfr"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.metabase.cve-2023-38646",
     "name": "Metabase Pre-Auth RCE via Setup Token (CVE-2023-38646)",
     "severity": "critical",
@@ -1808,6 +1964,51 @@
     }
   },
   {
+    "id": "app.nacos.cve-2021-29442",
+    "name": "Nacos Derby Console Without Credentials (CVE-2021-29442)",
+    "severity": "critical",
+    "description": "Nacos before 1.4.1 serves its embedded Derby database's console, /nacos/v1/cs/ops/derby, without credentials whatever its authentication setting: yawast's read-only SELECT computed a product there. Anyone reads the database (users and password hashes, configuration, its secrets), and Derby's procedures load Java code, running it on the server.",
+    "remediation": "Update Nacos to 1.4.1 or later, turn authentication on (nacos.core.auth.enabled), and use an external database rather than the embedded one in production.",
+    "cwe": [
+      306,
+      89
+    ],
+    "tags": [
+      "apps",
+      "nacos",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Nacos issue 4463 (CVE-2021-29442)",
+        "url": "https://github.com/alibaba/nacos/issues/4463"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.nacos.unauthenticated",
     "name": "Nacos Without Authentication",
     "severity": "critical",
@@ -1875,6 +2076,52 @@
       "owasp-api": [
         "API1",
         "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nexus.cve-2024-4956",
+    "name": "Sonatype Nexus Repository Path Traversal (CVE-2024-4956)",
+    "severity": "high",
+    "description": "Sonatype Nexus Repository 3 (before 3.68.1) serves any file the server can read through a path of encoded slashes and dot segments, without credentials: yawast read /etc/passwd that way. The same path reads Nexus's admin.password, its database, and keys. Exploited widely (CISA KEV).",
+    "remediation": "Update Nexus Repository to 3.68.1 or later (or apply Sonatype's jetty.xml mitigation), and change the admin password and any keys stored under its data directory if it was reachable.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Sonatype - CVE-2024-4956",
+        "url": "https://support.sonatype.com/hc/en-us/articles/29416509323923-CVE-2024-4956-Nexus-Repository-3-Path-Traversal-2024-05-16"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-4956",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
       ],
       "owasp-top10": [
         "A01",
@@ -2124,6 +2371,56 @@
         "A01",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.ofbiz.cve-2024-38856",
+    "name": "Apache OFBiz ProgramExport Without Credentials (CVE-2024-38856)",
+    "severity": "critical",
+    "description": "Apache OFBiz (18.12.14 and earlier) renders a view named after webtools' main page (/webtools/control/main/ProgramExport) without the login check, and ProgramExport runs the Groovy it is given: yawast's Groovy threw an exception holding a product it computed, shown in the page. Anyone runs code on the server. Exploited widely (CISA KEV).",
+    "remediation": "Update OFBiz to 18.12.15 or later (18.12.16 for the related CVE-2024-45195), and keep webtools off networks that don't need it.",
+    "cwe": [
+      94,
+      863
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "Apache OFBiz - CVE-2024-38856",
+        "url": "https://ofbiz.apache.org/security.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-38856",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -3379,6 +3676,54 @@
     }
   },
   {
+    "id": "app.teamcity.cve-2024-27198",
+    "name": "JetBrains TeamCity Authentication Bypass (CVE-2024-27198)",
+    "severity": "critical",
+    "description": "JetBrains TeamCity On-Premises (before 2023.11.4) forwards a request for a page that doesn't exist, with ?jsp=\u003cpath\u003e;.jsp, to that path without authentication: yawast read the REST API's server description that way, where /app/rest/server itself was refused. Anyone creates administrators and access tokens through the REST API, and runs code through builds. Exploited widely (CISA KEV).",
+    "remediation": "Update TeamCity to 2023.11.4 or later (or install JetBrains' security patch plugin), and look for administrators, tokens, and plugins nobody added.",
+    "cwe": [
+      288,
+      22
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "JetBrains - CVE-2024-27198",
+        "url": "https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/"
+      },
+      {
+        "title": "CISA KEV - CVE-2024-27198",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.telerik.async-upload",
     "name": "Telerik RadAsyncUpload Handler Enabled",
     "severity": "low",
@@ -3889,6 +4234,94 @@
     "compliance": {
       "cwe-top25": [
         "CWE-284",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vite.cve-2025-30208",
+    "name": "Vite server.fs Bypass with ?raw?? (CVE-2025-30208)",
+    "severity": "high",
+    "description": "This Vite dev server (before 6.2.3, 6.1.2, 6.0.12, 5.4.15, and 4.5.10), exposed to the network, serves files outside the project when the /@fs/ URL ends in ?raw?? or ?import\u0026raw??: yawast read /etc/passwd that way, where /@fs/etc/passwd itself was refused. Any file the developer's account can read (keys, credentials, source) is exposed. Exploited (CISA KEV).",
+    "remediation": "Update Vite (6.2.3, 6.1.2, 6.0.12, 5.4.15, 4.5.10, or later), and don't expose the dev server (--host, server.host) to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-x574-m823-4x7w (CVE-2025-30208)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-x574-m823-4x7w"
+      },
+      {
+        "title": "CISA KEV - CVE-2025-30208",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vite.cve-2025-32395",
+    "name": "Vite server.fs Bypass with a",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.6, 6.1.5, 6.0.15, 5.4.18, and 4.5.13), exposed to the network on Node or Bun, skips its server.fs check for a request whose path holds a # (which Node passes on): yawast read /etc/passwd through /@fs/x/#/../.., where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.6, 6.1.5, 6.0.15, 5.4.18, 4.5.13, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-356w-63v5-8wf4 (CVE-2025-32395)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-356w-63v5-8wf4"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
         "CWE-200"
       ],
       "nist-800-53": [

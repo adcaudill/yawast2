@@ -77,6 +77,7 @@ adds its row.
 | Openfire | CVE-2023-32315 | The admin console reached from `/setup/` through `%u002e%u002e` (its log viewer; the log not kept) | `app.openfire.cve-2023-32315` | `apps.openfire`, safe | Probe, validated (4.7.4) |
 | GlassFish | CVE-2017-1000028 | The admin listener's `/theme/` climbs with overlong UTF-8 dots (reads /etc/passwd) | `app.glassfish.cve-2017-1000028` | `apps.glassfish-traversal`, safe | Probe, validated (4.1) |
 | nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
+| Embedthis Appweb | CVE-2018-8715 | Digest (and form) authentication passed by a header naming a user and nothing else | `app.digest-auth-bypass` | `apps.digest-bypass`, safe | Weakness, validated (7.0.1) |
 | uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
 
 ## Languages, runtimes, and frameworks
@@ -90,6 +91,7 @@ adds its row.
 | H2 (web console) | CVE-2021-42392 | JNDI through the `javax.naming.InitialContext` driver | `app.h2.cve-2021-42392` | `apps.h2-console`, safe (`--oob`: an LDAP lookup) | Probe, validated (1.4.197, 2.0.204) |
 | Apache Flink | CVE-2020-17519 | The log handler reads any file (`..%252f`, /etc/passwd) | `app.flink.cve-2020-17519` | `apps.flink`, safe | Probe, validated (1.11.2) |
 | Spring Security | CVE-2022-22978 | Regex matchers miss a trailing `%0a`/`%0d` (a guarded page served) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (5.6.3) |
+| Apache ActiveMQ 6 | CVE-2024-32114 | Jolokia and the message API without credentials (Jolokia's version read) | `app.activemq.cve-2024-32114` | `apps.activemq-api`, safe | Probe, validated (6.1.1) |
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | Apache Shiro | CVE-2010-3863 | Paths compared uncanonicalized (`/./page` passes the rules) | `app.shiro.cve-2010-3863` | `apps.shiro-bypass`, safe | Probe, validated (1.0.0) |
@@ -130,6 +132,7 @@ adds its row.
 |---|---|---|---|---|---|
 | Django | CVE-2018-14574 | `CommonMiddleware` redirects `//host` to `//host/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.0.7) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
+| aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
 | Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe |
@@ -151,6 +154,8 @@ adds its row.
 | Vite | CVE-2026-140097 | Dev server code injection | `app.vite.cve-2026-140097` | `apps.vite-external`, safe | Probe |
 | Vite | CVE-2026-39363 | Dev server file read over its WebSocket | `app.vite.cve-2026-39363` | `apps.vite-files`, safe | Probe |
 | Vite | CVE-2026-39364 | `server.fs.deny` bypass | `app.vite.cve-2026-39364` | `apps.vite-files`, safe | Probe |
+| Vite | CVE-2025-30208 | `/@fs/` files outside the project served with `?raw??` (reads /etc/passwd) | `app.vite.cve-2025-30208` | `apps.vite-files`, safe | Probe, validated (6.2.2) |
+| Vite | CVE-2025-32395 | `/@fs/` check skipped for a `#` in the path (reads /etc/passwd) | `app.vite.cve-2025-32395` | `apps.vite-files`, safe | Probe, validated (6.2.2, 6.2.3, 6.2.5) |
 | Vite | CVE-2023-34092 | `server.fs.deny` bypass with a double slash | `app.vite.cve-2023-34092` | `apps.vite-files`, safe | Probe |
 | Vite RSC plugin | CVE-2025-67489 | Server function import | `app.vite.cve-2025-67489` | `apps.vite-rsc`, safe | Probe |
 
@@ -172,20 +177,25 @@ adds its row.
 |---|---|---|---|---|---|
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
+| Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
+| JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
+| Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
+| Nacos | CVE-2021-29442 | The Derby console runs SQL without credentials (a read-only SELECT) | `app.nacos.cve-2021-29442` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Apache Airflow | CVE-2020-17526 | Sessions signed with the default `secret_key` (`temporary_key`), verified offline | `app.airflow.cve-2020-17526` | `http.flask-session`, safe | Probe, validated (1.10.10, 1.10.11) |
 | Apache Airflow | CVE-2020-13927 | The experimental REST API open without credentials | `app.airflow.cve-2020-13927` | `apps.airflow`, safe | Probe |
 | Apache Airflow | CVE-2020-11978 | The example DAG runs a triggered run's message as a shell command | `app.airflow.cve-2020-11978` | `apps.airflow`, safe (read); dangerous (a run printing a computed marker) | Probe, validated (1.10.10) |
 | Apache Druid | CVE-2021-25646 | JavaScript turned on by the sampler's spec, and run | `app.druid.cve-2021-25646` | `apps.druid`, safe | Probe, validated (0.20.0) |
 | Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
+| Apache OFBiz | CVE-2024-38856 | ProgramExport reached through webtools' main page runs Groovy (an exception holding a computed product) | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Probe, validated (17.12.01 to 18.12.14) |
 | Apache OFBiz | CVE-2023-51467 | Authentication bypass (`requirePasswordChange=Y`) | `app.ofbiz.cve-2023-51467` | `apps.ofbiz`, safe | Probe, validated (18.12.09, 18.12.10) |
 | Apache OFBiz | CVE-2020-9496 | XML-RPC deserializes objects without credentials | `app.ofbiz.cve-2020-9496` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (17.12.01) |
 | Apache OFBiz | CVE-2023-49070 | XML-RPC deserialization through the authentication bypass | `app.ofbiz.cve-2023-49070` | `apps.ofbiz`, safe (certain with `--oob`: URLDNS) | Probe, validated (18.12.09) |

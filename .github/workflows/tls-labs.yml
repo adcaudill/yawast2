@@ -126,6 +126,21 @@ on:
       - 'checks/apps/langflow.go'
       - 'checks/apps/openfire.go'
       - 'checks/inject/redirect/**'
+      - 'test/labs/vite-fs/**'
+      - 'test/labs/aiohttp/**'
+      - 'test/labs/nexus/**'
+      - 'test/labs/teamcity/**'
+      - 'test/labs/ofbiz-programexport/**'
+      - 'test/labs/activemq-api/**'
+      - 'test/labs/metabase-geojson/**'
+      - 'test/labs/appweb/**'
+      - 'checks/apps/vite.go'
+      - 'checks/apps/aiohttp.go'
+      - 'checks/apps/nexus.go'
+      - 'checks/apps/teamcity.go'
+      - 'checks/apps/ofbizprogram.go'
+      - 'checks/apps/activemqapi.go'
+      - 'checks/apps/digestbypass.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -276,6 +291,21 @@ on:
       - 'checks/apps/langflow.go'
       - 'checks/apps/openfire.go'
       - 'checks/inject/redirect/**'
+      - 'test/labs/vite-fs/**'
+      - 'test/labs/aiohttp/**'
+      - 'test/labs/nexus/**'
+      - 'test/labs/teamcity/**'
+      - 'test/labs/ofbiz-programexport/**'
+      - 'test/labs/activemq-api/**'
+      - 'test/labs/metabase-geojson/**'
+      - 'test/labs/appweb/**'
+      - 'checks/apps/vite.go'
+      - 'checks/apps/aiohttp.go'
+      - 'checks/apps/nexus.go'
+      - 'checks/apps/teamcity.go'
+      - 'checks/apps/ofbizprogram.go'
+      - 'checks/apps/activemqapi.go'
+      - 'checks/apps/digestbypass.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -438,6 +468,22 @@ jobs:
           - lab: openfire
             validate: python3 validate.py "$YAWAST"
           - lab: django-redirect
+            validate: python3 validate.py "$YAWAST"
+          - lab: vite-fs
+            validate: python3 validate.py "$YAWAST"
+          - lab: aiohttp
+            validate: python3 validate.py "$YAWAST"
+          - lab: nexus
+            validate: python3 validate.py "$YAWAST"
+          - lab: teamcity
+            validate: python3 validate.py "$YAWAST"
+          - lab: ofbiz-programexport
+            validate: python3 validate.py "$YAWAST"
+          - lab: activemq-api
+            validate: python3 validate.py "$YAWAST"
+          - lab: metabase-geojson
+            validate: python3 validate.py "$YAWAST"
+          - lab: appweb
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

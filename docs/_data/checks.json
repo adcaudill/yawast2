@@ -1658,6 +1658,46 @@
     ]
   },
   {
+    "id": "apps.activemq-api",
+    "name": "Apache ActiveMQ Jolokia and REST API without credentials (CVE-2024-32114)",
+    "description": "On ActiveMQ's web console, asks /api/jolokia/version without credentials: an answer means the broker's JMX operations and message API are open to anyone. One GET request.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.activemq.cve-2024-32114"
+    ]
+  },
+  {
+    "id": "apps.aiohttp-static",
+    "name": "aiohttp static route path traversal (CVE-2024-23334)",
+    "description": "On aiohttp, requests /etc/passwd from the site's static directories through ../ segments: the file means a follow_symlinks static route serves any file. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "python",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.aiohttp.cve-2024-23334"
+    ],
+    "affects": [
+      {
+        "product": "aiohttp",
+        "versions": [
+          "\u003c3.9.2"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.airflow",
     "name": "Apache Airflow example DAG command execution (CVE-2020-11978, CVE-2020-13927)",
     "description": "On Apache Airflow, checks whether the experimental REST API answers without credentials, and whether the example DAG example_trigger_target_dag puts a run's message into its shell command, by reading both. Changes nothing.",
@@ -1805,6 +1845,21 @@
           "aspnet"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.digest-bypass",
+    "name": "Digest authentication bypassed by a bare user name (CVE-2018-8715)",
+    "description": "Asks pages that answered 401 with a Digest challenge again with Authorization: Digest username=admin (and root), nothing else: served means the credentials aren't checked. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "auth",
+      "appweb"
+    ],
+    "rules": [
+      "app.digest-auth-bypass"
     ]
   },
   {
@@ -2130,8 +2185,8 @@
   },
   {
     "id": "apps.metabase",
-    "name": "Metabase setup token after setup (CVE-2023-38646)",
-    "description": "On a Metabase that is set up and still shows its setup token, has /api/setup/validate test a connection to port 1 on the server's loopback: tried rather than refused means the token still unlocks database validation, the path to code execution. Nothing connects.",
+    "name": "Metabase setup token after setup and GeoJSON file read (CVE-2023-38646, CVE-2021-41277)",
+    "description": "On a Metabase that is set up and still shows its setup token, has /api/setup/validate test a connection to port 1 on the server's loopback: tried rather than refused means the token still unlocks database validation, the path to code execution. Nothing connects. And asks /api/geojson for file:/etc/passwd (CVE-2021-41277).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2141,13 +2196,14 @@
       "rce"
     ],
     "rules": [
-      "app.metabase.cve-2023-38646"
+      "app.metabase.cve-2023-38646",
+      "app.metabase.cve-2021-41277"
     ]
   },
   {
     "id": "apps.nacos",
-    "name": "Nacos without authentication, and its User-Agent bypass (CVE-2021-29441)",
-    "description": "On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. GET requests only.",
+    "name": "Nacos without authentication, its User-Agent bypass, and its Derby console (CVE-2021-29441, CVE-2021-29442)",
+    "description": "On Nacos, reads the role list without credentials, and with the User-Agent Nacos-Server: served either way, authentication is off; refused without it and served with it, it's bypassed. And asks the Derby console for a read-only SELECT computing a product (CVE-2021-29442). GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2157,7 +2213,8 @@
     ],
     "rules": [
       "app.nacos.cve-2021-29441",
-      "app.nacos.unauthenticated"
+      "app.nacos.unauthenticated",
+      "app.nacos.cve-2021-29442"
     ]
   },
   {
@@ -2174,6 +2231,31 @@
     ],
     "rules": [
       "app.nextjs.cve-2025-29927"
+    ]
+  },
+  {
+    "id": "apps.nexus-traversal",
+    "name": "Sonatype Nexus Repository path traversal (CVE-2024-4956)",
+    "description": "On Nexus Repository 3, requests /etc/passwd through encoded slashes and dot segments: the file means any file can be read without credentials. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.nexus.cve-2024-4956"
+    ],
+    "affects": [
+      {
+        "product": "nexus_repository",
+        "versions": [
+          "3.0.0 - 3.68.0"
+        ]
+      }
     ]
   },
   {
@@ -2247,6 +2329,39 @@
         "product": "apache_ofbiz",
         "versions": [
           "\u003c18.12.11"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.ofbiz-programexport",
+    "name": "Apache OFBiz ProgramExport without credentials (CVE-2024-38856)",
+    "description": "On Apache OFBiz, posts /webtools/control/main/ProgramExport Groovy that throws an exception holding a marker and a product: both in the page mean the view runs code without a login. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2024-38856"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.15"
         ]
       }
     ]
@@ -2718,6 +2833,22 @@
     ]
   },
   {
+    "id": "apps.teamcity",
+    "name": "JetBrains TeamCity authentication bypass (CVE-2024-27198)",
+    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.teamcity.cve-2024-27198"
+    ]
+  },
+  {
     "id": "apps.telerik",
     "name": "Telerik UI for ASP.NET AJAX",
     "description": "On sites loading Telerik.Web.UI.WebResource.axd, checks whether the RadAsyncUpload handler is enabled.",
@@ -3019,8 +3150,8 @@
   },
   {
     "id": "apps.vite-files",
-    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092)",
-    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, and sends HEAD requests for denied .env files with ?raw and at //: whether the server.fs restrictions are skipped, without reading a file.",
+    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092, CVE-2025-30208, CVE-2025-32395)",
+    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, sends HEAD requests for denied .env files with ?raw and at //, and asks /@fs/ for /etc/passwd with ?raw?? and through a #: whether the server.fs restrictions are skipped.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3031,7 +3162,9 @@
     "rules": [
       "app.vite.cve-2026-39363",
       "app.vite.cve-2026-39364",
-      "app.vite.cve-2023-34092"
+      "app.vite.cve-2023-34092",
+      "app.vite.cve-2025-30208",
+      "app.vite.cve-2025-32395"
     ]
   },
   {
