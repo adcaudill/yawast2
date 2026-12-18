@@ -2731,3 +2731,22 @@ rules:
     references:
       - title: GHSA-2858-8cfx-69m9 (CVE-2024-31982)
         url: https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-2858-8cfx-69m9
+
+  - id: app.teamcity.cve-2024-27199
+    name: JetBrains TeamCity Path Traversal Past the Login (CVE-2024-27199)
+    severity: medium
+    description: >-
+      TeamCity On-Premises before 2023.11.4 serves a few pages behind its
+      login through ../ from a public path: /res/../admin/diagnostic.jsp
+      served yawast the diagnostics page, which /admin/diagnostic.jsp
+      refused. Anyone reads the server's diagnostics and changes its HTTPS
+      settings (uploading a certificate: a denial of service, or one
+      that intercepts its traffic).
+    remediation: >-
+      Update TeamCity to 2023.11.4 or later (or apply JetBrains' security
+      patch plugin), and keep it off networks that don't need it.
+    cwe: [22, 288]
+    tags: [apps, teamcity, java, auth]
+    references:
+      - title: JetBrains - TeamCity 2023.11.4 security fixes
+        url: https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/

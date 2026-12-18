@@ -2,11 +2,12 @@
 """Accepts the license agreement on the lab's fixed TeamCity (a first
 start shows it), scans both servers (at once) with apps.teamcity, and
 checks: 2023.11.3 reports CVE-2024-27198 (the REST API's server
-description through a missing page's jsp parameter), 2023.11.4 nothing.
+description through a missing page's jsp parameter) and CVE-2024-27199
+(the diagnostics page through /res/../), 2023.11.4 nothing.
 Pass yawast's path as the first argument, or have it on PATH."""
 import http.cookiejar, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 
-RULE = "app.teamcity.cve-2024-27198"
+RULES = ["app.teamcity.cve-2024-27198", "app.teamcity.cve-2024-27199"]
 TARGETS = [("2023.11.3", "http://127.0.0.1:9241/", True), ("2023.11.4", "http://127.0.0.1:9242/", False)]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
@@ -57,8 +58,8 @@ for name, url, vulnerable in TARGETS:
 ok = True
 for name, vulnerable, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] == RULE})
-    good = got == ([RULE] if vulnerable else [])
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in RULES})
+    good = got == (RULES if vulnerable else [])
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
 shutil.rmtree(d)

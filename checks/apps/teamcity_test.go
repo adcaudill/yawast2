@@ -17,7 +17,13 @@ func teamcitySite(vulnerable bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("TeamCity-Node-Id", "MAIN_SERVER")
 		switch {
-		case r.URL.Path == "/app/rest/server":
+		case r.RequestURI == "/res/../admin/diagnostic.jsp":
+			if !vulnerable {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `<html><div id="diagnosticDetails">Debug Logging</div></html>`)
+		case r.URL.Path == "/app/rest/server", r.URL.Path == "/admin/diagnostic.jsp":
 			w.WriteHeader(http.StatusUnauthorized)
 		case strings.HasPrefix(r.URL.Path, "/yw") && r.URL.RawQuery == "jsp=/app/rest/server;.jsp":
 			if !vulnerable {
@@ -38,8 +44,11 @@ func TestTeamCity(t *testing.T) {
 		srv := httptest.NewServer(teamcitySite(vulnerable))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, TeamCity{})
 		srv.Close()
-		got := len(rep.Findings) == 1 && rep.Findings[0].RuleID == ruleTeamCityBypass
-		if got != vulnerable {
+		got := map[string]bool{}
+		for _, f := range rep.Findings {
+			got[f.RuleID] = true
+		}
+		if got[ruleTeamCityBypass] != vulnerable || got[ruleTeamCityTraversal] != vulnerable || len(rep.Findings) != len(got) {
 			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
 		}
 	}
