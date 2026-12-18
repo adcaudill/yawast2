@@ -2410,3 +2410,27 @@ rules:
     references:
       - title: Drupal SA-CORE-2014-005 (CVE-2014-3704)
         url: https://www.drupal.org/forum/newsletters/security-advisories-for-drupal-core/2014-10-15/sa-core-2014-005-drupal-core-sql
+
+  - id: app.owncloud.cve-2023-49103
+    name: ownCloud graphapi phpinfo() Disclosure (CVE-2023-49103)
+    severity: critical
+    description: >-
+      ownCloud Server before 10.13.3 bundles graphapi 0.2.0 to 0.3.0, whose
+      library ships a test page calling phpinfo(), reached past ownCloud's
+      rewrite rules with a path ending in /.css, without credentials: yawast
+      was served phpinfo(). In containers that shows the environment: the
+      admin password, database and mail credentials, storage keys (the
+      evidence keeps only the variables' names). Exploited widely (CISA
+      KEV).
+    remediation: >-
+      Update ownCloud to 10.13.3 or later (or graphapi to 0.3.1, or delete
+      apps/graphapi/vendor/microsoft/microsoft-graph/tests/GetPhpInfo.php),
+      and change every secret the environment held: the admin password,
+      database, mail, and storage credentials.
+    cwe: [200, 497]
+    tags: [apps, owncloud, php, disclosure]
+    references:
+      - title: ownCloud - CVE-2023-49103
+        url: https://owncloud.com/security-advisories/disclosure-of-sensitive-credentials-and-configuration-in-containerized-deployments/
+      - title: CISA KEV - CVE-2023-49103
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
