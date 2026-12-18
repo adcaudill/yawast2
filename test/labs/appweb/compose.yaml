@@ -1,0 +1,17 @@
+# Embedthis Appweb 7.0.1 (vulhub's image) for apps.appweb (CVE-2018-8715:
+# digest and form authentication pass a request naming a user with no
+# credentials): with digest authentication (vulhub's configuration), and
+# with basic authentication, which the flaw doesn't reach. See README.md.
+#   docker compose -f test/labs/appweb/compose.yaml up -d
+x-appweb: &appweb
+  image: vulhub/appweb:7.0.1
+  platform: linux/amd64
+services:
+  appweb-digest:
+    <<: *appweb
+    volumes: ["./appweb-digest.conf:/etc/appweb/appweb.conf:ro"]
+    ports: ["127.0.0.1:9281:8080"]
+  appweb-basic:
+    <<: *appweb
+    volumes: ["./appweb-basic.conf:/etc/appweb/appweb.conf:ro"]
+    ports: ["127.0.0.1:9282:8080"]

@@ -2278,3 +2278,22 @@ rules:
     references:
       - title: Nacos issue 4463 (CVE-2021-29442)
         url: https://github.com/alibaba/nacos/issues/4463
+
+  - id: app.digest-auth-bypass
+    name: Digest Authentication Bypassed by a Bare User Name (CVE-2018-8715)
+    severity: critical
+    description: >-
+      The server's HTTP Digest authentication lets a request through on an
+      Authorization header naming a user and nothing else (no nonce,
+      response, or realm): a page that asked for Digest credentials was
+      served that way. Embedthis Appweb before 7.0.3 does this for digest
+      and form authentication (CVE-2018-8715), common in embedded devices'
+      web interfaces. Anyone signs in as that user.
+    remediation: >-
+      Update Appweb to 7.0.3 or later (or the device's firmware), and keep
+      management interfaces off networks that don't need them.
+    cwe: [287]
+    tags: [apps, auth, appweb]
+    references:
+      - title: Tenable - Appweb authentication bypass (CVE-2018-8715)
+        url: https://www.tenable.com/security/research/tra-2018-04
