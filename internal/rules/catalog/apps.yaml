@@ -2890,3 +2890,25 @@ rules:
     references:
       - title: CVE-2019-10758
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-10758
+
+  - id: app.grafana.cve-2025-4123
+    name: Grafana Static Path Open Redirect (CVE-2025-4123)
+    severity: medium
+    description: >-
+      Grafana before 10.4.18, 11.2.9, 11.3.6, 11.4.4, 11.5.4 and 11.6.1
+      (each with its security release) and 12.0.0+security-01 redirects a
+      static path whose encoded climb it cleans to the result: yawast's
+      /public/..%2F%5c<host>%2F%3F%2F..%2F.. was redirected to
+      /\<host>, which browsers follow to that host. A link on Grafana's
+      domain sends its users anywhere, and, where the Image Renderer plugin
+      or anonymous access allows a frontend plugin to load from there,
+      runs script on Grafana's origin (account takeover).
+    remediation: >-
+      Update Grafana to a release with the fix (11.6.2 and later, or the
+      +security-01 release of your line), and set a Content Security
+      Policy that limits where scripts load from.
+    cwe: [601, 79]
+    tags: [apps, grafana, go, redirect]
+    references:
+      - title: Grafana - CVE-2025-4123
+        url: https://grafana.com/security/security-advisories/cve-2025-4123/

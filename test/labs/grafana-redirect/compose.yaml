@@ -1,0 +1,11 @@
+# Grafana, for validating inject.redirect against CVE-2025-4123 (the static
+# file handler redirects /public/..%2F%5c<host>%2F%3F%2F..%2F.. to
+# /\<host>/?/.., another site): 11.6.0 and 11.6.2 (fixed). See README.md.
+#   docker compose -f test/labs/grafana-redirect/compose.yaml up -d
+services:
+  grafana-1160:
+    image: grafana/grafana:11.6.0
+    ports: ["127.0.0.1:10321:3000"]
+  grafana-1162:
+    image: grafana/grafana:11.6.2
+    ports: ["127.0.0.1:10322:3000"]
