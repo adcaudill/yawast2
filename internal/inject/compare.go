@@ -5,7 +5,10 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -184,7 +187,8 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		if v == "" {
 			continue
 		}
-		for _, enc := range []string{v, html.EscapeString(v), url.QueryEscape(v), url.PathEscape(v)} {
+		for _, enc := range append(htmlEscapings(v), v, url.QueryEscape(v), url.PathEscape(v), quotesDropped.Replace(v),
+			quotesSlashed.Replace(v)) {
 			body = strings.ReplaceAll(body, enc, "")
 		}
 	}
@@ -192,6 +196,8 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 	// footer: "Page: 12ms Template: 1ms") vary at random, too briefly to
 	// become a template.
 	body = duration.ReplaceAllString(body, "${1}#")
+	body = maskEpochs(body)
+	body = hexToken.ReplaceAllString(body, "#token#")
 	var out []string
 	for _, line := range strings.FieldsFunc(body, func(r rune) bool { return r == '\n' || r == '>' }) {
 		if line = strings.TrimSpace(line); line != "" {
@@ -199,6 +205,66 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		}
 	}
 	return out
+}
+
+// quoteEscapes rewrite Go's escaped quotes (&#34; &#39;) as other
+// languages' templates write them: PHP's htmlspecialchars (&quot; &#039;,
+// Cacti's filter echo), Python's html.escape (&quot; &#x27;), and &apos;.
+var quoteEscapes = []*strings.Replacer{
+	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#039;"),
+	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#x27;"),
+	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&apos;"),
+}
+
+// quotesDropped and quotesSlashed are a value as apps often echo one after
+// sanitizing it: its quotes removed (Cacti's refresh URL echoes a filter
+// that way), or backslashed (PHP's addslashes).
+var (
+	quotesDropped = strings.NewReplacer(`"`, "", "'", "")
+	quotesSlashed = strings.NewReplacer(`"`, `\"`, "'", `\'`)
+)
+
+// htmlEscapings are v HTML-escaped as the common templates do it, each
+// distinct: a reflected payload a page echoes escaped is removed whichever
+// way its quotes were written.
+func htmlEscapings(v string) []string {
+	base := html.EscapeString(v)
+	out := []string{base}
+	for _, r := range quoteEscapes {
+		if e := r.Replace(base); e != base && !slices.Contains(out, e) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// hexToken is a run of 32 or more hex digits (an MD5 or SHA hash): a CSRF
+// token, a session's hash, a nonce. One a page shows only in some answers
+// (Cacti's second csrfMagicToken, on an empty result) can't be learned from
+// the baselines; no injected condition shows as one.
+var hexToken = regexp.MustCompile(`\b[0-9a-fA-F]{32,}\b`)
+
+// epoch is a Unix time in seconds or milliseconds.
+var epoch = regexp.MustCompile(`\b1\d{9}(?:\d{3})?\b`)
+
+// maskEpochs hides the Unix times within a week of now that a page shows
+// (Cacti's graph_start and graph_end, a cache-buster): they move with the
+// clock, and baselines loaded within one second don't show it.
+func maskEpochs(body string) string {
+	now := time.Now().Unix()
+	return epoch.ReplaceAllStringFunc(body, func(m string) string {
+		n, err := strconv.ParseInt(m, 10, 64)
+		if err != nil {
+			return m
+		}
+		if len(m) == 13 {
+			n /= 1000
+		}
+		if d := n - now; d > -7*86400 && d < 7*86400 {
+			return "#epoch#"
+		}
+		return m
+	})
 }
 
 // duration is a time a page reports it took: 12ms, 0.3s, 340µs.

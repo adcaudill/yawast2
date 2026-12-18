@@ -300,7 +300,7 @@ func (t *tester) errorsHold(ctx context.Context, cmp *inject.Comparer, b1 *httpx
 		}
 		te, err1 := t.send(ctx, tp)
 		fe, err2 := t.send(ctx, fp)
-		strip := []string{t.p.Value + tp, t.p.Value + fp, tp, fp}
+		strip := []string{tp, fp, t.p.Value + tp, t.p.Value + fp}
 		if err1 != nil || err2 != nil || !cmp.Same(te, b1, strip...) || fe.Response.StatusCode < 500 {
 			return false
 		}
@@ -367,7 +367,7 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 				ok = false
 				break
 			}
-			strip := []string{t.p.Value + tp, t.p.Value + fp, tp, fp}
+			strip := []string{tp, fp, t.p.Value + tp, t.p.Value + fp}
 			if !cmp.Same(te, b1, strip...) || cmp.Same(fe, b1, strip...) {
 				ok = false
 				break

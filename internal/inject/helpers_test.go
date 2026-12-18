@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -218,5 +219,39 @@ func TestComparerLearn(t *testing.T) {
 	}
 	if cmp.Same(page(li(1)+li(2)+li(3)+li(4), 61, `<p class="not-found">No item matches that ID.</p>`), a) {
 		t.Fatal("an item not found was the same page")
+	}
+}
+
+// TestComparerSanitizedReflections: a value echoed with its quotes written
+// as PHP's htmlspecialchars does, dropped, or backslashed (Cacti's filter,
+// CVE-2023-39361) is stripped like the value itself; Unix times near now
+// and long hex tokens (a CSRF token only some answers show) vary freely.
+func TestComparerSanitizedReflections(t *testing.T) {
+	page := func(s string) *httpx.Exchange { return ex(200, "<html>\n<p>Graphs</p>\n"+s+"\n</html>") }
+	c := inject.NewComparer(page("<p>Filter</p>"), page("<p>Filter</p>"))
+	v := `x" AND "1"="1`
+	for _, echo := range []string{`x&quot; AND &quot;1&quot;=&quot;1`, `x AND 1=1`, `x\" AND \"1\"=\"1`, `x&#039;`} {
+		in := v
+		if echo == `x&#039;` {
+			in = "x'"
+		}
+		if !c.Same(page("<p>Filter "+echo+"</p>"), page("<p>Filter </p>"), in) {
+			t.Errorf("echo %q of %q was not stripped", echo, in)
+		}
+	}
+	now := strconv.FormatInt(time.Now().Unix(), 10)
+	later := strconv.FormatInt(time.Now().Unix()+5, 10)
+	if !c.Same(page("<script>start="+now+"</script>"), page("<script>start="+later+"</script>")) {
+		t.Error("Unix times near now differed")
+	}
+	if c.Same(page("<p>id 1000000000</p>"), page("<p>id 1000000005</p>")) {
+		t.Error("an old Unix-like number was masked")
+	}
+	tok := func(h string) *httpx.Exchange { return page("<script>var csrf='sid:" + h + "';</script>") }
+	if !c.Same(tok("cfb5caedbcfe58c29925e3c070eb6dc481709e4c"), tok("f83d0d9467d16c29e5f6e7641c51228be8b3ea2f")) {
+		t.Error("hex tokens differed")
+	}
+	if c.Same(page("<p>No Graphs Found</p>"), page("<p>All 1 Graphs</p>")) {
+		t.Error("a different result was the same")
 	}
 }

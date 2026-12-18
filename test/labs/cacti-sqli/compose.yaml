@@ -1,0 +1,41 @@
+# Cacti with guest access on, for validating inject.sqli against
+# CVE-2023-39361 (graph_view.php's rfilter, a regular expression, reaches
+# SQL inside a double-quoted string): 1.2.24 (vulhub's image) and 1.2.25
+# (fixed, vulhub's recipe, build/). Each has its own MySQL, as "db" on its
+# own network; entrypoint.sh loads the schema, turns guest access on, and
+# puts one graph on the Default Tree (graph.sql).
+# See README.md.
+#   docker compose -f test/labs/cacti-sqli/compose.yaml up -d --build
+networks:
+  c1224:
+  c1225:
+x-db: &db
+  image: mysql:5.7
+  platform: linux/amd64
+  environment: {MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: cacti}
+  command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+x-cacti: &cacti
+  entrypoint: ["bash", "/entrypoint.sh"]
+  command: ["apache2-foreground"]
+  volumes: ["./entrypoint.sh:/entrypoint.sh:ro", "./graph.sql:/graph.sql:ro"]
+services:
+  db-1224:
+    <<: *db
+    networks: {c1224: {aliases: [db]}}
+  cacti-1224:
+    <<: *cacti
+    image: vulhub/cacti:1.2.24
+    platform: linux/amd64
+    networks: [c1224]
+    depends_on: [db-1224]
+    ports: ["127.0.0.1:10251:80"]
+  db-1225:
+    <<: *db
+    networks: {c1225: {aliases: [db]}}
+  cacti-1225:
+    <<: *cacti
+    build: {context: ./build, args: {CACTI: "1.2.25"}}
+    platform: linux/amd64
+    networks: [c1225]
+    depends_on: [db-1225]
+    ports: ["127.0.0.1:10252:80"]
