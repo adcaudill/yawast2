@@ -2692,3 +2692,42 @@ rules:
     references:
       - title: GHSA-xx2m-gmwg-mf3r (CVE-2025-49001)
         url: https://github.com/dataease/dataease/security/advisories/GHSA-xx2m-gmwg-mf3r
+
+  - id: app.xwiki.cve-2025-24893
+    name: XWiki SolrSearch Groovy Injection (CVE-2025-24893)
+    severity: critical
+    description: >-
+      XWiki before 15.10.11, 16.4.1 and 16.5.0 renders Main.SolrSearch's
+      search text, in its RSS output, as wiki syntax: text closing the
+      heading runs its own macros, Groovy among them, for anyone. yawast's
+      search had Groovy print a marker and a computed product. Anyone runs
+      code on the server as XWiki: its database, its files, and every
+      page. Exploited (CISA KEV).
+    remediation: >-
+      Update XWiki to 15.10.11, 16.4.1, 16.5.0 or later, or apply the
+      advisory's patch to Main.SolrSearchMacros.
+    cwe: [95, 94]
+    tags: [apps, xwiki, java, rce]
+    references:
+      - title: GHSA-rr6p-3pfg-562j (CVE-2025-24893)
+        url: https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-rr6p-3pfg-562j
+      - title: CISA KEV - CVE-2025-24893
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.xwiki.cve-2024-31982
+    name: XWiki DatabaseSearch Groovy Injection (CVE-2024-31982)
+    severity: critical
+    description: >-
+      XWiki before 14.10.20, 15.5.4 and 15.10-rc-1 renders
+      Main.DatabaseSearch's search text as wiki syntax: text closing the
+      heading runs its own macros, Groovy among them, for anyone. yawast's
+      search had Groovy print a marker and a computed product. Anyone runs
+      code on the server as XWiki.
+    remediation: >-
+      Update XWiki to 14.10.20, 15.5.4, 15.10 or later; or, unless it is
+      used, delete the Main.DatabaseSearch page.
+    cwe: [95, 94]
+    tags: [apps, xwiki, java, rce]
+    references:
+      - title: GHSA-2858-8cfx-69m9 (CVE-2024-31982)
+        url: https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-2858-8cfx-69m9

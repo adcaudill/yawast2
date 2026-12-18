@@ -1,0 +1,15 @@
+# XWiki (the demo distribution, flavor installed) for apps.xwiki-groovy:
+# CVE-2025-24893 (SolrSearch's RSS output runs Groovy for anyone) and
+# CVE-2024-31982 (DatabaseSearch does the same). 15.5.3 (both), 15.10.10
+# (CVE-2025-24893) and 15.10.11 (neither). See README.md.
+#   docker compose -f test/labs/xwiki/compose.yaml up -d --build
+services:
+  xwiki-1553:
+    build: {context: ./app, args: {XWIKI: "15.5.3"}}
+    ports: ["127.0.0.1:10161:8080"]
+  xwiki-151010:
+    build: {context: ./app, args: {XWIKI: "15.10.10"}}
+    ports: ["127.0.0.1:10162:8080"]
+  xwiki-151011:
+    build: {context: ./app, args: {XWIKI: "15.10.11"}}
+    ports: ["127.0.0.1:10163:8080"]
