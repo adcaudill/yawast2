@@ -1,0 +1,41 @@
+# MinIO RELEASE.2023-02-27T18-10-45Z (vulhub's image) for apps.minio
+# (CVE-2023-28432: in cluster mode, /minio/bootstrap/v1/verify returns the
+# server's environment, its root credentials with it): a three-node
+# cluster, and the same release as a single node, which the flaw doesn't
+# reach. (MinIO's fixed images now need a login, and its binary archive is
+# gone.) See README.md.
+#   docker compose -f test/labs/minio/compose.yaml up -d
+#   (and down -v afterwards: each cluster node keeps a volume)
+x-minio: &minio
+  image: vulhub/minio:2023-02-27T18-10-45Z
+  platform: linux/amd64
+  environment:
+    MINIO_ROOT_USER: minioadmin
+    MINIO_ROOT_PASSWORD: lab-only-minio-password
+    MINIO_BROWSER: "off"  # no redirect to a console on a random port
+x-cluster: &cluster ["minio", "server", "http://node1:9000/mnt/data", "http://node2:9000/mnt/data", "http://node3:9000/mnt/data"]
+services:
+  node1:
+    <<: *minio
+    hostname: node1
+    command: *cluster
+    volumes: ["node1:/mnt/data"]
+    ports: ["127.0.0.1:10121:9000"]
+  node2:
+    <<: *minio
+    hostname: node2
+    command: *cluster
+    volumes: ["node2:/mnt/data"]
+  node3:
+    <<: *minio
+    hostname: node3
+    command: *cluster
+    volumes: ["node3:/mnt/data"]
+  single:
+    <<: *minio
+    command: ["minio", "server", "/mnt/data"]
+    ports: ["127.0.0.1:10122:9000"]
+volumes:
+  node1:
+  node2:
+  node3:
