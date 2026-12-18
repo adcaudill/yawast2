@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The lab's deployment descriptor: Jetty must never serve it. -->
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee" version="3.1">
+  <display-name>yawast jetty lab</display-name>
+</web-app>

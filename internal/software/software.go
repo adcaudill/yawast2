@@ -59,11 +59,12 @@ var Names = map[string]string{
 	"apache_spark":     "Apache Spark",
 	"apache_superset":  "Apache Superset",
 	"grafana":          "Grafana",
+	"jetty":            "Eclipse Jetty",
 }
 
 // Categories classifies products for inventory (observations).
 var Categories = map[string]string{
-	"apache_httpd": "server", "nginx": "server", "iis": "server", "apache_tomcat": "server",
+	"apache_httpd": "server", "nginx": "server", "iis": "server", "apache_tomcat": "server", "jetty": "server",
 	"php": "language", "python": "language", "perl": "language",
 	"aspnet": "framework", "aspnet_mvc": "framework",
 	"wordpress": "cms",
@@ -89,6 +90,8 @@ var (
 	// product/version tokens, e.g. "Apache/2.4.29", "PHP/7.2.24-0ubuntu0.18.04.1",
 	// "Perl/v5.30.0" (the "v" is not part of the version).
 	tokenRe = regexp.MustCompile(`([A-Za-z][\w.-]*)/v?(\d[\w.~+-]*)`)
+	// Jetty's Server header: "Jetty(9.4.37.v20210219)", "Jetty(10.0.5)".
+	jettyServer = regexp.MustCompile(`(Jetty\((\d+\.\d+\.\d+)[^)]*\))`)
 	// distribution markers in banners or version suffixes. "fips" marks a
 	// vendor (Red Hat family) OpenSSL build, which also backports fixes.
 	distroRe = regexp.MustCompile(`(?i)\b(ubuntu|debian|deb\d+u\d+|red ?hat|centos|rocky|alma(?:linux)?|fedora|amazon|suse|el\d|alpine|freebsd|fips)\b`)
@@ -157,6 +160,11 @@ func Identify(ex *httpx.Exchange) []Detection {
 				out = append(out, Detection{Product: product, Version: m[2], Source: hdr + " header", Raw: m[0], Distro: dd})
 			}
 		}
+	}
+	// Jetty names itself "Jetty(9.4.37.v20210219)": the version without
+	// its build date.
+	if m := jettyServer.FindStringSubmatch(h.Get("Server")); m != nil {
+		out = append(out, Detection{Product: "jetty", Version: m[2], Source: "Server header", Raw: m[1]})
 	}
 	// Applications that state their version in a header.
 	for _, hv := range []struct{ header, product string }{{"X-Jenkins", "jenkins"}, {"Kbn-Version", "kibana"}} {

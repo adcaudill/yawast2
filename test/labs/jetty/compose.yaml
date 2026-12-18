@@ -1,0 +1,20 @@
+# Eclipse Jetty for apps.jetty-webinf: 9.4.37 (CVE-2021-28164 and
+# CVE-2021-34429) and 9.4.40 (CVE-2021-34429), vulhub's images, and 9.4.43
+# (fixed, the official image), each serving webapp/ as ROOT. See README.md.
+#   docker compose -f test/labs/jetty/compose.yaml up -d
+services:
+  jetty-9437:
+    image: vulhub/jetty:9.4.37
+    platform: linux/amd64
+    volumes: ["./webapp:/opt/jetty/webapps/ROOT:ro"]
+    ports: ["127.0.0.1:9721:8080"]
+  jetty-9440:
+    image: vulhub/jetty:9.4.40
+    platform: linux/amd64
+    volumes: ["./webapp:/opt/jetty/webapps/ROOT:ro"]
+    ports: ["127.0.0.1:9722:8080"]
+  jetty-9443:
+    image: jetty:9.4.43
+    platform: linux/amd64
+    volumes: ["./webapp:/var/lib/jetty/webapps/ROOT:ro"]
+    ports: ["127.0.0.1:9723:8080"]

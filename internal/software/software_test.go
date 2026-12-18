@@ -52,3 +52,18 @@ func TestIdentifyPages(t *testing.T) {
 		t.Errorf("not a WordPress sign-in: %q", v)
 	}
 }
+
+func TestIdentifyJetty(t *testing.T) {
+	for server, want := range map[string]string{"Jetty(9.4.37.v20210219)": "9.4.37", "Jetty(10.0.5)": "10.0.5", "Jetty": ""} {
+		ex := &httpx.Exchange{Response: &http.Response{StatusCode: 200, Header: http.Header{"Server": {server}}}}
+		got := ""
+		for _, d := range Identify(ex) {
+			if d.Product == "jetty" {
+				got = d.Version
+			}
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", server, got, want)
+		}
+	}
+}
