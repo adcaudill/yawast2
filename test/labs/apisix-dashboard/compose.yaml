@@ -1,0 +1,22 @@
+# Apache APISIX Dashboard for apps.apisix-dashboard (CVE-2021-45232: the
+# Manager API's migrate endpoints skip authentication): 2.9.0 (vulhub's
+# image) and 2.10.1 (fixed, the official image), with one etcd. See
+# README.md.
+#   docker compose -f test/labs/apisix-dashboard/compose.yaml up -d
+x-dashboard: &dashboard
+  platform: linux/amd64
+  depends_on: [etcd]
+services:
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.4.15
+    command: ["/usr/local/bin/etcd", "--listen-client-urls=http://0.0.0.0:2379", "--advertise-client-urls=http://0.0.0.0:2379"]
+  dashboard-290:
+    <<: *dashboard
+    image: vulhub/apisix-dashboard:2.9.0
+    volumes: ["./conf.yaml:/usr/local/apisix-dashboard/conf/conf.yaml:ro"]
+    ports: ["127.0.0.1:9301:9000"]
+  dashboard-2101:
+    <<: *dashboard
+    image: apache/apisix-dashboard:2.10.1-alpine
+    volumes: ["./conf.yaml:/usr/local/apisix-dashboard/conf/conf.yaml:ro"]
+    ports: ["127.0.0.1:9302:9000"]
