@@ -1,0 +1,51 @@
+# vulhub's Django SQL injection apps, for validating inject.sqli against
+# real CVEs: CVE-2022-34265 (Trunc()/Extract() kind, PostgreSQL; 4.0.5,
+# and 4.0.6 fixed) and CVE-2021-35042 (QuerySet.order_by(), MySQL; 3.2.4,
+# and 3.2.5 fixed). Each app's two releases share its database, which
+# answers to "db" on the app's own network. See README.md.
+#   docker compose -f test/labs/django-sqli/compose.yaml up -d --build
+networks:
+  trunc:
+  orderby:
+x-trunc: &trunc
+  working_dir: /app
+  volumes: ["./trunc:/app:ro"]
+  command: ["bash", "/app/docker-entrypoint.sh"]
+  networks: [trunc]
+  depends_on: [trunc-db]
+x-orderby: &orderby
+  working_dir: /app
+  volumes: ["./orderby:/app:ro"]
+  command: ["bash", "/app/docker-entrypoint.sh"]
+  networks: [orderby]
+  depends_on: [orderby-db]
+services:
+  trunc-db:
+    image: postgres:13-alpine
+    environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: CVE_2022_34265}
+    networks: {trunc: {aliases: [db]}}
+  trunc-405:
+    <<: *trunc
+    image: vulhub/django:4.0.5
+    platform: linux/amd64
+    ports: ["127.0.0.1:10231:8000"]
+  trunc-406:
+    <<: *trunc
+    build: {context: ./fixed, args: {BASE: "vulhub/django:4.0.5", DJANGO: "4.0.6"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10232:8000"]
+  orderby-db:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: mysql, MYSQL_DATABASE: cve}
+    networks: {orderby: {aliases: [db]}}
+  orderby-324:
+    <<: *orderby
+    image: vulhub/django:3.2.4
+    platform: linux/amd64
+    ports: ["127.0.0.1:10233:8000"]
+  orderby-325:
+    <<: *orderby
+    build: {context: ./fixed, args: {BASE: "vulhub/django:3.2.4", DJANGO: "3.2.5"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10234:8000"]
