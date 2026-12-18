@@ -66,7 +66,7 @@ adds its row.
 | HAProxy | CVE-2019-18277 | Request smuggling in legacy mode | `http.smuggling` | `http.smuggling`, intrusive | Generic, validated (2.0.5) |
 | Citrix NetScaler | CVE-2007-6192 | Internal address in the load-balancing cookie | `http.cookies.netscaler.ip-disclosure` | `http.cookies`, passive | Probe |
 
-### Eclipse Jetty, GlassFish, WebLogic, uWSGI, nginx
+### Eclipse Jetty, GlassFish, WebLogic, Openfire, uWSGI, nginx
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
@@ -74,6 +74,7 @@ adds its row.
 | Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
 | Oracle WebLogic | CVE-2020-14882 | The console served signed in through `/console/css/%252e%252e%252f` (reads its home page) | `app.weblogic.cve-2020-14882` | `apps.weblogic`, safe | Probe, validated (10.3.6, 12.2.1.3) |
 | Oracle WebLogic | CVE-2017-10271 | wls-wsat's XMLDecoder runs a described call (a DNS lookup) | `app.weblogic.cve-2017-10271` | `apps.weblogic`, safe (firm; certain with `--oob`) | Probe, validated (10.3.6) |
+| Openfire | CVE-2023-32315 | The admin console reached from `/setup/` through `%u002e%u002e` (its log viewer; the log not kept) | `app.openfire.cve-2023-32315` | `apps.openfire`, safe | Probe, validated (4.7.4) |
 | GlassFish | CVE-2017-1000028 | The admin listener's `/theme/` climbs with overlong UTF-8 dots (reads /etc/passwd) | `app.glassfish.cve-2017-1000028` | `apps.glassfish-traversal`, safe | Probe, validated (4.1) |
 | nginx | CVE-2017-7529 | Range filter overflow reads a cached response's file header (only the `KEY:` line kept) | `app.nginx.cve-2017-7529` | `apps.nginx-range`, safe (cached pages only) | Probe, validated (1.13.2) |
 | uWSGI (PHP plugin) | CVE-2018-7490 | Files outside the root through `..%2f` (reads /etc/passwd) | `app.encoded-slash-traversal` | `apps.encoded-traversal`, safe | Weakness, validated (2.0.16) |
@@ -97,6 +98,7 @@ adds its row.
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Apache Struts 2 | CVE-2013-2251 | S2-016: OGNL after a `redirect:` prefix (a computed redirect) | `app.struts.cve-2013-2251` | `apps.struts`, safe | Probe, validated (2.3.13) |
 | Apache Struts 2 | CVE-2020-17530 | S2-061 (and S2-059): tag attributes evaluate `%{param}` again (a computed attribute) | `app.struts.cve-2020-17530` | `apps.struts`, safe | Probe, validated (2.5.25) |
+| Apache Struts 2 | CVE-2016-3081 | S2-032: OGNL in a `method:` parameter (a computed header) | `app.struts.cve-2016-3081` | `apps.struts`, safe | Probe, validated (2.3.28) |
 | Apache Struts 2 | CVE-2017-5638 | S2-045: OGNL in the Content-Type (a computed header) | `app.struts.cve-2017-5638` | `apps.struts`, safe | Probe, validated (2.3.30) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
@@ -126,6 +128,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Django | CVE-2018-14574 | `CommonMiddleware` redirects `//host` to `//host/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.0.7) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | Rails (Sprockets) | CVE-2018-3760 | The live asset server reads any file (`file://` and `%252e%252e`) | `app.sprockets.cve-2018-3760` | `apps.sprockets`, safe | Probe, validated (3.7.1) |
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
@@ -167,6 +170,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |

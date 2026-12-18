@@ -120,6 +120,12 @@ on:
       - 'test/labs/weblogic/**'
       - 'checks/apps/joomla.go'
       - 'checks/apps/weblogic.go'
+      - 'test/labs/langflow/**'
+      - 'test/labs/openfire/**'
+      - 'test/labs/django-redirect/**'
+      - 'checks/apps/langflow.go'
+      - 'checks/apps/openfire.go'
+      - 'checks/inject/redirect/**'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -264,6 +270,12 @@ on:
       - 'test/labs/weblogic/**'
       - 'checks/apps/joomla.go'
       - 'checks/apps/weblogic.go'
+      - 'test/labs/langflow/**'
+      - 'test/labs/openfire/**'
+      - 'test/labs/django-redirect/**'
+      - 'checks/apps/langflow.go'
+      - 'checks/apps/openfire.go'
+      - 'checks/inject/redirect/**'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -420,6 +432,12 @@ jobs:
           - lab: joomla
             validate: python3 validate.py "$YAWAST"
           - lab: weblogic
+            validate: python3 validate.py "$YAWAST"
+          - lab: langflow
+            validate: python3 validate.py "$YAWAST"
+          - lab: openfire
+            validate: python3 validate.py "$YAWAST"
+          - lab: django-redirect
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

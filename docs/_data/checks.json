@@ -2082,6 +2082,23 @@
     ]
   },
   {
+    "id": "apps.langflow",
+    "name": "Langflow code validation runs code (CVE-2025-3248)",
+    "description": "On Langflow (its version endpoint), posts /api/v1/validate/code a function whose decorator raises an exception holding a marker and a product: both in the errors returned mean posted code runs. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "langflow",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "rules": [
+      "app.langflow.cve-2025-3248"
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
@@ -2232,6 +2249,22 @@
           "\u003c18.12.11"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.openfire",
+    "name": "Openfire admin console authentication bypass (CVE-2023-32315)",
+    "description": "On Openfire's admin console, asks for its log viewer as /setup/setup-s/%u002e%u002e/%u002e%u002e/log.jsp, after /log.jsp is sent to sign in: served that way, any console page can be reached without credentials. GET requests only; the log isn't kept.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "openfire",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.openfire.cve-2023-32315"
     ]
   },
   {
@@ -2640,8 +2673,8 @@
   },
   {
     "id": "apps.struts",
-    "name": "Apache Struts 2 OGNL injection (S2-045, S2-057, S2-016, S2-061)",
-    "description": "On Java sites, sends the target and the site's .action URLs a Content-Type whose OGNL adds a response header holding a product (S2-045), ${a*b} as the namespace of action URLs (S2-057), ?redirect:%{a*b} (S2-016), and %{a*b} as query parameters' values (S2-061); the product in the response shows the expression ran. Nothing else runs.",
+    "name": "Apache Struts 2 OGNL injection (S2-045, S2-057, S2-016, S2-032, S2-061)",
+    "description": "On Java sites, sends the target and the site's .action URLs a Content-Type whose OGNL adds a response header holding a product (S2-045), ${a*b} as the namespace of action URLs (S2-057), ?redirect:%{a*b} (S2-016), a method: parameter adding a header (S2-032), and %{a*b} as query parameters' values (S2-061); the product in the response shows the expression ran. Nothing else runs.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2655,6 +2688,7 @@
       "app.struts.cve-2017-5638",
       "app.struts.cve-2018-11776",
       "app.struts.cve-2013-2251",
+      "app.struts.cve-2016-3081",
       "app.struts.cve-2020-17530"
     ],
     "requires": [
