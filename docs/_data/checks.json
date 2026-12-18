@@ -1902,6 +1902,39 @@
     ]
   },
   {
+    "id": "apps.drupalgeddon",
+    "name": "Drupal 7 SQL injection, Drupalgeddon (CVE-2014-3704)",
+    "description": "On Drupal, posts the login form a name[] key holding updatexml() over a SELECT computing a product: the product in MySQL's error means array keys reach SQL. A read-only expression.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.drupal.cve-2014-3704"
+    ]
+  },
+  {
+    "id": "apps.elasticsearch-plugin",
+    "name": "Elasticsearch site plugin path traversal (CVE-2015-3337)",
+    "description": "On Elasticsearch 1.x, asks each site plugin for /etc/passwd through ../: the file means a site plugin serves any file the node can read. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "elasticsearch",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.elasticsearch.cve-2015-3337"
+    ]
+  },
+  {
     "id": "apps.elasticsearch-scripting",
     "name": "Elasticsearch search scripts run Java (CVE-2014-3120, CVE-2015-1427)",
     "description": "On Elasticsearch, searches with script fields: an MVEL script computing a product, and a Groovy script reaching java.util.Locale by reflection; their results mean search requests run Java. Searches only.",
@@ -1993,6 +2026,25 @@
     ]
   },
   {
+    "id": "apps.gradio-files",
+    "name": "Gradio arbitrary file read (CVE-2024-1561, CVE-2023-51449)",
+    "description": "On Gradio (its /config), has component_server copy /etc/passwd into the cache and reads it (CVE-2024-1561), and uploads a small marker file and reads /etc/passwd through ../ from its directory (CVE-2023-51449). Writes only into Gradio's temporary cache.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.gradio.cve-2024-1561",
+      "app.gradio.cve-2023-51449"
+    ]
+  },
+  {
     "id": "apps.grafana-traversal",
     "name": "Grafana plugin path traversal (CVE-2021-43798)",
     "description": "On Grafana, asks for conf/defaults.ini through a bundled plugin's static files with ../: the file's contents mean any file the server reads can be read without signing in. Reads one file.",
@@ -2051,6 +2103,22 @@
     ]
   },
   {
+    "id": "apps.influxdb",
+    "name": "InfluxDB JWT with an empty secret (CVE-2019-20933)",
+    "description": "On InfluxDB 1.x, sends SHOW DATABASES with a JWT naming admin signed with an empty secret, after an anonymous one is refused: the list returned means anyone can act as any user. Read only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "influxdb",
+      "go",
+      "auth"
+    ],
+    "rules": [
+      "app.influxdb.cve-2019-20933"
+    ]
+  },
+  {
     "id": "apps.jboss-invoker",
     "name": "JBoss HTTP invoker deserialization (CVE-2017-12149, CVE-2015-7501)",
     "description": "On JBoss, posts a serialized Integer to /invoker/readonly and the JMX and EJB invoker servlets: an answer showing it was read is firm; with --oob, a URLDNS object's DNS lookup is certain. Nothing runs.",
@@ -2089,6 +2157,32 @@
         "product": "jenkins",
         "versions": [
           "\u003c2.442"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.jetty-concat",
+    "name": "Jetty ConcatServlet WEB-INF disclosure (CVE-2021-28169)",
+    "description": "On Jetty, asks the site's ConcatServlet URLs for ?/%2557EB-INF/web.xml, after ?/WEB-INF/web.xml is refused: the deployment descriptor means WEB-INF can be read. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jetty",
+      "java",
+      "disclosure"
+    ],
+    "rules": [
+      "app.jetty.cve-2021-28169"
+    ],
+    "affects": [
+      {
+        "product": "jetty",
+        "versions": [
+          "\u003c=9.4.40",
+          "10.0.0 - 10.0.2",
+          "11.0.0 - 11.0.2"
         ]
       }
     ]
@@ -2134,6 +2228,22 @@
     ],
     "rules": [
       "app.joomla.cve-2023-23752"
+    ]
+  },
+  {
+    "id": "apps.joomla-fields",
+    "name": "Joomla com_fields SQL injection (CVE-2017-8917)",
+    "description": "On Joomla, asks com_fields to order by updatexml() over a SELECT computing a product: the product in MySQL's error means the ordering is injectable. A read-only expression.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.joomla.cve-2017-8917"
     ]
   },
   {
@@ -2380,6 +2490,22 @@
     ],
     "rules": [
       "app.openfire.cve-2023-32315"
+    ]
+  },
+  {
+    "id": "apps.owncloud-graphapi",
+    "name": "ownCloud graphapi phpinfo() disclosure (CVE-2023-49103)",
+    "description": "On ownCloud, asks for graphapi's GetPhpInfo.php through /.css: phpinfo() served means the environment's secrets are readable without credentials. Only secret-looking variable names are kept.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "disclosure"
+    ],
+    "rules": [
+      "app.owncloud.cve-2023-49103"
     ]
   },
   {
@@ -2716,6 +2842,32 @@
       {
         "level": "dangerous",
         "adds": "Proves execution: adds a route (matching only a random path) whose filter computes a product through T(java.lang.Math), refreshes the routes, reads it back, then deletes it and refreshes again."
+      }
+    ]
+  },
+  {
+    "id": "apps.spring-jetty-traversal",
+    "name": "Spring Framework on Jetty path traversal (CVE-2025-41242)",
+    "description": "Requests /etc/passwd through path segments of UTF-8 characters that Spring's decoder truncates to .%u002e, which Jetty resolves to ..: the file means static resources climb out. One GET request.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "jetty",
+      "traversal",
+      "disclosure"
+    ],
+    "rules": [
+      "app.spring.cve-2025-41242"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
       }
     ]
   },
@@ -3199,6 +3351,22 @@
     "rules": [
       "app.weblogic.cve-2020-14882",
       "app.weblogic.cve-2017-10271"
+    ]
+  },
+  {
+    "id": "apps.webmin",
+    "name": "Webmin password_change.cgi backdoor (CVE-2019-15107)",
+    "description": "On Webmin 1.882 to 1.921, posts password_change.cgi an old= whose command echoes a marker and a product, for a user that doesn't exist: both in the page mean the backdoor runs commands. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "webmin",
+      "perl",
+      "rce"
+    ],
+    "rules": [
+      "app.webmin.cve-2019-15107"
     ]
   },
   {

@@ -774,6 +774,47 @@
     }
   },
   {
+    "id": "app.drupal.cve-2014-3704",
+    "name": "Drupal 7 SQL Injection, Drupalgeddon (CVE-2014-3704)",
+    "severity": "critical",
+    "description": "Drupal 7.0 to 7.31 expand an array argument's keys into SQL unescaped, and the login form passes name[] to a query: yawast's key, updatexml() over a SELECT computing a product, came back in MySQL's error. Anyone runs SQL without credentials (creating administrators, then code). Exploited within hours of the patch, at scale.",
+    "remediation": "Update Drupal (7.32 fixed this; 7 reached end of life in 2025, so move to a supported release), and treat a site that was reachable unpatched as compromised.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "Drupal SA-CORE-2014-005 (CVE-2014-3704)",
+        "url": "https://www.drupal.org/forum/newsletters/security-advisories-for-drupal-core/2014-10-15/sa-core-2014-005-drupal-core-sql"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.drupal.cve-2018-7600",
     "name": "Drupal Render Array Injection (Drupalgeddon2, CVE-2018-7600)",
     "severity": "critical",
@@ -909,6 +950,48 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.elasticsearch.cve-2015-3337",
+    "name": "Elasticsearch Site Plugin Path Traversal (CVE-2015-3337)",
+    "severity": "high",
+    "description": "Elasticsearch before 1.4.5 (and 1.5.0 to 1.5.1) serves a site plugin's files from a path that ../ climbs out of, without credentials: yawast read /etc/passwd through a site plugin. Any file the node can read is exposed: its configuration, keystores, and index data.",
+    "remediation": "Update Elasticsearch (1.x is long unsupported), remove site plugins, and keep the HTTP API (9200) off networks that don't need it, behind authentication.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "elasticsearch",
+      "java",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "CVE-2015-3337",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2015-3337"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
         "A06"
       ],
       "pci-dss": [
@@ -1065,6 +1148,92 @@
       {
         "title": "Trustwave TWSL2015-016 (CVE-2017-1000028)",
         "url": "https://www.trustwave.com/en-us/resources/security-resources/security-advisories/?fid=6904"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gradio.cve-2023-51449",
+    "name": "Gradio /file= Path Traversal (CVE-2023-51449)",
+    "severity": "high",
+    "description": "Gradio 4.0 to 4.10 doesn't keep /file= requests inside an upload's directory, without credentials: yawast uploaded a small marker file and read /etc/passwd through ../ from its directory. Any file the app can read (its source, API keys, model credentials) is exposed.",
+    "remediation": "Update Gradio to 4.11.0 or later (4.13.0 for CVE-2024-1561), and require authentication on apps shared beyond their author.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-6qm2-wpxq-7qh2 (CVE-2023-51449)",
+        "url": "https://github.com/gradio-app/gradio/security/advisories/GHSA-6qm2-wpxq-7qh2"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gradio.cve-2024-1561",
+    "name": "Gradio component_server Arbitrary File Read (CVE-2024-1561)",
+    "severity": "high",
+    "description": "Gradio before 4.13.0 lets /component_server call any method of an app's components, without credentials: yawast had move_resource_to_block_cache copy /etc/passwd into Gradio's cache and read the copy through /file=. Any file the app can read (its source, API keys, model credentials) is exposed.",
+    "remediation": "Update Gradio to 4.13.0 or later, and require authentication on apps shared beyond their author (launch(auth=...), or a front end).",
+    "cwe": [
+      22,
+      749
+    ],
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "huntr - CVE-2024-1561",
+        "url": "https://huntr.com/bounties/4acf584e-2fe8-490e-878d-2d9bf2698338"
       }
     ],
     "compliance": {
@@ -1326,6 +1495,47 @@
     }
   },
   {
+    "id": "app.influxdb.cve-2019-20933",
+    "name": "InfluxDB JWT with an Empty Secret (CVE-2019-20933)",
+    "severity": "critical",
+    "description": "InfluxDB 1.x before 1.7.6, with authentication on and no shared secret configured, accepts a JWT signed with an empty secret: yawast's token naming an existing user ran SHOW DATABASES, which was refused without it. Anyone acts as any user, administrators included: reads and writes every database, and creates users.",
+    "remediation": "Update InfluxDB to 1.7.6 or later, set [http] shared-secret if JWTs are used, and keep the HTTP API (8086) off networks that don't need it.",
+    "cwe": [
+      287,
+      347
+    ],
+    "tags": [
+      "apps",
+      "influxdb",
+      "go",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-20933",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-20933"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A02",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.jboss.cve-2015-7501",
     "name": "JBoss Invoker Servlet Deserialization (CVE-2015-7501)",
     "severity": "critical",
@@ -1550,6 +1760,49 @@
     }
   },
   {
+    "id": "app.jetty.cve-2021-28169",
+    "name": "Jetty ConcatServlet WEB-INF Disclosure (CVE-2021-28169)",
+    "severity": "medium",
+    "description": "Eclipse Jetty's ConcatServlet (9.4.40 and earlier, 10.0.0 to 10.0.2, 11.0.0 to 11.0.2) decodes the files it joins twice, so a double-encoded WEB-INF slips past its check: yawast read the deployment descriptor through ?/%2557EB-INF/web.xml, which it refused asked plainly. The application's classes and libraries (its code, configuration, and secrets) can be read the same way.",
+    "remediation": "Update Jetty to 9.4.41, 10.0.3, or 11.0.3 or later, or stop mapping ConcatServlet (serve static files from a front end).",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "jetty",
+      "java",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "GHSA-gwcr-j4wh-j3cq (CVE-2021-28169)",
+        "url": "https://github.com/eclipse/jetty.project/security/advisories/GHSA-gwcr-j4wh-j3cq"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.jetty.cve-2021-34429",
     "name": "Jetty WEB-INF Disclosure through Encoded Dots (CVE-2021-34429)",
     "severity": "high",
@@ -1634,6 +1887,47 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.joomla.cve-2017-8917",
+    "name": "Joomla com_fields SQL Injection (CVE-2017-8917)",
+    "severity": "critical",
+    "description": "Joomla 3.7.0's com_fields puts list[fullordering] into its SQL query unescaped, without credentials: yawast's ordering, updatexml() over a SELECT computing a product, came back in MySQL's error. Anyone reads the whole database (administrators' password hashes, session ids) and can take over the site. Exploited widely.",
+    "remediation": "Update Joomla (3.7.1 fixed this; 3.x is long unsupported, so move to a supported release), and turn off error reporting in production.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "joomla",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "Joomla Security Announcement 20170501 (CVE-2017-8917)",
+        "url": "https://developer.joomla.org/security-centre/692-20170501-core-sql-injection.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -2476,6 +2770,52 @@
     }
   },
   {
+    "id": "app.owncloud.cve-2023-49103",
+    "name": "ownCloud graphapi phpinfo() Disclosure (CVE-2023-49103)",
+    "severity": "critical",
+    "description": "ownCloud Server before 10.13.3 bundles graphapi 0.2.0 to 0.3.0, whose library ships a test page calling phpinfo(), reached past ownCloud's rewrite rules with a path ending in /.css, without credentials: yawast was served phpinfo(). In containers that shows the environment: the admin password, database and mail credentials, storage keys (the evidence keeps only the variables' names). Exploited widely (CISA KEV).",
+    "remediation": "Update ownCloud to 10.13.3 or later (or graphapi to 0.3.1, or delete apps/graphapi/vendor/microsoft/microsoft-graph/tests/GetPhpInfo.php), and change every secret the environment held: the admin password, database, mail, and storage credentials.",
+    "cwe": [
+      200,
+      497
+    ],
+    "tags": [
+      "apps",
+      "owncloud",
+      "php",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "ownCloud - CVE-2023-49103",
+        "url": "https://owncloud.com/security-advisories/disclosure-of-sensitive-credentials-and-configuration-in-containerized-deployments/"
+      },
+      {
+        "title": "CISA KEV - CVE-2023-49103",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.php-fpm.cve-2019-11043",
     "name": "PHP-FPM Remote Code Execution (CVE-2019-11043)",
     "severity": "critical",
@@ -3218,6 +3558,50 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.spring.cve-2025-41242",
+    "name": "Spring Framework on Jetty Path Traversal (CVE-2025-41242)",
+    "severity": "medium",
+    "description": "Spring MVC's static resource handling (Spring Framework 6.1.x before 6.1.22, 6.2.x before 6.2.10, and earlier lines), on Jetty, decodes the path with a decoder that truncates characters to their low byte, so UTF-8 characters become ASCII its checks never saw, which Jetty resolves into ../: yawast read /etc/passwd that way. Any file the application can read is exposed.",
+    "remediation": "Update Spring Framework to 6.2.10 or later (6.1.22 and 5.3.44 are commercial releases), or serve static resources from a front end or a servlet container that rejects such paths.",
+    "cwe": [
+      22,
+      176
+    ],
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "jetty",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "Spring - CVE-2025-41242",
+        "url": "https://spring.io/security/cve-2025-41242"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
         "A06"
       ],
       "pci-dss": [
@@ -4624,6 +5008,53 @@
         "A01",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.webmin.cve-2019-15107",
+    "name": "Webmin password_change.cgi Backdoor (CVE-2019-15107)",
+    "severity": "critical",
+    "description": "Webmin 1.882 to 1.921 shipped with a backdoor planted in the project's build server, which runs password_change.cgi's old= parameter as a shell command, without credentials, wherever password changes are allowed: yawast's command echoed a marker and a product into the page. Anyone runs commands on the server as root. Exploited widely (CISA KEV).",
+    "remediation": "Update Webmin to 1.930 or later (or remove the backdoor's lines from password_change.cgi), keep Webmin (10000) off networks that don't need it, and treat the server as compromised if it was reachable.",
+    "cwe": [
+      506,
+      78
+    ],
+    "tags": [
+      "apps",
+      "webmin",
+      "perl",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "Webmin - Exploit disclosure (CVE-2019-15107)",
+        "url": "https://www.webmin.com/exploit.html"
+      },
+      {
+        "title": "CISA KEV - CVE-2019-15107",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"

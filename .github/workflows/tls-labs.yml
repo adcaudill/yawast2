@@ -141,6 +141,24 @@ on:
       - 'checks/apps/ofbizprogram.go'
       - 'checks/apps/activemqapi.go'
       - 'checks/apps/digestbypass.go'
+      - 'test/labs/influxdb/**'
+      - 'test/labs/gradio/**'
+      - 'test/labs/webmin/**'
+      - 'test/labs/joomla-fields/**'
+      - 'test/labs/drupal7/**'
+      - 'test/labs/owncloud/**'
+      - 'test/labs/jetty-concat/**'
+      - 'test/labs/elasticsearch-plugin/**'
+      - 'test/labs/spring-jetty/**'
+      - 'checks/apps/influxdb.go'
+      - 'checks/apps/gradio.go'
+      - 'checks/apps/webmin.go'
+      - 'checks/apps/joomlafields.go'
+      - 'checks/apps/drupalgeddon.go'
+      - 'checks/apps/owncloud.go'
+      - 'checks/apps/jettyconcat.go'
+      - 'checks/apps/elasticsearchplugin.go'
+      - 'checks/apps/springjetty.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -306,6 +324,24 @@ on:
       - 'checks/apps/ofbizprogram.go'
       - 'checks/apps/activemqapi.go'
       - 'checks/apps/digestbypass.go'
+      - 'test/labs/influxdb/**'
+      - 'test/labs/gradio/**'
+      - 'test/labs/webmin/**'
+      - 'test/labs/joomla-fields/**'
+      - 'test/labs/drupal7/**'
+      - 'test/labs/owncloud/**'
+      - 'test/labs/jetty-concat/**'
+      - 'test/labs/elasticsearch-plugin/**'
+      - 'test/labs/spring-jetty/**'
+      - 'checks/apps/influxdb.go'
+      - 'checks/apps/gradio.go'
+      - 'checks/apps/webmin.go'
+      - 'checks/apps/joomlafields.go'
+      - 'checks/apps/drupalgeddon.go'
+      - 'checks/apps/owncloud.go'
+      - 'checks/apps/jettyconcat.go'
+      - 'checks/apps/elasticsearchplugin.go'
+      - 'checks/apps/springjetty.go'
       - 'checks/web/forbidden.go'
       - 'checks/apps/jboss.go'
       - 'checks/saml/**'
@@ -484,6 +520,24 @@ jobs:
           - lab: metabase-geojson
             validate: python3 validate.py "$YAWAST"
           - lab: appweb
+            validate: python3 validate.py "$YAWAST"
+          - lab: influxdb
+            validate: python3 validate.py "$YAWAST"
+          - lab: gradio
+            validate: python3 validate.py "$YAWAST"
+          - lab: webmin
+            validate: python3 validate.py "$YAWAST"
+          - lab: joomla-fields
+            validate: python3 validate.py "$YAWAST"
+          - lab: drupal7
+            validate: python3 validate.py "$YAWAST"
+          - lab: owncloud
+            validate: python3 validate.py "$YAWAST"
+          - lab: jetty-concat
+            validate: python3 validate.py "$YAWAST"
+          - lab: elasticsearch-plugin
+            validate: python3 validate.py "$YAWAST"
+          - lab: spring-jetty
             validate: python3 validate.py "$YAWAST"
           - lab: prototype-pollution-server
             validate: python3 validate.py "$YAWAST"

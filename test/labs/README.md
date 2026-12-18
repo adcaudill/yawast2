@@ -131,6 +131,15 @@ expose them.
 | [activemq-api](activemq-api/) | `apps.activemq-api` | ActiveMQ Classic 6.1.1 (CVE-2024-32114) and 6.1.2; checked by `validate.py` |
 | [metabase-geojson](metabase-geojson/) | `apps.metabase` | Metabase 0.40.4 (CVE-2021-41277) and 0.40.5; checked by `validate.py` |
 | [appweb](appweb/) | `apps.digest-bypass` | Appweb 7.0.1 with digest (CVE-2018-8715) and with basic authentication; checked by `validate.py` |
+| [influxdb](influxdb/) | `apps.influxdb` | InfluxDB 1.6.6 (CVE-2019-20933) and 1.7.6 with authentication on; checked by `validate.py` |
+| [gradio](gradio/) | `apps.gradio-files` | Gradio 4.10.0 (CVE-2024-1561, CVE-2023-51449), 4.12.0 (CVE-2024-1561), and 4.13.0; checked by `validate.py` |
+| [webmin](webmin/) | `apps.webmin` | Webmin 1.910 (CVE-2019-15107) and 1.930; checked by `validate.py` |
+| [joomla-fields](joomla-fields/) | `apps.joomla-fields` | Joomla 3.7.0 (CVE-2017-8917) and 3.7.1, each installing itself; checked by `validate.py` |
+| [drupal7](drupal7/) | `apps.drupalgeddon` | Drupal 7.31 (CVE-2014-3704) and 7.32, installed on first start; checked by `validate.py` |
+| [owncloud](owncloud/) | `apps.owncloud-graphapi` | ownCloud 10.12.1 (CVE-2023-49103) and 10.13.4; checked by `validate.py` |
+| [jetty-concat](jetty-concat/) | `apps.jetty-concat` | Jetty 9.4.40 (CVE-2021-28169) and 9.4.43 with ConcatServlet; checked by `validate.py` |
+| [elasticsearch-plugin](elasticsearch-plugin/) | `apps.elasticsearch-plugin` | Elasticsearch 1.4.4 (CVE-2015-3337) and 1.6.0 with the head site plugin; checked by `validate.py` |
+| [spring-jetty](spring-jetty/) | `apps.spring-jetty-traversal` | Spring Boot on Jetty with Spring Framework 6.1.5 (CVE-2025-41242) and 6.2.10; checked by `validate.py` |
 | [spring-cloud-gateway](spring-cloud-gateway/) | `apps.spring-cloud-gateway` | Spring Cloud Gateway 3.1.0 (CVE-2022-22947) and 3.1.1, at `--level dangerous`, its routes checked after; checked by `validate.py` |
 | [apache-traversal](apache-traversal/) | `apps.apache.traversal` | Apache httpd 2.4.49 (CVE-2021-41773) and 2.4.50 (CVE-2021-42013) with the root directory allowed, with and without mod_cgi; 2.4.49 as shipped; 2.4.51 (fixed) |
 | [csrf](csrf/) | `http.csrf.validation` | Django's CsrfViewMiddleware and Flask-WTF's CSRFProtect, for forms and for JSON APIs called with an `X-CSRFToken` header (protected), and the same exempted (not) |

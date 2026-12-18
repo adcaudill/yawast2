@@ -70,6 +70,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Eclipse Jetty | CVE-2021-28169 | ConcatServlet serves WEB-INF through a double-encoded W (reads web.xml) | `app.jetty.cve-2021-28169` | `apps.jetty-concat`, safe | Probe, validated (9.4.40) |
 | Eclipse Jetty | CVE-2021-28164 | WEB-INF served through `%2e` (reads web.xml) | `app.jetty.cve-2021-28164` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37) |
 | Eclipse Jetty | CVE-2021-34429 | WEB-INF served through `%u002e` and `.%00` (reads web.xml) | `app.jetty.cve-2021-34429` | `apps.jetty-webinf`, safe | Probe, validated (9.4.37, 9.4.40) |
 | Oracle WebLogic | CVE-2020-14882 | The console served signed in through `/console/css/%252e%252e%252f` (reads its home page) | `app.weblogic.cve-2020-14882` | `apps.weblogic`, safe | Probe, validated (10.3.6, 12.2.1.3) |
@@ -98,6 +99,8 @@ adds its row.
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
+| Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
+| Elasticsearch | CVE-2015-3337 | Site plugins serve files through `../` (reads /etc/passwd) | `app.elasticsearch.cve-2015-3337` | `apps.elasticsearch-plugin`, safe | Probe, validated (1.4.4) |
 | Apache Struts 2 | CVE-2013-2251 | S2-016: OGNL after a `redirect:` prefix (a computed redirect) | `app.struts.cve-2013-2251` | `apps.struts`, safe | Probe, validated (2.3.13) |
 | Apache Struts 2 | CVE-2020-17530 | S2-061 (and S2-059): tag attributes evaluate `%{param}` again (a computed attribute) | `app.struts.cve-2020-17530` | `apps.struts`, safe | Probe, validated (2.5.25) |
 | Apache Struts 2 | CVE-2016-3081 | S2-032: OGNL in a `method:` parameter (a computed header) | `app.struts.cve-2016-3081` | `apps.struts`, safe | Probe, validated (2.3.28) |
@@ -175,6 +178,11 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Gradio | CVE-2024-1561 | `component_server` copies any file into the cache (reads /etc/passwd) | `app.gradio.cve-2024-1561` | `apps.gradio-files`, safe | Probe, validated (4.10.0, 4.12.0) |
+| Gradio | CVE-2023-51449 | `/file=` climbs out of an upload's directory (reads /etc/passwd) | `app.gradio.cve-2023-51449` | `apps.gradio-files`, safe | Probe, validated (4.10.0) |
+| InfluxDB | CVE-2019-20933 | A JWT signed with an empty secret passes (SHOW DATABASES) | `app.influxdb.cve-2019-20933` | `apps.influxdb`, safe | Probe, validated (1.6.6) |
+| Webmin | CVE-2019-15107 | The `password_change.cgi` backdoor runs `old=` (echoes a marker and a product) | `app.webmin.cve-2019-15107` | `apps.webmin`, safe | Probe, validated (1.910) |
+| ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
@@ -185,6 +193,8 @@ adds its row.
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
+| Joomla 3.7.0 | CVE-2017-8917 | `com_fields` ordering injection (a product in MySQL's error) | `app.joomla.cve-2017-8917` | `apps.joomla-fields`, safe | Probe, validated (3.7.0) |
+| Drupal 7 | CVE-2014-3704 | Drupalgeddon: `name[]` keys reach SQL (a product in MySQL's error) | `app.drupal.cve-2014-3704` | `apps.drupalgeddon`, safe | Probe, validated (7.31) |
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
