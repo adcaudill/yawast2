@@ -2609,3 +2609,25 @@ rules:
         url: https://github.com/minio/minio/security/advisories/GHSA-6xvq-wj2x-3h3q
       - title: CISA KEV - CVE-2023-28432
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.ofbiz.cve-2024-45507
+    name: Apache OFBiz StatsSinceStart Server-Side Request (CVE-2024-45507)
+    severity: critical
+    description: >-
+      Apache OFBiz before 18.12.16 lets StatsSinceStart be reached past the
+      login check (/webtools/control/forgotPassword/StatsSinceStart), and it
+      loads the screen definition at the URL given in
+      statsDecoratorLocation: OFBiz fetched yawast's out-of-band URL,
+      without credentials. Anyone makes the server request any address,
+      and a screen definition holding Groovy runs code on it. Exploited
+      (CISA KEV).
+    remediation: >-
+      Update OFBiz to 18.12.16 or later, and keep webtools off networks
+      that don't need it.
+    cwe: [918, 94]
+    tags: [apps, ofbiz, java, ssrf, oob]
+    references:
+      - title: Apache OFBiz - security
+        url: https://ofbiz.apache.org/security.html
+      - title: CISA KEV - CVE-2024-45507
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
