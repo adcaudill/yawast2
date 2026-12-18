@@ -1,0 +1,11 @@
+# An aiohttp app serving static files with follow_symlinks=True, for
+# apps.aiohttp-static (CVE-2024-23334): 3.9.1 and 3.9.2 (fixed), built
+# from app/. See README.md.
+#   docker compose -f test/labs/aiohttp/compose.yaml up -d --build
+services:
+  aiohttp-391:
+    build: {context: ./app, args: {AIOHTTP: "3.9.1"}}
+    ports: ["127.0.0.1:9221:8080"]
+  aiohttp-392:
+    build: {context: ./app, args: {AIOHTTP: "3.9.2"}}
+    ports: ["127.0.0.1:9222:8080"]

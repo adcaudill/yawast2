@@ -2139,3 +2139,22 @@ rules:
     references:
       - title: GHSA-356w-63v5-8wf4 (CVE-2025-32395)
         url: https://github.com/vitejs/vite/security/advisories/GHSA-356w-63v5-8wf4
+
+  - id: app.aiohttp.cve-2024-23334
+    name: aiohttp Static Route Path Traversal (CVE-2024-23334)
+    severity: high
+    description: >-
+      The site runs aiohttp before 3.9.2 with a static route added with
+      follow_symlinks=True, which doesn't keep requests inside its
+      directory: yawast read /etc/passwd through ../ segments. Any file the
+      process can read (source, configuration, keys) is exposed. Exploited
+      (ransomware groups, 2024).
+    remediation: >-
+      Update aiohttp to 3.9.2 or later, don't set follow_symlinks=True, and
+      serve static files from a front end (nginx) rather than the
+      application where you can.
+    cwe: [22]
+    tags: [apps, python, traversal, disclosure]
+    references:
+      - title: GHSA-5h86-8mv2-jq9f (CVE-2024-23334)
+        url: https://github.com/aio-libs/aiohttp/security/advisories/GHSA-5h86-8mv2-jq9f

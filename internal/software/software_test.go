@@ -67,3 +67,16 @@ func TestIdentifyJetty(t *testing.T) {
 		}
 	}
 }
+
+func TestIdentifyAiohttp(t *testing.T) {
+	ex := &httpx.Exchange{Response: &http.Response{StatusCode: 200, Header: http.Header{"Server": {"Python/3.11 aiohttp/3.9.1"}}}}
+	got := ""
+	for _, d := range Identify(ex) {
+		if d.Product == "aiohttp" {
+			got = d.Version
+		}
+	}
+	if got != "3.9.1" {
+		t.Errorf("aiohttp: %q", got)
+	}
+}

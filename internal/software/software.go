@@ -60,13 +60,14 @@ var Names = map[string]string{
 	"apache_superset":  "Apache Superset",
 	"grafana":          "Grafana",
 	"jetty":            "Eclipse Jetty",
+	"aiohttp":          "aiohttp",
 }
 
 // Categories classifies products for inventory (observations).
 var Categories = map[string]string{
 	"apache_httpd": "server", "nginx": "server", "iis": "server", "apache_tomcat": "server", "jetty": "server",
 	"php": "language", "python": "language", "perl": "language",
-	"aspnet": "framework", "aspnet_mvc": "framework",
+	"aspnet": "framework", "aspnet_mvc": "framework", "aiohttp": "framework",
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
@@ -84,6 +85,7 @@ var serverTokens = map[string]string{
 	"openssl":       "openssl",
 	"python":        "python",
 	"perl":          "perl",
+	"aiohttp":       "aiohttp",
 }
 
 var (
