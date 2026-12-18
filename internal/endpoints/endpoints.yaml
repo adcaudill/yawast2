@@ -1,0 +1,78 @@
+# Products' parameterized endpoints that nothing on a site links to, made
+# injection points where the product is recognized (discovery.product-
+# endpoints). Where a product takes input, not its flaws: the generic
+# checks decide what each input does. Values are samples a client would
+# send. Each entry was validated against its lab (test/labs/generic-checks).
+products:
+  - name: Metabase
+    pages: ['<title>Metabase</title>', 'window\.MetabaseBootstrap']
+    probe: {path: /api/session/properties, match: '"version":\{"(?:date|tag)"'}
+    endpoints:
+      - {path: /api/geojson, query: "url=https://example.com/map.json"}
+
+  - name: Apache OFBiz
+    pages: ['Powered by.{0,80}Apache OFBiz', 'OFBiz\.Visitor']
+    headers: {Set-Cookie: 'OFBiz\.Visitor'}
+    endpoints:
+      - method: POST
+        path: /webtools/control/xmlrpc
+        content_type: text/xml
+        body: >-
+          <?xml version="1.0"?><methodCall><methodName>ping</methodName><params><param><value><string>yawast</string></value></param></params></methodCall>
+
+  - name: Oracle WebLogic
+    pages: ['Oracle WebLogic Server', 'WebLogic Server Administration Console']
+    probe: {path: /console/login/LoginForm.jsp, match: 'WebLogic'}
+    endpoints:
+      # WS-AT's WorkContext header carries XMLEncoder output.
+      - method: POST
+        path: /wls-wsat/CoordinatorPortType
+        content_type: text/xml
+        body: >-
+          <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soapenv:Header><work:WorkContext xmlns:work="http://bea.com/2004/06/soap/workarea/"><java version="1.4.0" class="java.beans.XMLDecoder"><string>yawast</string></java></work:WorkContext></soapenv:Header><soapenv:Body/></soapenv:Envelope>
+      - path: /uddiexplorer/SearchPublicRegistries.jsp
+        query: "rdoSearch=name&txtSearchname=yawast&txtSearchkey=&txtSearchfor=&selfor=Business+location&btnSubmit=Search&operator=http://www-3.ibm.com/services/uddi/inquiryapi"
+
+  - name: Zabbix
+    pages: ['Zabbix SIA', 'zabbix\.php']
+    endpoints:
+      - path: /jsrpc.php
+        query: "type=0&mode=1&method=screen.get&profileIdx=web.item.graph&resourcetype=17&profileIdx2=1"
+
+  - name: Apache Spark
+    pages: ['<title>Spark (?:Master|Worker|Jobs)', 'spark-logo-77x50px-hd\.png']
+    endpoints:
+      - {path: /, query: "doAs=spark"}
+
+  - name: Cacti
+    pages: ['<title>[^<]*Cacti', 'Cacti\.[a-z]', 'cactiVersion']
+    endpoints:
+      - path: /graph_view.php
+        query: "action=tree_content&node=1-1-tree_anchor&rfilter=yawast"
+
+  - name: phpMyAdmin
+    pages: ['<title>phpMyAdmin', 'pma_absolute_uri|PMA_commonParams']
+    endpoints:
+      - {path: /index.php, query: "target=db_sql.php"}
+
+  - name: Joomla
+    pages: ['content="Joomla!', '/media/jui/js/']
+    endpoints:
+      - path: /index.php
+        query: "option=com_fields&view=fields&layout=modal&list[fullordering]=a.title"
+
+  - name: Webmin
+    headers: {Server: '^MiniServ/'}
+    endpoints:
+      # The password change form, as Webmin's own page posts it.
+      - method: POST
+        path: /password_change.cgi
+        content_type: application/x-www-form-urlencoded
+        body: "user=yawast&pam=&expired=2&old=yawast&new1=yawast2&new2=yawast2"
+        headers: {Referer: "{origin}/session_login.cgi", Cookie: "redirect=1; testing=1; sid=x; sessiontest=1"}
+
+  - name: Kubio AI Page Builder
+    pages: ['/wp-content/plugins/kubio/']
+    endpoints:
+      - path: /
+        query: "__kubio-site-edit-iframe-preview=1&__kubio-site-edit-iframe-classic-template=index.php"
