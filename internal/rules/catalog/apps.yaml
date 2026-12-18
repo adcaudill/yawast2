@@ -1989,3 +1989,47 @@ rules:
     references:
       - title: CVE-2010-3863
         url: https://nvd.nist.gov/vuln/detail/CVE-2010-3863
+
+  - id: app.weblogic.cve-2020-14882
+    name: Oracle WebLogic Console Authentication Bypass (CVE-2020-14882)
+    severity: critical
+    description: >-
+      Oracle WebLogic Server's administration console (10.3.6 to 14.1.1,
+      before the October 2020 patches) serves its portal through
+      /console/css/%252e%252e%252f without credentials: yawast was served
+      the console's home page, signed in, that way. With CVE-2020-14883
+      (the console's handle parameter), anyone runs code on the server.
+      Exploited widely, within days of the patch.
+    remediation: >-
+      Apply Oracle's October 2020 Critical Patch Update (and later ones),
+      and keep the console (/console on the admin port) off networks that
+      don't need it.
+    cwe: [287, 22]
+    tags: [apps, weblogic, java, auth, rce]
+    references:
+      - title: Oracle Security Alert - CVE-2020-14882
+        url: https://www.oracle.com/security-alerts/cpuoct2020.html
+      - title: CISA KEV - CVE-2020-14882
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.weblogic.cve-2017-10271
+    name: Oracle WebLogic wls-wsat XMLDecoder Deserialization (CVE-2017-10271)
+    severity: critical
+    description: >-
+      Oracle WebLogic Server's wls-wsat component (10.3.6, 12.1.3, 12.2.1.1,
+      12.2.1.2, before the October 2017 patches) decodes a SOAP header's
+      WorkContext with java.beans.XMLDecoder, which runs the calls it
+      describes: yawast described a DNS lookup of its out-of-band host, and
+      the server made it (without --oob: the endpoint took a <void> call the
+      patch refuses). Anyone runs code on the server, without credentials.
+      Exploited widely (cryptominers).
+    remediation: >-
+      Apply Oracle's October 2017 Critical Patch Update (and later ones), and
+      remove or block wls-wsat (/wls-wsat/*) if it isn't used.
+    cwe: [502, 20]
+    tags: [apps, weblogic, java, rce, deserialization, oob]
+    references:
+      - title: Oracle Critical Patch Update - October 2017
+        url: https://www.oracle.com/security-alerts/cpuoct2017.html
+      - title: CISA KEV - CVE-2017-10271
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

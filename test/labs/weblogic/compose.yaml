@@ -1,0 +1,30 @@
+# Oracle WebLogic, vulhub's images, for apps.weblogic: 10.3.6
+# (CVE-2017-10271, wls-wsat's XMLDecoder; CVE-2020-14882, the console's
+# double-encoded path) and 12.2.1.3 (CVE-2020-14882 only). A self-hosted
+# interactsh-server answers the lab's DNS (*.oast.lab), for --oob; see
+# README.md.
+#   docker compose -f test/labs/weblogic/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.49.0/24}]
+x-weblogic: &weblogic
+  platform: linux/amd64
+  dns: [172.31.49.10]
+  depends_on: [interactsh]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.49.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.49.10}}
+    ports: ["127.0.0.1:9420:80"]
+  weblogic-1036:
+    <<: *weblogic
+    image: vulhub/weblogic:10.3.6.0-2017
+    networks: {oob: {ipv4_address: 172.31.49.21}}
+    ports: ["127.0.0.1:9421:7001"]
+  weblogic-12213:
+    <<: *weblogic
+    image: vulhub/weblogic:12.2.1.3-2018
+    networks: {oob: {ipv4_address: 172.31.49.22}}
+    ports: ["127.0.0.1:9422:7001"]
