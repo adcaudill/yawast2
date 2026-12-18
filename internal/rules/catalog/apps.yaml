@@ -2099,3 +2099,43 @@ rules:
         url: https://cwiki.apache.org/confluence/display/WW/S2-032
       - title: CISA KEV - CVE-2016-3081
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.vite.cve-2025-30208
+    name: Vite server.fs Bypass with ?raw?? (CVE-2025-30208)
+    severity: high
+    description: >-
+      This Vite dev server (before 6.2.3, 6.1.2, 6.0.12, 5.4.15, and 4.5.10),
+      exposed to the network, serves files outside the project when the
+      /@fs/ URL ends in ?raw?? or ?import&raw??: yawast read /etc/passwd
+      that way, where /@fs/etc/passwd itself was refused. Any file the
+      developer's account can read (keys, credentials, source) is exposed.
+      Exploited (CISA KEV).
+    remediation: >-
+      Update Vite (6.2.3, 6.1.2, 6.0.12, 5.4.15, 4.5.10, or later), and
+      don't expose the dev server (--host, server.host) to networks that
+      don't need it.
+    cwe: [22, 200]
+    tags: [apps, node, files]
+    references:
+      - title: GHSA-x574-m823-4x7w (CVE-2025-30208)
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-x574-m823-4x7w
+      - title: CISA KEV - CVE-2025-30208
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.vite.cve-2025-32395
+    name: Vite server.fs Bypass with a # in the Path (CVE-2025-32395)
+    severity: medium
+    description: >-
+      This Vite dev server (before 6.2.6, 6.1.5, 6.0.15, 5.4.18, and 4.5.13),
+      exposed to the network on Node or Bun, skips its server.fs check for a
+      request whose path holds a # (which Node passes on): yawast read
+      /etc/passwd through /@fs/x/#/../.., where /@fs/etc/passwd itself was
+      refused. Any file the developer's account can read is exposed.
+    remediation: >-
+      Update Vite (6.2.6, 6.1.5, 6.0.15, 5.4.18, 4.5.13, or later), and don't
+      expose the dev server to networks that don't need it.
+    cwe: [22, 200]
+    tags: [apps, node, files]
+    references:
+      - title: GHSA-356w-63v5-8wf4 (CVE-2025-32395)
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-356w-63v5-8wf4

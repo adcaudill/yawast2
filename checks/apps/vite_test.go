@@ -187,3 +187,51 @@ func TestViteDoubledSlash(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// viteFSApp is a Vite 6.2 dev server: /@fs/etc/passwd refused (403, its
+// allow list /srv); raw serves it with ?raw?? (CVE-2025-30208), hash
+// through /@fs/srv/#/.. (CVE-2025-32395).
+func viteFSApp(raw, hash bool) *httptest.Server {
+	page := `<html><head><script type="module" src="/@vite/client"></script></head><body>app</body></html>`
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch uri := r.RequestURI; {
+		case uri == "/@fs/etc/passwd?raw??" && raw:
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, `export default "root:x:0:0:root:/root:/bin/sh\nbin:x:1:1"`)
+		case strings.HasPrefix(uri, "/@fs/srv/#/") && strings.HasSuffix(uri, "/etc/passwd") && hash:
+			fmt.Fprint(w, "root:x:0:0:root:/root:/bin/sh\n")
+		case strings.HasPrefix(uri, "/@fs/"):
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Fprint(w, `<h1>403 Restricted</h1><p>The request url &quot;/etc/passwd&quot; is outside of Vite serving allow list.<br/><br/>- /srv<br/><br/>Refer to docs</p>`)
+		case r.URL.Path == "/@vite/client":
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, `console.debug("[vite] connecting..."); export const createHotContext = () => {};`)
+		default:
+			fmt.Fprint(w, page)
+		}
+	}))
+}
+
+func TestViteFS(t *testing.T) {
+	for _, tt := range []struct {
+		raw, hash bool
+		want      string
+	}{
+		{true, true, "[" + ruleViteRawQuery + " " + ruleViteHash + "]"},
+		{false, true, "[" + ruleViteHash + "]"},
+		{false, false, "[]"},
+	} {
+		srv := viteFSApp(tt.raw, tt.hash)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, ViteFiles{})
+		srv.Close()
+		var got []string
+		for _, id := range enginetest.RuleIDs(rep) {
+			if id == ruleViteRawQuery || id == ruleViteHash {
+				got = append(got, id)
+			}
+		}
+		if fmt.Sprint(got) != tt.want {
+			t.Errorf("raw %v hash %v: %v, want %s", tt.raw, tt.hash, got, tt.want)
+		}
+	}
+}
