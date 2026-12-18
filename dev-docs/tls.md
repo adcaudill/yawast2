@@ -341,9 +341,11 @@ beside the release that fixed each, in labs whose `validate.py` (or
 | ALPACA across services | Pure-FTPd (reported), vsftpd 3.0.5 (ALPN enforced), and another name's certificate (`tls-alpaca`) |
 | Early data, EMS, resumption, client renegotiation | a local OpenSSL 3 `s_server`, in the unit tests |
 
-`.github/workflows/tls-labs.yml` runs the `tls-vulns`, `robot`, and
-`legacy-tls` validations on changes to the TLS code or the labs, and
-weekly.
+`.github/workflows/tls-labs.yml` runs the TLS labs' validations
+(`tls-vulns`, `robot`, `legacy-tls`, `starttls-injection`, `mssql`,
+`mtls`, `tls-alpaca`, `tls-remediation`, `tls-ticket-keys`, `tls-hosts`)
+on changes to the TLS code or those labs, and weekly. Only TLS: the other
+labs are run by hand, each with its `validate.py`.
 
 Fake servers only, as no freely runnable vulnerable software exists (the
 intolerance cases are also checked not to misfire on nine live sites):

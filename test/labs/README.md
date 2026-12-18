@@ -10,6 +10,10 @@ simulates the behavior the check relies on, for the integration suite.
 Every service binds to 127.0.0.1 only. These images are vulnerable: don't
 expose them.
 
+CI (`.github/workflows/tls-labs.yml`) runs only the TLS labs. The rest are
+run by hand: `docker compose up -d` in the lab, then its `validate.py`
+with yawast's path.
+
 | Lab | Check | Services |
 |---|---|---|
 | [el](el/) | `inject.ssti` (`inject.el`) | SpEL (expression and `#{}` template), Jakarta EL, OGNL (expression and Struts-style `%{}`), MVEL, and JEXL in a Spring Boot app, with results shown, only exceptions shown, generic errors, blind, and safe |
