@@ -68,14 +68,17 @@ func (ProductEndpoints) Run(ctx context.Context, env *engine.Env) error {
 			if err != nil {
 				continue
 			}
-			u.RawQuery = e.Query
+			// {origin} in a sample: the site's own address (an endpoint that
+			// takes only URLs on its own host).
+			body := strings.ReplaceAll(e.Body, "{origin}", url.QueryEscape(origin))
+			u.RawQuery = strings.ReplaceAll(e.Query, "{origin}", url.QueryEscape(origin))
 			if e.Method == http.MethodGet && e.Body == "" {
 				ex, err := env.HTTP.Get(ctx, u.String())
 				if err != nil || ex.Response.StatusCode == http.StatusNotFound {
 					continue
 				}
 			}
-			pts := inject.FromRequest(e.Method, u, e.ContentType, e.Body, nil, "catalog@"+prod.Name)
+			pts := inject.FromRequest(e.Method, u, e.ContentType, body, nil, "catalog@"+prod.Name)
 			if len(e.Headers) > 0 {
 				for i := range pts {
 					h := pts[i].Header.Clone()

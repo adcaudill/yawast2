@@ -3,8 +3,10 @@ package discovery
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -137,5 +139,48 @@ func TestProductDirectories(t *testing.T) {
 	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, ProductEndpoints{}, productDirs{got: &got})
 	if !slices.Equal(got, []string{"/jobmanager/logs"}) {
 		t.Errorf("directories: %q", got)
+	}
+}
+
+// catalogBodies records the catalog's points' request bodies.
+type catalogBodies struct{ got *[]string }
+
+func (catalogBodies) Meta() engine.Meta {
+	return engine.Meta{ID: "test.catalog-bodies", Name: "catalog bodies", Description: "test fixture", Phase: engine.PhaseActive}
+}
+
+func (c catalogBodies) Run(ctx context.Context, env *engine.Env) error {
+	for _, p := range engine.Slice(env.KB, facts.Points) {
+		if !strings.HasPrefix(p.Source, "catalog@") {
+			continue
+		}
+		req, err := p.Baseline(ctx)
+		if err != nil {
+			return err
+		}
+		b, _ := io.ReadAll(req.Body)
+		*c.got = append(*c.got, p.Name+" "+string(b))
+	}
+	return nil
+}
+
+// TestProductEndpointsOrigin: GeoServer, whose root is a 404, is recognized
+// by its probe, and its demo requests' form names the site's own address
+// ({origin}), as the endpoint takes only URLs on its own host.
+func TestProductEndpointsOrigin(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/geoserver/web/" {
+			fmt.Fprint(w, `<html><head><title>GeoServer: Welcome</title></head></html>`)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	var got []string
+	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, ProductEndpoints{}, catalogBodies{got: &got})
+	want := "url=" + url.QueryEscape(srv.URL) + "%2Fgeoserver%2Fows"
+	if len(got) != 2 || !strings.Contains(got[0], want) {
+		t.Errorf("bodies: %q, want %s", got, want)
 	}
 }

@@ -88,6 +88,48 @@ products:
       - path: /
         query: "__kubio-site-edit-iframe-preview=1&__kubio-site-edit-iframe-classic-template=index.php"
 
+  - name: GeoServer
+    pages: ['<title>GeoServer', 'GeoServerBasePage/']
+    # Its root is often a 404: the application is under /geoserver/.
+    probe: {path: /geoserver/web/, match: '<title>GeoServer'}
+    endpoints:
+      # The demo requests' form: it fetches url (on GeoServer's own host)
+      # and posts body to it.
+      - method: POST
+        path: /geoserver/TestWfsPost
+        content_type: application/x-www-form-urlencoded
+        body: "url={origin}%2Fgeoserver%2Fows&body="
+
+  - name: YApi
+    pages: ['<title>YApi-']
+    endpoints:
+      # Its open API: a project token and an interface to update.
+      - method: POST
+        path: /api/interface/up
+        content_type: application/json
+        body: '{"id":1,"token":"yawast"}'
+
+  - name: Apache Druid
+    pages: ['<title>Apache Druid']
+    endpoints:
+      # The web console's data loader: the sampler reads a sample of an
+      # input source (a URL here) and shows its rows. Nothing is stored.
+      - method: POST
+        path: /druid/indexer/v1/sampler
+        query: "for=connect"
+        content_type: application/json
+        body: >-
+          {"type":"index","spec":{"ioConfig":{"type":"index","inputSource":{"type":"http","uris":["https://example.com/data.csv"]},"inputFormat":{"type":"regex","pattern":"(.*)","columns":["raw"]}},"dataSchema":{"dataSource":"sample","timestampSpec":{"column":"!!!_no_such_column_!!!","missingValue":"2010-01-01T00:00:00Z"},"dimensionsSpec":{}}},"samplerConfig":{"numRows":5,"timeoutMs":15000}}
+
+  - name: Adobe ColdFusion
+    pages: ['/CFIDE/']
+    headers: {Set-Cookie: '\bCFID=|\bCFTOKEN='}
+    probe: {path: /CFIDE/administrator/enter.cfm, match: '(?i)ColdFusion Administrator'}
+    endpoints:
+      # The administrator's sign-in page, in the language its locale names.
+      - path: /CFIDE/administrator/enter.cfm
+        query: "locale=en"
+
   # WordPress plugins: their readme, asked for where WordPress shows.
   - name: Duplicator (WordPress plugin)
     pages: ['/wp-content/plugins/duplicator/']
