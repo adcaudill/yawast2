@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -164,21 +165,44 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 	return nil
 }
 
+// maxDirRedirects bounds the site's directories asked for after
+// //<host>/%2e%2e.
+const maxDirRedirects = 4
+
 // pathRedirect asks for //<marker host>, and //<marker host>/, at the site's
 // root: a server that redirects one to the other, adding the slash
 // (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, where
 // a catch-all pattern makes the slashed path exist) or stripping it
 // (Jupyter Notebook before 6.1.5, CVE-2020-26215), sends the browser to
-// that host.
+// that host. Then //<marker host>/%2e%2e, and the same before a few of the
+// site's directories, without the slash: the server resolves the path to
+// the root or the directory and, redirecting to add the slash, writes the
+// path as it was asked for (Tomcat's default servlet before 9.0.12, 8.5.34
+// and 7.0.91, CVE-2018-11784; serve-static before 1.7.2, CVE-2015-1164;
+// aiohttp's normalize_path_middleware before 3.7.4, CVE-2021-21330;
+// fastify-static before 4.2.4, CVE-2021-22963).
 func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
-	for _, v := range []struct{ path, how string }{
-		{"//" + host, "//<host> sent to //<host>/ (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, " +
+	type form struct{ path, raw, how string }
+	forms := []form{
+		{"//" + host, "", "//<host> sent to //<host>/ (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, " +
 			"does this where a catch-all URL pattern makes the slashed path exist)"},
-		{"//" + host + "/", "//<host>/ sent to //<host>, its trailing slash stripped (Jupyter Notebook before 6.1.5, " +
+		{"//" + host + "/", "", "//<host>/ sent to //<host>, its trailing slash stripped (Jupyter Notebook before 6.1.5, " +
 			"CVE-2020-26215)"},
-	} {
-		u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: v.path}
+	}
+	for _, d := range append([]string{""}, siteDirs(env)...) {
+		what := "the root"
+		if d != "" {
+			what = "the directory " + d
+		}
+		forms = append(forms, form{"//" + host + "/.." + d, "//" + host + "/%2e%2e" + d,
+			"//<host>/%2e%2e" + d + " (" + what + ") sent to //<host>/%2e%2e" + d + "/, the path as written with the " +
+				"slash added (Tomcat before 9.0.12, 8.5.34 and 7.0.91, CVE-2018-11784; serve-static before 1.7.2, " +
+				"CVE-2015-1164; aiohttp's normalize_path_middleware before 3.7.4, CVE-2021-21330; fastify-static " +
+				"before 4.2.4, CVE-2021-22963)"})
+	}
+	for _, v := range forms {
+		u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: v.path, RawPath: v.raw}
 		// In Path, not Opaque: Go sends a path starting with // as written,
 		// where an opaque one would become an absolute URL.
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
@@ -196,6 +220,9 @@ func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 		}
 		ev := ex.Evidence()
 		ev.Payload = v.path
+		if v.raw != "" {
+			ev.Payload = v.raw
+		}
 		ev.Highlight = highlight
 		ev.Data = map[string]string{"redirect": how, "in": "the path: " + v.how}
 		return &finding.Finding{RuleID: rule, Confidence: conf,
@@ -204,6 +231,44 @@ func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 	}
 	return nil
 }
+
+// siteDirs are the site's own directories below the root (those of the
+// pages it served, without the trailing slash), the deepest first: those a
+// server redirects to add the slash.
+func siteDirs(env *engine.Env) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(u *url.URL) {
+		if !strings.EqualFold(u.Host, env.Target.Host) {
+			return
+		}
+		p := u.EscapedPath()
+		for {
+			i := strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')
+			if i <= 0 {
+				return
+			}
+			p = p[:i]
+			if !seen[p] && dirName.MatchString(p) {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		if st := ex.Response.StatusCode; st >= 200 && st < 300 {
+			add(ex.Request.URL)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strings.Count(out[i], "/") > strings.Count(out[j], "/") })
+	if len(out) > maxDirRedirects {
+		out = out[:maxDirRedirects]
+	}
+	return out
+}
+
+// dirName is a directory path worth asking for: plain segments.
+var dirName = regexp.MustCompile(`^(?:/[\w\-.~]+)+$`)
 
 // targetHost resolves a redirect target against base as a browser does
 // (backslashes count as slashes in special schemes) and returns its host.

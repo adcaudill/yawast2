@@ -118,6 +118,18 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 		t.env.Log.Debug("baseline failed", "point", t.p.Key(), "err", err)
 		return nil
 	}
+	// The sample value breaks the statement itself (a number where SQL
+	// wants a name: SkyWalking's metricName, a table): a word in its place
+	// may not, and then the input is tested from there.
+	if len(matchAll(b1.Body)) > 0 && t.p.Value != "" {
+		alt := t.p
+		alt.Value = "yw" + strings.ToLower(inject.Letters(6))
+		if req, err := alt.Baseline(ctx); err == nil {
+			if ex, err := t.env.HTTP.Do(req); err == nil && len(matchAll(ex.Body)) == 0 {
+				t.p, b1 = alt, ex
+			}
+		}
+	}
 	if f := t.errorBased(ctx, b1); f != nil {
 		return f
 	}

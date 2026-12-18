@@ -314,3 +314,31 @@ func TestErrorExtraction(t *testing.T) {
 		}
 	}
 }
+
+// TestSampleBreaksStatement: a value written into a query as a table name
+// (SkyWalking's metricName on H2): the page's own value, a number, is a
+// syntax error already, so the input is tested from a word, which H2 only
+// can't find; a quote after the word breaks the statement, two don't.
+func TestSampleBreaksStatement(t *testing.T) {
+	ident := regexp.MustCompile(`^[A-Za-z_]\w*$`)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query().Get("metric")
+		if r.URL.Path != "/logs" {
+			fmt.Fprint(w, `<html><a href="/logs?metric=1">Logs</a></html>`)
+			return
+		}
+		sql := "select count(1) total from (select 1 from " + v + " where 1=1)"
+		switch base := strings.ReplaceAll(v, "''", ""); {
+		case ident.MatchString(base):
+			fmt.Fprintf(w, `{"errors":[{"message":"Table \"%s\" not found; SQL statement: %s"}]}`, strings.ToUpper(base), sql)
+		default:
+			fmt.Fprintf(w, `{"errors":[{"message":"Syntax error in SQL statement \"%s\"; expected \"identifier\""}]}`, sql)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+	f := enginetest.Find(rep, "inject.sqli")
+	if len(f) != 1 || f[0].Location.Parameter != "metric" || f[0].Confidence != finding.ConfidenceCertain {
+		t.Errorf("findings: %+v", f)
+	}
+}

@@ -10,7 +10,7 @@ import (
 
 var (
 	// pathName names an input that holds a file or a path.
-	pathName = regexp.MustCompile(`(?i)file|path|page|include|inc$|^inc|template|tpl|doc|lang|dir|folder|load|read|download|` +
+	pathName = regexp.MustCompile(`(?i)file|path|page|include|inc$|^inc|template|tpl|doc|lang|locale|dir|folder|load|read|download|` +
 		`view|show|theme|layout|module|style|image|img|src|resource|attachment|report|log`)
 	// fileExtension ends a value naming a file (report.pdf, en.json).
 	fileExtension = regexp.MustCompile(`(?i)\.[a-z0-9]{1,5}$`)

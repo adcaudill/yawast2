@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path"
 	"strings"
 	"sync"
 	"testing"
@@ -230,6 +231,46 @@ func TestPathRedirectTrailingSlash(t *testing.T) {
 		got := len(rep.Findings) == 1 && rep.Findings[0].Location.ParameterIn == "path"
 		if got != vulnerable {
 			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}
+
+// TestPathRedirectDirectory: a server that resolves //<host>/%2e%2e/<dir>
+// to the directory, and redirects to add its slash writing the path as it
+// was asked for (Tomcat's default servlet before 9.0.12, CVE-2018-11784),
+// is found through a directory of the pages it served; the fixed server
+// writes one slash. Only resolved directories redirect: the root and
+// //<host> alone are answered as they are.
+func TestPathRedirectDirectory(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		var asked []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			clean := path.Clean(strings.ReplaceAll(raw, "%2e", "."))
+			switch {
+			case clean == "/docs/guide" && !strings.HasSuffix(raw, "/"):
+				asked = append(asked, raw)
+				loc := raw + "/"
+				if !vulnerable {
+					loc = "/" + strings.TrimLeft(loc, "/")
+				}
+				w.Header().Set("Location", loc)
+				w.WriteHeader(http.StatusFound)
+			case raw == "/":
+				fmt.Fprint(w, `<html><a href="/docs/guide/intro.html">Intro</a></html>`)
+			case raw == "/docs/guide/intro.html":
+				fmt.Fprint(w, "<html>Intro</html>")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+		srv.Close()
+		fs := enginetest.Find(rep, "inject.redirect.open")
+		got := len(fs) == 1 && strings.HasSuffix(fs[0].Evidence.Payload, "/%2e%2e/docs/guide")
+		if got != vulnerable || len(asked) == 0 {
+			t.Errorf("vulnerable %v: %v (asked %v)", vulnerable, fs, asked)
 		}
 	}
 }
