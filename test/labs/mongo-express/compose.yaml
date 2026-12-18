@@ -1,0 +1,20 @@
+# mongo-express (basic authentication admin / pass), for validating
+# inject.code against CVE-2019-10758 (/checkValid evaluates the submitted
+# document as JavaScript, outside any sandbox): 0.53.0 (vulhub's image) and
+# 0.54.0 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/mongo-express/compose.yaml up -d
+services:
+  mongo:
+    image: mongo:3.4
+    platform: linux/amd64
+  me-0530:
+    image: vulhub/mongo-express:0.53.0
+    platform: linux/amd64
+    depends_on: [mongo]
+    ports: ["127.0.0.1:10291:8081"]
+  me-0540:
+    image: mongo-express:0.54.0
+    platform: linux/amd64
+    environment: {ME_CONFIG_MONGODB_SERVER: mongo, ME_CONFIG_BASICAUTH_USERNAME: admin, ME_CONFIG_BASICAUTH_PASSWORD: pass}
+    depends_on: [mongo]
+    ports: ["127.0.0.1:10292:8081"]
