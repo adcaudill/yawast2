@@ -1563,3 +1563,22 @@ rules:
         url: https://spring.io/security/cve-2022-22947
       - title: CISA KEV - CVE-2022-22947
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.php.zerodium-backdoor
+    name: PHP 8.1.0-dev Backdoor (zerodium)
+    severity: critical
+    description: >-
+      The server runs a build of PHP 8.1.0-dev from the php-src commits
+      backdoored in March 2021: a User-Agentt header starting "zerodium"
+      has the rest run as PHP. yawast's header echoed a marker and a
+      product into the page. Anyone runs code on the server without
+      credentials.
+    remediation: >-
+      Replace this PHP build with a release from php.net or your
+      distribution (8.1.0-dev was never a release), and treat the server
+      as compromised: anyone who knew of the backdoor could use it.
+    cwe: [506, 94]
+    tags: [apps, php, rce]
+    references:
+      - title: php-src - Changes to Git commit workflow (the backdoor)
+        url: https://news-web.php.net/php.internals/113838
