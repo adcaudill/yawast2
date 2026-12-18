@@ -2316,3 +2316,38 @@ rules:
     references:
       - title: CVE-2019-20933
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-20933
+
+  - id: app.gradio.cve-2024-1561
+    name: Gradio component_server Arbitrary File Read (CVE-2024-1561)
+    severity: high
+    description: >-
+      Gradio before 4.13.0 lets /component_server call any method of an
+      app's components, without credentials: yawast had
+      move_resource_to_block_cache copy /etc/passwd into Gradio's cache and
+      read the copy through /file=. Any file the app can read (its source,
+      API keys, model credentials) is exposed.
+    remediation: >-
+      Update Gradio to 4.13.0 or later, and require authentication on apps
+      shared beyond their author (launch(auth=...), or a front end).
+    cwe: [22, 749]
+    tags: [apps, gradio, python, ai, disclosure]
+    references:
+      - title: huntr - CVE-2024-1561
+        url: https://huntr.com/bounties/4acf584e-2fe8-490e-878d-2d9bf2698338
+
+  - id: app.gradio.cve-2023-51449
+    name: Gradio /file= Path Traversal (CVE-2023-51449)
+    severity: high
+    description: >-
+      Gradio 4.0 to 4.10 doesn't keep /file= requests inside an upload's
+      directory, without credentials: yawast uploaded a small marker file
+      and read /etc/passwd through ../ from its directory. Any file the app
+      can read (its source, API keys, model credentials) is exposed.
+    remediation: >-
+      Update Gradio to 4.11.0 or later (4.13.0 for CVE-2024-1561), and
+      require authentication on apps shared beyond their author.
+    cwe: [22]
+    tags: [apps, gradio, python, ai, traversal, disclosure]
+    references:
+      - title: GHSA-6qm2-wpxq-7qh2 (CVE-2023-51449)
+        url: https://github.com/gradio-app/gradio/security/advisories/GHSA-6qm2-wpxq-7qh2
