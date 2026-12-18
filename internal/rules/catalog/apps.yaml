@@ -2033,3 +2033,27 @@ rules:
         url: https://www.oracle.com/security-alerts/cpuoct2017.html
       - title: CISA KEV - CVE-2017-10271
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.langflow.cve-2025-3248
+    name: Langflow Unauthenticated Code Execution (CVE-2025-3248)
+    severity: critical
+    description: >-
+      Langflow before 1.3.0 compiles and runs the function definitions
+      posted to /api/v1/validate/code, which needs no credentials, and
+      Python runs a definition's decorators and default arguments as it
+      defines it: yawast's decorator raised an exception holding a product
+      it computed, which came back in the errors. Anyone runs code on the
+      server (and reaches the API keys and model credentials it holds).
+      Exploited widely (CISA KEV).
+    remediation: >-
+      Update Langflow to 1.3.0 or later, require sign-in
+      (LANGFLOW_AUTO_LOGIN=false), and keep it off networks that don't
+      need it. Rotate the credentials stored in its flows if it was
+      reachable.
+    cwe: [94, 306]
+    tags: [apps, langflow, python, ai, rce]
+    references:
+      - title: Horizon3.ai - Unsafe at Any Speed (CVE-2025-3248)
+        url: https://horizon3.ai/attack-research/disclosures/unsafe-at-any-speed-abusing-python-exec-for-unauth-rce-in-langflow-ai/
+      - title: CISA KEV - CVE-2025-3248
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
