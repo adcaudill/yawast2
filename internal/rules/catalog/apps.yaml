@@ -1948,3 +1948,26 @@ rules:
     references:
       - title: Apache Airflow - CVE-2020-17526
         url: https://lists.apache.org/thread/rxn1y1f9fco3w983vk80ps6l32rzm6t0
+
+  - id: app.joomla.cve-2023-23752
+    name: Joomla Web Services API Information Disclosure (CVE-2023-23752)
+    severity: high
+    description: >-
+      Joomla 4.0.0 to 4.2.7 skip the web services API's access checks when a
+      request adds public=true: yawast read /api/index.php/v1/config/application
+      without credentials, and it listed the site's configuration, the
+      database's host, user, and password among it (the evidence keeps only
+      the settings' names). With them, the database (and often the
+      administrator account) is open to anyone who reaches it. Exploited
+      widely.
+    remediation: >-
+      Update Joomla to 4.2.8 or later. Change the database password and the
+      site's secret, as they were readable, and block /api/ at the front end
+      if the web services aren't used.
+    cwe: [284, 200]
+    tags: [apps, joomla, php, disclosure]
+    references:
+      - title: Joomla Security Announcement 20230201 (CVE-2023-23752)
+        url: https://developer.joomla.org/security-centre/894-20230201-core-improper-access-check-in-webservice-endpoints.html
+      - title: CISA KEV - CVE-2023-23752
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
