@@ -2158,3 +2158,24 @@ rules:
     references:
       - title: GHSA-5h86-8mv2-jq9f (CVE-2024-23334)
         url: https://github.com/aio-libs/aiohttp/security/advisories/GHSA-5h86-8mv2-jq9f
+
+  - id: app.nexus.cve-2024-4956
+    name: Sonatype Nexus Repository Path Traversal (CVE-2024-4956)
+    severity: high
+    description: >-
+      Sonatype Nexus Repository 3 (before 3.68.1) serves any file the server
+      can read through a path of encoded slashes and dot segments, without
+      credentials: yawast read /etc/passwd that way. The same path reads
+      Nexus's admin.password, its database, and keys. Exploited widely
+      (CISA KEV).
+    remediation: >-
+      Update Nexus Repository to 3.68.1 or later (or apply Sonatype's
+      jetty.xml mitigation), and change the admin password and any keys
+      stored under its data directory if it was reachable.
+    cwe: [22]
+    tags: [apps, nexus, java, traversal, disclosure]
+    references:
+      - title: Sonatype - CVE-2024-4956
+        url: https://support.sonatype.com/hc/en-us/articles/29416509323923-CVE-2024-4956-Nexus-Repository-3-Path-Traversal-2024-05-16
+      - title: CISA KEV - CVE-2024-4956
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

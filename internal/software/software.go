@@ -61,6 +61,7 @@ var Names = map[string]string{
 	"grafana":          "Grafana",
 	"jetty":            "Eclipse Jetty",
 	"aiohttp":          "aiohttp",
+	"nexus_repository": "Sonatype Nexus Repository",
 }
 
 // Categories classifies products for inventory (observations).
@@ -71,7 +72,7 @@ var Categories = map[string]string{
 	"wordpress": "cms",
 	"openssl":   "library",
 	"jenkins":   "application", "jenkins_weekly": "application", "kibana": "application", "jira": "application", "confluence": "application",
-	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application", "apache_spark": "application", "apache_superset": "application", "grafana": "application",
+	"apache_airflow": "application", "apache_druid": "application", "apache_hugegraph": "application", "apache_ofbiz": "application", "apache_spark": "application", "apache_superset": "application", "grafana": "application", "nexus_repository": "application",
 }
 
 // serverTokens maps product tokens in Server and X-Powered-By headers,
@@ -86,6 +87,7 @@ var serverTokens = map[string]string{
 	"python":        "python",
 	"perl":          "perl",
 	"aiohttp":       "aiohttp",
+	"nexus":         "nexus_repository",
 }
 
 var (

@@ -1,0 +1,16 @@
+# Sonatype Nexus Repository 3 for apps.nexus-traversal (CVE-2024-4956: a
+# path whose ..%2F Jetty decodes reaches any file): 3.68.0 (vulhub's image)
+# and 3.69.0 (fixed, the official image). See README.md.
+#   docker compose -f test/labs/nexus/compose.yaml up -d
+x-nexus: &nexus
+  platform: linux/amd64
+  environment: {INSTALL4J_ADD_VM_PARAMS: "-Xms512m -Xmx1g -XX:MaxDirectMemorySize=1g"}
+services:
+  nexus-3680:
+    <<: *nexus
+    image: vulhub/nexus:3.68.0
+    ports: ["127.0.0.1:9231:8081"]
+  nexus-3690:
+    <<: *nexus
+    image: sonatype/nexus3:3.69.0
+    ports: ["127.0.0.1:9232:8081"]
