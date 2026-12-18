@@ -1,0 +1,15 @@
+# Apache Struts 2 forms that evaluate submitted values as OGNL, for
+# validating inject.el against S2-001 (CVE-2007-4556: a form redisplayed
+# after failed validation evaluates the value as %{...}; vulhub's build,
+# s2-001/) and S2-053 (CVE-2017-12611: a Freemarker tag built from the
+# value; vulhub's image). See README.md.
+#   docker compose -f test/labs/struts-ognl/compose.yaml up -d --build
+services:
+  s2-001:
+    build: ./s2-001
+    platform: linux/amd64
+    ports: ["127.0.0.1:10261:8080"]
+  s2-053:
+    image: vulhub/struts2:s2-053
+    platform: linux/amd64
+    ports: ["127.0.0.1:10262:8080"]
