@@ -43,3 +43,30 @@ func TestMetabase(t *testing.T) {
 		}
 	}
 }
+
+func TestMetabaseGeoJSON(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/session/properties":
+				fmt.Fprint(w, `{"setup-token":"abc","has-user-setup":false,"version":{"tag":"v0.40.4"}}`)
+			case "/api/geojson":
+				if vulnerable && r.URL.Query().Get("url") == "file:/etc/passwd" {
+					fmt.Fprint(w, "root:x:0:0:root:/root:/bin/ash\n")
+					return
+				}
+				w.WriteHeader(http.StatusForbidden)
+				fmt.Fprint(w, "You don't have permissions to do that.")
+			default:
+				fmt.Fprint(w, "<html>Metabase</html>")
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Metabase{})
+		srv.Close()
+		got := len(rep.Findings) == 1 && rep.Findings[0].RuleID == ruleMetabaseGeoJSON
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}

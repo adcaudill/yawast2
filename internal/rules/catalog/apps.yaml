@@ -2240,3 +2240,21 @@ rules:
     references:
       - title: Apache ActiveMQ - CVE-2024-32114
         url: https://activemq.apache.org/security-advisories.data/CVE-2024-32114-announcement.txt
+
+  - id: app.metabase.cve-2021-41277
+    name: Metabase GeoJSON Local File Inclusion (CVE-2021-41277)
+    severity: critical
+    description: >-
+      Metabase (x.33.0 to x.40.4) fetches the URL /api/geojson is given for
+      a custom map, without credentials and with file: URLs allowed: yawast
+      read /etc/passwd that way. Any file the server can read is exposed,
+      its environment variables (/proc/self/environ: database credentials,
+      the encryption key) included. Exploited widely.
+    remediation: >-
+      Update Metabase to 0.40.5 or 1.40.5 (or later), and keep it off
+      networks that don't need it.
+    cwe: [22, 73]
+    tags: [apps, metabase, java, disclosure]
+    references:
+      - title: GHSA-w73v-6p7p-fpfr (CVE-2021-41277)
+        url: https://github.com/metabase/metabase/security/advisories/GHSA-w73v-6p7p-fpfr
