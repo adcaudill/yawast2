@@ -6,8 +6,8 @@ services:
   node-850:
     build: {context: ./app, args: {NODE: "vulhub/node:8.5.0"}}
     platform: linux/amd64
-    ports: ["127.0.0.1:9741:3000"]
+    ports: ["127.0.0.1:9341:3000"]
   node-860:
     build: {context: ./app, args: {NODE: "node:8.6.0"}}
     platform: linux/amd64
-    ports: ["127.0.0.1:9742:3000"]
+    ports: ["127.0.0.1:9342:3000"]

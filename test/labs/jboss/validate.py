@@ -9,10 +9,10 @@ PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 READONLY, JMX = "app.jboss.cve-2017-12149", "app.jboss.cve-2015-7501"
-OOB = ["--oob", "http://127.0.0.1:9760", "--oob-domain", "oast.lab", "--oob-token", "lab-only-oob-token", "--oob-wait", "10s"]
+OOB = ["--oob", "http://127.0.0.1:9360", "--oob-domain", "oast.lab", "--oob-token", "lab-only-oob-token", "--oob-wait", "10s"]
 TARGETS = [  # name, URL, findings without --oob (with --oob, certain)
-    ("with the invoker", "http://127.0.0.1:9761/", {READONLY: "firm", JMX: "firm"}),
-    ("invoker removed", "http://127.0.0.1:9762/", {}),
+    ("with the invoker", "http://127.0.0.1:9361/", {READONLY: "firm", JMX: "firm"}),
+    ("invoker removed", "http://127.0.0.1:9362/", {}),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

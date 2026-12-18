@@ -6,8 +6,8 @@ absolute path, so `express.static` (Express 4.15.5 here) serves any file.
 
 | Port | Node.js | Expected |
 |---|---|---|
-| 9741 | 8.5.0 (vulhub's image) | `app.node.cve-2017-14849` |
-| 9742 | 8.6.0 (the official image) | nothing |
+| 9341 | 8.5.0 (vulhub's image) | `app.node.cve-2017-14849` |
+| 9342 | 8.6.0 (the official image) | nothing |
 
 `app/` is a small Express app serving `/static/`, built on each image.
 

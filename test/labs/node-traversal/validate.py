@@ -6,7 +6,7 @@ argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 RULE = "app.node.cve-2017-14849"
-TARGETS = [("8.5.0", "http://127.0.0.1:9741/", True), ("8.6.0", "http://127.0.0.1:9742/", False)]
+TARGETS = [("8.5.0", "http://127.0.0.1:9341/", True), ("8.6.0", "http://127.0.0.1:9342/", False)]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:

@@ -19,14 +19,14 @@ services:
     image: projectdiscovery/interactsh-server:latest
     command: ["-d", "oast.lab", "-ip", "172.31.47.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
     networks: {oob: {ipv4_address: 172.31.47.10}}
-    ports: ["127.0.0.1:9760:80"]
+    ports: ["127.0.0.1:9360:80"]
   jboss-invoker:
     <<: *jboss
     networks: {oob: {ipv4_address: 172.31.47.21}}
-    ports: ["127.0.0.1:9761:8080"]
+    ports: ["127.0.0.1:9361:8080"]
   jboss-no-invoker:
     <<: *jboss
     # The mitigation: the HTTP invoker removed before start.
     command: ["sh", "-c", "rm -rf /jboss-6.1.0.Final/server/default/deploy/http-invoker.sar && exec /run.sh"]
     networks: {oob: {ipv4_address: 172.31.47.22}}
-    ports: ["127.0.0.1:9762:8080"]
+    ports: ["127.0.0.1:9362:8080"]
