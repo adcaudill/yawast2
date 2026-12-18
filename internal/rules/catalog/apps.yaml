@@ -1868,3 +1868,43 @@ rules:
     references:
       - title: Trustwave TWSL2015-016 (CVE-2017-1000028)
         url: https://www.trustwave.com/en-us/resources/security-resources/security-advisories/?fid=6904
+
+  - id: app.struts.cve-2013-2251
+    name: Apache Struts 2 redirect Prefix OGNL Injection (S2-016, CVE-2013-2251)
+    severity: critical
+    description: >-
+      Apache Struts 2 (2.0.0 to 2.3.15) evaluates what follows a
+      "redirect:" (or "action:", "redirectAction:") parameter prefix as
+      OGNL, on any action: yawast's redirect:%{a*b} redirected to the
+      product. Anyone runs code on the server, without credentials.
+      Exploited widely.
+    remediation: >-
+      Update Struts 2: 2.3.15.1 fixed this, and 2.x before 2.5.33 has later
+      OGNL injections too.
+    cwe: [917, 94]
+    tags: [apps, struts, java, rce, injection]
+    references:
+      - title: Apache Struts S2-016
+        url: https://cwiki.apache.org/confluence/display/WW/S2-016
+      - title: CISA KEV - CVE-2013-2251
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.struts.cve-2020-17530
+    name: Apache Struts 2 Forced Double OGNL Evaluation (S2-061, CVE-2020-17530)
+    severity: critical
+    description: >-
+      Apache Struts 2 (2.0.0 to 2.5.25) evaluates a tag attribute holding
+      %{param} once more, so the parameter's value runs as OGNL (S2-061;
+      S2-059 before it): yawast set a query parameter to %{a*b} and the
+      page carried the product in an attribute. Anyone runs code on the
+      server, without credentials. Exploited widely.
+    remediation: >-
+      Update Struts 2 to 2.5.26 or later (2.5.33 or 6.x for later issues),
+      and don't put request values in tag attributes with %{...}.
+    cwe: [917, 94]
+    tags: [apps, struts, java, rce, injection]
+    references:
+      - title: Apache Struts S2-061
+        url: https://cwiki.apache.org/confluence/display/WW/S2-061
+      - title: CISA KEV - CVE-2020-17530
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog

@@ -18,12 +18,29 @@ import (
 var (
 	strutsCT = regexp.MustCompile(`addHeader\('([^']+)','yawast-'\+\((\d+)\*(\d+)\)\)`)
 	strutsNS = regexp.MustCompile(`^/\$\{(\d+)\*(\d+)\}/(\w+)\.action$`)
+	strutsEx = regexp.MustCompile(`^%\{(\d+)\*(\d+)\}$`)
 )
+
+// strutsProduct is a*b for %{a*b}, or "".
+func strutsProduct(v string) string {
+	m := strutsEx.FindStringSubmatch(v)
+	if m == nil {
+		return ""
+	}
+	a, _ := strconv.Atoi(m[1])
+	b, _ := strconv.Atoi(m[2])
+	return strconv.Itoa(a * b)
+}
 
 // strutsSite is a Struts 2 app: OGNL in the Content-Type evaluated
 // (s2045), and a namespace-less redirecting action whose namespace is
 // evaluated (s2057) or kept as written (fixed).
-func strutsSite(s2045, s2057 bool) http.Handler {
+func strutsSite(s2045, s2057 bool, more ...string) http.Handler {
+	s2016, s2061 := false, false
+	for _, m := range more {
+		s2016 = s2016 || m == "s2016"
+		s2061 = s2061 || m == "s2061"
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Set-Cookie", "JSESSIONID=abc; Path=/; HttpOnly")
 		if m := strutsCT.FindStringSubmatch(r.Header.Get("Content-Type")); m != nil && s2045 {
@@ -39,6 +56,22 @@ func strutsSite(s2045, s2057 bool) http.Handler {
 				ns = strconv.Itoa(a * b)
 			}
 			http.Redirect(w, r, "/"+ns+"/register2.action", http.StatusFound)
+			return
+		}
+		for k := range r.URL.Query() {
+			if len(k) <= 9 || k[:9] != "redirect:" {
+				continue
+			}
+			if p := strutsProduct(k[9:]); s2016 && p != "" {
+				http.Redirect(w, r, "/"+p, http.StatusFound)
+				return
+			}
+		}
+		if v := r.URL.Query().Get("id"); v != "" {
+			if p := strutsProduct(v); s2061 && p != "" {
+				v = p
+			}
+			fmt.Fprintf(w, `<html><a id="%s">id</a></html>`, v)
 			return
 		}
 		switch r.URL.Path {
@@ -57,12 +90,15 @@ func TestStruts(t *testing.T) {
 	for _, tt := range []struct {
 		s2045, s2057 bool
 		want         string
+		more         []string
 	}{
-		{true, false, "[" + ruleStrutsS2045 + "]"},
-		{false, true, "[" + ruleStrutsS2057 + "]"},
-		{false, false, "[]"},
+		{true, false, "[" + ruleStrutsS2045 + "]", nil},
+		{false, true, "[" + ruleStrutsS2057 + "]", nil},
+		{false, false, "[]", nil},
+		{false, false, "[" + ruleStrutsS2016 + "]", []string{"s2016"}},
+		{false, false, "[" + ruleStrutsS2061 + "]", []string{"s2061"}},
 	} {
-		srv := httptest.NewServer(strutsSite(tt.s2045, tt.s2057))
+		srv := httptest.NewServer(strutsSite(tt.s2045, tt.s2057, tt.more...))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10}, Struts{})
 		srv.Close()
 		var got []string
@@ -71,7 +107,7 @@ func TestStruts(t *testing.T) {
 		}
 		sort.Strings(got)
 		if fmt.Sprint(got) != tt.want {
-			t.Errorf("S2-045 %v, S2-057 %v: %v, want %s", tt.s2045, tt.s2057, got, tt.want)
+			t.Errorf("S2-045 %v, S2-057 %v, %v: %v, want %s", tt.s2045, tt.s2057, tt.more, got, tt.want)
 		}
 	}
 }
