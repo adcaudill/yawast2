@@ -28,3 +28,7 @@ services:
     <<: *struts
     build: {context: ./s2-061, args: {STRUTS: "2.5.26"}}
     ports: ["127.0.0.1:9845:8080"]
+  struts-2328:
+    <<: *struts
+    image: vulhub/struts2:2.3.28
+    ports: ["127.0.0.1:9846:8080"]

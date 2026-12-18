@@ -16,9 +16,10 @@ import (
 )
 
 var (
-	strutsCT = regexp.MustCompile(`addHeader\('([^']+)','yawast-'\+\((\d+)\*(\d+)\)\)`)
-	strutsNS = regexp.MustCompile(`^/\$\{(\d+)\*(\d+)\}/(\w+)\.action$`)
-	strutsEx = regexp.MustCompile(`^%\{(\d+)\*(\d+)\}$`)
+	strutsCT     = regexp.MustCompile(`addHeader\('([^']+)','yawast-'\+\((\d+)\*(\d+)\)\)`)
+	strutsNS     = regexp.MustCompile(`^/\$\{(\d+)\*(\d+)\}/(\w+)\.action$`)
+	strutsEx     = regexp.MustCompile(`^%\{(\d+)\*(\d+)\}$`)
+	strutsMethod = regexp.MustCompile(`^method:.*addHeader\(#parameters\.yh\[0\],#parameters\.yv\[0\]\+\((\d+)\*(\d+)\)\)`)
 )
 
 // strutsProduct is a*b for %{a*b}, or "".
@@ -36,10 +37,11 @@ func strutsProduct(v string) string {
 // (s2045), and a namespace-less redirecting action whose namespace is
 // evaluated (s2057) or kept as written (fixed).
 func strutsSite(s2045, s2057 bool, more ...string) http.Handler {
-	s2016, s2061 := false, false
+	s2016, s2061, s2032 := false, false, false
 	for _, m := range more {
 		s2016 = s2016 || m == "s2016"
 		s2061 = s2061 || m == "s2061"
+		s2032 = s2032 || m == "s2032"
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Set-Cookie", "JSESSIONID=abc; Path=/; HttpOnly")
@@ -59,6 +61,11 @@ func strutsSite(s2045, s2057 bool, more ...string) http.Handler {
 			return
 		}
 		for k := range r.URL.Query() {
+			if m := strutsMethod.FindStringSubmatch(k); s2032 && m != nil {
+				a, _ := strconv.Atoi(m[1])
+				b, _ := strconv.Atoi(m[2])
+				w.Header().Set(r.URL.Query().Get("yh"), fmt.Sprintf("%s%d", r.URL.Query().Get("yv"), a*b))
+			}
 			if len(k) <= 9 || k[:9] != "redirect:" {
 				continue
 			}
@@ -97,6 +104,7 @@ func TestStruts(t *testing.T) {
 		{false, false, "[]", nil},
 		{false, false, "[" + ruleStrutsS2016 + "]", []string{"s2016"}},
 		{false, false, "[" + ruleStrutsS2061 + "]", []string{"s2061"}},
+		{false, false, "[" + ruleStrutsS2032 + "]", []string{"s2032"}},
 	} {
 		srv := httptest.NewServer(strutsSite(tt.s2045, tt.s2057, tt.more...))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 10}, Struts{})

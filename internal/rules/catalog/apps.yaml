@@ -2079,3 +2079,23 @@ rules:
         url: https://github.com/igniterealtime/Openfire/security/advisories/GHSA-gw42-f939-fhvm
       - title: CISA KEV - CVE-2023-32315
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.struts.cve-2016-3081
+    name: Apache Struts 2 Dynamic Method Invocation OGNL Injection (S2-032, CVE-2016-3081)
+    severity: critical
+    description: >-
+      Apache Struts 2 (2.3.20 to 2.3.28, with dynamic method invocation on)
+      evaluates a "method:" parameter's name as OGNL: yawast's added a
+      response header holding a product it computed. Anyone runs code on
+      the server, without credentials. Exploited widely.
+    remediation: >-
+      Update Struts 2 (2.3.28.1 fixed this; later 2.x releases have later
+      OGNL injections, so update to the latest), and turn dynamic method
+      invocation off (struts.enable.DynamicMethodInvocation=false).
+    cwe: [917, 94]
+    tags: [apps, struts, java, rce, injection]
+    references:
+      - title: Apache Struts S2-032
+        url: https://cwiki.apache.org/confluence/display/WW/S2-032
+      - title: CISA KEV - CVE-2016-3081
+        url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
