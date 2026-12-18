@@ -12,7 +12,7 @@ description: "The server serves files outside the directory a URL maps to: yawas
 
 ## What it means
 
-The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot segment the container's protection misses). Anyone reads any file the server process can: the application's source and configuration, its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49 and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's WEB-INF through %2e and %u002e.
+The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot segment the container's protection misses). Anyone reads any file the server process can: the application's source and configuration, its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49 and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's WEB-INF through %2e and %u002e, Spring on Jetty through UTF-8 characters its decoder truncates to .%u002e, and products' own directories (Grafana's plugins, Flink's logs, Elasticsearch's site plugins), which yawast climbs out of where it recognizes the product.
 
 ## How to fix it
 

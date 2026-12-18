@@ -78,3 +78,64 @@ func TestProductEndpoints(t *testing.T) {
 		}
 	}
 }
+
+// TestProductEndpointsWhen: a WordPress plugin's readme is asked for only
+// where a page shows WordPress, and a recognized product's directories are
+// recorded for http.static-traversal.
+func TestProductEndpointsWhen(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name, page string
+		asked      bool
+		want       []string
+	}{
+		{"wordpress", `<html><link href="/wp-content/themes/x/style.css"></html>`, true, []string{
+			"catalog@Duplicator (WordPress plugin) GET /wp-admin/admin-ajax.php action ",
+			"catalog@Duplicator (WordPress plugin) GET /wp-admin/admin-ajax.php file "}},
+		{"not wordpress", `<html>hello</html>`, false, nil},
+	} {
+		var asked bool
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/wp-content/plugins/duplicator/readme.txt" {
+				asked = true
+				fmt.Fprint(w, "=== Duplicator - WordPress Migration Plugin ===")
+				return
+			}
+			fmt.Fprint(w, tt.page)
+		}))
+		var got []string
+		enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, ProductEndpoints{}, catalogPoints{got: &got})
+		srv.Close()
+		slices.Sort(got)
+		if asked != tt.asked || !slices.Equal(got, tt.want) {
+			t.Errorf("%s: asked %v, %q", tt.name, asked, got)
+		}
+	}
+}
+
+// productDirs records the catalog's directories.
+type productDirs struct{ got *[]string }
+
+func (productDirs) Meta() engine.Meta {
+	return engine.Meta{ID: "test.product-dirs", Name: "product dirs", Description: "test fixture", Phase: engine.PhaseActive}
+}
+
+func (c productDirs) Run(_ context.Context, env *engine.Env) error {
+	*c.got = engine.Slice(env.KB, facts.ProductDirs)
+	return nil
+}
+
+// TestProductDirectories: Flink, recognized by its dashboard's title, has
+// its log directory recorded.
+func TestProductDirectories(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Apache Flink Web Dashboard</title></head></html>`)
+	}))
+	defer srv.Close()
+	var got []string
+	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, ProductEndpoints{}, productDirs{got: &got})
+	if !slices.Equal(got, []string{"/jobmanager/logs"}) {
+		t.Errorf("directories: %q", got)
+	}
+}

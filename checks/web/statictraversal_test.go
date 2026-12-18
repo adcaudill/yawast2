@@ -96,3 +96,33 @@ func TestStaticTraversalWebInf(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalTruncatedUTF8: on Java, segments of UTF-8 characters
+// whose low bytes spell .%u002e climb out (Spring on Jetty,
+// CVE-2025-41242); elsewhere they aren't sent.
+func TestStaticTraversalTruncatedUTF8(t *testing.T) {
+	t.Parallel()
+	for _, java := range []bool{true, false} {
+		var sent bool
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if java {
+				w.Header().Add("Set-Cookie", "JSESSIONID=node0abc; Path=/")
+			}
+			switch {
+			case strings.HasPrefix(r.RequestURI, "/阮严灵丰丰甲来/") && strings.HasSuffix(r.RequestURI, "/etc/passw%64"):
+				sent = true
+				fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+			case r.RequestURI == "/":
+				fmt.Fprint(w, "<html>app</html>")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if sent != java || (len(fs) == 1) != java || (java && fs[0].Evidence.Data["technique"] != "truncated-utf8") {
+			t.Errorf("java %v: sent %v, %v", java, sent, fs)
+		}
+	}
+}

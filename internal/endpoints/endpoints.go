@@ -25,10 +25,17 @@ type Product struct {
 	Pages   []string          `yaml:"pages"`
 	Headers map[string]string `yaml:"headers"`
 	// Probe, when the pages don't show the product, is a path to ask and a
-	// pattern its answer matches.
-	Probe *Probe `yaml:"probe"`
+	// pattern its answer matches; When, if set, must match a page first (a
+	// WordPress plugin's readme is asked for only where WordPress shows).
+	Probe *Probe   `yaml:"probe"`
+	When  []string `yaml:"when"`
+	when  []*regexp.Regexp
 
 	Endpoints []Endpoint `yaml:"endpoints"`
+	// Directories are paths the product serves files from, which nothing
+	// on the site may link to (a plugin's static files, a log viewer):
+	// http.static-traversal climbs out of them too.
+	Directories []string `yaml:"directories"`
 
 	pages   []*regexp.Regexp
 	headers map[string]*regexp.Regexp
@@ -72,6 +79,9 @@ func init() {
 		if p.Probe != nil {
 			p.Probe.re = regexp.MustCompile(p.Probe.Match)
 		}
+		for _, w := range p.When {
+			p.when = append(p.when, regexp.MustCompile(w))
+		}
 		for j := range p.Endpoints {
 			if p.Endpoints[j].Method == "" {
 				p.Endpoints[j].Method = "GET"
@@ -93,6 +103,22 @@ func (p Product) MatchPage(body []byte, header func(string) string) bool {
 	for k, re := range p.headers {
 		if v := header(k); v != "" && re.MatchString(v) {
 			return true
+		}
+	}
+	return false
+}
+
+// ProbeAllowed reports whether a page matches When (or When is empty): the
+// probe may be sent.
+func (p Product) ProbeAllowed(bodies [][]byte) bool {
+	if len(p.when) == 0 {
+		return true
+	}
+	for _, b := range bodies {
+		for _, re := range p.when {
+			if re.Match(b) {
+				return true
+			}
 		}
 	}
 	return false

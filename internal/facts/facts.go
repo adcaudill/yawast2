@@ -34,6 +34,9 @@ var (
 	// TargetPoints are the parameters of the target request itself
 	// (discovery.target), tested first with the values given.
 	TargetPoints = engine.NewKey[[]inject.Point]("inject.target-points")
+	// ProductDirs are directories recognized products serve files from
+	// (internal/endpoints), for http.static-traversal.
+	ProductDirs = engine.NewKey[[]string]("catalog.product-dirs")
 
 	// Scripts are same-origin JavaScript responses: crawled, or fetched by
 	// js.libraries because a page referenced them. Appended in

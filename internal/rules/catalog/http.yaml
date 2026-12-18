@@ -568,7 +568,11 @@ rules:
       the server process can: the application's source and configuration,
       its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49
       and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's
-      WEB-INF through %2e and %u002e.
+      WEB-INF through %2e and %u002e, Spring on Jetty through UTF-8
+      characters its decoder truncates to .%u002e, and products' own
+      directories (Grafana's plugins, Flink's logs, Elasticsearch's site
+      plugins), which yawast climbs out of where it recognizes the
+      product.
     remediation: >-
       Update the server or framework serving the files; keep static
       directories mapped to a directory holding only public files, and run
@@ -850,10 +854,14 @@ rules:
     name: Access Rule Bypassed
     severity: medium
     description: >-
-      A URL the site refuses (401, 403) is served another way: with its path
-      written differently (a trailing slash, a matrix parameter such as ..;/
-      that Tomcat and Spring drop, %2e, upper case, a trailing %0a that
-      Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978),
+      A URL the site refuses (401, 403, or a redirect to sign in) is served
+      another way: with its path written differently (a trailing slash, a
+      matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper
+      case, a trailing %0a that Spring Security's regex matchers missed
+      before 5.6.4, CVE-2022-22978, a leading /. or /x/..; that Apache
+      Shiro's rules missed, CVE-2010-3863 and CVE-2020-1957), after an
+      open directory and ../ (/res/../admin, which a rule allowing the
+      directory by its prefix passes, as TeamCity's did, CVE-2024-27199),
       through a front end's
       rewrite header (X-Original-URL), or with the client's address claimed
       as loopback in a header anyone can send. The rule refusing it matches

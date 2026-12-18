@@ -4187,7 +4187,7 @@
   {
     "id": "http.forbidden-bypass",
     "name": "Access rules bypassed (401, 403)",
-    "description": "Requests URLs the site refused (401, 403) with the path written other ways, a front end's rewrite headers, and loopback client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
+    "description": "Requests URLs the site refused (401, 403, or a redirect to sign in) with the path written other ways, after an open directory and ../, with a front end's rewrite headers, and with loopback client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

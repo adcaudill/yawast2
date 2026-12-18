@@ -59,6 +59,9 @@ func (ProductEndpoints) Run(ctx context.Context, env *engine.Env) error {
 		if !recognized(ctx, env, prod, pages, origin) {
 			continue
 		}
+		if len(prod.Directories) > 0 {
+			engine.Append(env.KB, facts.ProductDirs, prod.Directories...)
+		}
 		var added []inject.Point
 		for _, e := range prod.Endpoints {
 			u, err := url.Parse(origin + e.Path)
@@ -105,7 +108,11 @@ func recognized(ctx context.Context, env *engine.Env, prod endpoints.Product, pa
 			return true
 		}
 	}
-	if prod.Probe == nil {
+	var bodies [][]byte
+	for _, p := range pages {
+		bodies = append(bodies, p.body)
+	}
+	if prod.Probe == nil || !prod.ProbeAllowed(bodies) {
 		return false
 	}
 	ex, err := env.HTTP.Get(ctx, origin+prod.Probe.Path)
