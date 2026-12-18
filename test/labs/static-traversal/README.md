@@ -13,6 +13,7 @@ up, each with its dedicated probe's CVE.
 | uwsgi | 2.0.16 (CVE-2018-7490), 9751 | `encoded-slash`, from the root |
 | node-traversal | Node.js 8.5.0 (CVE-2017-14849), 9341 | `detour` (`../../../../yw/../../../../../`) |
 | nexus | 3.68.0 (CVE-2024-4956), 9231 | `encoded-slashes-first` |
+| glassfish | 4.1 (CVE-2017-1000028), admin listener 9351 | `overlong-utf8-dots`, from `/theme/META-INF/` |
 | each lab's fixed release | | nothing |
 
 Not found, and not expected to be: Apache's CGI builds (the climb runs a

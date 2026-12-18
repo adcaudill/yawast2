@@ -4,7 +4,7 @@ releases: it scans each target below whose lab is up (start the labs
 first; those not up are skipped and listed) and checks the climb form
 that read /etc/passwd, or that nothing did. Pass yawast's path as the
 first argument, or have it on PATH."""
-import json, os, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import json, os, shutil, ssl, subprocess, sys, tempfile, urllib.error, urllib.request
 
 TARGETS = [  # lab, name, URL, the climb form expected (None: nothing)
     ("apache-traversal", "httpd 2.4.49 (CVE-2021-41773)", "http://127.0.0.1:8903/", "encoded-dots"),
@@ -19,6 +19,8 @@ TARGETS = [  # lab, name, URL, the climb form expected (None: nothing)
     ("node-traversal", "Node.js 8.6.0", "http://127.0.0.1:9342/", None),
     ("nexus", "Nexus 3.68.0 (CVE-2024-4956)", "http://127.0.0.1:9231/", "encoded-slashes-first"),
     ("nexus", "Nexus 3.69.0", "http://127.0.0.1:9232/", None),
+    ("glassfish", "GlassFish 4.1 (CVE-2017-1000028)", "https://127.0.0.1:9351/", "overlong-utf8-dots"),
+    ("glassfish", "GlassFish 5.1", "https://127.0.0.1:9352/", None),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
@@ -26,9 +28,12 @@ if not yawast:
     raise SystemExit("yawast not found (pass its path)")
 
 
+insecure = ssl._create_unverified_context()
+
+
 def up(url):
     try:
-        urllib.request.urlopen(url, timeout=10)
+        urllib.request.urlopen(url, timeout=10, context=insecure)
     except urllib.error.HTTPError:
         return True
     except OSError:
