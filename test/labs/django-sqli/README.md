@@ -9,10 +9,17 @@ vulhub's Django apps for two SQL injection CVEs, to validate the generic
 | 10232 | the same on 4.0.6 (fixed: vulhub's image with Django updated, `fixed/`) | nothing |
 | 10233 | CVE-2021-35042, Django 3.2.4: `QuerySet.order_by()` from `?order=` (MySQL) | nothing: not found (below) |
 | 10234 | the same on 3.2.5 (fixed) | nothing |
+| 10235 | CVE-2020-7471, Django 3.0.2: `StringAgg`'s delimiter from `?sep=` (PostgreSQL) | `inject.sqli` (certain, error-based) on `sep` |
+| 10236 | the same on 3.0.3 (fixed) | nothing |
 
 The apps are vulhub's (MIT), mounted from `trunc/` and `orderby/`; each
 app's two releases share its database, which answers to `db` on the
-app's own network.
+app's own network. `stringagg/` is ours, in vulhub's shape (the Trunc app
+with its view changed): it aggregates the logged user agents with
+`StringAgg(delimiter=request.GET['sep'])`, which Django before 3.0.3 put in
+the SQL as a string literal unescaped; it runs on vulhub's 4.0.5 image
+with Django set to 3.0.2 or 3.0.3. A quote breaks the statement there, and
+two quotes don't (error-based, certain).
 
 **CVE-2021-35042 isn't found, by the generic check or any check.** Django
 3.2.4 passes an ordering with a `.` in it to SQL without checking it as

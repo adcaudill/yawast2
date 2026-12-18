@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Scans the lab's Django apps (at once) with inject.sqli and checks:
-CVE-2022-34265 on 4.0.5 (Trunc()'s kind, in ?date=) is found, certain;
-4.0.6 nothing. CVE-2021-35042 (3.2.4, ?order=) isn't found, and isn't
+CVE-2022-34265 on 4.0.5 (Trunc()'s kind, in ?date=) and CVE-2020-7471 on
+3.0.2 (StringAgg's delimiter, in ?sep=) are found, certain; 4.0.6 and
+3.0.3 nothing. CVE-2021-35042 (3.2.4, ?order=) isn't found, and isn't
 expected to be (README.md): both order_by apps report nothing. Pass
 yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
@@ -11,6 +12,8 @@ TARGETS = [  # name, URL, expected inject.sqli parameters
     ("Trunc, 4.0.6", "http://127.0.0.1:10232/?date=minute", set()),
     ("order_by, 3.2.4", "http://127.0.0.1:10233/vuln/?order=-id", set()),
     ("order_by, 3.2.5", "http://127.0.0.1:10234/vuln/?order=-id", set()),
+    ("StringAgg, 3.0.2", "http://127.0.0.1:10235/?sep=,", {"sep"}),
+    ("StringAgg, 3.0.3", "http://127.0.0.1:10236/?sep=,", set()),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

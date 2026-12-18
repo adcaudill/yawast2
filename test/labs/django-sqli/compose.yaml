@@ -1,18 +1,26 @@
 # vulhub's Django SQL injection apps, for validating inject.sqli against
 # real CVEs: CVE-2022-34265 (Trunc()/Extract() kind, PostgreSQL; 4.0.5,
 # and 4.0.6 fixed) and CVE-2021-35042 (QuerySet.order_by(), MySQL; 3.2.4,
-# and 3.2.5 fixed). Each app's two releases share its database, which
+# and 3.2.5 fixed); and one of ours in vulhub's shape, CVE-2020-7471
+# (StringAgg's delimiter, PostgreSQL; 3.0.2, and 3.0.3 fixed). Each app's two releases share its database, which
 # answers to "db" on the app's own network. See README.md.
 #   docker compose -f test/labs/django-sqli/compose.yaml up -d --build
 networks:
   trunc:
   orderby:
+  stringagg:
 x-trunc: &trunc
   working_dir: /app
   volumes: ["./trunc:/app:ro"]
   command: ["bash", "/app/docker-entrypoint.sh"]
   networks: [trunc]
   depends_on: [trunc-db]
+x-stringagg: &stringagg
+  working_dir: /app
+  volumes: ["./stringagg:/app:ro"]
+  command: ["bash", "/app/docker-entrypoint.sh"]
+  networks: [stringagg]
+  depends_on: [stringagg-db]
 x-orderby: &orderby
   working_dir: /app
   volumes: ["./orderby:/app:ro"]
@@ -49,3 +57,17 @@ services:
     build: {context: ./fixed, args: {BASE: "vulhub/django:3.2.4", DJANGO: "3.2.5"}}
     platform: linux/amd64
     ports: ["127.0.0.1:10234:8000"]
+  stringagg-db:
+    image: postgres:13-alpine
+    environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: CVE_2020_7471}
+    networks: {stringagg: {aliases: [db]}}
+  stringagg-302:
+    <<: *stringagg
+    build: {context: ./fixed, args: {BASE: "vulhub/django:4.0.5", DJANGO: "3.0.2"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10235:8000"]
+  stringagg-303:
+    <<: *stringagg
+    build: {context: ./fixed, args: {BASE: "vulhub/django:4.0.5", DJANGO: "3.0.3"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10236:8000"]

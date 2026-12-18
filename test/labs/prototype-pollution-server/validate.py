@@ -1,17 +1,29 @@
 #!/usr/bin/env python3
-"""Scans the lab's three sites at --level dangerous (at once) and checks
-inject.prototype-pollution.server: found on both vulnerable ones (by the
+"""Scans the lab's sites at --level dangerous (at once) and checks
+inject.prototype-pollution.server: found on the vulnerable ones (by the
 cors middleware's exposedHeaders on Express 4.21, by "json spaces" on
-Express 4.17), not on the fixed one; and each put back after (no header
-named, JSON compact). Pass yawast's path as the first argument, or have it
-on PATH."""
+Express 4.17): lodash's merge (CVE-2018-3721), deep-extend (CVE-2018-3750),
+hoek (CVE-2018-3728), merge (CVE-2018-16469), extend (CVE-2018-16492),
+merge-deep (CVE-2018-3722) and assign-deep (CVE-2018-3720); not on their
+fixed releases; and each put back after (no header named, JSON compact),
+except merge-deep, which skips the nulls that undo it: the scan says so,
+and the site stays polluted until it restarts. Pass yawast's path as the
+first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, urllib.request
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
     raise SystemExit("yawast not found (pass its path)")
 d = tempfile.mkdtemp()
-want = {9651: "Access-Control-Expose-Headers", 9652: None, 9653: "indented by seven spaces"}
+E = "Access-Control-Expose-Headers"
+want = {9651: E, 9652: None, 9653: "indented by seven spaces",
+        9654: E, 9655: None,  # deep-extend 0.5.0, 0.5.1
+        9656: E, 9657: None,  # hoek 4.2.0, 4.2.1
+        9660: E, 9661: None,  # merge 1.2.0, 1.2.1
+        9662: E, 9663: None,  # extend 3.0.1, 3.0.2
+        9664: E, 9665: None,  # merge-deep 3.0.0, 3.0.1
+        9666: E, 9667: None}  # assign-deep 0.4.6, 0.4.7
+STAYS = {9664}  # merge-deep skips null: the pollution can't be undone
 procs = {p: subprocess.Popen([yawast, "scan", f"http://127.0.0.1:{p}/", "--level", "dangerous", "--format", "json",
                               "--output", os.path.join(d, f"{p}.json")],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for p in want}
@@ -26,8 +38,11 @@ for p, how in want.items():
     with urllib.request.urlopen(req) as r:
         body, exposed = r.read().decode(), r.headers.get("Access-Control-Expose-Headers")
     put_back = "\n" not in body and not exposed
+    if p in STAYS:
+        noted = any("restart the application" in n for c in rep["checks"] for n in (c.get("notes") or []))
+        put_back = not put_back and noted  # still polluted, and the scan said so
     ok = ok and good and put_back
     print(f"{p}: {'found' if fs else 'nothing'}{'' if good else '   <-- UNEXPECTED'}; "
-          f"after: {'as before' if put_back else 'STILL POLLUTED'}")
+          f"after: {('still polluted, as the scan noted' if p in STAYS else 'as before') if put_back else 'UNEXPECTED STATE'}")
 shutil.rmtree(d)
 raise SystemExit(0 if ok else 1)

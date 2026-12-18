@@ -12,7 +12,7 @@ description: "A parameter is written into a response header without removing lin
 
 ## What it means
 
-A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked.
+A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked; a bare CR (technique cr, firm) is read from the raw header block, which ends a line for some clients and proxies though not for others.
 
 ## Impact
 

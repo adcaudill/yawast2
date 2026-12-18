@@ -19495,7 +19495,7 @@
     "id": "inject.crlf",
     "name": "CRLF Injection (HTTP Response Splitting)",
     "severity": "medium",
-    "description": "A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked.",
+    "description": "A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked; a bare CR (technique cr, firm) is read from the raw header block, which ends a line for some clients and proxies though not for others.",
     "remediation": "Never copy request input into response headers unchecked: reject or strip CR and LF (and their encoded and Unicode forms), and use the framework's header and redirect functions, which do.",
     "cwe": [
       93,
@@ -21351,7 +21351,7 @@
     "id": "inject.xss.reflected",
     "name": "Reflected Cross-Site Scripting",
     "severity": "medium",
-    "description": "A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response.",
+    "description": "A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response. A parameter of PATH_INFO is text added after a script's path, which pages write back as their own address (PHP_SELF).",
     "remediation": "Encode output for the context it is written to (HTML body, attribute, JavaScript, URL) using a templating system that does this automatically; validate input; and deploy a restrictive Content-Security-Policy as defense in depth.",
     "cwe": [
       79

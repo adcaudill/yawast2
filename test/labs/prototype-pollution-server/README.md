@@ -13,14 +13,34 @@ scan finds the JSON body to send.
 | 9652 | 4.17.21 (fixed) | 4.21.2 | yes | nothing |
 | 9653 | 4.17.4 | 4.17.3 | no | found: the JSON comes back indented by seven spaces |
 
+The same app with another library's merge (`MERGE`), each at its CVE's
+release and the fix, Express 4.21 with cors:
+
+| Ports | Library | Merge | Expected |
+|---|---|---|---|
+| 9654, 9655 | deep-extend 0.5.0 (CVE-2018-3750), 0.5.1 | `deepExtend(profile, body)` | found, nothing |
+| 9656, 9657 | hoek 4.2.0 (CVE-2018-3728), 4.2.1 | `Hoek.merge(profile, body)` | found, nothing |
+| 9660, 9661 | merge 1.2.0 (CVE-2018-16469), 1.2.1 | `merge.recursive(profile, body)` | found, nothing |
+| 9662, 9663 | extend 3.0.1 (CVE-2018-16492), 3.0.2 | `extend(true, profile, body)` | found, nothing |
+| 9664, 9665 | merge-deep 3.0.0 (CVE-2018-3722), 3.0.1 | `mergeDeep(profile, body)` | found, and not undone (below); nothing |
+| 9666, 9667 | assign-deep 0.4.6 (CVE-2018-3720), 0.4.7 | `assignDeep(profile, body)` | found, nothing |
+
+merge-deep skips null values, so the scan's undoing (`exposedHeaders`
+null) doesn't reach `Object.prototype`: the scan notes that the site still
+shows the pollution and should be restarted, and `validate.py` expects
+that note (restart the lab before running it again). mixin-deep 1.3.1
+(CVE-2019-10746, through `constructor.prototype`) was tried: installed
+today, it copies nothing at all (its dependencies resolve to releases it
+can't call), so it isn't here.
+
 ```sh
 docker compose -f test/labs/prototype-pollution-server/compose.yaml up -d --build
 python3 test/labs/prototype-pollution-server/validate.py "$(which yawast)"
 docker compose -f test/labs/prototype-pollution-server/compose.yaml down
 ```
 
-`validate.py` scans the three at once, and checks each is put back after
-(no header named, JSON on one line).
+`validate.py` scans them all at once, and checks each is put back after
+(no header named, JSON on one line), merge-deep excepted.
 
 ## What it showed
 

@@ -174,6 +174,7 @@ adds its row.
 | fastify-static | CVE-2021-22963 | With `redirect: true`, its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (4.2.3) |
 | st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
+| Django | CVE-2020-7471 | `StringAgg`'s delimiter put in SQL unescaped (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.2) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
 | aiohttp | CVE-2024-23334 | The same, through `/static/` as written | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.9.1) |
@@ -186,6 +187,16 @@ adds its row.
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
 | lodash | CVE-2018-3721 | Server-side prototype pollution through `merge` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.17.4) |
+| deep-extend | CVE-2018-3750 | Server-side prototype pollution through its merge | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.5.0) |
+| hoek | CVE-2018-3728 | The same, through `merge` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.2.0) |
+| merge | CVE-2018-16469 | The same, through `merge.recursive` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.2.0) |
+| extend | CVE-2018-16492 | The same, through a deep `extend(true, ...)` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.1) |
+| merge-deep | CVE-2018-3722 | The same (it skips nulls, so the scan can't undo it, and says so) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.0) |
+| assign-deep | CVE-2018-3720 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.4.6) |
+| node-serialize | CVE-2017-5941 | `unserialize` runs a function in the object (a sum the page shows) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (0.0.4) |
+| Node.js | CVE-2016-2216 | Header values' characters cut to bytes after checking, so U+560D U+560A end the header | `inject.crlf` | `inject.crlf`, safe | Generic, validated (4.2.6) |
+| Puma | CVE-2020-5247 | A bare CR in a header value written as given (read from the raw header block) | `inject.crlf` | `inject.crlf`, safe (firm) | Generic, validated (4.3.1) |
+| Gunicorn | CVE-2018-1000164 | CR LF in a header value written as given | `inject.crlf` | `inject.crlf`, safe | Generic, validated (19.4.5) |
 | Python | CVE-2016-1000110 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 | Go | CVE-2016-5386 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 
@@ -298,6 +309,7 @@ adds its row.
 | Adobe ColdFusion | CVE-2010-2861 | The administrator's `enter.cfm` reads the file its `locale` names, cut at a null byte (/etc/passwd; the product catalog gives the page) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (8.0.1) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
 | MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |
+| MantisBT | CVE-2018-16514 | `view_filters_page.php` writes its PATH_INFO into its links unescaped (signed in) | `inject.xss.reflected` | `inject.xss`, safe | Generic, validated (2.15.0) |
 | Kimai | CVE-2026-28685 | IDOR: another team's invoices through the API | `auth.access.idor` | `auth.cross-account`, safe | Generic, validated |
 | Thunderdome | CVE-2021-41232 | LDAP injection in the sign-in (wildcard name) | `inject.ldap` | `auth.ldap-login`, safe | Generic, validated (1.16.2) |
 | Moonraker | CVE-2026-24130 | LDAP injection in the sign-in | `inject.ldap` | `inject.ldap`, safe | Generic, validated (0.9.3) |

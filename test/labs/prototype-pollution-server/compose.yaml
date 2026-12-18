@@ -14,3 +14,51 @@ services:
     build: {context: ., args: {EXPRESS: "4.17.3", LODASH: "4.17.4"}}
     environment: {CORS: "0"}
     ports: ["127.0.0.1:9653:80"]
+  deep-extend-050:   # deep-extend 0.5.0 (CVE-2018-3750), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deep-extend@0.5.0"}}
+    environment: {CORS: "1", MERGE: "deep-extend"}
+    ports: ["127.0.0.1:9654:80"]
+  deep-extend-051:   # deep-extend 0.5.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deep-extend@0.5.1"}}
+    environment: {CORS: "1", MERGE: "deep-extend"}
+    ports: ["127.0.0.1:9655:80"]
+  hoek-420:   # hoek 4.2.0 (CVE-2018-3728), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "hoek@4.2.0"}}
+    environment: {CORS: "1", MERGE: "hoek"}
+    ports: ["127.0.0.1:9656:80"]
+  hoek-421:   # hoek 4.2.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "hoek@4.2.1"}}
+    environment: {CORS: "1", MERGE: "hoek"}
+    ports: ["127.0.0.1:9657:80"]
+  merge-120:   # merge 1.2.0 (CVE-2018-16469: merge.recursive), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge@1.2.0"}}
+    environment: {CORS: "1", MERGE: "merge"}
+    ports: ["127.0.0.1:9660:80"]
+  merge-121:   # merge 1.2.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge@1.2.1"}}
+    environment: {CORS: "1", MERGE: "merge"}
+    ports: ["127.0.0.1:9661:80"]
+  extend-301:   # extend 3.0.1 (CVE-2018-16492: extend(true, ...)), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "extend@3.0.1"}}
+    environment: {CORS: "1", MERGE: "extend"}
+    ports: ["127.0.0.1:9662:80"]
+  extend-302:   # extend 3.0.2 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "extend@3.0.2"}}
+    environment: {CORS: "1", MERGE: "extend"}
+    ports: ["127.0.0.1:9663:80"]
+  merge-deep-300:   # merge-deep 3.0.0 (CVE-2018-3722), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge-deep@3.0.0"}}
+    environment: {CORS: "1", MERGE: "merge-deep"}
+    ports: ["127.0.0.1:9664:80"]
+  merge-deep-301:   # merge-deep 3.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge-deep@3.0.1"}}
+    environment: {CORS: "1", MERGE: "merge-deep"}
+    ports: ["127.0.0.1:9665:80"]
+  assign-deep-046:   # assign-deep 0.4.6 (CVE-2018-3720), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "assign-deep@0.4.6"}}
+    environment: {CORS: "1", MERGE: "assign-deep"}
+    ports: ["127.0.0.1:9666:80"]
+  assign-deep-047:   # assign-deep 0.4.7 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "assign-deep@0.4.7"}}
+    environment: {CORS: "1", MERGE: "assign-deep"}
+    ports: ["127.0.0.1:9667:80"]

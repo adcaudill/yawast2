@@ -1,8 +1,10 @@
 // A small Express API that deep-merges a JSON body into a stored profile
 // with lodash's merge. lodash before 4.17.5 follows "__proto__" while it
 // merges (CVE-2018-3721), so the body reaches Object.prototype; 4.17.21
-// skips it. With CORS=1 it uses the cors middleware, with its defaults.
-// The JSON pages are compact (Express's "json spaces" is unset).
+// skips it. MERGE picks another library's merge instead (deep-extend, hoek,
+// merge, extend, merge-deep, assign-deep), each installed at the release the service names.
+// With CORS=1 it uses the cors middleware, with its defaults. The JSON
+// pages are compact (Express's "json spaces" is unset).
 const express = require("express");
 const _ = require("lodash");
 
@@ -14,8 +16,18 @@ const profile = { name: "Lab User", theme: "light" };
 app.get("/", (req, res) => res.send('<html><body><h1>Profile API</h1><a href="/openapi.json">API</a></body></html>'));
 app.get("/api/status", (req, res) => res.json({ status: "ok", lodash: _.VERSION }));
 app.get("/api/profile", (req, res) => res.json(profile));
+const merges = {
+  lodash: (a, b) => _.merge(a, b),
+  "deep-extend": (a, b) => require("deep-extend")(a, b),
+  hoek: (a, b) => require("hoek").merge(a, b),
+  merge: (a, b) => require("merge").recursive(a, b),
+  extend: (a, b) => require("extend")(true, a, b),
+  "merge-deep": (a, b) => Object.assign(a, require("merge-deep")(a, b)),
+  "assign-deep": (a, b) => require("assign-deep")(a, b),
+};
+const merge = merges[process.env.MERGE || "lodash"];
 app.post("/api/profile", (req, res) => {
-  _.merge(profile, req.body);
+  merge(profile, req.body);
   res.json(profile);
 });
 app.get("/openapi.json", (req, res) =>

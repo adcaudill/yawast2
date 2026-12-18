@@ -88,3 +88,22 @@ BookStack before 0.29.2 (CVE-2020-11055) isn't in the lab: its comments'
 HTML is built by the browser and sent in a JSON field the page's script
 fills in, which a scan reaches only through an API description that
 includes it.
+
+## MantisBT's reflected XSS (CVE-2018-16514)
+
+The same MantisBT 2.15.0 for the generic `inject.xss`:
+`view_filters_page.php` writes its own address, PATH_INFO included, into
+its links unescaped (`/view_filters_page.php/"><b>x</b>`), for any signed-in
+user. `inject.xss` adds a segment after the site's scripts (PHP, CGI) and
+finds it there, certain.
+
+```sh
+python3 test/labs/stored-xss/setup.py mantis
+python3 test/labs/stored-xss/reflected.py "$(which yawast)"
+```
+
+The scan starts at the bug list (`view_all_bug_page.php`), which links to
+the filters page; from the root, the crawl's budget runs out before it.
+The page writes the address only without its query (`static=1` is a
+variant without those links), so the segment is added to the script alone.
+No fixed release is in the lab.
