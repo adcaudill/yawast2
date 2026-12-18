@@ -83,11 +83,10 @@ func (JettyWebInf) Run(ctx context.Context, env *engine.Env) error {
 		}
 		// Sent as written: "%u002e" isn't a valid escape to Go's URL
 		// parser, and the others must not be decoded.
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
+		req, err := rawRequest(ctx, env, http.MethodGet, b.path, "")
 		if err != nil {
 			return nil
 		}
-		req.URL.Opaque = b.path // the request line's path, as is
 		u := env.Target.Scheme + "://" + env.Target.Host + b.path
 		ex, err := env.HTTP.Do(req)
 		if err != nil || ex.Response.StatusCode != http.StatusOK || !isWebXML(ex.Body) {

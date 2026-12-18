@@ -1621,3 +1621,23 @@ rules:
     references:
       - title: GHSA-vjv5-gp2w-65vm (CVE-2021-34429)
         url: https://github.com/eclipse/jetty.project/security/advisories/GHSA-vjv5-gp2w-65vm
+
+  - id: app.node.cve-2017-14849
+    name: Node.js 8.5.0 Path Traversal (CVE-2017-14849)
+    severity: high
+    description: >-
+      The site runs on Node.js 8.5.0, whose path.normalize mishandles
+      "foo/../" after leading "..": static file servers that check its
+      result (Express's express.static) serve any file the process can
+      read. yawast read /etc/passwd from a static directory that way:
+      the application's source, configuration, and secrets can be read
+      the same way.
+    remediation: >-
+      Update Node.js: 8.5.0 was fixed in 8.6.0, and the 8.x line is long
+      out of support. Treat the files the process could read (its
+      configuration and secrets) as exposed.
+    cwe: [22]
+    tags: [apps, node, traversal, disclosure]
+    references:
+      - title: Node.js - September 2017 path validation vulnerability
+        url: https://nodejs.org/en/blog/vulnerability/september-2017-path-validation/
