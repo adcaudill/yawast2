@@ -181,3 +181,27 @@ func TestGuardedRedirect(t *testing.T) {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
 	}
 }
+
+func TestPathRedirect(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.EscapedPath()
+			if strings.HasPrefix(p, "//") && !strings.HasSuffix(p, "/") {
+				loc := "/%2F" + p[2:] + "/" // Django 2.0.8
+				if vulnerable {
+					loc = p + "/" // Django 2.0.7: //host/
+				}
+				http.Redirect(w, r, loc, http.StatusMovedPermanently)
+				return
+			}
+			fmt.Fprint(w, "<html>Hello, world.</html>")
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, redirect.Check{})
+		srv.Close()
+		got := len(rep.Findings) == 1 && rep.Findings[0].Location.ParameterIn == "path"
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}

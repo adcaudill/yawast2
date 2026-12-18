@@ -1,0 +1,11 @@
+# Django with CommonMiddleware and a catch-all URL pattern, for
+# inject.redirect (CVE-2018-14574: //host is redirected to //host/): 2.0.7
+# and 2.0.8 (fixed), both built from app/ (vulhub's app). See README.md.
+#   docker compose -f test/labs/django-redirect/compose.yaml up -d --build
+services:
+  django-207:
+    build: {context: ./app, args: {DJANGO: "2.0.7"}}
+    ports: ["127.0.0.1:9451:8000"]
+  django-208:
+    build: {context: ./app, args: {DJANGO: "2.0.8"}}
+    ports: ["127.0.0.1:9452:8000"]

@@ -4,6 +4,7 @@ package redirect
 
 import (
 	"context"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -27,7 +28,8 @@ const (
 )
 
 // Check sends a URL on a marker host through parameters that look like
-// redirect targets, and confirms a redirect to that host: by the Location
+// redirect targets (and asks for //<marker host> as the path, CVE-2018-14574
+// in Django), and confirms a redirect to that host: by the Location
 // header (resolved as a browser does, including protocol-relative and
 // backslash forms), a meta refresh, or a script assigning the location. The
 // marker host is under .invalid, so nothing is ever contacted.
@@ -78,6 +80,9 @@ func candidate(p inject.Point) bool {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	if f := pathRedirect(ctx, env); f != nil {
+		env.Emit(*f)
+	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -157,6 +162,38 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 		}
 	}
 	return nil
+}
+
+// pathRedirect asks for //<marker host> at the site's root: a server that
+// redirects it to //<marker host>/ (Django's CommonMiddleware adding a
+// slash before 2.0.8 and 1.11.15, CVE-2018-14574, where a catch-all
+// pattern makes the slashed path exist) sends the browser to that host.
+func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
+	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
+	u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "//" + host}
+	// In Path, not Opaque: Go sends a path starting with // as written,
+	// where an opaque one would become an absolute URL.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
+	if err != nil {
+		return nil
+	}
+	req.URL = &u
+	ex, err := env.HTTP.Do(req)
+	if err != nil {
+		return nil
+	}
+	how, highlight, conf := redirectsTo(ex, host)
+	if how == "" {
+		return nil
+	}
+	ev := ex.Evidence()
+	ev.Payload = "//" + host
+	ev.Highlight = highlight
+	ev.Data = map[string]string{"redirect": how, "in": "the path: //<host> sent to //<host>/ (Django's CommonMiddleware " +
+		"before 2.0.8 and 1.11.15, CVE-2018-14574, does this where a catch-all URL pattern makes the slashed path exist)"}
+	return &finding.Finding{RuleID: rule, Confidence: conf,
+		Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
+		Evidence: ev}
 }
 
 // targetHost resolves a redirect target against base as a browser does
