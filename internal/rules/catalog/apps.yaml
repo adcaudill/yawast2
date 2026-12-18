@@ -1927,3 +1927,24 @@ rules:
     references:
       - title: Apache APISIX Dashboard - CVE-2021-45232
         url: https://apisix.apache.org/blog/2021/12/28/dashboard-cve-2021-45232/
+
+  - id: app.airflow.cve-2020-17526
+    name: Apache Airflow Default Secret Key (CVE-2020-17526)
+    severity: high
+    description: >-
+      Apache Airflow's webserver signs its sessions with the default
+      secret_key, temporary_key (before 1.10.15 and 2.0.0, which generate
+      one): yawast verified the session cookie's signature against it,
+      sending nothing. Anyone can sign a session of their own: signed in as
+      any user, administrators included, where authentication is on, and
+      from there trigger DAGs (code on the workers).
+    remediation: >-
+      Set [webserver] secret_key (AIRFLOW__WEBSERVER__SECRET_KEY) to a long
+      random value, the same on every webserver, and update Airflow (1.10
+      is long out of support). Sessions signed with the old key stop
+      working when it changes.
+    cwe: [1188, 321]
+    tags: [apps, airflow, session, flask]
+    references:
+      - title: Apache Airflow - CVE-2020-17526
+        url: https://lists.apache.org/thread/rxn1y1f9fco3w983vk80ps6l32rzm6t0

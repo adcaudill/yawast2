@@ -23,7 +23,7 @@ func TestFlaskSession(t *testing.T) {
 	}
 	// Superset's default before 1.4.1: control characters and backslashes.
 	old, _ := Parse("eyJ1c2VyX2lkIjoiMSJ9.ayPVmw._xebhS0UdMfT_F45rfO7ka_JQHA")
-	if k, ok := old.Known(); !ok || !k.Superset || k.Source != "Apache Superset's default before 1.4.1" {
+	if k, ok := old.Known(); !ok || k.Product != "superset" || k.Source != "Apache Superset's default before 1.4.1" {
 		t.Errorf("Superset's old default: %+v %v", k, ok)
 	}
 	if c, _ := Parse(plain); string(c.Data()) != `{"cart":[],"user_id":1}` {
