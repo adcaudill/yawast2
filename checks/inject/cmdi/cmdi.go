@@ -134,7 +134,14 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		// whenever that is.
 		oobBased(ctx, env, p, *sh)
 		if env.Allows(engine.Intrusive) {
-			if f := timeBased(ctx, env, p, *sh); f != nil {
+			f := timeBased(ctx, env, p, *sh, false)
+			// The parameter as an array: a sanitizer written for strings
+			// that walks its input by index passes an array's element
+			// whole (systeminformation before 5.3.1, CVE-2021-21315).
+			if f == nil && arrayable(p) {
+				f = timeBased(ctx, env, p, *sh, true)
+			}
+			if f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -143,15 +150,30 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 }
 
 func send(ctx context.Context, env *engine.Env, p inject.Point, w wrapper, payload string) (*httpx.Exchange, error) {
+	return sendAs(ctx, env, p, w, payload, false)
+}
+
+// sendAs is send, with the parameter as an array when array is set.
+func sendAs(ctx context.Context, env *engine.Env, p inject.Point, w wrapper, payload string, array bool) (*httpx.Exchange, error) {
 	mode := inject.Append
 	if w.replaces() {
 		mode = inject.Replace
 	}
-	req, err := p.Build(ctx, payload, mode)
+	build := p.Build
+	if array {
+		build = p.AsArray
+	}
+	req, err := build(ctx, payload, mode)
 	if err != nil {
 		return nil, err
 	}
 	return env.HTTP.Do(req)
+}
+
+// arrayable reports whether p can be sent as an array: a query or form
+// parameter (name[]), or a JSON field.
+func arrayable(p inject.Point) bool {
+	return p.Location == inject.LocQuery || p.Location == inject.LocForm || p.Location == inject.LocJSON
 }
 
 func newFinding(p inject.Point, ex *httpx.Exchange, payload, highlight string, conf finding.Confidence, data map[string]string) *finding.Finding {
@@ -283,13 +305,14 @@ var timeWrappers = []struct {
 	{windowsWrappers[0], "ping -n {d1} 127.0.0.1"},
 }
 
-func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
+func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, array bool) *finding.Finding {
 	probe := facts.Survival(ctx, env, p)
 	for _, tw := range timeWrappers {
 		if windows := strings.HasPrefix(tw.cmd, "ping -n"); (windows && !sh.windows) || (!windows && !sh.posix) {
 			continue
 		}
-		if separatorRemoved(probe, tw.tmpl) {
+		// The probe saw the string's filtering, not the array's.
+		if !array && separatorRemoved(probe, tw.tmpl) {
 			continue
 		}
 		var first *httpx.Exchange
@@ -297,7 +320,7 @@ func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) 
 		probe := func(ctx context.Context, secs int) (time.Duration, error) {
 			cmd := strings.NewReplacer("{d}", strconv.Itoa(secs), "{d1}", strconv.Itoa(secs+1)).Replace(tw.cmd)
 			payload := strings.ReplaceAll(tw.tmpl, "{c}", cmd)
-			ex, err := send(ctx, env, p, tw.wrapper, payload)
+			ex, err := sendAs(ctx, env, p, tw.wrapper, payload, array)
 			if err != nil {
 				return 0, err
 			}
@@ -314,10 +337,14 @@ func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) 
 		for i, d := range res.Observed {
 			timings[i] = d.Round(time.Millisecond).String()
 		}
-		return newFinding(p, first, firstPayload, "", finding.ConfidenceFirm, map[string]string{
+		data := map[string]string{
 			"technique": "time-based", "separator": tw.name,
 			"delay_s": strconv.Itoa(res.Seconds), "timings": strings.Join(timings, ", "),
-		})
+		}
+		if array {
+			data["sent_as"] = "an array (" + p.Name + "[]), which the application's sanitizing passed whole"
+		}
+		return newFinding(p, first, firstPayload, "", finding.ConfidenceFirm, data)
 	}
 	return nil
 }

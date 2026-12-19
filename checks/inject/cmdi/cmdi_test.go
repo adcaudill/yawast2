@@ -185,3 +185,45 @@ func TestOpenPipe(t *testing.T) {
 		t.Errorf("open pipe: %v", fs)
 	}
 }
+
+// TestArraySanitizerBypass: a service page that strips shell characters
+// from a string, but passes an array's element whole (a sanitizer walking
+// its input by index, as systeminformation's before 5.3.1, CVE-2021-21315):
+// found by sending the parameter as name[], time-based. The same page
+// refusing arrays isn't reported.
+func TestArraySanitizerBypass(t *testing.T) {
+	sleep := regexp.MustCompile(`sleep (\d+)`)
+	mux := http.NewServeMux()
+	handle := func(arrays bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			q := r.URL.Query()
+			cmd := strings.Map(func(c rune) rune {
+				if strings.ContainsRune("$;|&`()<>\n", c) {
+					return -1
+				}
+				return c
+			}, q.Get("name"))
+			if arrays && len(q["name[]"]) > 0 {
+				cmd = q["name[]"][0]
+			}
+			if m := sleep.FindStringSubmatch(cmd); m != nil && strings.ContainsAny(cmd, "$;|&`\n") {
+				n, _ := strconv.Atoi(m[1])
+				time.Sleep(time.Duration(min(n, 5)) * time.Second)
+			}
+			fmt.Fprint(w, "<html><body>nginx: stopped</body></html>")
+		}
+	}
+	mux.HandleFunc("/service", handle(true))
+	mux.HandleFunc("/safe/service", handle(false))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	seed := enginetest.Seed{Points: []inject.Point{
+		point(t, srv.URL, "GET", "/service", "name", "nginx"),
+		point(t, srv.URL, "GET", "/safe/service", "name", "nginx"),
+	}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second, Assume: []string{"linux"}}, seed, cmdi.Check{})
+	fs := enginetest.Find(rep, "inject.cmdi")
+	if len(fs) != 1 || !strings.HasSuffix(fs[0].Location.URL, "/service") || fs[0].Evidence.Data["sent_as"] == "" {
+		t.Errorf("findings: %+v", fs)
+	}
+}

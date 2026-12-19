@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -133,4 +134,49 @@ func (p Point) JSONValue(ctx context.Context, v any) (*http.Request, error) {
 	req.Header.Set("Content-Type", "application/json")
 	p.copyHeaders(req)
 	return req, nil
+}
+
+// AsArray builds a request with payload at this point (mode as Build), the
+// parameter sent as an array: renamed name[] in a query or form (as
+// Express's qs, PHP, and Rack read it), or the value in an array in JSON.
+// A sanitizer written for strings may skip an array's elements (it walks
+// the input by index, or calls a string method only strings have).
+func (p Point) AsArray(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
+	if p.Location == LocJSON {
+		v := payload
+		if mode == Append {
+			v = p.Value + payload
+		}
+		return p.JSONValue(ctx, []any{v})
+	}
+	req, err := p.Build(ctx, payload, mode)
+	if err != nil {
+		return nil, err
+	}
+	switch p.Location {
+	case LocQuery:
+		q := req.URL.Query()
+		v := q[p.Name]
+		q.Del(p.Name)
+		q[p.Name+"[]"] = v
+		req.URL.RawQuery = q.Encode()
+		return req, nil
+	case LocForm:
+		if err := req.ParseForm(); err != nil {
+			return nil, err
+		}
+		f := req.PostForm
+		v := f[p.Name]
+		f.Del(p.Name)
+		f[p.Name+"[]"] = v
+		body := f.Encode()
+		out := req.Clone(req.Context())
+		out.Body = io.NopCloser(strings.NewReader(body))
+		out.ContentLength = int64(len(body))
+		out.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(body)), nil }
+		out.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		out.Header.Del("Content-Length")
+		return out, nil
+	}
+	return nil, fmt.Errorf("inject: %s points can't be sent as arrays", p.Location)
 }

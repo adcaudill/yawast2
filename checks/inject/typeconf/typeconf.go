@@ -6,8 +6,6 @@ package typeconf
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -91,38 +89,6 @@ func typeError(body []byte) (string, string) {
 	return "", ""
 }
 
-// asArray is the request with the parameter renamed name[] (a JSON
-// field: the value in an array).
-func asArray(ctx context.Context, req *http.Request, p inject.Point, value string) (*http.Request, error) {
-	switch p.Location {
-	case inject.LocJSON:
-		return p.JSONValue(ctx, []any{value})
-	case inject.LocQuery:
-		q := req.URL.Query()
-		v := q[p.Name]
-		q.Del(p.Name)
-		q[p.Name+"[]"] = v
-		req.URL.RawQuery = q.Encode()
-		return req, nil
-	default:
-		if err := req.ParseForm(); err != nil {
-			return nil, err
-		}
-		f := req.PostForm
-		v := f[p.Name]
-		f.Del(p.Name)
-		f[p.Name+"[]"] = v
-		body := f.Encode()
-		out := req.Clone(req.Context())
-		out.Body = io.NopCloser(strings.NewReader(body))
-		out.ContentLength = int64(len(body))
-		out.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(body)), nil }
-		out.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		out.Header.Del("Content-Length")
-		return out, nil
-	}
-}
-
 func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
 	value := p.Value
 	if value == "" {
@@ -139,11 +105,8 @@ func test(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding
 	if lang, _ := typeError(plain.Body); lang != "" {
 		return nil // fails already: something else
 	}
-	req, err := p.Build(ctx, value, inject.Replace)
+	req, err := p.AsArray(ctx, value, inject.Replace)
 	if err != nil {
-		return nil
-	}
-	if req, err = asArray(ctx, req, p, value); err != nil {
 		return nil
 	}
 	ex, err := env.HTTP.Do(req)
