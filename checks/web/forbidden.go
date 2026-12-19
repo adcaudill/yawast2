@@ -94,6 +94,18 @@ var bypasses = []bypass{
 	{name: "encoded line feed", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0a" }},
 	{name: "encoded carriage return", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0d" }},
 	{name: "upper case", path: func(p string) string { return withLast(p, strings.ToUpper) }},
+	// A rule matching a path's start as written ("/api/v1/" needs a
+	// session) misses it with its first segment in upper case, which a
+	// router matching without case still routes (Flowise before 1.8.1,
+	// CVE-2024-31621: /API/V1/...).
+	{name: "upper case first segment", path: func(p string) string {
+		rest := strings.TrimPrefix(p, "/")
+		first, tail, _ := strings.Cut(rest, "/")
+		if tail == "" && !strings.HasSuffix(rest, "/") {
+			return "/" + strings.ToUpper(first) // one segment: the same as "upper case"
+		}
+		return "/" + strings.ToUpper(first) + "/" + tail
+	}},
 	{name: ".json suffix", path: func(p string) string { return strings.TrimSuffix(p, "/") + ".json" }},
 	{name: "X-Original-URL", path: func(string) string { return "/" },
 		headers: func(p string) map[string]string { return map[string]string{"X-Original-URL": p} }},
@@ -118,7 +130,7 @@ func withLast(p string, f func(string) string) string {
 var plainPath = regexp.MustCompile(`^/[\w\-./~]*$`)
 
 func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
-	targets := refusedURLs(env)
+	targets := refusedURLs(ctx, env)
 	if len(targets) == 0 {
 		return nil
 	}
@@ -263,13 +275,31 @@ func redirectsToSignIn(ex *httpx.Exchange) bool {
 }
 
 // refusedURLs are the plain GET URLs the site refused (401, 403, or a
-// redirect to sign in): crawled
-// pages and the refusals the scan received, one per path, the target's site
+// redirect to sign in): crawled pages, the refusals the scan received, and
+// the API requests rendered pages made that the browser was refused
+// (fetched again, without their query: a single-page application's API
+// is called by its script, not the scan), one per path, the target's site
 // only, nothing that looks destructive; those the site links to first.
-func refusedURLs(env *engine.Env) []*httpx.Exchange {
+func refusedURLs(ctx context.Context, env *engine.Env) []*httpx.Exchange {
 	var all []*httpx.Exchange
 	all = append(all, facts.SortedPages(env.KB)...)
 	all = append(all, env.HTTP.Refused()...)
+	fetched := map[string]bool{}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		u, err := url.Parse(r.URL)
+		if err != nil || r.Method != http.MethodGet || (r.Status != http.StatusUnauthorized && r.Status != http.StatusForbidden) ||
+			!strings.EqualFold(u.Host, env.Target.Host) || fetched[u.Path] || len(fetched) >= maxForbiddenTargets {
+			continue
+		}
+		fetched[u.Path] = true
+		u.RawQuery, u.Fragment = "", ""
+		if inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() {
+			continue
+		}
+		if ex, err := env.HTTP.Get(ctx, u.String()); err == nil {
+			all = append(all, ex)
+		}
+	}
 	seen := map[string]bool{}
 	var out []*httpx.Exchange
 	for _, ex := range all {

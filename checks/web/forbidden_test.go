@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -141,4 +142,52 @@ func (f fetchAll) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// apiCalls stands in for discovery.render: the API requests a rendered
+// page made, with the status the browser got.
+type apiCalls struct{ reqs []browser.Request }
+
+func (apiCalls) Meta() engine.Meta {
+	return engine.Meta{ID: "test.api-calls", Name: "api calls", Description: "test fixture", Phase: engine.PhaseAnalysis}
+}
+
+func (c apiCalls) Run(_ context.Context, env *engine.Env) error {
+	engine.Append(env.KB, facts.APIRequests, c.reqs...)
+	return nil
+}
+
+// TestForbiddenFirstSegmentCase: an API whose authentication matches
+// "/api/v1/" as written, routed without case (Flowise before 1.8.1,
+// CVE-2024-31621), answers /API/v1/... without it; the refused URL is one
+// the rendered page's script requested. One that checks without case
+// doesn't.
+func TestForbiddenFirstSegmentCase(t *testing.T) {
+	for _, fixed := range []bool{false, true} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.Path
+			guarded := strings.HasPrefix(p, "/api/v1/")
+			if fixed {
+				guarded = strings.HasPrefix(strings.ToLower(p), "/api/v1/")
+			}
+			switch {
+			case guarded:
+				w.Header().Set("WWW-Authenticate", `Basic realm="app"`)
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			case strings.EqualFold(p, "/api/v1/chatflows"):
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `[{"id":"a1","name":"Support bot","flowData":"{}"}]`)
+			default:
+				fmt.Fprint(w, `<html><body><div id="root"></div><script src="/app.js"></script></body></html>`)
+			}
+		}))
+		calls := apiCalls{reqs: []browser.Request{{Method: http.MethodGet, URL: srv.URL + "/api/v1/chatflows?type=CHATFLOW",
+			Page: srv.URL + "/", Status: http.StatusUnauthorized}}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, calls, Forbidden{})
+		srv.Close()
+		found := enginetest.Find(rep, "http.forbidden.bypass")
+		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "upper case first segment"; got == fixed {
+			t.Errorf("fixed %v: %+v", fixed, found)
+		}
+	}
 }
