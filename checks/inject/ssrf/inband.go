@@ -2,7 +2,9 @@ package ssrf
 
 import (
 	"context"
+	"errors"
 	"html"
+	"net"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -107,6 +109,12 @@ type inbandTester struct {
 	env           *engine.Env
 	p             inject.Point
 	base, control string // the bodies for the original value, and for a URL that can't be fetched
+	// stalled is set when a fetch through the point timed out: the server
+	// waits on an address that doesn't answer (its own socket timeout,
+	// often a minute), and holds what it holds meanwhile (PHP's session
+	// lock: every request of the scan's session queues behind it). The
+	// other unreachable addresses would do the same, so they aren't sent.
+	stalled bool
 }
 
 func (t *inbandTester) send(ctx context.Context, value string) (*httpx.Exchange, error) {
@@ -116,6 +124,13 @@ func (t *inbandTester) send(ctx context.Context, value string) (*httpx.Exchange,
 	}
 	ex, err := t.env.HTTP.Do(req)
 	if err != nil {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() && !t.stalled {
+			t.stalled = true
+			t.env.Note("stopped sending " + t.p.Name + " at " + t.p.URL.Path + " addresses that may not answer (cloud metadata): " +
+				"the server didn't answer a fetch of " + value + " in time, and waits on each such address while it holds " +
+				"the session")
+		}
 		return nil, err
 	}
 	return inject.Landing(ctx, t.env.HTTP, ex), nil
@@ -189,7 +204,7 @@ func (t *inbandTester) metadata(ctx context.Context) {
 		return true
 	}
 	for _, m := range inject.MetadataServices {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || t.stalled {
 			return
 		}
 		if try(m, m.URL, "") {
@@ -198,7 +213,7 @@ func (t *inbandTester) metadata(ctx context.Context) {
 	}
 	aws := inject.MetadataServices[0]
 	for _, f := range metadataForms {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || t.stalled {
 			return
 		}
 		if try(aws, strings.Replace(aws.URL, "169.254.169.254", f.host, 1), f.name) {

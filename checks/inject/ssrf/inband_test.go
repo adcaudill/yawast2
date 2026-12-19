@@ -9,6 +9,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
@@ -112,5 +114,35 @@ func TestInBandSSRF(t *testing.T) {
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("got  %v\nwant %v", got, want)
+	}
+}
+
+// TestInBandSSRFStall: a server that waits on an address that doesn't
+// answer (an include of the cloud metadata address, held for its socket
+// timeout) is sent one such address, not every metadata form: each would
+// hold it (and, under PHP, the session's lock) as long.
+func TestInBandSSRFStall(t *testing.T) {
+	var stalls atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u := r.URL.Query().Get("page")
+		if strings.Contains(u, "169.254.") || strings.Contains(u, "100.100.") || strings.Contains(u, "metadata") {
+			stalls.Add(1)
+			select {
+			case <-release:
+			case <-time.After(5 * time.Second):
+			}
+		}
+		fmt.Fprint(w, "<html>page</html>")
+	}))
+	defer srv.Close()
+	defer close(release)
+	u, _ := url.Parse(srv.URL + "/include.php?page=https://example.com/a")
+	pts := inject.FromRequest("GET", u, "", "", nil, "test")
+	opts := httpx.DefaultOptions()
+	opts.Timeout = 300 * time.Millisecond
+	enginetest.RunWithOptions(t, srv.URL+"/", engine.Safe, engine.Settings{}, opts, enginetest.Seed{Points: pts}, ssrf.Check{})
+	if n := stalls.Load(); n != 1 {
+		t.Errorf("unanswered addresses sent: %d, want 1", n)
 	}
 }
