@@ -56,6 +56,13 @@ var (
 	// get as well): http.errors reports them as errors shown.
 	NotInjectionErrors = engine.NewKey[[]*httpx.Exchange]("sqli.not-injection-errors")
 
+	// RefusedRoutes are API routes that answered 401 or 403 to a request
+	// without parameters, declaring none (discovery.wp-rest's): a route
+	// may refuse until it's sent the parameter it reads (Paid Memberships
+	// Pro's order route, until code), for discovery.params to find.
+	// Appended in PhaseAnalysis.
+	RefusedRoutes = engine.NewKey[[]*httpx.Exchange]("http.refused-routes")
+
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
 	// ClientRoutes are a single-page application's own pages, from its
 	// router's table and the links it draws (with the fragment, for an app

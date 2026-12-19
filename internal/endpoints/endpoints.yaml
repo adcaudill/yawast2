@@ -148,6 +148,32 @@ products:
       - path: /wp-json/wpgmza/v1/markers/
         query: "filter={}&fields=id"
 
+  - name: LearnPress (WordPress plugin)
+    pages: ['/wp-content/plugins/learnpress/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/learnpress/readme.txt, match: '(?i)=== LearnPress'}
+    endpoints:
+      # The course list's script asks this route, sorted as the visitor
+      # chooses (order_by), for the courses; the index doesn't list it.
+      - path: /wp-json/lp/v1/courses/archive-course
+        query: "order_by=post_date&order=DESC"
+      # Its REST courses route, the fields to return (c_only_fields, or
+      # c_fields: its posts' columns), which it doesn't declare; each on
+      # its own, as c_only_fields set leaves c_fields unread.
+      - path: /wp-json/learnpress/v1/courses
+        query: "c_only_fields=ID"
+      - path: /wp-json/learnpress/v1/courses
+        query: "c_fields=ID"
+
+  - name: Paid Memberships Pro (WordPress plugin)
+    pages: ['/wp-content/plugins/paid-memberships-pro/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/paid-memberships-pro/readme.txt, match: '(?i)=== Paid Memberships Pro'}
+    endpoints:
+      # An order by its code, which the route reads but doesn't declare.
+      - path: /wp-json/pmpro/v1/order
+        query: "code=ABC123"
+
   # Products whose files nothing on the site links to: their directories
   # for http.static-traversal.
   - name: Apache Flink
