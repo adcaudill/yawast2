@@ -57,6 +57,10 @@ type Endpoint struct {
 	ContentType string            `yaml:"content_type"`
 	Body        string            `yaml:"body"`
 	Headers     map[string]string `yaml:"headers"`
+	// AnyStatus keeps a GET endpoint whose sample answers 404: the 404 is
+	// the endpoint's own answer for a record that doesn't exist (a
+	// plugin's admin-ajax action), not a missing route.
+	AnyStatus bool `yaml:"any_status"`
 }
 
 var catalog []Product

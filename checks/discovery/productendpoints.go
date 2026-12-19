@@ -72,7 +72,7 @@ func (ProductEndpoints) Run(ctx context.Context, env *engine.Env) error {
 			// takes only URLs on its own host).
 			body := strings.ReplaceAll(e.Body, "{origin}", url.QueryEscape(origin))
 			u.RawQuery = strings.ReplaceAll(e.Query, "{origin}", url.QueryEscape(origin))
-			if e.Method == http.MethodGet && e.Body == "" {
+			if e.Method == http.MethodGet && e.Body == "" && !e.AnyStatus {
 				ex, err := env.HTTP.Get(ctx, u.String())
 				if err != nil || ex.Response.StatusCode == http.StatusNotFound {
 					continue

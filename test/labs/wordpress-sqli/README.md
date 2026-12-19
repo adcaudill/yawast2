@@ -7,9 +7,9 @@ wordpress.org), for the generic `inject.sqli` and
 
 | Port | Site | Expected |
 |---|---|---|
-| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on), NotificationX 2.8.2 | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain); `app.wordpress.cve-2024-1698` (firm) |
+| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on), NotificationX 2.8.2, Secure Copy Content Protection 2.8.1, Perfect Survey 1.5.1 | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain); `app.wordpress.cve-2024-1698` (firm); `inject.sqli` on `admin-ajax.php` `sccp_id[]` (CVE-2021-24931) and `question_id` (CVE-2021-24762) |
 | 10205 | LearnPress 4.2.7 | `inject.sqli` on `/wp-json/learnpress/v1/courses` `c_only_fields` (CVE-2024-8522) and `c_fields` (CVE-2024-8529) |
-| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2, NotificationX 2.8.3 | nothing |
+| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2, NotificationX 2.8.3, Secure Copy Content Protection 2.8.2, Perfect Survey 1.5.2 | nothing |
 
 Each site has two LearnPress courses (its course list loads them with a
 script, from `archive-course`).
@@ -68,3 +68,19 @@ the column set to itself plus a subquery that sleeps (run twice: the type
 appears twice), and to itself again. It updates only the row a click
 would. The plugin is recognized by its REST namespace's routes; its readme
 isn't served.
+
+## Secure Copy Content Protection and Perfect Survey (admin-ajax)
+
+Both answer visitors through `admin-ajax.php` actions nothing links to,
+so the product endpoints catalog names them where each plugin's readme
+is served: `ays_sccp_results_export_file` with `sccp_id[]` (CVE-2021-24931,
+before 2.8.2) and `get_question` with `question_id` (CVE-2021-24762,
+before 1.5.2). Perfect Survey answers 404 for a question that doesn't
+exist (the lab has none), which the catalog would take for a missing
+endpoint: its entry is marked `any_status`. Both are time-based.
+
+Not shown: Title Experiments Free's CVE-2022-0784 (wordpress.org's
+oldest release, 9.0.1, already casts `id`), and WP Statistics'
+CVE-2022-0651 (13.1.5's hit route, in its cache-compatibility mode,
+recorded hits with a page type and ID that sleep, but didn't run the page
+query in the lab).

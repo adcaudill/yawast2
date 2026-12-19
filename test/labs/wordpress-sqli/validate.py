@@ -16,7 +16,7 @@ ARGS = ["--level", "intrusive"]
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
     ("Vulnerable plugins", "http://127.0.0.1:10203/", CHECKS, ARGS,
      [("inject.sqli", "@code"), ("inject.sqli", "@order_by"), ("app.wordpress.cve-2023-6063", "@wordpress_logged_in_"),
-      ("app.wordpress.cve-2024-1698", "SLEEP")]),
+      ("app.wordpress.cve-2024-1698", "SLEEP"), ("inject.sqli", "@sccp_id[]"), ("inject.sqli", "@question_id")]),
     ("LearnPress 4.2.7", "http://127.0.0.1:10205/", CHECKS, ARGS,
      [("inject.sqli", "@c_only_fields"), ("inject.sqli", "@c_fields")]),
     ("Fixed plugins", "http://127.0.0.1:10204/", CHECKS, ARGS, []),
