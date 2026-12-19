@@ -315,3 +315,32 @@ func TestStaticTraversalLoadedFrame(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalWebInfEmptySegment: on Java, a server that resolves
+// /<dir>//../WEB-INF/web.xml to the deployment descriptor (Gitblit 1.9.3,
+// CVE-2022-31268) is reported; one that refuses it isn't.
+func TestStaticTraversalWebInfEmptySegment(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Add("Set-Cookie", "JSESSIONID=node0abc; Path=/")
+			switch {
+			case r.RequestURI == "/":
+				fmt.Fprint(w, `<html><link rel="stylesheet" href="/bootstrap/site.css"></html>`)
+			case r.RequestURI == "/bootstrap/site.css":
+				w.Header().Set("Content-Type", "text/css")
+				fmt.Fprint(w, "body{}")
+			case r.RequestURI == "/bootstrap//../WEB-INF/web.xml" && vulnerable:
+				fmt.Fprint(w, `<?xml version="1.0"?><web-app version="3.0"></web-app>`)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if got := len(fs) == 1 && strings.Contains(fs[0].Location.URL, "//../WEB-INF"); got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+		}
+	}
+}

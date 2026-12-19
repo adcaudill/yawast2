@@ -221,10 +221,15 @@ var webinfForms = []struct{ name, path string }{
 
 var webXMLRoot = regexp.MustCompile(`<web-app[\s>]`)
 
+// maxWebinfDirs bounds the site's directories tried with //../.
+const maxWebinfDirs = 4
+
 // webinf asks, on Java, for /WEB-INF/web.xml as written (refused) and
-// through each disguised dot segment: the deployment descriptor served
-// that way is the finding.
-func webinf(ctx context.Context, env *engine.Env) *finding.Finding {
+// through each disguised dot segment, then after each of the site's
+// top-level directories and //../ (Gitblit's /resources//../, Jetty 9.2
+// resolving the ../ against the empty segment, CVE-2022-31268): the
+// deployment descriptor served that way is the finding.
+func webinf(ctx context.Context, env *engine.Env, dirs []string) *finding.Finding {
 	if !stack.Of(env).Shows(stack.Language, "java") {
 		return nil
 	}
@@ -243,7 +248,16 @@ func webinf(ctx context.Context, env *engine.Env) *finding.Finding {
 	if plain := get("/WEB-INF/web.xml"); plain == nil || webXMLRoot.Match(plain.Body) {
 		return nil // unreachable, or served anyway (another finding's)
 	}
-	for _, f := range webinfForms {
+	forms := append([]struct{ name, path string }(nil), webinfForms...)
+	n := 0
+	for _, d := range dirs {
+		if d == "" || strings.Count(d, "/") != 1 || n >= maxWebinfDirs {
+			continue
+		}
+		n++
+		forms = append(forms, struct{ name, path string }{"webinf-empty-segment", d + "//../WEB-INF/web.xml"})
+	}
+	for _, f := range forms {
 		ex := get(f.path)
 		if ex == nil || !webXMLRoot.Match(ex.Body) {
 			continue
@@ -330,12 +344,12 @@ func rewriteTruncation(ctx context.Context, env *engine.Env, prefixes []string) 
 }
 
 func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
-	if f := webinf(ctx, env); f != nil {
+	prefixes := staticPrefixes(ctx, env)
+	if f := webinf(ctx, env, prefixes); f != nil {
 		env.Emit(*f)
 		return nil
 	}
 	java := stack.Of(env).Shows(stack.Language, "java")
-	prefixes := staticPrefixes(ctx, env)
 	if f := rewriteTruncation(ctx, env, prefixes); f != nil {
 		env.Emit(*f)
 		return nil
