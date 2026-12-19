@@ -201,8 +201,11 @@ type Tab struct {
 	inflight map[network.RequestID]bool
 	last     time.Time // last network activity
 	requests []Request
-	byID     map[network.RequestID]int // index in requests
-	page     string
+	// loaded are the files the pages loaded by GET in scope: frames'
+	// documents, scripts, and stylesheets (Loaded).
+	loaded []string
+	byID   map[network.RequestID]int // index in requests
+	page   string
 	// captureDocuments also captures document requests (a form's
 	// submission), while a login is submitted; captureNavigation captures
 	// GET documents too (a sign-out link).
@@ -328,6 +331,14 @@ func (t *Tab) observe(ev any) {
 		}
 		t.inflight[e.RequestID] = true
 		t.last = time.Now()
+		switch e.Type {
+		case "Script", "Stylesheet", "Document":
+			// Documents include the page's own (a page already) and its
+			// frames'.
+			if e.Request.Method == "GET" && len(t.loaded) < maxLoaded {
+				t.loaded = append(t.loaded, e.Request.URL)
+			}
+		}
 		// A redirect reuses the request ID: the earlier hop's response
 		// arrives with the next hop.
 		if e.RedirectResponse != nil {
@@ -523,6 +534,20 @@ func (t *Tab) Requests() []Request {
 	defer t.mu.Unlock()
 	out := t.requests
 	t.requests, t.byID = nil, nil
+	return out
+}
+
+// maxLoaded bounds the files a tab records (Loaded).
+const maxLoaded = 500
+
+// Loaded returns the files in scope the pages loaded by GET so far
+// (frames' documents, scripts, stylesheets: what their HTML may not name,
+// a frame a script added), and clears them.
+func (t *Tab) Loaded() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := t.loaded
+	t.loaded = nil
 	return out
 }
 

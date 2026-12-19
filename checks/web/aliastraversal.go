@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -90,6 +91,13 @@ func aliasCandidates(env *engine.Env) []([2]string) {
 					files[l.Path] = true
 				}
 			}
+		}
+	}
+	// Files rendered pages loaded that their HTML doesn't name (a frame a
+	// script added: Streamlit's components).
+	for _, l := range engine.Slice(env.KB, facts.LoadedFiles) {
+		if u, err := url.Parse(l); err == nil && sameHost(env.Target, u) {
+			files[u.Path] = true
 		}
 	}
 	var names []string

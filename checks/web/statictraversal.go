@@ -141,6 +141,9 @@ func (StaticTraversal) Meta() engine.Meta {
 // (CVE-2021-41773, CVE-2021-42013), though they answer 404 themselves.
 var apacheAliases = []string{"/cgi-bin", "/icons"}
 
+// htmlFile is a path naming an HTML file.
+var htmlFile = regexp.MustCompile(`(?i)\.html?$`)
+
 // staticPrefixes are the directories to climb out of: the root; Apache's
 // aliases where the server is Apache httpd; those of the products the scan
 // recognized (internal/endpoints: Grafana's plugins, Flink's logs), which
@@ -165,7 +168,9 @@ func staticPrefixes(ctx context.Context, env *engine.Env) []string {
 	// rest in their order.
 	byTop := map[string]string{}
 	for _, c := range cands {
-		if path.Dir(c[1]) != c[0] || !staticFile.MatchString(c[1]) {
+		// A static file, or a page served as a file (Streamlit's components:
+		// an index.html in a frame).
+		if path.Dir(c[1]) != c[0] || (!staticFile.MatchString(c[1]) && !htmlFile.MatchString(c[1])) {
 			continue
 		}
 		top := "/" + strings.SplitN(strings.TrimPrefix(c[0], "/"), "/", 2)[0]
