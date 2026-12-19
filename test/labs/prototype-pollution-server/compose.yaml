@@ -210,3 +210,87 @@ services:
     build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21"}}
     environment: {CORS: "1", SETTER: "lodash"}
     ports: ["127.0.0.1:9627:80"]
+  flat-500:   # flat 5.0.0 (CVE-2020-36632), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "flat@5.0.0"}}
+    environment: {CORS: "1", UNFLATTEN: "flat"}
+    ports: ["127.0.0.1:10449:80"]
+  flat-501:   # flat 5.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "flat@5.0.1"}}
+    environment: {CORS: "1", UNFLATTEN: "flat"}
+    ports: ["127.0.0.1:10450:80"]
+  dot-object-212:   # dot-object 2.1.2 (CVE-2019-10793), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dot-object@2.1.2"}}
+    environment: {CORS: "1", UNFLATTEN: "dot-object"}
+    ports: ["127.0.0.1:10451:80"]
+  dot-object-213:   # dot-object 2.1.3 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dot-object@2.1.3"}}
+    environment: {CORS: "1", UNFLATTEN: "dot-object"}
+    ports: ["127.0.0.1:10452:80"]
+  jsonpointer-410:   # jsonpointer 4.1.0 (CVE-2021-23807), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "jsonpointer@4.1.0"}}
+    environment: {CORS: "1", SETTER: "jsonpointer"}
+    ports: ["127.0.0.1:10453:80"]
+  jsonpointer-500:   # jsonpointer 5.0.0 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "jsonpointer@5.0.0"}}
+    environment: {CORS: "1", SETTER: "jsonpointer"}
+    ports: ["127.0.0.1:10454:80"]
+  json-pointer-061:   # json-pointer 0.6.1 (CVE-2021-23820), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "json-pointer@0.6.1"}}
+    environment: {CORS: "1", SETTER: "json-pointer"}
+    ports: ["127.0.0.1:10455:80"]
+  json-pointer-062:   # json-pointer 0.6.2 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "json-pointer@0.6.2"}}
+    environment: {CORS: "1", SETTER: "json-pointer"}
+    ports: ["127.0.0.1:10456:80"]
+  fast-json-patch-310:   # fast-json-patch 3.1.0 (CVE-2021-4279), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "fast-json-patch@3.1.0"}}
+    environment: {CORS: "1", PATCH: "1"}
+    ports: ["127.0.0.1:10457:80"]
+  fast-json-patch-311:   # fast-json-patch 3.1.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "fast-json-patch@3.1.1"}}
+    environment: {CORS: "1", PATCH: "1"}
+    ports: ["127.0.0.1:10458:80"]
+  mpath-050:   # mpath 0.5.0 (CVE-2018-16490), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "mpath@0.5.0"}}
+    environment: {CORS: "1", SETTER: "mpath"}
+    ports: ["127.0.0.1:10459:80"]
+  mpath-051:   # mpath 0.5.1 (fixed for CVE-2018-16490; CVE-2021-23438), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "mpath@0.5.1"}}
+    environment: {CORS: "1", SETTER: "mpath"}
+    ports: ["127.0.0.1:10460:80"]
+  mpath-083:   # mpath 0.8.3 (CVE-2021-23438), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "mpath@0.8.3"}}
+    environment: {CORS: "1", SETTER: "mpath"}
+    ports: ["127.0.0.1:10461:80"]
+  mpath-084:   # mpath 0.8.4 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "mpath@0.8.4"}}
+    environment: {CORS: "1", SETTER: "mpath"}
+    ports: ["127.0.0.1:10462:80"]
+  property-expr-202:   # property-expr 2.0.2 (CVE-2020-7707), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "property-expr@2.0.2"}}
+    environment: {CORS: "1", SETTER: "property-expr"}
+    ports: ["127.0.0.1:10463:80"]
+  property-expr-203:   # property-expr 2.0.3 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "property-expr@2.0.3"}}
+    environment: {CORS: "1", SETTER: "property-expr"}
+    ports: ["127.0.0.1:10464:80"]
+  convict-622:   # convict 6.2.2 (CVE-2022-22143), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "convict@6.2.2"}}
+    environment: {CORS: "1", SETTER: "convict"}
+    ports: ["127.0.0.1:10465:80"]
+  convict-623:   # convict 6.2.3 (fixed for CVE-2022-22143; CVE-2023-0163), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "convict@6.2.3"}}
+    environment: {CORS: "1", SETTER: "convict"}
+    ports: ["127.0.0.1:10466:80"]
+  convict-624:   # convict 6.2.4 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "convict@6.2.4"}}
+    environment: {CORS: "1", SETTER: "convict"}
+    ports: ["127.0.0.1:10467:80"]
+  undefsafe-202:   # undefsafe 2.0.2 (CVE-2019-10795), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "undefsafe@2.0.2"}}
+    environment: {CORS: "1", SETTER: "undefsafe"}
+    ports: ["127.0.0.1:10468:80"]
+  undefsafe-203:   # undefsafe 2.0.3 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "undefsafe@2.0.3"}}
+    environment: {CORS: "1", SETTER: "undefsafe"}
+    ports: ["127.0.0.1:10469:80"]

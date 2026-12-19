@@ -6,10 +6,15 @@
 // defaults-deep, merge-options, lodash.merge, lodash.mergewith,
 // lodash.defaultsdeep, deap, extend2, deeply, nested-object-assign), each installed at the release the service names.
 // With SETTER set (dot-prop, set-value, object-path's withInheritedProps,
-// dset, lodash's set) it also has
+// dset, lodash's set, mpath, property-expr, convict, undefsafe; JSON
+// Pointers with jsonpointer and json-pointer) it also has
 // POST /api/settings, {"path": "theme.color", "value": "dark"}, setting a
 // value at a path in its settings with that library, as settings pages
 // that save one field at a time do.
+// With UNFLATTEN set (flat, dot-object) it has POST /api/preferences, a body
+// of dotted keys ({"theme.color": "dark"}) made nested with that library.
+// With PATCH=1 it has PATCH /api/settings, a JSON Patch (RFC 6902) applied
+// with fast-json-patch.
 // With UPLOAD=1 it parses multipart forms with express-fileupload, nested
 // field names on (parseNested), and its home page has an avatar form.
 // With CORS=1 it uses the cors middleware, with its defaults. The JSON
@@ -61,9 +66,38 @@ const setters = {
   "object-path": (o, p, v) => require("object-path").withInheritedProps.set(o, p, v),
   dset: (o, p, v) => require("dset").dset(o, p, v),
   lodash: (o, p, v) => _.set(o, p, v),
+  mpath: (o, p, v) => require("mpath").set(p, v, o),
+  undefsafe: (o, p, v) => require("undefsafe")(o, p, v),
+  "property-expr": (o, p, v) => require("property-expr").setter(p)(o, v),
+  // convict's own store: a config with no schema, values set by path.
+  convict: (o, p, v) => {
+    const c = require("convict")({});
+    c.set(p, v);
+  },
+  // JSON Pointer paths ("/theme/color").
+  jsonpointer: (o, p, v) => require("jsonpointer").set(o, p, v),
+  "json-pointer": (o, p, v) => require("json-pointer").set(o, p, v),
 };
 const setter = setters[process.env.SETTER || ""];
 const settings = { theme: { color: "light" }, language: "en" };
+const unflattens = {
+  flat: (b) => require("flat").unflatten(b),
+  "dot-object": (b) => require("dot-object").object(b),
+};
+const unflatten = unflattens[process.env.UNFLATTEN || ""];
+const preferences = { theme: { color: "light" } };
+if (unflatten) {
+  app.post("/api/preferences", (req, res) => {
+    Object.assign(preferences, unflatten(req.body));
+    res.json(preferences);
+  });
+}
+if (process.env.PATCH === "1") {
+  app.patch("/api/settings", (req, res) => {
+    require("fast-json-patch").applyPatch(settings, req.body);
+    res.json(settings);
+  });
+}
 if (setter) {
   app.get("/api/settings", (req, res) => res.json(settings));
   app.post("/api/settings", (req, res) => {
@@ -75,6 +109,36 @@ app.post("/api/profile", (req, res) => {
   merge(profile, req.body);
   res.json(profile);
 });
+const pointer = ["jsonpointer", "json-pointer"].includes(process.env.SETTER);
+const extraPaths = {};
+if (unflatten) {
+  extraPaths["/api/preferences"] = {
+    post: {
+      summary: "Save preferences",
+      requestBody: { content: { "application/json": { schema: { type: "object", properties: { "theme.color": { type: "string", example: "dark" } } } } } },
+      responses: { 200: { description: "ok" } },
+    },
+  };
+}
+if (process.env.PATCH === "1") {
+  extraPaths["/api/settings"] = {
+    patch: {
+      summary: "Change settings (JSON Patch)",
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "array",
+              items: { type: "object", properties: { op: { type: "string", example: "replace" }, path: { type: "string", example: "/theme/color" }, value: { type: "string", example: "dark" } } },
+            },
+            example: [{ op: "replace", path: "/theme/color", value: "dark" }],
+          },
+        },
+      },
+      responses: { 200: { description: "ok" } },
+    },
+  };
+}
 const settingsPaths = setter
   ? {
       "/api/settings": {
@@ -84,7 +148,7 @@ const settingsPaths = setter
           requestBody: {
             content: {
               "application/json": {
-                schema: { type: "object", properties: { path: { type: "string", example: "theme.color" }, value: { type: "string", example: "dark" } } },
+                schema: { type: "object", properties: { path: { type: "string", example: pointer ? "/theme/color" : "theme.color" }, value: { type: "string", example: "dark" } } },
               },
             },
           },
@@ -99,6 +163,7 @@ app.get("/openapi.json", (req, res) =>
     info: { title: "Profile API", version: "1.0" },
     paths: {
       ...settingsPaths,
+      ...extraPaths,
       "/api/status": { get: { summary: "Service status", responses: { 200: { description: "ok" } } } },
       "/api/profile": {
         get: { summary: "Get the profile", responses: { 200: { description: "ok" } } },

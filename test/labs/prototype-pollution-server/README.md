@@ -40,7 +40,25 @@ release and the fix, Express 4.21 with cors:
 | 9619 to 9621 | object-path 0.11.4 (CVE-2020-15256), 0.11.5 (CVE-2021-23434), 0.11.6 | `objectPath.withInheritedProps.set(settings, path, value)` | found (0.11.5 through a path of arrays), nothing on 0.11.6 |
 | 9622, 9623 | dset 3.1.3 (CVE-2024-21529), 3.1.4 | `dset(settings, path, value)` | found (a path of arrays), nothing |
 | 9626, 9627 | lodash 4.17.15 (CVE-2020-8203), 4.17.21 | `_.set(settings, path, value)` | found (a string path), nothing |
+| 10459 to 10462 | mpath 0.5.0 (CVE-2018-16490), 0.5.1 and 0.8.3 (CVE-2021-23438), 0.8.4 | `mpath.set(path, value, settings)` | found (0.5.0 through `constructor.prototype`, 0.5.1 and 0.8.3 through a path of arrays), nothing on 0.8.4 |
+| 10463, 10464 | property-expr 2.0.2 (CVE-2020-7707), 2.0.3 | `setter(path)(settings, value)` | found, nothing |
+| 10465 to 10467 | convict 6.2.2 (CVE-2022-22143), 6.2.3 (CVE-2023-0163), 6.2.4 | `convict({}).set(path, value)` | found on 6.2.2 and 6.2.3 (through `constructor.prototype`, 6.2.3's bypass, which 6.2.2 has too), nothing on 6.2.4 |
+| 10468, 10469 | undefsafe 2.0.2 (CVE-2019-10795), 2.0.3 | `undefsafe(settings, path, value)` | found, nothing |
+| 10453, 10454 | jsonpointer 4.1.0 (CVE-2021-23807), 5.0.0 | `jsonpointer.set(settings, path, value)`, a path like `/theme/color` | found (an array from the root, `["", ["__proto__"], ...]`), nothing |
+| 10455, 10456 | json-pointer 0.6.1 (CVE-2021-23820), 0.6.2 | `pointer.set(settings, path, value)` | found (a path of arrays), nothing |
+| 10457, 10458 | fast-json-patch 3.1.0 (CVE-2021-4279), 3.1.1 | `PATCH /api/settings`, a JSON Patch: `applyPatch(settings, body)` | found (`/constructor/prototype/...`; `/__proto__/` refused), nothing |
+| 10449, 10450 | flat 5.0.0 (CVE-2020-36632), 5.0.1 | `POST /api/preferences`, dotted keys: `unflatten(body)` | found, nothing |
+| 10451, 10452 | dot-object 2.1.2 (CVE-2019-10793), 2.1.3 | `dot.object(body)` | found (a key `__proto__.exposedHeaders`), nothing |
 | 9624, 9625 | express-fileupload 1.1.8 (CVE-2020-7699), 1.1.9 | an avatar form, `fileUpload({parseNested: true})` | found (a field named `constructor.prototype.exposedHeaders`: 1.1.8 skips `__proto__`), nothing |
+
+The JSON Pointer setters take `/theme/color`, and are sent the same
+shapes plus `/__proto__/…`, `/constructor/prototype/…` and an array from the
+root; a body with a dotted key is sent `__proto__.exposedHeaders` and
+`constructor.prototype.exposedHeaders` as keys; a JSON Patch an `add` at
+each pointer. Arrays of arrays are tried before the plain array:
+json-pointer 0.6.1 takes `["__proto__", ...]` by giving the object a
+prototype of its own, and a path tried after reaches that instead of
+Object.prototype.
 
 The setters by path take the path from the request, as a settings page
 saving one field at a time does: the check sends a member whose sample is

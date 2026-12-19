@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scans the lab's sites at --level dangerous (at once) and checks
+"""Scans the lab's sites at --level dangerous (eight at a time) and checks
 inject.prototype-pollution.server: found on the vulnerable ones (by the
 cors middleware's exposedHeaders on Express 4.21, by "json spaces" on
 Express 4.17): lodash's merge (CVE-2018-3721), deep-extend (CVE-2018-3750),
@@ -11,7 +11,11 @@ lodash.mergewith (CVE-2018-16487), lodash.defaultsdeep (CVE-2019-10744),
 deap (CVE-2018-3749), extend2 (CVE-2021-23568), deeply (CVE-2019-10750) and
 nested-object-assign (CVE-2021-23329); setters by path: dot-prop
 (CVE-2020-8116), set-value (CVE-2019-10747, CVE-2021-23440), object-path
-(CVE-2020-15256, CVE-2021-23434), dset (CVE-2024-21529), lodash's set (CVE-2020-8203); express-fileupload's
+(CVE-2020-15256, CVE-2021-23434), dset (CVE-2024-21529), lodash's set (CVE-2020-8203), mpath (CVE-2018-16490, CVE-2021-23438),
+property-expr (CVE-2020-7707), convict (CVE-2023-0163), undefsafe
+(CVE-2019-10795); JSON Pointers: jsonpointer (CVE-2021-23807), json-pointer
+(CVE-2021-23820), fast-json-patch's JSON Patch (CVE-2021-4279); dotted keys:
+flat (CVE-2020-36632), dot-object (CVE-2019-10793); express-fileupload's
 nested field names (CVE-2020-7699); not on their fixed
 releases; and each put back after (no header named, JSON compact), except
 merge-deep, defaults-deep and lodash.defaultsdeep, which can't be undone (null skipped, or only
@@ -49,20 +53,38 @@ want = {9651: E, 9652: None, 9653: "indented by seven spaces",
         9619: E, 9620: E, 9621: None,  # object-path 0.11.4, 0.11.5 (CVE-2021-23434), 0.11.6
         9622: E, 9623: None,  # dset 3.1.3, 3.1.4
         9624: E, 9625: None,  # express-fileupload 1.1.8, 1.1.9
-        9626: E, 9627: None}  # lodash 4.17.15, 4.17.21: _.set
+        9626: E, 9627: None,  # lodash 4.17.15, 4.17.21: _.set
+        10449: E, 10450: None,  # flat 5.0.0, 5.0.1: dotted keys
+        10451: E, 10452: None,  # dot-object 2.1.2, 2.1.3
+        10453: E, 10454: None,  # jsonpointer 4.1.0, 5.0.0
+        10455: E, 10456: None,  # json-pointer 0.6.1, 0.6.2
+        10457: E, 10458: None,  # fast-json-patch 3.1.0, 3.1.1: JSON Patch
+        10459: E, 10460: E, 10461: E, 10462: None,  # mpath 0.5.0, 0.5.1, 0.8.3, 0.8.4
+        10463: E, 10464: None,  # property-expr 2.0.2, 2.0.3
+        10465: E, 10466: E, 10467: None,  # convict 6.2.2, 6.2.3, 6.2.4
+        10468: E, 10469: None}  # undefsafe 2.0.2, 2.0.3
 STAYS = {9664, 9672, 9680}  # merge-deep skips null, defaults-deep sets only what's missing: neither can be undone
 # The upload form's services are scanned with the check alone: in a full
 # scan, other checks post the form up to the records a scan may make, and
 # the client holds the pollution test's (--destructive lifts that).
 ONLY = {9624: "recon.root,discovery.crawl,inject.prototype-pollution-server",
         9625: "recon.root,discovery.crawl,inject.prototype-pollution-server"}
-procs = {p: subprocess.Popen([yawast, "scan", f"http://127.0.0.1:{p}/", "--level", "dangerous", "--format", "json",
-                              *(["--checks", ONLY[p]] if p in ONLY else []),
-                              "--output", os.path.join(d, f"{p}.json")],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for p in want}
+# Eight scans at a time: some seventy at once, against as many
+# containers, slowed the machine enough that probes timed out.
+import concurrent.futures
+
+
+def scan(p):
+    subprocess.run([yawast, "scan", f"http://127.0.0.1:{p}/", "--level", "dangerous", "--format", "json",
+                    *(["--checks", ONLY[p]] if p in ONLY else []),
+                    "--output", os.path.join(d, f"{p}.json")],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    list(pool.map(scan, want))
 ok = True
 for p, how in want.items():
-    procs[p].wait()
     rep = json.load(open(os.path.join(d, f"{p}.json")))
     fs = [f for f in rep["findings"] if f["rule_id"] == "inject.prototype-pollution.server"]
     got = fs[0]["evidence"]["data"]["how"] if fs else None
