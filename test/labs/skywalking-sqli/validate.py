@@ -10,12 +10,13 @@ on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 300
-WATCH = {"inject.sqli"}
-CHECKS = "recon.root,discovery.crawl,http.graphql,inject.sqli"
+WATCH = {"inject.sqli", "app.skywalking.cve-2020-9483"}
+CHECKS = "recon.root,discovery.crawl,http.graphql,inject.sqli,apps.skywalking-sqli"
+IDS = ("app.skywalking.cve-2020-9483", "@getLinearIntValues.metric.id")
 KEYWORD, METRIC = ("inject.sqli", "@searchEndpoint.keyword"), ("inject.sqli", "@queryLogs.condition.metricName")
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
-    ("SkyWalking 6.5.0 (CVE-2020-13921)", "http://127.0.0.1:10414/", CHECKS, [], [KEYWORD, METRIC]),
-    ("SkyWalking 7.0.0 (CVE-2020-13921)", "http://127.0.0.1:10413/", CHECKS, [], [KEYWORD, METRIC]),
+    ("SkyWalking 6.5.0 (CVE-2020-13921, CVE-2020-9483)", "http://127.0.0.1:10414/", CHECKS, [], [KEYWORD, METRIC, IDS]),
+    ("SkyWalking 7.0.0 (CVE-2020-13921, CVE-2020-9483)", "http://127.0.0.1:10413/", CHECKS, [], [KEYWORD, METRIC, IDS]),
     ("SkyWalking 8.3.0", "http://127.0.0.1:10411/", CHECKS, [], [METRIC]),
     ("SkyWalking 8.4.0", "http://127.0.0.1:10412/", CHECKS, [], []),
 ]

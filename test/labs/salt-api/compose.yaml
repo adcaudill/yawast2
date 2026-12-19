@@ -1,0 +1,30 @@
+# Salt's REST API (rest_cherrypy, HTTPS) for apps.salt-api
+# (CVE-2020-25592: /run's SSH client takes any token; CVE-2020-16846: it
+# puts ssh_priv in a shell command): 3002 (vulhub's image) and 3002.1
+# (fixed, vulhub's recipe, fixed/). A self-hosted interactsh-server answers
+# the lab's DNS (*.oast.lab); see README.md.
+#   docker compose -f test/labs/salt-api/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.53.0/24}]
+x-salt: &salt
+  platform: linux/amd64
+  dns: [172.31.53.10]
+  depends_on: [interactsh]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.53.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.53.10}}
+    ports: ["127.0.0.1:10390:80"]
+  salt-3002:
+    <<: *salt
+    image: vulhub/saltstack:3002
+    networks: {oob: {ipv4_address: 172.31.53.21}}
+    ports: ["127.0.0.1:10391:8000"]
+  salt-30021:
+    <<: *salt
+    build: ./fixed
+    networks: {oob: {ipv4_address: 172.31.53.22}}
+    ports: ["127.0.0.1:10392:8000"]

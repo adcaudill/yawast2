@@ -1,7 +1,8 @@
 # st, the Node.js static file server, for the generic
 # http.static-traversal: 0.2.4 (CVE-2014-3744: %2e%2e and %2f climb out),
 # 0.2.5 (the CVE's fix; an encoded backslash still climbs, no CVE known)
-# and 1.2.2 (neither). See README.md.
+# and 1.2.2 (neither); and serve (zeit's command-line server): 6.4.8
+# (CVE-2018-3712: %2e%2e lists any directory) and 6.4.9. See README.md.
 #   docker compose -f test/labs/node-static/compose.yaml up -d --build
 services:
   st-024:
@@ -13,3 +14,9 @@ services:
   st-122:
     build: {context: ./st, args: {ST: 1.2.2}}
     ports: ["127.0.0.1:10425:3000"]
+  serve-648:
+    build: {context: ./serve, args: {SERVE: 6.4.8}}
+    ports: ["127.0.0.1:10426:3000"]
+  serve-649:
+    build: {context: ./serve, args: {SERVE: 6.4.9}}
+    ports: ["127.0.0.1:10427:3000"]

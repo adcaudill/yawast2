@@ -27,18 +27,17 @@ Not listed:
   compare a version against the current release and its end of life, not
   against CVEs.
 - CVEs a lab ran that yawast didn't find, such as some of the WordPress
-  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346,
-  Django's CVE-2021-35042 (`test/labs/django-sqli`), Drupalgeddon's
-  CVE-2014-3704 for the generic `inject.sqli` (`test/labs/drupal7`),
-  GeoServer's CVE-2023-25157 for it too (`test/labs/geoserver-sqli`),
-  SkyWalking's CVE-2020-9483 (`test/labs/skywalking-sqli`), Tornado's
-  CVE-2023-28370 for the generic `inject.redirect`
-  (`test/labs/static-redirect`),
-  Gradio's CVE-2023-51449 for the generic `http.static-traversal`
-  (`test/labs/static-traversal`), DataEase's CVE-2024-56511 and
-  Openfire's CVE-2023-32315 for the generic `http.forbidden-bypass`
-  (`test/labs/dataease`, `test/labs/openfire`), and Langflow's
-  CVE-2025-3248 for the generic `inject.code` (`test/labs/generic-checks`).
+  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346
+  (`test/labs/smuggling`: it shows only by leaving a request on a shared
+  connection), Django's CVE-2021-35042 (`test/labs/django-sqli`: it needs
+  the model's table name, which nothing shows), Tornado's CVE-2023-28370
+  (`test/labs/static-redirect`: it needs the server's own directory), and
+  those whose labs couldn't show the flaw or its fix (Werkzeug's
+  CVE-2020-28724, Bottle's CVE-2016-9964, Sequelize's CVE-2023-22578,
+  systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
+  CVE-2016-10539, mixin-deep's CVE-2019-10746, Rails' CVE-2023-22792),
+  and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
+  changing the configuration).
   The labs' READMEs say why.
 
 Keep this current: a new check for a CVE, or a lab that validates one,
@@ -176,6 +175,7 @@ adds its row.
 | Koa | CVE-2025-62595 | The same past 2.16.2's fix, through a protocol-relative Referer | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.16.2) |
 | fastify-static | CVE-2021-22963 | With `redirect: true`, its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (4.2.3) |
 | st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
+| serve (Node.js) | CVE-2018-3712 | `%2e%2e` lists any directory (its files refused): the listing of /etc | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.4.8) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Django | CVE-2020-7471 | `StringAgg`'s delimiter put in SQL unescaped (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.2) |
 | SQLAlchemy | CVE-2019-7164 | A plain string given to `order_by()` taken as SQL (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
@@ -253,6 +253,7 @@ adds its row.
 
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
+| Adminer | CVE-2021-21311 | The Elasticsearch driver's sign-in error shows what it fetched (example.com's 404 page) | `app.adminer.cve-2021-21311` | `apps.adminer-ssrf`, safe | Probe, validated (4.7.8) |
 | Gradio | CVE-2024-1561 | `component_server` copies any file into the cache (reads /etc/passwd) | `app.gradio.cve-2024-1561` | `apps.gradio-files`, safe | Probe, validated (4.10.0, 4.12.0) |
 | Gradio | CVE-2023-51449 | `/file=` climbs out of an upload's directory (reads /etc/passwd) | `app.gradio.cve-2023-51449` | `apps.gradio-files`, safe | Probe, validated (4.10.0) |
 | InfluxDB | CVE-2019-20933 | A JWT signed with an empty secret passes (SHOW DATABASES) | `app.influxdb.cve-2019-20933` | `apps.influxdb`, safe | Probe, validated (1.6.6) |
@@ -261,6 +262,7 @@ adds its row.
 | ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
+| Salt (REST API) | CVE-2020-25592, CVE-2020-16846 | `/run`'s SSH client takes any token (a made-up token past authentication, a malformed one refused); its `ssh_priv` reaches a shell | `app.salt.cve-2020-25592` | `apps.salt-api`, safe | Probe, validated (3002) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
@@ -319,6 +321,7 @@ adds its row.
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
+| Loginizer (WordPress plugin) | CVE-2020-27615 | A failed sign-in's username reaches SQL (not tried: each try counts toward its lockout) | `app.wordpress.cve-2020-27615` | `apps.wordpress-loginizer`, safe | Version (readme), validated (1.6.3) |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | The same, its classic-template parameter | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (2.5.1) |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
 | Duplicator (WordPress plugin) | CVE-2020-11738 | Its download action reads any file (`file=`; the product catalog names the action) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (1.3.26) |
@@ -327,6 +330,7 @@ adds its row.
 | Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
 | Apache Solr | CVE-2017-12629 | The XML query parser resolves external entities in `q` (a missing file named in its error; the select URL given) | `inject.xxe` | `inject.xxe`, safe | Generic, validated (7.0.1) |
 | Apache SkyWalking | CVE-2020-13921 | H2 storage: GraphQL's `searchEndpoint` keyword reaches a LIKE unescaped (a syntax error its doubled quote doesn't cause) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (6.5.0, 7.0.0) |
+| Apache SkyWalking | CVE-2020-9483 | H2, MySQL, TiDB storage: a metrics query's metric id reaches the SQL (a UNION row's computed value in the error) | `app.skywalking.cve-2020-9483` | `apps.skywalking-sqli`, safe | Probe, validated (6.5.0, 7.0.0) |
 | Adobe ColdFusion | CVE-2010-2861 | The administrator's `enter.cfm` reads the file its `locale` names, cut at a null byte (/etc/passwd; the product catalog gives the page) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (8.0.1) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
 | MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |

@@ -12,6 +12,8 @@ TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text
     ("st 0.2.4 (CVE-2014-3744)", "http://127.0.0.1:10423/", CHECKS, [], [("http.static-traversal", "..%2f")]),
     ("st 0.2.5", "http://127.0.0.1:10424/", CHECKS, [], [("http.static-traversal", "..%5c")]),
     ("st 1.2.2", "http://127.0.0.1:10425/", CHECKS, [], []),
+    ("serve 6.4.8 (CVE-2018-3712)", "http://127.0.0.1:10426/", CHECKS, [], [("http.static-traversal", "%2e%2e/etc/")]),
+    ("serve 6.4.9", "http://127.0.0.1:10427/", CHECKS, [], []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

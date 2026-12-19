@@ -152,8 +152,10 @@ with yawast's path.
 | [crlf-servers](crlf-servers/) | `inject.crlf` | Node.js 4.2.6 (CVE-2016-2216), Puma 4.3.1 (CVE-2020-5247) and Gunicorn 19.4.5 (CVE-2018-1000164), each with its fix, running an app that redirects to `?next=`; checked by `validate.py`; WEBrick on Ruby 2.4.3 (CVE-2017-17742) and 2.4.4 |
 | [orm-sqli](orm-sqli/) | `inject.sqli` | SQLAlchemy 1.2.17 (CVE-2019-7164, CVE-2019-7548: a plain string to `order_by()` and `group_by()` taken as SQL) and 1.3.0, in a Flask app with sort and group parameters; checked by `validate.py` |
 | [lib-cmdi](lib-cmdi/) | `inject.cmdi` | systeminformation 5.3.0 (CVE-2021-21315: `services()`' name, sent as an array, passes its sanitizing) and 5.3.1, in an Express status page; checked by `validate.py` |
-| [skywalking-sqli](skywalking-sqli/) | `inject.sqli`, `http.graphql` | SkyWalking 6.5.0 and 7.0.0 (CVE-2020-13921), 8.3.0 (vulhub's 8.3.0-sqli, no CVE) and 8.4.0 on H2: SQL injection through GraphQL arguments and input objects' fields; checked by `validate.py` |
-| [node-static](node-static/) | `http.static-traversal` | st 0.2.4 (CVE-2014-3744), 0.2.5 (an encoded backslash still climbs; no CVE) and 1.2.2; checked by `validate.py` |
+| [skywalking-sqli](skywalking-sqli/) | `inject.sqli`, `http.graphql`, `apps.skywalking-sqli` | SkyWalking 6.5.0 and 7.0.0 (CVE-2020-13921, CVE-2020-9483), 8.3.0 (vulhub's 8.3.0-sqli, no CVE) and 8.4.0 on H2: SQL injection through GraphQL arguments and input objects' fields, and the metrics queries' id; checked by `validate.py` |
+| [salt-api](salt-api/) | `apps.salt-api` | Salt's REST API 3002 (CVE-2020-25592, CVE-2020-16846) and 3002.1; checked by `validate.py` |
+| [adminer-ssrf](adminer-ssrf/) | `apps.adminer-ssrf` | Adminer 4.7.8 (CVE-2021-21311) and 4.7.9, every driver; checked by `validate.py` (needs example.com) |
+| [node-static](node-static/) | `http.static-traversal` | st 0.2.4 (CVE-2014-3744), 0.2.5 (an encoded backslash still climbs; no CVE) and 1.2.2; serve 6.4.8 (CVE-2018-3712: a listing of /etc) and 6.4.9; checked by `validate.py` |
 | [coldfusion-locale](coldfusion-locale/) | `inject.path-traversal` | ColdFusion 8.0.1 (CVE-2010-2861: `enter.cfm`'s `locale` reads a file, cut at a null byte); from the root, the page given by the product catalog; checked by `validate.py` |
 | [nginx-ui](nginx-ui/) | `apps.nginx-ui` | nginx-ui 2.3.2 (CVE-2026-27944) and 2.3.3; checked by `validate.py` |
 | [comfyui](comfyui/) | `apps.comfyui-manager` | ComfyUI with ComfyUI-Manager 3.37 (CVE-2025-67303) and 3.39.1; checked by `validate.py` |

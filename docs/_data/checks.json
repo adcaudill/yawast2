@@ -1688,6 +1688,22 @@
     ]
   },
   {
+    "id": "apps.adminer-ssrf",
+    "name": "Adminer shows what its Elasticsearch driver fetched (CVE-2021-21311)",
+    "description": "On Adminer's sign-in form, signs in once with the Elasticsearch driver and the server set to a page example.com answers 404 for: its page in Adminer's error means Adminer shows what it fetches from any host. One sign-in attempt, without credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "adminer",
+      "php",
+      "ssrf"
+    ],
+    "rules": [
+      "app.adminer.cve-2021-21311"
+    ]
+  },
+  {
     "id": "apps.aiohttp-static",
     "name": "aiohttp static route path traversal (CVE-2024-23334)",
     "description": "On aiohttp, requests /etc/passwd from the site's static directories through ../ segments: the file means a follow_symlinks static route serves any file. Reads only.",
@@ -3012,6 +3028,22 @@
     ]
   },
   {
+    "id": "apps.salt-api",
+    "name": "Salt API SSH client without authentication (CVE-2020-25592)",
+    "description": "On Salt's REST API (its root's client list), posts /run with the SSH client, a random hex token, and a target that matches nothing, and the same with a malformed token: the first answered past authentication while the second is refused means any token is taken. Nothing runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "salt",
+      "python",
+      "rce"
+    ],
+    "rules": [
+      "app.salt.cve-2020-25592"
+    ]
+  },
+  {
     "id": "apps.shellshock",
     "name": "Bash Shellshock in CGI scripts (CVE-2014-6271, CVE-2014-6278)",
     "description": "Sends CGI scripts (crawled, and common names under /cgi-bin/) function definitions in headers that echo the product of two random numbers, reporting the product in the response (and, with --oob, a lookup).",
@@ -3058,6 +3090,22 @@
         ],
         "evidence": true
       }
+    ]
+  },
+  {
+    "id": "apps.skywalking-sqli",
+    "name": "SkyWalking GraphQL metrics query SQL injection (CVE-2020-9483)",
+    "description": "On SkyWalking's GraphQL API, asks getLinearIntValues with a metric id that adds a UNION row computing a marker and a product: both in the database's error mean the id is put in the SQL. It only reads.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "skywalking",
+      "java",
+      "sqli"
+    ],
+    "rules": [
+      "app.skywalking.cve-2020-9483"
     ]
   },
   {
@@ -3700,6 +3748,22 @@
     ],
     "rules": [
       "app.wordpress.cve-2025-2294"
+    ]
+  },
+  {
+    "id": "apps.wordpress-loginizer",
+    "name": "WordPress Loginizer SQL injection by version (CVE-2020-27615)",
+    "description": "On WordPress, reads the Loginizer plugin's readme.txt: a version before 1.6.4 puts a failed sign-in's username in SQL. Version only: no sign-in is tried.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2020-27615"
     ]
   },
   {
