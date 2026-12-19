@@ -1708,6 +1708,28 @@ rules:
       - title: uWSGI 2.0.17 release notes
         url: https://uwsgi-docs.readthedocs.io/en/latest/Changelog-2.0.17.html
 
+  - id: app.flink.cve-2020-17518
+    name: Apache Flink File Upload Path Traversal (CVE-2020-17518)
+    severity: critical
+    description: >-
+      Apache Flink 1.5.1 to 1.11.2 writes a jar uploaded to its REST API
+      wherever the file's name leads, ../ included, and the REST API has
+      no authentication: yawast's file, named ../../tmp/yw<random>.txt,
+      left the upload directory (and, where the log handler reads files,
+      its marker was read back from /tmp). Anyone writes files anywhere the
+      Flink process can, and with a jar or a script in the right place
+      runs code.
+    remediation: >-
+      Update Flink to 1.11.3 or 1.12.0 or later, keep the REST API and web
+      UI (port 8081) off networks that don't need them, or disable jar
+      uploads (web.submit.enable: false). Remove /tmp/yw*.txt files yawast
+      left.
+    cwe: [22, 434]
+    tags: [apps, flink, java, traversal, upload]
+    references:
+      - title: NVD - CVE-2020-17518
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-17518
+
   - id: app.flink.cve-2020-17519
     name: Apache Flink Arbitrary File Read (CVE-2020-17519)
     severity: high
@@ -2186,6 +2208,26 @@ rules:
       - title: Craft CMS advisory GHSA-4w8r-3xrw-v25g
         url: https://github.com/craftcms/cms/security/advisories/GHSA-4w8r-3xrw-v25g
 
+  - id: app.glpi.cve-2022-35914
+    name: GLPI htmLawed Test Page Function Call (CVE-2022-35914)
+    severity: critical
+    description: >-
+      GLPI before 10.0.3 serves the test page of htmLawed, a library it
+      bundles (vendor/htmlawed/htmlawed/htmLawedTest.php), which calls the
+      function named in its hook option on the text it's given, for
+      anyone: yawast's text came back formatted by sprintf, the hook it
+      named, and unchanged without it. With exec as the hook, anyone runs
+      commands on the server as the web server's user.
+    remediation: >-
+      Update GLPI to 10.0.3 or later (or delete htmLawedTest.php), keep
+      the vendor directory from being served (GLPI 10.0.7 and later serve
+      only public/), and look for files the web server's user wrote.
+    cwe: [94]
+    tags: [apps, glpi, php, rce]
+    references:
+      - title: NVD - CVE-2022-35914
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-35914
+
   - id: app.kafka-ui.cve-2023-52251
     name: kafka-ui Groovy Message Filter Code Execution (CVE-2023-52251)
     severity: critical
@@ -2271,6 +2313,68 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-5410
       - title: Spring - CVE-2020-5410
         url: https://spring.io/security/cve-2020-5410
+
+  - id: app.ollama.cve-2024-39719
+    name: Ollama File Existence Disclosure (CVE-2024-39719)
+    severity: medium
+    description: >-
+      Ollama through 0.5.4 creates a model from a modelfile at any path on
+      the server (/api/create's path), and its error says whether the file
+      exists: yawast's request for /etc/passwd failed to parse, and one for
+      a made-up file was "no such file or directory". Ollama's API has no
+      authentication, so anyone who reaches it maps the server's files,
+      and uses its models (and the machine's GPUs) as well.
+    remediation: >-
+      Update Ollama to 0.5.5 or later, and keep its API (port 11434) on
+      localhost or behind a proxy that requires authentication: Ollama has
+      none of its own.
+    cwe: [203, 552]
+    tags: [apps, ollama, ai, information-disclosure]
+    references:
+      - title: NVD - CVE-2024-39719
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-39719
+
+  - id: app.xwiki.cve-2024-21650
+    name: XWiki Registration Groovy Injection (CVE-2024-21650)
+    severity: critical
+    description: >-
+      XWiki (2.2 to 14.10.16, 15.0 to 15.5.2, 15.6 to 15.7) renders a new
+      user's name as wiki syntax in the self-registration page's success
+      message, so a name that closes the message's markup runs macros,
+      Groovy among them: yawast registered an account whose first name
+      printed a product in Groovy, and the product was in the message.
+      Anyone who can register runs code on the server.
+    remediation: >-
+      Update XWiki to 14.10.17, 15.5.3 or 15.8 or later, or turn off
+      self-registration (or require an administrator's approval), and
+      remove the account yawast registered (yw<random>, an example.test
+      address).
+    cwe: [94, 95]
+    tags: [apps, xwiki, java, rce, injection]
+    references:
+      - title: NVD - CVE-2024-21650
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-21650
+
+  - id: app.zabbix.cve-2022-23134
+    name: Zabbix Setup Wizard Reachable After Installation (CVE-2022-23134)
+    severity: medium
+    description: >-
+      Zabbix's front end (5.4.0 to 5.4.8, 5.0 before 5.0.19) lets the
+      guest user reach setup.php at the wizard's last step after
+      installation, and takes the step from the client-side session
+      cookie, unsigned where it holds no session ID: yawast's cookie of
+      {"step":6} was served the wizard's database connection form, refused
+      without it. Anyone can rewrite the front end's configuration, point
+      it at a database of theirs, and so take over every account that
+      signs in.
+    remediation: >-
+      Update Zabbix to 5.4.9, 5.0.19 or 6.0 or later, and keep the front
+      end off networks that don't need it.
+    cwe: [284]
+    tags: [apps, zabbix, php, auth-bypass]
+    references:
+      - title: NVD - CVE-2022-23134
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-23134
 
   - id: app.ray.cve-2023-6021
     name: Ray Dashboard Log API File Read (CVE-2023-6021)
@@ -3187,6 +3291,25 @@ rules:
     references:
       - title: NVD - CVE-2023-6063
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-6063
+
+  - id: app.wordpress.cve-2024-1698
+    name: WordPress NotificationX SQL Injection (CVE-2024-1698)
+    severity: critical
+    description: >-
+      The NotificationX plugin for WordPress, through 2.8.2, puts the type
+      its analytics route is given into an UPDATE as a column's name,
+      unescaped, and the route is open to anyone: yawast's type closed the
+      name's backticks with a subquery that slept, and the answer was
+      delayed as asked. Anyone runs SQL on the site's database: users'
+      password hashes, and every other table.
+    remediation: >-
+      Update NotificationX to 2.8.3 or later, and change the passwords of
+      the site's accounts if it ran a vulnerable release while reachable.
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2024-1698
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-1698
 
   - id: app.wordpress.cve-2023-28121
     name: WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)

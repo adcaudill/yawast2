@@ -2136,7 +2136,14 @@
       "disclosure"
     ],
     "rules": [
-      "app.flink.cve-2020-17519"
+      "app.flink.cve-2020-17519",
+      "app.flink.cve-2020-17518"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Uploads a random marker named ../../tmp/yw\u003crandom\u003e.txt to the jar upload handler (CVE-2020-17518) and reads it back where the log handler can; the marker stays in /tmp."
+      }
     ]
   },
   {
@@ -2202,6 +2209,22 @@
     ],
     "rules": [
       "app.glassfish.cve-2017-1000028"
+    ]
+  },
+  {
+    "id": "apps.glpi",
+    "name": "GLPI htmLawed test page function call (CVE-2022-35914)",
+    "description": "Asks htmLawed's test page (GLPI's vendor/htmlawed) to filter text with sprintf as its hook, and without: the text formatted only with the hook means anyone calls any PHP function (exec: commands).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "glpi",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.glpi.cve-2022-35914"
     ]
   },
   {
@@ -2841,6 +2864,22 @@
           "\u003c18.12.16"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.ollama",
+    "name": "Ollama file existence disclosure (CVE-2024-39719)",
+    "description": "On Ollama, asks /api/create for models from /etc/passwd and from a file that doesn't exist: different errors mean anyone learns which files the server has. No model is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ollama",
+      "ai",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.ollama.cve-2024-39719"
     ]
   },
   {
@@ -3918,6 +3957,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-notificationx",
+    "name": "WordPress NotificationX SQL injection (CVE-2024-1698)",
+    "description": "On WordPress with NotificationX, posts its analytics route a type that closes the column's backticks and sleeps, timed with a control and the delay doubled: SQL anyone runs. The UPDATE keeps its WHERE; the row it touches is the one a click would.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2024-1698"
+    ]
+  },
+  {
     "id": "apps.wordpress-really-simple-security",
     "name": "WordPress Really Simple Security two-factor bypass (CVE-2024-10924)",
     "description": "On WordPress with Really Simple Security's two-factor step in its REST index, sends the step a user ID no site has and a made-up nonce: a sign-in cookie set for it means the nonce isn't checked. No real user is signed in.",
@@ -3997,6 +4052,39 @@
     "rules": [
       "app.xwiki.cve-2025-24893",
       "app.xwiki.cve-2024-31982"
+    ]
+  },
+  {
+    "id": "apps.xwiki-register",
+    "name": "XWiki registration Groovy injection (CVE-2024-21650)",
+    "description": "On XWiki with self-registration, registers an account whose first name prints a computed product in Groovy: the product in the success message means anyone runs code. The account stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.xwiki.cve-2024-21650"
+    ]
+  },
+  {
+    "id": "apps.zabbix-setup",
+    "name": "Zabbix setup wizard after installation (CVE-2022-23134)",
+    "description": "On Zabbix, asks setup.php with an unsigned session cookie at the wizard's last step: the database connection form served (it's refused without) means anyone reconfigures the front end. Nothing is submitted.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "zabbix",
+      "php",
+      "auth-bypass"
+    ],
+    "rules": [
+      "app.zabbix.cve-2022-23134"
     ]
   },
   {

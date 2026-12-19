@@ -35,7 +35,9 @@ Not listed:
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
   CVE-2016-10539, mixin-deep's CVE-2019-10746, Django's CVE-2024-42005,
   path-to-regexp's CVE-2024-45296, Koa's CVE-2025-25200), Spring's CVE-2024-38819 (a symbolic
-  link the scan can't know of, `test/labs/spring-routerfn`), Rack's
+  link the scan can't know of, `test/labs/spring-routerfn`), Flowise's
+  CVE-2024-36420 (not tested: a file name that doesn't exist crashes the
+  server), Ollama's CVE-2024-39722 and CVE-2024-37032 (`test/labs/ollama`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
   directory whose name holds glob characters), Spring Cloud Config's
   CVE-2020-5405 and MLflow's CVE-2023-6909 and CVE-2024-1483
@@ -118,6 +120,7 @@ adds its row.
 | H2 (web console) | CVE-2021-42392 | JNDI through the `javax.naming.InitialContext` driver | `app.h2.cve-2021-42392` | `apps.h2-console`, safe (`--oob`: an LDAP lookup) | Probe, validated (1.4.197, 2.0.204) |
 | Apache Flink | CVE-2020-17519 | The log handler reads any file (`..%252f`, /etc/passwd) | `app.flink.cve-2020-17519` | `apps.flink`, safe | Probe, validated (1.11.2) |
 | Apache Flink | CVE-2020-17519 | The same, from `/jobmanager/logs/` (the product catalog names it) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.11.2) |
+| Apache Flink | CVE-2020-17518 | A jar upload named `../../tmp/yw<random>.txt` is written there (read back through CVE-2020-17519; the marker stays) | `app.flink.cve-2020-17518` | `apps.flink`, intrusive | Probe, validated (1.11.2) |
 | Spring Security | CVE-2022-22978 | Regex matchers miss a trailing `%0a`/`%0d` (a guarded page served) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (5.6.3) |
 | Apache ActiveMQ 6 | CVE-2024-32114 | Jolokia and the message API without credentials (Jolokia's version read) | `app.activemq.cve-2024-32114` | `apps.activemq-api`, safe | Probe, validated (6.1.1) |
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
@@ -312,6 +315,11 @@ adds its row.
 | Ray | CVE-2023-6019 | The dashboard's CPU profiler puts `format` in a shell command (its endpoint from the product catalog) | `inject.cmdi` | `inject.cmdi`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6020 | The dashboard's `/static/` follows `../` (aiohttp's `follow_symlinks`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6021 | The log API reads `../../etc/passwd` (the node named from the cluster summary) | `app.ray.cve-2023-6021` | `apps.ray`, safe | Probe, validated (2.6.3) |
+| Ollama | CVE-2024-39719 | `/api/create`'s errors tell an existing file (`/etc/passwd`) from a missing one | `app.ollama.cve-2024-39719` | `apps.ollama`, safe | Probe, validated (0.5.4) |
+| Streamlit | CVE-2022-35918 | A custom component's directory climbs out with `../` (the component's frame, seen in the render) | `http.static-traversal` | `http.static-traversal` with `discovery.render`, safe | Generic, validated (1.11.0) |
+| Node-RED Dashboard | CVE-2021-3223 | `/ui_base/` decodes `..%2f` after choosing the file (its directory from the product catalog) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.26.1) |
+| Jellyfin | CVE-2021-29490 | `/Images/Remote` fetches any URL and answers with it (the endpoint from the product catalog; its own page fetched) | `inject.ssrf` | `inject.ssrf`, safe | Generic, validated (10.7.2) |
+| GLPI | CVE-2022-35914 | The bundled htmLawed test page calls the hook it's given (`sprintf` formats the text) | `app.glpi.cve-2022-35914` | `apps.glpi`, safe | Probe, validated (10.0.2) |
 | MLflow | CVE-2023-2780, CVE-2023-1177 | A model version whose source is `file://localhost/etc/` serves its files (CVE-2023-1177 named from the release, before 2.2.1) | `app.mlflow.cve-2023-2780` | `apps.mlflow`, intrusive (a model registered and deleted) | Probe, validated (2.2.0) |
 | MLflow | CVE-2023-2356 | The same, with the source `//etc/` | `app.mlflow.cve-2023-2356` | `apps.mlflow`, intrusive | Probe, validated (2.2.0, 2.3.0) |
 | kafka-ui | CVE-2023-52251 | The message search runs a Groovy filter (a computed product, right and wrong) | `app.kafka-ui.cve-2023-52251` | `apps.kafka-ui`, safe | Probe, validated (0.7.1) |
@@ -370,8 +378,10 @@ adds its row.
 | Apache HugeGraph | CVE-2024-43441 | The default JWT secret signs an admin token (lists graphs) | `app.hugegraph.cve-2024-43441` | `apps.hugegraph-jwt`, safe | Probe, validated (1.3.0) |
 | XWiki | CVE-2025-24893 | SolrSearch's RSS search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2025-24893` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3, 15.10.10) |
 | XWiki | CVE-2024-31982 | DatabaseSearch's search text runs Groovy (a printed marker and product) | `app.xwiki.cve-2024-31982` | `apps.xwiki-groovy`, safe | Probe, validated (15.5.3) |
+| XWiki | CVE-2024-21650 | Self-registration renders the first name as wiki syntax (`{{async}}{{groovy}}`, a printed product; an account registered) | `app.xwiki.cve-2024-21650` | `apps.xwiki-register`, intrusive | Probe, validated (15.5.2) |
 | calibre | CVE-2024-6781 | The content server's export command reads any file as a book's extra file (reads /etc/passwd) | `app.calibre.cve-2024-6781` | `apps.calibre-export`, safe | Probe, validated (7.14.0) |
 | Zabbix | CVE-2016-10134 | `jsrpc.php`'s `profileIdx2` reaches an INSERT, without a login (MySQL computes a text into its error) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.3) |
+| Zabbix | CVE-2022-23134 | `setup.php`'s database form served to an unsigned session cookie of `{"step":6}` | `app.zabbix.cve-2022-23134` | `apps.zabbix-setup`, safe | Probe, validated (5.4.8) |
 | Cacti | CVE-2023-39361 | `graph_view.php`'s `rfilter` reaches SQL, for the guest (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.24) |
 | Cacti | CVE-2022-46169 | `remote_agent.php` trusts `X-Forwarded-For: 127.0.0.1` before the `poller_id` command injection (release from `include/cacti_version`) | `app.cacti.cve-2022-46169` | `apps.cacti-remote-agent`, safe | Probe, validated (1.2.22) |
 | phpMyAdmin | CVE-2018-12613 | `index.php?target=` includes a file past an allow list cut at `?` (reads /etc/passwd) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.8.1) |
@@ -385,6 +395,7 @@ adds its row.
 | WP Fastest Cache (WordPress plugin) | CVE-2023-6063 | A wordpress_logged_in cookie's user name reaches SQL (time-based, balanced) | `app.wordpress.cve-2023-6063` | `apps.wordpress-fastest-cache`, intrusive | Probe, validated (1.2.1) |
 | WooCommerce Payments (WordPress plugin) | CVE-2023-28121 | A header names the user a request runs as (users/me answered as user 1) | `app.wordpress.cve-2023-28121` | `apps.wordpress-woocommerce-payments`, safe | Probe, validated (5.6.1) |
 | Really Simple Security (WordPress plugin) | CVE-2024-10924 | Its two-factor step signs in without checking the nonce (a cookie for a user no site has) | `app.wordpress.cve-2024-10924` | `apps.wordpress-really-simple-security`, safe | Probe, validated (9.1.1) |
+| NotificationX (WordPress plugin) | CVE-2024-1698 | The analytics route's `type` is a column name in an UPDATE (a sleep that keeps its WHERE) | `app.wordpress.cve-2024-1698` | `apps.wordpress-notificationx`, intrusive | Probe, validated (2.8.2) |
 | Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
 | LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |
 | LearnPress (WordPress plugin) | CVE-2024-8522 | Its REST courses route's `c_only_fields` reaches SQL | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |

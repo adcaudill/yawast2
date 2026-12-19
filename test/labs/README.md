@@ -114,7 +114,7 @@ with yawast's path.
 | [node-traversal](node-traversal/) | `apps.node-traversal` | an Express app on Node.js 8.5.0 (CVE-2017-14849) and 8.6.0; checked by `validate.py` |
 | [uwsgi](uwsgi/) | `apps.encoded-traversal` | uWSGI's PHP plugin on 2.0.16 (CVE-2018-7490) and 2.0.17; checked by `validate.py` |
 | [jboss](jboss/) | `apps.jboss-invoker` | JBoss AS 6.1.0 with its HTTP invoker (CVE-2017-12149, CVE-2015-7501) and without, with an interactsh-server; checked by `validate.py` |
-| [flink](flink/) | `apps.flink`, `http.static-traversal` | Flink 1.11.2 (CVE-2020-17519) and 1.11.3; checked by `validate.py` |
+| [flink](flink/) | `apps.flink`, `http.static-traversal` | Flink 1.11.2 (CVE-2020-17519; at intrusive CVE-2020-17518, a marker uploaded to /tmp) and 1.11.3; checked by `validate.py` |
 | [sprockets](sprockets/) | `apps.sprockets` | Rails 5.0.7 in development with Sprockets 3.7.1 (CVE-2018-3760) and 3.7.2; checked by `validate.py` |
 | [h2-console](h2-console/) | `apps.h2-console` | the H2 web console open to others on 1.4.197, 2.0.204, 2.0.206, and 2.1.210, with an interactsh-server; checked by `validate.py` |
 | [spring-security](spring-security/) | `http.forbidden-bypass` | `regexMatchers` guarding `/admin/*` on Spring Security 5.6.3 (CVE-2022-22978) and 5.6.4; checked by `validate.py` |
@@ -147,6 +147,12 @@ with yawast's path.
 | [rails-accept](rails-accept/) | `apps.rails` | Rails 5.2.2 rendering a file with `render file:` (vulhub's app; CVE-2019-5418) and 5.2.2.1; checked by `validate.py` |
 | [geoserver-ssrf](geoserver-ssrf/) | `inject.ssrf` | GeoServer 2.19.1 (CVE-2021-40822: TestWfsPost fetches URLs on its own host, any port) and 2.22.1; from the root, the form given by the product catalog; checked by `validate.py` |
 | [yapi-nosqli](yapi-nosqli/) | `inject.nosqli` | YApi 1.10.2 (its token lookups take a JSON object as a MongoDB query; QVD-2022-44046, no CVE) and 1.12.0; from the root, the request given by the product catalog; checked by `validate.py` |
+| [ollama](ollama/) | `apps.ollama` | Ollama 0.5.4 (CVE-2024-39719: `/api/create` tells which files exist) and 0.5.5; checked by `validate.py` |
+| [streamlit](streamlit/) | `http.static-traversal` | Streamlit 1.11.0 (CVE-2022-35918: a custom component's files climb out) and 1.11.1; checked by `validate.py` (needs Chrome) |
+| [node-red](node-red/) | `http.static-traversal` | Node-RED with node-red-dashboard 2.26.1 (CVE-2021-3223: `/ui_base/` and `..%2f`) and 2.26.2; checked by `validate.py` |
+| [jellyfin](jellyfin/) | `inject.ssrf` | Jellyfin 10.7.2 (CVE-2021-29490: `/Images/Remote` fetches any URL) and 10.7.3; checked by `validate.py` |
+| [glpi](glpi/) | `apps.glpi` | GLPI 10.0.2 (CVE-2022-35914: htmLawed's test page calls any hook) and 10.0.3; checked by `validate.py` |
+| [zabbix-setup](zabbix-setup/) | `apps.zabbix-setup` | Zabbix 5.4.8 (CVE-2022-23134: setup.php after installation) and 5.4.9, each with its MySQL and server; checked by `validate.py` |
 | [ray](ray/) | `inject.cmdi`, `http.static-traversal`, `apps.ray` | Ray 2.6.3 (CVE-2023-6019: the CPU profiler's format in a shell; CVE-2023-6020: `/static/` follows `../`; CVE-2023-6021: the log API reads `../`) and 2.8.1; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
@@ -169,7 +175,7 @@ with yawast's path.
 | [fastapi-csrf](fastapi-csrf/) | `http.csrf-validation` | a FastAPI shop whose script posts JSON with a session cookie: 0.65.1 (CVE-2021-32677: the JSON read as `text/plain`) and 0.65.2; checked by `validate.py` |
 | [flask-cors](flask-cors/) | `http.cors` | Flask-CORS 4.0.1 (CVE-2024-6221: private network access) and 5.0.0; checked by `validate.py` |
 | [rack-range](rack-range/) | `http.range-amplification` | Rack 2.2.8 (CVE-2024-26141: overlapping ranges) and 2.2.8.1; checked by `validate.py` |
-| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), and their fixes; checked by `validate.py` |
+| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `apps.wordpress-notificationx`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), NotificationX 2.8.2 (CVE-2024-1698), and their fixes; checked by `validate.py` |
 | [wordpress-auth-bypass](wordpress-auth-bypass/) | `apps.wordpress-woocommerce-payments`, `apps.wordpress-really-simple-security` | WooCommerce Payments 5.6.1 (CVE-2023-28121) and Really Simple Security 9.1.1 (CVE-2024-10924), and their fixes; checked by `validate.py` |
 | [salt-api](salt-api/) | `apps.salt-api` | Salt's REST API 3002 (CVE-2020-25592, CVE-2020-16846) and 3002.1; checked by `validate.py` |
 | [adminer-ssrf](adminer-ssrf/) | `apps.adminer-ssrf` | Adminer 4.7.8 (CVE-2021-21311) and 4.7.9, every driver; checked by `validate.py` (needs example.com) |
@@ -183,7 +189,7 @@ with yawast's path.
 | [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf` | OFBiz 18.12.15 (CVE-2024-45507) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
 | [budibase](budibase/) | `apps.budibase-webhook` | Budibase 3.31.4 (CVE-2026-31816) and 3.31.7; checked by `validate.py` |
 | [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 under `/dataease` (CVE-2024-56511, CVE-2025-49001), 2.10.7 (CVE-2025-49001), and 2.10.11, on one MySQL; checked by `validate.py` |
-| [xwiki](xwiki/) | `apps.xwiki-groovy` | XWiki 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
+| [xwiki](xwiki/) | `apps.xwiki-groovy`, `apps.xwiki-register` | XWiki 15.5.2 (CVE-2024-21650 too, at intrusive), 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
 | [solr-auth](solr-auth/) | `apps.solr-pki` | SolrCloud 9.6.1 (CVE-2024-45216) and 9.7.0 with basic authentication; checked by `validate.py` |
 | [calibre](calibre/) | `apps.calibre-export` | calibre's content server 7.14.0 (CVE-2024-6781) and 7.16.0; checked by `validate.py` |
 | [wordpress-kubio](wordpress-kubio/) | `apps.wordpress-kubio` | WordPress with Kubio 2.5.1 (CVE-2025-2294) and 2.5.2; checked by `validate.py` |
