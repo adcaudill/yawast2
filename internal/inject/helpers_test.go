@@ -108,6 +108,20 @@ func TestConfirmDelay(t *testing.T) {
 	if _, ok, _ := inject.ConfirmDelay(ctx, time.Second, slowBase(false)); ok {
 		t.Error("a slow endpoint alone should not confirm")
 	}
+	// A payload that reaches three queries, each sleeping (Paid Memberships
+	// Pro's order route): three times each delay asked for. Confirmed, the
+	// sleep asked for cut to a third so twice it stays in the timeout.
+	var asked []int
+	thrice := func(_ context.Context, secs int) (time.Duration, error) {
+		asked = append(asked, secs)
+		if 3*secs > 15 {
+			return 0, context.DeadlineExceeded
+		}
+		return 20*time.Millisecond + time.Duration(3*secs)*time.Second, nil
+	}
+	if res, ok, _ := inject.ConfirmDelay(ctx, 3*time.Second, thrice); !ok || res.Multiple != 3 || res.Seconds != 1 {
+		t.Errorf("a sleep run three times should confirm: %+v %v (asked %v)", res, ok, asked)
+	}
 	// An endpoint slow at random whose first four timings happened to
 	// look like a delay (WordPress's update-core.php?force-check, waiting
 	// on wordpress.org: 5.2s, 0.16s, 10.1s, 0.22s for delays of 3, 0, 6,

@@ -17,6 +17,9 @@ var delayMu sync.Mutex
 type DelayResult struct {
 	Seconds  int             // the delay requested by the first probe
 	Observed []time.Duration // probe and control timings, in order sent
+	// Multiple is how many times each sleep ran (1, or more for a payload
+	// that reached several queries of the request, or a sleep run per row).
+	Multiple int
 }
 
 // ConfirmDelay decides whether response time follows the requested delay.
@@ -31,6 +34,11 @@ type DelayResult struct {
 // target whose timing wanders fails confirmation rather than producing a
 // false positive. Non-vulnerable inputs cost one request.
 //
+// A probe that takes a whole multiple of the delay (the payload reached
+// several queries, each sleeping) is measured again asking for less, so
+// the 2d probe stays within the request timeout, and every timing is then
+// held to that multiple.
+//
 // Confirmations run one at a time, whatever check asks: a server that
 // handles a session's requests one after another (PHP's session lock)
 // makes a request wait while another check's probe sleeps, and the two
@@ -42,8 +50,9 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 	if secs < 1 {
 		secs = 1
 	}
-	want := func(s int) time.Duration { return time.Duration(s) * time.Second }
-	res := &DelayResult{Seconds: secs}
+	mult := 1
+	want := func(s int) time.Duration { return time.Duration(s*mult) * time.Second }
+	res := &DelayResult{Seconds: secs, Multiple: 1}
 	measure := func(s int) (time.Duration, error) {
 		t, err := send(ctx, s)
 		res.Observed = append(res.Observed, t)
@@ -53,6 +62,23 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 	t1, err := measure(secs)
 	if err != nil || t1 < want(secs)*95/100 {
 		return nil, false, err
+	}
+	// Far longer than asked for: over a control (the endpoint may be slow
+	// by its own work), the sleep may have run several times. Then ask
+	// for less (the total within what was asked for at first), and hold
+	// the timings to that multiple.
+	if t1 >= want(secs)*7/4 {
+		c0, err := measure(0)
+		if err != nil {
+			return nil, false, err
+		}
+		if k := int((t1 - c0 + want(secs)/4) / want(secs)); k >= 2 {
+			mult, secs = k, max(1, secs/k)
+			res.Seconds, res.Multiple = secs, k
+			if t1, err = measure(secs); err != nil || t1 < want(secs)*95/100 {
+				return nil, false, err
+			}
+		}
 	}
 	c1, err := measure(0)
 	if err != nil || t1-c1 < want(secs)*8/10 {

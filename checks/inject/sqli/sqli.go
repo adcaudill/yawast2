@@ -608,6 +608,9 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 		if tt.count > 0 {
 			data["delay"] = "counted: a query counting rows, calibrated to the server (no sleep function is available)"
 		}
+		if res.Multiple > 1 {
+			data["delay_multiple"] = strconv.Itoa(res.Multiple) + ": each sleep ran that many times (the input reached several queries)"
+		}
 		return t.finding("time-based", lastPayload, finding.ConfidenceFirm, last, data)
 	}
 	return nil
