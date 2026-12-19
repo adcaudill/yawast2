@@ -190,6 +190,95 @@ products:
       # Its download script, by file name: open to anyone.
       - {path: /wp-content/plugins/simple-file-list/includes/ee-downloader.php, query: "eeFile=document.pdf"}
 
+  - name: Documentor (WordPress plugin)
+    pages: ['/wp-content/plugins/documentor-lite/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/documentor-lite/readme.txt, match: '(?i)=== Documentor'}
+    endpoints:
+      # Its guides' search, for visitors, by guide (docid).
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=doc_search_results&term=guide&docid=1"
+
+  - name: RSVPMaker (WordPress plugin)
+    pages: ['/wp-content/plugins/rsvpmaker/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/rsvpmaker/README.txt, match: '(?i)=== RSVPMaker'}
+    endpoints:
+      # An event template's schedule; post_id in the query string is the one
+      # used.
+      - {path: /wp-json/rsvpmaker/v1/sked/1, query: "post_id=1"}
+
+  - name: Simple Link Directory (WordPress plugin)
+    pages: ['/wp-content/plugins/simple-link-directory/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/simple-link-directory/readme.txt, match: '(?i)=== Simple Link Directory'}
+    endpoints:
+      # A visitor's upvote of a list's link.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=qcopd_upvote_action&post_id=1&meta_title=Link&meta_link=https%3A%2F%2Fexample.com%2F&li_id=1"
+
+  - name: Web Directory Free (WordPress plugin)
+    pages: ['/wp-content/plugins/web-directory-free/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/web-directory-free/readme.txt, match: '(?i)=== Web Directory Free'}
+    endpoints:
+      # The map's marker information, by location.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=w2dc_get_map_marker_info&locations_ids%5B%5D=1"
+
+  - name: Personal Dictionary (WordPress plugin)
+    pages: ['/wp-content/plugins/personal-dictionary/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/personal-dictionary/README.txt, match: '(?i)=== Personal Dictionary'}
+    endpoints:
+      # The word game's next word, from the groups chosen.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=ays_pd_ajax&function=ays_pd_game_find_word&groupsIds%5B%5D=1"
+
+  - name: WP Hotel Booking (WordPress plugin)
+    pages: ['/wp-content/plugins/wp-hotel-booking/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/wp-hotel-booking/readme.txt, match: '(?i)=== WP Hotel Booking'}
+    endpoints:
+      # The rooms search, by dates, guests and room type.
+      - {path: /wp-json/wphb/v1/rooms/search-rooms, query: "check_in_date=2035-01-10&check_out_date=2035-01-12&adults=1&max_child=0&room_type=1"}
+
+  - name: Ubigeo de Peru (WordPress plugin)
+    pages: ['/wp-content/plugins/ubigeo-peru/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/ubigeo-peru/README.txt, match: '(?i)=== Ubigeo de Per'}
+    endpoints:
+      # The address form's provinces, by department.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=rt_ubigeo_load_provincias_address&idDepa=1"
+
+  - name: Page View Count (WordPress plugin)
+    pages: ['/wp-content/plugins/page-views-count/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/page-views-count/readme.txt, match: '(?i)=== Page View Count'}
+    endpoints:
+      # A post's view counts; post_ids in the query string is the one used
+      # (the route's own allows only IDs).
+      - {path: /wp-json/pvc/v1/view/1, query: "post_ids=1"}
+
+  - name: Asgaros Forum (WordPress plugin)
+    pages: ['/wp-content/plugins/asgaros-forum/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/asgaros-forum/readme.txt, match: '(?i)=== Asgaros Forum'}
+    endpoints:
+      # A topic's subscription, from the forum page (its default address).
+      - {path: /forum/, query: "subscribe_topic=1"}
+
   - name: Paid Memberships Pro (WordPress plugin)
     pages: ['/wp-content/plugins/paid-memberships-pro/']
     when: ['/wp-content/|/wp-includes/']
