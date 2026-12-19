@@ -1,0 +1,13 @@
+# Apache Solr with a core, for apps.solr-replication (CVE-2021-27905: a
+# core's replication handler fetches from any masterUrl it's given): the
+# official 8.8.1 and 8.8.2 (fixed) images. See README.md.
+#   docker compose -f test/labs/solr-replication/compose.yaml up -d
+services:
+  solr-881:
+    image: solr:8.8.1
+    command: ["solr-precreate", "demo"]
+    ports: ["127.0.0.1:10710:8983"]
+  solr-882:
+    image: solr:8.8.2
+    command: ["solr-precreate", "demo"]
+    ports: ["127.0.0.1:10711:8983"]
