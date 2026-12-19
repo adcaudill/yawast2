@@ -1,0 +1,11 @@
+# Ollama's API (no authentication, as it ships), for apps.ollama
+# (CVE-2024-39719: /api/create's errors say whether a file exists):
+# 0.5.4 and 0.5.5 (fixed). The official images. See README.md.
+#   docker compose -f test/labs/ollama/compose.yaml up -d
+services:
+  ollama-054:
+    image: ollama/ollama:0.5.4
+    ports: ["127.0.0.1:10754:11434"]
+  ollama-055:
+    image: ollama/ollama:0.5.5
+    ports: ["127.0.0.1:10755:11434"]
