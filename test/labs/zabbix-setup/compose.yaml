@@ -1,0 +1,46 @@
+# Zabbix's web front end, configured (as after installation), for
+# apps.zabbix-setup (CVE-2022-23134: setup.php still answers anyone after
+# installation): 5.4.8 and 5.4.9 (fixed). The official images; each has
+# its own MySQL and server (which creates the schema). See README.md.
+#   docker compose -f test/labs/zabbix-setup/compose.yaml up -d
+x-db: &db
+  image: mysql:8.0
+  command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin", "--log-bin-trust-function-creators=1", "--innodb-strict-mode=0"]
+  environment: {MYSQL_ROOT_PASSWORD: root}   # the server creates the database and schema
+x-env: &env
+  DB_SERVER_HOST: db
+  MYSQL_USER: root
+  MYSQL_PASSWORD: root
+  MYSQL_DATABASE: zabbix
+networks:
+  z548:
+  z549:
+services:
+  db-548:
+    <<: *db
+    networks: {z548: {aliases: [db]}}
+  server-548:
+    image: zabbix/zabbix-server-mysql:ubuntu-5.4.8
+    environment: {<<: *env}
+    networks: [z548]
+    depends_on: [db-548]
+  web-548:
+    image: zabbix/zabbix-web-nginx-mysql:ubuntu-5.4.8
+    environment: {<<: *env, ZBX_SERVER_HOST: server-548}
+    networks: [z548]
+    depends_on: [server-548]
+    ports: ["127.0.0.1:10758:8080"]
+  db-549:
+    <<: *db
+    networks: {z549: {aliases: [db]}}
+  server-549:
+    image: zabbix/zabbix-server-mysql:ubuntu-5.4.9
+    environment: {<<: *env}
+    networks: [z549]
+    depends_on: [db-549]
+  web-549:
+    image: zabbix/zabbix-web-nginx-mysql:ubuntu-5.4.9
+    environment: {<<: *env, ZBX_SERVER_HOST: server-549}
+    networks: [z549]
+    depends_on: [server-549]
+    ports: ["127.0.0.1:10759:8080"]
