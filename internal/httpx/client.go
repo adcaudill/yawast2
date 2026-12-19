@@ -795,6 +795,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if err := c.healthGate(ctx); err != nil {
 		return nil, err
 	}
+	if err := c.throttle.waitPath(ctx, pathKey(req)); err != nil {
+		return nil, err
+	}
 	if err := c.throttle.wait(ctx); err != nil {
 		return nil, err
 	}
@@ -934,9 +937,13 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		if !cut {
 			strikes++
 		}
-		if strikes > throttleRetries || tries >= maxThrottleTries {
+		if strikes > throttleRetries || tries >= maxThrottleTries || c.throttle.givenUp(pathKey(req)) {
 			c.throttle.gaveUp.Add(1)
+			c.throttle.giveUpPath(pathKey(req))
 			return nil, ErrThrottled
+		}
+		if werr := c.throttle.waitPath(ctx, pathKey(req)); werr != nil {
+			return nil, werr
 		}
 		if werr := c.throttle.wait(ctx); werr != nil {
 			return nil, werr
@@ -956,7 +963,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		return nil, err
 	}
 	restoreLocation(resp)
-	c.throttle.answered()
+	c.throttle.answered(pathKey(req))
 	c.healthRecord(ctx, "", false)
 	if ctx.Value(streamKey{}) != nil {
 		return &Exchange{secrets: secrets, Request: req, RequestBody: reqBody, Response: resp, Duration: time.Since(start)}, nil

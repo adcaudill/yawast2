@@ -190,3 +190,109 @@ func TestThrottleHoldsQueued(t *testing.T) {
 		t.Errorf("%d requests released during the pause", n)
 	}
 }
+
+// TestThrottleOnePath: a form that refuses requests as too many on its own
+// (WordPress's comment flood limit: 429 for every comment) makes only its
+// own requests wait, then answer ErrThrottled at once; requests to the
+// site's other pages are answered without waiting.
+func TestThrottleOnePath(t *testing.T) {
+	defer func(p time.Duration) { defaultPause = p }(defaultPause)
+	defaultPause = 50 * time.Millisecond
+	var posts atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/comment" {
+			posts.Add(1)
+			http.Error(w, "You are posting comments too quickly.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	// The site's other pages are fetched alongside, as a scan's are, and
+	// answer: the limit is the form's own.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 20 {
+			if _, err := c.Get(ctx, srv.URL+"/page"); err != nil {
+				t.Error(err)
+				return
+			}
+		}
+	}()
+	if _, err := c.Get(ctx, srv.URL+"/comment"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("first comment: %v", err)
+	}
+	<-done
+	if _, err := c.Get(ctx, srv.URL+"/comment"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("second comment: %v", err)
+	}
+	sent := posts.Load()
+	start := time.Now()
+	if _, err := c.Get(ctx, srv.URL+"/comment"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("third comment: %v", err)
+	}
+	if posts.Load() != sent || time.Since(start) > 20*time.Millisecond {
+		t.Errorf("a path given up on was sent again (%d, %d) or waited %s", sent, posts.Load(), time.Since(start))
+	}
+	start = time.Now()
+	for range 5 {
+		if ex, err := c.Get(ctx, srv.URL+"/page"); err != nil || ex.Response.StatusCode != http.StatusOK {
+			t.Fatalf("page: %v", err)
+		}
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("the other pages waited %s", d)
+	}
+}
+
+// TestThrottleFloodLimit: a form that takes one post per interval and
+// refuses the rest (WordPress's comment flood limit), posted to in turn as
+// a check does, is waited out a few times, then given up on: its requests
+// answer ErrThrottled at once rather than each waiting out the interval.
+func TestThrottleFloodLimit(t *testing.T) {
+	defer func(p, r time.Duration) { defaultPause, slowRecovery = p, r }(defaultPause, slowRecovery)
+	defaultPause, slowRecovery = 50*time.Millisecond, 300*time.Millisecond
+	const interval = 400 * time.Millisecond
+	var mu sync.Mutex
+	var last time.Time
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if time.Since(last) < interval {
+			http.Error(w, "You are posting comments too quickly.", http.StatusTooManyRequests)
+			return
+		}
+		last = time.Now()
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answered, throttled int
+	for range 20 {
+		start := time.Now()
+		_, err := c.Get(context.Background(), srv.URL+"/wp-comments-post.php")
+		switch {
+		case err == nil:
+			answered++
+		case errors.Is(err, ErrThrottled):
+			throttled++
+			if throttled > 1 && time.Since(start) > 20*time.Millisecond {
+				t.Errorf("a request to the path given up on waited %s", time.Since(start))
+			}
+		default:
+			t.Fatal(err)
+		}
+	}
+	if answered == 0 || answered > 6 || throttled < 14 {
+		t.Errorf("answered %d, throttled %d", answered, throttled)
+	}
+}
