@@ -2034,6 +2034,69 @@ rules:
       - title: CISA KEV - CVE-2017-10271
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.salt.cve-2020-25592
+    name: Salt API SSH Client Without Authentication (CVE-2020-25592, CVE-2020-16846)
+    severity: critical
+    description: >-
+      Salt's REST API before 3002.1 (3001.3, 3000.5, 2019.2.7) runs /run's
+      SSH client without checking the token it's given (CVE-2020-25592):
+      yawast's made-up token was taken, while a malformed one was refused.
+      The SSH client puts its ssh_priv option in a shell command as given
+      (CVE-2020-16846), so anyone runs commands as the Salt master's user,
+      and from the master, on every minion. Exploited widely.
+    remediation: >-
+      Update Salt to 3002.1, 3001.3, 3000.5, or 2019.2.7 or later, keep the
+      API (rest_cherrypy, 8000) off networks that don't need it, or turn
+      it off if nothing uses it.
+    cwe: [287, 78]
+    tags: [apps, salt, python, rce]
+    references:
+      - title: SaltStack - SALT-2020-11 advisory (CVE-2020-16846, CVE-2020-25592)
+        url: https://saltproject.io/security-announcements/active-saltstack-cve-release-2020-nov-3/
+      - title: NVD - CVE-2020-25592
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-25592
+
+  - id: app.adminer.cve-2021-21311
+    name: Adminer Server-Side Request Forgery (CVE-2021-21311)
+    severity: high
+    description: >-
+      Adminer 4.0.0 to 4.7.8, in the build with every driver, fetches the
+      server named in its sign-in form when the Elasticsearch (or
+      ClickHouse) driver is chosen, and shows the body of an answer that
+      isn't a success in its error: yawast pointed it at a page example.com
+      answers 404 for, and example.com's page came back. Anyone reads what
+      Adminer's host can reach over HTTP: internal services, admin
+      interfaces, cloud metadata.
+    remediation: >-
+      Update Adminer to 4.7.9 or later, or use a build with only the drivers
+      you need; keep Adminer off networks that don't need it, behind
+      authentication of its own.
+    cwe: [918]
+    tags: [apps, adminer, php, ssrf]
+    references:
+      - title: Adminer - GHSA-x5r2-hj5c-8jx6 (CVE-2021-21311)
+        url: https://github.com/vrana/adminer/security/advisories/GHSA-x5r2-hj5c-8jx6
+
+  - id: app.skywalking.cve-2020-9483
+    name: Apache SkyWalking GraphQL SQL Injection (CVE-2020-9483)
+    severity: high
+    description: >-
+      Apache SkyWalking 6.0.0 to 6.6.0 and 7.0.0, storing to H2, MySQL or
+      TiDB, put the metric id of its GraphQL metrics queries in their SQL as
+      given: yawast's id added a UNION row, and the database's error named
+      the value it computed. Anyone who reaches the API (the UI passes
+      /graphql on without credentials) reads the storage's database, and
+      on H2 can go further.
+    remediation: >-
+      Update SkyWalking to 8.0.0 or later, keep the OAP server's and the
+      UI's ports off networks that don't need them, and put the UI behind
+      authentication.
+    cwe: [89]
+    tags: [apps, skywalking, java, sqli]
+    references:
+      - title: NVD - CVE-2020-9483
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-9483
+
   - id: app.langflow.cve-2025-3248
     name: Langflow Unauthenticated Code Execution (CVE-2025-3248)
     severity: critical
@@ -2809,6 +2872,26 @@ rules:
     references:
       - title: STAR Labs - CVE-2024-6781
         url: https://www.starlabs.sg/advisories/24/24-6781/
+
+  - id: app.wordpress.cve-2020-27615
+    name: WordPress Loginizer SQL Injection (CVE-2020-27615)
+    severity: critical
+    description: >-
+      The Loginizer plugin before 1.6.4 puts the username of a failed
+      sign-in in the SQL that records it, as given: anyone reads the
+      site's database (its users' password hashes among it) through
+      wp-login.php. yawast read the plugin's version from its readme.txt;
+      it didn't try a sign-in, as each counts toward Loginizer's lockout.
+      WordPress pushed 1.6.4 to sites as a forced update.
+    remediation: >-
+      Update Loginizer to 1.6.4 or later (and let WordPress apply plugin
+      security updates), and keep plugins' readme.txt files from being
+      served if you'd rather not show versions.
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2020-27615
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-27615
 
   - id: app.wordpress.cve-2025-2294
     name: WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)
