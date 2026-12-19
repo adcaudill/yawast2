@@ -2185,6 +2185,27 @@ rules:
       - title: NVD - CVE-2020-13942
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-13942
 
+  - id: app.cockpit.cve-2020-35847
+    name: Cockpit CMS NoSQL Injection Calling PHP Functions (CVE-2020-35847, CVE-2020-35846)
+    severity: critical
+    description: >-
+      Cockpit CMS before 0.11.2 passes the user its password reset route
+      (and its sign-in check) is sent to MongoLite as a query, operators
+      included, and MongoLite's $func operator calls any PHP function on
+      each user's name: yawast's user {"$func": "var_dump"} printed a
+      user's name. Anyone reads the accounts and their reset tokens, takes
+      them over, and calls PHP functions on the server.
+    remediation: >-
+      Update Cockpit to 0.11.2 or later (or Cockpit CMS 2), and keep its
+      administration off networks that don't need it.
+    cwe: [943, 94]
+    tags: [apps, cockpit, php, nosqli]
+    references:
+      - title: NVD - CVE-2020-35847
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-35847
+      - title: NVD - CVE-2020-35846
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-35846
+
   - id: app.craftcms.cve-2023-41892
     name: Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)
     severity: critical
@@ -3350,6 +3371,26 @@ rules:
     references:
       - title: NVD - CVE-2024-1698
         url: https://nvd.nist.gov/vuln/detail/CVE-2024-1698
+
+  - id: app.wordpress.cve-2021-32790
+    name: WooCommerce Store API SQL Injection (CVE-2021-32790)
+    severity: critical
+    description: >-
+      WooCommerce 3.3 to 5.5.0 (fixed in each branch) decodes the taxonomy
+      of an attribute count asked of the Store API's collection-data route
+      twice more and puts it into SQL unescaped, and the route is open to
+      anyone: yawast's taxonomy closed the query with a sleep, and the
+      answer was delayed as asked. Anyone runs SQL on the shop's database:
+      customers, orders, and the site's accounts.
+    remediation: >-
+      Update WooCommerce to 5.5.1 (or the fixed release of its branch) or
+      later, and change the passwords of the site's accounts if it ran a
+      vulnerable release while reachable.
+    cwe: [89]
+    tags: [apps, wordpress, woocommerce, php, sqli]
+    references:
+      - title: NVD - CVE-2021-32790
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-32790
 
   - id: app.wordpress.cve-2023-28121
     name: WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)

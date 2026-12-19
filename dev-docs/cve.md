@@ -40,7 +40,10 @@ Not listed:
   a default setup), Redash's CVE-2021-41192 (before 10.0.0 it sets no
   session cookie before signing in, so its default secret can't be
   checked), Title Experiments Free's CVE-2022-0784 and WP Statistics'
-  CVE-2022-0651 (`test/labs/wordpress-sqli`), Flowise's
+  CVE-2022-0651, WPS Hide Login's CVE-2021-24917, Ultimate Member's
+  CVE-2024-1071 (`test/labs/wordpress-sqli`), Undertow's CVE-2020-1757 (a
+  JSP's security constraint held against every `;` form tried on WildFly
+  19.1), Flowise's
   CVE-2024-36420 (not tested: a file name that doesn't exist crashes the
   server), Ollama's CVE-2024-39722 and CVE-2024-37032 (`test/labs/ollama`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
@@ -328,6 +331,7 @@ adds its row.
 | Jellyfin | CVE-2021-29490 | `/Images/Remote` fetches any URL and answers with it (the endpoint from the product catalog; its own page fetched) | `inject.ssrf` | `inject.ssrf`, safe | Generic, validated (10.7.2) |
 | GLPI | CVE-2022-35914 | The bundled htmLawed test page calls the hook it's given (`sprintf` formats the text) | `app.glpi.cve-2022-35914` | `apps.glpi`, safe | Probe, validated (10.0.2) |
 | Casdoor | CVE-2022-24124 | The organization list's `field` (a column's name) reaches SQL (the endpoint from the product catalog; error-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.13.0) |
+| Cockpit CMS | CVE-2020-35847, CVE-2020-35846 | The password reset's `user` reaches MongoLite's `$func` (`var_dump` prints a user) | `app.cockpit.cve-2020-35847` | `apps.cockpit`, safe | Probe, validated (0.11.0) |
 | SonarQube | CVE-2020-27986 | `/api/settings/values` listed without credentials (the credential settings named) | `app.sonarqube.cve-2020-27986` | `apps.sonarqube`, safe | Probe, validated (8.4.2) |
 | Icinga Web 2 | CVE-2022-24716 | The library route serves `/etc/passwd` (`lib/icinga/icinga-php-thirdparty/etc/passwd`) | `app.icingaweb2.cve-2022-24716` | `apps.icingaweb2`, safe | Probe, validated (2.9.5) |
 | Gitblit | CVE-2022-31268 | `/<directory>//../WEB-INF/web.xml` serves the deployment descriptor | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.9.3) |
@@ -409,6 +413,8 @@ adds its row.
 | NotificationX (WordPress plugin) | CVE-2024-1698 | The analytics route's `type` is a column name in an UPDATE (a sleep that keeps its WHERE) | `app.wordpress.cve-2024-1698` | `apps.wordpress-notificationx`, intrusive | Probe, validated (2.8.2) |
 | Secure Copy Content Protection (WordPress plugin) | CVE-2021-24931 | `admin-ajax.php`'s export takes `sccp_id[]` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.8.1) |
 | Perfect Survey (WordPress plugin) | CVE-2021-24762 | `admin-ajax.php`'s `get_question` takes `question_id` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.5.1) |
+| Simple File List (WordPress plugin) | CVE-2022-1119 | The download script serves an absolute path (`eeFile=/etc/passwd`; the script from the product catalog) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (3.2.7) |
+| WooCommerce (WordPress plugin) | CVE-2021-32790 | The Store API's attribute count taxonomy, decoded twice more, reaches SQL (a sleep encoded three times) | `app.wordpress.cve-2021-32790` | `apps.woocommerce`, safe | Probe, validated (5.5.0) |
 | Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
 | LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |
 | LearnPress (WordPress plugin) | CVE-2024-8522 | Its REST courses route's `c_only_fields` reaches SQL | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |

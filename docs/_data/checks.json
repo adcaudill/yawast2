@@ -1928,6 +1928,22 @@
     ]
   },
   {
+    "id": "apps.cockpit",
+    "name": "Cockpit CMS NoSQL injection calling PHP functions (CVE-2020-35847, CVE-2020-35846)",
+    "description": "On Cockpit, asks the password reset route for the user {\"$func\": \"var_dump\"}: var_dump's output means anyone calls PHP functions (and reads users) through MongoLite's operators.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "cockpit",
+      "php",
+      "nosqli"
+    ],
+    "rules": [
+      "app.cockpit.cve-2020-35847"
+    ]
+  },
+  {
     "id": "apps.comfyui-manager",
     "name": "ComfyUI-Manager configuration exposed (CVE-2025-67303)",
     "description": "On ComfyUI, reads ComfyUI-Manager's config.ini through /userdata/: served means anyone can rewrite its security level and install custom nodes. Reads only.",
@@ -3938,6 +3954,23 @@
     ],
     "rules": [
       "app.webmin.cve-2019-15107"
+    ]
+  },
+  {
+    "id": "apps.woocommerce",
+    "name": "WooCommerce Store API SQL injection (CVE-2021-32790)",
+    "description": "On WordPress with WooCommerce, asks the Store API's collection-data route for attribute counts whose taxonomy (encoded twice more, as WooCommerce decodes it) sleeps, timed with a control and the delay doubled: SQL anyone runs. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "woocommerce",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2021-32790"
     ]
   },
   {
