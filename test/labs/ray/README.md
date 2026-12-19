@@ -5,8 +5,8 @@ ships), from the official images, for three CVEs of the same releases.
 
 | Port | Ray | Expected |
 |---|---|---|
-| 10734 | 2.6.3 | `inject.cmdi` on `/worker/cpu_profile`'s `format` (CVE-2023-6019), `http.static-traversal` through `/static/` (CVE-2023-6020), `app.ray.cve-2023-6021` |
-| 10735 | 2.8.1 | nothing |
+| 10734 | 2.6.3 | `inject.cmdi` on `/worker/cpu_profile`'s `format` (CVE-2023-6019), `http.static-traversal` through `/static/` (CVE-2023-6020), `app.ray.cve-2023-6021`, `app.ray.cve-2023-48022` |
+| 10735 | 2.8.1 | `app.ray.cve-2023-48022` only |
 
 ```sh
 docker compose -f test/labs/ray/compose.yaml up -d   # 2.6.3 runs emulated (amd64 only) on Apple silicon
@@ -32,3 +32,8 @@ docker compose -f test/labs/ray/compose.yaml down
   generic check can't supply that. The answer is a stream whose first
   line starts with a status byte (`1`), and `lines` counts from the end,
   so the check asks for 100.
+- **CVE-2023-48022 ("ShadowRay"), `apps.ray`.** The Jobs API submits jobs
+  (code run on the cluster) without authentication, on every release: Ray
+  holds that the dashboard isn't meant to be reachable, and has no fix.
+  The check lists `/api/jobs/` without credentials (a GET; nothing is
+  submitted), so both releases report it.

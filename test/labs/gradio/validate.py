@@ -2,12 +2,15 @@
 """Scans the lab's Gradio apps (at once) with apps.gradio-files and checks:
 4.10.0 reports CVE-2024-1561 (component_server copying /etc/passwd into
 the cache) and CVE-2023-51449 (/file= through ../ from an upload), 4.12.0
-CVE-2024-1561, 4.13.0 nothing. Pass yawast's path as the first argument,
+CVE-2024-1561, 4.13.0 nothing; of the upload apps, 4.19.1 reports
+CVE-2024-1728 (/etc/passwd taken as an UploadButton's file), 4.19.2
+nothing. Pass yawast's path as the first argument,
 or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
-A, B = "app.gradio.cve-2024-1561", "app.gradio.cve-2023-51449"
-TARGETS = [("4.10.0", "http://127.0.0.1:9411/", {A, B}), ("4.12.0", "http://127.0.0.1:9412/", {A}), ("4.13.0", "http://127.0.0.1:9413/", set())]
+A, B, C = "app.gradio.cve-2024-1561", "app.gradio.cve-2023-51449", "app.gradio.cve-2024-1728"
+TARGETS = [("4.10.0", "http://127.0.0.1:9411/", {A, B}), ("4.12.0", "http://127.0.0.1:9412/", {A}), ("4.13.0", "http://127.0.0.1:9413/", set()),
+           ("4.19.1 (upload)", "http://127.0.0.1:9414/", {C}), ("4.19.2 (upload)", "http://127.0.0.1:9415/", set())]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
@@ -37,7 +40,7 @@ for name, url, want in TARGETS:
 ok = True
 for name, want, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (A, B)})
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (A, B, C)})
     good = got == sorted(want)
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")

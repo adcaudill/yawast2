@@ -1,0 +1,20 @@
+# H2O-3 (its REST API, no authentication as it ships), for apps.h2o:
+# 3.40.0.4 (CVE-2023-6038, CVE-2024-5550) and 3.46.0.7 (CVE-2024-5550
+# only), the official images. Each on a network of its own: H2O nodes that
+# see each other try to form one cluster and, their versions differing,
+# exit. See README.md.
+#   docker compose -f test/labs/h2o/compose.yaml up -d
+services:
+  h2o-340:
+    image: h2oai/h2o-open-source-k8s:3.40.0.4
+    platform: linux/amd64
+    ports: ["127.0.0.1:10794:54321"]
+    networks: [a]
+  h2o-346:
+    image: h2oai/h2o-open-source-k8s:3.46.0.7
+    platform: linux/amd64
+    ports: ["127.0.0.1:10795:54321"]
+    networks: [b]
+networks:
+  a: {}
+  b: {}

@@ -1,0 +1,21 @@
+# LobeChat, for apps.lobechat: 0.150.5 (CVE-2024-32964, /api/proxy fetches
+# localhost), 0.150.6 and 1.19.12 (CVE-2024-47066, 0.0.0.0 gets past the
+# fix), and 1.19.13 (fixed), the official images. See README.md.
+#   docker compose -f test/labs/lobechat/compose.yaml up -d
+services:
+  lobechat-01505:
+    image: lobehub/lobe-chat:v0.150.5
+    platform: linux/amd64
+    ports: ["127.0.0.1:10807:3210"]
+  lobechat-01506:
+    image: lobehub/lobe-chat:v0.150.6
+    platform: linux/amd64
+    ports: ["127.0.0.1:10808:3210"]
+  lobechat-11912:
+    image: lobehub/lobe-chat:v1.19.12
+    platform: linux/amd64
+    ports: ["127.0.0.1:10809:3210"]
+  lobechat-11913:
+    image: lobehub/lobe-chat:v1.19.13
+    platform: linux/amd64
+    ports: ["127.0.0.1:10810:3210"]

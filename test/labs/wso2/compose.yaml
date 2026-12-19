@@ -1,0 +1,14 @@
+# WSO2 Identity Server, for apps.wso2 (CVE-2022-29464, the unauthenticated
+# file upload's path traversal): 5.11.0 and 7.0.0 (the upload requires
+# authorization), the official images, HTTPS on 9443 with their own
+# certificates. See README.md.
+#   docker compose -f test/labs/wso2/compose.yaml up -d
+services:
+  wso2is-5110:
+    image: wso2/wso2is:5.11.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10796:9443"]
+  wso2is-700:
+    image: wso2/wso2is:7.0.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10797:9443"]

@@ -2,18 +2,21 @@
 """Scans the lab's two Ray dashboards (at once) and checks: 2.6.3 reports
 inject.cmdi on the CPU profiler's format (CVE-2023-6019),
 http.static-traversal through /static/ (CVE-2023-6020), and
-app.ray.cve-2023-6021 (the log API serving ../../etc/passwd); 2.8.1
-nothing. Pass yawast's path as the first argument, or have it on PATH."""
+app.ray.cve-2023-6021 (the log API serving ../../etc/passwd); both report
+app.ray.cve-2023-48022 (the Jobs API listed without credentials), and 2.8.1
+nothing else. Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 240
-WATCH = {"inject.cmdi", "http.static-traversal", "app.ray.cve-2023-6021"}
+WATCH = {"inject.cmdi", "http.static-traversal", "app.ray.cve-2023-6021", "app.ray.cve-2023-48022"}
 CHECKS = "recon.root,discovery.crawl,discovery.product-endpoints,inject.cmdi,http.static-traversal,apps.ray"
 ARGS = []
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
     ("Ray 2.6.3", "http://127.0.0.1:10734/", CHECKS, ARGS,
-     [("inject.cmdi", "@format"), ("http.static-traversal", None), ("app.ray.cve-2023-6021", "etc/passwd")]),
-    ("Ray 2.8.1", "http://127.0.0.1:10735/", CHECKS, ARGS, []),
+     [("inject.cmdi", "@format"), ("http.static-traversal", None), ("app.ray.cve-2023-6021", "etc/passwd"),
+      ("app.ray.cve-2023-48022", None)]),
+    # The Jobs API answers without credentials on every release (no fix).
+    ("Ray 2.8.1", "http://127.0.0.1:10735/", CHECKS, ARGS, [("app.ray.cve-2023-48022", None)]),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
