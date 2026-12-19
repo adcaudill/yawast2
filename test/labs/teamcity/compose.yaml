@@ -16,3 +16,13 @@ services:
     <<: *teamcity
     image: jetbrains/teamcity-server:2023.11.4
     ports: ["127.0.0.1:9242:8111"]
+  # CVE-2023-42793: a path ending in /RPC2 skips authentication (before
+  # 2023.05.4). The official images.
+  teamcity-2023053:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2023.05.3
+    ports: ["127.0.0.1:10732:8111"]
+  teamcity-2023054:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2023.05.4
+    ports: ["127.0.0.1:10733:8111"]
