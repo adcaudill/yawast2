@@ -79,8 +79,8 @@ func (WPRest) Run(ctx context.Context, env *engine.Env) error {
 	for r := range index.Routes {
 		routes = append(routes, r)
 	}
-	sort.Strings(routes)
-	var pages []*httpx.Exchange
+	routes = wpInTurn(routes, func(r string) string { return index.Routes[r].Namespace })
+	var pages, refused []*httpx.Exchange
 	var pts []inject.Point
 	var fetched []string
 	for _, route := range routes {
@@ -119,8 +119,11 @@ func (WPRest) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		fetched = append(fetched, route)
-		if rex.Response.StatusCode == http.StatusOK {
+		switch s := rex.Response.StatusCode; {
+		case s == http.StatusOK:
 			pages = append(pages, rex)
+		case (s == http.StatusUnauthorized || s == http.StatusForbidden) && len(args) == 0:
+			refused = append(refused, rex) // may open with the parameter it reads
 		}
 		for _, p := range inject.FromURL(u, "wp-json@"+root.String()) {
 			if p.Name != "rest_route" {
@@ -129,6 +132,7 @@ func (WPRest) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	engine.Append(env.KB, facts.Pages, pages...)
+	engine.Append(env.KB, facts.RefusedRoutes, refused...)
 	added := 0
 	if len(pts) > 0 {
 		added = facts.AddPoints(env, pts...)
@@ -138,6 +142,34 @@ func (WPRest) Run(ctx context.Context, env *engine.Env) error {
 			Data: map[string]string{"routes": strconv.Itoa(len(fetched)), "points": strconv.Itoa(added)}})
 	}
 	return nil
+}
+
+// wpInTurn orders routes a namespace at a time, in turn: each plugin's
+// first route, then each one's second, ... so a plugin with many routes
+// (LearnPress has dozens) doesn't take the whole of maxWPRoutes before the
+// next plugin's are reached. Within a namespace, and among namespaces,
+// they're sorted.
+func wpInTurn(routes []string, namespace func(string) string) []string {
+	sort.Strings(routes)
+	by := map[string][]string{}
+	var names []string
+	for _, r := range routes {
+		ns := namespace(r)
+		if _, ok := by[ns]; !ok {
+			names = append(names, ns)
+		}
+		by[ns] = append(by[ns], r)
+	}
+	sort.Strings(names)
+	out := make([]string, 0, len(routes))
+	for i := 0; len(out) < len(routes); i++ {
+		for _, ns := range names {
+			if i < len(by[ns]) {
+				out = append(out, by[ns][i])
+			}
+		}
+	}
+	return out
 }
 
 // wpAPIRoot is the REST API's root a collected page links to, on the

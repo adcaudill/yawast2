@@ -1,0 +1,19 @@
+# vulhub's fastjson apps (a JSON body at / parsed by fastjson), for
+# validating inject.deserialization: 1.2.24 (CVE-2017-18349: autoType on,
+# @type names any class) and 1.2.45 (autoType off, but the class cache
+# lets java.lang.Class load one past the checks: the 1.2.47 bypass), and
+# 1.2.83 (both fixed). See README.md.
+#   docker compose -f test/labs/fastjson/compose.yaml up -d
+services:
+  fastjson-1224:
+    image: vulhub/fastjson:1.2.24
+    platform: linux/amd64
+    ports: ["127.0.0.1:10271:8090"]
+  fastjson-1245:
+    image: vulhub/fastjson:1.2.45
+    platform: linux/amd64
+    ports: ["127.0.0.1:10272:8090"]
+  fastjson-1283:
+    image: vulhub/fastjson:1.2.83
+    platform: linux/amd64
+    ports: ["127.0.0.1:10273:8090"]

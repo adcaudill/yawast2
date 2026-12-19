@@ -12,7 +12,7 @@ description: "The server parses XML with external entities enabled: a DOCTYPE de
 
 ## What it means
 
-The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML.
+The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML; xml-parameter, that a parameter holding an XML document is parsed (Solr's XML query parser, CVE-2017-12629).
 
 ## Impact
 
@@ -46,7 +46,7 @@ should reject other content types.
 
 ## How yawast finds it
 
-The [`inject.xxe`](/checks/#inject.xxe) check (XML external entities): Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a system file, and reports requests whose responses contain the file. It runs at the safe level.
+The [`inject.xxe`](/checks/#inject.xxe) check (XML external entities): Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity). It runs at the safe level.
 
 ## References
 

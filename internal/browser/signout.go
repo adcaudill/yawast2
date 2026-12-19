@@ -14,7 +14,7 @@ import (
 
 // ClearCookies removes every cookie in the browser (all tabs share them).
 func (t *Tab) ClearCookies() error {
-	_, err := chromedp.Call(t.ctx, network.ClearBrowserCookies, cdp.Empty{})
+	_, err := call(t.ctx, network.ClearBrowserCookies, cdp.Empty{})
 	return err
 }
 

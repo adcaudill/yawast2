@@ -1,0 +1,16 @@
+# Jupyter Notebook (no token or password), for validating inject.redirect
+# against CVE-2020-26215 (a path naming another host, redirected to it):
+# 6.1.4 and 6.1.5 (fixed). See README.md.
+#   docker compose -f test/labs/jupyter-redirect/compose.yaml up -d
+x-nb: &nb
+  platform: linux/amd64
+  command: ["start-notebook.sh", "--NotebookApp.token=", "--NotebookApp.password="]
+services:
+  nb-614:
+    <<: *nb
+    image: jupyter/base-notebook:notebook-6.1.4
+    ports: ["127.0.0.1:10331:8888"]
+  nb-615:
+    <<: *nb
+    image: jupyter/base-notebook:notebook-6.1.5
+    ports: ["127.0.0.1:10332:8888"]

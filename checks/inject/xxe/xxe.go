@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"html"
+	"io"
 	"net/http"
 	"regexp"
 	"sort"
@@ -42,16 +44,19 @@ var files = []file{
 // DOCTYPE declaring an entity that reads a system file (/etc/passwd,
 // win.ini) and puts the entity in an element's text; the file's content in
 // the response is the finding. Requests with JSON bodies are also sent as
-// XML with the same entity, since some frameworks parse either. Each
-// request shape is tested once.
+// XML with the same entity, since some frameworks parse either, and
+// parameters whose value is an XML document get the same document (Solr's
+// XML query parser, CVE-2017-12629). Each request shape (and each such
+// parameter) is tested once.
 type Check struct{}
 
 func (Check) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "inject.xxe",
 		Name: "XML external entities",
-		Description: "Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a " +
-			"system file, and reports requests whose responses contain the file.",
+		Description: "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with " +
+			"an external entity that reads a system file, and reports requests whose responses contain the file " +
+			"(or, with --oob, whose parser fetches the entity).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "XML files uploaded where the site takes uploads."}},
@@ -73,21 +78,25 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if (p.Location != inject.LocXML && p.Location != inject.LocJSON) || !env.AllowsPoint(p) {
+		c, ok := carrierFor(p)
+		if !ok || !env.AllowsPoint(p) {
 			continue
 		}
 		shape := strings.ToUpper(p.Method) + " " + p.URL.Scheme + "://" + p.URL.Host + p.URL.Path
+		if c.param {
+			shape += " " + string(p.Location) + ":" + p.Name
+		}
 		if done[shape] {
 			continue
 		}
 		done[shape] = true
-		if f := test(ctx, env, p, targets); f != nil {
+		if f := test(ctx, env, c, targets); f != nil {
 			env.Emit(*f)
 			continue
 		}
 		// Out of band (--oob): a parser that resolves entities without
 		// showing them or erring fetches the host.
-		oobEntities(ctx, env, p)
+		oobEntities(ctx, env, c)
 	}
 	// XML files uploaded, where uploads are taken (intrusive: a file is
 	// sent).
@@ -104,7 +113,132 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
-func test(ctx context.Context, env *engine.Env, p inject.Point, targets []file) *finding.Finding {
+// carrier is how a point carries a document: an XML body, a JSON body sent
+// as XML instead, or a parameter whose value is an XML document (Solr's q
+// with its XML query parser, SAML and SOAP in forms).
+type carrier struct {
+	p         inject.Point
+	technique string                  // the finding's technique
+	param     bool                    // the document is a parameter's value
+	doc       func(uri string) string // the document with the entity; "" when it can't
+}
+
+// carrierFor reports how p carries a document, if it does.
+func carrierFor(p inject.Point) (carrier, bool) {
+	switch p.Location {
+	case inject.LocXML:
+		return carrier{p: p, technique: "xml-body", doc: func(uri string) string { return withEntity(p, uri) }}, true
+	case inject.LocJSON:
+		return carrier{p: p, technique: "content-type-switch", doc: func(uri string) string { return jsonAsXML(p, uri) }}, true
+	}
+	if root := xmlRoot(p.Value); root != "" {
+		return carrier{p: p, technique: "xml-parameter", param: true, doc: func(uri string) string { return valueWithEntity(p.Value, root, uri) }}, true
+	}
+	return carrier{}, false
+}
+
+// send sends doc as the carrier carries it: the body, or the parameter's
+// value.
+func (c carrier) send(ctx context.Context, env *engine.Env, doc string) (*httpx.Exchange, error) {
+	if !c.param {
+		return send(ctx, env, c.p, doc)
+	}
+	req, err := c.p.Build(ctx, doc, inject.Replace)
+	if err != nil {
+		return nil, err
+	}
+	return env.HTTP.Do(req)
+}
+
+func (c carrier) location() finding.Location {
+	return finding.Location{URL: c.p.URL.String(), Method: c.p.Method, Parameter: c.p.Name, ParameterIn: string(c.p.Location)}
+}
+
+// xmlRoot returns the root element's name (with any prefix, as written)
+// of a value that is an XML document: markup from its first character, one
+// element and nothing after it but space and comments, no DOCTYPE of its
+// own. Otherwise "".
+func xmlRoot(v string) string {
+	t := strings.TrimSpace(v)
+	if !strings.HasPrefix(t, "<") || strings.Contains(t, "<!DOCTYPE") || len(t) > 64<<10 {
+		return ""
+	}
+	d := xml.NewDecoder(strings.NewReader(t))
+	root, depth, done := "", 0, false
+	for {
+		tok, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			if done {
+				return root
+			}
+			return ""
+		}
+		if err != nil {
+			return ""
+		}
+		switch x := tok.(type) {
+		case xml.StartElement:
+			if done {
+				return "" // a second element
+			}
+			if depth == 0 {
+				root = x.Name.Local
+				// The prefix as written, not the namespace's URL.
+				off := int(d.InputOffset())
+				if m := rootName.FindStringSubmatch(t[:off]); m != nil {
+					root = m[1]
+				}
+			}
+			depth++
+		case xml.EndElement:
+			depth--
+			if depth == 0 {
+				done = true
+			}
+		case xml.CharData:
+			if depth == 0 && strings.TrimSpace(string(x)) != "" {
+				return "" // text outside the element
+			}
+		case xml.Directive:
+			return ""
+		}
+	}
+}
+
+// rootName is the name of the last start tag in a document's beginning.
+var rootName = regexp.MustCompile(`<([\w.:-]+)[^<]*$`)
+
+// valueWithEntity returns a parameter's XML document with a DOCTYPE
+// declaring the entity (after any XML declaration) and the entity in its
+// first leaf's text, or, with no leaf, in the root element.
+func valueWithEntity(v, root, uri string) string {
+	doc := strings.TrimSpace(v)
+	ref := "&" + entity + ";"
+	if leaves, err := inject.XMLLeaves([]byte(doc)); err == nil && len(leaves) > 0 {
+		sp := leaves[0].Span
+		doc = doc[:sp[0]] + ref + doc[sp[1]:]
+	} else if i := strings.Index(doc, "<"+root); i >= 0 {
+		// <root/> becomes <root>&ent;</root>; <root a="b"/> the same.
+		end := strings.IndexByte(doc[i:], '>')
+		if end < 0 {
+			return ""
+		}
+		end += i
+		if doc[end-1] == '/' {
+			doc = doc[:end-1] + ">" + ref + "</" + root + ">" + doc[end+1:]
+		} else {
+			doc = doc[:end+1] + ref + doc[end+1:]
+		}
+	}
+	at := 0
+	if strings.HasPrefix(doc, "<?xml") {
+		at = strings.Index(doc, "?>") + 2
+	}
+	return doc[:at] + doctype(root, uri) + doc[at:]
+}
+
+func test(ctx context.Context, env *engine.Env, c carrier, targets []file) *finding.Finding {
+	p := c.p
 	req, err := p.Baseline(ctx)
 	if err != nil {
 		return nil
@@ -117,16 +251,11 @@ func test(ctx context.Context, env *engine.Env, p inject.Point, targets []file) 
 		if t.re.Match(base.Body) {
 			continue
 		}
-		body, technique := "", ""
-		if p.Location == inject.LocXML {
-			body, technique = withEntity(p, t.uri), "xml-body"
-		} else {
-			body, technique = jsonAsXML(p, t.uri), "content-type-switch"
-		}
+		body, technique := c.doc(t.uri), c.technique
 		if body == "" {
 			continue
 		}
-		ex, err := send(ctx, env, p, body)
+		ex, err := c.send(ctx, env, body)
 		if err != nil {
 			continue
 		}
@@ -135,14 +264,10 @@ func test(ctx context.Context, env *engine.Env, p inject.Point, targets []file) 
 			ev.Payload = body
 			ev.Highlight = string(m)
 			ev.Data = map[string]string{"technique": technique, "file": t.name}
-			return &finding.Finding{
-				RuleID: rule, Confidence: finding.ConfidenceCertain,
-				Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
-				Evidence: ev,
-			}
+			return &finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: c.location(), Evidence: ev}
 		}
 	}
-	return errorBased(ctx, env, p)
+	return errorBased(ctx, env, c)
 }
 
 // missingFile matches a parser's error for an external entity whose file
@@ -153,19 +278,17 @@ const missingFile = `(?:failed to load (?:external entity|"?file)[^\n]{0,40}{f}|
 // errorBased declares an entity for a file that can't exist, named at
 // random: an error naming it shows the parser tried to load it, even when
 // the document's content is never shown.
-func errorBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+func errorBased(ctx context.Context, env *engine.Env, c carrier) *finding.Finding {
 	name := "yw" + strings.ToLower(inject.Letters(10))
 	uri := "file:///" + name
-	body, technique := "", "error"
-	if p.Location == inject.LocXML {
-		body = withEntity(p, uri)
-	} else {
-		body, technique = jsonAsXML(p, uri), "content-type-switch error"
+	body, technique := c.doc(uri), c.technique+" error"
+	if c.technique == "xml-body" {
+		technique = "error"
 	}
 	if body == "" {
 		return nil
 	}
-	ex, err := send(ctx, env, p, body)
+	ex, err := c.send(ctx, env, body)
 	if err != nil {
 		return nil
 	}
@@ -179,11 +302,7 @@ func errorBased(ctx context.Context, env *engine.Env, p inject.Point) *finding.F
 	ev.Highlight = string(m)
 	ev.Data = map[string]string{"technique": technique, "file": "/" + name,
 		"how": "the parser tried to load a file named in an external entity, and reported it missing"}
-	return &finding.Finding{
-		RuleID: rule, Confidence: finding.ConfidenceCertain,
-		Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
-		Evidence: ev,
-	}
+	return &finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain, Location: c.location(), Evidence: ev}
 }
 
 // send posts body as XML to the point's URL, with its headers.
@@ -296,27 +415,21 @@ func jsonString(v any) string {
 // expand entities in the document). Each is reported when the parser
 // fetches or looks up its host. Without an out-of-band session, nothing is
 // sent.
-func oobEntities(ctx context.Context, env *engine.Env, p inject.Point) {
+func oobEntities(ctx context.Context, env *engine.Env, c carrier) {
 	for _, kind := range []string{"general entity", "parameter entity"} {
 		sent := &inject.OOBProbe{}
 		var body string
-		technique := map[bool]string{true: "xml-body", false: "content-type-switch"}[p.Location == inject.LocXML]
 		host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
 			return finding.Finding{
-				RuleID: rule, Confidence: inject.OOBConfidence(is),
-				Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: p.Name, ParameterIn: string(p.Location)},
-				Evidence: inject.OOBEvidence(sent, body, is, map[string]string{"entity": kind, "body": technique}),
+				RuleID: rule, Confidence: inject.OOBConfidence(is), Location: c.location(),
+				Evidence: inject.OOBEvidence(sent, body, is, map[string]string{"entity": kind, "body": c.technique}),
 			}, true
 		})
 		if !ok {
 			return
 		}
 		uri := "http://" + host + "/"
-		if p.Location == inject.LocXML {
-			body = withEntity(p, uri)
-		} else {
-			body = jsonAsXML(p, uri)
-		}
+		body = c.doc(uri)
 		if body == "" {
 			return
 		}
@@ -327,7 +440,7 @@ func oobEntities(ctx context.Context, env *engine.Env, p inject.Point) {
 				`<!ENTITY % `+entity+` SYSTEM "`+uri+`"> %`+entity+`;]>`, 1)
 			body = strings.Replace(body, "&"+entity+";", "", 1)
 		}
-		if ex, err := send(ctx, env, p, body); err == nil {
+		if ex, err := c.send(ctx, env, body); err == nil {
 			sent.Sent(ex)
 		}
 	}

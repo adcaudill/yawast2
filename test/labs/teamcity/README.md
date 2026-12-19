@@ -22,3 +22,10 @@ docker compose -f test/labs/teamcity/compose.yaml down
 The check confirms `/app/rest/server` is refused, then asks for
 `/yw<random>?jsp=/app/rest/server;.jsp`: the server's description (its
 version) is the proof. GET requests only.
+
+## Generic checks
+
+`http.forbidden-bypass` finds CVE-2024-27199 too, given the diagnostics
+page (`/admin/diagnostic.jsp`, which redirects to sign in): it asks for it
+after the site's open directories and `../`, and `/res/../` serves it.
+`validate.py` runs that scan as well.

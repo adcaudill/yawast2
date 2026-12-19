@@ -1,0 +1,66 @@
+# WordPress with plugins whose SQL injections need no account, for the
+# generic inject.sqli: Paid Memberships Pro (CVE-2023-23488, a REST route's
+# code), LearnPress (CVE-2023-6567, a REST route's order_by; CVE-2024-8522,
+# c_only_fields) and WP Fastest Cache (CVE-2023-6063, the sign-in cookie),
+# vulnerable and fixed releases, each set its own site. See README.md.
+#   docker compose -f test/labs/wordpress-sqli/compose.yaml up -d
+#   docker compose -f test/labs/wordpress-sqli/compose.yaml wait setup-vulnerable setup-fixed setup-learnpress427
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: root
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+x-wp: &wp
+  image: wordpress:6.4-php8.1-apache
+  depends_on: {db: {condition: service_healthy}}
+x-setup: &setup
+  image: wordpress:cli-php8.1
+  user: "33:33"
+  entrypoint: ["sh", "/setup.sh"]
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wp-vulnerable:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln}
+    volumes: ["vulnerable:/var/www/html"]
+    ports: ["127.0.0.1:10203:80"]
+  wp-fixed:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed}
+    volumes: ["fixed:/var/www/html"]
+    ports: ["127.0.0.1:10204:80"]
+  setup-vulnerable:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10203",
+                  PLUGINS: "paid-memberships-pro.2.9.7 learnpress.4.2.5.7 wp-fastest-cache.1.2.1"}
+    volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-vulnerable]
+  setup-fixed:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10204",
+                  PLUGINS: "paid-memberships-pro.2.9.8 learnpress.4.2.7.1 wp-fastest-cache.1.2.2"}
+    volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-fixed]
+  # LearnPress 4.2.7 on its own: CVE-2024-8522 (c_only_fields) came in a
+  # later release than the other site's LearnPress; fixed in 4.2.7.1.
+  wp-learnpress427:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wplp427}
+    volumes: ["learnpress427:/var/www/html"]
+    ports: ["127.0.0.1:10205:80"]
+  setup-learnpress427:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wplp427, URL: "http://127.0.0.1:10205", PLUGINS: "learnpress.4.2.7"}
+    volumes: ["learnpress427:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-learnpress427]
+volumes:
+  vulnerable:
+  fixed:
+  learnpress427:

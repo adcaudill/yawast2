@@ -1,0 +1,13 @@
+# Sinatra in production, for the generic http.host-header: 4.0.0
+# (CVE-2024-21510: a redirect's URL built from X-Forwarded-Host) and 4.1.0
+# with host authorization's permitted_hosts set (the fix, which production
+# applies only when it's set). See README.md.
+#   docker compose -f test/labs/sinatra/compose.yaml up -d --build
+services:
+  sinatra-400:
+    build: {context: ., args: {SINATRA: "4.0.0"}}
+    ports: ["127.0.0.1:10641:4567"]
+  sinatra-410:
+    build: {context: ., args: {SINATRA: "4.1.0"}}
+    environment: {PERMITTED_HOSTS: "127.0.0.1,localhost"}
+    ports: ["127.0.0.1:10642:4567"]

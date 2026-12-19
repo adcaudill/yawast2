@@ -1,0 +1,55 @@
+# WordPress plugin SQL injection lab
+
+WordPress 6.4 with plugins whose SQL injections need no account, each site
+set up by wp-cli (`setup.sh`, the plugins' release zips from
+wordpress.org), for the generic `inject.sqli` and
+`apps.wordpress-fastest-cache`.
+
+| Port | Site | Expected |
+|---|---|---|
+| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on) | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain) |
+| 10205 | LearnPress 4.2.7 | `inject.sqli` on `/wp-json/learnpress/v1/courses` `c_only_fields` (CVE-2024-8522) and `c_fields` (CVE-2024-8529) |
+| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2 | nothing |
+
+Each site has two LearnPress courses (its course list loads them with a
+script, from `archive-course`).
+
+```sh
+docker compose -f test/labs/wordpress-sqli/compose.yaml up -d
+docker compose -f test/labs/wordpress-sqli/compose.yaml wait setup-vulnerable setup-fixed setup-learnpress427
+python3 test/labs/wordpress-sqli/validate.py
+docker compose -f test/labs/wordpress-sqli/compose.yaml down -v
+```
+
+How each is reached:
+
+- **Paid Memberships Pro's order route** is in the REST index but declares
+  no parameters, and answers 401 until it's sent `code`: `discovery.wp-rest`
+  keeps such refused routes, and `discovery.params` finds the name that
+  opens it (`code`). `discovery.product-endpoints` also gives the route
+  with `code` where the plugin's readme is served. The query runs the code
+  through three queries, so each sleep runs three times: time-based
+  confirmation asks for a third of the delay (9 seconds for 3 timed out
+  its doubled probe before).
+- **LearnPress's `archive-course` route** isn't in the REST index (its course
+  list's script calls it), and the script sends `order_by` only when a
+  visitor changes the sort: `discovery.product-endpoints` gives the route
+  with `order_by` where LearnPress's readme is served.
+- **LearnPress's `c_only_fields` and `c_fields`** aren't declared by its
+  courses route: the catalog gives each on its own (with `c_only_fields`
+  set, `c_fields` isn't read), with a column (`ID`) as the sample; a word
+  that isn't a column fails the query before any sleep.
+- **WP Fastest Cache** takes the user name from any `wordpress_logged_in`
+  cookie, which a visitor is never set, so the generic check doesn't send
+  it: `apps.wordpress-fastest-cache` does, balanced
+  (`yw" OR (SELECT(1)FROM(SELECT(SLEEP(3)))a) OR "`), as the query goes on
+  over lines a comment wouldn't end. The plugin's option to skip the cache
+  for signed-in users (`wpFastestCacheLoggedInUser`) returns before the
+  query.
+
+The comment form answers 429 to comments posted within 15 seconds of the
+last (WordPress's flood limit). yawast slowed the whole scan for it until
+it kept each path's refusals to that path: a path that alone keeps
+refusing, each time for five seconds or more, is given up on (its requests
+get no answer), so the rest of the scan isn't paused for it. A scan of a
+site took over an hour, stalled; it takes about nine minutes now.

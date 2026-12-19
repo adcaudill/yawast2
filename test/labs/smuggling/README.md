@@ -16,6 +16,8 @@ another.
 | nginx | 8556 | nginx 1.27 | gunicorn 19.9 |
 | haproxy205-py | 8557 | HAProxy 2.0.5, legacy mode | Python's `http.server` (Content-Length only) |
 | haproxy30-py | 8558 | HAProxy 3.0 | Python's `http.server` |
+| haproxy2024-htx-py | 8559 | HAProxy 2.0.24, HTX (CVE-2021-40346) | Python's `http.server` (keeps connections open) |
+| haproxy20-htx-py | 8560 | HAProxy 2.0 (latest), HTX | Python's `http.server` |
 
 ## Running it
 
@@ -26,8 +28,9 @@ docker compose -f test/labs/smuggling/compose.yaml down
 ```
 
 `probe.py` scans each front end (`recon.root`, `http.smuggling`, at
-`--level intrusive`) and compares the type and the form of
-Transfer-Encoding reported with [expected.json](expected.json).
+`--level dangerous`, so the CL.0 probe runs too) and compares the type and
+the form of Transfer-Encoding (or the CVE) reported with
+[expected.json](expected.json).
 
 ## What it showed
 
@@ -46,10 +49,17 @@ Transfer-Encoding reported with [expected.json](expected.json).
 - Every other form of the header gets the same answer from front end and
   back end, at once, on every service.
 - CVE-2021-40346 (HAProxy 2.0.24 in HTX mode: a header name over 255
-  characters overflows into `Content-Length`) makes the front end read more
-  than the server behind it. That shows only by leaving a request on the
-  shared connection, so `http.smuggling` doesn't try it: with complete
-  bodies, the service answers every probe at once.
+  characters overflows into `Content-Length`) makes the front end send the
+  body while telling the server there is none. That shows only by leaving
+  a request on the connection, so `http.smuggling` tries it only at
+  `--level dangerous`: a POST with a 270-character `Content-Length0aaa…`
+  header and a body holding a GET for a marker path (with `Connection:
+  close`), then a GET for the page on the same connection. On
+  haproxy2024-htx-py the second GET gets the marker path's answer (CL.0,
+  certain); a 250-character name (the control) and the fixed 2.0 (400)
+  don't. Behind gunicorn's sync worker (haproxy2024-htx) the server reads
+  the POST with no body but closes the connection after each answer, so
+  the smuggled request is dropped and nothing shows: not found there.
 - HAProxy re-frames chunked bodies (it drops Content-Length and sends its
   own framing), so even a server that ignores Transfer-Encoding
   (haproxy205-py, haproxy30-py) isn't desynchronized TE.CL behind it.

@@ -134,7 +134,7 @@ func TestPolynomial(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := polynomial(context.Background(), quiet, tt.f.send, 2000, 64000, b)
+			r, err := polynomial(context.Background(), quiet, tt.f.send, b)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -262,11 +262,252 @@ func TestNoisyServer(t *testing.T) {
 	// Controls vary by 100ms: the floor is 300ms, and growth must clear it.
 	b := baseline{base: time.Millisecond, floor: 300 * time.Millisecond}
 	quadratic := fake{input: func(n int) time.Duration { return ms(1 + math.Pow(float64(n)/1000, 2)) }}
-	if r, err := polynomial(context.Background(), quiet, quadratic.send, 2000, 64000, b); err != nil || r == nil {
+	if r, err := polynomial(context.Background(), quiet, quadratic.send, b); err != nil || r == nil {
 		t.Errorf("quadratic on a noisy server not found; sent %v", quadratic.sent)
 	}
 	doubling := fake{input: backtracking(20, 2)}
 	if r, err := exponential(context.Background(), quiet, doubling.send, families[0], b); err != nil || r == nil {
 		t.Errorf("exponential on a noisy server not found; sent %v", doubling.sent)
+	}
+}
+
+// spaceRun is the length of the run of spaces after the first character of
+// v (the list header probe's "x", spaces, "x,").
+func spaceRun(v string) int {
+	return len(v) - len(strings.TrimLeft(strings.TrimPrefix(v, "x"), " ")) - 1
+}
+
+// TestAcceptEncoding: Rack's quality-value parsing (Rack::Deflater) before
+// 2.2.6.4, split(/\s*,\s*/) over Accept-Encoding, simulated: quadratic over
+// the run of spaces (CVE-2023-27539).
+func TestAcceptEncoding(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ae := r.Header.Get("Accept-Encoding"); spaceRun(ae) > 1000 && strings.HasSuffix(ae, ",") {
+			time.Sleep(ms(math.Pow(float64(spaceRun(ae))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	fs := enginetest.Find(rep, rule)
+	if len(fs) != 1 || fs[0].Location.Parameter != "Accept-Encoding" || !strings.Contains(fs[0].Evidence.Data["cve"], "CVE-2023-27539") {
+		t.Fatalf("findings %+v", fs)
+	}
+}
+
+// TestContentTypeSpaces: a form whose Content-Type a media type parser
+// splits with /\s*[;,]\s*/ (Rack before 3.0.9.1, CVE-2024-25126), simulated:
+// quadratic over a run of spaces followed by a character and a semicolon.
+// A control of letters stays fast.
+func TestContentTypeSpaces(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			ct := r.Header.Get("Content-Type")
+			if i := strings.Index(ct, "  "); i >= 0 && strings.HasSuffix(ct, "x;") {
+				run := len(ct) - i - 2
+				time.Sleep(ms(math.Pow(float64(run)/1000, 2)))
+			}
+			_, _ = fmt.Fprint(w, "<html><body>thanks</body></html>")
+			return
+		}
+		_, _ = fmt.Fprint(w, `<html><body><form method="post" action="/"><input name="name"><button>Send</button></form></body></html>`)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 3}, Check{})
+	var found *finding.Finding
+	for i, f := range rep.Findings {
+		if f.RuleID == rule && f.Location.Parameter == "Content-Type" {
+			found = &rep.Findings[i]
+		}
+	}
+	if found == nil || !strings.Contains(found.Evidence.Data["cve"], "CVE-2024-25126") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestAccept: Rails 7.1's quality parameter search, /\s*;\s*q="?/ over
+// Accept, simulated: quadratic over a run of spaces before "x;", answered
+// 406 as Rails answers an Accept it can't serve (CVE-2024-26142). The 406
+// isn't taken for a refusal.
+func TestAccept(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a := r.Header.Get("Accept")
+		if i := strings.Index(a, "  "); i >= 0 && strings.HasSuffix(a, "x;") {
+			time.Sleep(ms(math.Pow(float64(len(a)-i-2)/1000, 2)))
+			w.WriteHeader(http.StatusNotAcceptable)
+			return
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Accept" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-26142") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestRange: Rack's byte range match, /(\d*)-(\d*)/ over each range,
+// simulated on the stylesheet the page links to: quadratic over a run of
+// digits before "x-" (CVE-2022-44570).
+func TestRange(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/assets/site.css" {
+			rg := strings.TrimPrefix(r.Header.Get("Range"), "bytes=")
+			if run := len(rg) - len(strings.TrimLeft(rg, "0123456789")); run > 1000 && strings.HasSuffix(rg, "x-") {
+				time.Sleep(ms(math.Pow(float64(run)/1000, 2)))
+			}
+			w.Header().Set("Content-Type", "text/css")
+			_, _ = fmt.Fprint(w, "body{color:#333}")
+			return
+		}
+		_, _ = fmt.Fprint(w, `<html><head><link rel="stylesheet" href="/assets/site.css"></head><body>home</body></html>`)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Range" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.HasSuffix(found[0].Location.URL, "/assets/site.css") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestForwardedHost: Rails' cookie domain match (domain: :all) over the
+// host X-Forwarded-Host sets, simulated: quadratic over a run of letters
+// before "..", on a page that sets a cookie (CVE-2023-22792). It's tried
+// only at the dangerous level.
+func TestForwardedHost(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := r.Header.Get("X-Forwarded-Host"); strings.HasSuffix(h, "..") {
+			time.Sleep(ms(math.Pow(float64(len(h))/1000, 2)))
+		}
+		http.SetCookie(w, &http.Cookie{Name: "_session", Value: "s", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	for _, level := range []engine.Intrusiveness{engine.Intrusive, engine.Dangerous} {
+		rep := enginetest.Run(t, srv.URL+"/", level, recon.Root{}, Check{})
+		var found []finding.Finding
+		for _, f := range enginetest.Find(rep, rule) {
+			if f.Location.Parameter == "X-Forwarded-Host" {
+				found = append(found, f)
+			}
+		}
+		if want := level == engine.Dangerous; (len(found) == 1) != want ||
+			(want && !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2023-22792")) {
+			t.Errorf("at %v: %+v", level, found)
+		}
+	}
+}
+
+// TestCookie: Python's http.cookies unquoting, simulated: quadratic over
+// the escaped backslashes in a quoted Cookie value (CVE-2024-7592,
+// Tornado's CVE-2024-52804).
+func TestCookie(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c := r.Header.Get("Cookie"); strings.Contains(c, `\\\\`) {
+			time.Sleep(ms(math.Pow(float64(strings.Count(c, `\\`))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Cookie" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-7592") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestForwarded: Rack 3.0's Forwarded parsing, simulated: quadratic over a
+// run of spaces before "x;" (CVE-2024-26146).
+func TestForwarded(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if f := r.Header.Get("Forwarded"); strings.HasSuffix(f, "x;") && strings.Contains(f, "  ") {
+			time.Sleep(ms(math.Pow(float64(strings.Count(f, " "))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Forwarded" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-26146") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestTokenAuth: Rails's token authentication, simulated: every request
+// refused (401, WWW-Authenticate: Token), quadratic over a run of spaces
+// before "x," in the Authorization header (CVE-2024-47887). The 401 is the
+// page's own answer, not a refusal of the length.
+func TestTokenAuth(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/items" {
+			_, _ = fmt.Fprint(w, `<html><body><a href="/api/items">Items</a></body></html>`)
+			return
+		}
+		if a := r.Header.Get("Authorization"); strings.HasSuffix(a, "x,") && strings.Contains(a, "  ") {
+			time.Sleep(ms(math.Pow(float64(strings.Count(a, " "))/1000, 2)))
+		}
+		w.Header().Set("WWW-Authenticate", `Token realm="Application"`)
+		http.Error(w, "HTTP Token: Access denied.", http.StatusUnauthorized)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Authorization" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-47887") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestQueryString: Rails's logged parameter filtering, simulated:
+// quadratic over a query string's run of letters without an "=" before
+// "&=x", and the query refused past 10,000 characters as Puma refuses it
+// (CVE-2024-41128): the growth below the cap is enough.
+func TestQueryString(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.RawQuery
+		if len(q) > 10000 {
+			http.Error(w, "URI Too Long", http.StatusRequestURITooLong)
+			return
+		}
+		if strings.HasSuffix(q, "&=x") && !strings.Contains(strings.TrimSuffix(q, "&=x"), "=") {
+			time.Sleep(ms(3 * math.Pow(float64(len(q))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "(query string)" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-41128") {
+		t.Fatalf("findings %+v", rep.Findings)
 	}
 }

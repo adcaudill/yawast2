@@ -212,6 +212,52 @@ func viteFSApp(raw, hash bool) *httptest.Server {
 	}))
 }
 
+// viteInlineApp is viteFSApp that also serves /etc/passwd base64-encoded
+// with ?import&?inline=1.wasm?init (CVE-2025-31125) and at
+// /etc/passwd?.svg?.wasm?init (CVE-2025-31486).
+func viteInlineApp(inline, svg bool) *httptest.Server {
+	fs := viteFSApp(false, false)
+	module := `export default "data:application/wasm;base64,cm9vdDp4OjA6MDpyb290Oi9yb290Oi9iaW4vc2gK"`
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch uri := r.RequestURI; {
+		case uri == "/@fs/etc/passwd?import&?inline=1.wasm?init" && inline,
+			uri == "/etc/passwd?.svg?.wasm?init" && svg:
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, module)
+		case uri == "/etc/passwd?.svg?.wasm?init":
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			fs.Config.Handler.ServeHTTP(w, r)
+		}
+	}))
+}
+
+// TestViteInline: CVE-2025-31125 and CVE-2025-31486, each found from the
+// base64 data URL Vite serves, and neither on a fixed server.
+func TestViteInline(t *testing.T) {
+	for _, tt := range []struct {
+		inline, svg bool
+		want        string
+	}{
+		{true, true, "[" + ruleViteInline + " " + ruleViteSVG + "]"},
+		{false, true, "[" + ruleViteSVG + "]"},
+		{false, false, "[]"},
+	} {
+		srv := viteInlineApp(tt.inline, tt.svg)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, ViteFiles{})
+		srv.Close()
+		var got []string
+		for _, id := range enginetest.RuleIDs(rep) {
+			if id == ruleViteInline || id == ruleViteSVG {
+				got = append(got, id)
+			}
+		}
+		if fmt.Sprint(got) != tt.want {
+			t.Errorf("inline %v svg %v: %v, want %s", tt.inline, tt.svg, got, tt.want)
+		}
+	}
+}
+
 func TestViteFS(t *testing.T) {
 	for _, tt := range []struct {
 		raw, hash bool

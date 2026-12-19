@@ -216,7 +216,8 @@ rules:
       for its context, allowing an attacker to inject markup or script that runs
       in a victim's browser when they follow a crafted link. The evidence records
       the context (HTML, attribute, script, ...) and the injected markup that was
-      confirmed in the response.
+      confirmed in the response. A parameter of PATH_INFO is text added after a
+      script's path, which pages write back as their own address (PHP_SELF).
     remediation: >-
       Encode output for the context it is written to (HTML body, attribute,
       JavaScript, URL) using a templating system that does this automatically;
@@ -391,7 +392,9 @@ rules:
       A parameter sends the browser to any URL it is given, by a Location
       header, a meta refresh, or a script. Phishing links can then start on
       this trusted site and land on an attacker's; in OAuth and SSO flows,
-      redirects to attacker hosts can leak tokens.
+      redirects to attacker hosts can leak tokens. The input may be the path
+      (a server redirecting //host, or a directory, as written) or the
+      Referer of a redirect back to where the visitor came from.
     remediation: >-
       Redirect only to relative paths or an allowlist of hosts, compared
       after parsing the URL (not by string prefix); reject protocol-relative
@@ -830,7 +833,9 @@ rules:
       User input is passed to an operating system shell, allowing an attacker to
       run arbitrary commands with the privileges of the application. Confirmed
       either by command output appearing in the response (output-based) or by
-      response delays that follow an injected sleep (time-based).
+      response delays that follow an injected sleep (time-based). Evidence
+      with sent_as means the parameter went as an array (name[]): a sanitizer
+      written for strings passed its element whole.
     remediation: >-
       Avoid invoking a shell with user input; call programs directly with an
       argument list, use library APIs instead of external commands, and validate
@@ -1113,7 +1118,9 @@ rules:
       as a separate header. An attacker can add headers (Set-Cookie to fix a
       session, or a Location) to responses for links they send, and with a
       blank line, a body of their choosing (cross-site scripting), or poison
-      caches. The evidence names the line break that worked.
+      caches. The evidence names the line break that worked; a bare CR
+      (technique cr, firm) is read from the raw header block, which ends a
+      line for some clients and proxies though not for others.
     remediation: >-
       Never copy request input into response headers unchecked: reject or
       strip CR and LF (and their encoded and Unicode forms), and use the
@@ -1184,7 +1191,9 @@ rules:
       came back with the file's content. An attacker can read files the
       application can, reach internal services (server-side request
       forgery), and often exhaust the server. A technique of
-      content-type-switch means an endpoint that takes JSON also parses XML.
+      content-type-switch means an endpoint that takes JSON also parses XML;
+      xml-parameter, that a parameter holding an XML document is parsed
+      (Solr's XML query parser, CVE-2017-12629).
     remediation: >-
       Disable DTDs (or at least external entities and external DTDs) in the
       XML parser; most parsers have a secure-processing setting. If an

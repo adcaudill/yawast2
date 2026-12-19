@@ -12,7 +12,7 @@ description: "User input is passed to an operating system shell, allowing an att
 
 ## What it means
 
-User input is passed to an operating system shell, allowing an attacker to run arbitrary commands with the privileges of the application. Confirmed either by command output appearing in the response (output-based) or by response delays that follow an injected sleep (time-based).
+User input is passed to an operating system shell, allowing an attacker to run arbitrary commands with the privileges of the application. Confirmed either by command output appearing in the response (output-based) or by response delays that follow an injected sleep (time-based). Evidence with sent_as means the parameter went as an array (name[]): a sanitizer written for strings passed its element whole.
 
 ## Impact
 

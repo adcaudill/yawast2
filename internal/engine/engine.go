@@ -701,6 +701,14 @@ func (r *runner) addFinding(m Meta, f finding.Finding) (bool, error) {
 
 	r.mu.Lock()
 	if r.seen[f.Fingerprint] {
+		// The same finding again: kept once, as its most confident report
+		// (an in-band SSRF's firm, then its out-of-band lookup's certain).
+		for i := range r.findings {
+			if r.findings[i].Fingerprint == f.Fingerprint && f.Confidence > r.findings[i].Confidence {
+				r.findings[i] = f
+				break
+			}
+		}
 		r.mu.Unlock()
 		return false, nil
 	}

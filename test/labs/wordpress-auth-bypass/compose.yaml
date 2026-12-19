@@ -1,0 +1,53 @@
+# WordPress with plugins whose flaws sign a visitor in as anyone, for
+# dedicated checks: WooCommerce Payments (CVE-2023-28121: a request header
+# names the user a REST request runs as) and Really Simple Security
+# (CVE-2024-10924: its two-factor step signs in without a valid nonce),
+# vulnerable and fixed releases, each set its own site. See README.md.
+#   docker compose -f test/labs/wordpress-auth-bypass/compose.yaml up -d
+#   docker compose -f test/labs/wordpress-auth-bypass/compose.yaml wait setup-vulnerable setup-fixed
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: root
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+x-wp: &wp
+  image: wordpress:6.4-php8.1-apache
+  depends_on: {db: {condition: service_healthy}}
+x-setup: &setup
+  image: wordpress:cli-php8.1
+  user: "33:33"
+  entrypoint: ["sh", "/setup.sh"]
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wp-vulnerable:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln}
+    volumes: ["vulnerable:/var/www/html"]
+    ports: ["127.0.0.1:10206:80"]
+  wp-fixed:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed}
+    volumes: ["fixed:/var/www/html"]
+    ports: ["127.0.0.1:10207:80"]
+  setup-vulnerable:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10206",
+                  PLUGINS: "woocommerce.7.5.1 woocommerce-payments.5.6.1 really-simple-ssl.9.1.1"}
+    volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-vulnerable]
+  setup-fixed:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10207",
+                  PLUGINS: "woocommerce.7.5.1 woocommerce-payments.5.6.2 really-simple-ssl.9.1.2"}
+    volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-fixed]
+volumes:
+  vulnerable:
+  fixed:

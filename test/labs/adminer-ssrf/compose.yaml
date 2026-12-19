@@ -1,0 +1,12 @@
+# Adminer for apps.adminer-ssrf (CVE-2021-21311: the Elasticsearch and
+# ClickHouse drivers' error page shows what the server field's host
+# answered): 4.7.8 and 4.7.9 (the fix), the official images (every
+# driver). See README.md.
+#   docker compose -f test/labs/adminer-ssrf/compose.yaml up -d
+services:
+  adminer-478:
+    image: adminer:4.7.8
+    ports: ["127.0.0.1:10351:8080"]
+  adminer-479:
+    image: adminer:4.7.9
+    ports: ["127.0.0.1:10352:8080"]

@@ -23,7 +23,11 @@ const (
 	ruleCORSReflected = "http.cors.origin-reflected"
 	ruleCORSSubdomain = "http.cors.subdomain-trusted"
 	ruleCORSInsecure  = "http.cors.http-origin-trusted"
+	ruleCORSPrivate   = "http.cors.private-network"
 )
+
+// maxPrivateNetworkPages bounds the pages sent a private network preflight.
+const maxPrivateNetworkPages = 3
 
 // maxCORSPages bounds how many pages are probed with foreign origins.
 const maxCORSPages = 50
@@ -52,6 +56,13 @@ const maxCORSPages = 50
 //   - failing those, any subdomain of the site's domain (one taken over, or
 //     with an XSS, reads the site as its users), and, on HTTPS, the site's
 //     own name over http:// (an attacker on the network can answer for it).
+//
+// A few pages are also sent a preflight from a foreign origin asking for
+// private network access (Access-Control-Request-Private-Network: true):
+// browsers let a public site's page send requests to a server on a
+// private network only when that server allows it, and one allowing it
+// for any origin is reachable through any page its users visit
+// (Flask-CORS before 5.0.0 allowed it by default, CVE-2024-6221).
 type CORS struct{}
 
 func (CORS) Meta() engine.Meta {
@@ -60,15 +71,19 @@ func (CORS) Meta() engine.Meta {
 		Name: "CORS policy",
 		Description: "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike " +
 			"(prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, " +
-			"and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
+			"and http:// origins, to find those allowed together with Access-Control-Allow-Credentials, and sends a " +
+			"private network preflight to see whether any origin may reach the site from a public page.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"cors", "headers"},
-		Rules:         []string{ruleCORSWildcard, ruleCORSReflected, ruleCORSSubdomain, ruleCORSInsecure},
+		Rules:         []string{ruleCORSWildcard, ruleCORSReflected, ruleCORSSubdomain, ruleCORSInsecure, ruleCORSPrivate},
 	}
 }
 
 func (CORS) Run(ctx context.Context, env *engine.Env) error {
+	if f := probePrivateNetwork(ctx, env); f != nil {
+		env.Emit(*f)
+	}
 	probed := 0
 	seen := map[string]bool{}
 	for _, ex := range pages(env) {
@@ -231,6 +246,53 @@ func probeOrigin(ctx context.Context, env *engine.Env, rawURL, origin string) *h
 // signed out unless it carries the X-WP-Nonce a page of the site's own
 // gives, which another origin can't read. So a foreign origin reads only
 // what anyone can.
+// probePrivateNetwork sends a few of the site's pages a preflight from a
+// foreign origin asking for private network access, and reports the first
+// that allows it for that origin (or any).
+func probePrivateNetwork(ctx context.Context, env *engine.Env) *finding.Finding {
+	tried := 0
+	seen := map[string]bool{}
+	for _, page := range pages(env) {
+		u := page.Request.URL
+		if tried >= maxPrivateNetworkPages || ctx.Err() != nil {
+			break
+		}
+		if seen[u.Path] || page.Request.Method != http.MethodGet || page.Response.StatusCode >= 400 ||
+			!strings.EqualFold(u.Host, env.Target.Host) {
+			continue
+		}
+		seen[u.Path] = true
+		tried++
+		origin := "https://" + strings.ToLower(inject.Letters(10)) + ".example.net"
+		req, err := http.NewRequestWithContext(ctx, http.MethodOptions, u.String(), nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Access-Control-Request-Method", http.MethodGet)
+		req.Header.Set("Access-Control-Request-Private-Network", "true")
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		h := ex.Response.Header
+		allowed := h.Get("Access-Control-Allow-Origin")
+		if !strings.EqualFold(strings.TrimSpace(h.Get("Access-Control-Allow-Private-Network")), "true") ||
+			(allowed != "*" && allowed != origin) {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = "OPTIONS with Origin: " + origin + ", Access-Control-Request-Private-Network: true"
+		ev.Highlight = "Access-Control-Allow-Private-Network: true"
+		ev.Data = map[string]string{"origin": origin, "allowed_origin": allowed,
+			"shown": "a preflight from a foreign origin asking for private network access was allowed: a public page " +
+				"any user of the site visits may send it requests on the user's network"}
+		return &finding.Finding{RuleID: ruleCORSPrivate, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: u.String(), Method: http.MethodOptions}, Evidence: ev}
+	}
+	return nil
+}
+
 func wpREST(h http.Header) bool {
 	for _, v := range h.Values("Access-Control-Allow-Headers") {
 		for _, name := range strings.Split(v, ",") {

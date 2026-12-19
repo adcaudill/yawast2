@@ -34,6 +34,9 @@ var (
 	// TargetPoints are the parameters of the target request itself
 	// (discovery.target), tested first with the values given.
 	TargetPoints = engine.NewKey[[]inject.Point]("inject.target-points")
+	// ProductDirs are directories recognized products serve files from
+	// (internal/endpoints), for http.static-traversal.
+	ProductDirs = engine.NewKey[[]string]("catalog.product-dirs")
 
 	// Scripts are same-origin JavaScript responses: crawled, or fetched by
 	// js.libraries because a page referenced them. Appended in
@@ -52,6 +55,13 @@ var (
 	// that it ruled out as injection (an unknown column name, which letters
 	// get as well): http.errors reports them as errors shown.
 	NotInjectionErrors = engine.NewKey[[]*httpx.Exchange]("sqli.not-injection-errors")
+
+	// RefusedRoutes are API routes that answered 401 or 403 to a request
+	// without parameters, declaring none (discovery.wp-rest's): a route
+	// may refuse until it's sent the parameter it reads (Paid Memberships
+	// Pro's order route, until code), for discovery.params to find.
+	// Appended in PhaseAnalysis.
+	RefusedRoutes = engine.NewKey[[]*httpx.Exchange]("http.refused-routes")
 
 	// Forms are HTML forms found while crawling. Appended in PhaseDiscovery.
 	// ClientRoutes are a single-page application's own pages, from its
@@ -287,7 +297,7 @@ func SortedPages(kb *engine.KB) []*httpx.Exchange {
 // request's first, then those discovered, once each (by Point.Key), and
 // only the parameters named by --param, if any.
 func InjectionPoints(env *engine.Env) []inject.Point {
-	seen := map[string]bool{}
+	seen := map[string]int{} // key: its index in out
 	var out []inject.Point
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
@@ -296,9 +306,18 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		if ownSignInName(env, p) {
 			continue
 		}
-		if k := p.Key(); !seen[k] {
-			seen[k] = true
+		k := p.Key()
+		i, dup := seen[k]
+		if !dup {
+			seen[k] = len(out)
 			out = append(out, p)
+			continue
+		}
+		// The same input seen again: one with a value is kept over one
+		// without (a link's empty target= beside a product's known
+		// target=db_sql.php: the value shows what the input takes).
+		if out[i].Value == "" && p.Value != "" {
+			out[i] = p
 		}
 	}
 	return out

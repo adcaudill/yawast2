@@ -40,6 +40,14 @@ var (
 	// rateWindow is how many recent sends the rate in effect is measured
 	// over, when the first refusal comes.
 	rateWindow = 64
+	// A path refused for slowRecovery or longer before it answers again,
+	// maxSlowRecoveries times, while no other path is refused, is given
+	// up on: a site's limit lets the slowed client through within moments
+	// (other requests to the same path get through), a form's own limit
+	// (WordPress's, one comment every 15 seconds) holds each run of
+	// refusals as long as it says.
+	slowRecovery      = 5 * time.Second
+	maxSlowRecoveries = 3
 )
 
 // throttle slows the client to what the target accepts. A target that
@@ -66,6 +74,87 @@ type throttle struct {
 	lastCut    time.Time // when the rate last dropped
 	lastChange time.Time // when the rate last dropped or rose
 	cuts       int
+	// While every refusal comes from one path (a form's own flood limit,
+	// as WordPress's comment form answers 429 to comments posted too
+	// quickly), only that path waits: refused paths holds each path
+	// refused, and paths the pause of each while there is only one.
+	// Refusals from a second path are the site's limit (above).
+	refusedPaths map[string]bool
+	paths        map[string]*pathLimit
+	runStart     map[string]time.Time // each path's first refusal since it last answered
+	slowRuns     map[string]int       // each path's runs of refusals slowRecovery or longer
+}
+
+// pathLimit is the pause of one path refusing requests as too many.
+type pathLimit struct {
+	until  time.Time
+	pause  time.Duration
+	gaveUp bool // still refused after the retries: its requests get no answer
+	// othersAnswered: another path was answered since this one's first
+	// refusal, so the limit is this path's, not the site's (a site whose
+	// requests all go to one path can't tell them apart: the site's).
+	othersAnswered bool
+}
+
+// pathKey is the method and path a refusal is kept under.
+func pathKey(req *http.Request) string {
+	if req == nil || req.URL == nil {
+		return ""
+	}
+	return req.Method + " " + req.URL.Path
+}
+
+// onePath reports whether every refusal so far came from key's path.
+func (t *throttle) onePath(key string) bool {
+	return key != "" && len(t.refusedPaths) == 1 && t.refusedPaths[key]
+}
+
+// waitPath holds a request to a path refusing requests on its own until
+// its pause is over; a path given up on answers ErrThrottled at once.
+func (t *throttle) waitPath(ctx context.Context, key string) error {
+	t.mu.Lock()
+	p := t.paths[key]
+	var d time.Duration
+	gaveUp := false
+	if p != nil {
+		d, gaveUp = time.Until(p.until), p.gaveUp
+	}
+	t.mu.Unlock()
+	if gaveUp {
+		t.gaveUp.Add(1)
+		return ErrThrottled
+	}
+	if d <= 0 {
+		return nil
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+// givenUp reports whether key's path was given up on.
+func (t *throttle) givenUp(key string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	p := t.paths[key]
+	return p != nil && p.gaveUp
+}
+
+// giveUpPath marks key's path, refusing on its own, as given up on.
+func (t *throttle) giveUpPath(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	// A path still refused after the retries, not once answered since its
+	// first refusal, refuses on its own (a site's limit lets a slowed
+	// client through again): later requests to it get no answer at once.
+	if p := t.paths[key]; p != nil {
+		p.gaveUp = true
+	}
 }
 
 // Throttling says how the target's limit on requests slowed the scan.
@@ -176,6 +265,43 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		t.firstHit = now
 	}
 	d, ok := retryAfter(resp.Header.Get("Retry-After"), now)
+	key := pathKey(resp.Request)
+	if t.refusedPaths == nil {
+		t.refusedPaths, t.paths = map[string]bool{}, map[string]*pathLimit{}
+		t.runStart, t.slowRuns = map[string]time.Time{}, map[string]int{}
+	}
+	t.refusedPaths[key] = true
+	if t.runStart[key].IsZero() {
+		t.runStart[key] = now
+	}
+	if t.paths[key] == nil {
+		t.paths[key] = &pathLimit{}
+	}
+	if t.onePath(key) && t.slowRuns[key] >= maxSlowRecoveries {
+		t.paths[key].gaveUp = true
+		return "gave up on " + key + " (it alone refused, each time for " + slowRecovery.String() + " or more)", false
+	}
+	if p := t.paths[key]; t.onePath(key) && p.othersAnswered {
+		// Only this path refuses, while others are answered: it waits,
+		// the rest of the scan doesn't.
+		if !ok {
+			p.pause = max(defaultPause, min(2*p.pause, maxPause))
+			d = p.pause
+		}
+		d = min(max(d, 500*time.Millisecond), maxPause)
+		p.until = now.Add(d)
+		return "pause " + d.Round(100*time.Millisecond).String() + " for " + key + " (only it refused)", false
+	}
+	if len(t.refusedPaths) > 1 {
+		// The site's limit: the pause below holds every path (a path
+		// already given up on stays so).
+		for k, p := range t.paths {
+			p.until, p.pause, p.othersAnswered = time.Time{}, 0, false
+			if !p.gaveUp && k != key {
+				delete(t.paths, k)
+			}
+		}
+	}
 	if !ok {
 		if t.pause == 0 {
 			t.pause = defaultPause
@@ -236,12 +362,27 @@ func (t *throttle) observedRate(now time.Time) rate.Limit {
 
 // answered records an answer not refused: a run of them raises the rate
 // by a quarter, up to the user's limit.
-func (t *throttle) answered() {
+func (t *throttle) answered(key string) {
 	if t.refused.Load() == 0 {
 		return
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.pause = 0 // the backoff doubles only over refusals in a row
+	if start := t.runStart[key]; !start.IsZero() {
+		if time.Since(start) >= slowRecovery {
+			t.slowRuns[key]++
+		}
+		delete(t.runStart, key)
+	}
+	if p := t.paths[key]; p != nil && !p.gaveUp {
+		delete(t.paths, key) // the path answers: not refusing on its own
+	}
+	for k, p := range t.paths {
+		if k != key {
+			p.othersAnswered = true
+		}
+	}
 	if t.limiter == nil || time.Since(t.lastChange) < recoverEvery {
 		return
 	}

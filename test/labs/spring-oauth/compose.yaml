@@ -1,0 +1,14 @@
+# Spring Security OAuth's authorization endpoint (basic authentication
+# admin / admin), for validating inject.el against CVE-2016-4977 (the
+# whitelabel error page evaluates ${...} in response_type): 2.0.8 (vulhub's
+# image) and 2.0.10 (fixed: vulhub's demo rebuilt, fixed/). See README.md.
+#   docker compose -f test/labs/spring-oauth/compose.yaml up -d --build
+services:
+  oauth-208:
+    image: vulhub/spring-security-oauth2:2.0.8
+    platform: linux/amd64
+    ports: ["127.0.0.1:10301:8080"]
+  oauth-2010:
+    build: ./fixed
+    platform: linux/amd64
+    ports: ["127.0.0.1:10302:8080"]

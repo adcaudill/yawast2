@@ -12,7 +12,7 @@ description: "A request parameter is reflected into the page without encoding su
 
 ## What it means
 
-A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response.
+A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response. A parameter of PATH_INFO is text added after a script's path, which pages write back as their own address (PHP_SELF).
 
 ## Impact
 

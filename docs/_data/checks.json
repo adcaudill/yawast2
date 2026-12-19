@@ -1057,6 +1057,20 @@
     ]
   },
   {
+    "id": "discovery.product-endpoints",
+    "name": "Product endpoints",
+    "description": "Recognizes products from the collected pages and makes their known parameterized endpoints (XML-RPC handlers, RPC scripts, APIs taking a URL) injection points for the generic checks.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "injection"
+    ],
+    "after": [
+      "discovery.render"
+    ]
+  },
+  {
     "id": "discovery.render",
     "name": "Client-rendered pages",
     "description": "Detects JavaScript application shells and renders them in headless Chrome to find their links, forms, parameters, and API requests (--render).",
@@ -1674,6 +1688,22 @@
     ]
   },
   {
+    "id": "apps.adminer-ssrf",
+    "name": "Adminer shows what its Elasticsearch driver fetched (CVE-2021-21311)",
+    "description": "On Adminer's sign-in form, signs in once with the Elasticsearch driver and the server set to a page example.com answers 404 for: its page in Adminer's error means Adminer shows what it fetches from any host. One sign-in attempt, without credentials.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "adminer",
+      "php",
+      "ssrf"
+    ],
+    "rules": [
+      "app.adminer.cve-2021-21311"
+    ]
+  },
+  {
     "id": "apps.aiohttp-static",
     "name": "aiohttp static route path traversal (CVE-2024-23334)",
     "description": "On aiohttp, requests /etc/passwd from the site's static directories through ../ segments: the file means a follow_symlinks static route serves any file. Reads only.",
@@ -2160,6 +2190,22 @@
     ]
   },
   {
+    "id": "apps.grafana-redirect",
+    "name": "Grafana static path open redirect (CVE-2025-4123)",
+    "description": "On Grafana, asks /public/..%2F%5c\u003chost\u003e%2F%3F%2F..%2F..: a redirect to /\\\u003chost\u003e (another site, to a browser) means the static handler redirects anywhere.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "redirect"
+    ],
+    "rules": [
+      "app.grafana.cve-2025-4123"
+    ]
+  },
+  {
     "id": "apps.grafana-traversal",
     "name": "Grafana plugin path traversal (CVE-2021-43798)",
     "description": "On Grafana, asks for conf/defaults.ini through a bundled plugin's static files with ../: the file's contents mean any file the server reads can be read without signing in. Reads one file.",
@@ -2480,6 +2526,22 @@
     ],
     "rules": [
       "app.minio.cve-2023-28432"
+    ]
+  },
+  {
+    "id": "apps.mongo-express",
+    "name": "mongo-express checkValid code execution (CVE-2019-10758)",
+    "description": "On mongo-express, sends /checkValid documents that reach process through Function, valid only when a condition on its pid holds: Valid, then Invalid, means anyone reaching it runs code on the server.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "mongo-express",
+      "node",
+      "rce"
+    ],
+    "rules": [
+      "app.mongo-express.cve-2019-10758"
     ]
   },
   {
@@ -2966,6 +3028,22 @@
     ]
   },
   {
+    "id": "apps.salt-api",
+    "name": "Salt API SSH client without authentication (CVE-2020-25592)",
+    "description": "On Salt's REST API (its root's client list), posts /run with the SSH client, a random hex token, and a target that matches nothing, and the same with a malformed token: the first answered past authentication while the second is refused means any token is taken. Nothing runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "salt",
+      "python",
+      "rce"
+    ],
+    "rules": [
+      "app.salt.cve-2020-25592"
+    ]
+  },
+  {
     "id": "apps.shellshock",
     "name": "Bash Shellshock in CGI scripts (CVE-2014-6271, CVE-2014-6278)",
     "description": "Sends CGI scripts (crawled, and common names under /cgi-bin/) function definitions in headers that echo the product of two random numbers, reporting the product in the response (and, with --oob, a lookup).",
@@ -3012,6 +3090,22 @@
         ],
         "evidence": true
       }
+    ]
+  },
+  {
+    "id": "apps.skywalking-sqli",
+    "name": "SkyWalking GraphQL metrics query SQL injection (CVE-2020-9483)",
+    "description": "On SkyWalking's GraphQL API, asks getLinearIntValues with a metric id that adds a UNION row computing a marker and a product: both in the database's error mean the id is put in the SQL. It only reads.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "skywalking",
+      "java",
+      "sqli"
+    ],
+    "rules": [
+      "app.skywalking.cve-2020-9483"
     ]
   },
   {
@@ -3573,8 +3667,8 @@
   },
   {
     "id": "apps.vite-files",
-    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092, CVE-2025-30208, CVE-2025-32395)",
-    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, sends HEAD requests for denied .env files with ?raw and at //, and asks /@fs/ for /etc/passwd with ?raw?? and through a #: whether the server.fs restrictions are skipped.",
+    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092, CVE-2025-30208, CVE-2025-32395, CVE-2025-31125, CVE-2025-31486)",
+    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, sends HEAD requests for denied .env files with ?raw and at //, and asks /@fs/ for /etc/passwd with ?raw??, through a #, with ?import\u0026?inline=1.wasm?init, and with ?.svg?.wasm?init: whether the server.fs restrictions are skipped.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3587,7 +3681,9 @@
       "app.vite.cve-2026-39364",
       "app.vite.cve-2023-34092",
       "app.vite.cve-2025-30208",
-      "app.vite.cve-2025-32395"
+      "app.vite.cve-2025-32395",
+      "app.vite.cve-2025-31125",
+      "app.vite.cve-2025-31486"
     ]
   },
   {
@@ -3641,6 +3737,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-fastest-cache",
+    "name": "WordPress WP Fastest Cache SQL injection (CVE-2023-6063)",
+    "description": "On WordPress with WP Fastest Cache before 1.2.2 (its readme), sends a wordpress_logged_in cookie whose user name adds a condition that sleeps, and the same sleeping zero: slow by the sleep twice (3 and 5 seconds) while the control isn't means the cookie reaches SQL. It only sleeps.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2023-6063"
+    ]
+  },
+  {
     "id": "apps.wordpress-kubio",
     "name": "WordPress Kubio AI Page Builder file inclusion (CVE-2025-2294)",
     "description": "On WordPress with the Kubio plugin, asks the home page to include /etc/passwd through Kubio's classic-template parameter: the file in the page means any file is included without credentials.",
@@ -3654,6 +3766,54 @@
     ],
     "rules": [
       "app.wordpress.cve-2025-2294"
+    ]
+  },
+  {
+    "id": "apps.wordpress-loginizer",
+    "name": "WordPress Loginizer SQL injection by version (CVE-2020-27615)",
+    "description": "On WordPress, reads the Loginizer plugin's readme.txt: a version before 1.6.4 puts a failed sign-in's username in SQL. Version only: no sign-in is tried.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2020-27615"
+    ]
+  },
+  {
+    "id": "apps.wordpress-really-simple-security",
+    "name": "WordPress Really Simple Security two-factor bypass (CVE-2024-10924)",
+    "description": "On WordPress with Really Simple Security's two-factor step in its REST index, sends the step a user ID no site has and a made-up nonce: a sign-in cookie set for it means the nonce isn't checked. No real user is signed in.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "rules": [
+      "app.wordpress.cve-2024-10924"
+    ]
+  },
+  {
+    "id": "apps.wordpress-woocommerce-payments",
+    "name": "WordPress WooCommerce Payments authentication bypass (CVE-2023-28121)",
+    "description": "On WordPress, asks /wp-json/wp/v2/users/me without credentials and with X-WCPAY-PLATFORM-CHECKOUT-USER: 1: refused, then answered as a user, means the header signs a request in as anyone. It only reads.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "rules": [
+      "app.wordpress.cve-2023-28121"
     ]
   },
   {
@@ -4040,7 +4200,7 @@
   {
     "id": "http.cors",
     "name": "CORS policy",
-    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials, and sends a private network preflight to see whether any origin may reach the site from a public page.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -4051,7 +4211,8 @@
       "http.cors.wildcard",
       "http.cors.origin-reflected",
       "http.cors.subdomain-trusted",
-      "http.cors.http-origin-trusted"
+      "http.cors.http-origin-trusted",
+      "http.cors.private-network"
     ]
   },
   {
@@ -4141,7 +4302,7 @@
   {
     "id": "http.forbidden-bypass",
     "name": "Access rules bypassed (401, 403)",
-    "description": "Requests URLs the site refused (401, 403) with the path written other ways, a front end's rewrite headers, and loopback client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
+    "description": "Requests URLs the site refused (401, 403, or a redirect to sign in) with the path written other ways, after an open directory and ../, with a front end's rewrite headers, and with loopback client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -4323,6 +4484,20 @@
     ]
   },
   {
+    "id": "http.range-amplification",
+    "name": "Overlapping byte ranges answered in full",
+    "description": "Asks a small static file for the whole file 20 times in one Range header: a multipart answer many times the file's size means overlapping ranges aren't merged or refused.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "dos"
+    ],
+    "rules": [
+      "http.range.amplified"
+    ]
+  },
+  {
     "id": "http.smuggling",
     "name": "HTTP request smuggling",
     "description": "Sends requests whose Content-Length and Transfer-Encoding (as written, and in forms front ends and servers read differently) disagree, timed so a back end that frames them differently from the front end waits (CL.TE, then TE.CL), and reports probes slow three times whose controls aren't.",
@@ -4334,6 +4509,12 @@
     ],
     "rules": [
       "http.smuggling"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Smuggles a GET in a POST's body past a header name long enough to overflow HAProxy's length field (CVE-2021-40346), and reports the next request answered as the smuggled one; the smuggled GET closes the back end's connection."
+      }
     ]
   },
   {
@@ -4366,6 +4547,19 @@
     ],
     "rules": [
       "http.soap.action-spoofing"
+    ]
+  },
+  {
+    "id": "http.static-traversal",
+    "name": "Static file path traversal",
+    "description": "Requests /etc/passwd and win.ini through each directory the site serves files from (and the usual static ones), climbing out with ../ as written, encoded and double-encoded: the file served is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "traversal"
+    ],
+    "rules": [
+      "http.static-traversal"
     ]
   },
   {
@@ -5001,7 +5195,7 @@
   {
     "id": "inject.xxe",
     "name": "XML external entities",
-    "description": "Sends XML bodies (and JSON bodies converted to XML) with an external entity that reads a system file, and reports requests whose responses contain the file.",
+    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -5143,6 +5337,12 @@
     ],
     "rules": [
       "inject.redos"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "On a page that sets a cookie, where the server may be Ruby: X-Forwarded-Host as a long run of letters and \"..\", which Rails before 6.1.7.1 and 7.0.4.1 matched with a quadratic pattern to find a cookie's domain (CVE-2023-22792). The header is the response's host: a cache keeping the response would serve it to others."
+      }
     ]
   },
   {

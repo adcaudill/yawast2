@@ -36,3 +36,22 @@ func TestOwnSignInNameNotInjected(t *testing.T) {
 		}
 	}
 }
+
+// TestDuplicatePointKeepsValue: an input seen twice, empty (a link's
+// target=) and with a value (a product's known target=db_sql.php), is kept
+// once, with the value; a later empty one doesn't replace it.
+func TestDuplicatePointKeepsValue(t *testing.T) {
+	u1, _ := url.Parse("http://pma.test/index.php?db=&target=&lang=en")
+	u2, _ := url.Parse("http://pma.test/index.php?target=db_sql.php")
+	pts := []inject.Point{
+		{Method: "GET", URL: u1, Name: "target", Value: "", Location: inject.LocQuery},
+		{Method: "GET", URL: u2, Name: "target", Value: "db_sql.php", Location: inject.LocQuery},
+		{Method: "GET", URL: u1, Name: "target", Value: "", Location: inject.LocQuery},
+	}
+	env := &engine.Env{Target: u1, KB: engine.NewKB()}
+	engine.Append(env.KB, Points, pts...)
+	got := InjectionPoints(env)
+	if len(got) != 1 || got[0].Value != "db_sql.php" {
+		t.Errorf("points %+v", got)
+	}
+}

@@ -556,6 +556,55 @@ rules:
     cwe: [1021]
     tags: [headers]
 
+  - id: http.range.amplified
+    name: Overlapping Byte Ranges Answered in Full
+    severity: low
+    description: >-
+      Asked for the whole of a small file many times over in one Range
+      header (bytes=0-,0-,...), the server sent the file once for each
+      range, in a multipart answer many times the file's size, rather than
+      merging the overlapping ranges or refusing them. One small request
+      makes the server send far more: an attacker multiplies a denial of
+      service (bandwidth, memory). Rack's Rack::Files before 2.2.8.1 and
+      3.0.9.1 (CVE-2024-26141) and Apache httpd before 2.2.20
+      (CVE-2011-3192, "Apache Killer") did this.
+    remediation: >-
+      Update the server (Rack 2.2.8.1, 3.0.9.1 or later), or have the front
+      end merge overlapping ranges, refuse requests with many of them, or
+      ignore Range for small files.
+    cwe: [400, 405]
+    tags: [headers, dos]
+    references:
+      - title: GHSA-xj5v-6v4g-jfw6 (CVE-2024-26141)
+        url: https://github.com/advisories/GHSA-xj5v-6v4g-jfw6
+      - title: RFC 9110 - Range requests (overlapping ranges)
+        url: https://www.rfc-editor.org/rfc/rfc9110#section-14.2
+
+  - id: http.static-traversal
+    name: Path Traversal Through a Static File Handler
+    severity: high
+    description: >-
+      The server serves files outside the directory a URL maps to: yawast
+      climbed out of it with ../ (as written, encoded, or encoded twice,
+      as a handler decodes after checking the path) and was sent
+      /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot
+      segment the container's protection misses; or, where the file was
+      refused, a listing of /etc). Anyone reads any file
+      the server process can: the application's source and configuration,
+      its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49
+      and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's
+      WEB-INF through %2e and %u002e, Spring on Jetty through UTF-8
+      characters its decoder truncates to .%u002e, and products' own
+      directories (Grafana's plugins, Flink's logs, Elasticsearch's site
+      plugins), which yawast climbs out of where it recognizes the
+      product.
+    remediation: >-
+      Update the server or framework serving the files; keep static
+      directories mapped to a directory holding only public files, and run
+      the server as a user that can't read the rest.
+    cwe: [22, 23]
+    tags: [traversal]
+
   - id: http.alias-traversal
     name: Path Traversal Through an Alias (nginx Off-by-Slash)
     severity: high
@@ -830,10 +879,14 @@ rules:
     name: Access Rule Bypassed
     severity: medium
     description: >-
-      A URL the site refuses (401, 403) is served another way: with its path
-      written differently (a trailing slash, a matrix parameter such as ..;/
-      that Tomcat and Spring drop, %2e, upper case, a trailing %0a that
-      Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978),
+      A URL the site refuses (401, 403, or a redirect to sign in) is served
+      another way: with its path written differently (a trailing slash, a
+      matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper
+      case, a trailing %0a that Spring Security's regex matchers missed
+      before 5.6.4, CVE-2022-22978, a leading /. or /x/..; that Apache
+      Shiro's rules missed, CVE-2010-3863 and CVE-2020-1957), after an
+      open directory and ../ (/res/../admin, which a rule allowing the
+      directory by its prefix passes, as TeamCity's did, CVE-2024-27199),
       through a front end's
       rewrite header (X-Original-URL), or with the client's address claimed
       as loopback in a header anyone can send. The rule refusing it matches
@@ -1369,6 +1422,31 @@ rules:
         url: https://portswigger.net/web-security/cors
 
   # WebSockets.
+  - id: http.cors.private-network
+    name: CORS Allows Private Network Access From Any Origin
+    severity: low
+    description: >-
+      The site answers a preflight from a foreign origin asking for private
+      network access (Access-Control-Request-Private-Network) with
+      Access-Control-Allow-Private-Network: true. Browsers let a public
+      web page send requests to a server on a private network (a device's
+      admin page, an internal API) only when that server allows it: one
+      that allows it for any origin can be reached, through its users'
+      browsers, from any page they visit. Flask-CORS before 5.0.0 allowed
+      it by default (CVE-2024-6221). It matters most for a site on a
+      private network or a user's own machine.
+    remediation: >-
+      Don't allow private network access, or allow it only for the
+      origins that need it (Flask-CORS: allow_private_network=False, the
+      default from 5.0.0).
+    cwe: [942]
+    tags: [cors, headers]
+    references:
+      - title: Private Network Access (WICG)
+        url: https://wicg.github.io/private-network-access/
+      - title: GHSA-hxwh-jpp2-84pm (CVE-2024-6221)
+        url: https://github.com/advisories/GHSA-hxwh-jpp2-84pm
+
   - id: http.upload.executed
     name: File Upload Runs Server Code
     severity: critical
@@ -2319,7 +2397,10 @@ rules:
       CVE-2021-36740): found the same way, then confirmed, when the finding
       is certain, by leaving the start of a request for a random path on the
       server's connection and receiving its response to a following
-      request.
+      request. CL.0 (at --level dangerous only) is HAProxy's header name
+      overflow (CVE-2021-40346): a name over 255 characters made it send the
+      server no body length while it forwarded the body, so a GET smuggled
+      in a POST's body was answered to the next request.
     remediation: >-
       Upgrade the front end and the server. Have the front end reject
       requests with both Content-Length and Transfer-Encoding, or any

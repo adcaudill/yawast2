@@ -23,5 +23,42 @@
  "rails-32": [],
  "java": [],
  "php": [],
- "go": []
+ "go": [],
+ "rack-309": [
+  "GET / Forwarded (firm)",
+  "POST / Content-Type (firm)"
+ ],
+ "rack-3091": [],
+ "rack-2263": [
+  "GET / Accept-Encoding (firm)"
+ ],
+ "rack-2264": [],
+ "rails-713": [
+  "GET / Accept (firm)",
+  "GET /search q (certain)"
+ ],
+ "rails-7131": [
+  "GET /search q (certain)"
+ ],
+ "rack-226": [
+  "GET /assets/site.css Range (firm)"
+ ],
+ "rack-2262": [],
+ "rails-704": [
+  "GET / X-Forwarded-Host (firm)"
+ ],
+ "rails-7041": [],
+ "bottle-3125": [
+  "GET / Cookie (firm)"
+ ],
+ "bottle-3126": [],
+ "tornado-641": [
+  "GET / Cookie (firm)"
+ ],
+ "tornado-642": [],
+ "rails-714": [
+  "GET / (query string) (firm)",
+  "GET /api/items Authorization (firm)"
+ ],
+ "rails-7141": []
 }

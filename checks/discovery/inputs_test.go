@@ -68,7 +68,8 @@ func TestInputs(t *testing.T) {
 	var got []string
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Crawl{MaxPages: 10}, Inputs{}, inputPoints{got: &got})
 	slices.Sort(got)
-	want := []string{"cookie lookup /shop/ ", "cookie sort /list name", "header X-Region /region "}
+	// The form's field, empty, is filled as a person would (inject.PlausibleFor).
+	want := []string{"cookie lookup /shop/ yawast", "cookie sort /list name", "header X-Region /region "}
 	if !slices.Equal(got, want) {
 		t.Errorf("points: %q, want %q", got, want)
 	}

@@ -18,3 +18,9 @@ docker compose -f test/labs/webmin/compose.yaml down
 The check posts `old=yawast|echo <marker>$((a*b))` for a user that
 doesn't exist: the marker and the product in the page mean the command
 ran. No password changes.
+
+The generic `inject.cmdi` finds it too (certain, at `--level intrusive`)
+given the form as Webmin posts it: `password_change.cgi` with
+`user=labnobody&pam=&expired=2&old=test&new1=test2&new2=test2`, its
+Referer and cookies. The user must not exist: for a real one, Webmin
+checks the password instead. `validate.py` runs both.

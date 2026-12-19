@@ -1,0 +1,30 @@
+# Apache Solr for the generic inject.xxe (CVE-2017-12629: the XML query
+# parser, defType=xmlparser, resolves external entities in q; blind):
+# 7.0.1 and 7.1.0 (the fix), the official images, each with a demo core. A
+# self-hosted interactsh-server answers the lab's DNS (*.oast.lab), for
+# --oob; see README.md.
+#   docker compose -f test/labs/solr-xxe/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.52.0/24}]
+x-solr: &solr
+  dns: [172.31.52.10]
+  depends_on: [interactsh]
+  command: ["solr-precreate", "demo"]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.lab", "-ip", "172.31.52.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.52.10}}
+    ports: ["127.0.0.1:10380:80"]
+  solr-701:
+    <<: *solr
+    image: solr:7.0.1
+    networks: {oob: {ipv4_address: 172.31.52.21}}
+    ports: ["127.0.0.1:10381:8983"]
+  solr-710:
+    <<: *solr
+    image: solr:7.1.0
+    networks: {oob: {ipv4_address: 172.31.52.22}}
+    ports: ["127.0.0.1:10382:8983"]

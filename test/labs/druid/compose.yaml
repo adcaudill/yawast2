@@ -1,6 +1,7 @@
-# Apache Druid 0.20.0 (CVE-2021-25646) and 0.20.1 (fixed): each a
-# coordinator that is also the overlord (which serves the indexer's
-# sampler), on ZooKeeper and Derby, for apps.druid; see README.md.
+# Apache Druid 0.20.0 (CVE-2021-25646, CVE-2021-36749), 0.20.1
+# (CVE-2021-36749) and 0.22.0 (neither): each a coordinator that is also
+# the overlord (which serves the indexer's sampler), on ZooKeeper and
+# Derby, for apps.druid and the generic inject.ssrf; see README.md.
 #   docker compose -f test/labs/druid/compose.yaml up -d
 x-druid: &druid
   command: ["coordinator"]
@@ -42,3 +43,13 @@ services:
       druid_zk_service_host: zk-0201
     depends_on: [zk-0201]
     ports: ["127.0.0.1:9772:8081"]
+  zk-0220:
+    image: zookeeper:3.5.10
+  druid-0220:
+    <<: *druid
+    image: apache/druid:0.22.0
+    environment:
+      <<: *env
+      druid_zk_service_host: zk-0220
+    depends_on: [zk-0220]
+    ports: ["127.0.0.1:9773:8081"]

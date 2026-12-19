@@ -327,17 +327,17 @@
   },
   "xsltdoc/error": {
    "want": [
-    "S"
+    "ES"
    ]
   },
   "xsltdoc/errors": {
    "want": [
-    "R"
+    "ER"
    ]
   },
   "xsltdoc/generic": {
    "want": [
-    "S"
+    "ES"
    ]
   },
   "xsltdoc/safe": {

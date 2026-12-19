@@ -54,5 +54,32 @@ func (Root) Run(ctx context.Context, env *engine.Env) error {
 		return fmt.Errorf("fetching target: %w", err)
 	}
 	engine.Set(env.KB, facts.Root, ex)
+	followRedirects(ctx, env, ex)
 	return nil
+}
+
+// maxRootRedirects bounds the same-origin redirects followed from the root.
+const maxRootRedirects = 3
+
+// followRedirects records, among the pages, where the target's same-origin
+// redirects lead (XWiki's root to its home page, Grafana's to /login): the
+// checks that recognize a product by its page see it, though the root is
+// a redirect and the crawl may not run (a scan of named checks). The root
+// stays the target's own answer.
+func followRedirects(ctx context.Context, env *engine.Env, ex *httpx.Exchange) {
+	for range maxRootRedirects {
+		if ex.Response.StatusCode < 300 || ex.Response.StatusCode >= 400 {
+			return
+		}
+		loc, err := ex.Response.Location()
+		if err != nil || !strings.EqualFold(loc.Host, env.Target.Host) || !strings.EqualFold(loc.Scheme, env.Target.Scheme) {
+			return
+		}
+		next, err := env.HTTP.Get(ctx, loc.String())
+		if err != nil {
+			return
+		}
+		engine.Append(env.KB, facts.Pages, next)
+		ex = next
+	}
 }

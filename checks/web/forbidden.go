@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,7 +25,8 @@ const ruleForbiddenBypass = "http.forbidden.bypass"
 // maxForbiddenTargets bounds the refused URLs tried.
 const maxForbiddenTargets = 20
 
-// Forbidden tries to reach what the site refuses (401, 403) another way,
+// Forbidden tries to reach what the site refuses (401, 403, or a redirect
+// to sign in) another way,
 // as the rules in front of an application often match a path as written
 // while the application reads it differently, or trust headers anyone can
 // send:
@@ -33,7 +35,11 @@ const maxForbiddenTargets = 20
 //     matrix parameter (..;/ and ;/, which Tomcat and Spring drop), %2e
 //     segments, a URL-encoded space, tab, line feed, or carriage return
 //     (Spring Security's regex matchers, CVE-2022-22978), upper case, a
-//     .json suffix;
+//     .json suffix; a leading /. or /yw/..; (Apache Shiro, CVE-2010-3863
+//     and CVE-2020-1957);
+//   - after an open directory and ../ (/res/../admin), which a rule that
+//     lets the directory through by its prefix passes (TeamCity,
+//     CVE-2024-27199): the site's own static directories, then common ones;
 //   - a front end's rewrite headers (X-Original-URL, X-Rewrite-URL) naming
 //     the path, on a request for /;
 //   - the client's address as loopback, in the headers proxies set
@@ -51,9 +57,9 @@ func (Forbidden) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "http.forbidden-bypass",
 		Name: "Access rules bypassed (401, 403)",
-		Description: "Requests URLs the site refused (401, 403) with the path written other ways, a front end's " +
-			"rewrite headers, and loopback client-address headers, and reports a page that comes back where a path " +
-			"that doesn't exist doesn't.",
+		Description: "Requests URLs the site refused (401, 403, or a redirect to sign in) with the path written " +
+			"other ways, after an open directory and ../, with a front end's rewrite headers, and with loopback " +
+			"client-address headers, and reports a page that comes back where a path that doesn't exist doesn't.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"access-control"},
@@ -73,6 +79,11 @@ var bypasses = []bypass{
 	{name: "trailing slash", path: func(p string) string { return strings.TrimSuffix(p, "/") + "/" }},
 	{name: "trailing /.", path: func(p string) string { return strings.TrimSuffix(p, "/") + "/." }},
 	{name: "leading //", path: func(p string) string { return "/" + p }},
+	// A rule matching the path as written misses it with /. before it, or
+	// a segment and ..; (which Tomcat drops), which the container resolves
+	// (Apache Shiro: CVE-2010-3863's /./, CVE-2020-1957's /x/..;/).
+	{name: "leading /.", path: func(p string) string { return "/." + p }},
+	{name: "leading segment and ..;", path: func(p string) string { return "/yw/..;" + p }},
 	{name: "matrix ..;/", path: func(p string) string { return withLast(p, func(last string) string { return "..;/" + last }) }},
 	{name: "matrix ;/", path: func(p string) string { return withLast(p, func(last string) string { return ";/" + last }) }},
 	{name: "%2e segment", path: func(p string) string { return withLast(p, func(last string) string { return "%2e/" + last }) }},
@@ -83,6 +94,18 @@ var bypasses = []bypass{
 	{name: "encoded line feed", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0a" }},
 	{name: "encoded carriage return", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0d" }},
 	{name: "upper case", path: func(p string) string { return withLast(p, strings.ToUpper) }},
+	// A rule matching a path's start as written ("/api/v1/" needs a
+	// session) misses it with its first segment in upper case, which a
+	// router matching without case still routes (Flowise before 1.8.1,
+	// CVE-2024-31621: /API/V1/...).
+	{name: "upper case first segment", path: func(p string) string {
+		rest := strings.TrimPrefix(p, "/")
+		first, tail, _ := strings.Cut(rest, "/")
+		if tail == "" && !strings.HasSuffix(rest, "/") {
+			return "/" + strings.ToUpper(first) // one segment: the same as "upper case"
+		}
+		return "/" + strings.ToUpper(first) + "/" + tail
+	}},
 	{name: ".json suffix", path: func(p string) string { return strings.TrimSuffix(p, "/") + ".json" }},
 	{name: "X-Original-URL", path: func(string) string { return "/" },
 		headers: func(p string) map[string]string { return map[string]string{"X-Original-URL": p} }},
@@ -107,7 +130,7 @@ func withLast(p string, f func(string) string) string {
 var plainPath = regexp.MustCompile(`^/[\w\-./~]*$`)
 
 func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
-	targets := refusedURLs(env)
+	targets := refusedURLs(ctx, env)
 	if len(targets) == 0 {
 		return nil
 	}
@@ -119,6 +142,7 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 	if err1 == nil && err2 == nil {
 		homeCmp = inject.NewComparer(home, home2)
 	}
+	prefixes := publicPrefixBypasses(env)
 	for _, t := range targets {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -132,7 +156,7 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 		p := t.Request.URL.Path
 		// A sibling that doesn't exist, for the control.
 		missing := strings.TrimSuffix(p[:strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')+1], "/") + "/yw" + strings.ToLower(inject.Letters(8))
-		for _, b := range bypasses {
+		for _, b := range append(append([]bypass(nil), bypasses...), prefixes...) {
 			ex := tryBypass(ctx, env, t.Request.URL, b, p)
 			if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || len(ex.Body) == 0 {
 				continue
@@ -171,6 +195,41 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
+// publicDirs are directories sites commonly leave open (static files),
+// tried after the site's own.
+var publicDirs = []string{"/static", "/css", "/js", "/images", "/img", "/res", "/resources", "/public", "/assets"}
+
+// maxPublicPrefixes bounds the public directories tried before each path.
+const maxPublicPrefixes = 10
+
+// publicPrefixBypasses are the refused path after an open directory and
+// ../ (/res/../admin/diagnostic.jsp), sent as written: a rule that lets the
+// directory through by its prefix passes it, and the server resolves the
+// ../ after (TeamCity's /res/, CVE-2024-27199; DataEase's /geo/,
+// CVE-2024-56511). The directories are the top-level ones the site's own
+// files come from, then the usual ones.
+func publicPrefixBypasses(env *engine.Env) []bypass {
+	var dirs []string
+	add := func(d string) {
+		if d != "" && d != "/" && !slices.Contains(dirs, d) && len(dirs) < maxPublicPrefixes {
+			dirs = append(dirs, d)
+		}
+	}
+	for _, c := range aliasCandidates(env) {
+		if staticFile.MatchString(c[1]) {
+			add("/" + strings.SplitN(strings.TrimPrefix(c[0], "/"), "/", 2)[0])
+		}
+	}
+	for _, d := range publicDirs {
+		add(d)
+	}
+	var out []bypass
+	for _, d := range dirs {
+		out = append(out, bypass{name: "open directory " + d + "/../", path: func(p string) string { return d + "/.." + p }})
+	}
+	return out
+}
+
 // tryBypass requests path p of u's site in way b.
 func tryBypass(ctx context.Context, env *engine.Env, u *url.URL, b bypass, p string) *httpx.Exchange {
 	raw := b.path(p)
@@ -199,19 +258,54 @@ func tryBypass(ctx context.Context, env *engine.Env, u *url.URL, b bypass, p str
 	return ex
 }
 
-// refusedURLs are the plain GET URLs the site refused (401, 403): crawled
-// pages and the refusals the scan received, one per path, the target's site
+// redirectsToSignIn reports whether ex redirects to a sign-in page on the
+// same site (redirectbody.go's toSignIn): a page refused by sending the
+// browser to sign in (TeamCity, Shiro's loginUrl, Openfire's console).
+func redirectsToSignIn(ex *httpx.Exchange) bool {
+	if st := ex.Response.StatusCode; st < 300 || st >= 400 {
+		return false
+	}
+	loc, err := ex.Response.Location()
+	if err != nil || !strings.EqualFold(loc.Host, ex.Request.URL.Host) {
+		return false
+	}
+	// A session in the path (/login;jsessionid=...) isn't part of its name.
+	path, _, _ := strings.Cut(loc.Path, ";")
+	return toSignIn(ex.Request.URL, path)
+}
+
+// refusedURLs are the plain GET URLs the site refused (401, 403, or a
+// redirect to sign in): crawled pages, the refusals the scan received, and
+// the API requests rendered pages made that the browser was refused
+// (fetched again, without their query: a single-page application's API
+// is called by its script, not the scan), one per path, the target's site
 // only, nothing that looks destructive; those the site links to first.
-func refusedURLs(env *engine.Env) []*httpx.Exchange {
+func refusedURLs(ctx context.Context, env *engine.Env) []*httpx.Exchange {
 	var all []*httpx.Exchange
 	all = append(all, facts.SortedPages(env.KB)...)
 	all = append(all, env.HTTP.Refused()...)
+	fetched := map[string]bool{}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		u, err := url.Parse(r.URL)
+		if err != nil || r.Method != http.MethodGet || (r.Status != http.StatusUnauthorized && r.Status != http.StatusForbidden) ||
+			!strings.EqualFold(u.Host, env.Target.Host) || fetched[u.Path] || len(fetched) >= maxForbiddenTargets {
+			continue
+		}
+		fetched[u.Path] = true
+		u.RawQuery, u.Fragment = "", ""
+		if inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() {
+			continue
+		}
+		if ex, err := env.HTTP.Get(ctx, u.String()); err == nil {
+			all = append(all, ex)
+		}
+	}
 	seen := map[string]bool{}
 	var out []*httpx.Exchange
 	for _, ex := range all {
 		u := ex.Request.URL
 		st := ex.Response.StatusCode
-		if (st != http.StatusUnauthorized && st != http.StatusForbidden) || ex.Request.Method != http.MethodGet ||
+		if (st != http.StatusUnauthorized && st != http.StatusForbidden && !redirectsToSignIn(ex)) || ex.Request.Method != http.MethodGet ||
 			u.RawQuery != "" || !plainPath.MatchString(u.Path) || u.Path == "/" || !strings.EqualFold(u.Host, env.Target.Host) ||
 			seen[u.Path] || inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() {
 			continue

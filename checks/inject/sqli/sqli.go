@@ -3,6 +3,9 @@ package sqli
 
 import (
 	"context"
+	"encoding/hex"
+	"fmt"
+	"math/rand/v2"
 	"regexp"
 	"slices"
 	"strconv"
@@ -115,6 +118,18 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 		t.env.Log.Debug("baseline failed", "point", t.p.Key(), "err", err)
 		return nil
 	}
+	// The sample value breaks the statement itself (a number where SQL
+	// wants a name: SkyWalking's metricName, a table): a word in its place
+	// may not, and then the input is tested from there.
+	if len(matchAll(b1.Body)) > 0 && t.p.Value != "" {
+		alt := t.p
+		alt.Value = "yw" + strings.ToLower(inject.Letters(6))
+		if req, err := alt.Baseline(ctx); err == nil {
+			if ex, err := t.env.HTTP.Do(req); err == nil && len(matchAll(ex.Body)) == 0 {
+				t.p, b1 = alt, ex
+			}
+		}
+	}
 	if f := t.errorBased(ctx, b1); f != nil {
 		return f
 	}
@@ -149,6 +164,10 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 		conf := finding.ConfidenceFirm
 		if ok, _ := t.balancedIsClean(ctx, payload, h.dbms); ok {
 			conf = finding.ConfidenceCertain
+		} else if f := t.extract(ctx, h); f != nil {
+			// The balanced input errs too (a number: 1'' is no number),
+			// but the database computed a text of ours into its error.
+			return f
 		} else if identifierError.Match(ex.Body) && t.plainErrs(ctx, h.dbms) {
 			// An unknown column, which letters alone are too: the value is
 			// a column name (ORDER BY name' and namexyz, both unknown),
@@ -157,6 +176,71 @@ func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.
 			return nil
 		}
 		return t.finding("error-based", payload, conf, ex, map[string]string{"dbms": h.dbms, "error": h.text})
+	}
+	return nil
+}
+
+// extractExprs are, per database, an expression whose error message holds
+// a text the database computed: %[1]s and %[2]s are halves of a marker, and
+// %[3]d*%[4]d a product, so the request never holds the text itself. MySQL's
+// halves are hex literals: no quotes, which an app may escape (Joomla's).
+var extractExprs = map[string]string{
+	"MySQL":                `updatexml(1,concat(0x7e,0x%[1]s,0x%[2]s,(%[3]d*%[4]d)),1)`,
+	"MariaDB":              `updatexml(1,concat(0x7e,0x%[1]s,0x%[2]s,(%[3]d*%[4]d)),1)`,
+	"PostgreSQL":           `CAST('%[1]s'||'%[2]s'||(%[3]d*%[4]d) AS int)=1`,
+	"Microsoft SQL Server": `CONVERT(int,'%[1]s'+'%[2]s'+CAST(%[3]d*%[4]d AS varchar(20)))=1`,
+}
+
+// extractContexts put an expression after the value with AND, in a number,
+// a single-quoted string and a double-quoted one; after a comma, as
+// another ORDER BY term; and in place of the value (replace), where an
+// ORDER BY evaluates a constant even over no rows (Joomla's com_fields,
+// CVE-2017-8917, with an empty table). AND only, and nothing that ends the
+// statement, as every payload here (see Check).
+var extractContexts = []struct {
+	tmpl    string
+	replace bool
+}{{" AND %s", false}, {"' AND %s AND '1'='1", false}, {`" AND %s AND "1"="1`, false}, {",%s", false}, {"%s", true}}
+
+// extract confirms an error-based hit whose balanced input errs too: it
+// has the database compute a marker and a product into its own error
+// message (MySQL's XPATH error, a failed cast's value), shown in the
+// answer. Only where the database names the value in such errors.
+func (t *tester) extract(ctx context.Context, h *hit) *finding.Finding {
+	tmpl, ok := extractExprs[h.dbms]
+	if !ok {
+		return nil
+	}
+	for _, c := range extractContexts {
+		if err := ctx.Err(); err != nil {
+			return nil
+		}
+		head, tail := "yw"+strings.ToLower(inject.Letters(4)), strings.ToLower(inject.Letters(4))
+		a, b := 100+rand.Int64N(900), 100+rand.Int64N(900) //nolint:gosec // a marker, not a secret
+		h1, h2 := head, tail
+		if h.dbms == "MySQL" || h.dbms == "MariaDB" {
+			h1, h2 = hex.EncodeToString([]byte(head)), hex.EncodeToString([]byte(tail))
+		}
+		payload := fmt.Sprintf(c.tmpl, fmt.Sprintf(tmpl, h1, h2, a, b))
+		mode := inject.Append
+		if c.replace {
+			mode = inject.Replace
+		}
+		req, err := t.p.Build(ctx, payload, mode)
+		if err != nil {
+			continue
+		}
+		ex, err := t.env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		want := head + tail + strconv.FormatInt(a*b, 10)
+		if !strings.Contains(normalize(ex.Body), want) {
+			continue
+		}
+		f := t.finding("error-based", payload, finding.ConfidenceCertain, ex, map[string]string{"dbms": h.dbms,
+			"error": want, "extracted": "the database computed " + want + " into its error message"})
+		return f
 	}
 	return nil
 }
@@ -248,7 +332,7 @@ func (t *tester) errorsHold(ctx context.Context, cmp *inject.Comparer, b1 *httpx
 		}
 		te, err1 := t.send(ctx, tp)
 		fe, err2 := t.send(ctx, fp)
-		strip := []string{t.p.Value + tp, t.p.Value + fp, tp, fp}
+		strip := []string{tp, fp, t.p.Value + tp, t.p.Value + fp}
 		if err1 != nil || err2 != nil || !cmp.Same(te, b1, strip...) || fe.Response.StatusCode < 500 {
 			return false
 		}
@@ -315,7 +399,7 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 				ok = false
 				break
 			}
-			strip := []string{t.p.Value + tp, t.p.Value + fp, tp, fp}
+			strip := []string{tp, fp, t.p.Value + tp, t.p.Value + fp}
 			if !cmp.Same(te, b1, strip...) || cmp.Same(fe, b1, strip...) {
 				ok = false
 				break
@@ -523,6 +607,9 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 		}
 		if tt.count > 0 {
 			data["delay"] = "counted: a query counting rows, calibrated to the server (no sleep function is available)"
+		}
+		if res.Multiple > 1 {
+			data["delay_multiple"] = strconv.Itoa(res.Multiple) + ": each sleep ran that many times (the input reached several queries)"
 		}
 		return t.finding("time-based", lastPayload, finding.ConfidenceFirm, last, data)
 	}

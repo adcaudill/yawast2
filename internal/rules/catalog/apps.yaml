@@ -2034,6 +2034,69 @@ rules:
       - title: CISA KEV - CVE-2017-10271
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.salt.cve-2020-25592
+    name: Salt API SSH Client Without Authentication (CVE-2020-25592, CVE-2020-16846)
+    severity: critical
+    description: >-
+      Salt's REST API before 3002.1 (3001.3, 3000.5, 2019.2.7) runs /run's
+      SSH client without checking the token it's given (CVE-2020-25592):
+      yawast's made-up token was taken, while a malformed one was refused.
+      The SSH client puts its ssh_priv option in a shell command as given
+      (CVE-2020-16846), so anyone runs commands as the Salt master's user,
+      and from the master, on every minion. Exploited widely.
+    remediation: >-
+      Update Salt to 3002.1, 3001.3, 3000.5, or 2019.2.7 or later, keep the
+      API (rest_cherrypy, 8000) off networks that don't need it, or turn
+      it off if nothing uses it.
+    cwe: [287, 78]
+    tags: [apps, salt, python, rce]
+    references:
+      - title: SaltStack - SALT-2020-11 advisory (CVE-2020-16846, CVE-2020-25592)
+        url: https://saltproject.io/security-announcements/active-saltstack-cve-release-2020-nov-3/
+      - title: NVD - CVE-2020-25592
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-25592
+
+  - id: app.adminer.cve-2021-21311
+    name: Adminer Server-Side Request Forgery (CVE-2021-21311)
+    severity: high
+    description: >-
+      Adminer 4.0.0 to 4.7.8, in the build with every driver, fetches the
+      server named in its sign-in form when the Elasticsearch (or
+      ClickHouse) driver is chosen, and shows the body of an answer that
+      isn't a success in its error: yawast pointed it at a page example.com
+      answers 404 for, and example.com's page came back. Anyone reads what
+      Adminer's host can reach over HTTP: internal services, admin
+      interfaces, cloud metadata.
+    remediation: >-
+      Update Adminer to 4.7.9 or later, or use a build with only the drivers
+      you need; keep Adminer off networks that don't need it, behind
+      authentication of its own.
+    cwe: [918]
+    tags: [apps, adminer, php, ssrf]
+    references:
+      - title: Adminer - GHSA-x5r2-hj5c-8jx6 (CVE-2021-21311)
+        url: https://github.com/vrana/adminer/security/advisories/GHSA-x5r2-hj5c-8jx6
+
+  - id: app.skywalking.cve-2020-9483
+    name: Apache SkyWalking GraphQL SQL Injection (CVE-2020-9483)
+    severity: high
+    description: >-
+      Apache SkyWalking 6.0.0 to 6.6.0 and 7.0.0, storing to H2, MySQL or
+      TiDB, put the metric id of its GraphQL metrics queries in their SQL as
+      given: yawast's id added a UNION row, and the database's error named
+      the value it computed. Anyone who reaches the API (the UI passes
+      /graphql on without credentials) reads the storage's database, and
+      on H2 can go further.
+    remediation: >-
+      Update SkyWalking to 8.0.0 or later, keep the OAP server's and the
+      UI's ports off networks that don't need them, and put the UI behind
+      authentication.
+    cwe: [89]
+    tags: [apps, skywalking, java, sqli]
+    references:
+      - title: NVD - CVE-2020-9483
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-9483
+
   - id: app.langflow.cve-2025-3248
     name: Langflow Unauthenticated Code Execution (CVE-2025-3248)
     severity: critical
@@ -2139,6 +2202,42 @@ rules:
     references:
       - title: GHSA-356w-63v5-8wf4 (CVE-2025-32395)
         url: https://github.com/vitejs/vite/security/advisories/GHSA-356w-63v5-8wf4
+
+  - id: app.vite.cve-2025-31125
+    name: Vite server.fs Bypass with ?import&?inline (CVE-2025-31125)
+    severity: medium
+    description: >-
+      This Vite dev server (before 6.2.4, 6.1.3, 6.0.13, 5.4.16, and 4.5.11),
+      exposed to the network, serves a file outside the project as a base64
+      data URL when asked with ?import&?inline=1.wasm?init: yawast read
+      /etc/passwd that way, where /@fs/etc/passwd itself was refused. Any
+      file the developer's account can read is exposed.
+    remediation: >-
+      Update Vite (6.2.4, 6.1.3, 6.0.13, 5.4.16, 4.5.11, or later), and don't
+      expose the dev server to networks that don't need it.
+    cwe: [22, 200]
+    tags: [apps, node, files]
+    references:
+      - title: GHSA-4r4m-qw57-chr8 (CVE-2025-31125)
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-4r4m-qw57-chr8
+
+  - id: app.vite.cve-2025-31486
+    name: Vite server.fs Bypass with .svg (CVE-2025-31486)
+    severity: medium
+    description: >-
+      This Vite dev server (before 6.2.5, 6.1.4, 6.0.14, 5.4.17, and 4.5.12),
+      exposed to the network, serves a file outside the project as a base64
+      data URL for a path with ?.svg?.wasm?init: yawast read
+      /etc/passwd?.svg?.wasm?init, where /@fs/etc/passwd itself was refused.
+      Any file the developer's account can read is exposed.
+    remediation: >-
+      Update Vite (6.2.5, 6.1.4, 6.0.14, 5.4.17, 4.5.12, or later), and don't
+      expose the dev server to networks that don't need it.
+    cwe: [22, 200]
+    tags: [apps, node, files]
+    references:
+      - title: GHSA-xcj6-pq6g-qj4x (CVE-2025-31486)
+        url: https://github.com/vitejs/vite/security/advisories/GHSA-xcj6-pq6g-qj4x
 
   - id: app.aiohttp.cve-2024-23334
     name: aiohttp Static Route Path Traversal (CVE-2024-23334)
@@ -2810,6 +2909,86 @@ rules:
       - title: STAR Labs - CVE-2024-6781
         url: https://www.starlabs.sg/advisories/24/24-6781/
 
+  - id: app.wordpress.cve-2020-27615
+    name: WordPress Loginizer SQL Injection (CVE-2020-27615)
+    severity: critical
+    description: >-
+      The Loginizer plugin before 1.6.4 puts the username of a failed
+      sign-in in the SQL that records it, as given: anyone reads the
+      site's database (its users' password hashes among it) through
+      wp-login.php. yawast read the plugin's version from its readme.txt;
+      it didn't try a sign-in, as each counts toward Loginizer's lockout.
+      WordPress pushed 1.6.4 to sites as a forced update.
+    remediation: >-
+      Update Loginizer to 1.6.4 or later (and let WordPress apply plugin
+      security updates), and keep plugins' readme.txt files from being
+      served if you'd rather not show versions.
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2020-27615
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-27615
+
+  - id: app.wordpress.cve-2023-6063
+    name: WordPress WP Fastest Cache SQL Injection (CVE-2023-6063)
+    severity: high
+    description: >-
+      WP Fastest Cache before 1.2.2, with its cache on, checks every page
+      request for an administrator by taking the user name from any
+      wordpress_logged_in cookie and putting it in SQL between double
+      quotes, unescaped (WordPress hasn't escaped cookies yet when it
+      runs): yawast's cookie added a condition that slept, and the page
+      took as long, twice, while the same cookie sleeping zero didn't.
+      Anyone reads the site's database, its users' password hashes among
+      it, without an account.
+    remediation: >-
+      Update WP Fastest Cache to 1.2.2 or later (and let WordPress apply
+      plugin security updates).
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2023-6063
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-6063
+
+  - id: app.wordpress.cve-2023-28121
+    name: WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)
+    severity: critical
+    description: >-
+      WooCommerce Payments 5.6.1 and earlier (and its other branches before
+      their fixes) runs any request carrying an
+      X-WCPAY-PLATFORM-CHECKOUT-USER header as the user it names: yawast's
+      request naming user 1 was answered as that user by the REST API,
+      without credentials. Anyone acts as an administrator: creates
+      accounts, installs plugins, runs code. Exploited widely.
+    remediation: >-
+      Update WooCommerce Payments to 5.6.2 or a fixed release of its branch
+      (WordPress pushed these as forced updates), then look for
+      administrators, plugins, and orders nobody added.
+    cwe: [287, 290]
+    tags: [apps, wordpress, php, auth]
+    references:
+      - title: NVD - CVE-2023-28121
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-28121
+
+  - id: app.wordpress.cve-2024-10924
+    name: WordPress Really Simple Security Two-Factor Bypass (CVE-2024-10924)
+    severity: critical
+    description: >-
+      Really Simple Security 9.0.0 to 9.1.1, with two-factor
+      authentication on, signs in whichever user its "skip onboarding" step
+      is sent, without checking the sign-in nonce: yawast's made-up nonce
+      for a user ID no site has got a sign-in cookie back. An
+      administrator's ID signs anyone in as the administrator, two-factor
+      authentication or not.
+    remediation: >-
+      Update Really Simple Security (free, Pro and Pro Multisite) to 9.1.2
+      or later, then look for administrators and plugins nobody added.
+    cwe: [287, 288]
+    tags: [apps, wordpress, php, auth]
+    references:
+      - title: NVD - CVE-2024-10924
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-10924
+
   - id: app.wordpress.cve-2025-2294
     name: WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)
     severity: critical
@@ -2870,3 +3049,45 @@ rules:
     references:
       - title: CVE-2023-25194
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-25194
+
+  - id: app.mongo-express.cve-2019-10758
+    name: mongo-express checkValid Code Execution (CVE-2019-10758)
+    severity: critical
+    description: >-
+      mongo-express before 0.54.0 evaluates the document /checkValid is
+      sent as JavaScript, where this.constructor.constructor is Function,
+      outside any sandbox: yawast's document reached process (its answer
+      followed a condition on process.pid). Anyone who reaches the console,
+      often unauthenticated or with its documented admin / pass, runs code
+      on the server, and reads and changes every database it connects to.
+    remediation: >-
+      Update mongo-express to 0.54.0 or later, set its basic
+      authentication's credentials, and keep it off networks that don't
+      need it.
+    cwe: [94, 95]
+    tags: [apps, mongo-express, node, rce]
+    references:
+      - title: CVE-2019-10758
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-10758
+
+  - id: app.grafana.cve-2025-4123
+    name: Grafana Static Path Open Redirect (CVE-2025-4123)
+    severity: medium
+    description: >-
+      Grafana before 10.4.18, 11.2.9, 11.3.6, 11.4.4, 11.5.4 and 11.6.1
+      (each with its security release) and 12.0.0+security-01 redirects a
+      static path whose encoded climb it cleans to the result: yawast's
+      /public/..%2F%5c<host>%2F%3F%2F..%2F.. was redirected to
+      /\<host>, which browsers follow to that host. A link on Grafana's
+      domain sends its users anywhere, and, where the Image Renderer plugin
+      or anonymous access allows a frontend plugin to load from there,
+      runs script on Grafana's origin (account takeover).
+    remediation: >-
+      Update Grafana to a release with the fix (11.6.2 and later, or the
+      +security-01 release of your line), and set a Content Security
+      Policy that limits where scripts load from.
+    cwe: [601, 79]
+    tags: [apps, grafana, go, redirect]
+    references:
+      - title: Grafana - CVE-2025-4123
+        url: https://grafana.com/security/security-advisories/cve-2025-4123/

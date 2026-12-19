@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -81,6 +82,9 @@ func candidate(p inject.Point) bool {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if f := pathRedirect(ctx, env); f != nil {
+		env.Emit(*f)
+	}
+	if f := refererRedirect(ctx, env); f != nil {
 		env.Emit(*f)
 	}
 	for _, p := range facts.InjectionPoints(env) {
@@ -164,37 +168,168 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, all bool) *
 	return nil
 }
 
-// pathRedirect asks for //<marker host> at the site's root: a server that
-// redirects it to //<marker host>/ (Django's CommonMiddleware adding a
-// slash before 2.0.8 and 1.11.15, CVE-2018-14574, where a catch-all
-// pattern makes the slashed path exist) sends the browser to that host.
+// maxDirRedirects bounds the site's directories asked for after
+// //<host>/%2e%2e.
+const maxDirRedirects = 4
+
+// pathRedirect asks for //<marker host>, and //<marker host>/, at the site's
+// root: a server that redirects one to the other, adding the slash
+// (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, where
+// a catch-all pattern makes the slashed path exist) or stripping it
+// (Jupyter Notebook before 6.1.5, CVE-2020-26215), sends the browser to
+// that host. Then //<marker host>/%2e%2e, and the same before a few of the
+// site's directories, without the slash: the server resolves the path to
+// the root or the directory and, redirecting to add the slash, writes the
+// path as it was asked for (Tomcat's default servlet before 9.0.12, 8.5.34
+// and 7.0.91, CVE-2018-11784; serve-static before 1.7.2, CVE-2015-1164;
+// aiohttp's normalize_path_middleware before 3.7.4, CVE-2021-21330;
+// fastify-static before 4.2.4, CVE-2021-22963).
 func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
-	u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: "//" + host}
-	// In Path, not Opaque: Go sends a path starting with // as written,
-	// where an opaque one would become an absolute URL.
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
-	if err != nil {
-		return nil
+	type form struct{ path, raw, how string }
+	forms := []form{
+		{"//" + host, "", "//<host> sent to //<host>/ (Django's CommonMiddleware before 2.0.8 and 1.11.15, CVE-2018-14574, " +
+			"does this where a catch-all URL pattern makes the slashed path exist)"},
+		{"//" + host + "/", "", "//<host>/ sent to //<host>, its trailing slash stripped (Jupyter Notebook before 6.1.5, " +
+			"CVE-2020-26215)"},
 	}
-	req.URL = &u
-	ex, err := env.HTTP.Do(req)
-	if err != nil {
-		return nil
+	for _, d := range append([]string{""}, siteDirs(env)...) {
+		what := "the root"
+		if d != "" {
+			what = "the directory " + d
+		}
+		forms = append(forms, form{"//" + host + "/.." + d, "//" + host + "/%2e%2e" + d,
+			"//<host>/%2e%2e" + d + " (" + what + ") sent to //<host>/%2e%2e" + d + "/, the path as written with the " +
+				"slash added (Tomcat before 9.0.12, 8.5.34 and 7.0.91, CVE-2018-11784; serve-static before 1.7.2, " +
+				"CVE-2015-1164; aiohttp's normalize_path_middleware before 3.7.4, CVE-2021-21330; fastify-static " +
+				"before 4.2.4, CVE-2021-22963)"})
 	}
-	how, highlight, conf := redirectsTo(ex, host)
-	if how == "" {
-		return nil
+	for _, v := range forms {
+		u := url.URL{Scheme: env.Target.Scheme, Host: env.Target.Host, Path: v.path, RawPath: v.raw}
+		// In Path, not Opaque: Go sends a path starting with // as written,
+		// where an opaque one would become an absolute URL.
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String(), nil)
+		if err != nil {
+			return nil
+		}
+		req.URL = &u
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			continue
+		}
+		how, highlight, conf := redirectsTo(ex, host)
+		if how == "" {
+			continue
+		}
+		ev := ex.Evidence()
+		ev.Payload = v.path
+		if v.raw != "" {
+			ev.Payload = v.raw
+		}
+		ev.Highlight = highlight
+		ev.Data = map[string]string{"redirect": how, "in": "the path: " + v.how}
+		return &finding.Finding{RuleID: rule, Confidence: conf,
+			Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
+			Evidence: ev}
 	}
-	ev := ex.Evidence()
-	ev.Payload = "//" + host
-	ev.Highlight = highlight
-	ev.Data = map[string]string{"redirect": how, "in": "the path: //<host> sent to //<host>/ (Django's CommonMiddleware " +
-		"before 2.0.8 and 1.11.15, CVE-2018-14574, does this where a catch-all URL pattern makes the slashed path exist)"}
-	return &finding.Finding{RuleID: rule, Confidence: conf,
-		Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
-		Evidence: ev}
+	return nil
 }
+
+// maxRefererRedirects bounds the redirects resent with a Referer.
+const maxRefererRedirects = 10
+
+// refererRedirect resends the GET redirects the scan saw on the site
+// (crawled pages, redirects answered) with a Referer naming a marker host,
+// as a URL and as //host/: a redirect "back" to wherever the visitor came
+// from (a language switch, a sign-out) that takes the Referer as it is
+// sends the browser there (Koa's ctx.redirect('back') before 2.16.2,
+// CVE-2025-8129; //host/ past 2.16.2's check, CVE-2025-62595).
+func refererRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
+	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
+	var urls []string
+	seen := map[string]bool{}
+	var all []*httpx.Exchange
+	all = append(all, facts.SortedPages(env.KB)...)
+	all = append(all, env.HTTP.Redirects()...)
+	for _, ex := range all {
+		u := ex.Request.URL
+		st := ex.Response.StatusCode
+		if ex.Request.Method != http.MethodGet || st < 300 || st >= 400 || !strings.EqualFold(u.Host, env.Target.Host) ||
+			seen[u.String()] || inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() || len(urls) >= maxRefererRedirects {
+			continue
+		}
+		seen[u.String()] = true
+		urls = append(urls, u.String())
+	}
+	for _, u := range urls {
+		for _, ref := range []string{"https://" + host + "/", "//" + host + "/"} {
+			if ctx.Err() != nil {
+				return nil
+			}
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+			if err != nil {
+				return nil
+			}
+			req.Header.Set("Referer", ref)
+			ex, err := env.HTTP.Do(req)
+			if err != nil {
+				continue
+			}
+			how, highlight, conf := redirectsTo(ex, host)
+			if how == "" {
+				continue
+			}
+			ev := ex.Evidence()
+			ev.Payload = "Referer: " + ref
+			ev.Highlight = highlight
+			ev.Data = map[string]string{"redirect": how, "in": "the Referer header: the page redirects back to where the " +
+				"visitor came from, as the Referer says, even another site (Koa's ctx.redirect('back') before 2.16.2, " +
+				"CVE-2025-8129, and //host/ before 2.16.3, CVE-2025-62595)"}
+			return &finding.Finding{RuleID: rule, Confidence: conf,
+				Location: finding.Location{URL: u, Method: http.MethodGet, Parameter: "Referer", ParameterIn: string(inject.LocHeader)},
+				Evidence: ev}
+		}
+	}
+	return nil
+}
+
+// siteDirs are the site's own directories below the root (those of the
+// pages it served, without the trailing slash), the deepest first: those a
+// server redirects to add the slash.
+func siteDirs(env *engine.Env) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(u *url.URL) {
+		if !strings.EqualFold(u.Host, env.Target.Host) {
+			return
+		}
+		p := u.EscapedPath()
+		for {
+			i := strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')
+			if i <= 0 {
+				return
+			}
+			p = p[:i]
+			if !seen[p] && dirName.MatchString(p) {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		if st := ex.Response.StatusCode; st >= 200 && st < 300 {
+			add(ex.Request.URL)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strings.Count(out[i], "/") > strings.Count(out[j], "/") })
+	if len(out) > maxDirRedirects {
+		out = out[:maxDirRedirects]
+	}
+	return out
+}
+
+// dirName is a directory path worth asking for: plain segments.
+var dirName = regexp.MustCompile(`^(?:/[\w\-.~]+)+$`)
 
 // targetHost resolves a redirect target against base as a browser does
 // (backslashes count as slashes in special schemes) and returns its host.

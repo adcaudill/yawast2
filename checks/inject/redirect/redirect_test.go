@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path"
 	"strings"
 	"sync"
 	"testing"
@@ -202,6 +203,120 @@ func TestPathRedirect(t *testing.T) {
 		got := len(rep.Findings) == 1 && rep.Findings[0].Location.ParameterIn == "path"
 		if got != vulnerable {
 			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}
+
+// TestPathRedirectTrailingSlash: a handler stripping a trailing slash
+// (Jupyter Notebook's TrailingSlashHandler before 6.1.5, CVE-2020-26215)
+// sends //host/ to //host; 6.1.5 strips the leading slashes too.
+func TestPathRedirectTrailingSlash(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.EscapedPath()
+			if len(p) > 1 && strings.HasSuffix(p, "/") {
+				loc := "/" + strings.Trim(p, "/") // 6.1.5
+				if vulnerable {
+					loc = strings.TrimRight(p, "/") // 6.1.4
+				}
+				w.Header().Set("Location", loc)
+				w.WriteHeader(http.StatusFound)
+				return
+			}
+			fmt.Fprint(w, "<html>Hello, world.</html>")
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, redirect.Check{})
+		srv.Close()
+		got := len(rep.Findings) == 1 && rep.Findings[0].Location.ParameterIn == "path"
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}
+
+// TestPathRedirectDirectory: a server that resolves //<host>/%2e%2e/<dir>
+// to the directory, and redirects to add its slash writing the path as it
+// was asked for (Tomcat's default servlet before 9.0.12, CVE-2018-11784),
+// is found through a directory of the pages it served; the fixed server
+// writes one slash. Only resolved directories redirect: the root and
+// //<host> alone are answered as they are.
+func TestPathRedirectDirectory(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		var asked []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			clean := path.Clean(strings.ReplaceAll(raw, "%2e", "."))
+			switch {
+			case clean == "/docs/guide" && !strings.HasSuffix(raw, "/"):
+				asked = append(asked, raw)
+				loc := raw + "/"
+				if !vulnerable {
+					loc = "/" + strings.TrimLeft(loc, "/")
+				}
+				w.Header().Set("Location", loc)
+				w.WriteHeader(http.StatusFound)
+			case raw == "/":
+				fmt.Fprint(w, `<html><a href="/docs/guide/intro.html">Intro</a></html>`)
+			case raw == "/docs/guide/intro.html":
+				fmt.Fprint(w, "<html>Intro</html>")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+		srv.Close()
+		fs := enginetest.Find(rep, "inject.redirect.open")
+		got := len(fs) == 1 && strings.HasSuffix(fs[0].Evidence.Payload, "/%2e%2e/docs/guide")
+		if got != vulnerable || len(asked) == 0 {
+			t.Errorf("vulnerable %v: %v (asked %v)", vulnerable, fs, asked)
+		}
+	}
+}
+
+// TestRefererRedirect: a language switch that redirects back to the
+// Referer as given (Koa's ctx.redirect('back') before 2.16.2), and one
+// that checks only that it doesn't start with a scheme, so //host passes
+// (2.16.2), are found by resending the redirect with a Referer of a marker
+// host; one that keeps the redirect on the site isn't.
+func TestRefererRedirect(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name string
+		back func(ref string) string
+		want string
+	}{
+		{"as given", func(ref string) string { return ref }, "https://"},
+		{"relative only", func(ref string) string {
+			if strings.HasPrefix(ref, "/") {
+				return ref
+			}
+			return "/"
+		}, "//"},
+		{"same site", func(ref string) string { return "/" }, ""},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/lang" {
+				loc := "/"
+				if ref := r.Header.Get("Referer"); ref != "" {
+					loc = tt.back(ref)
+				}
+				http.Redirect(w, r, loc, http.StatusFound)
+				return
+			}
+			fmt.Fprint(w, `<html><a href="/lang?l=fr">Français</a></html>`)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+		srv.Close()
+		var got string
+		for _, f := range enginetest.Find(rep, "inject.redirect.open") {
+			if f.Location.Parameter == "Referer" {
+				got = strings.TrimPrefix(f.Evidence.Payload, "Referer: ")
+			}
+		}
+		if (tt.want == "") != (got == "") || !strings.HasPrefix(got, tt.want) {
+			t.Errorf("%s: %q", tt.name, got)
 		}
 	}
 }

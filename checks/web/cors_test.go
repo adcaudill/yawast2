@@ -95,3 +95,27 @@ func TestCORSLookAlikes(t *testing.T) {
 		})
 	}
 }
+
+// TestCORSPrivateNetwork: a site answering a foreign origin's private
+// network preflight with Access-Control-Allow-Private-Network: true
+// (Flask-CORS's default before 5.0.0, CVE-2024-6221) is reported; one
+// answering false isn't.
+func TestCORSPrivateNetwork(t *testing.T) {
+	for _, allow := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if o := r.Header.Get("Origin"); o != "" {
+				w.Header().Set("Access-Control-Allow-Origin", o)
+			}
+			if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Private-Network") == "true" {
+				w.Header().Set("Access-Control-Allow-Private-Network", fmt.Sprint(allow))
+				return
+			}
+			fmt.Fprint(w, "<html><body>devices</body></html>")
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, CORS{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleCORSPrivate)) == 1; got != allow {
+			t.Errorf("allowed %v: found %v", allow, got)
+		}
+	}
+}

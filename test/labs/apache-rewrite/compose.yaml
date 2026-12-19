@@ -1,0 +1,17 @@
+# Apache httpd with a mod_rewrite rule to .html files ("/html/about" ->
+# "/$1.html"), for the generic http.static-traversal: 2.4.59 (CVE-2024-38475:
+# a %3F in the back-reference cuts the suffix off, and the substitution is
+# taken as a filesystem path) and 2.4.60 (fixed). See README.md.
+#   docker compose -f test/labs/apache-rewrite/compose.yaml up -d
+x-httpd: &httpd
+  volumes: ["./htdocs:/usr/local/apache2/htdocs:ro", "./rewrite.conf:/usr/local/apache2/conf/rewrite.conf:ro"]
+  command: ["sh", "-c", "echo 'Include conf/rewrite.conf' >> conf/httpd.conf && exec httpd-foreground"]
+services:
+  httpd-2459:
+    <<: *httpd
+    image: httpd:2.4.59
+    ports: ["127.0.0.1:10611:80"]
+  httpd-2460:
+    <<: *httpd
+    image: httpd:2.4.60
+    ports: ["127.0.0.1:10612:80"]

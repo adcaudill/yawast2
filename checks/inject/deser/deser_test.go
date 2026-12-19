@@ -15,12 +15,14 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/oob/oobtest"
 )
 
 // Real objects, from the runtimes in test/labs/deserialization.
@@ -416,5 +418,55 @@ func TestJavaParam(t *testing.T) {
 	}
 	if fmt.Sprint(got) != "[/deserializing/task token inject.deserialization]" {
 		t.Errorf("findings: %v", got)
+	}
+}
+
+// TestOOBLookups: with --oob, an XMLDecoder document (WebLogic's wls-wsat
+// WorkContext, CVE-2017-10271) and an XML-RPC call (Apache XML-RPC's
+// <serializable>, OFBiz's CVE-2020-9496) are given objects that look the
+// out-of-band host up; servers that decode them do, the others don't.
+func TestOOBLookups(t *testing.T) {
+	getByName := regexp.MustCompile(`method="getByName"><string>([^<]+)</string>`)
+	serializable := regexp.MustCompile(`<serializable xmlns="http://ws.apache.org/xmlrpc/namespaces/extensions">([^<]+)</serializable>`)
+	host := regexp.MustCompile(`[a-z0-9]+\.oast\.test`)
+	for _, vulnerable := range []bool{true, false} {
+		oobSrv := oobtest.New()
+		mux := http.NewServeMux()
+		mux.HandleFunc("/wsat", func(w http.ResponseWriter, r *http.Request) {
+			b, _ := io.ReadAll(r.Body)
+			if m := getByName.FindSubmatch(b); m != nil && vulnerable {
+				oobSrv.HitAll(string(m[1]), "dns", "192.0.2.70")
+			}
+			fmt.Fprint(w, "<S:Envelope/>")
+		})
+		mux.HandleFunc("/xmlrpc", func(w http.ResponseWriter, r *http.Request) {
+			b, _ := io.ReadAll(r.Body)
+			if m := serializable.FindSubmatch(b); m != nil && vulnerable {
+				obj, _ := base64.StdEncoding.DecodeString(string(m[1]))
+				if h := host.Find(obj); h != nil {
+					oobSrv.HitAll(string(h), "dns", "192.0.2.71")
+				}
+			}
+			fmt.Fprint(w, "<methodResponse/>")
+		})
+		srv := httptest.NewServer(mux)
+		u1, _ := url.Parse(srv.URL + "/wsat")
+		u2, _ := url.Parse(srv.URL + "/xmlrpc")
+		pts := inject.FromRequest("POST", u1, "text/xml", `<Envelope><Header><WorkContext><java version="1.4.0" class="java.beans.XMLDecoder">`+
+			`<string>lab</string></java></WorkContext></Header></Envelope>`, nil, "test")
+		pts = append(pts, inject.FromRequest("POST", u2, "text/xml", `<?xml version="1.0"?><methodCall><methodName>ping</methodName>`+
+			`<params><param><value><string>lab</string></value></param></params></methodCall>`, nil, "test")...)
+		settings := engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond}
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, settings, enginetest.Seed{Points: pts}, Check{})
+		srv.Close()
+		got := map[string]bool{}
+		for _, f := range rep.Findings {
+			if f.RuleID == ruleConfirmed {
+				got[strings.TrimPrefix(f.Location.URL, srv.URL)] = true
+			}
+		}
+		if got["/wsat"] != vulnerable || got["/xmlrpc"] != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, got)
+		}
 	}
 }

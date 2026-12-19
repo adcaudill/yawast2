@@ -10,7 +10,7 @@ import (
 
 var (
 	// pathName names an input that holds a file or a path.
-	pathName = regexp.MustCompile(`(?i)file|path|page|include|inc$|^inc|template|tpl|doc|lang|dir|folder|load|read|download|` +
+	pathName = regexp.MustCompile(`(?i)file|path|page|include|inc$|^inc|template|tpl|doc|lang|locale|dir|folder|load|read|download|` +
 		`view|show|theme|layout|module|style|image|img|src|resource|attachment|report|log`)
 	// fileExtension ends a value naming a file (report.pdf, en.json).
 	fileExtension = regexp.MustCompile(`(?i)\.[a-z0-9]{1,5}$`)
@@ -27,11 +27,21 @@ var validatedName = regexp.MustCompile(`(?i)mail|url|uri|link|site|homepage|web|
 // application likely checks it against a regular expression (an address,
 // a formatted number, a name, a search): the inputs a ReDoS can reach.
 func LooksValidated(p Point) bool {
-	if strings.Contains(p.Value, "@") || strings.Contains(p.Value, "://") {
+	if strings.Contains(p.Value, "@") || strings.Contains(p.Value, "://") ||
+		formattedNumber.MatchString(p.Value) || quotedValue.MatchString(p.Value) {
 		return true
 	}
 	return validatedName.MatchString(p.Name)
 }
+
+var (
+	// formattedNumber is digits with separators (555-0100, +1 (555)
+	// 010-0100, 2024-01-31): a phone number, a date, a card, checked
+	// against a pattern.
+	formattedNumber = regexp.MustCompile(`^\+?\(?\d[\d().\s-]*[().\s-][\d().\s-]*\d$`)
+	// quotedValue is a value in quotes, which a pattern parses.
+	quotedValue = regexp.MustCompile(`^(?:"[^"]*"|'[^']*')$`)
+)
 
 // LooksLikePath reports whether a point's value is a file or a path (it
 // holds a slash or a backslash, starts with a dot, or ends with a file's

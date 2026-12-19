@@ -96,7 +96,7 @@ func (tp *Tap) event(ev any) {
 		go func() {
 			defer tp.wg.Done()
 			if more && netID != "" { // too long to come with the event
-				if r, err := chromedp.Call(tp.tab.ctx, network.GetRequestPostData, network.GetRequestPostDataParams{RequestID: netID}); err == nil {
+				if r, err := call(tp.tab.ctx, network.GetRequestPostData, network.GetRequestPostDataParams{RequestID: netID}); err == nil {
 					o.Body = r.PostData
 				}
 			}
@@ -105,12 +105,12 @@ func (tp *Tap) event(ev any) {
 			}
 			tp.record(o)
 			if o.Blocked {
-				_, _ = chromedp.Call(tp.tab.ctx, fetch.FulfillRequest, fetch.FulfillRequestParams{RequestID: id, ResponseCode: 200,
+				_, _ = call(tp.tab.ctx, fetch.FulfillRequest, fetch.FulfillRequestParams{RequestID: id, ResponseCode: 200,
 					ResponseHeaders: []*fetch.HeaderEntry{{Name: "Content-Type", Value: "text/plain"}, {Name: "Access-Control-Allow-Origin", Value: "*"}}})
 				return
 			}
 			params := tp.tab.continueParams(e)
-			_, _ = chromedp.Call(tp.tab.ctx, fetch.ContinueRequest, params)
+			_, _ = call(tp.tab.ctx, fetch.ContinueRequest, params)
 		}()
 	case *network.EventWebSocketCreated:
 		tp.mu.Lock()
@@ -148,7 +148,7 @@ func (tp *Tap) Stop() {
 	tp.done = true
 	tp.mu.Unlock()
 	if !keep {
-		_, _ = chromedp.Call(t.ctx, fetch.Disable, cdp.Empty{})
+		_, _ = call(t.ctx, fetch.Disable, cdp.Empty{})
 	}
 	tp.wg.Wait()
 }
@@ -166,7 +166,7 @@ func (tp *Tap) stopped() bool {
 // browsers (PostHog, for one), which would hide what they send for the
 // site's real visitors.
 func (t *Tab) AsVisitor() error {
-	_, err := chromedp.Call(t.ctx, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{
+	_, err := call(t.ctx, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{
 		Source: `Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false, configurable: true});`})
 	if err != nil {
 		return err
@@ -186,7 +186,7 @@ func (t *Tab) AsVisitor() error {
 	ua = strings.ReplaceAll(ua, "HeadlessChrome", "Chrome")
 	brands := []*emulation.UserAgentBrandVersion{{Brand: "Chromium", Version: major}, {Brand: "Google Chrome", Version: major}, {Brand: "Not.A/Brand", Version: "99"}}
 	platform := map[string]string{"darwin": "macOS", "windows": "Windows", "linux": "Linux"}[runtime.GOOS]
-	_, err = chromedp.Call(t.ctx, emulation.SetUserAgentOverride, emulation.SetUserAgentOverrideParams{UserAgent: ua,
+	_, err = call(t.ctx, emulation.SetUserAgentOverride, emulation.SetUserAgentOverrideParams{UserAgent: ua,
 		UserAgentMetadata: &emulation.UserAgentMetadata{Brands: brands, FullVersionList: brands, Platform: platform, Architecture: "x86", Bitness: "64"}})
 	return err
 }

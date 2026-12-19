@@ -1,6 +1,7 @@
 package sqli_test
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -262,5 +263,82 @@ func TestAlternatingPage(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
 	if f := enginetest.Find(rep, "inject.sqli"); len(f) != 0 {
 		t.Errorf("findings: %+v", f[0].Evidence.Data)
+	}
+}
+
+var updatexmlRe = regexp.MustCompile(`^\d+ AND updatexml\(1,concat\(0x7e,0x([0-9a-f]+),0x([0-9a-f]+),\((\d+)\*(\d+)\)\),1\)$`)
+
+// TestErrorExtraction: a number in an INSERT (Zabbix's profileIdx2,
+// CVE-2016-10134) errs on 1' and on the balanced 1” alike; the database
+// computing a marker and product into its XPATH error makes it certain. A
+// server that quotes the value (and errs on any non-number) reports nothing.
+func TestErrorExtraction(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/rpc", func(w http.ResponseWriter, r *http.Request) {
+			v := r.URL.Query().Get("idx2")
+			if _, err := strconv.Atoi(v); err == nil {
+				fmt.Fprint(w, "<html>ok</html>")
+				return
+			}
+			if !vulnerable {
+				fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES ('%s')] [Incorrect integer value: '%s' for column 'idx2' at row 1]", v, v)
+				return
+			}
+			if m := updatexmlRe.FindStringSubmatch(v); m != nil {
+				a, _ := strconv.ParseInt(m[3], 10, 64)
+				b, _ := strconv.ParseInt(m[4], 10, 64)
+				h1, _ := hex.DecodeString(m[1])
+				h2, _ := hex.DecodeString(m[2])
+				fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES (%s)] [XPATH syntax error: '~%s%s%d']", v, h1, h2, a*b)
+				return
+			}
+			fmt.Fprintf(w, "Error in query [INSERT INTO p (idx2) VALUES (%s)] [%s near '%s' at line 1]", v, mysqlErr, v)
+		})
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprint(w, `<a href="/rpc?idx2=1">r</a>`)
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+		srv.Close()
+		fs := enginetest.Find(rep, "inject.sqli")
+		if !vulnerable {
+			if len(fs) != 0 {
+				t.Errorf("quoted value: %v", fs)
+			}
+			continue
+		}
+		if len(fs) != 1 || fs[0].Confidence != finding.ConfidenceCertain || fs[0].Evidence.Data["extracted"] == "" {
+			t.Errorf("injectable number: %v", fs)
+		}
+	}
+}
+
+// TestSampleBreaksStatement: a value written into a query as a table name
+// (SkyWalking's metricName on H2): the page's own value, a number, is a
+// syntax error already, so the input is tested from a word, which H2 only
+// can't find; a quote after the word breaks the statement, two don't.
+func TestSampleBreaksStatement(t *testing.T) {
+	ident := regexp.MustCompile(`^[A-Za-z_]\w*$`)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query().Get("metric")
+		if r.URL.Path != "/logs" {
+			fmt.Fprint(w, `<html><a href="/logs?metric=1">Logs</a></html>`)
+			return
+		}
+		sql := "select count(1) total from (select 1 from " + v + " where 1=1)"
+		switch base := strings.ReplaceAll(v, "''", ""); {
+		case ident.MatchString(base):
+			fmt.Fprintf(w, `{"errors":[{"message":"Table \"%s\" not found; SQL statement: %s"}]}`, strings.ToUpper(base), sql)
+		default:
+			fmt.Fprintf(w, `{"errors":[{"message":"Syntax error in SQL statement \"%s\"; expected \"identifier\""}]}`, sql)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, sqli.Check{})
+	f := enginetest.Find(rep, "inject.sqli")
+	if len(f) != 1 || f[0].Location.Parameter != "metric" || f[0].Confidence != finding.ConfidenceCertain {
+		t.Errorf("findings: %+v", f)
 	}
 }

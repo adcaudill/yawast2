@@ -30,3 +30,51 @@ services:
   go:              # Go's regexp (RE2: linear time)
     build: go
     ports: ["127.0.0.1:8429:8000"]
+  rack-309:        # Rack 3.0.9 on Ruby 3.1 (CVE-2024-25126: a form's Content-Type)
+    build: {context: rack, args: {RUBY: "3.1", RACK: "3.0.9"}}
+    ports: ["127.0.0.1:8430:8000"]
+  rack-3091:       # Rack 3.0.9.1
+    build: {context: rack, args: {RUBY: "3.1", RACK: "3.0.9.1"}}
+    ports: ["127.0.0.1:8431:8000"]
+  rack-2263:       # Rack 2.2.6.3 with Rack::Deflater on Ruby 3.1 (CVE-2023-27539: Accept-Encoding)
+    build: {context: rack-deflater, args: {RACK: "2.2.6.3"}}
+    ports: ["127.0.0.1:8434:8000"]
+  rack-2264:       # Rack 2.2.6.4
+    build: {context: rack-deflater, args: {RACK: "2.2.6.4"}}
+    ports: ["127.0.0.1:8435:8000"]
+  rails-713:       # Rails 7.1.3 on Ruby 3.1 (CVE-2024-26142: Accept)
+    build: {context: rails, args: {RUBY: "3.1", RAILS: "7.1.3"}}
+    ports: ["127.0.0.1:8438:8000"]
+  rails-7131:      # Rails 7.1.3.1
+    build: {context: rails, args: {RUBY: "3.1", RAILS: "7.1.3.1"}}
+    ports: ["127.0.0.1:8439:8000"]
+  rails-714:        # Rails 7.1.4 on Ruby 3.1, token auth and info logging (CVE-2024-47887: Authorization; CVE-2024-41128: the query string)
+    build: {context: rails-api, args: {RUBY: "3.1", RAILS: "7.1.4"}}
+    ports: ["127.0.0.1:8416:8000"]
+  rails-7141:       # Rails 7.1.4.1
+    build: {context: rails-api, args: {RUBY: "3.1", RAILS: "7.1.4.1"}}
+    ports: ["127.0.0.1:8417:8000"]
+  bottle-3125:      # Bottle on Python 3.12.5 (CVE-2024-7592: http.cookies, backslashes in a quoted Cookie value)
+    build: {context: cookies, args: {PYTHON: "3.12.5", APP: bottle, VERSION: "0.13.2"}}
+    ports: ["127.0.0.1:8412:8000"]
+  bottle-3126:      # Bottle on Python 3.12.6
+    build: {context: cookies, args: {PYTHON: "3.12.6", APP: bottle, VERSION: "0.13.2"}}
+    ports: ["127.0.0.1:8413:8000"]
+  tornado-641:      # Tornado 6.4.1 on Python 3.12.6 (CVE-2024-52804: its own cookie unquoting)
+    build: {context: cookies, args: {PYTHON: "3.12.6", APP: tornado, VERSION: "6.4.1"}}
+    ports: ["127.0.0.1:8414:8000"]
+  tornado-642:      # Tornado 6.4.2
+    build: {context: cookies, args: {PYTHON: "3.12.6", APP: tornado, VERSION: "6.4.2"}}
+    ports: ["127.0.0.1:8415:8000"]
+  rails-704:        # Rails 7.0.4 on Ruby 3.1, session cookie domain: :all (CVE-2023-22792: X-Forwarded-Host)
+    build: {context: rails-domain, args: {RUBY: "3.1", RAILS: "7.0.4"}}
+    ports: ["127.0.0.1:8436:8000"]
+  rails-7041:       # Rails 7.0.4.1
+    build: {context: rails-domain, args: {RUBY: "3.1", RAILS: "7.0.4.1"}}
+    ports: ["127.0.0.1:8437:8000"]
+  rack-226:        # Rack 2.2.6 with Rack::Static on Ruby 3.1 (CVE-2022-44570: Range)
+    build: {context: rack-static, args: {RACK: "2.2.6"}}
+    ports: ["127.0.0.1:8440:8000"]
+  rack-2262:       # Rack 2.2.6.2
+    build: {context: rack-static, args: {RACK: "2.2.6.2"}}
+    ports: ["127.0.0.1:8441:8000"]

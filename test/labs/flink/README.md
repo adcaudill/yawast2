@@ -18,3 +18,10 @@ The check reads `/config` (Flink and its version) and, on 1.11.0 to
 1.11.2, requests `/etc/passwd` through
 `/jobmanager/logs/..%252f…etc%252fpasswd`, sent as written. 1.11.3 answers
 that path with a 404 when tried by hand.
+
+## Generic checks
+
+`http.static-traversal` finds 1.11.2 too: `discovery.product-endpoints`
+recognizes Flink's dashboard and names `/jobmanager/logs/`, and the
+double-encoded climb (`..%252f`) out of it reads /etc/passwd.
+`validate.py` expects both findings.

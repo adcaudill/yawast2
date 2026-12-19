@@ -160,9 +160,9 @@ func TestGraphQLPoints(t *testing.T) {
 			t.Errorf("%s: %+v", p.Name, p)
 		}
 	}
-	// search needs an input object; tags takes only a list; me has no
-	// arguments; mutations are never tested.
-	if strings.Join(names, " ") != "user.login count.id" {
+	// search needs an input object the schema doesn't define; tags' list
+	// gets one element; me has no arguments; mutations are never tested.
+	if strings.Join(names, " ") != "user.login count.id tags.names.0" {
 		t.Errorf("points: %v", names)
 	}
 	if q := string(pts[0].JSON); !strings.Contains(q, `query Yawast($login: String!) { user(login: $login) { __typename } }`) {
@@ -202,5 +202,45 @@ func TestOpenAPIPlaceholderServer(t *testing.T) {
 		if placeholderHost(host) != want {
 			t.Errorf("%s: %v", host, !want)
 		}
+	}
+}
+
+// TestGraphQLInputObjects: an input object argument (SkyWalking's
+// queryLogs(condition: LogQueryCondition)) gives a point for each of its
+// String fields, each in a request of its own: the required fields filled
+// in (an enum's first value, a nested input object's required Int), the
+// other optional ones left out.
+func TestGraphQLInputObjects(t *testing.T) {
+	const doc = `{"data": {"__schema": {"queryType": {"name": "Query"}, "types": [
+ {"kind": "OBJECT", "name": "Query", "fields": [
+   {"name": "queryLogs", "args": [{"name": "condition", "type": {"kind": "INPUT_OBJECT", "name": "LogQueryCondition"}}],
+    "type": {"kind": "OBJECT", "name": "Logs"}}]},
+ {"kind": "INPUT_OBJECT", "name": "LogQueryCondition", "inputFields": [
+   {"name": "metricName", "type": {"kind": "SCALAR", "name": "String"}},
+   {"name": "serviceId", "type": {"kind": "SCALAR", "name": "ID"}},
+   {"name": "state", "type": {"kind": "NON_NULL", "ofType": {"kind": "ENUM", "name": "LogState"}}},
+   {"name": "paging", "type": {"kind": "NON_NULL", "ofType": {"kind": "INPUT_OBJECT", "name": "Pagination"}}}]},
+ {"kind": "INPUT_OBJECT", "name": "Pagination", "inputFields": [
+   {"name": "pageNum", "type": {"kind": "SCALAR", "name": "Int"}},
+   {"name": "pageSize", "type": {"kind": "NON_NULL", "ofType": {"kind": "SCALAR", "name": "Int"}}}]},
+ {"kind": "ENUM", "name": "LogState", "enumValues": [{"name": "ALL"}, {"name": "ERROR"}]},
+ {"kind": "OBJECT", "name": "Logs", "fields": [{"name": "total", "args": [], "type": {"kind": "SCALAR", "name": "Int"}}]}]}}}`
+	s, err := ParseSchema([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pts := GraphQLPoints(mustURL(t, "https://example.com/graphql"), s)
+	if len(pts) != 2 || pts[0].Name != "queryLogs.condition.metricName" || pts[1].Name != "queryLogs.condition.serviceId" {
+		t.Fatalf("points: %v", describe(pts))
+	}
+	q := string(pts[0].JSON)
+	for _, want := range []string{`query Yawast($condition: LogQueryCondition) { queryLogs(condition: $condition) { __typename } }`,
+		`"metricName":"test"`, `"state":"ALL"`, `"paging":{"pageSize":1}`} {
+		if !strings.Contains(q, want) {
+			t.Errorf("metricName's request lacks %s: %s", want, q)
+		}
+	}
+	if strings.Contains(q, "serviceId") || !strings.Contains(string(pts[1].JSON), `"serviceId":"1"`) || strings.Contains(string(pts[1].JSON), "metricName") {
+		t.Errorf("each target in its own request: %s / %s", q, pts[1].JSON)
 	}
 }

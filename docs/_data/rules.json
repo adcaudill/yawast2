@@ -121,6 +121,50 @@
     }
   },
   {
+    "id": "app.adminer.cve-2021-21311",
+    "name": "Adminer Server-Side Request Forgery (CVE-2021-21311)",
+    "severity": "high",
+    "description": "Adminer 4.0.0 to 4.7.8, in the build with every driver, fetches the server named in its sign-in form when the Elasticsearch (or ClickHouse) driver is chosen, and shows the body of an answer that isn't a success in its error: yawast pointed it at a page example.com answers 404 for, and example.com's page came back. Anyone reads what Adminer's host can reach over HTTP: internal services, admin interfaces, cloud metadata.",
+    "remediation": "Update Adminer to 4.7.9 or later, or use a build with only the drivers you need; keep Adminer off networks that don't need it, behind authentication of its own.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "apps",
+      "adminer",
+      "php",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "Adminer - GHSA-x5r2-hj5c-8jx6 (CVE-2021-21311)",
+        "url": "https://github.com/vrana/adminer/security/advisories/GHSA-x5r2-hj5c-8jx6"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.aiohttp.cve-2024-23334",
     "name": "aiohttp Static Route Path Traversal (CVE-2024-23334)",
     "severity": "high",
@@ -1606,6 +1650,50 @@
     }
   },
   {
+    "id": "app.grafana.cve-2025-4123",
+    "name": "Grafana Static Path Open Redirect (CVE-2025-4123)",
+    "severity": "medium",
+    "description": "Grafana before 10.4.18, 11.2.9, 11.3.6, 11.4.4, 11.5.4 and 11.6.1 (each with its security release) and 12.0.0+security-01 redirects a static path whose encoded climb it cleans to the result: yawast's /public/..%2F%5c\u003chost\u003e%2F%3F%2F..%2F.. was redirected to /\\\u003chost\u003e, which browsers follow to that host. A link on Grafana's domain sends its users anywhere, and, where the Image Renderer plugin or anonymous access allows a frontend plugin to load from there, runs script on Grafana's origin (account takeover).",
+    "remediation": "Update Grafana to a release with the fix (11.6.2 and later, or the +security-01 release of your line), and set a Content Security Policy that limits where scripts load from.",
+    "cwe": [
+      601,
+      79
+    ],
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "redirect"
+    ],
+    "references": [
+      {
+        "title": "Grafana - CVE-2025-4123",
+        "url": "https://grafana.com/security/security-advisories/cve-2025-4123/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-79"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.h2.cve-2018-10054",
     "name": "H2 Console In-Memory Database Code Execution (CVE-2018-10054)",
     "severity": "critical",
@@ -2642,6 +2730,48 @@
       ],
       "owasp-top10-2021": [
         "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.mongo-express.cve-2019-10758",
+    "name": "mongo-express checkValid Code Execution (CVE-2019-10758)",
+    "severity": "critical",
+    "description": "mongo-express before 0.54.0 evaluates the document /checkValid is sent as JavaScript, where this.constructor.constructor is Function, outside any sandbox: yawast's document reached process (its answer followed a condition on process.pid). Anyone who reaches the console, often unauthenticated or with its documented admin / pass, runs code on the server, and reads and changes every database it connects to.",
+    "remediation": "Update mongo-express to 0.54.0 or later, set its basic authentication's credentials, and keep it off networks that don't need it.",
+    "cwe": [
+      94,
+      95
+    ],
+    "tags": [
+      "apps",
+      "mongo-express",
+      "node",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "CVE-2019-10758",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-10758"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
         "A06"
       ],
       "pci-dss": [
@@ -3820,6 +3950,54 @@
     }
   },
   {
+    "id": "app.salt.cve-2020-25592",
+    "name": "Salt API SSH Client Without Authentication (CVE-2020-25592, CVE-2020-16846)",
+    "severity": "critical",
+    "description": "Salt's REST API before 3002.1 (3001.3, 3000.5, 2019.2.7) runs /run's SSH client without checking the token it's given (CVE-2020-25592): yawast's made-up token was taken, while a malformed one was refused. The SSH client puts its ssh_priv option in a shell command as given (CVE-2020-16846), so anyone runs commands as the Salt master's user, and from the master, on every minion. Exploited widely.",
+    "remediation": "Update Salt to 3002.1, 3001.3, 3000.5, or 2019.2.7 or later, keep the API (rest_cherrypy, 8000) off networks that don't need it, or turn it off if nothing uses it.",
+    "cwe": [
+      287,
+      78
+    ],
+    "tags": [
+      "apps",
+      "salt",
+      "python",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "SaltStack - SALT-2020-11 advisory (CVE-2020-16846, CVE-2020-25592)",
+        "url": "https://saltproject.io/security-announcements/active-saltstack-cve-release-2020-nov-3/"
+      },
+      {
+        "title": "NVD - CVE-2020-25592",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-25592"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.shiro.cve-2010-3863",
     "name": "Apache Shiro Uncanonicalized Path Bypass (CVE-2010-3863)",
     "severity": "high",
@@ -3904,6 +4082,47 @@
         "A01",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.skywalking.cve-2020-9483",
+    "name": "Apache SkyWalking GraphQL SQL Injection (CVE-2020-9483)",
+    "severity": "high",
+    "description": "Apache SkyWalking 6.0.0 to 6.6.0 and 7.0.0, storing to H2, MySQL or TiDB, put the metric id of its GraphQL metrics queries in their SQL as given: yawast's id added a UNION row, and the database's error named the value it computed. Anyone who reaches the API (the UI passes /graphql on without credentials) reads the storage's database, and on H2 can go further.",
+    "remediation": "Update SkyWalking to 8.0.0 or later, keep the OAP server's and the UI's ports off networks that don't need them, and put the UI behind authentication.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "skywalking",
+      "java",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-9483",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-9483"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -5390,6 +5609,90 @@
     }
   },
   {
+    "id": "app.vite.cve-2025-31125",
+    "name": "Vite server.fs Bypass with ?import\u0026?inline (CVE-2025-31125)",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.4, 6.1.3, 6.0.13, 5.4.16, and 4.5.11), exposed to the network, serves a file outside the project as a base64 data URL when asked with ?import\u0026?inline=1.wasm?init: yawast read /etc/passwd that way, where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.4, 6.1.3, 6.0.13, 5.4.16, 4.5.11, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-4r4m-qw57-chr8 (CVE-2025-31125)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-4r4m-qw57-chr8"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vite.cve-2025-31486",
+    "name": "Vite server.fs Bypass with .svg (CVE-2025-31486)",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.5, 6.1.4, 6.0.14, 5.4.17, and 4.5.12), exposed to the network, serves a file outside the project as a base64 data URL for a path with ?.svg?.wasm?init: yawast read /etc/passwd?.svg?.wasm?init, where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.5, 6.1.4, 6.0.14, 5.4.17, 4.5.12, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xcj6-pq6g-qj4x (CVE-2025-31486)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-xcj6-pq6g-qj4x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.vite.cve-2025-32395",
     "name": "Vite server.fs Bypass with a",
     "severity": "medium",
@@ -5808,6 +6111,166 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2020-27615",
+    "name": "WordPress Loginizer SQL Injection (CVE-2020-27615)",
+    "severity": "critical",
+    "description": "The Loginizer plugin before 1.6.4 puts the username of a failed sign-in in the SQL that records it, as given: anyone reads the site's database (its users' password hashes among it) through wp-login.php. yawast read the plugin's version from its readme.txt; it didn't try a sign-in, as each counts toward Loginizer's lockout. WordPress pushed 1.6.4 to sites as a forced update.",
+    "remediation": "Update Loginizer to 1.6.4 or later (and let WordPress apply plugin security updates), and keep plugins' readme.txt files from being served if you'd rather not show versions.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-27615",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-27615"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2023-28121",
+    "name": "WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)",
+    "severity": "critical",
+    "description": "WooCommerce Payments 5.6.1 and earlier (and its other branches before their fixes) runs any request carrying an X-WCPAY-PLATFORM-CHECKOUT-USER header as the user it names: yawast's request naming user 1 was answered as that user by the REST API, without credentials. Anyone acts as an administrator: creates accounts, installs plugins, runs code. Exploited widely.",
+    "remediation": "Update WooCommerce Payments to 5.6.2 or a fixed release of its branch (WordPress pushed these as forced updates), then look for administrators, plugins, and orders nobody added.",
+    "cwe": [
+      287,
+      290
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-28121",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-28121"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2023-6063",
+    "name": "WordPress WP Fastest Cache SQL Injection (CVE-2023-6063)",
+    "severity": "high",
+    "description": "WP Fastest Cache before 1.2.2, with its cache on, checks every page request for an administrator by taking the user name from any wordpress_logged_in cookie and putting it in SQL between double quotes, unescaped (WordPress hasn't escaped cookies yet when it runs): yawast's cookie added a condition that slept, and the page took as long, twice, while the same cookie sleeping zero didn't. Anyone reads the site's database, its users' password hashes among it, without an account.",
+    "remediation": "Update WP Fastest Cache to 1.2.2 or later (and let WordPress apply plugin security updates).",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-6063",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-6063"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2024-10924",
+    "name": "WordPress Really Simple Security Two-Factor Bypass (CVE-2024-10924)",
+    "severity": "critical",
+    "description": "Really Simple Security 9.0.0 to 9.1.1, with two-factor authentication on, signs in whichever user its \"skip onboarding\" step is sent, without checking the sign-in nonce: yawast's made-up nonce for a user ID no site has got a sign-in cookie back. An administrator's ID signs anyone in as the administrator, two-factor authentication or not.",
+    "remediation": "Update Really Simple Security (free, Pro and Pro Multisite) to 9.1.2 or later, then look for administrators and plugins nobody added.",
+    "cwe": [
+      287,
+      288
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-10924",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-10924"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -12332,6 +12795,47 @@
     }
   },
   {
+    "id": "http.cors.private-network",
+    "name": "CORS Allows Private Network Access From Any Origin",
+    "severity": "low",
+    "description": "The site answers a preflight from a foreign origin asking for private network access (Access-Control-Request-Private-Network) with Access-Control-Allow-Private-Network: true. Browsers let a public web page send requests to a server on a private network (a device's admin page, an internal API) only when that server allows it: one that allows it for any origin can be reached, through its users' browsers, from any page they visit. Flask-CORS before 5.0.0 allowed it by default (CVE-2024-6221). It matters most for a site on a private network or a user's own machine.",
+    "remediation": "Don't allow private network access, or allow it only for the origins that need it (Flask-CORS: allow_private_network=False, the default from 5.0.0).",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "cors",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "Private Network Access (WICG)",
+        "url": "https://wicg.github.io/private-network-access/"
+      },
+      {
+        "title": "GHSA-hxwh-jpp2-84pm (CVE-2024-6221)",
+        "url": "https://github.com/advisories/GHSA-hxwh-jpp2-84pm"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ],
+      "nist-800-53": [
+        "AC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
+  },
+  {
     "id": "http.cors.subdomain-trusted",
     "name": "CORS Trusts Every Subdomain with Credentials",
     "severity": "low",
@@ -14234,7 +14738,7 @@
     "id": "http.forbidden.bypass",
     "name": "Access Rule Bypassed",
     "severity": "medium",
-    "description": "A URL the site refuses (401, 403) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
+    "description": "A URL the site refuses (401, 403, or a redirect to sign in) is served another way: with its path written differently (a trailing slash, a matrix parameter such as ..;/ that Tomcat and Spring drop, %2e, upper case, a trailing %0a that Spring Security's regex matchers missed before 5.6.4, CVE-2022-22978, a leading /. or /x/..; that Apache Shiro's rules missed, CVE-2010-3863 and CVE-2020-1957), after an open directory and ../ (/res/../admin, which a rule allowing the directory by its prefix passes, as TeamCity's did, CVE-2024-27199), through a front end's rewrite header (X-Original-URL), or with the client's address claimed as loopback in a header anyone can send. The rule refusing it matches the request as written, or trusts the header, while the application serves what it maps the request to. The evidence names the way, and the same way for a path that doesn't exist got nothing.",
     "remediation": "Enforce access in the application, on the path it actually serves, not (only) in a front end matching URLs as written. Normalize paths before matching rules; don't honour X-Original-URL or X-Rewrite-URL from clients; take the client's address only from proxies you run.",
     "cwe": [
       284,
@@ -18046,6 +18550,36 @@
     }
   },
   {
+    "id": "http.range.amplified",
+    "name": "Overlapping Byte Ranges Answered in Full",
+    "severity": "low",
+    "description": "Asked for the whole of a small file many times over in one Range header (bytes=0-,0-,...), the server sent the file once for each range, in a multipart answer many times the file's size, rather than merging the overlapping ranges or refusing them. One small request makes the server send far more: an attacker multiplies a denial of service (bandwidth, memory). Rack's Rack::Files before 2.2.8.1 and 3.0.9.1 (CVE-2024-26141) and Apache httpd before 2.2.20 (CVE-2011-3192, \"Apache Killer\") did this.",
+    "remediation": "Update the server (Rack 2.2.8.1, 3.0.9.1 or later), or have the front end merge overlapping ranges, refuse requests with many of them, or ignore Range for small files.",
+    "cwe": [
+      400,
+      405
+    ],
+    "tags": [
+      "headers",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xj5v-6v4g-jfw6 (CVE-2024-26141)",
+        "url": "https://github.com/advisories/GHSA-xj5v-6v4g-jfw6"
+      },
+      {
+        "title": "RFC 9110 - Range requests (overlapping ranges)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110#section-14.2"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API4"
+      ]
+    }
+  },
+  {
     "id": "http.redirect.no-exit-warning",
     "name": "Leaving the Site Without a Warning",
     "severity": "info",
@@ -18191,7 +18725,7 @@
     "id": "http.smuggling",
     "name": "HTTP Request Smuggling",
     "severity": "high",
-    "description": "The front end in front of the site (a load balancer, CDN, or reverse proxy) and the server behind it disagree on where a request ends: one reads Content-Length, the other Transfer-Encoding. An attacker can then send a request whose last part the server reads as the start of the next request on the connection the front end shares between visitors, to capture other visitors' requests (with their cookies), serve them the attacker's responses, poison the cache, or reach what the front end is meant to block. Over HTTP/1.1, yawast used only requests the server waits on (timing), which leave nothing on a shared connection: the server waited for the rest of a body the front end had already sent, repeatedly, while a control with the same headers was answered at once. The techniques H2.TE and H2.CL (at --level dangerous only) are an HTTP/2 front end passing on to an HTTP/1.1 server transfer-encoding: chunked, or a content-length that doesn't match the body the HTTP/2 stream carried (as Varnish did before 6.6.1, CVE-2021-36740): found the same way, then confirmed, when the finding is certain, by leaving the start of a request for a random path on the server's connection and receiving its response to a following request.",
+    "description": "The front end in front of the site (a load balancer, CDN, or reverse proxy) and the server behind it disagree on where a request ends: one reads Content-Length, the other Transfer-Encoding. An attacker can then send a request whose last part the server reads as the start of the next request on the connection the front end shares between visitors, to capture other visitors' requests (with their cookies), serve them the attacker's responses, poison the cache, or reach what the front end is meant to block. Over HTTP/1.1, yawast used only requests the server waits on (timing), which leave nothing on a shared connection: the server waited for the rest of a body the front end had already sent, repeatedly, while a control with the same headers was answered at once. The techniques H2.TE and H2.CL (at --level dangerous only) are an HTTP/2 front end passing on to an HTTP/1.1 server transfer-encoding: chunked, or a content-length that doesn't match the body the HTTP/2 stream carried (as Varnish did before 6.6.1, CVE-2021-36740): found the same way, then confirmed, when the finding is certain, by leaving the start of a request for a random path on the server's connection and receiving its response to a following request. CL.0 (at --level dangerous only) is HAProxy's header name overflow (CVE-2021-40346): a name over 255 characters made it send the server no body length while it forwarded the body, so a GET smuggled in a POST's body was answered to the next request.",
     "remediation": "Upgrade the front end and the server. Have the front end reject requests with both Content-Length and Transfer-Encoding, or any Transfer-Encoding it doesn't read exactly (RFC 9112, section 6.1), and normalize what it forwards; use HTTP/2 or HTTP/1.1 with one framing to the server behind it, or stop reusing its connections to the server. An HTTP/2 front end must refuse transfer-encoding (RFC 9113, 8.2.2), refuse a content-length that the DATA frames don't match (8.1.1), and give the server the length the HTTP/2 stream had.",
     "cwe": [
       444
@@ -18319,6 +18853,31 @@
       "owasp-top10-2021": [
         "A03",
         "A04"
+      ]
+    }
+  },
+  {
+    "id": "http.static-traversal",
+    "name": "Path Traversal Through a Static File Handler",
+    "severity": "high",
+    "description": "The server serves files outside the directory a URL maps to: yawast climbed out of it with ../ (as written, encoded, or encoded twice, as a handler decodes after checking the path) and was sent /etc/passwd or win.ini (or, on Java, WEB-INF/web.xml through a dot segment the container's protection misses; or, where the file was refused, a listing of /etc). Anyone reads any file the server process can: the application's source and configuration, its keys and database passwords. Many servers' CVEs are this: Apache httpd 2.4.49 and 2.4.50, aiohttp's follow_symlinks, uWSGI's static map, Jetty's WEB-INF through %2e and %u002e, Spring on Jetty through UTF-8 characters its decoder truncates to .%u002e, and products' own directories (Grafana's plugins, Flink's logs, Elasticsearch's site plugins), which yawast climbs out of where it recognizes the product.",
+    "remediation": "Update the server or framework serving the files; keep static directories mapped to a directory holding only public files, and run the server as a user that can't read the rest.",
+    "cwe": [
+      22,
+      23
+    ],
+    "tags": [
+      "traversal"
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ]
     }
   },
@@ -19170,7 +19729,7 @@
     "id": "inject.cmdi",
     "name": "OS Command Injection",
     "severity": "critical",
-    "description": "User input is passed to an operating system shell, allowing an attacker to run arbitrary commands with the privileges of the application. Confirmed either by command output appearing in the response (output-based) or by response delays that follow an injected sleep (time-based).",
+    "description": "User input is passed to an operating system shell, allowing an attacker to run arbitrary commands with the privileges of the application. Confirmed either by command output appearing in the response (output-based) or by response delays that follow an injected sleep (time-based). Evidence with sent_as means the parameter went as an array (name[]): a sanitizer written for strings passed its element whole.",
     "remediation": "Avoid invoking a shell with user input; call programs directly with an argument list, use library APIs instead of external commands, and validate input against a strict allow-list.",
     "cwe": [
       78
@@ -19384,7 +19943,7 @@
     "id": "inject.crlf",
     "name": "CRLF Injection (HTTP Response Splitting)",
     "severity": "medium",
-    "description": "A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked.",
+    "description": "A parameter is written into a response header without removing line breaks: a line break followed by a header of the scanner's came back as a separate header. An attacker can add headers (Set-Cookie to fix a session, or a Location) to responses for links they send, and with a blank line, a body of their choosing (cross-site scripting), or poison caches. The evidence names the line break that worked; a bare CR (technique cr, firm) is read from the raw header block, which ends a line for some clients and proxies though not for others.",
     "remediation": "Never copy request input into response headers unchecked: reject or strip CR and LF (and their encoded and Unicode forms), and use the framework's header and redirect functions, which do.",
     "cwe": [
       93,
@@ -20562,7 +21121,7 @@
     "id": "inject.redirect.open",
     "name": "Open Redirect",
     "severity": "medium",
-    "description": "A parameter sends the browser to any URL it is given, by a Location header, a meta refresh, or a script. Phishing links can then start on this trusted site and land on an attacker's; in OAuth and SSO flows, redirects to attacker hosts can leak tokens.",
+    "description": "A parameter sends the browser to any URL it is given, by a Location header, a meta refresh, or a script. Phishing links can then start on this trusted site and land on an attacker's; in OAuth and SSO flows, redirects to attacker hosts can leak tokens. The input may be the path (a server redirecting //host, or a directory, as written) or the Referer of a redirect back to where the visitor came from.",
     "remediation": "Redirect only to relative paths or an allowlist of hosts, compared after parsing the URL (not by string prefix); reject protocol-relative (\"//host\") and backslash (\"/\\host\") forms.",
     "cwe": [
       601
@@ -21240,7 +21799,7 @@
     "id": "inject.xss.reflected",
     "name": "Reflected Cross-Site Scripting",
     "severity": "medium",
-    "description": "A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response.",
+    "description": "A request parameter is reflected into the page without encoding suitable for its context, allowing an attacker to inject markup or script that runs in a victim's browser when they follow a crafted link. The evidence records the context (HTML, attribute, script, ...) and the injected markup that was confirmed in the response. A parameter of PATH_INFO is text added after a script's path, which pages write back as their own address (PHP_SELF).",
     "remediation": "Encode output for the context it is written to (HTML body, attribute, JavaScript, URL) using a templating system that does this automatically; validate input; and deploy a restrictive Content-Security-Policy as defense in depth.",
     "cwe": [
       79
@@ -21326,7 +21885,7 @@
     "id": "inject.xxe",
     "name": "XML External Entity Injection",
     "severity": "high",
-    "description": "The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML.",
+    "description": "The server parses XML with external entities enabled: a DOCTYPE declaring an entity that reads a system file (/etc/passwd or win.ini) came back with the file's content. An attacker can read files the application can, reach internal services (server-side request forgery), and often exhaust the server. A technique of content-type-switch means an endpoint that takes JSON also parses XML; xml-parameter, that a parameter holding an XML document is parsed (Solr's XML query parser, CVE-2017-12629).",
     "remediation": "Disable DTDs (or at least external entities and external DTDs) in the XML parser; most parsers have a secure-processing setting. If an endpoint does not need XML, reject XML content types.",
     "cwe": [
       611

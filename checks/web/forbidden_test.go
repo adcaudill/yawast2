@@ -1,14 +1,17 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 )
 
 // TestForbiddenBypass: a rule that matches /admin as written (the app
@@ -66,5 +69,125 @@ func TestForbiddenBypass(t *testing.T) {
 	if got["/admin"] != "trailing slash" || got["/internal"] != "loopback client address" || got["/console"] != "X-Original-URL" ||
 		got["/manage/index"] != "encoded line feed" || len(got) != 4 {
 		t.Errorf("findings: %v", got)
+	}
+}
+
+// TestForbiddenBypassPrefixes: pages refused by a redirect to sign in, or
+// by a rule that matches the path as written, are reached through an open
+// directory and ../ (TeamCity's /res/), a leading /. (Shiro's
+// CVE-2010-3863), and a segment and ..; (CVE-2020-1957); a redirect to a
+// page that isn't a sign-in isn't a refusal.
+func TestForbiddenBypassPrefixes(t *testing.T) {
+	t.Parallel()
+	page := func(w http.ResponseWriter, title string) {
+		fmt.Fprintf(w, "<html><body><h1>%s</h1><p>Rows: 9</p></body></html>", title)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch path := r.URL.EscapedPath(); path {
+		case "/":
+			fmt.Fprint(w, `<html><body><h1>Home</h1><link rel=stylesheet href="/res/site.css"></body></html>`)
+		case "/res/site.css":
+			fmt.Fprint(w, "body{color:#333}")
+		case "/diagnostics":
+			http.Redirect(w, r, "/login.html", http.StatusFound)
+		case "/res/../diagnostics":
+			page(w, "Diagnostics")
+		case "/panel":
+			http.Error(w, "Forbidden", http.StatusForbidden)
+		case "/./panel":
+			page(w, "Panel")
+		case "/settings":
+			http.Redirect(w, r, "/login;jsessionid=AB12", http.StatusFound)
+		case "/yw/..;/settings":
+			page(w, "Settings")
+		case "/moved":
+			http.Redirect(w, r, "/elsewhere", http.StatusFound)
+		case "/res/../moved", "/./moved", "/yw/..;/moved", "/moved/":
+			page(w, "Moved")
+		case "/login.html", "/login":
+			fmt.Fprint(w, `<html><body><form method=post><input name=u><input type=password name=p></form></body></html>`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe,
+		fetchAll{[]string{"/", "/res/site.css", "/diagnostics", "/panel", "/settings", "/moved"}}, Forbidden{})
+	got := map[string]string{}
+	for _, f := range enginetest.Find(rep, ruleForbiddenBypass) {
+		got[strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Evidence.Data["technique"]
+	}
+	if got["/diagnostics"] != "open directory /res/../" || got["/panel"] != "leading /." ||
+		got["/settings"] != "leading segment and ..;" || len(got) != 3 {
+		t.Errorf("findings: %v", got)
+	}
+}
+
+// fetchAll records the paths' answers as pages, redirects included (as the
+// crawl does).
+type fetchAll struct{ paths []string }
+
+func (fetchAll) Meta() engine.Meta {
+	return engine.Meta{ID: "test.fetch-all", Name: "fetch", Description: "test fixture", Phase: engine.PhaseDiscovery}
+}
+
+func (f fetchAll) Run(ctx context.Context, env *engine.Env) error {
+	for _, p := range f.paths {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.String()+strings.TrimPrefix(p, "/"), nil)
+		if err != nil {
+			return err
+		}
+		if ex, err := env.HTTP.Do(req); err == nil {
+			engine.Append(env.KB, facts.Pages, ex)
+		}
+	}
+	return nil
+}
+
+// apiCalls stands in for discovery.render: the API requests a rendered
+// page made, with the status the browser got.
+type apiCalls struct{ reqs []browser.Request }
+
+func (apiCalls) Meta() engine.Meta {
+	return engine.Meta{ID: "test.api-calls", Name: "api calls", Description: "test fixture", Phase: engine.PhaseAnalysis}
+}
+
+func (c apiCalls) Run(_ context.Context, env *engine.Env) error {
+	engine.Append(env.KB, facts.APIRequests, c.reqs...)
+	return nil
+}
+
+// TestForbiddenFirstSegmentCase: an API whose authentication matches
+// "/api/v1/" as written, routed without case (Flowise before 1.8.1,
+// CVE-2024-31621), answers /API/v1/... without it; the refused URL is one
+// the rendered page's script requested. One that checks without case
+// doesn't.
+func TestForbiddenFirstSegmentCase(t *testing.T) {
+	for _, fixed := range []bool{false, true} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.Path
+			guarded := strings.HasPrefix(p, "/api/v1/")
+			if fixed {
+				guarded = strings.HasPrefix(strings.ToLower(p), "/api/v1/")
+			}
+			switch {
+			case guarded:
+				w.Header().Set("WWW-Authenticate", `Basic realm="app"`)
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			case strings.EqualFold(p, "/api/v1/chatflows"):
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `[{"id":"a1","name":"Support bot","flowData":"{}"}]`)
+			default:
+				fmt.Fprint(w, `<html><body><div id="root"></div><script src="/app.js"></script></body></html>`)
+			}
+		}))
+		calls := apiCalls{reqs: []browser.Request{{Method: http.MethodGet, URL: srv.URL + "/api/v1/chatflows?type=CHATFLOW",
+			Page: srv.URL + "/", Status: http.StatusUnauthorized}}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, calls, Forbidden{})
+		srv.Close()
+		found := enginetest.Find(rep, "http.forbidden.bypass")
+		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "upper case first segment"; got == fixed {
+			t.Errorf("fixed %v: %+v", fixed, found)
+		}
 	}
 }

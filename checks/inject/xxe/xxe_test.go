@@ -149,3 +149,46 @@ func TestXXEUpload(t *testing.T) {
 		t.Errorf("findings: %v", got)
 	}
 }
+
+// TestXXEParameter: a query parameter holding an XML document (Solr's q
+// with defType=xmlparser, CVE-2017-12629) is parsed with external entities:
+// the document gets the entity, and the parser's error naming a missing
+// file is the finding. A parameter holding a word, and one holding XML that
+// the server never parses, aren't reported.
+func TestXXEParameter(t *testing.T) {
+	var sentWord bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if strings.Contains(q.Get("name"), "<!DOCTYPE") {
+			sentWord = true
+		}
+		if r.URL.Path != "/select" {
+			fmt.Fprint(w, "ok")
+			return
+		}
+		for _, m := range entityDecl.FindAllStringSubmatch(q.Get("q"), -1) {
+			if !strings.Contains(q.Get("q"), "&"+m[1]+";") && !strings.Contains(q.Get("q"), "%"+m[1]+";") {
+				continue
+			}
+			if m[2] != "file:///etc/passwd" {
+				http.Error(w, "SyntaxError: java.io.FileNotFoundException: "+strings.TrimPrefix(m[2], "file://")+" (No such file or directory)", 400)
+				return
+			}
+		}
+		fmt.Fprint(w, `{"response":{"numFound":0}}`)
+	}))
+	defer srv.Close()
+	var pts []inject.Point
+	for _, raw := range []string{
+		srv.URL + "/select?defType=xmlparser&q=" + url.QueryEscape(`<TermQuery fieldName="id">1</TermQuery>`),
+		srv.URL + "/other?name=lamp&doc=" + url.QueryEscape(`<a/>`),
+	} {
+		u, _ := url.Parse(raw)
+		pts = append(pts, inject.FromRequest("GET", u, "", "", nil, "test")...)
+	}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, enginetest.Seed{Points: pts}, xxe.Check{})
+	f := enginetest.Find(rep, "inject.xxe")
+	if len(f) != 1 || f[0].Location.Parameter != "q" || f[0].Evidence.Data["technique"] != "xml-parameter error" || sentWord {
+		t.Errorf("findings: %+v (a word sent XML: %v)", f, sentWord)
+	}
+}

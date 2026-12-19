@@ -70,3 +70,37 @@ func TestPasswordReturned(t *testing.T) {
 		t.Errorf("without a sign-in: %+v", fs)
 	}
 }
+
+// TestPasswordReturnedWord: a password that is a word (DVWA's "password")
+// counts only where it stands as a value: an input filled in with it, a
+// JSON string, a cell holding it; not prose using the word, nor a
+// password input's type.
+func TestPasswordReturnedWord(t *testing.T) {
+	t.Parallel()
+	const pw = "password"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/login":
+			fmt.Fprint(w, `<form><label>Password</label><input type="password" name="password"></form><p>Forgot your password?</p>`)
+		case "/readme":
+			fmt.Fprint(w, `<p>The default username is admin and the password is password.</p>`)
+		case "/profile":
+			fmt.Fprint(w, `<form><input type="password" name="pw" value="password"></form>`)
+		case "/api/me":
+			fmt.Fprint(w, `{"user":"alice","secret": "password"}`)
+		case "/table":
+			fmt.Fprint(w, `<table><tr><td>alice</td><td>password</td></tr></table>`)
+		}
+	}))
+	defer srv.Close()
+	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("alice", pw, ""))}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Passive, settings,
+		fetchPages{[]string{"/login", "/readme", "/profile", "/api/me", "/table"}}, PasswordReturned{})
+	got := map[string]bool{}
+	for _, f := range enginetest.Find(rep, rulePasswordReturned) {
+		got[strings.TrimPrefix(f.Location.URL, srv.URL)] = true
+	}
+	if !got["/profile"] || !got["/api/me"] || !got["/table"] || len(got) != 3 {
+		t.Errorf("findings: %v", got)
+	}
+}

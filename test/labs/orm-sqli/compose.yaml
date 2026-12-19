@@ -1,0 +1,11 @@
+# ORM features that put request input in SQL as written, for the generic
+# inject.sqli: each a small app using the library as list pages do, at a
+# vulnerable release and the fix. See README.md.
+#   docker compose -f test/labs/orm-sqli/compose.yaml up -d --build
+services:
+  sqlalchemy-1217:   # CVE-2019-7164 (order_by), CVE-2019-7548 (group_by)
+    build: {context: ./sqlalchemy, args: {SQLALCHEMY: 1.2.17}}
+    ports: ["127.0.0.1:10471:3000"]
+  sqlalchemy-130:
+    build: {context: ./sqlalchemy, args: {SQLALCHEMY: 1.3.0}}
+    ports: ["127.0.0.1:10472:3000"]

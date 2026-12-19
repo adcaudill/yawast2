@@ -3,6 +3,7 @@ package inject
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
 )
@@ -32,11 +33,36 @@ func Fill(fields []htmlx.Field) url.Values {
 		}
 		value := f.Value
 		if value == "" && f.Type != "hidden" {
-			value = Plausible(f.Type, "yawast")
+			value = PlausibleFor(f.Name, f.Type, "yawast")
 		}
 		v.Set(f.Name, value)
 	}
 	return v
+}
+
+// numericName and the others recognize fields by name whose type doesn't say
+// what they take (a text input named age, validated as a number: Struts'
+// showcase, S2-048).
+var (
+	numericName = regexp.MustCompile(`(?i)(?:^|[_\-.\[])(?:age|qty|quantity|count|amount|number|num|year|price|total|size|zip|postcode|postal_?code|pin)(?:$|[_\-.\]])`)
+	emailName   = regexp.MustCompile(`(?i)e-?mail`)
+	phoneName   = regexp.MustCompile(`(?i)phone|mobile|tel(?:$|[_\-.\]])`)
+)
+
+// PlausibleFor is Plausible, with the field's name read too where its type
+// is plain text.
+func PlausibleFor(name, typ, text string) string {
+	if typ == "" || typ == "text" || typ == "textarea" {
+		switch {
+		case emailName.MatchString(name):
+			return text + "@example.com"
+		case phoneName.MatchString(name):
+			return "5555550100"
+		case numericName.MatchString(name):
+			return "1"
+		}
+	}
+	return Plausible(typ, text)
 }
 
 // Plausible is a value a field of type typ accepts, holding text (a marker,

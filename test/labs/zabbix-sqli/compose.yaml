@@ -1,0 +1,26 @@
+# Zabbix's web front end on vulhub's database, for validating inject.sqli
+# against CVE-2016-10134 (jsrpc.php's profileIdx2, without a login, reaches
+# SQL): 3.0.3 (vulhub's image) and 3.0.4 (fixed, the official image). No
+# Zabbix server: the front end doesn't need it for this. See README.md.
+#   docker compose -f test/labs/zabbix-sqli/compose.yaml up -d
+services:
+  mysql:
+    image: mysql:5.7
+    platform: linux/amd64
+    environment: {MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: zabbix}
+    volumes: ["./database/:/docker-entrypoint-initdb.d/:ro"]
+  zabbix-303:
+    image: vulhub/zabbix:3.0.3-web
+    platform: linux/amd64
+    depends_on: [mysql]
+    environment:
+      {DATABASE_HOST: mysql, DATABASE_PORT: "3306", DATABASE_USER: root, DATABASE_PASS: root, DATABASE_NAME: zabbix,
+       ZBX_SRV_HOST: localhost, ZBX_SRV_PORT: "10051"}
+    ports: ["127.0.0.1:10241:80"]
+  zabbix-304:
+    image: zabbix/zabbix-web-apache-mysql:ubuntu-3.0.4
+    platform: linux/amd64
+    depends_on: [mysql]
+    environment:
+      {DB_SERVER_HOST: mysql, MYSQL_USER: root, MYSQL_PASSWORD: root, MYSQL_DATABASE: zabbix, ZBX_SERVER_HOST: localhost}
+    ports: ["127.0.0.1:10242:80"]

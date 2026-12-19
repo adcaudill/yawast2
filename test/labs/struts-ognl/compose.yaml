@@ -1,0 +1,38 @@
+# Apache Struts 2 apps that evaluate what is sent as OGNL, for validating
+# the generic checks against S2-001, S2-007, S2-012, S2-013 (vulhub's
+# builds, s2-*/), S2-048, S2-052, S2-053 and S2-059 (vulhub's images). See
+# README.md.
+#   docker compose -f test/labs/struts-ognl/compose.yaml up -d --build
+services:
+  s2-001:
+    build: ./s2-001
+    platform: linux/amd64
+    ports: ["127.0.0.1:10261:8080"]
+  s2-053:
+    image: vulhub/struts2:s2-053
+    platform: linux/amd64
+    ports: ["127.0.0.1:10262:8080"]
+  s2-007:
+    build: ./s2-007
+    platform: linux/amd64
+    ports: ["127.0.0.1:10263:8080"]
+  s2-012:
+    build: ./s2-012
+    platform: linux/amd64
+    ports: ["127.0.0.1:10264:8080"]
+  s2-013:
+    build: ./s2-013
+    platform: linux/amd64
+    ports: ["127.0.0.1:10265:8080"]
+  s2-048:
+    image: vulhub/struts2:2.3.32-showcase
+    platform: linux/amd64
+    ports: ["127.0.0.1:10266:8080"]
+  s2-052:
+    image: vulhub/struts2:2.5.12-rest-showcase
+    platform: linux/amd64
+    ports: ["127.0.0.1:10267:8080"]
+  s2-059:
+    image: vulhub/struts2:2.5.16
+    platform: linux/amd64
+    ports: ["127.0.0.1:10268:8080"]

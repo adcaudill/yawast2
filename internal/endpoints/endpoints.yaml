@@ -1,0 +1,198 @@
+# Products' parameterized endpoints that nothing on a site links to, made
+# injection points where the product is recognized (discovery.product-
+# endpoints). Where a product takes input, not its flaws: the generic
+# checks decide what each input does. Values are samples a client would
+# send. Each entry was validated against its lab (test/labs/generic-checks,
+# and the product's own).
+#
+# pages and headers match what the scan already has; probe is one request
+# for a product its pages don't show, sent only where a page matches when
+# (a WordPress plugin's readme, only on WordPress). directories are where
+# the product serves files nothing links to, which http.static-traversal
+# climbs out of.
+products:
+  - name: Metabase
+    pages: ['<title>Metabase</title>', 'window\.MetabaseBootstrap']
+    probe: {path: /api/session/properties, match: '"version":\{"(?:date|tag)"'}
+    endpoints:
+      - {path: /api/geojson, query: "url=https://example.com/map.json"}
+
+  - name: Apache OFBiz
+    pages: ['Powered by.{0,80}Apache OFBiz', 'OFBiz\.Visitor']
+    headers: {Set-Cookie: 'OFBiz\.Visitor'}
+    # Its root is a 404: the apps are under /webtools/, /accounting/, ...
+    probe: {path: /webtools/control/main, match: 'OFBiz'}
+    endpoints:
+      - method: POST
+        path: /webtools/control/xmlrpc
+        content_type: text/xml
+        body: >-
+          <?xml version="1.0"?><methodCall><methodName>ping</methodName><params><param><value><string>yawast</string></value></param></params></methodCall>
+
+  - name: Oracle WebLogic
+    pages: ['Oracle WebLogic Server', 'WebLogic Server Administration Console']
+    probe: {path: /console/login/LoginForm.jsp, match: 'WebLogic'}
+    endpoints:
+      # WS-AT's WorkContext header carries XMLEncoder output.
+      - method: POST
+        path: /wls-wsat/CoordinatorPortType
+        content_type: text/xml
+        body: >-
+          <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soapenv:Header><work:WorkContext xmlns:work="http://bea.com/2004/06/soap/workarea/"><java version="1.4.0" class="java.beans.XMLDecoder"><string>yawast</string></java></work:WorkContext></soapenv:Header><soapenv:Body/></soapenv:Envelope>
+      - path: /uddiexplorer/SearchPublicRegistries.jsp
+        query: "rdoSearch=name&txtSearchname=yawast&txtSearchkey=&txtSearchfor=&selfor=Business+location&btnSubmit=Search&operator=http://www-3.ibm.com/services/uddi/inquiryapi"
+
+  - name: Zabbix
+    pages: ['Zabbix SIA', 'zabbix\.php']
+    endpoints:
+      - path: /jsrpc.php
+        query: "type=0&mode=1&method=screen.get&profileIdx=web.item.graph&resourcetype=17&profileIdx2=1"
+
+  - name: Apache Spark
+    pages: ['<title>Spark (?:Master|Worker|Jobs)', 'spark-logo-77x50px-hd\.png']
+    endpoints:
+      - {path: /, query: "doAs=spark"}
+
+  - name: Cacti
+    pages: ['<title>[^<]*Cacti', 'Cacti\.[a-z]', 'cactiVersion']
+    endpoints:
+      # rfilter is a regular expression for graph titles: "." lists them
+      # all, so a condition on it shows.
+      - path: /graph_view.php
+        query: "action=tree_content&node=1-1-tree_anchor&rfilter=."
+
+  - name: phpMyAdmin
+    pages: ['<title>[^<]*phpMyAdmin', 'pma_absolute_uri|PMA_commonParams']
+    endpoints:
+      - {path: /index.php, query: "target=db_sql.php"}
+
+  - name: Joomla
+    pages: ['content="Joomla!', '/media/jui/js/']
+    endpoints:
+      - path: /index.php
+        query: "option=com_fields&view=fields&layout=modal&list[fullordering]=a.title"
+
+  - name: Webmin
+    headers: {Server: '^MiniServ/'}
+    endpoints:
+      # The password change form, as Webmin's own page posts it.
+      - method: POST
+        path: /password_change.cgi
+        content_type: application/x-www-form-urlencoded
+        body: "user=yawast&pam=&expired=2&old=yawast&new1=yawast2&new2=yawast2"
+        headers: {Referer: "{origin}/session_login.cgi", Cookie: "redirect=1; testing=1; sid=x; sessiontest=1"}
+
+  - name: Kubio AI Page Builder
+    pages: ['/wp-content/plugins/kubio/']
+    endpoints:
+      - path: /
+        query: "__kubio-site-edit-iframe-preview=1&__kubio-site-edit-iframe-classic-template=index.php"
+
+  - name: GeoServer
+    pages: ['<title>GeoServer', 'GeoServerBasePage/']
+    # Its root is often a 404: the application is under /geoserver/.
+    probe: {path: /geoserver/web/, match: '<title>GeoServer'}
+    endpoints:
+      # The demo requests' form: it fetches url (on GeoServer's own host)
+      # and posts body to it.
+      - method: POST
+        path: /geoserver/TestWfsPost
+        content_type: application/x-www-form-urlencoded
+        body: "url={origin}%2Fgeoserver%2Fows&body="
+
+  - name: YApi
+    pages: ['<title>YApi-']
+    endpoints:
+      # Its open API: a project token and an interface to update.
+      - method: POST
+        path: /api/interface/up
+        content_type: application/json
+        body: '{"id":1,"token":"yawast"}'
+
+  - name: Apache Druid
+    pages: ['<title>Apache Druid']
+    endpoints:
+      # The web console's data loader: the sampler reads a sample of an
+      # input source (a URL here) and shows its rows. Nothing is stored.
+      - method: POST
+        path: /druid/indexer/v1/sampler
+        query: "for=connect"
+        content_type: application/json
+        body: >-
+          {"type":"index","spec":{"ioConfig":{"type":"index","inputSource":{"type":"http","uris":["https://example.com/data.csv"]},"inputFormat":{"type":"regex","pattern":"(.*)","columns":["raw"]}},"dataSchema":{"dataSource":"sample","timestampSpec":{"column":"!!!_no_such_column_!!!","missingValue":"2010-01-01T00:00:00Z"},"dimensionsSpec":{}}},"samplerConfig":{"numRows":5,"timeoutMs":15000}}
+
+  - name: Adobe ColdFusion
+    pages: ['/CFIDE/']
+    headers: {Set-Cookie: '\bCFID=|\bCFTOKEN='}
+    probe: {path: /CFIDE/administrator/enter.cfm, match: '(?i)ColdFusion Administrator'}
+    endpoints:
+      # The administrator's sign-in page, in the language its locale names.
+      - path: /CFIDE/administrator/enter.cfm
+        query: "locale=en"
+
+  # WordPress plugins: their readme, asked for where WordPress shows.
+  - name: Duplicator (WordPress plugin)
+    pages: ['/wp-content/plugins/duplicator/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/duplicator/readme.txt, match: '(?i)=== Duplicator'}
+    endpoints:
+      - path: /wp-admin/admin-ajax.php
+        query: "action=duplicator_download&file=installer.php"
+
+  - name: WP Google Maps (WordPress plugin)
+    pages: ['/wp-content/plugins/wp-google-maps/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/wp-google-maps/readme.txt, match: '(?i)=== WP Go Maps|=== WP Google Maps'}
+    endpoints:
+      # Its REST markers route: filter (JSON) and fields (columns).
+      - path: /wp-json/wpgmza/v1/markers/
+        query: "filter={}&fields=id"
+
+  - name: LearnPress (WordPress plugin)
+    pages: ['/wp-content/plugins/learnpress/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/learnpress/readme.txt, match: '(?i)=== LearnPress'}
+    endpoints:
+      # The course list's script asks this route, sorted as the visitor
+      # chooses (order_by), for the courses; the index doesn't list it.
+      - path: /wp-json/lp/v1/courses/archive-course
+        query: "order_by=post_date&order=DESC"
+      # Its REST courses route, the fields to return (c_only_fields, or
+      # c_fields: its posts' columns), which it doesn't declare; each on
+      # its own, as c_only_fields set leaves c_fields unread.
+      - path: /wp-json/learnpress/v1/courses
+        query: "c_only_fields=ID"
+      - path: /wp-json/learnpress/v1/courses
+        query: "c_fields=ID"
+
+  - name: Paid Memberships Pro (WordPress plugin)
+    pages: ['/wp-content/plugins/paid-memberships-pro/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/paid-memberships-pro/readme.txt, match: '(?i)=== Paid Memberships Pro'}
+    endpoints:
+      # An order by its code, which the route reads but doesn't declare.
+      - path: /wp-json/pmpro/v1/order
+        query: "code=ABC123"
+
+  # Products whose files nothing on the site links to: their directories
+  # for http.static-traversal.
+  - name: Apache Flink
+    pages: ['<title>Apache Flink Web Dashboard']
+    probe: {path: /config, match: '"flink-version"'}
+    directories: [/jobmanager/logs]
+
+  - name: NocoDB
+    pages: ['nocodb-sdk']
+    probe: {path: /api/v1/version, match: '"currentVersion"\s*:'}
+    # Its attachments' downloads, by path.
+    directories: [/download]
+
+  - name: Grafana
+    pages: ['grafanaBootData']
+    # Plugins every Grafana ships: their static files are served from here.
+    directories: [/public/plugins/alertlist, /public/plugins/annolist, /public/plugins/text]
+
+  - name: Elasticsearch
+    pages: ['"cluster_name"\s*:[\s\S]*"lucene_version"']
+    # The most installed site plugin.
+    directories: [/_plugin/head]

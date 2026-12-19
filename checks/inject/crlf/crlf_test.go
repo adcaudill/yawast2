@@ -128,3 +128,59 @@ func TestContentDisposition(t *testing.T) {
 		t.Errorf("findings: %v (all: %v)", got, enginetest.RuleIDs(rep))
 	}
 }
+
+// TestCRLFTruncationAndBareCR: a server that truncates characters to bytes
+// and splits only at CR LF (Node.js before 4.3.0, CVE-2016-2216) is found
+// with the CR LF order of the truncated characters; one that writes a bare
+// CR into its header block as given (Puma before 4.3.3, CVE-2020-5247),
+// which Go's client refuses to parse, is found from the block read raw
+// (firm).
+func TestCRLFTruncationAndBareCR(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<a href="/node?next=/home">a</a> <a href="/puma?next=/home">b</a>`)
+	})
+	mux.HandleFunc("/node", func(w http.ResponseWriter, r *http.Request) {
+		// Line breaks as sent are dropped; characters are then cut to
+		// their low byte, and the header ends at a CR LF.
+		var b strings.Builder
+		for _, c := range strings.NewReplacer("\r", "", "\n", "").Replace(r.URL.Query().Get("next")) {
+			b.WriteByte(byte(c)) //nolint:gosec // the truncation is what is simulated
+		}
+		lines := strings.Split(b.String(), "\r\n")
+		w.Header().Set("Location", lines[0])
+		for _, l := range lines[1:] {
+			if k, v, ok := strings.Cut(l, ": "); ok {
+				w.Header().Set(k, v)
+			}
+		}
+		w.WriteHeader(http.StatusFound)
+	})
+	mux.HandleFunc("/puma", func(w http.ResponseWriter, r *http.Request) {
+		// A value's lines (at LF) are headers of the same name, as Rack's
+		// convention has it; a CR is written as given.
+		conn, buf, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		fmt.Fprint(buf, "HTTP/1.1 302 Found\r\n")
+		for _, l := range strings.Split(r.URL.Query().Get("next"), "\n") {
+			fmt.Fprintf(buf, "Location: %s\r\n", l)
+		}
+		fmt.Fprint(buf, "Content-Length: 0\r\nConnection: close\r\n\r\n")
+		_ = buf.Flush()
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, crlf.Check{})
+	got := map[string]string{}
+	for _, f := range rep.Findings {
+		u, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+		got[u] = f.Evidence.Data["technique"] + "/" + f.Confidence.String()
+	}
+	if got["/node"] != "unicode-truncation-crlf/certain" || got["/puma"] != "cr/firm" || len(got) != 2 {
+		t.Errorf("findings: %v", got)
+	}
+}

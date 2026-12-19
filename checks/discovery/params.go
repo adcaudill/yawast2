@@ -30,6 +30,7 @@ var (
 	maxParamPages = 30
 	maxParamForms = 15
 	maxBisect     = 30 // requests spent finding which name of a batch changed the page
+	maxRefused    = 10 // refused API routes tried
 )
 
 // Params finds parameters a page or form reads that nothing on the site
@@ -69,6 +70,9 @@ type paramTarget struct {
 	page   *url.URL   // the form's page
 	form   htmlx.Form // POST: the form
 	base   url.Values // the request's own values
+	// refused: an API route that answered 401 or 403 without parameters;
+	// a name that makes it answer is one it reads.
+	refused bool
 }
 
 func (t paramTarget) label() string { return t.method + " " + t.url.Path }
@@ -163,6 +167,17 @@ func paramTargets(env *engine.Env) []paramTarget {
 			out = append(out, t)
 		}
 	}
+	refused := 0
+	for _, ex := range engine.Slice(env.KB, facts.RefusedRoutes) {
+		u := ex.Request.URL
+		if refused >= maxRefused || ex.Request.Method != http.MethodGet || !strings.EqualFold(u.Host, env.Target.Host) ||
+			seen["GET "+u.Path] {
+			continue
+		}
+		seen["GET "+u.Path] = true
+		refused++
+		out = append(out, paramTarget{method: http.MethodGet, url: u, base: u.Query(), refused: true})
+	}
 	if !env.Allows(engine.Intrusive) {
 		return out
 	}
@@ -227,6 +242,9 @@ func sendParams(ctx context.Context, env *engine.Env, t paramTarget, extra map[s
 // mineParams tries names on t and returns those it reads, with how it
 // showed it: "reflected" or "changes the page".
 func mineParams(ctx context.Context, env *engine.Env, t paramTarget, names []string) map[string]string {
+	if t.refused {
+		return mineRefused(ctx, env, t, names)
+	}
 	a, b := sendParams(ctx, env, t, nil), sendParams(ctx, env, t, nil)
 	if a == nil || b == nil || a.Response.StatusCode >= 400 {
 		return nil
@@ -331,6 +349,55 @@ func mineParams(ctx context.Context, env *engine.Env, t paramTarget, names []str
 	}
 	for i := 0; i < len(unknown); i += paramBatch {
 		try(unknown[i:min(len(unknown), i+paramBatch)])
+	}
+	return found
+}
+
+// mineRefused tries names on a route that refused a request without
+// them: a batch it answers (below 400) holds a name it reads, found by
+// halving the batch. A route that answers a made-up name too reads none
+// in particular, and is left.
+func mineRefused(ctx context.Context, env *engine.Env, t paramTarget, names []string) map[string]string {
+	opens := func(ns []string) bool {
+		m := map[string]string{}
+		for _, n := range ns {
+			m[n] = "yw" + strings.ToLower(inject.Letters(8))
+		}
+		ex := sendParams(ctx, env, t, m)
+		return ex != nil && ex.Response.StatusCode < 400
+	}
+	if base := sendParams(ctx, env, t, nil); base == nil || base.Response.StatusCode < 400 ||
+		opens([]string{"yw" + strings.ToLower(inject.Letters(10))}) {
+		return nil
+	}
+	found := map[string]string{}
+	budget := maxBisect
+	var bisect func(ns []string)
+	bisect = func(ns []string) {
+		if len(ns) == 0 || budget <= 0 || ctx.Err() != nil {
+			return
+		}
+		if len(ns) == 1 {
+			found[ns[0]] = "opens the route"
+			return
+		}
+		half := len(ns) / 2
+		for _, part := range [][]string{ns[:half], ns[half:]} {
+			if budget <= 0 {
+				return
+			}
+			budget--
+			if opens(part) {
+				bisect(part)
+				return // the first half that opens it: one name is enough
+			}
+		}
+	}
+	for i := 0; i < len(names) && len(found) == 0 && ctx.Err() == nil; i += paramBatch {
+		chunk := names[i:min(len(names), i+paramBatch)]
+		if opens(chunk) {
+			bisect(chunk)
+		}
 	}
 	return found
 }

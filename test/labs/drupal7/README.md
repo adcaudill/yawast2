@@ -22,3 +22,8 @@ docker compose -f test/labs/drupal7/compose.yaml down -v
 The check posts the login form `name[0 or updatexml(0,concat(0x7e,(select
 a*b)),0)#]`: the product comes back in MySQL's XPath error, which Drupal 7
 shows. A read-only expression; no one signs in.
+
+The generic `inject.sqli` doesn't find it, and isn't expected to: the
+injection is in a PHP array key (`name[0 OR ...]`), which Drupal's
+database layer expands into the query, not in a value; the generic checks
+inject values. `apps.drupalgeddon` is its detection.

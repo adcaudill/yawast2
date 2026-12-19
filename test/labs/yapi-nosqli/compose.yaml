@@ -1,0 +1,29 @@
+# YApi for the generic inject.nosqli (its token lookups take a JSON body's
+# object as a MongoDB query, before v1.12.0): 1.10.2 (vulhub's image, its
+# example project) and 1.12.0 (fixed, vulhub's recipe, fixed/). One
+# MongoDB, a database each. See README.md.
+#   docker compose -f test/labs/yapi-nosqli/compose.yaml up -d --build
+services:
+  mongo:
+    image: mongo:5.0.6
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+  yapi-1102:
+    image: vulhub/yapi:1.10.2
+    platform: linux/amd64
+    depends_on: [mongo]
+    ports: ["127.0.0.1:10371:3000"]
+    volumes:
+      - ./config.json:/usr/config.json
+      - ./initdb.js:/usr/src/initdb.js
+    environment: [MONGO_ADDR=mongo:27017]
+  yapi-1120:
+    build: ./fixed
+    platform: linux/amd64
+    depends_on: [mongo]
+    ports: ["127.0.0.1:10372:3000"]
+    volumes:
+      - ./config-fixed.json:/usr/config.json
+      - ./initdb.js:/usr/src/initdb.js
+    environment: [MONGO_ADDR=mongo:27017, YAPI_DB=yapi_fixed]

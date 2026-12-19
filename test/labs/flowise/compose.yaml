@@ -1,0 +1,17 @@
+# Flowise with its API behind a username and password, for the generic
+# http.forbidden-bypass: 1.8.0 (CVE-2024-31621: the check for /api/v1/
+# is case-sensitive, the router isn't, so /API/V1/... needs no credentials)
+# and 1.8.1 (fixed). See README.md.
+#   docker compose -f test/labs/flowise/compose.yaml up -d
+x-flowise: &flowise
+  command: ["flowise", "start"]
+  environment: {FLOWISE_USERNAME: admin, FLOWISE_PASSWORD: Lab-pass-1}
+services:
+  flowise-180:
+    <<: *flowise
+    image: flowiseai/flowise:1.8.0
+    ports: ["127.0.0.1:10631:3000"]
+  flowise-181:
+    <<: *flowise
+    image: flowiseai/flowise:1.8.1
+    ports: ["127.0.0.1:10632:3000"]

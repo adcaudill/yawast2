@@ -5,6 +5,7 @@ package deser
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"math/rand/v2"
 	"net/http"
@@ -17,6 +18,8 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/javaser"
+	"github.com/adcaudill/yawast2/internal/oob"
 	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -99,6 +102,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if c.v.format == fmtXMLDecoder {
+			xmlDecoderLookup(ctx, env, c)
+		}
 		if f := confirm(ctx, env, c); f != nil {
 			if f.Evidence.Data["technique"] != techLookup {
 				lookupNamed(ctx, c, f)
@@ -111,6 +117,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(patternFinding(c))
 		}
 	}
+	// XML-RPC calls: a serializable value, with --oob.
+	xmlrpcSerializable(ctx, env)
 	// Parameters named for objects that hold none yet (see javaprobe.go).
 	done := map[string]bool{}
 	for _, p := range facts.InjectionPoints(env) {
@@ -122,6 +130,103 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		env.Emit(f)
 	}
 	return nil
+}
+
+// xmlrpcParams is an XML-RPC call's parameter list.
+var xmlrpcParams = regexp.MustCompile(`(?s)<params>`)
+
+// xmlrpcSerializable, with --oob, adds to each XML-RPC call the scan has
+// (a methodCall body) a parameter holding Apache XML-RPC's <serializable>
+// extension: a URLDNS object (a HashMap holding a java.net.URL), which a
+// server with the extensions on deserializes, looking the host up (Apache
+// OFBiz's /webtools/control/xmlrpc, CVE-2020-9496). Nothing runs.
+func xmlrpcSerializable(ctx context.Context, env *engine.Env) {
+	if env.Settings.OOB == nil {
+		return
+	}
+	seen := map[string]bool{}
+	for _, p := range facts.InjectionPoints(env) {
+		if p.Location != inject.LocXML || len(p.XML) == 0 || !bytes.Contains(p.XML, []byte("<methodCall")) ||
+			!xmlrpcParams.Match(p.XML) || !env.AllowsPoint(p) {
+			continue
+		}
+		key := p.Method + " " + p.URL.String()
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		p := p
+		loc := finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: "serializable", ParameterIn: string(p.Location)}
+		var payload string
+		sent := &inject.OOBProbe{}
+		host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+			ev := inject.OOBEvidence(sent, payload, is, map[string]string{"format": "Apache XML-RPC <serializable> (Java)",
+				"language": "Java", "in": "the request body", "technique": "a lookup the object made as it loaded",
+				"shown": "a URLDNS object in an XML-RPC <serializable> parameter looked up the out-of-band host"})
+			return finding.Finding{RuleID: ruleConfirmed, Confidence: inject.OOBConfidence(is), Location: loc, Evidence: ev}, true
+		})
+		if !ok {
+			return
+		}
+		// In a struct's member: the library's parser refuses the extension's
+		// namespace on a parameter's own value ("The prefix  isn't the
+		// prefix, which has been defined last").
+		param := `<params><param><value><struct><member><name>yawast</name><value>` +
+			`<serializable xmlns="http://ws.apache.org/xmlrpc/namespaces/extensions">` +
+			base64.StdEncoding.EncodeToString(javaser.URLDNS(host)) + `</serializable></value></member></struct></value></param>`
+		body := xmlrpcParams.ReplaceAll(p.XML, []byte(param))
+		payload = "URLDNS http://" + host + " in <serializable>"
+		ctype := p.XMLType
+		if ctype == "" {
+			ctype = "text/xml"
+		}
+		for range 2 { // again if the first fails in transport: a lookup twice is harmless
+			req, err := http.NewRequestWithContext(ctx, p.Method, p.URL.String(), bytes.NewReader(body))
+			if err != nil {
+				break
+			}
+			req.Header.Set("Content-Type", ctype)
+			if ex, err := env.HTTP.Do(req); err == nil {
+				sent.Sent(ex)
+				break
+			}
+		}
+	}
+}
+
+// xmlDecoderBody is a java.beans.XMLDecoder document and its contents.
+var xmlDecoderBody = regexp.MustCompile(`(?s)(<java\b[^>]*>).*?(</java>)`)
+
+// xmlDecoderLookup, with --oob, replaces an XMLDecoder document's contents
+// with a call to InetAddress.getByName(<out-of-band host>): a decoder that
+// calls what the client describes looks the host up (WebLogic's wls-wsat
+// WorkContext, CVE-2017-10271). A DNS lookup, nothing else.
+func xmlDecoderLookup(ctx context.Context, env *engine.Env, c carrier) {
+	if env.Settings.OOB == nil || !xmlDecoderBody.Match(c.v.data) {
+		return
+	}
+	var payload string
+	sent := &inject.OOBProbe{}
+	host, ok := env.OOBHost(func(is []oob.Interaction) (finding.Finding, bool) {
+		ev := inject.OOBEvidence(sent, payload, is, map[string]string{"format": string(c.v.format), "language": language[c.v.format],
+			"in": c.where, "technique": "a lookup the object made as it loaded",
+			"shown": "the XMLDecoder document, replaced with a call to InetAddress.getByName, looked up the out-of-band host"})
+		return finding.Finding{RuleID: ruleConfirmed, Confidence: inject.OOBConfidence(is), Location: c.loc, Evidence: ev}, true
+	})
+	if !ok {
+		return
+	}
+	call := `<object class="java.net.InetAddress" method="getByName"><string>` + host + `</string></object>`
+	data := xmlDecoderBody.ReplaceAll(c.v.data, []byte("${1}"+call+"${2}"))
+	payload = string(data)
+	// Sent again if the first try fails in transport (a connection the
+	// server dropped: WebLogic): a lookup sent twice is harmless.
+	for range 2 {
+		if ex, err := c.send(ctx, c.v.enc.encode(data)); err == nil {
+			sent.Sent(ex)
+			break
+		}
+	}
 }
 
 // viewState reports whether a field is ASP.NET's or JSF's view state:
