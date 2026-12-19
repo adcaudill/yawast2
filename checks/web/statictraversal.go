@@ -65,13 +65,36 @@ const (
 
 var staticPasswd = regexp.MustCompile(`root:[^:\r\n]*:0:0:`)
 
+// etcEntry is a directory listing's link to one of /etc's files.
+var etcEntry = regexp.MustCompile(`(?i)<a\s[^>]*href=["'][^"']*/(passwd|group|hosts)["']`)
+
+// etcListing is the part of a directory listing that links passwd, group
+// and hosts, the files every /etc holds, or nil.
+func etcListing(body []byte) []byte {
+	seen := map[string]bool{}
+	var first []byte
+	for _, m := range etcEntry.FindAllSubmatch(body, -1) {
+		seen[strings.ToLower(string(m[1]))] = true
+		if first == nil {
+			first = m[0]
+		}
+	}
+	if len(seen) < 3 {
+		return nil
+	}
+	return first
+}
+
 // StaticTraversal requests a file every system has (/etc/passwd, win.ini)
 // through the root, Apache's stock aliases (on Apache httpd), up to four
 // directories the site serves files from, and the usual static directories
 // the server doesn't answer 404 for, climbing out with ../ written the ways a
 // handler may decode after checking the path: as written, encoded once and
 // twice, and Apache's %%32%65. The paths are sent as written. The file's
-// content in the answer is the finding. This is the flaw of many static
+// content in the answer is the finding. When the climb to /etc/passwd is
+// refused (403), /etc/ is asked for the same way: a listing linking passwd,
+// group and hosts is the finding too (serve before 6.4.9, CVE-2018-3712,
+// refuses the files and lists any directory). This is the flaw of many static
 // handlers' CVEs: Apache httpd 2.4.49 and 2.4.50 (CVE-2021-41773,
 // CVE-2021-42013), aiohttp's follow_symlinks (CVE-2024-23334), uWSGI
 // (CVE-2018-7490); see test/labs for which it finds.
@@ -208,6 +231,21 @@ func webinf(ctx context.Context, env *engine.Env) *finding.Finding {
 	return nil
 }
 
+// listing asks for raw, sent as written, and returns the answer when it's
+// a listing of /etc.
+func listing(ctx context.Context, env *engine.Env, raw string) *httpx.Exchange {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.Scheme+"://"+env.Target.Host+"/", nil)
+	if err != nil {
+		return nil
+	}
+	req.URL.Opaque = raw
+	ex, err := env.HTTP.Do(req)
+	if err != nil || ex.Response.StatusCode != http.StatusOK || etcListing(ex.Body) == nil {
+		return nil
+	}
+	return ex
+}
+
 func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
 	if f := webinf(ctx, env); f != nil {
 		env.Emit(*f)
@@ -244,6 +282,16 @@ func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
 					continue
 				}
 				m := t.re.Find(ex.Body)
+				confidence := finding.ConfidenceCertain
+				shown := ""
+				if m == nil && t.re == staticPasswd && ex.Response.StatusCode == http.StatusForbidden {
+					dir := prefix + "/" + c.detour + strings.Repeat(c.up, staticDepth) + "etc" + c.slash
+					if lx := listing(ctx, env, dir); lx != nil {
+						ex, raw, m = lx, dir, etcListing(lx.Body)
+						confidence = finding.ConfidenceFirm
+						shown = "/etc/passwd was refused (403) through the climb, and /etc/ was listed: its passwd, group and hosts"
+					}
+				}
 				if m == nil {
 					continue
 				}
@@ -251,7 +299,10 @@ func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
 				ev.Payload = raw
 				ev.Highlight = strings.TrimSpace(string(m))
 				ev.Data = map[string]string{"technique": c.name, "directory": prefix + "/"}
-				env.Emit(finding.Finding{RuleID: ruleStaticTraversal, Confidence: finding.ConfidenceCertain,
+				if shown != "" {
+					ev.Data["shown"] = shown
+				}
+				env.Emit(finding.Finding{RuleID: ruleStaticTraversal, Confidence: confidence,
 					Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + raw, Method: http.MethodGet},
 					Evidence: ev})
 				return nil

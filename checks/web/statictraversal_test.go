@@ -126,3 +126,34 @@ func TestStaticTraversalTruncatedUTF8(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalListing: a server that refuses files above its root
+// (403) but lists directories there (serve before 6.4.9, CVE-2018-3712) is
+// reported through its listing of /etc; one that refuses the listing too
+// isn't.
+func TestStaticTraversalListing(t *testing.T) {
+	for _, lists := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			if !strings.Contains(raw, "%2e%2e/") {
+				fmt.Fprint(w, `<html><a href="/docs/intro.html">intro</a></html>`)
+				return
+			}
+			switch {
+			case strings.HasSuffix(raw, "/etc/") && lists:
+				fmt.Fprint(w, `<ul><li><a href="/../../etc/group">group</a><li><a href="/../../etc/hosts">hosts</a>`+
+					`<li><a href="/../../etc/passwd">passwd</a></ul>`)
+			case strings.HasPrefix(path.Base(raw), "passwd") || strings.HasSuffix(raw, "/etc/"):
+				http.Error(w, "forbidden", http.StatusForbidden)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, web.StaticTraversal{})
+		srv.Close()
+		found := enginetest.Find(rep, "http.static-traversal")
+		if (len(found) == 1) != lists || (lists && !strings.HasSuffix(found[0].Evidence.Payload, "etc/")) {
+			t.Errorf("lists %v: %+v", lists, found)
+		}
+	}
+}
