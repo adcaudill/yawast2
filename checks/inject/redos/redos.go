@@ -51,6 +51,10 @@ const rule = "inject.redos"
 //   - Accept on the site's first page: a media type, a long run of spaces,
 //     a character, and a semicolon (Rails 7.1 before 7.1.3.1,
 //     CVE-2024-26142).
+//   - Forwarded on the first page: "for=a", a long run of spaces, then
+//     "x;" (Rack 3.0 before 3.0.9.1, CVE-2024-26146).
+//   - Cookie on the first page: a quoted value of escaped backslashes
+//     (Python's http.cookies, CVE-2024-7592; Tornado, CVE-2024-52804).
 //   - X-Forwarded-Host on a page that sets a cookie, at the dangerous level:
 //     a long run of letters, then ".." (Rails before 6.1.7.1 and 7.0.4.1,
 //     CVE-2023-22792).
@@ -456,6 +460,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 	}
+	// Cookie on the site's first page, for Python's http.cookies (Bottle,
+	// CherryPy) and Tornado's copy of it.
+	if !noMultipart {
+		if pages := facts.SortedPages(env.KB); len(pages) > 0 {
+			if f := testCookie(ctx, env, pages[0].Request.URL.String()); f != nil {
+				env.Emit(*f)
+			}
+		}
+	}
 	// Accept-Encoding and Accept on the site's first page, for Rack and
 	// Rails.
 	if !noRack {
@@ -465,6 +478,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 				env.Emit(*f)
 			}
 			if f := testAccept(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
+			if f := testForwarded(ctx, env, u); f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -480,6 +496,84 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// testForwarded sends a Forwarded header of "for=a", a long run of
+// spaces, then "x;": Rack 3.0 reads Forwarded to work out the request's
+// host and scheme (for any absolute URL the app builds) and split it with
+// /\s*;\s*/ before 3.0.9.1, quadratic over the run on Ruby before 3.2
+// (CVE-2024-26146). "for=" names the client, not the host, and the value
+// doesn't parse: the host Rack works out stays the same. The control
+// writes letters in place of the spaces.
+func testForwarded(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		run := strings.Repeat(" ", n)
+		if control {
+			run = strings.Repeat("y", n)
+		}
+		req.Header.Set("Forwarded", "for=a"+run+"x;")
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`for=a, %s spaces, "x;"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "Forwarded", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a Forwarded header", "Forwarded")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Forwarded"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2024-26146 (Rack 3.0 before 3.0.9.1, on Ruby before 3.2) when the server is Rack"
+	return f
+}
+
+// testCookie sends a Cookie whose value is quoted and holds a long run of
+// escaped backslashes: Python's http.cookies unquoted such a value with
+// work quadratic in the run before 3.12.6, 3.11.10, 3.10.15 and 3.9.20
+// (CVE-2024-7592), as Tornado's copy of it did before 6.4.2
+// (CVE-2024-52804); frameworks parse the whole header on reading any
+// cookie. The control quotes a run of letters as long.
+func testCookie(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		run := strings.Repeat(`\\`, n/2)
+		if control {
+			run = strings.Repeat("ab", n/2)
+		}
+		req.Header.Set("Cookie", `yw="`+run+`"`)
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`yw="%s backslashes, each escaped"`, thousands(top.n/2))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "Cookie", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "escaped backslashes in a quoted cookie value", "Cookie")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Cookie"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2024-7592 (Python's http.cookies before 3.12.6, 3.11.10, 3.10.15, 3.9.20: Bottle, " +
+		"CherryPy) or CVE-2024-52804 (Tornado before 6.4.2) when the server is Python"
+	return f
 }
 
 // cookiePage is the first page of the site's fetched with GET that set a

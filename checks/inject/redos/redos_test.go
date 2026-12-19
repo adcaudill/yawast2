@@ -408,3 +408,48 @@ func TestForwardedHost(t *testing.T) {
 		}
 	}
 }
+
+// TestCookie: Python's http.cookies unquoting, simulated: quadratic over
+// the escaped backslashes in a quoted Cookie value (CVE-2024-7592,
+// Tornado's CVE-2024-52804).
+func TestCookie(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c := r.Header.Get("Cookie"); strings.Contains(c, `\\\\`) {
+			time.Sleep(ms(math.Pow(float64(strings.Count(c, `\\`))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Cookie" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-7592") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestForwarded: Rack 3.0's Forwarded parsing, simulated: quadratic over a
+// run of spaces before "x;" (CVE-2024-26146).
+func TestForwarded(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if f := r.Header.Get("Forwarded"); strings.HasSuffix(f, "x;") && strings.Contains(f, "  ") {
+			time.Sleep(ms(math.Pow(float64(strings.Count(f, " "))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Forwarded" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-26146") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
