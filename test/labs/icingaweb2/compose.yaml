@@ -1,0 +1,11 @@
+# Icinga Web 2 (not set up: the route needs no sign-in), for
+# apps.icingaweb2 (CVE-2022-24716: the library route reads any file):
+# 2.9.5 and 2.9.6 (fixed). The official images. See README.md.
+#   docker compose -f test/labs/icingaweb2/compose.yaml up -d
+services:
+  icingaweb-295:
+    image: icinga/icingaweb2:2.9.5
+    ports: ["127.0.0.1:10774:8080"]
+  icingaweb-296:
+    image: icinga/icingaweb2:2.9.6
+    ports: ["127.0.0.1:10775:8080"]
