@@ -1,0 +1,12 @@
+# Libraries that build a shell command from what the application passes
+# them, for the generic inject.cmdi: each a small app using the library as
+# its documentation shows, at a vulnerable release and the fix. See
+# README.md.
+#   docker compose -f test/labs/lib-cmdi/compose.yaml up -d --build
+services:
+  systeminformation-530:   # CVE-2021-21315
+    build: {context: ./systeminformation, args: {SI: 5.3.0}}
+    ports: ["127.0.0.1:10481:3000"]
+  systeminformation-531:
+    build: {context: ./systeminformation, args: {SI: 5.3.1}}
+    ports: ["127.0.0.1:10482:3000"]

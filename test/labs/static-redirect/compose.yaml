@@ -28,3 +28,9 @@ services:
   fastify-static-424:
     build: {context: ./fastify, args: {FASTIFY_STATIC: 4.2.4}}
     ports: ["127.0.0.1:10408:3000"]
+  python-3105:   # CVE-2021-28861
+    build: {context: ./python-http, args: {PYTHON: 3.10.5}}
+    ports: ["127.0.0.1:10409:3000"]
+  python-3106:
+    build: {context: ./python-http, args: {PYTHON: 3.10.6}}
+    ports: ["127.0.0.1:10410:3000"]

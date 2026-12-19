@@ -4,7 +4,7 @@ Real regular expression engines and real framework CVEs, for validating
 `inject.redos`. One backtracking pattern, `^(\w+\s?)*$`, is the `/search`
 check in every runtime, so the engines can be compared on the same input;
 the Node app adds the other shapes the check sends, each with a linear twin;
-and three CVEs are run on the vulnerable and fixed versions.
+and five CVEs are run on the vulnerable and fixed versions.
 
 | Service | Port | What |
 |---|---|---|
@@ -17,6 +17,10 @@ and three CVEs are run on the vulnerable and fixed versions.
 | java | 8427 | `/search` on the JDK 21's `java.util.regex` |
 | php | 8428 | `/search.php` on PHP 8.4's PCRE2, with production settings |
 | go | 8429 | `/search` on Go's `regexp` (RE2) |
+| rack-309 | 8430 | Rack 3.0.9 on Puma, Ruby 3.1 (`rack/`): a form, whose media type Rack splits with `/\s*[;,]\s*/` (CVE-2024-25126) |
+| rack-3091 | 8431 | the same with Rack 3.0.9.1 |
+| rack-2263 | 8434 | Rack 2.2.6.3 with `Rack::Deflater` on Puma, Ruby 3.1 (`rack-deflater/`): `Accept-Encoding`'s quality values split with `/\s*,\s*/` (CVE-2023-27539) |
+| rack-2264 | 8435 | the same with Rack 2.2.6.4 |
 
 ## Running it
 
@@ -42,6 +46,24 @@ growth. It exits non-zero when anything differs from
 | fastapi-fixed | `/search` only |
 | rails-31 | `/search` (certain); `If-None-Match` (firm): 8,000 spaces 82 ms, 16,000 332 ms, 32,000 1,346 ms |
 | rails-32, java, php, go | nothing |
+| rack-309 | `Content-Type` (firm): 4,000 spaces 53 ms, 8,000 218 ms, 16,000 820 ms; the control 1 ms |
+| rack-2263 | `Accept-Encoding` (firm): 8,000 spaces 112 ms, 16,000 443 ms, 32,000 1,656 ms; the control 1 ms |
+| rack-3091, rack-2264 | nothing |
+
+The Rack apps run on Puma: WEBrick's own header parsing takes quadratic
+time over a long value, whatever Rack does. Rack's media type split slows
+only when a `;` or `,` follows the spaces (Onigmo skips the search when
+neither is there), so the `Content-Type` probe ends its run with `x;`.
+
+`/phone` and `/quote` were missing from the results for a while: their
+inputs' names (`number`, `text`) aren't ones the check takes for validated,
+and only names, `@` and `://` were looked at. A number with separators
+(`555-0100`) and a quoted value (`"hello"`) count now.
+
+Tried, and not shown here: Django's CVE-2023-36053 (a form's EmailField and
+URLField with many domain labels didn't slow on 4.2.2), and negotiator's
+CVE-2016-10539 (Express's `acceptsLanguages()` and compression, before and
+after 0.6.1, didn't slow with a run of spaces).
 
 - Exponential patterns double (or, for the quoted string's two ways of
   reading a backslash, grow about 1.6 times) with each character: on Node,

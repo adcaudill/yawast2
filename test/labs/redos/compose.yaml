@@ -30,3 +30,15 @@ services:
   go:              # Go's regexp (RE2: linear time)
     build: go
     ports: ["127.0.0.1:8429:8000"]
+  rack-309:        # Rack 3.0.9 on Ruby 3.1 (CVE-2024-25126: a form's Content-Type)
+    build: {context: rack, args: {RUBY: "3.1", RACK: "3.0.9"}}
+    ports: ["127.0.0.1:8430:8000"]
+  rack-3091:       # Rack 3.0.9.1
+    build: {context: rack, args: {RUBY: "3.1", RACK: "3.0.9.1"}}
+    ports: ["127.0.0.1:8431:8000"]
+  rack-2263:       # Rack 2.2.6.3 with Rack::Deflater on Ruby 3.1 (CVE-2023-27539: Accept-Encoding)
+    build: {context: rack-deflater, args: {RACK: "2.2.6.3"}}
+    ports: ["127.0.0.1:8434:8000"]
+  rack-2264:       # Rack 2.2.6.4
+    build: {context: rack-deflater, args: {RACK: "2.2.6.4"}}
+    ports: ["127.0.0.1:8435:8000"]

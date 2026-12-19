@@ -62,3 +62,35 @@ services:
     build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "assign-deep@0.4.7"}}
     environment: {CORS: "1", MERGE: "assign-deep"}
     ports: ["127.0.0.1:9667:80"]
+  just-extend-300:   # just-extend 3.0.0 (CVE-2018-16489: extend(true, ...)), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "just-extend@3.0.0"}}
+    environment: {CORS: "1", MERGE: "just-extend"}
+    ports: ["127.0.0.1:9668:80"]
+  just-extend-402:   # just-extend 4.0.2 (fixed: 4.0.0, the advisories' fix, is still polluted), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "just-extend@4.0.2"}}
+    environment: {CORS: "1", MERGE: "just-extend"}
+    ports: ["127.0.0.1:9669:80"]
+  node-extend-200:   # node.extend 2.0.0 (CVE-2018-16491: extend(true, ...)), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "node.extend@2.0.0"}}
+    environment: {CORS: "1", MERGE: "node.extend"}
+    ports: ["127.0.0.1:9670:80"]
+  node-extend-201:   # node.extend 2.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "node.extend@2.0.1"}}
+    environment: {CORS: "1", MERGE: "node.extend"}
+    ports: ["127.0.0.1:9671:80"]
+  defaults-deep-023:   # defaults-deep 0.2.3 (CVE-2018-3723), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "defaults-deep@0.2.3"}}
+    environment: {CORS: "1", MERGE: "defaults-deep"}
+    ports: ["127.0.0.1:9672:80"]
+  defaults-deep-024:   # defaults-deep 0.2.4 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "defaults-deep@0.2.4"}}
+    environment: {CORS: "1", MERGE: "defaults-deep"}
+    ports: ["127.0.0.1:9673:80"]
+  merge-options-100:   # merge-options 1.0.0 (CVE-2018-3752), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge-options@1.0.0"}}
+    environment: {CORS: "1", MERGE: "merge-options"}
+    ports: ["127.0.0.1:9674:80"]
+  merge-options-101:   # merge-options 1.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge-options@1.0.1"}}
+    environment: {CORS: "1", MERGE: "merge-options"}
+    ports: ["127.0.0.1:9675:80"]

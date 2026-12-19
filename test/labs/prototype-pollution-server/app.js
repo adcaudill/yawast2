@@ -2,7 +2,8 @@
 // with lodash's merge. lodash before 4.17.5 follows "__proto__" while it
 // merges (CVE-2018-3721), so the body reaches Object.prototype; 4.17.21
 // skips it. MERGE picks another library's merge instead (deep-extend, hoek,
-// merge, extend, merge-deep, assign-deep), each installed at the release the service names.
+// merge, extend, merge-deep, assign-deep, just-extend, node.extend,
+// defaults-deep, merge-options), each installed at the release the service names.
 // With CORS=1 it uses the cors middleware, with its defaults. The JSON
 // pages are compact (Express's "json spaces" is unset).
 const express = require("express");
@@ -24,6 +25,10 @@ const merges = {
   extend: (a, b) => require("extend")(true, a, b),
   "merge-deep": (a, b) => Object.assign(a, require("merge-deep")(a, b)),
   "assign-deep": (a, b) => require("assign-deep")(a, b),
+  "just-extend": (a, b) => require("just-extend")(true, a, b),
+  "node.extend": (a, b) => require("node.extend")(true, a, b),
+  "defaults-deep": (a, b) => require("defaults-deep")(a, b),
+  "merge-options": (a, b) => Object.assign(a, require("merge-options")(a, b)),
 };
 const merge = merges[process.env.MERGE || "lodash"];
 app.post("/api/profile", (req, res) => {

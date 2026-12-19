@@ -24,9 +24,18 @@ release and the fix, Express 4.21 with cors:
 | 9662, 9663 | extend 3.0.1 (CVE-2018-16492), 3.0.2 | `extend(true, profile, body)` | found, nothing |
 | 9664, 9665 | merge-deep 3.0.0 (CVE-2018-3722), 3.0.1 | `mergeDeep(profile, body)` | found, and not undone (below); nothing |
 | 9666, 9667 | assign-deep 0.4.6 (CVE-2018-3720), 0.4.7 | `assignDeep(profile, body)` | found, nothing |
+| 9668, 9669 | just-extend 3.0.0 (CVE-2018-16489), 4.0.2 | `extend(true, profile, body)` | found, nothing |
+| 9670, 9671 | node.extend 2.0.0 (CVE-2018-16491), 2.0.1 | `extend(true, profile, body)` | found, nothing |
+| 9672, 9673 | defaults-deep 0.2.3 (CVE-2018-3723), 0.2.4 | `defaultsDeep(profile, body)` | found, and not undone (below); nothing |
+| 9674, 9675 | merge-options 1.0.0 (CVE-2018-3752), 1.0.1 | `mergeOptions(profile, body)` | found, nothing |
 
-merge-deep skips null values, so the scan's undoing (`exposedHeaders`
-null) doesn't reach `Object.prototype`: the scan notes that the site still
+just-extend's advisories name 4.0.0 as the fix, but 4.0.0 is still
+polluted by a JSON body's `__proto__`; 4.0.2 isn't, and is the fixed side
+here.
+
+merge-deep skips null values, and defaults-deep sets only what isn't set
+yet, so the scan's undoing (`exposedHeaders` null) doesn't reach
+`Object.prototype`: the scan notes that the site still
 shows the pollution and should be restarted, and `validate.py` expects
 that note (restart the lab before running it again). mixin-deep 1.3.1
 (CVE-2019-10746, through `constructor.prototype`) was tried: installed

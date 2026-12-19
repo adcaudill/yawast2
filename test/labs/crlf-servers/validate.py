@@ -2,8 +2,10 @@
 """Scans the lab's application servers from their roots (at once) with the
 generic inject.crlf and checks: Node.js 4.2.6 (CVE-2016-2216, characters
 truncated to line breaks, in either order), Puma 4.3.1 (CVE-2020-5247, a bare CR, read from the
-raw header block) and Gunicorn 19.4.5 (CVE-2018-1000164, a CR LF) report a
-header of yawast's own, their fixed releases nothing. Pass yawast's path as
+raw header block), Gunicorn 19.4.5 (CVE-2018-1000164, a CR LF) and
+WEBrick on Ruby 2.4.3 (CVE-2017-17742) report a header of yawast's own,
+their fixed releases nothing, except WEBrick on Ruby 2.4.4, whose fix
+stops CR LF and not a bare LF. Pass yawast's path as
 the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
@@ -17,6 +19,9 @@ TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text
     ("Puma 4.3.3", "http://127.0.0.1:10444/", CHECKS, [], []),
     ("Gunicorn 19.4.5 (CVE-2018-1000164)", "http://127.0.0.1:10445/", CHECKS, [], [("inject.crlf", "\r\nX-Yawast")]),
     ("Gunicorn 19.5.0", "http://127.0.0.1:10446/", CHECKS, [], []),
+    ("WEBrick, Ruby 2.4.3 (CVE-2017-17742)", "http://127.0.0.1:10447/", CHECKS, [], [("inject.crlf", "\r\nX-Yawast")]),
+    # Ruby 2.4.4 refuses CR LF but writes a bare LF as given.
+    ("WEBrick, Ruby 2.4.4", "http://127.0.0.1:10448/", CHECKS, [], [("inject.crlf", "\nX-Yawast")]),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

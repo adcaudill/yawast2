@@ -831,7 +831,9 @@ rules:
       User input is passed to an operating system shell, allowing an attacker to
       run arbitrary commands with the privileges of the application. Confirmed
       either by command output appearing in the response (output-based) or by
-      response delays that follow an injected sleep (time-based).
+      response delays that follow an injected sleep (time-based). Evidence
+      with sent_as means the parameter went as an array (name[]): a sanitizer
+      written for strings passed its element whole.
     remediation: >-
       Avoid invoking a shell with user input; call programs directly with an
       argument list, use library APIs instead of external commands, and validate

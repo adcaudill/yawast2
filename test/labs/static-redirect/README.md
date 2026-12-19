@@ -16,6 +16,8 @@ browser takes for another site.
 | 10406 | aiohttp 3.7.4 | nothing |
 | 10407 | fastify-static 4.2.3 with `redirect: true` (CVE-2021-22963; `fastify/`) | `inject.redirect.open` in the path |
 | 10408 | fastify-static 4.2.4 | nothing |
+| 10409 | Python 3.10.5's `http.server` (CVE-2021-28861; `python-http/`) | `inject.redirect.open` in the path |
+| 10410 | Python 3.10.6's | nothing |
 
 ```sh
 docker compose -f test/labs/static-redirect/compose.yaml up -d --build
@@ -29,6 +31,10 @@ context root is the mapper's, which isn't affected), so the check asks
 under the directories of the pages it crawled (`/examples/...`). aiohttp
 3.7.3 is found by the plain `//<host>` already (its middleware adds the
 slash to that too).
+
+Werkzeug before 0.11.11 (CVE-2020-28724) was tried: its development
+server answers `//<host>/docs` as `/docs` on 0.11.10 and 0.11.11 alike, so
+the lab couldn't show it.
 
 Tornado's StaticFileHandler (CVE-2023-28370) was tried and isn't here: its
 route takes the path after the first slash as a file path, so

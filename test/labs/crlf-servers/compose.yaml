@@ -24,3 +24,9 @@ services:
   gunicorn-1950:
     build: {context: ./gunicorn, args: {GUNICORN: 19.5.0}}
     ports: ["127.0.0.1:10446:3000"]
+  webrick-243:   # CVE-2017-17742 (Ruby's WEBrick)
+    build: {context: ./webrick, args: {RUBY: 2.4.3}}
+    ports: ["127.0.0.1:10447:3000"]
+  webrick-244:
+    build: {context: ./webrick, args: {RUBY: 2.4.4}}
+    ports: ["127.0.0.1:10448:3000"]

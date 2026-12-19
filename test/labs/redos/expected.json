@@ -23,5 +23,13 @@
  "rails-32": [],
  "java": [],
  "php": [],
- "go": []
+ "go": [],
+ "rack-309": [
+  "POST / Content-Type (firm)"
+ ],
+ "rack-3091": [],
+ "rack-2263": [
+  "GET / Accept-Encoding (firm)"
+ ],
+ "rack-2264": []
 }

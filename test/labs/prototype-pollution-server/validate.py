@@ -4,10 +4,13 @@ inject.prototype-pollution.server: found on the vulnerable ones (by the
 cors middleware's exposedHeaders on Express 4.21, by "json spaces" on
 Express 4.17): lodash's merge (CVE-2018-3721), deep-extend (CVE-2018-3750),
 hoek (CVE-2018-3728), merge (CVE-2018-16469), extend (CVE-2018-16492),
-merge-deep (CVE-2018-3722) and assign-deep (CVE-2018-3720); not on their
-fixed releases; and each put back after (no header named, JSON compact),
-except merge-deep, which skips the nulls that undo it: the scan says so,
-and the site stays polluted until it restarts. Pass yawast's path as the
+merge-deep (CVE-2018-3722), assign-deep (CVE-2018-3720), just-extend
+(CVE-2018-16489), node.extend (CVE-2018-16491), defaults-deep
+(CVE-2018-3723) and merge-options (CVE-2018-3752); not on their fixed
+releases; and each put back after (no header named, JSON compact), except
+merge-deep and defaults-deep, which can't be undone (null skipped, or only
+missing values set): the scan says so, and the site stays polluted until
+it restarts. Pass yawast's path as the
 first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, urllib.request
 
@@ -22,8 +25,12 @@ want = {9651: E, 9652: None, 9653: "indented by seven spaces",
         9660: E, 9661: None,  # merge 1.2.0, 1.2.1
         9662: E, 9663: None,  # extend 3.0.1, 3.0.2
         9664: E, 9665: None,  # merge-deep 3.0.0, 3.0.1
-        9666: E, 9667: None}  # assign-deep 0.4.6, 0.4.7
-STAYS = {9664}  # merge-deep skips null: the pollution can't be undone
+        9666: E, 9667: None,  # assign-deep 0.4.6, 0.4.7
+        9668: E, 9669: None,  # just-extend 3.0.0, 4.0.2
+        9670: E, 9671: None,  # node.extend 2.0.0, 2.0.1
+        9672: E, 9673: None,  # defaults-deep 0.2.3, 0.2.4
+        9674: E, 9675: None}  # merge-options 1.0.0, 1.0.1
+STAYS = {9664, 9672}  # merge-deep skips null, defaults-deep sets only what's missing: neither can be undone
 procs = {p: subprocess.Popen([yawast, "scan", f"http://127.0.0.1:{p}/", "--level", "dangerous", "--format", "json",
                               "--output", os.path.join(d, f"{p}.json")],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for p in want}

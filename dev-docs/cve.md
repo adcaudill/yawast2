@@ -171,10 +171,13 @@ adds its row.
 | Jupyter Notebook | CVE-2020-26215 | Its trailing-slash handler redirects `//<host>/` to `//<host>` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (6.1.4) |
 | serve-static (Express) | CVE-2015-1164 | Its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (1.7.1) |
 | aiohttp | CVE-2021-21330 | `normalize_path_middleware` redirects `//<host>` to `//<host>/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (3.7.3) |
+| Python http.server | CVE-2021-28861 | Its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (3.10.5) |
 | fastify-static | CVE-2021-22963 | With `redirect: true`, its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (4.2.3) |
 | st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
 | Django | CVE-2020-7471 | `StringAgg`'s delimiter put in SQL unescaped (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.2) |
+| SQLAlchemy | CVE-2019-7164 | A plain string given to `order_by()` taken as SQL (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
+| SQLAlchemy | CVE-2019-7548 | The same, `group_by()` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
 | aiohttp | CVE-2024-23334 | A `follow_symlinks` static route climbs out (reads /etc/passwd) | `app.aiohttp.cve-2024-23334` | `apps.aiohttp-static`, safe | Probe, validated (3.9.1) |
 | aiohttp | CVE-2024-23334 | The same, through `/static/` as written | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.9.1) |
@@ -183,6 +186,8 @@ adds its row.
 | Node.js 8.5.0 | CVE-2017-14849 | The same, through a detour (`../../../../yw/../../../../../`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe, validated (5.2.2) |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
+| Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
+| Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
@@ -193,10 +198,16 @@ adds its row.
 | extend | CVE-2018-16492 | The same, through a deep `extend(true, ...)` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.1) |
 | merge-deep | CVE-2018-3722 | The same (it skips nulls, so the scan can't undo it, and says so) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.0) |
 | assign-deep | CVE-2018-3720 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.4.6) |
+| just-extend | CVE-2018-16489 | Server-side prototype pollution through a deep `extend(true, ...)` (4.0.0, the advisories' fix, still polluted; 4.0.2 not) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.0) |
+| node.extend | CVE-2018-16491 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (2.0.0) |
+| defaults-deep | CVE-2018-3723 | The same, through `defaultsDeep` (not undone: it sets only missing values, and the scan says so) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.2.3) |
+| merge-options | CVE-2018-3752 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.0) |
+| systeminformation | CVE-2021-21315 | `services()`' name, sent as an array, passes its sanitizing whole into a shell command (time-based) | `inject.cmdi` | `inject.cmdi`, intrusive | Generic, validated (5.3.0) |
 | node-serialize | CVE-2017-5941 | `unserialize` runs a function in the object (a sum the page shows) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (0.0.4) |
 | Node.js | CVE-2016-2216 | Header values' characters cut to bytes after checking, so U+560D U+560A end the header | `inject.crlf` | `inject.crlf`, safe | Generic, validated (4.2.6) |
 | Puma | CVE-2020-5247 | A bare CR in a header value written as given (read from the raw header block) | `inject.crlf` | `inject.crlf`, safe (firm) | Generic, validated (4.3.1) |
 | Gunicorn | CVE-2018-1000164 | CR LF in a header value written as given | `inject.crlf` | `inject.crlf`, safe | Generic, validated (19.4.5) |
+| WEBrick (Ruby) | CVE-2017-17742 | CR LF in a header value written as given (Ruby 2.4.4's fix still passes a bare LF) | `inject.crlf` | `inject.crlf`, safe | Generic, validated (Ruby 2.4.3) |
 | Python | CVE-2016-1000110 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 | Go | CVE-2016-5386 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 
