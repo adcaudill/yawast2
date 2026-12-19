@@ -181,6 +181,12 @@ products:
     probe: {path: /config, match: '"flink-version"'}
     directories: [/jobmanager/logs]
 
+  - name: NocoDB
+    pages: ['nocodb-sdk']
+    probe: {path: /api/v1/version, match: '"currentVersion"\s*:'}
+    # Its attachments' downloads, by path.
+    directories: [/download]
+
   - name: Grafana
     pages: ['grafanaBootData']
     # Plugins every Grafana ships: their static files are served from here.

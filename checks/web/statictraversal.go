@@ -73,6 +73,18 @@ const (
 
 var staticPasswd = regexp.MustCompile(`root:[^:\r\n]*:0:0:`)
 
+// gplText is the GPL version 3's heading, as Debian and Ubuntu install it
+// in /usr/share/common-licenses/GPL-3 (/usr/share is a directory their
+// Apache grants).
+var gplText = regexp.MustCompile(`GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007`)
+
+// rewriteFiles are the files asked for through a rewrite: one under
+// /usr/share, which Debian's and Ubuntu's Apache grant, and /etc/passwd.
+var rewriteFiles = []struct {
+	path string
+	re   *regexp.Regexp
+}{{"/usr/share/common-licenses/GPL-3", gplText}, {"/etc/passwd", staticPasswd}}
+
 // etcEntry is a directory listing's link to one of /etc's files.
 var etcEntry = regexp.MustCompile(`(?i)<a\s[^>]*href=["'][^"']*/(passwd|group|hosts)["']`)
 
@@ -102,7 +114,10 @@ func etcListing(body []byte) []byte {
 // content in the answer is the finding. When the climb to /etc/passwd is
 // refused (403), /etc/ is asked for the same way: a listing linking passwd,
 // group and hosts is the finding too (serve before 6.4.9, CVE-2018-3712,
-// refuses the files and lists any directory). This is the flaw of many static
+// refuses the files and lists any directory). On Apache httpd, each
+// directory is also asked for /usr/share/common-licenses/GPL-3 and
+// /etc/passwd followed by %3F, which mod_rewrite before 2.4.60 turned into
+// a "?" cutting off the rule's suffix (CVE-2024-38475). This is the flaw of many static
 // handlers' CVEs: Apache httpd 2.4.49 and 2.4.50 (CVE-2021-41773,
 // CVE-2021-42013), aiohttp's follow_symlinks (CVE-2024-23334), uWSGI
 // (CVE-2018-7490); see test/labs for which it finds.
@@ -254,13 +269,73 @@ func listing(ctx context.Context, env *engine.Env, raw string) *httpx.Exchange {
 	return ex
 }
 
+// rewriteTruncation asks each of the site's directories (on Apache httpd)
+// for a file's absolute path, then "%3F": mod_rewrite before 2.4.60 put
+// a back-reference's %3F in the substitution as "?", cutting off what the
+// rule appends, and took a substitution starting with it as a filesystem
+// path (CVE-2024-38475: "/html/(.*)" -> "/$1.html" serves
+// /usr/share/... for /html/usr/share/...%3F). The same path without the
+// %3F must not serve the file: the truncation is what reaches it.
+func rewriteTruncation(ctx context.Context, env *engine.Env, prefixes []string) *finding.Finding {
+	if !stack.Of(env).Shows(stack.Server, "apache") {
+		return nil
+	}
+	get := func(raw string) *httpx.Exchange {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, env.Target.Scheme+"://"+env.Target.Host+"/", nil)
+		if err != nil {
+			return nil
+		}
+		req.URL.Opaque = raw
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			return nil
+		}
+		return ex
+	}
+	for _, prefix := range prefixes {
+		if prefix == "" || slices.Contains(apacheAliases, prefix) {
+			continue
+		}
+		for _, f := range rewriteFiles {
+			raw := prefix + f.path + "%3F"
+			ex := get(raw)
+			if ex == nil || ex.Response.StatusCode != http.StatusOK {
+				continue
+			}
+			m := f.re.Find(ex.Body)
+			if m == nil {
+				continue
+			}
+			if ctl := get(prefix + f.path); ctl == nil || f.re.Match(ctl.Body) {
+				continue // served without the truncation too: another flaw, or the site's own copy
+			}
+			ev := ex.Evidence()
+			ev.Payload = raw
+			ev.Highlight = strings.TrimSpace(string(m))
+			ev.Data = map[string]string{"technique": "rewrite-truncation", "directory": prefix + "/",
+				"cve": "CVE-2024-38475 (Apache httpd before 2.4.60: mod_rewrite)",
+				"shown": f.path + " was served through " + prefix + "/ with a %3F after it, which cut off what the rewrite " +
+					"rule appends; without the %3F it isn't"}
+			return &finding.Finding{RuleID: ruleStaticTraversal, Confidence: finding.ConfidenceCertain,
+				Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + raw, Method: http.MethodGet},
+				Evidence: ev}
+		}
+	}
+	return nil
+}
+
 func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
 	if f := webinf(ctx, env); f != nil {
 		env.Emit(*f)
 		return nil
 	}
 	java := stack.Of(env).Shows(stack.Language, "java")
-	for _, prefix := range staticPrefixes(ctx, env) {
+	prefixes := staticPrefixes(ctx, env)
+	if f := rewriteTruncation(ctx, env, prefixes); f != nil {
+		env.Emit(*f)
+		return nil
+	}
+	for _, prefix := range prefixes {
 		for _, c := range staticClimbs {
 			if err := ctx.Err(); err != nil {
 				return err

@@ -218,3 +218,46 @@ func TestStaticTraversalEmptySegments(t *testing.T) {
 		t.Fatalf("%+v", found)
 	}
 }
+
+// TestStaticTraversalRewrite: Apache httpd before 2.4.60 with a rewrite
+// of /html/(.*) to /$1.html (CVE-2024-38475): a %3F in the back-reference
+// cuts the suffix off, so /html/usr/share/common-licenses/GPL-3%3F serves
+// the licence; 2.4.60 doesn't, nor does a server that isn't Apache.
+func TestStaticTraversalRewrite(t *testing.T) {
+	const gpl = "                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n"
+	for _, tt := range []struct {
+		server string
+		vuln   bool
+	}{{"Apache/2.4.59 (Unix)", true}, {"Apache/2.4.60 (Unix)", false}, {"nginx", false}} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Server", tt.server)
+			raw := r.URL.EscapedPath()
+			switch {
+			case raw == "/":
+				fmt.Fprint(w, `<html><a href="/html/about">About</a></html>`)
+			case raw == "/html/about":
+				fmt.Fprint(w, "<h1>About</h1>")
+			case strings.HasPrefix(raw, "/html/"):
+				// /html/(.*) -> /$1.html, %3F decoded into "?" before 2.4.60
+				rest := strings.TrimPrefix(raw, "/html")
+				if tt.vuln && strings.HasPrefix(tt.server, "Apache") {
+					rest = strings.ReplaceAll(rest, "%3F", "?")
+				}
+				file, _, _ := strings.Cut(rest+".html", "?")
+				if file == "/usr/share/common-licenses/GPL-3" {
+					fmt.Fprint(w, gpl)
+					return
+				}
+				http.Error(w, "Forbidden", http.StatusForbidden)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, web.StaticTraversal{})
+		srv.Close()
+		found := enginetest.Find(rep, "http.static-traversal")
+		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "rewrite-truncation"; got != tt.vuln {
+			t.Errorf("%s: %+v", tt.server, found)
+		}
+	}
+}
