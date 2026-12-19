@@ -226,6 +226,14 @@ adds its row.
 | extend2 | CVE-2021-23568 | The same, a deep `extend(true, ...)` | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.0) |
 | deeply | CVE-2019-10750 | The same | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (2.0.3) |
 | nested-object-assign | CVE-2021-23329 | The same | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.3) |
+| dot-prop | CVE-2020-8116 | Server-side prototype pollution through a setter by path (`"__proto__.x"` from the request) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (5.1.0) |
+| set-value | CVE-2019-10747 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.0) |
+| set-value | CVE-2021-23440 | The same past its fix, through a path of arrays (`[["__proto__"], "x"]`) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.0.1, 4.0.0) |
+| object-path | CVE-2020-15256 | The same, its `withInheritedProps` instance | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.11.4) |
+| object-path | CVE-2021-23434 | The same past its fix, through a path of arrays | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.11.5) |
+| dset | CVE-2024-21529 | The same, through a path of arrays | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (3.1.3) |
+| lodash | CVE-2020-8203 | The same through `_.set` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.17.15) |
+| express-fileupload | CVE-2020-7699 | Server-side prototype pollution through a multipart field's nested name (`parseNested`; 1.1.8 through `constructor.prototype`) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.1.8) |
 | systeminformation | CVE-2021-21315 | `services()`' name, sent as an array, passes its sanitizing whole into a shell command (time-based) | `inject.cmdi` | `inject.cmdi`, intrusive | Generic, validated (5.3.0) |
 | node-serialize | CVE-2017-5941 | `unserialize` runs a function in the object (a sum the page shows) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (0.0.4) |
 | Node.js | CVE-2016-2216 | Header values' characters cut to bytes after checking, so U+560D U+560A end the header | `inject.crlf` | `inject.crlf`, safe | Generic, validated (4.2.6) |
@@ -341,6 +349,8 @@ adds its row.
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
 | Loginizer (WordPress plugin) | CVE-2020-27615 | A failed sign-in's username reaches SQL (not tried: each try counts toward its lockout) | `app.wordpress.cve-2020-27615` | `apps.wordpress-loginizer`, safe | Version (readme), validated (1.6.3) |
 | WP Fastest Cache (WordPress plugin) | CVE-2023-6063 | A wordpress_logged_in cookie's user name reaches SQL (time-based, balanced) | `app.wordpress.cve-2023-6063` | `apps.wordpress-fastest-cache`, intrusive | Probe, validated (1.2.1) |
+| WooCommerce Payments (WordPress plugin) | CVE-2023-28121 | A header names the user a request runs as (users/me answered as user 1) | `app.wordpress.cve-2023-28121` | `apps.wordpress-woocommerce-payments`, safe | Probe, validated (5.6.1) |
+| Really Simple Security (WordPress plugin) | CVE-2024-10924 | Its two-factor step signs in without checking the nonce (a cookie for a user no site has) | `app.wordpress.cve-2024-10924` | `apps.wordpress-really-simple-security`, safe | Probe, validated (9.1.1) |
 | Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
 | LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |
 | LearnPress (WordPress plugin) | CVE-2024-8522 | Its REST courses route's `c_only_fields` reaches SQL | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |

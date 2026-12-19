@@ -35,6 +35,27 @@ release and the fix, Express 4.21 with cors:
 | 9684, 9685 | extend2 1.0.0 (CVE-2021-23568), 1.0.1 | `extend(true, profile, body)` | found, nothing |
 | 9686, 9687 | deeply 2.0.3 (CVE-2019-10750), 3.1.0 | `deeply(profile, body)` | found, nothing |
 | 9688, 9689 | nested-object-assign 1.0.3 (CVE-2021-23329), 1.0.4 | `nestedObjectAssign(profile, body)` | found, nothing |
+| 9613, 9614 | dot-prop 5.1.0 (CVE-2020-8116), 5.1.1 | `POST /api/settings` `{"path", "value"}`: `dotProp.set(settings, path, value)` | found (`"__proto__.exposedHeaders"`), nothing |
+| 9615 to 9618 | set-value 3.0.0 (CVE-2019-10747), 3.0.1 and 4.0.0 (CVE-2021-23440), 4.0.1 | `set(settings, path, value)` | found (a string path; on 3.0.1 and 4.0.0 a path of arrays, `[["__proto__"], ...]`), nothing on 4.0.1 |
+| 9619 to 9621 | object-path 0.11.4 (CVE-2020-15256), 0.11.5 (CVE-2021-23434), 0.11.6 | `objectPath.withInheritedProps.set(settings, path, value)` | found (0.11.5 through a path of arrays), nothing on 0.11.6 |
+| 9622, 9623 | dset 3.1.3 (CVE-2024-21529), 3.1.4 | `dset(settings, path, value)` | found (a path of arrays), nothing |
+| 9626, 9627 | lodash 4.17.15 (CVE-2020-8203), 4.17.21 | `_.set(settings, path, value)` | found (a string path), nothing |
+| 9624, 9625 | express-fileupload 1.1.8 (CVE-2020-7699), 1.1.9 | an avatar form, `fileUpload({parseNested: true})` | found (a field named `constructor.prototype.exposedHeaders`: 1.1.8 skips `__proto__`), nothing |
+
+The setters by path take the path from the request, as a settings page
+saving one field at a time does: the check sends a member whose sample is
+a property path (`theme.color`) each of five paths to `exposedHeaders` on
+Object.prototype (the string `__proto__.…`, `constructor.prototype.…`, the
+same as an array, and as an array of arrays, whose `["__proto__"]` passes a
+check for the string and still names the property), with its header name
+as the value, and undoes it with null. object-path's CVEs are in its
+`withInheritedProps` instance, which the app uses; its default instance
+doesn't follow inherited properties. The upload form's field names are
+sent the same way, as `__proto__.exposedHeaders` and then
+`constructor.prototype.exposedHeaders`. `validate.py` scans the two upload
+services with the check alone: in a full scan the other checks post the
+form up to the records a scan may make there, and the client holds the
+pollution test's request (`--destructive` lifts the limit).
 
 The standalone lodash packages carry the lodash CVEs of their functions;
 lodash.defaultsdeep 4.6.0 is polluted through `__proto__` (CVE-2019-10744

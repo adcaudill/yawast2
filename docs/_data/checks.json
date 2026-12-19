@@ -3785,6 +3785,38 @@
     ]
   },
   {
+    "id": "apps.wordpress-really-simple-security",
+    "name": "WordPress Really Simple Security two-factor bypass (CVE-2024-10924)",
+    "description": "On WordPress with Really Simple Security's two-factor step in its REST index, sends the step a user ID no site has and a made-up nonce: a sign-in cookie set for it means the nonce isn't checked. No real user is signed in.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "rules": [
+      "app.wordpress.cve-2024-10924"
+    ]
+  },
+  {
+    "id": "apps.wordpress-woocommerce-payments",
+    "name": "WordPress WooCommerce Payments authentication bypass (CVE-2023-28121)",
+    "description": "On WordPress, asks /wp-json/wp/v2/users/me without credentials and with X-WCPAY-PLATFORM-CHECKOUT-USER: 1: refused, then answered as a user, means the header signs a request in as anyone. It only reads.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "rules": [
+      "app.wordpress.cve-2023-28121"
+    ]
+  },
+  {
     "id": "apps.wordpress.wp2shell",
     "name": "WordPress wp2shell (CVE-2026-63030, CVE-2026-60137)",
     "description": "On WordPress 6.9 and later, sends a nested REST batch request showing whether a sub-request runs with another route's handler, and whether author_exclude then reaches SQL (a condition that only selects). Changes nothing.",

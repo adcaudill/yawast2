@@ -5,6 +5,13 @@
 // merge, extend, merge-deep, assign-deep, just-extend, node.extend,
 // defaults-deep, merge-options, lodash.merge, lodash.mergewith,
 // lodash.defaultsdeep, deap, extend2, deeply, nested-object-assign), each installed at the release the service names.
+// With SETTER set (dot-prop, set-value, object-path's withInheritedProps,
+// dset, lodash's set) it also has
+// POST /api/settings, {"path": "theme.color", "value": "dark"}, setting a
+// value at a path in its settings with that library, as settings pages
+// that save one field at a time do.
+// With UPLOAD=1 it parses multipart forms with express-fileupload, nested
+// field names on (parseNested), and its home page has an avatar form.
 // With CORS=1 it uses the cors middleware, with its defaults. The JSON
 // pages are compact (Express's "json spaces" is unset).
 const express = require("express");
@@ -13,9 +20,16 @@ const _ = require("lodash");
 const app = express();
 if (process.env.CORS === "1") app.use(require("cors")());
 app.use(express.json());
+if (process.env.UPLOAD === "1") app.use(require("express-fileupload")({ parseNested: true }));
 const profile = { name: "Lab User", theme: "light" };
 
-app.get("/", (req, res) => res.send('<html><body><h1>Profile API</h1><a href="/openapi.json">API</a></body></html>'));
+const avatarForm =
+  process.env.UPLOAD === "1"
+    ? '<form method="post" action="/api/avatar" enctype="multipart/form-data"><input name="caption" value="me">' +
+      '<input type="file" name="avatar"><button>Upload</button></form>'
+    : "";
+app.get("/", (req, res) => res.send(`<html><body><h1>Profile API</h1><a href="/openapi.json">API</a>${avatarForm}</body></html>`));
+app.post("/api/avatar", (req, res) => res.json({ caption: (req.body || {}).caption || "", uploaded: !!req.files }));
 app.get("/api/status", (req, res) => res.json({ status: "ok", lodash: _.VERSION }));
 app.get("/api/profile", (req, res) => res.json(profile));
 const merges = {
@@ -39,15 +53,52 @@ const merges = {
   "nested-object-assign": (a, b) => require("nested-object-assign")(a, b),
 };
 const merge = merges[process.env.MERGE || "lodash"];
+const setters = {
+  "dot-prop": (o, p, v) => require("dot-prop").set(o, p, v),
+  "set-value": (o, p, v) => require("set-value")(o, p, v),
+  // object-path's withInheritedProps instance, which follows properties
+  // the object inherits (its CVEs are in that mode).
+  "object-path": (o, p, v) => require("object-path").withInheritedProps.set(o, p, v),
+  dset: (o, p, v) => require("dset").dset(o, p, v),
+  lodash: (o, p, v) => _.set(o, p, v),
+};
+const setter = setters[process.env.SETTER || ""];
+const settings = { theme: { color: "light" }, language: "en" };
+if (setter) {
+  app.get("/api/settings", (req, res) => res.json(settings));
+  app.post("/api/settings", (req, res) => {
+    setter(settings, req.body.path, req.body.value);
+    res.json(settings);
+  });
+}
 app.post("/api/profile", (req, res) => {
   merge(profile, req.body);
   res.json(profile);
 });
+const settingsPaths = setter
+  ? {
+      "/api/settings": {
+        get: { summary: "Get the settings", responses: { 200: { description: "ok" } } },
+        post: {
+          summary: "Set one setting",
+          requestBody: {
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { path: { type: "string", example: "theme.color" }, value: { type: "string", example: "dark" } } },
+              },
+            },
+          },
+          responses: { 200: { description: "ok" } },
+        },
+      },
+    }
+  : {};
 app.get("/openapi.json", (req, res) =>
   res.json({
     openapi: "3.0.3",
     info: { title: "Profile API", version: "1.0" },
     paths: {
+      ...settingsPaths,
       "/api/status": { get: { summary: "Service status", responses: { 200: { description: "ok" } } } },
       "/api/profile": {
         get: { summary: "Get the profile", responses: { 200: { description: "ok" } } },

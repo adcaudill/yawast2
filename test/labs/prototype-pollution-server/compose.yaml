@@ -150,3 +150,63 @@ services:
     build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "nested-object-assign@1.0.4"}}
     environment: {CORS: "1", MERGE: "nested-object-assign"}
     ports: ["127.0.0.1:9689:80"]
+  dot-prop-510:   # dot-prop 5.1.0 (CVE-2020-8116): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dot-prop@5.1.0"}}
+    environment: {CORS: "1", SETTER: "dot-prop"}
+    ports: ["127.0.0.1:9613:80"]
+  dot-prop-511:   # dot-prop 5.1.1 (fixed): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dot-prop@5.1.1"}}
+    environment: {CORS: "1", SETTER: "dot-prop"}
+    ports: ["127.0.0.1:9614:80"]
+  set-value-300:   # set-value 3.0.0 (CVE-2019-10747): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "set-value@3.0.0"}}
+    environment: {CORS: "1", SETTER: "set-value"}
+    ports: ["127.0.0.1:9615:80"]
+  set-value-301:   # set-value 3.0.1 (fixed for CVE-2019-10747; CVE-2021-23440, nested arrays): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "set-value@3.0.1"}}
+    environment: {CORS: "1", SETTER: "set-value"}
+    ports: ["127.0.0.1:9616:80"]
+  set-value-400:   # set-value 4.0.0 (CVE-2021-23440: nested arrays): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "set-value@4.0.0"}}
+    environment: {CORS: "1", SETTER: "set-value"}
+    ports: ["127.0.0.1:9617:80"]
+  set-value-401:   # set-value 4.0.1 (fixed): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "set-value@4.0.1"}}
+    environment: {CORS: "1", SETTER: "set-value"}
+    ports: ["127.0.0.1:9618:80"]
+  object-path-0114:   # object-path 0.11.4 (CVE-2020-15256): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "object-path@0.11.4"}}
+    environment: {CORS: "1", SETTER: "object-path"}
+    ports: ["127.0.0.1:9619:80"]
+  object-path-0115:   # object-path 0.11.5 (CVE-2021-23434: nested arrays; fixed for CVE-2020-15256): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "object-path@0.11.5"}}
+    environment: {CORS: "1", SETTER: "object-path"}
+    ports: ["127.0.0.1:9620:80"]
+  object-path-0116:   # object-path 0.11.6 (fixed): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "object-path@0.11.6"}}
+    environment: {CORS: "1", SETTER: "object-path"}
+    ports: ["127.0.0.1:9621:80"]
+  dset-313:   # dset 3.1.3 (CVE-2024-21529: nested arrays): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dset@3.1.3"}}
+    environment: {CORS: "1", SETTER: "dset"}
+    ports: ["127.0.0.1:9622:80"]
+  dset-314:   # dset 3.1.4 (fixed): POST /api/settings sets a value at a path, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "dset@3.1.4"}}
+    environment: {CORS: "1", SETTER: "dset"}
+    ports: ["127.0.0.1:9623:80"]
+  fileupload-118:   # express-fileupload 1.1.8 (CVE-2020-7699): an avatar form, parseNested on, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "express-fileupload@1.1.8"}}
+    environment: {CORS: "1", UPLOAD: "1"}
+    ports: ["127.0.0.1:9624:80"]
+  fileupload-119:   # express-fileupload 1.1.9 (fixed): an avatar form, parseNested on, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "express-fileupload@1.1.9"}}
+    environment: {CORS: "1", UPLOAD: "1"}
+    ports: ["127.0.0.1:9625:80"]
+  lodash-set-41715:   # lodash 4.17.15 (CVE-2020-8203): POST /api/settings with _.set, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.15"}}
+    environment: {CORS: "1", SETTER: "lodash"}
+    ports: ["127.0.0.1:9626:80"]
+  lodash-set-41721:   # lodash 4.17.21 (fixed): POST /api/settings with _.set, Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21"}}
+    environment: {CORS: "1", SETTER: "lodash"}
+    ports: ["127.0.0.1:9627:80"]

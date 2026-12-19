@@ -6156,6 +6156,45 @@
     }
   },
   {
+    "id": "app.wordpress.cve-2023-28121",
+    "name": "WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)",
+    "severity": "critical",
+    "description": "WooCommerce Payments 5.6.1 and earlier (and its other branches before their fixes) runs any request carrying an X-WCPAY-PLATFORM-CHECKOUT-USER header as the user it names: yawast's request naming user 1 was answered as that user by the REST API, without credentials. Anyone acts as an administrator: creates accounts, installs plugins, runs code. Exploited widely.",
+    "remediation": "Update WooCommerce Payments to 5.6.2 or a fixed release of its branch (WordPress pushed these as forced updates), then look for administrators, plugins, and orders nobody added.",
+    "cwe": [
+      287,
+      290
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-28121",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-28121"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.wordpress.cve-2023-6063",
     "name": "WordPress WP Fastest Cache SQL Injection (CVE-2023-6063)",
     "severity": "high",
@@ -6190,6 +6229,45 @@
       "owasp-top10-2021": [
         "A03",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2024-10924",
+    "name": "WordPress Really Simple Security Two-Factor Bypass (CVE-2024-10924)",
+    "severity": "critical",
+    "description": "Really Simple Security 9.0.0 to 9.1.1, with two-factor authentication on, signs in whichever user its \"skip onboarding\" step is sent, without checking the sign-in nonce: yawast's made-up nonce for a user ID no site has got a sign-in cookie back. An administrator's ID signs anyone in as the administrator, two-factor authentication or not.",
+    "remediation": "Update Really Simple Security (free, Pro and Pro Multisite) to 9.1.2 or later, then look for administrators and plugins nobody added.",
+    "cwe": [
+      287,
+      288
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-10924",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-10924"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
