@@ -4444,6 +4444,12 @@
     ],
     "rules": [
       "http.smuggling"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "Smuggles a GET in a POST's body past a header name long enough to overflow HAProxy's length field (CVE-2021-40346), and reports the next request answered as the smuggled one; the smuggled GET closes the back end's connection."
+      }
     ]
   },
   {
@@ -5266,6 +5272,12 @@
     ],
     "rules": [
       "inject.redos"
+    ],
+    "escalates": [
+      {
+        "level": "dangerous",
+        "adds": "On a page that sets a cookie, where the server may be Ruby: X-Forwarded-Host as a long run of letters and \"..\", which Rails before 6.1.7.1 and 7.0.4.1 matched with a quadratic pattern to find a cookie's domain (CVE-2023-22792). The header is the response's host: a cache keeping the response would serve it to others."
+      }
     ]
   },
   {

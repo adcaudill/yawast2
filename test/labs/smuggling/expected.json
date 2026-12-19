@@ -6,5 +6,7 @@
  "haproxy30": "-",
  "nginx": "-",
  "haproxy205-py": "-",
- "haproxy30-py": "-"
+ "haproxy30-py": "-",
+ "haproxy2024-htx-py": "CL.0, CVE-2021-40346",
+ "haproxy20-htx-py": "-"
 }

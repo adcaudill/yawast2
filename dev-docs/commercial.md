@@ -201,7 +201,7 @@ mostly in their separate AI pentest products.
 
 | Capability | yawast | Burp DAST | Invicti | StackHawk | Bright | Escape | Snyk A&W | Next |
 |---|---|---|---|---|---|---|---|---|
-| Request smuggling, HTTP/1.1 | ✅ `intrusive` | ✅ | ✅ | ❌ | ❔ | ❌ | ❔ | – |
+| Request smuggling, HTTP/1.1 | ✅ `intrusive`; CL.0 (HAProxy CVE-2021-40346) at `dangerous` | ✅ | ✅ | ❌ | ❔ | ❌ | ❔ | – |
 | HTTP/2 smuggling and desync | ✅ H2.TE, H2.CL at `dangerous`; pause-based desync | 🟡 BApp | 🟡 H2 cache poisoning | ❌ | ❔ | ❌ | ❔ | – |
 | Cache poisoning | ✅ | ✅ | ✅ | 🟡 | ❔ | ❌ | ❔ | – |
 | Cache deception | ✅ | ✅ | ✅ | ✅ | ❔ | ❌ | ❔ | – |

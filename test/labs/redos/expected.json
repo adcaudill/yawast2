@@ -42,5 +42,9 @@
  "rack-226": [
   "GET /assets/site.css Range (firm)"
  ],
- "rack-2262": []
+ "rack-2262": [],
+ "rails-704": [
+  "GET / X-Forwarded-Host (firm)"
+ ],
+ "rails-7041": []
 }

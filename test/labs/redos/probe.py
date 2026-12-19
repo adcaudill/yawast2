@@ -4,8 +4,9 @@ with expected.json.
 
     python3 probe.py [yawast] [--out DIR] [--write-expected]
 
-Each service is scanned at the intrusive level (recon.root,
-discovery.crawl, inject.redos), one at a time: the probes measure response
+Each service is scanned at the intrusive level (the DANGEROUS ones at the
+dangerous level) with recon.root, discovery.crawl and inject.redos, one at
+a time: the probes measure response
 times, so scans running side by side would disturb each other. Findings are
 listed as method, path, parameter, confidence, and the timings that showed
 the growth.
@@ -28,6 +29,7 @@ SERVICES = {  # name: port
     "rails-31": 8425, "rails-32": 8426, "java": 8427, "php": 8428, "go": 8429,
     "rack-309": 8430, "rack-3091": 8431, "rack-2263": 8434, "rack-2264": 8435,
     "rails-713": 8438, "rails-7131": 8439, "rack-226": 8440, "rack-2262": 8441,
+    "rails-704": 8436, "rails-7041": 8437,
 }
 
 
@@ -44,11 +46,17 @@ def wait_ready(url, timeout=300):
     return False
 
 
+# Services scanned at the dangerous level: the probe they're for sends
+# X-Forwarded-Host, which a cache could keep.
+DANGEROUS = {"rails-704", "rails-7041"}
+
+
 def scan(yawast, name, out_dir):
     port = SERVICES[name]
+    level = "dangerous" if name in DANGEROUS else "intrusive"
     out = os.path.join(out_dir, name + ".json")
     subprocess.run([yawast, "scan", f"http://localhost:{port}/", "--checks", "recon.root,discovery.crawl,inject.redos",
-                    "--level", "intrusive", "--format", "json", "-o", out], check=False, capture_output=True)
+                    "--level", level, "--format", "json", "-o", out], check=False, capture_output=True)
     with open(out) as f:
         report = json.load(f)
     rows, timings = [], {}

@@ -27,15 +27,13 @@ Not listed:
   compare a version against the current release and its end of life, not
   against CVEs.
 - CVEs a lab ran that yawast didn't find, such as some of the WordPress
-  plugins in `test/labs/wordpress-auth`, HAProxy's CVE-2021-40346
-  (`test/labs/smuggling`: it shows only by leaving a request on a shared
-  connection), Django's CVE-2021-35042 (`test/labs/django-sqli`: it needs
+  plugins in `test/labs/wordpress-auth`, Django's CVE-2021-35042 (`test/labs/django-sqli`: it needs
   the model's table name, which nothing shows), Tornado's CVE-2023-28370
   (`test/labs/static-redirect`: it needs the server's own directory), and
   those whose labs couldn't show the flaw or its fix (Werkzeug's
   CVE-2020-28724, Bottle's CVE-2016-9964, Sequelize's CVE-2023-22578,
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
-  CVE-2016-10539, mixin-deep's CVE-2019-10746, Rails' CVE-2023-22792),
+  CVE-2016-10539, mixin-deep's CVE-2019-10746),
   and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
   changing the configuration).
   The labs' READMEs say why.
@@ -76,6 +74,7 @@ adds its row.
 | Varnish | CVE-2021-36740 | HTTP/2 request smuggling (H2.CL) | `http.smuggling` | `http.smuggling.h2`, dangerous | Generic, validated (6.6.0) |
 | Varnish | CVE-2022-23959 | Pause-based desync on synthetic responses | `http.desync.pause` | `http.desync`, intrusive | Generic, validated (7.0.1) |
 | HAProxy | CVE-2019-18277 | Request smuggling in legacy mode | `http.smuggling` | `http.smuggling`, intrusive | Generic, validated (2.0.5) |
+| HAProxy | CVE-2021-40346 | HTX: a header name over 255 characters overflows, the body sent with no length (CL.0): a smuggled GET answered to the next request | `http.smuggling` | `http.smuggling`, dangerous | Generic, validated (2.0.24, behind a keep-alive server) |
 | Citrix NetScaler | CVE-2007-6192 | Internal address in the load-balancing cookie | `http.cookies.netscaler.ip-disclosure` | `http.cookies`, passive | Probe |
 
 ### Eclipse Jetty, GlassFish, WebLogic, Openfire, uWSGI, nginx
@@ -191,6 +190,7 @@ adds its row.
 | Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
 | Rack | CVE-2022-44570 | ReDoS in a static file's `Range` (a run of digits, then `x-`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6) |
+| Rails | CVE-2023-22792 | ReDoS in a cookie's `domain: :all` over the host X-Forwarded-Host sets (a run of letters, then `..`) | `inject.redos` | `inject.redos`, dangerous | Generic, validated (7.0.4) |
 | Rails | CVE-2024-26142 | ReDoS in `Accept` (a media type, a run of spaces, then `x;`; answered 406) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.3) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
