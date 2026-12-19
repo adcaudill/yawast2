@@ -380,3 +380,31 @@ func TestRange(t *testing.T) {
 		t.Fatalf("findings %+v", rep.Findings)
 	}
 }
+
+// TestForwardedHost: Rails' cookie domain match (domain: :all) over the
+// host X-Forwarded-Host sets, simulated: quadratic over a run of letters
+// before "..", on a page that sets a cookie (CVE-2023-22792). It's tried
+// only at the dangerous level.
+func TestForwardedHost(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := r.Header.Get("X-Forwarded-Host"); strings.HasSuffix(h, "..") {
+			time.Sleep(ms(math.Pow(float64(len(h))/1000, 2)))
+		}
+		http.SetCookie(w, &http.Cookie{Name: "_session", Value: "s", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	for _, level := range []engine.Intrusiveness{engine.Intrusive, engine.Dangerous} {
+		rep := enginetest.Run(t, srv.URL+"/", level, recon.Root{}, Check{})
+		var found []finding.Finding
+		for _, f := range enginetest.Find(rep, rule) {
+			if f.Location.Parameter == "X-Forwarded-Host" {
+				found = append(found, f)
+			}
+		}
+		if want := level == engine.Dangerous; (len(found) == 1) != want ||
+			(want && !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2023-22792")) {
+			t.Errorf("at %v: %+v", level, found)
+		}
+	}
+}

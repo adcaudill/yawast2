@@ -51,6 +51,9 @@ const rule = "inject.redos"
 //   - Accept on the site's first page: a media type, a long run of spaces,
 //     a character, and a semicolon (Rails 7.1 before 7.1.3.1,
 //     CVE-2024-26142).
+//   - X-Forwarded-Host on a page that sets a cookie, at the dangerous level:
+//     a long run of letters, then ".." (Rails before 6.1.7.1 and 7.0.4.1,
+//     CVE-2023-22792).
 //   - Range on a static file the site links to: a long run of digits, then
 //     "x-" (Rack before 2.2.6.2 and 3.0.4.1, CVE-2022-44570).
 //   - If-None-Match on a page with an ETag: a long run of spaces between
@@ -82,6 +85,10 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"injection", "redos", "dos"},
 		Rules:         []string{rule},
+		Escalates: []engine.Escalation{{Level: engine.Dangerous, Adds: "On a page that sets a cookie, where the " +
+			"server may be Ruby: X-Forwarded-Host as a long run of letters and \"..\", which Rails before 6.1.7.1 " +
+			"and 7.0.4.1 matched with a quadratic pattern to find a cookie's domain (CVE-2023-22792). The header " +
+			"is the response's host: a cache keeping the response would serve it to others."}},
 	}
 }
 
@@ -466,8 +473,68 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 				env.Emit(*f)
 			}
 		}
+		if u := cookiePage(env); u != "" && env.Allows(engine.Dangerous) {
+			if f := testForwardedHost(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
+		}
 	}
 	return nil
+}
+
+// cookiePage is the first page of the site's fetched with GET that set a
+// cookie.
+func cookiePage(env *engine.Env) string {
+	for _, ex := range facts.SortedPages(env.KB) {
+		if ex.Request.Method == http.MethodGet && strings.EqualFold(ex.Request.URL.Host, env.Target.Host) &&
+			len(ex.Response.Header.Values("Set-Cookie")) > 0 {
+			return ex.Request.URL.String()
+		}
+	}
+	return ""
+}
+
+// testForwardedHost sends a page that sets a cookie an X-Forwarded-Host
+// of a long run of letters, then "..": Rails before 6.1.7.1 and 7.0.4.1
+// found the domain of a cookie set with domain: :all (as a session cookie
+// shared with subdomains is) by matching the request's host, which the
+// header sets, with /[^.]*\.([^.]*|..\...|...\...)$/, quadratic over such
+// a run on Ruby before 3.2 (CVE-2023-22792). The control ends ".b", which
+// the pattern matches at once. Only at the dangerous level: the header
+// becomes the host the response is built for, and a cache in front could
+// keep that response for others.
+func testForwardedHost(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		v := strings.Repeat("a", n) + ".."
+		if control {
+			v = strings.Repeat("a", n) + ".b"
+		}
+		req.Header.Set("X-Forwarded-Host", v)
+		req.Header.Set("Cache-Control", "no-cache")
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`%s letters, ".."`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "X-Forwarded-Host", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "letters before two dots in a host", "X-Forwarded-Host")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["X-Forwarded-Host"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2023-22792 (Rails before 6.1.7.1 and 7.0.4.1, on Ruby before 3.2, a cookie set with " +
+		"domain: :all) when the server is Rails"
+	return f
 }
 
 // testPoint tries each family on the point until one is slow.
