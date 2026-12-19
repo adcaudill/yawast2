@@ -1,0 +1,13 @@
+# A FastAPI shop whose cart is kept by a session cookie and added to with a
+# JSON request, for http.csrf-validation (CVE-2021-32677: before 0.65.2
+# FastAPI reads a JSON body whatever its content type, so another site's
+# form, as text/plain, adds to the cart): 0.65.1 and 0.65.2 (fixed).
+# See README.md.
+#   docker compose -f test/labs/fastapi-csrf/compose.yaml up -d --build
+services:
+  fastapi-0651:
+    build: {context: ./app, args: {FASTAPI: "0.65.1"}}
+    ports: ["127.0.0.1:10728:8000"]
+  fastapi-0652:
+    build: {context: ./app, args: {FASTAPI: "0.65.2"}}
+    ports: ["127.0.0.1:10729:8000"]
