@@ -20,6 +20,9 @@ func TestShapes(t *testing.T) {
 		{"id", "5", false, false},
 		{"lang", "en", true, false},
 		{"locale", "en", true, false}, // ColdFusion's enter.cfm, CVE-2010-2861
+		{"number", "555-0100", false, true},
+		{"text", `"hello"`, false, true},
+		{"count", "12", false, false},
 		{"email", "", false, true},
 		{"contact", "a@b.example", false, true},
 		{"next", "https://x.test/a", true, true},

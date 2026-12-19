@@ -40,6 +40,12 @@ const rule = "inject.redos"
 //   - A form's Content-Type: a quoted option of backslashes
 //     (python-multipart before 0.0.7, CVE-2024-24762, under FastAPI and
 //     Starlette).
+//   - A form's Content-Type again: a long run of spaces, a character, and a
+//     semicolon, which a media type split with /\s*[;,]\s*/ takes quadratic
+//     time over (Rack before 3.0.9.1 and 2.2.8.1, CVE-2024-25126).
+//   - Accept-Encoding, the same way, on the site's first page: Rack's
+//     quality-value parsing (Rack::Deflater) before 2.2.6.4 and 3.0.6.1,
+//     CVE-2023-27539.
 //   - If-None-Match on a page with an ETag: a long run of spaces between
 //     two characters, which a header split with /\s*,\s*/ takes quadratic
 //     time over (Rails before 7.0.4.1 on Ruby before 3.2, CVE-2023-22795;
@@ -264,12 +270,19 @@ func exponential(ctx context.Context, log *slog.Logger, send sender, f family, b
 	return confirm(ctx, send, r, b, last, "exponential", g)
 }
 
-// polynomial doubles the input's length from start until a response is
+// polyStart and polyMax bound the length the header probes double over.
+const (
+	polyStart = 2000
+	polyMax   = 64000
+)
+
+// polynomial doubles the input's length from polyStart until a response is
 // polyTarget slower than the baseline, then fills in lengths between the
 // slow ones (each about 1.4 times the one before) until three are slow.
 // Time must grow at least as the length to the power 1.5 across them (2
 // for quadratic time; 1 would be linear).
-func polynomial(ctx context.Context, log *slog.Logger, send sender, start, maxN int, b baseline) (*result, error) {
+func polynomial(ctx context.Context, log *slog.Logger, send sender, b baseline) (*result, error) {
+	start, maxN := polyStart, polyMax
 	tgt := b.target(polyTarget)
 	var ss []sample
 	var last *httpx.Exchange
@@ -364,8 +377,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	profile := stack.Of(env)
 	noMultipart, whyMP := profile.Excludes(stack.Language, "python")
 	noINM, whyINM := profile.Excludes(stack.Language, "ruby", "node")
+	noRack, whyRack := profile.Excludes(stack.Language, "ruby")
 	if noMultipart {
 		env.Note("skipped the Content-Type probe for python-multipart (CVE-2024-24762), which cannot apply to this stack: " + whyMP + "; --stack off sends it")
+	}
+	if noRack {
+		env.Note("skipped the Content-Type spaces probe for Rack (CVE-2024-25126), which cannot apply to this stack: " + whyRack + "; --stack off sends it")
 	}
 	if noINM {
 		env.Note("skipped the If-None-Match probe for Rails and Express (CVE-2023-22795, CVE-2017-16119), which cannot apply to this stack: " + whyINM + "; --stack off sends it")
@@ -399,10 +416,18 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 				env.Emit(*f)
 			}
 		}
-		// A form's Content-Type, once per form.
-		if !noMultipart && (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
+		// A form's Content-Type, once per form: a quoted option
+		// (python-multipart), then a run of spaces (Rack).
+		if (p.Location == inject.LocForm || p.Location == inject.LocMultipart) && !posts[p.Method+" "+p.URL.String()] {
 			posts[p.Method+" "+p.URL.String()] = true
-			if f := testContentType(ctx, env, p); f != nil {
+			var f *finding.Finding
+			if !noMultipart {
+				f = testContentType(ctx, env, p)
+			}
+			if f == nil && !noRack {
+				f = testContentTypeSpaces(ctx, env, p)
+			}
+			if f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -413,6 +438,14 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if ex := etagPage(env); ex != nil && !noINM {
 		if f := testIfNoneMatch(ctx, env, ex.Request.URL.String()); f != nil {
 			env.Emit(*f)
+		}
+	}
+	// Accept-Encoding on the site's first page, for Rack.
+	if !noRack {
+		if pages := facts.SortedPages(env.KB); len(pages) > 0 {
+			if f := testAcceptEncoding(ctx, env, pages[0].Request.URL.String()); f != nil {
+				env.Emit(*f)
+			}
 		}
 	}
 	return nil
@@ -487,6 +520,45 @@ func testContentType(ctx context.Context, env *engine.Env, p inject.Point) *find
 	return f
 }
 
+// testContentTypeSpaces adds a long run of spaces, a character, and a
+// semicolon to the form's Content-Type, doubling the run from 2,000 to
+// 64,000: a media type split with /\s*[;,]\s*/ takes quadratic time over it
+// (Rack before 3.0.9.1 and 2.2.8.1, CVE-2024-25126). The control writes
+// letters in place of the spaces.
+func testContentTypeSpaces(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	var ctype string
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := p.Build(ctx, p.Value, inject.Replace)
+		if err != nil {
+			return nil, err
+		}
+		ctype = req.Header.Get("Content-Type")
+		pad := strings.Repeat(" ", n)
+		if control {
+			pad = strings.Repeat("x", n)
+		}
+		req.Header.Set("Content-Type", ctype+pad+"x;")
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, 2000)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`%s, %s spaces, "x;"`, ctype, thousands(top.n))
+	loc := finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: "Content-Type", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a media type", "the form's Content-Type")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Content-Type"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2024-25126 (Rack before 3.0.9.1 and 2.2.8.1, on Ruby before 3.2) when the server is Rack (Rails, Sinatra)"
+	return f
+}
+
 // etagPage is the first page with an ETag (fetched with GET), whose
 // If-None-Match the server compares.
 func etagPage(env *engine.Env) *httpx.Exchange {
@@ -510,30 +582,50 @@ func inmInput(n int, control bool) string {
 // testIfNoneMatch sends If-None-Match with a long run of spaces, doubling it
 // from 2,000 to 64,000.
 func testIfNoneMatch(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	f := testListHeader(ctx, env, u, "If-None-Match")
+	if f != nil {
+		f.Evidence.Data["cve"] = "CVE-2023-22795 (Rails before 7.0.4.1 on Ruby before 3.2) or CVE-2017-16119 (Express before 4.15.5) when the server is one of these"
+	}
+	return f
+}
+
+// testAcceptEncoding sends Accept-Encoding with the same run of spaces:
+// Rack's quality-value parsing (Rack::Deflater, Rails) split it with
+// /\s*,\s*/ before 2.2.6.4 and 3.0.6.1 (CVE-2023-27539).
+func testAcceptEncoding(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	f := testListHeader(ctx, env, u, "Accept-Encoding")
+	if f != nil {
+		f.Evidence.Data["cve"] = "CVE-2023-27539 (Rack before 2.2.6.4 and 3.0.6.1, on Ruby before 3.2) when the server is Rack (Rails, Sinatra)"
+	}
+	return f
+}
+
+// testListHeader sends header, a comma-separated list, with a long run of
+// spaces, doubling it from 2,000 to 64,000.
+func testListHeader(ctx context.Context, env *engine.Env, u, header string) *finding.Finding {
 	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 		if err != nil {
 			return nil, err
 		}
-		req.Header.Set("If-None-Match", inmInput(n, control))
+		req.Header.Set(header, inmInput(n, control))
 		return env.HTTP.Do(req)
 	}
 	b, err := measureBaseline(ctx, send, 2000)
 	if err != nil {
 		return nil
 	}
-	r, err := polynomial(ctx, env.Log, send, 2000, 64000, b)
+	r, err := polynomial(ctx, env.Log, send, b)
 	if err != nil || r == nil {
 		return nil
 	}
 	top := r.samples[len(r.samples)-1]
 	desc := fmt.Sprintf(`"x", %s spaces, "x,"`, thousands(top.n))
-	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "If-None-Match", ParameterIn: string(inject.LocHeader)}
-	f := build(r, loc, desc, "spaces in a list header", "If-None-Match")
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: header, ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a list header", header)
 	if f.Evidence.Request != nil {
-		f.Evidence.Request.Headers["If-None-Match"] = []string{desc}
+		f.Evidence.Request.Headers[header] = []string{desc}
 	}
-	f.Evidence.Data["cve"] = "CVE-2023-22795 (Rails before 7.0.4.1 on Ruby before 3.2) or CVE-2017-16119 (Express before 4.15.5) when the server is one of these"
 	return f
 }
 

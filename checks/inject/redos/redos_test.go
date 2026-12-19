@@ -134,7 +134,7 @@ func TestPolynomial(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := polynomial(context.Background(), quiet, tt.f.send, 2000, 64000, b)
+			r, err := polynomial(context.Background(), quiet, tt.f.send, b)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -262,11 +262,65 @@ func TestNoisyServer(t *testing.T) {
 	// Controls vary by 100ms: the floor is 300ms, and growth must clear it.
 	b := baseline{base: time.Millisecond, floor: 300 * time.Millisecond}
 	quadratic := fake{input: func(n int) time.Duration { return ms(1 + math.Pow(float64(n)/1000, 2)) }}
-	if r, err := polynomial(context.Background(), quiet, quadratic.send, 2000, 64000, b); err != nil || r == nil {
+	if r, err := polynomial(context.Background(), quiet, quadratic.send, b); err != nil || r == nil {
 		t.Errorf("quadratic on a noisy server not found; sent %v", quadratic.sent)
 	}
 	doubling := fake{input: backtracking(20, 2)}
 	if r, err := exponential(context.Background(), quiet, doubling.send, families[0], b); err != nil || r == nil {
 		t.Errorf("exponential on a noisy server not found; sent %v", doubling.sent)
+	}
+}
+
+// spaceRun is the length of the run of spaces after the first character of
+// v (the list header probe's "x", spaces, "x,").
+func spaceRun(v string) int {
+	return len(v) - len(strings.TrimLeft(strings.TrimPrefix(v, "x"), " ")) - 1
+}
+
+// TestAcceptEncoding: Rack's quality-value parsing (Rack::Deflater) before
+// 2.2.6.4, split(/\s*,\s*/) over Accept-Encoding, simulated: quadratic over
+// the run of spaces (CVE-2023-27539).
+func TestAcceptEncoding(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ae := r.Header.Get("Accept-Encoding"); spaceRun(ae) > 1000 && strings.HasSuffix(ae, ",") {
+			time.Sleep(ms(math.Pow(float64(spaceRun(ae))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	fs := enginetest.Find(rep, rule)
+	if len(fs) != 1 || fs[0].Location.Parameter != "Accept-Encoding" || !strings.Contains(fs[0].Evidence.Data["cve"], "CVE-2023-27539") {
+		t.Fatalf("findings %+v", fs)
+	}
+}
+
+// TestContentTypeSpaces: a form whose Content-Type a media type parser
+// splits with /\s*[;,]\s*/ (Rack before 3.0.9.1, CVE-2024-25126), simulated:
+// quadratic over a run of spaces followed by a character and a semicolon.
+// A control of letters stays fast.
+func TestContentTypeSpaces(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			ct := r.Header.Get("Content-Type")
+			if i := strings.Index(ct, "  "); i >= 0 && strings.HasSuffix(ct, "x;") {
+				run := len(ct) - i - 2
+				time.Sleep(ms(math.Pow(float64(run)/1000, 2)))
+			}
+			_, _ = fmt.Fprint(w, "<html><body>thanks</body></html>")
+			return
+		}
+		_, _ = fmt.Fprint(w, `<html><body><form method="post" action="/"><input name="name"><button>Send</button></form></body></html>`)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 3}, Check{})
+	var found *finding.Finding
+	for i, f := range rep.Findings {
+		if f.RuleID == rule && f.Location.Parameter == "Content-Type" {
+			found = &rep.Findings[i]
+		}
+	}
+	if found == nil || !strings.Contains(found.Evidence.Data["cve"], "CVE-2024-25126") {
+		t.Fatalf("findings %+v", rep.Findings)
 	}
 }
