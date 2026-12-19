@@ -2211,6 +2211,23 @@
     ]
   },
   {
+    "id": "apps.gitlab",
+    "name": "GitLab ExifTool code execution (CVE-2021-22205)",
+    "description": "On GitLab, uploads to /uploads/user, without signing in, a DjVu image whose annotation runs Perl's sleep(n) in ExifTool: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands on the server. Nothing is stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlab",
+      "ruby",
+      "rce",
+      "upload"
+    ],
+    "rules": [
+      "app.gitlab.cve-2021-22205"
+    ]
+  },
+  {
     "id": "apps.glassfish-traversal",
     "name": "GlassFish admin listener file read (CVE-2017-1000028)",
     "description": "On GlassFish, requests /etc/passwd from the admin listener (the scanned origin, and port 4848) through /theme/META-INF/ and overlong UTF-8 dots (%c0%ae): the file means any file can be read. Reads only.",
@@ -2246,7 +2263,7 @@
   {
     "id": "apps.gradio-files",
     "name": "Gradio arbitrary file read (CVE-2024-1561, CVE-2023-51449)",
-    "description": "On Gradio (its /config), has component_server copy /etc/passwd into the cache and reads it (CVE-2024-1561), and uploads a small marker file and reads /etc/passwd through ../ from its directory (CVE-2023-51449). Writes only into Gradio's temporary cache.",
+    "description": "On Gradio (its /config), has component_server copy /etc/passwd into the cache and reads it (CVE-2024-1561), and uploads a small marker file and reads /etc/passwd through ../ from its directory (CVE-2023-51449), and sends /etc/passwd as a file input of the app's (CVE-2024-1728). Writes only into Gradio's temporary cache.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2259,7 +2276,8 @@
     ],
     "rules": [
       "app.gradio.cve-2024-1561",
-      "app.gradio.cve-2023-51449"
+      "app.gradio.cve-2023-51449",
+      "app.gradio.cve-2024-1728"
     ]
   },
   {
@@ -2319,6 +2337,24 @@
       "app.h2.cve-2018-10054",
       "app.h2.cve-2022-23221",
       "app.h2.cve-2021-42392"
+    ]
+  },
+  {
+    "id": "apps.h2o",
+    "name": "H2O-3 file lookup and read (CVE-2024-5550, CVE-2023-6038)",
+    "description": "On H2O-3, looks the server's files up with Typeahead (/etc/passwd found) and imports /etc/passwd to read its first lines through the parse setup (deleting the frame after): anyone reads the server's files.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "h2o",
+      "java",
+      "ai",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.h2o.cve-2024-5550",
+      "app.h2o.cve-2023-6038"
     ]
   },
   {
@@ -2571,6 +2607,23 @@
     ]
   },
   {
+    "id": "apps.lobechat",
+    "name": "LobeChat proxy server-side request forgery (CVE-2024-32964, CVE-2024-47066)",
+    "description": "On LobeChat, posts its own robots.txt's URL to /api/proxy (at localhost, then at 0.0.0.0, which the first fix let through): the file answered means the proxy fetches internal URLs for anyone.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "lobechat",
+      "ai",
+      "ssrf"
+    ],
+    "rules": [
+      "app.lobechat.cve-2024-32964",
+      "app.lobechat.cve-2024-47066"
+    ]
+  },
+  {
     "id": "apps.log4shell",
     "name": "Log4j message lookups (Log4Shell, CVE-2021-44228)",
     "description": "Sends ${jndi:ldap://\u003chost\u003e/\u003cid\u003e} in the headers applications log and in each input, and reports the server looking the out-of-band host up or connecting to it (needs --oob). No class is served.",
@@ -2697,6 +2750,22 @@
       "app.nacos.cve-2021-29441",
       "app.nacos.unauthenticated",
       "app.nacos.cve-2021-29442"
+    ]
+  },
+  {
+    "id": "apps.nextchat",
+    "name": "NextChat open proxy (CVE-2023-49785)",
+    "description": "On NextChat, asks /api/cors/ for NextChat's own /api/config (at its address and at localhost:3000): the configuration answered through the route means it fetches any URL for anyone. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nextchat",
+      "ai",
+      "ssrf"
+    ],
+    "rules": [
+      "app.nextchat.cve-2023-49785"
     ]
   },
   {
@@ -3103,7 +3172,7 @@
   {
     "id": "apps.ray",
     "name": "Ray dashboard log file read (CVE-2023-6021)",
-    "description": "On a Ray dashboard, asks a node's log API for ../../etc/passwd: the file served means anyone reads the server's files. GET requests only.",
+    "description": "On a Ray dashboard, asks a node's log API for ../../etc/passwd: the file served means anyone reads the server's files; and lists the Jobs API's jobs without credentials (anyone submits code). GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3113,7 +3182,8 @@
       "path-traversal"
     ],
     "rules": [
-      "app.ray.cve-2023-6021"
+      "app.ray.cve-2023-6021",
+      "app.ray.cve-2023-48022"
     ]
   },
   {
@@ -4100,6 +4170,23 @@
           "7.0 - 7.0.1"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.wso2",
+    "name": "WSO2 file upload path traversal (CVE-2022-29464)",
+    "description": "On WSO2, uploads a random marker through /fileupload/toolsAny into the authenticationendpoint web application and reads it back: anyone writes files the server runs. The text file stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wso2",
+      "java",
+      "rce",
+      "upload"
+    ],
+    "rules": [
+      "app.wso2.cve-2022-29464"
     ]
   },
   {

@@ -1702,6 +1702,50 @@
     }
   },
   {
+    "id": "app.gitlab.cve-2021-22205",
+    "name": "GitLab ExifTool Remote Code Execution (CVE-2021-22205)",
+    "severity": "critical",
+    "description": "GitLab 11.9 through 13.8.7, 13.9.0 through 13.9.5 and 13.10.0 through 13.10.2 hands images uploaded to /uploads/user, without signing in, to ExifTool, which runs Perl written in a DjVu image's annotation (CVE-2021-22204): yawast's image ran sleep and the answer was delayed as asked. Anyone runs commands on the server as the git user (exploited widely; CISA KEV).",
+    "remediation": "Update GitLab to 13.8.8, 13.9.6, 13.10.3 or later, and look for accounts, keys and files nobody made (the flaw was used to plant them).",
+    "cwe": [
+      94,
+      20
+    ],
+    "tags": [
+      "apps",
+      "gitlab",
+      "ruby",
+      "rce",
+      "upload"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-22205",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-22205"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.glassfish.cve-2017-1000028",
     "name": "GlassFish Admin Listener File Read (CVE-2017-1000028)",
     "severity": "high",
@@ -1848,6 +1892,50 @@
       {
         "title": "huntr - CVE-2024-1561",
         "url": "https://huntr.com/bounties/4acf584e-2fe8-490e-878d-2d9bf2698338"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gradio.cve-2024-1728",
+    "name": "Gradio File Read Through a File Input (CVE-2024-1728)",
+    "severity": "high",
+    "description": "Gradio before 4.19.2 takes any path on the server as the \"upload\" of a file input (File, Files, UploadButton) and copies that file into its cache, where /file= serves it: yawast sent /etc/passwd as an input of the app's and read the copy back. Anyone reads the server's files through any app with a file input.",
+    "remediation": "Update Gradio to 4.19.2 or later.",
+    "cwe": [
+      22,
+      29
+    ],
+    "tags": [
+      "apps",
+      "gradio",
+      "python",
+      "ai",
+      "traversal",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-1728",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-1728"
       }
     ],
     "compliance": {
@@ -2092,6 +2180,90 @@
         "A03",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2o.cve-2023-6038",
+    "name": "H2O-3 Local File Read Through Import (CVE-2023-6038)",
+    "severity": "high",
+    "description": "H2O-3 through 3.40.0.4 imports any file on the server as a data frame, for anyone (its REST API has no authentication as it ships), and its parse setup returns the file's first lines: yawast read /etc/passwd that way. Anyone reads the server's files.",
+    "remediation": "Update H2O-3 (later releases refuse paths outside those allowed), turn on its authentication, and keep it off networks that don't need it.",
+    "cwe": [
+      22,
+      73
+    ],
+    "tags": [
+      "apps",
+      "h2o",
+      "java",
+      "ai",
+      "information-disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-6038",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-6038"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.h2o.cve-2024-5550",
+    "name": "H2O-3 Server File Lookup (CVE-2024-5550)",
+    "severity": "medium",
+    "description": "H2O-3's REST API, which has no authentication as it ships, lists the server's files by any path through Typeahead: yawast's lookup of /etc/pass found /etc/passwd. Anyone maps the server's filesystem (data sets, credentials files, the H2O user's home). No release restricts it.",
+    "remediation": "Keep H2O (port 54321) off networks that don't need it, turn on its authentication (-hash_login, -ldap_login or -kerberos_login), and run it as a user that reads only its data.",
+    "cwe": [
+      552
+    ],
+    "tags": [
+      "apps",
+      "h2o",
+      "java",
+      "ai",
+      "information-disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-5550",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-5550"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -2897,6 +3069,94 @@
     }
   },
   {
+    "id": "app.lobechat.cve-2024-32964",
+    "name": "LobeChat Proxy Server-Side Request Forgery (CVE-2024-32964)",
+    "severity": "high",
+    "description": "LobeChat through 0.150.5 fetches whatever URL is posted to its /api/proxy, for anyone, and answers with it: yawast had it fetch the site's own robots.txt at localhost. Anyone makes the server send requests to what it can reach (internal services, cloud metadata), with the answers.",
+    "remediation": "Update LobeChat to 1.19.13 or later (0.150.6's fix can be bypassed, CVE-2024-47066), and keep the proxy route from being reached by anyone who doesn't need it.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "apps",
+      "lobechat",
+      "ai",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-32964",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-32964"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.lobechat.cve-2024-47066",
+    "name": "LobeChat Proxy Internal Host Check Bypass (CVE-2024-47066)",
+    "severity": "high",
+    "description": "LobeChat 0.150.6 through 1.19.12 refuses internal host names in its /api/proxy (the fix for CVE-2024-32964) but not every way of writing one: yawast's http://0.0.0.0:3210/robots.txt was fetched, where localhost was refused. Anyone still makes the server request what it can reach.",
+    "remediation": "Update LobeChat to 1.19.13 or later.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "apps",
+      "lobechat",
+      "ai",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-47066",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-47066"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.log4j.cve-2021-44228",
     "name": "Log4j Message Lookups (Log4Shell, CVE-2021-44228)",
     "severity": "critical",
@@ -3380,6 +3640,54 @@
       ],
       "owasp-top10-2021": [
         "A07"
+      ]
+    }
+  },
+  {
+    "id": "app.nextchat.cve-2023-49785",
+    "name": "NextChat Open Proxy (CVE-2023-49785)",
+    "severity": "high",
+    "description": "NextChat (ChatGPT-Next-Web) through 2.11.2 fetches any URL through its /api/cors/ route, for anyone, and answers with what it got: yawast had it fetch NextChat's own configuration. Anyone makes the server send requests to what it can reach (internal services, cloud metadata, with the answers), and serves pages of their choosing on its origin (cross-site scripting).",
+    "remediation": "Update NextChat to a release after 2.11.2 (the route was restricted, then removed), or block /api/cors/ at the proxy in front of it.",
+    "cwe": [
+      918,
+      79
+    ],
+    "tags": [
+      "apps",
+      "nextchat",
+      "ai",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-49785",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-49785"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-79",
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -4276,6 +4584,51 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.ray.cve-2023-48022",
+    "name": "Ray Jobs API Without Credentials (CVE-2023-48022)",
+    "severity": "critical",
+    "description": "Ray's dashboard serves its Jobs API without authentication: yawast listed the cluster's jobs without credentials. The same API submits jobs, shell commands and Python run on the cluster's machines, for anyone who reaches it (\"ShadowRay\", exploited widely). Ray has no fix: it holds that the dashboard isn't meant to be reachable outside a strictly controlled network.",
+    "remediation": "Keep the dashboard and its API (port 8265) off any network you don't control (bind it to localhost with --dashboard-host, firewall it), put authentication in front of it (a proxy, or token authentication in releases that have it), and look for jobs nobody recognizes.",
+    "cwe": [
+      306,
+      94
+    ],
+    "tags": [
+      "apps",
+      "ray",
+      "python",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-48022",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-48022"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
@@ -7245,6 +7598,52 @@
       ],
       "owasp-top10-2021": [
         "A01"
+      ]
+    }
+  },
+  {
+    "id": "app.wso2.cve-2022-29464",
+    "name": "WSO2 File Upload Path Traversal (CVE-2022-29464)",
+    "severity": "critical",
+    "description": "WSO2's products (API Manager 2.2.0 through 4.0.0, Identity Server 5.2.0 through 5.11.0, and others built on Carbon) take uploads to /fileupload/toolsAny without authentication and write each where its form field's name leads, ../ included: yawast's file, a random marker, was served back from the authenticationendpoint web application. Anyone writes a JSP there and runs code on the server (exploited widely; CISA KEV).",
+    "remediation": "Apply WSO2's patch for WSO2-2021-1738 or update to a release that has it, remove the file yawast left (authenticationendpoint/yw*.txt), and look for JSP files nobody put in the web applications.",
+    "cwe": [
+      22,
+      434
+    ],
+    "tags": [
+      "apps",
+      "wso2",
+      "java",
+      "rce",
+      "upload"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-29464",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-29464"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-434"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },

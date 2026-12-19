@@ -136,7 +136,7 @@ with yawast's path.
 | [metabase-geojson](metabase-geojson/) | `apps.metabase` | Metabase 0.40.4 (CVE-2021-41277) and 0.40.5; checked by `validate.py` |
 | [appweb](appweb/) | `apps.digest-bypass` | Appweb 7.0.1 with digest (CVE-2018-8715) and with basic authentication; checked by `validate.py` |
 | [influxdb](influxdb/) | `apps.influxdb` | InfluxDB 1.6.6 (CVE-2019-20933) and 1.7.6 with authentication on; checked by `validate.py` |
-| [gradio](gradio/) | `apps.gradio-files` | Gradio 4.10.0 (CVE-2024-1561, CVE-2023-51449), 4.12.0 (CVE-2024-1561), and 4.13.0; checked by `validate.py` |
+| [gradio](gradio/) | `apps.gradio-files` | Gradio 4.10.0 (CVE-2024-1561, CVE-2023-51449), 4.12.0 (CVE-2024-1561), and 4.13.0; an upload app at 4.19.1 (CVE-2024-1728: a file input takes any path) and 4.19.2; checked by `validate.py` |
 | [webmin](webmin/) | `apps.webmin`, `inject.cmdi` | Webmin 1.910 (CVE-2019-15107) and 1.930; checked by `validate.py` |
 | [joomla-fields](joomla-fields/) | `apps.joomla-fields`, `inject.sqli` | Joomla 3.7.0 (CVE-2017-8917) and 3.7.1, each installing itself; checked by `validate.py` |
 | [drupal7](drupal7/) | `apps.drupalgeddon` | Drupal 7.31 (CVE-2014-3704) and 7.32, installed on first start; checked by `validate.py` |
@@ -160,7 +160,13 @@ with yawast's path.
 | [jellyfin](jellyfin/) | `inject.ssrf` | Jellyfin 10.7.2 (CVE-2021-29490: `/Images/Remote` fetches any URL) and 10.7.3; checked by `validate.py` |
 | [glpi](glpi/) | `apps.glpi` | GLPI 10.0.2 (CVE-2022-35914: htmLawed's test page calls any hook) and 10.0.3; checked by `validate.py` |
 | [zabbix-setup](zabbix-setup/) | `apps.zabbix-setup` | Zabbix 5.4.8 (CVE-2022-23134: setup.php after installation) and 5.4.9, each with its MySQL and server; checked by `validate.py` |
-| [ray](ray/) | `inject.cmdi`, `http.static-traversal`, `apps.ray` | Ray 2.6.3 (CVE-2023-6019: the CPU profiler's format in a shell; CVE-2023-6020: `/static/` follows `../`; CVE-2023-6021: the log API reads `../`) and 2.8.1; checked by `validate.py` |
+| [ray](ray/) | `inject.cmdi`, `http.static-traversal`, `apps.ray` | Ray 2.6.3 (CVE-2023-6019: the CPU profiler's format in a shell; CVE-2023-6020: `/static/` follows `../`; CVE-2023-6021: the log API reads `../`; CVE-2023-48022: the Jobs API without credentials, on both) and 2.8.1; checked by `validate.py` |
+| [gocd](gocd/) | `inject.path-traversal` | GoCD 21.2.0 (CVE-2021-43287: the business continuity add-on's `pluginName` follows `../`) and 21.3.0; checked by `validate.py` |
+| [h2o](h2o/) | `apps.h2o` | H2O-3 3.40.0.4 (CVE-2023-6038: `/etc/passwd` imported and read; CVE-2024-5550: Typeahead lists files) and 3.46.0.7 (CVE-2024-5550 only); checked by `validate.py` |
+| [wso2](wso2/) | `apps.wso2` | WSO2 Identity Server 5.11.0 (CVE-2022-29464: the upload's field name climbs into a web application) and 7.0.0; checked by `validate.py` |
+| [gitlab](gitlab/) | `apps.gitlab` | GitLab CE 13.10.2 (CVE-2021-22205: ExifTool runs a DjVu annotation's Perl, shown with `sleep`) and 13.10.3; checked by `validate.py` |
+| [nextchat](nextchat/) | `apps.nextchat` | NextChat 2.11.2 (CVE-2023-49785: `/api/cors/` fetches any URL) and 2.12.3; checked by `validate.py` |
+| [lobechat](lobechat/) | `apps.lobechat` | LobeChat 0.150.5 (CVE-2024-32964: `/api/proxy` fetches localhost), 0.150.6 and 1.19.12 (CVE-2024-47066: `0.0.0.0` gets past the fix), and 1.19.13; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |

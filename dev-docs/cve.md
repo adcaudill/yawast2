@@ -49,7 +49,14 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Flowise's
+  OneDev's CVE-2024-45309, Jira's CVE-2021-26086 and Confluence's
+  CVE-2021-26085, CVE-2022-26134 and CVE-2023-22527 (Confluence sends
+  every page to its setup, which needs a license; Jira's `/s/…/_/;/WEB-INF`
+  answered 503), Kong's CVE-2020-11710 (the Admin API listens on localhost
+  as the image ships), Traefik's CVE-2020-15129 (2.2.7 didn't use
+  `X-Forwarded-Prefix` in its redirects), H2O-3's CVE-2023-6569 and
+  CVE-2024-6854 (showing them writes files), AnythingLLM's CVE-2024-6842
+  (no image of 1.5.5 is published), Flowise's
   CVE-2024-36420 (not tested: a file name that doesn't exist crashes the
   server), Ollama's CVE-2024-39722 and CVE-2024-37032 (`test/labs/ollama`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
@@ -322,6 +329,7 @@ adds its row.
 | Adminer | CVE-2021-21311 | The Elasticsearch driver's sign-in error shows what it fetched (example.com's 404 page) | `app.adminer.cve-2021-21311` | `apps.adminer-ssrf`, safe | Probe, validated (4.7.8) |
 | Gradio | CVE-2024-1561 | `component_server` copies any file into the cache (reads /etc/passwd) | `app.gradio.cve-2024-1561` | `apps.gradio-files`, safe | Probe, validated (4.10.0, 4.12.0) |
 | Gradio | CVE-2023-51449 | `/file=` climbs out of an upload's directory (reads /etc/passwd) | `app.gradio.cve-2023-51449` | `apps.gradio-files`, safe | Probe, validated (4.10.0) |
+| Gradio | CVE-2024-1728 | A file input (File, UploadButton) takes `/etc/passwd` as its upload and copies it into the cache (the app's first such event, through the queue) | `app.gradio.cve-2024-1728` | `apps.gradio-files`, safe | Probe, validated (4.19.1) |
 | InfluxDB | CVE-2019-20933 | A JWT signed with an empty secret passes (SHOW DATABASES) | `app.influxdb.cve-2019-20933` | `apps.influxdb`, safe | Probe, validated (1.6.6) |
 | Webmin | CVE-2019-15107 | The `password_change.cgi` backdoor runs `old=` (echoes a marker and a product) | `app.webmin.cve-2019-15107` | `apps.webmin`, safe | Probe, validated (1.910) |
 | Webmin | CVE-2019-15107 | The same backdoor, in `password_change.cgi`'s form (an unknown user) | `inject.cmdi` | `inject.cmdi`, intrusive (a form) | Generic, validated (1.910) |
@@ -331,7 +339,16 @@ adds its row.
 | Ray | CVE-2023-6019 | The dashboard's CPU profiler puts `format` in a shell command (its endpoint from the product catalog) | `inject.cmdi` | `inject.cmdi`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6020 | The dashboard's `/static/` follows `../` (aiohttp's `follow_symlinks`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6021 | The log API reads `../../etc/passwd` (the node named from the cluster summary) | `app.ray.cve-2023-6021` | `apps.ray`, safe | Probe, validated (2.6.3) |
+| Ray | CVE-2023-48022 | The Jobs API lists the cluster's jobs without credentials (the same API runs code; no release restricts it) | `app.ray.cve-2023-48022` | `apps.ray`, safe | Probe, validated (2.6.3, 2.8.1) |
 | Ollama | CVE-2024-39719 | `/api/create`'s errors tell an existing file (`/etc/passwd`) from a missing one | `app.ollama.cve-2024-39719` | `apps.ollama`, safe | Probe, validated (0.5.4) |
+| GoCD | CVE-2021-43287 | The business continuity add-on's plugin download joins `pluginName` with `../` (its endpoint from the product catalog) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (21.2.0) |
+| H2O-3 | CVE-2024-5550 | Typeahead lists the server's files by path (`/etc/passwd` for `/etc/pass`) | `app.h2o.cve-2024-5550` | `apps.h2o`, safe | Probe, validated (3.40.0.4, 3.46.0.7) |
+| H2O-3 | CVE-2023-6038 | `ImportFiles` imports `/etc/passwd` and the parse setup returns its lines (the frame deleted after) | `app.h2o.cve-2023-6038` | `apps.h2o`, safe | Probe, validated (3.40.0.4) |
+| WSO2 (API Manager, Identity Server) | CVE-2022-29464 | `/fileupload/toolsAny` writes where the field name leads: a marker served back from `authenticationendpoint` | `app.wso2.cve-2022-29464` | `apps.wso2`, intrusive (the marker file stays) | Probe, validated (Identity Server 5.11.0) |
+| GitLab | CVE-2021-22205 | An image uploaded without signing in goes to ExifTool, which runs a DjVu annotation's Perl (`sleep`, time-based) | `app.gitlab.cve-2021-22205` | `apps.gitlab`, safe | Probe, validated (13.10.2) |
+| NextChat | CVE-2023-49785 | `/api/cors/` fetches any URL (NextChat's own `/api/config` at localhost) | `app.nextchat.cve-2023-49785` | `apps.nextchat`, safe | Probe, validated (2.11.2) |
+| LobeChat | CVE-2024-32964 | `/api/proxy` fetches the site's own robots.txt at localhost | `app.lobechat.cve-2024-32964` | `apps.lobechat`, safe | Probe, validated (0.150.5) |
+| LobeChat | CVE-2024-47066 | The fix refuses localhost but not `0.0.0.0` | `app.lobechat.cve-2024-47066` | `apps.lobechat`, safe | Probe, validated (0.150.6, 1.19.12) |
 | Streamlit | CVE-2022-35918 | A custom component's directory climbs out with `../` (the component's frame, seen in the render) | `http.static-traversal` | `http.static-traversal` with `discovery.render`, safe | Generic, validated (1.11.0) |
 | Node-RED Dashboard | CVE-2021-3223 | `/ui_base/` decodes `..%2f` after choosing the file (its directory from the product catalog) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.26.1) |
 | Jellyfin | CVE-2021-29490 | `/Images/Remote` fetches any URL and answers with it (the endpoint from the product catalog; its own page fetched) | `inject.ssrf` | `inject.ssrf`, safe | Generic, validated (10.7.2) |
