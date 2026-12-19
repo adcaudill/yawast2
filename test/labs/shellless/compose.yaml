@@ -1,0 +1,11 @@
+# Command, code and template injection on Chainguard's minimal images,
+# which have no shell: what a scan can find, and prove, when the shell an
+# injected command needs isn't there. See README.md.
+#   docker compose -f test/labs/shellless/compose.yaml up -d --build
+services:
+  python:
+    build: python
+    ports: ["127.0.0.1:10700:8000"]
+  node:
+    build: node
+    ports: ["127.0.0.1:10701:3000"]
