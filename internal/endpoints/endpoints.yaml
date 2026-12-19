@@ -187,6 +187,13 @@ products:
     # Its attachments' downloads, by path.
     directories: [/download]
 
+  - name: Ray
+    pages: ['<title>Ray Dashboard</title>']
+    endpoints:
+      # The dashboard's CPU profiler (py-spy), for any worker; pid 1 is a
+      # sample, and the format names the output.
+      - {path: /worker/cpu_profile, query: "pid=1&duration=1&format=flamegraph"}
+
   - name: Grafana
     pages: ['grafanaBootData']
     # Plugins every Grafana ships: their static files are served from here.

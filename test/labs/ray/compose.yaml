@@ -1,0 +1,19 @@
+# A Ray head node with its dashboard, for the generic inject.cmdi
+# (CVE-2023-6019: the CPU profiler's format reaches a shell command) and
+# http.static-traversal (CVE-2023-6020: the dashboard's static files climb
+# out of their directory): Ray 2.6.3 and 2.8.1 (fixed), the official
+# images (2.8.0 already checks the format). See README.md.
+#   docker compose -f test/labs/ray/compose.yaml up -d
+x-ray: &ray
+  command: ["ray", "start", "--head", "--dashboard-host=0.0.0.0", "--num-cpus=1", "--block"]
+  shm_size: "1g"
+services:
+  ray-263:
+    <<: *ray
+    image: rayproject/ray:2.6.3
+    platform: linux/amd64
+    ports: ["127.0.0.1:10734:8265"]
+  ray-281:
+    <<: *ray
+    image: rayproject/ray:2.8.1
+    ports: ["127.0.0.1:10735:8265"]
