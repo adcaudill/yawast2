@@ -74,7 +74,12 @@ const spaces = 7
 // the same path and null. A multipart form is sent with a field named
 // "__proto__.exposedHeaders", then "constructor.prototype.exposedHeaders"
 // (express-fileupload with parseNested before 1.1.9, CVE-2020-7699, follows
-// the dots of field names), undone with the field empty.
+// the dots of field names), undone with the field empty. A body with a
+// dotted key ({"theme.color": ...}) gets "__proto__.exposedHeaders", then
+// "constructor.prototype.exposedHeaders", as a member (flat's unflatten,
+// CVE-2020-36632; dot-object, CVE-2019-10793); a JSON Patch an "add" at
+// /__proto__/exposedHeaders, then /constructor/prototype/exposedHeaders
+// (fast-json-patch, CVE-2021-4279); both undone with an empty value.
 //
 // The change lasts until the application restarts (or the reset is sent):
 // it runs only at --level dangerous, for test systems.
@@ -106,8 +111,17 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			break
 		}
 		tried++
-		if test(ctx, env, p, probes) || testPaths(ctx, env, p, probes) {
+		if test(ctx, env, p, probes) || testPaths(ctx, env, p, probes) || testDotted(ctx, env, p, probes) {
 			return nil // one is enough: the process is shared
+		}
+	}
+	for _, p := range patchBodies(env) {
+		if ctx.Err() != nil || tried == maxBodies {
+			break
+		}
+		tried++
+		if testPatch(ctx, env, p, probes) {
+			return nil
 		}
 	}
 	forms := 0
@@ -387,17 +401,150 @@ func testMultipart(ctx context.Context, env *engine.Env, p inject.Point, probes 
 	return false
 }
 
+// dottedFields are members naming a property path by their key: a body of
+// dotted keys made nested (flat's unflatten before 5.0.1, CVE-2020-36632;
+// dot-object before 2.1.3, CVE-2019-10793).
+var dottedFields = []string{"__proto__.exposedHeaders", "constructor.prototype.exposedHeaders"}
+
+// testDotted adds each of dottedFields, holding the header name, to p's
+// body when the body already has a dotted key, looks for it on the probes,
+// and undoes it with an empty value.
+func testDotted(ctx context.Context, env *engine.Env, p inject.Point, probes []probe) bool {
+	var doc map[string]json.RawMessage
+	if json.Unmarshal(p.JSON, &doc) != nil {
+		return false
+	}
+	dotted := false
+	for k := range doc {
+		dotted = dotted || strings.Contains(strings.Trim(k, "."), ".")
+	}
+	if !dotted {
+		return false
+	}
+	for _, field := range dottedFields {
+		body := func(value string) []byte {
+			d := make(map[string]json.RawMessage, len(doc)+1)
+			for k, v := range doc {
+				d[k] = v
+			}
+			d[field] = json.RawMessage(value)
+			out, _ := json.Marshal(d)
+			return out
+		}
+		if testBody(ctx, env, p, probes, body, `"`+field+`"`, field) {
+			return true
+		}
+	}
+	return false
+}
+
+// patchBodies returns one point for each request seen with a JSON Patch
+// body (RFC 6902: an array of operations with op and path).
+func patchBodies(env *engine.Env) []inject.Point {
+	seen := map[string]bool{}
+	var out []inject.Point
+	for _, p := range facts.InjectionPoints(env) {
+		if p.Location != inject.LocJSON || !bytes.HasPrefix(bytes.TrimSpace(p.JSON), []byte("[")) {
+			continue
+		}
+		var ops []map[string]json.RawMessage
+		if json.Unmarshal(p.JSON, &ops) != nil || len(ops) == 0 || ops[0]["op"] == nil || ops[0]["path"] == nil {
+			continue
+		}
+		k := p.Method + " " + p.URL.String()
+		if seen[k] || !env.AllowsPoint(p) || inject.HazardOf(p.Method, p.URL, inject.Signals{Labels: p.Context}).Found() {
+			continue
+		}
+		seen[k] = true
+		out = append(out, p)
+	}
+	return out
+}
+
+// patchPaths are the JSON Pointers to exposedHeaders on Object.prototype a
+// patch adds to: fast-json-patch before 3.1.1 refused "__proto__" and not
+// "constructor/prototype" (CVE-2021-4279).
+var patchPaths = []string{"/__proto__/exposedHeaders", "/constructor/prototype/exposedHeaders"}
+
+// testPatch sends p a JSON Patch adding the header name at each of
+// patchPaths, looks for it on the probes, and undoes it with an empty value.
+func testPatch(ctx context.Context, env *engine.Env, p inject.Point, probes []probe) bool {
+	for _, path := range patchPaths {
+		body := func(value string) []byte {
+			return []byte(`[{"op":"add","path":"` + path + `","value":` + value + `}]`)
+		}
+		if testBody(ctx, env, p, probes, body, `{"op": "add", "path": "`+path+`"}`, "path") {
+			return true
+		}
+	}
+	return false
+}
+
+// testBody sends p the body built with the header name as its value, looks
+// for the header on the probes, and undoes it with the body built with an
+// empty value (an exposedHeaders of "" names nothing).
+func testBody(ctx context.Context, env *engine.Env, p inject.Point, probes []probe, body func(string) []byte,
+	shown, param string) bool {
+	header := "X-Yawast-" + strings.ToLower(inject.Letters(8))
+	sent, err := send(ctx, env, p, body(strconv.Quote(header)))
+	if err != nil {
+		return false
+	}
+	defer func() {
+		rctx := context.WithoutCancel(ctx)
+		_, _ = send(rctx, env, p, body("[]")) // as testPath's: a setter skipping falsy values sets it
+		if _, err := send(rctx, env, p, body(`""`)); err != nil {
+			env.Note("undoing the prototype pollution test failed: " + err.Error())
+			return
+		}
+		for _, pr := range probes {
+			if ex, err := get(rctx, env, pr.url); err == nil && exposes(ex, header) {
+				env.Note(pr.url + " still shows the prototype pollution test after it was undone; restart the application")
+			}
+		}
+	}()
+	for _, pr := range probes {
+		ex, err := get(ctx, env, pr.url)
+		if err != nil || !exposes(ex, header) {
+			continue
+		}
+		ev := sent.Evidence()
+		ev.Payload = shown + `: "` + header + `"`
+		ev.Data = map[string]string{"checked_at": pr.url, "sent_to": p.Method + " " + p.URL.String(),
+			"how": "after the body was sent " + shown + " with a header name, " + pr.url + " named " + header +
+				" in Access-Control-Expose-Headers, as the cors middleware does with an exposedHeaders option it finds " +
+				"on Object.prototype: the application followed the path to Object.prototype, which every object of " +
+				"its process inherits"}
+		env.Emit(finding.Finding{RuleID: ruleServer, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: param, ParameterIn: string(inject.LocJSON)},
+			Evidence: ev})
+		return true
+	}
+	return false
+}
+
 // pathLike is a sample value that names a property path: "theme.color".
-var pathLike = regexp.MustCompile(`^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$`)
+// or a JSON Pointer: "/theme/color".
+var pathLike = regexp.MustCompile(`^(?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|(?:/[\w$-]+)+)$`)
 
 // pathShapes are the paths to exposedHeaders on Object.prototype tried
 // through a setter by path, as JSON values.
 var pathShapes = []string{
 	`"__proto__.exposedHeaders"`,
 	`"constructor.prototype.exposedHeaders"`,
-	`["__proto__","exposedHeaders"]`,
+	// Arrays of arrays before the plain array: a setter that refuses
+	// "__proto__" as its last step only (json-pointer 0.6.1) gives the
+	// object a prototype of its own for ["__proto__", ...], and a path
+	// tried after reaches that, not Object.prototype.
 	`[["__proto__"],"exposedHeaders"]`,
 	`[["constructor"],["prototype"],"exposedHeaders"]`,
+	`["__proto__","exposedHeaders"]`,
+	// JSON Pointers: as strings (json-pointer, fast-json-patch), and as an
+	// array from the root whose ["__proto__"] passes jsonpointer's check
+	// before 5.0.0 (CVE-2021-23807).
+	`"/__proto__/exposedHeaders"`,
+	`"/constructor/prototype/exposedHeaders"`,
+	`["",["__proto__"],"exposedHeaders"]`,
 }
 
 // maxPathPairs bounds the (path member, value member) pairs tried a body.
@@ -465,6 +612,9 @@ func testPath(ctx context.Context, env *engine.Env, p inject.Point, probes []pro
 	}
 	defer func() {
 		rctx := context.WithoutCancel(ctx)
+		// An empty array first (cors names nothing for it; a setter that
+		// skips a falsy value, undefsafe, still sets it), then null.
+		_, _ = send(rctx, env, p, body("[]"))
 		if _, err := send(rctx, env, p, body("null")); err != nil {
 			env.Note("undoing the prototype pollution test failed: " + err.Error())
 			return

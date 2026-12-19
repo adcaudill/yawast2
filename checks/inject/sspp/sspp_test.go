@@ -203,3 +203,76 @@ func TestMultipartNested(t *testing.T) {
 		t.Errorf("not undone: %q", exposed)
 	}
 }
+
+// exposingApp stands in for an Express app with the cors middleware:
+// pollute says whether a request body reaches Object.prototype's
+// exposedHeaders, and with what value.
+func exposingApp(t *testing.T, pollute func(body []byte) (string, bool)) *httptest.Server {
+	var mu sync.Mutex
+	exposed := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			b, _ := io.ReadAll(r.Body)
+			if v, ok := pollute(b); ok {
+				mu.Lock()
+				exposed = v
+				mu.Unlock()
+			}
+		}
+		mu.Lock()
+		if exposed != "" {
+			w.Header().Set("Access-Control-Expose-Headers", exposed)
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"theme":{"color":"light"}}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// TestDottedKeys: a body of dotted keys made nested (flat's unflatten
+// before 5.0.1) reaches Object.prototype through "__proto__.exposedHeaders"
+// as a key.
+func TestDottedKeys(t *testing.T) {
+	t.Parallel()
+	srv := exposingApp(t, func(b []byte) (string, bool) {
+		var body map[string]any
+		_ = json.Unmarshal(b, &body)
+		v, ok := body["__proto__.exposedHeaders"].(string)
+		return v, ok
+	})
+	u, _ := url.Parse(srv.URL + "/api/preferences")
+	p := inject.Point{Method: "POST", URL: u, Location: inject.LocJSON, Name: "theme.color", Value: "dark",
+		JSON: []byte(`{"theme.color":"dark"}`), JSONPath: []any{"theme.color"}}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Dangerous, recon.Root{}, enginetest.Seed{Points: []inject.Point{p}}, sspp.Check{})
+	fs := enginetest.Find(rep, "inject.prototype-pollution.server")
+	if len(fs) != 1 || fs[0].Location.Parameter != "__proto__.exposedHeaders" {
+		t.Fatalf("%+v", fs)
+	}
+}
+
+// TestJSONPatch: a JSON Patch route refusing /__proto__/ but not
+// /constructor/prototype/ (fast-json-patch before 3.1.1) is reported
+// through the second; one refusing both isn't.
+func TestJSONPatch(t *testing.T) {
+	t.Parallel()
+	for _, vuln := range []bool{true, false} {
+		srv := exposingApp(t, func(b []byte) (string, bool) {
+			var ops []map[string]any
+			_ = json.Unmarshal(b, &ops)
+			if len(ops) == 1 && ops[0]["path"] == "/constructor/prototype/exposedHeaders" && vuln {
+				v, _ := ops[0]["value"].(string)
+				return v, true
+			}
+			return "", false
+		})
+		u, _ := url.Parse(srv.URL + "/api/settings")
+		p := inject.Point{Method: "PATCH", URL: u, Location: inject.LocJSON, Name: "value", Value: "dark",
+			JSON: []byte(`[{"op":"replace","path":"/theme/color","value":"dark"}]`), JSONPath: []any{0, "value"}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Dangerous, recon.Root{}, enginetest.Seed{Points: []inject.Point{p}}, sspp.Check{})
+		if got := len(enginetest.Find(rep, "inject.prototype-pollution.server")) == 1; got != vuln {
+			t.Errorf("vulnerable %v: found %v", vuln, got)
+		}
+	}
+}
