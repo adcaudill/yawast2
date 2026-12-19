@@ -2483,6 +2483,22 @@
     ]
   },
   {
+    "id": "apps.kafka-ui",
+    "name": "kafka-ui Groovy message filter (CVE-2023-52251)",
+    "description": "On kafka-ui, searches a topic's messages with the Groovy filter a*b == product and with the product off by one: messages for one and none for the other mean anyone runs code on the server. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kafka",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.kafka-ui.cve-2023-52251"
+    ]
+  },
+  {
     "id": "apps.langflow",
     "name": "Langflow code validation runs code (CVE-2025-3248)",
     "description": "On Langflow (its version endpoint), posts /api/v1/validate/code a function whose decorator raises an exception holding a marker and a product: both in the errors returned mean posted code runs. Nothing else runs.",
@@ -2560,6 +2576,23 @@
     ],
     "rules": [
       "app.minio.cve-2023-28432"
+    ]
+  },
+  {
+    "id": "apps.mlflow",
+    "name": "MLflow model registry file read (CVE-2023-2780, CVE-2023-2356, CVE-2023-1177)",
+    "description": "On MLflow, registers a model whose version's source names /etc (as file://localhost/etc/ and //etc/), asks for its artifact passwd, and deletes the model: /etc/passwd served means anyone reads the server's files.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "mlflow",
+      "python",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.mlflow.cve-2023-2780",
+      "app.mlflow.cve-2023-2356"
     ]
   },
   {
@@ -2997,6 +3030,22 @@
     ]
   },
   {
+    "id": "apps.ray",
+    "name": "Ray dashboard log file read (CVE-2023-6021)",
+    "description": "On a Ray dashboard, asks a node's log API for ../../etc/passwd: the file served means anyone reads the server's files. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ray",
+      "python",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.ray.cve-2023-6021"
+    ]
+  },
+  {
     "id": "apps.react-rsc-transport",
     "name": "React Server Components typed array transport (CVE-2026-126187)",
     "description": "On React Server Components sites, fetches App Router pages' RSC payloads as the client router does and checks binary rows for the misframing behind CVE-2026-126187, and reports affected Next.js and React versions from the client code (tentative). Nothing is injected.",
@@ -3204,6 +3253,22 @@
         "level": "intrusive",
         "adds": "doAs values that sleep 4 and 7 seconds, timed against a random user before and after: command execution confirmed without --oob."
       }
+    ]
+  },
+  {
+    "id": "apps.spring-cloud-config",
+    "name": "Spring Cloud Config Server directory traversal (CVE-2020-5410)",
+    "description": "On a Spring Cloud Config Server, asks for an application named ../../etc/passwd with its slashes encoded twice: /etc/passwd among the property sources means anyone reads the server's files. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.spring-cloud-config.cve-2020-5410"
     ]
   },
   {

@@ -37,7 +37,12 @@ Not listed:
   path-to-regexp's CVE-2024-45296, Koa's CVE-2025-25200), Spring's CVE-2024-38819 (a symbolic
   link the scan can't know of, `test/labs/spring-routerfn`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
-  directory whose name holds glob characters),
+  directory whose name holds glob characters), Spring Cloud Config's
+  CVE-2020-5405 and MLflow's CVE-2023-6909 and CVE-2024-1483
+  (`test/labs/spring-cloud-config`, `test/labs/mlflow`), the request
+  smuggling CVEs of back-end servers (Gunicorn's CVE-2024-1135, Puma's,
+  Waitress's, Node.js's: showing them needs a front end that passes the
+  malformed request on),
   and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
   changing the configuration).
   The labs' READMEs say why.
@@ -128,6 +133,7 @@ adds its row.
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
+| Spring Cloud Config | CVE-2020-5410 | An application name encoded twice climbs out of the configuration directory (/etc/passwd as properties) | `app.spring-cloud-config.cve-2020-5410` | `apps.spring-cloud-config`, safe | Probe, validated (2.2.1, 2.2.2) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | The same segments, from the root (Java only) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.5) |
 | Spring Framework (functional web) | CVE-2024-38816 | `RouterFunctions.resources` on a directory: a `.` and encoded slashes before the climb (empty segments its check counted as directories) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.12) |
@@ -255,6 +261,7 @@ adds its row.
 | Node.js | CVE-2016-2216 | Header values' characters cut to bytes after checking, so U+560D U+560A end the header | `inject.crlf` | `inject.crlf`, safe | Generic, validated (4.2.6) |
 | Puma | CVE-2020-5247 | A bare CR in a header value written as given (read from the raw header block) | `inject.crlf` | `inject.crlf`, safe (firm) | Generic, validated (4.3.1) |
 | Gunicorn | CVE-2018-1000164 | CR LF in a header value written as given | `inject.crlf` | `inject.crlf`, safe | Generic, validated (19.4.5) |
+| uvicorn | CVE-2020-7695 | CR LF in a header value written as given | `inject.crlf` | `inject.crlf`, safe | Generic, validated (0.11.6) |
 | WEBrick (Ruby) | CVE-2017-17742 | CR LF in a header value written as given (Ruby 2.4.4's fix still passes a bare LF) | `inject.crlf` | `inject.crlf`, safe | Generic, validated (Ruby 2.4.3) |
 | Python | CVE-2016-1000110 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 | Go | CVE-2016-5386 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
@@ -302,6 +309,12 @@ adds its row.
 | ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
+| Ray | CVE-2023-6019 | The dashboard's CPU profiler puts `format` in a shell command (its endpoint from the product catalog) | `inject.cmdi` | `inject.cmdi`, safe | Generic, validated (2.6.3) |
+| Ray | CVE-2023-6020 | The dashboard's `/static/` follows `../` (aiohttp's `follow_symlinks`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.6.3) |
+| Ray | CVE-2023-6021 | The log API reads `../../etc/passwd` (the node named from the cluster summary) | `app.ray.cve-2023-6021` | `apps.ray`, safe | Probe, validated (2.6.3) |
+| MLflow | CVE-2023-2780, CVE-2023-1177 | A model version whose source is `file://localhost/etc/` serves its files (CVE-2023-1177 named from the release, before 2.2.1) | `app.mlflow.cve-2023-2780` | `apps.mlflow`, intrusive (a model registered and deleted) | Probe, validated (2.2.0) |
+| MLflow | CVE-2023-2356 | The same, with the source `//etc/` | `app.mlflow.cve-2023-2356` | `apps.mlflow`, intrusive | Probe, validated (2.2.0, 2.3.0) |
+| kafka-ui | CVE-2023-52251 | The message search runs a Groovy filter (a computed product, right and wrong) | `app.kafka-ui.cve-2023-52251` | `apps.kafka-ui`, safe | Probe, validated (0.7.1) |
 | Salt (REST API) | CVE-2020-25592, CVE-2020-16846 | `/run`'s SSH client takes any token (a made-up token past authentication, a malformed one refused); its `ssh_priv` reaches a shell | `app.salt.cve-2020-25592` | `apps.salt-api`, safe | Probe, validated (3002) |
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
