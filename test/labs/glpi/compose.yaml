@@ -1,0 +1,11 @@
+# GLPI's release archives, for apps.glpi (CVE-2022-35914: the bundled
+# htmLawed test page calls any function named in hhook): 10.0.2 and 10.0.3
+# (fixed: the page removed). See README.md.
+#   docker compose -f test/labs/glpi/compose.yaml up -d --build
+services:
+  glpi-1002:
+    build: {context: ., args: {GLPI: "10.0.2"}}
+    ports: ["127.0.0.1:10756:80"]
+  glpi-1003:
+    build: {context: ., args: {GLPI: "10.0.3"}}
+    ports: ["127.0.0.1:10757:80"]
