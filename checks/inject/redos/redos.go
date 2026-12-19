@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -53,6 +54,12 @@ const rule = "inject.redos"
 //     CVE-2024-26142).
 //   - Forwarded on the first page: "for=a", a long run of spaces, then
 //     "x;" (Rack 3.0 before 3.0.9.1, CVE-2024-26146).
+//   - Authorization on a page asking for a token (401, WWW-Authenticate:
+//     Token): "Token a", a long run of spaces, then "x," (Rails,
+//     CVE-2024-47887).
+//   - The query string of the first page: a long run of letters without
+//     an "=", then "&=x" (Rails's logged parameter filtering,
+//     CVE-2024-41128).
 //   - Cookie on the first page: a quoted value of escaped backslashes
 //     (Python's http.cookies, CVE-2024-7592; Tornado, CVE-2024-52804).
 //   - X-Forwarded-Host on a page that sets a cookie, at the dangerous level:
@@ -101,6 +108,9 @@ const (
 	// input may make a response before it stops growing.
 	expTarget  = 300 * time.Millisecond
 	polyTarget = 500 * time.Millisecond
+	// polyCappedTarget is polyTarget when the server refused a longer
+	// input: growth that stopped at its cap.
+	polyCappedTarget = 150 * time.Millisecond
 	// minFloor is the least slowdown counted as one.
 	minFloor = 40 * time.Millisecond
 	// ceiling is the longest a probe is waited for.
@@ -166,7 +176,10 @@ func timed(ctx context.Context, send sender, n int, control bool) (sample, *http
 
 // baseline is the time the control takes, and the least slowdown that
 // counts (above the controls' spread).
-type baseline struct{ base, floor time.Duration }
+type baseline struct {
+	base, floor time.Duration
+	status      int // the control's status: a probe answered the same wasn't refused
+}
 
 // baselineSamples is how many controls the baseline takes: the slowest is
 // left out of the spread, so one stall (a pause on a busy server) doesn't
@@ -175,15 +188,19 @@ const baselineSamples = 5
 
 func measureBaseline(ctx context.Context, send sender, n int) (baseline, error) {
 	var ds []time.Duration
+	status := 0
 	for range baselineSamples {
-		s, _, err := timed(ctx, send, n, true)
+		s, ex, err := timed(ctx, send, n, true)
 		if err != nil || s.timeout {
 			return baseline{}, errors.New("control failed")
+		}
+		if ex != nil {
+			status = ex.Response.StatusCode
 		}
 		ds = append(ds, s.d)
 	}
 	slices.Sort(ds)
-	return baseline{base: ds[len(ds)/2], floor: max(minFloor, 3*(ds[len(ds)-2]-ds[0]))}, nil
+	return baseline{base: ds[len(ds)/2], floor: max(minFloor, 3*(ds[len(ds)-2]-ds[0])), status: status}, nil
 }
 
 // target is how much slower than the control a response must be: at least
@@ -304,12 +321,21 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, b baseline) 
 	tgt := b.target(polyTarget)
 	var ss []sample
 	var last *httpx.Exchange
+	capped := false // the server refused a longer input
 	// add sends length n, or reports that the server refused it (too long).
 	add := func(n int) bool {
 		s, ex, err := timed(ctx, send, n, false)
 		// 406 is content negotiation's answer (Rails for an Accept it
-		// can't serve): the request was read, not refused for its length.
-		if err != nil || (ex != nil && ex.Response.StatusCode >= 400 && ex.Response.StatusCode != http.StatusNotAcceptable) {
+		// can't serve), and the control's own status (a 401 for a token
+		// that isn't valid) the page's: the request was read, not refused
+		// for its length.
+		if err != nil {
+			return false
+		}
+		if ex == nil {
+			// timed out: counted as the ceiling, below
+		} else if st := ex.Response.StatusCode; st >= 400 && st != http.StatusNotAcceptable && st != b.status {
+			capped = true
 			return false
 		}
 		i, _ := slices.BinarySearchFunc(ss, n, func(a sample, n int) int { return a.n - n })
@@ -325,6 +351,20 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, b baseline) 
 		}
 		if s := ss[len(ss)-1]; s.timeout || s.d-b.base >= tgt {
 			break
+		}
+	}
+	// A server that caps the input's length (Puma's query string, about
+	// 10 KB; Node's headers, 16 KB) stops the growth short: lengths up to
+	// the cap are tried (three quarters, then seven eighths of the way to
+	// the refused one), and what shows below it is enough when it clears
+	// a lower mark (lengths between are added below).
+	if capped && len(ss) > 0 {
+		tgt = b.target(polyCappedTarget)
+		top := ss[len(ss)-1].n
+		for _, m := range []int{top * 3 / 2, top * 7 / 4} {
+			if !add(m) {
+				break
+			}
 		}
 	}
 	for range 3 {
@@ -483,9 +523,17 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			if f := testForwarded(ctx, env, u); f != nil {
 				env.Emit(*f)
 			}
+			if f := testQueryString(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
 		}
 		if u := staticFile(env); u != "" {
 			if f := testRange(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
+		}
+		if u := tokenPage(env); u != "" {
+			if f := testTokenAuth(ctx, env, u); f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -534,6 +582,102 @@ func testForwarded(ctx context.Context, env *engine.Env, u string) *finding.Find
 		f.Evidence.Request.Headers["Forwarded"] = []string{desc}
 	}
 	f.Evidence.Data["cve"] = "CVE-2024-26146 (Rack 3.0 before 3.0.9.1, on Ruby before 3.2) when the server is Rack"
+	return f
+}
+
+// tokenAuth is a 401's WWW-Authenticate asking for a token (Rails's
+// authenticate_or_request_with_http_token: Token realm="Application").
+var tokenAuth = regexp.MustCompile(`(?i)^\s*(?:Token|Bearer)\b`)
+
+// tokenPage is a page of the site's that refused the scan (401) asking for
+// a token: one of its pages, or a request it was refused.
+func tokenPage(env *engine.Env) string {
+	all := append(facts.SortedPages(env.KB), env.HTTP.Refused()...)
+	for _, ex := range all {
+		if ex.Response.StatusCode == http.StatusUnauthorized && strings.EqualFold(ex.Request.URL.Host, env.Target.Host) &&
+			tokenAuth.MatchString(ex.Response.Header.Get("WWW-Authenticate")) {
+			return ex.Request.URL.String()
+		}
+	}
+	return ""
+}
+
+// testTokenAuth sends a page asking for a token an Authorization header of
+// "Token a", a long run of spaces, then "x,": Rails's token authentication
+// split it with /\s*[,;\t]\s*/ before 7.1.4.1, 7.0.8.5 and 6.1.7.9,
+// quadratic over the run on Ruby before 3.2 (CVE-2024-47887). The control
+// writes letters in place of the spaces.
+func testTokenAuth(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		run := strings.Repeat(" ", n)
+		if control {
+			run = strings.Repeat("y", n)
+		}
+		req.Header.Set("Authorization", "Token a"+run+"x,")
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`Token a, %s spaces, "x,"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "Authorization", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a token's parameters", "Authorization")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Authorization"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2024-47887 (Rails before 7.1.4.1, 7.0.8.5, 6.1.7.9, on Ruby before 3.2) when the server is Rails"
+	return f
+}
+
+// testQueryString sends a page a query string of a long run of letters
+// with no "=", then "&=x": Rails logs each request's query string filtered
+// (filter_parameters) and matched it with /([^&;=]+)=([^&;=]+)/ before
+// 7.1.4.1, 7.0.8.5 and 6.1.7.9, quadratic over such a run on Ruby before
+// 3.2 (CVE-2024-41128). The control is the same letters as a value
+// ("yw=aaa...&x=x"), which matches at once. Servers cap a query's length
+// (Puma at about 10 KB): the growth shows below it, or the probe is
+// refused and nothing is reported.
+func testQueryString(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	base, err := url.Parse(u)
+	if err != nil {
+		return nil
+	}
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		q := *base
+		q.RawQuery = "yw" + strings.Repeat("a", n) + "&=x"
+		if control {
+			q.RawQuery = "yw=" + strings.Repeat("a", n) + "&x=x"
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, q.String(), nil)
+		if err != nil {
+			return nil, err
+		}
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`yw, %s letters, "&=x"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "(query string)", ParameterIn: string(inject.LocQuery)}
+	f := build(r, loc, desc, "a query string's letters without an =", "query string")
+	f.Evidence.Data["cve"] = "CVE-2024-41128 (Rails before 7.1.4.1, 7.0.8.5, 6.1.7.9, on Ruby before 3.2: its log's parameter " +
+		"filtering) when the server is Rails"
 	return f
 }
 

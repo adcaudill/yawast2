@@ -453,3 +453,61 @@ func TestForwarded(t *testing.T) {
 		t.Fatalf("findings %+v", rep.Findings)
 	}
 }
+
+// TestTokenAuth: Rails's token authentication, simulated: every request
+// refused (401, WWW-Authenticate: Token), quadratic over a run of spaces
+// before "x," in the Authorization header (CVE-2024-47887). The 401 is the
+// page's own answer, not a refusal of the length.
+func TestTokenAuth(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/items" {
+			_, _ = fmt.Fprint(w, `<html><body><a href="/api/items">Items</a></body></html>`)
+			return
+		}
+		if a := r.Header.Get("Authorization"); strings.HasSuffix(a, "x,") && strings.Contains(a, "  ") {
+			time.Sleep(ms(math.Pow(float64(strings.Count(a, " "))/1000, 2)))
+		}
+		w.Header().Set("WWW-Authenticate", `Token realm="Application"`)
+		http.Error(w, "HTTP Token: Access denied.", http.StatusUnauthorized)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Authorization" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-47887") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestQueryString: Rails's logged parameter filtering, simulated:
+// quadratic over a query string's run of letters without an "=" before
+// "&=x", and the query refused past 10,000 characters as Puma refuses it
+// (CVE-2024-41128): the growth below the cap is enough.
+func TestQueryString(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.RawQuery
+		if len(q) > 10000 {
+			http.Error(w, "URI Too Long", http.StatusRequestURITooLong)
+			return
+		}
+		if strings.HasSuffix(q, "&=x") && !strings.Contains(strings.TrimSuffix(q, "&=x"), "=") {
+			time.Sleep(ms(3 * math.Pow(float64(len(q))/1000, 2)))
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "(query string)" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-41128") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
