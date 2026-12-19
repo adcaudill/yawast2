@@ -34,7 +34,7 @@ Not listed:
   CVE-2020-28724, Bottle's CVE-2016-9964, Sequelize's CVE-2023-22578,
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
   CVE-2016-10539, mixin-deep's CVE-2019-10746, Django's CVE-2024-42005,
-  path-to-regexp's CVE-2024-45296), Spring's CVE-2024-38819 (a symbolic
+  path-to-regexp's CVE-2024-45296, Koa's CVE-2025-25200), Spring's CVE-2024-38819 (a symbolic
   link the scan can't know of, `test/labs/spring-routerfn`),
   and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
   changing the configuration).
@@ -52,6 +52,7 @@ adds its row.
 | CVE-2021-41773, CVE-2021-42013 | Path traversal and code execution | `app.apache.cve-2021-41773` | `apps.apache.traversal`, safe | Probe |
 | CVE-2021-41773, CVE-2021-42013 | The same traversal, files read through `/cgi-bin/` (`%2e%2e`, `%%32%65`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.49, 2.4.50) |
 | CVE-2021-40438 | mod_proxy SSRF | `app.apache.cve-2021-40438` | `apps.apache.proxy-ssrf`, safe | Probe |
+| CVE-2024-38475 | mod_rewrite: a back-reference's `%3F` cuts the rule's suffix off, a file outside the document root served (`/usr/share`, granted on Debian and Ubuntu) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.59) |
 | CVE-2017-9798 | Optionsbleed | `http.apache.optionsbleed` | `http.optionsbleed`, safe | Probe |
 | CVE-2025-49812 | Opossum: an HTTP Upgrade to TLS accepted | `tls.opossum` | `tls.opossum`, safe | Probe |
 | CVE-2016-5387 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
@@ -196,10 +197,15 @@ adds its row.
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
 | Rack | CVE-2022-44570 | ReDoS in a static file's `Range` (a run of digits, then `x-`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6) |
 | Rack | CVE-2024-26146 | ReDoS in `Forwarded` (`for=a`, a run of spaces, then `x;`), read for any absolute URL | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
+| Rack | CVE-2024-26141 | `Rack::Files` answers each of many overlapping byte ranges with the file | `http.range.amplified` | `http.range-amplification`, safe | Generic, validated (2.2.8) |
 | Python (http.cookies) | CVE-2024-7592 | ReDoS in the Cookie header (a quoted value of escaped backslashes): Bottle, CherryPy | `inject.redos` | `inject.redos`, intrusive | Generic, validated (Python 3.12.5, Bottle) |
 | Tornado | CVE-2024-52804 | The same, in its own cookie parsing | `inject.redos` | `inject.redos`, intrusive | Generic, validated (6.4.1) |
 | Rails | CVE-2023-22792 | ReDoS in a cookie's `domain: :all` over the host X-Forwarded-Host sets (a run of letters, then `..`) | `inject.redos` | `inject.redos`, dangerous | Generic, validated (7.0.4) |
 | Rails | CVE-2024-26142 | ReDoS in `Accept` (a media type, a run of spaces, then `x;`; answered 406) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.3) |
+| Rails | CVE-2024-47887 | ReDoS in token authentication (`Authorization: Token a`, a run of spaces, then `x,`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.4) |
+| Rails | CVE-2024-41128 | ReDoS in the logged query string's filtering (letters without an `=`, then `&=x`; Puma caps it near 10 KB) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.4) |
+| Sinatra | CVE-2024-21510 | A redirect's URL built from `X-Forwarded-Host` (4.1.0's fix only with `permitted_hosts` in production) | `http.host-header.reflected` | `http.host-header`, safe | Generic, validated (4.0.0) |
+| Flask-CORS | CVE-2024-6221 | Private network access allowed to any origin by default (until 5.0.0; 4.0.2 made it an option) | `http.cors.private-network` | `http.cors`, safe | Generic, validated (4.0.1) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
@@ -242,6 +248,8 @@ adds its row.
 | Vite | CVE-2026-39364 | `server.fs.deny` bypass | `app.vite.cve-2026-39364` | `apps.vite-files`, safe | Probe |
 | Vite | CVE-2025-30208 | `/@fs/` files outside the project served with `?raw??` (reads /etc/passwd) | `app.vite.cve-2025-30208` | `apps.vite-files`, safe | Probe, validated (6.2.2) |
 | Vite | CVE-2025-32395 | `/@fs/` check skipped for a `#` in the path (reads /etc/passwd) | `app.vite.cve-2025-32395` | `apps.vite-files`, safe | Probe, validated (6.2.2, 6.2.3, 6.2.5) |
+| Vite | CVE-2025-31125 | `/@fs/` files outside the project served as base64 with `?import&?inline=1.wasm?init` | `app.vite.cve-2025-31125` | `apps.vite-files`, safe | Probe, validated (6.2.2, 6.2.3) |
+| Vite | CVE-2025-31486 | The same through `/etc/passwd?.svg?.wasm?init` | `app.vite.cve-2025-31486` | `apps.vite-files`, safe | Probe, validated (6.2.2 to 6.2.4) |
 | Vite | CVE-2023-34092 | `server.fs.deny` bypass with a double slash | `app.vite.cve-2023-34092` | `apps.vite-files`, safe | Probe |
 | Vite RSC plugin | CVE-2025-67489 | Server function import | `app.vite.cve-2025-67489` | `apps.vite-rsc`, safe | Probe |
 
@@ -314,6 +322,8 @@ adds its row.
 | Budibase | CVE-2026-31816 | Authorization skipped for `?/webhooks/trigger` (the integrations list, 401 without it) | `app.budibase.cve-2026-31816` | `apps.budibase-webhook`, safe | Probe, validated (3.31.4) |
 | DataEase | CVE-2024-56511 | The token filter's allow list sees `/geo/../` (the datasource types) | `app.dataease.cve-2024-56511` | `apps.dataease`, safe | Probe, validated (2.10.3) |
 | DataEase | CVE-2025-49001 | A token with a bad signature still reaches the controller | `app.dataease.cve-2025-49001` | `apps.dataease`, safe (firm) | Probe, validated (2.10.3, 2.10.7) |
+| Flowise | CVE-2024-31621 | The API's credential check matches `/api/v1/` as written: `/API/v1/...` answered without it | `http.forbidden.bypass` | `http.forbidden-bypass` with `discovery.render`, safe | Generic, validated (1.8.0) |
+| NocoDB | CVE-2023-35843 | `/download/` climbs out with `../` (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal` with `discovery.product-endpoints`, safe | Generic, validated (0.106.0) |
 | JimuReport | CVE-2023-4450 | FreeMarker in `queryFieldBySql` (a String built with `ObjectConstructor`, holding a marker and a product) | `app.jimureport.cve-2023-4450` | `apps.jimureport`, safe | Probe, validated (1.6.0) |
 | MinIO | CVE-2023-28432 | A cluster's bootstrap check returns its environment, root credentials with it (only variable names kept) | `app.minio.cve-2023-28432` | `apps.minio-bootstrap`, safe | Probe, validated (RELEASE.2023-02-27, cluster) |
 | Apache HugeGraph | CVE-2024-43441 | The default JWT secret signs an admin token (lists graphs) | `app.hugegraph.cve-2024-43441` | `apps.hugegraph-jwt`, safe | Probe, validated (1.3.0) |

@@ -5609,6 +5609,90 @@
     }
   },
   {
+    "id": "app.vite.cve-2025-31125",
+    "name": "Vite server.fs Bypass with ?import\u0026?inline (CVE-2025-31125)",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.4, 6.1.3, 6.0.13, 5.4.16, and 4.5.11), exposed to the network, serves a file outside the project as a base64 data URL when asked with ?import\u0026?inline=1.wasm?init: yawast read /etc/passwd that way, where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.4, 6.1.3, 6.0.13, 5.4.16, 4.5.11, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-4r4m-qw57-chr8 (CVE-2025-31125)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-4r4m-qw57-chr8"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vite.cve-2025-31486",
+    "name": "Vite server.fs Bypass with .svg (CVE-2025-31486)",
+    "severity": "medium",
+    "description": "This Vite dev server (before 6.2.5, 6.1.4, 6.0.14, 5.4.17, and 4.5.12), exposed to the network, serves a file outside the project as a base64 data URL for a path with ?.svg?.wasm?init: yawast read /etc/passwd?.svg?.wasm?init, where /@fs/etc/passwd itself was refused. Any file the developer's account can read is exposed.",
+    "remediation": "Update Vite (6.2.5, 6.1.4, 6.0.14, 5.4.17, 4.5.12, or later), and don't expose the dev server to networks that don't need it.",
+    "cwe": [
+      22,
+      200
+    ],
+    "tags": [
+      "apps",
+      "node",
+      "files"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xcj6-pq6g-qj4x (CVE-2025-31486)",
+        "url": "https://github.com/vitejs/vite/security/advisories/GHSA-xcj6-pq6g-qj4x"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.vite.cve-2025-32395",
     "name": "Vite server.fs Bypass with a",
     "severity": "medium",
@@ -12633,6 +12717,47 @@
     }
   },
   {
+    "id": "http.cors.private-network",
+    "name": "CORS Allows Private Network Access From Any Origin",
+    "severity": "low",
+    "description": "The site answers a preflight from a foreign origin asking for private network access (Access-Control-Request-Private-Network) with Access-Control-Allow-Private-Network: true. Browsers let a public web page send requests to a server on a private network (a device's admin page, an internal API) only when that server allows it: one that allows it for any origin can be reached, through its users' browsers, from any page they visit. Flask-CORS before 5.0.0 allowed it by default (CVE-2024-6221). It matters most for a site on a private network or a user's own machine.",
+    "remediation": "Don't allow private network access, or allow it only for the origins that need it (Flask-CORS: allow_private_network=False, the default from 5.0.0).",
+    "cwe": [
+      942
+    ],
+    "tags": [
+      "cors",
+      "headers"
+    ],
+    "references": [
+      {
+        "title": "Private Network Access (WICG)",
+        "url": "https://wicg.github.io/private-network-access/"
+      },
+      {
+        "title": "GHSA-hxwh-jpp2-84pm (CVE-2024-6221)",
+        "url": "https://github.com/advisories/GHSA-hxwh-jpp2-84pm"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.4.2"
+      ],
+      "nist-800-53": [
+        "AC-4"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A02"
+      ],
+      "owasp-top10-2021": [
+        "A05"
+      ]
+    }
+  },
+  {
     "id": "http.cors.subdomain-trusted",
     "name": "CORS Trusts Every Subdomain with Credentials",
     "severity": "low",
@@ -18343,6 +18468,36 @@
         "A02",
         "A07",
         "A08"
+      ]
+    }
+  },
+  {
+    "id": "http.range.amplified",
+    "name": "Overlapping Byte Ranges Answered in Full",
+    "severity": "low",
+    "description": "Asked for the whole of a small file many times over in one Range header (bytes=0-,0-,...), the server sent the file once for each range, in a multipart answer many times the file's size, rather than merging the overlapping ranges or refusing them. One small request makes the server send far more: an attacker multiplies a denial of service (bandwidth, memory). Rack's Rack::Files before 2.2.8.1 and 3.0.9.1 (CVE-2024-26141) and Apache httpd before 2.2.20 (CVE-2011-3192, \"Apache Killer\") did this.",
+    "remediation": "Update the server (Rack 2.2.8.1, 3.0.9.1 or later), or have the front end merge overlapping ranges, refuse requests with many of them, or ignore Range for small files.",
+    "cwe": [
+      400,
+      405
+    ],
+    "tags": [
+      "headers",
+      "dos"
+    ],
+    "references": [
+      {
+        "title": "GHSA-xj5v-6v4g-jfw6 (CVE-2024-26141)",
+        "url": "https://github.com/advisories/GHSA-xj5v-6v4g-jfw6"
+      },
+      {
+        "title": "RFC 9110 - Range requests (overlapping ranges)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110#section-14.2"
+      }
+    ],
+    "compliance": {
+      "owasp-api": [
+        "API4"
       ]
     }
   },

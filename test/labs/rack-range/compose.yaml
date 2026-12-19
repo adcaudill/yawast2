@@ -1,0 +1,11 @@
+# Rack::Static serving a stylesheet, for http.range-amplification: Rack
+# 2.2.8 (CVE-2024-26141: each of many overlapping byte ranges answered
+# with the file) and 2.2.8.1 (fixed). See README.md.
+#   docker compose -f test/labs/rack-range/compose.yaml up -d --build
+services:
+  rack-228:
+    build: {context: ., args: {RACK: "2.2.8"}}
+    ports: ["127.0.0.1:10661:8000"]
+  rack-2281:
+    build: {context: ., args: {RACK: "2.2.8.1"}}
+    ports: ["127.0.0.1:10662:8000"]

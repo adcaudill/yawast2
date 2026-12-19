@@ -48,6 +48,12 @@ services:
   rails-7131:      # Rails 7.1.3.1
     build: {context: rails, args: {RUBY: "3.1", RAILS: "7.1.3.1"}}
     ports: ["127.0.0.1:8439:8000"]
+  rails-714:        # Rails 7.1.4 on Ruby 3.1, token auth and info logging (CVE-2024-47887: Authorization; CVE-2024-41128: the query string)
+    build: {context: rails-api, args: {RUBY: "3.1", RAILS: "7.1.4"}}
+    ports: ["127.0.0.1:8416:8000"]
+  rails-7141:       # Rails 7.1.4.1
+    build: {context: rails-api, args: {RUBY: "3.1", RAILS: "7.1.4.1"}}
+    ports: ["127.0.0.1:8417:8000"]
   bottle-3125:      # Bottle on Python 3.12.5 (CVE-2024-7592: http.cookies, backslashes in a quoted Cookie value)
     build: {context: cookies, args: {PYTHON: "3.12.5", APP: bottle, VERSION: "0.13.2"}}
     ports: ["127.0.0.1:8412:8000"]

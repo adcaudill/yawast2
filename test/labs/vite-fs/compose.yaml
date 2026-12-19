@@ -1,6 +1,7 @@
 # Vite dev servers exposed to the network (--host), for apps.vite-files'
-# /@fs/ bypasses: CVE-2025-30208 (?raw??; fixed in 6.2.3) and CVE-2025-32395
-# (a # in the path; fixed in 6.2.6). See README.md.
+# /@fs/ bypasses: CVE-2025-30208 (?raw??; fixed in 6.2.3), CVE-2025-32395
+# (a # in the path; fixed in 6.2.6), CVE-2025-31125 (?import&?inline; fixed
+# in 6.2.4) and CVE-2025-31486 (?.svg; fixed in 6.2.5). See README.md.
 #   docker compose -f test/labs/vite-fs/compose.yaml up -d
 x-vite: &vite
   image: node:22-alpine
@@ -15,6 +16,10 @@ services:
     <<: *vite
     command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund vite@6.2.3 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
     ports: ["127.0.0.1:9162:5173"]
+  vite-624:
+    <<: *vite
+    command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund vite@6.2.4 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]
+    ports: ["127.0.0.1:9165:5173"]
   vite-625:
     <<: *vite
     command: ["sh", "-c", "cp -r /app/. /srv && npm i --no-audit --no-fund vite@6.2.5 >/dev/null && npx vite --host 0.0.0.0 --port 5173 --strictPort"]

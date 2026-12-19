@@ -3667,8 +3667,8 @@
   },
   {
     "id": "apps.vite-files",
-    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092, CVE-2025-30208, CVE-2025-32395)",
-    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, sends HEAD requests for denied .env files with ?raw and at //, and asks /@fs/ for /etc/passwd with ?raw?? and through a #: whether the server.fs restrictions are skipped.",
+    "name": "Vite dev server file restrictions bypassed (CVE-2026-39363, CVE-2026-39364, CVE-2023-34092, CVE-2025-30208, CVE-2025-32395, CVE-2025-31125, CVE-2025-31486)",
+    "description": "On Vite dev servers, asks the HMR WebSocket's fetchModule for a file outside the project that doesn't exist, sends HEAD requests for denied .env files with ?raw and at //, and asks /@fs/ for /etc/passwd with ?raw??, through a #, with ?import\u0026?inline=1.wasm?init, and with ?.svg?.wasm?init: whether the server.fs restrictions are skipped.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3681,7 +3681,9 @@
       "app.vite.cve-2026-39364",
       "app.vite.cve-2023-34092",
       "app.vite.cve-2025-30208",
-      "app.vite.cve-2025-32395"
+      "app.vite.cve-2025-32395",
+      "app.vite.cve-2025-31125",
+      "app.vite.cve-2025-31486"
     ]
   },
   {
@@ -4166,7 +4168,7 @@
   {
     "id": "http.cors",
     "name": "CORS policy",
-    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials.",
+    "description": "Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials, and sends a private network preflight to see whether any origin may reach the site from a public page.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -4177,7 +4179,8 @@
       "http.cors.wildcard",
       "http.cors.origin-reflected",
       "http.cors.subdomain-trusted",
-      "http.cors.http-origin-trusted"
+      "http.cors.http-origin-trusted",
+      "http.cors.private-network"
     ]
   },
   {
@@ -4446,6 +4449,20 @@
     ],
     "rules": [
       "http.methods.put-writable"
+    ]
+  },
+  {
+    "id": "http.range-amplification",
+    "name": "Overlapping byte ranges answered in full",
+    "description": "Asks a small static file for the whole file 20 times in one Range header: a multipart answer many times the file's size means overlapping ranges aren't merged or refused.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "headers",
+      "dos"
+    ],
+    "rules": [
+      "http.range.amplified"
     ]
   },
   {

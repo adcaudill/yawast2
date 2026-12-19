@@ -1,0 +1,11 @@
+# NocoDB, for the generic http.static-traversal with the product endpoint
+# catalog (its /download route): 0.106.0 (CVE-2023-35843: the route's path
+# climbs out with ../) and 0.111.0 (fixed). See README.md.
+#   docker compose -f test/labs/nocodb/compose.yaml up -d
+services:
+  nocodb-0106:
+    image: nocodb/nocodb:0.106.0
+    ports: ["127.0.0.1:10621:8080"]
+  nocodb-0111:
+    image: nocodb/nocodb:0.111.0
+    ports: ["127.0.0.1:10622:8080"]

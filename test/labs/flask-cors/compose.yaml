@@ -1,0 +1,12 @@
+# A Flask API with Flask-CORS's defaults, for http.cors: 4.0.1
+# (CVE-2024-6221: private network access allowed by default) and 5.0.0,
+# whose default refuses it (4.0.2, the advisory's fix, made it an option
+# and still allows it by default). See README.md.
+#   docker compose -f test/labs/flask-cors/compose.yaml up -d --build
+services:
+  flask-cors-401:
+    build: {context: ., args: {FLASK_CORS: "4.0.1"}}
+    ports: ["127.0.0.1:10651:5000"]
+  flask-cors-500:
+    build: {context: ., args: {FLASK_CORS: "5.0.0"}}
+    ports: ["127.0.0.1:10652:5000"]
