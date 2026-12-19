@@ -6,27 +6,32 @@
  "apollo-dev": [
   "http.graphql.batching /graphql (certain)",
   "http.graphql.ide /graphql (certain): Apollo Sandbox",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ],
  "yoga": [
   "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded)",
   "http.graphql.ide /graphql (certain): GraphiQL",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ],
  "yoga-csrf": [
   "http.graphql.ide /graphql (certain): GraphiQL",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ],
  "express-graphql": [
   "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded)",
   "http.graphql.ide /graphql (certain): GraphiQL",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ],
  "django": [
   "http.graphql.batching /graphql/batch (certain)",
   "http.graphql.csrf /graphql (firm): a form post (application/x-www-form-urlencoded), multipart/form-data",
   "http.graphql.ide /graphql (certain): GraphiQL",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ],
  "django-protected": [
   "http.graphql.batching /graphql/batch (certain)",
@@ -35,6 +40,7 @@
  ],
  "strawberry": [
   "http.graphql.ide /graphql (certain): GraphiQL",
-  "http.graphql.introspection /graphql (certain)"
+  "http.graphql.introspection /graphql (certain)",
+  "http.graphql.no-depth-limit /graphql (firm)"
  ]
 }

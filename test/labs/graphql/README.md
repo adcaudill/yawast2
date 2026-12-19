@@ -47,6 +47,12 @@ records a new baseline.
 | django-protected | on | (not reported) | **GraphiQL** | **yes** (`/graphql/batch`) | – |
 | strawberry | on | (not reported) | **GraphiQL** | – | – |
 
+- **No server limits query depth by default**: `http.graphql.no-depth-limit`
+  (a query nested 13 levels answered) is reported on apollo-dev, yoga,
+  yoga-csrf, express-graphql, django and strawberry. The check nests an
+  introspection query, so it runs only where introspection is on (not
+  apollo or apollo-hardened); django-protected's `/graphql` refuses the
+  POST without a CSRF token.
 - **Every server suggests field names** unless told not to: Apollo Server 5
   does so in production, with introspection off, unless
   `hideSchemaDetailsFromClientErrors` is set. With introspection on the

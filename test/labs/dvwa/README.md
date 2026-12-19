@@ -75,3 +75,11 @@ xenon scenarios where the behavior is general):
 * False positives: request smuggling against Apache alone, a CSRF token
   "accepted" when even the real one was rejected (stale), and command
   injection timed against another check's sleep in the same PHP session.
+* The low level's XSS went unfound: `inject.ssrf`'s cloud metadata
+  addresses, sent to the file inclusion page's `page`, each held a PHP
+  include for a minute, and with it the session's lock, so every request of
+  the scan queued behind them and timed out (`xss_r` and `xss_s` among
+  them). An input whose fetch times out is now sent no more such addresses.
+* The admin's password, `password`, was reported as returned on every page
+  that uses the word; a password of letters only now counts only where it
+  stands as a value (an input's, a JSON string, a cell).
