@@ -43,7 +43,13 @@ Not listed:
   CVE-2022-0651, WPS Hide Login's CVE-2021-24917, Ultimate Member's
   CVE-2024-1071 (`test/labs/wordpress-sqli`), Undertow's CVE-2020-1757 (a
   JSP's security constraint held against every `;` form tried on WildFly
-  19.1), Flowise's
+  19.1), the WordPress plugins tried and dropped in
+  `test/labs/wordpress-plugins` (Easy Digital Downloads' CVE-2023-23489,
+  HTML5 Video Player's CVE-2024-5522, 10Web Map Builder's CVE-2023-0037,
+  MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
+  CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
+  CVE-2021-32682 (proving it would overwrite one of the site's files),
+  OneDev's CVE-2024-45309, Flowise's
   CVE-2024-36420 (not tested: a file name that doesn't exist crashes the
   server), Ollama's CVE-2024-39722 and CVE-2024-37032 (`test/labs/ollama`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
@@ -414,6 +420,15 @@ adds its row.
 | Secure Copy Content Protection (WordPress plugin) | CVE-2021-24931 | `admin-ajax.php`'s export takes `sccp_id[]` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.8.1) |
 | Perfect Survey (WordPress plugin) | CVE-2021-24762 | `admin-ajax.php`'s `get_question` takes `question_id` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.5.1) |
 | Simple File List (WordPress plugin) | CVE-2022-1119 | The download script serves an absolute path (`eeFile=/etc/passwd`; the script from the product catalog) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (3.2.7) |
+| Documentor (WordPress plugin) | CVE-2022-0773 | `admin-ajax.php`'s guide search takes `docid` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (1.5.3) |
+| RSVPMaker (WordPress plugin) | CVE-2022-1453 | The schedule route takes the query string's `post_id` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (9.2.5) |
+| Simple Link Directory (WordPress plugin) | CVE-2022-0760 | `admin-ajax.php`'s upvote takes `post_id` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (7.7.1) |
+| Web Directory Free (WordPress plugin) | CVE-2024-3552 | `admin-ajax.php`'s marker information takes `locations_ids[]` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (1.6.9) |
+| Personal Dictionary (WordPress plugin) | CVE-2022-1013 | `admin-ajax.php`'s word game takes `groupsIds[]` into SQL (four queries) (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (1.3.3) |
+| WP Hotel Booking (WordPress plugin) | CVE-2024-3605 | The rooms search route puts `room_type` in a double-quoted list (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (2.0.9.2) |
+| Ubigeo de Perú (WordPress plugin) | CVE-2022-0814 | `admin-ajax.php`'s address provinces take `idDepa` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (3.6.3) |
+| Page View Count (WordPress plugin) | CVE-2022-0434 | The view route takes the query string's `post_ids` into SQL (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (2.4.14) |
+| Asgaros Forum (WordPress plugin) | CVE-2021-24827 | The forum page's `subscribe_topic` reaches SQL, for anyone (time-based; the input from the product catalog) | `inject.sqli` | `inject.sqli`, intrusive | Generic, validated (1.15.12) |
 | WooCommerce (WordPress plugin) | CVE-2021-32790 | The Store API's attribute count taxonomy, decoded twice more, reaches SQL (a sleep encoded three times) | `app.wordpress.cve-2021-32790` | `apps.woocommerce`, safe | Probe, validated (5.5.0) |
 | Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
 | LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |

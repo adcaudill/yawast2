@@ -152,6 +152,7 @@ with yawast's path.
 | [sonarqube](sonarqube/) | `apps.sonarqube` | SonarQube 8.4.2 (CVE-2020-27986: settings without credentials) and 8.6.0; checked by `validate.py` |
 | [icingaweb2](icingaweb2/) | `apps.icingaweb2` | Icinga Web 2 2.9.5 (CVE-2022-24716: the library route reads any file) and 2.9.6; checked by `validate.py` |
 | [gitblit](gitblit/) | `http.static-traversal` | Gitblit 1.9.3 (CVE-2022-31268: `/<directory>//../WEB-INF/web.xml`) and 1.10.0, over HTTPS; checked by `validate.py` |
+| [wordpress-plugins](wordpress-plugins/) | `inject.sqli`, `discovery.product-endpoints` | Nine WordPress plugins with unauthenticated SQL injection (Documentor, RSVPMaker, Simple Link Directory, Web Directory Free, Personal Dictionary, WP Hotel Booking, Ubigeo de Perú, Page View Count, Asgaros Forum), vulnerable and fixed releases on two sites; checked by `validate.py` |
 | [cockpit](cockpit/) | `apps.cockpit` | Cockpit CMS 0.11.0 (CVE-2020-35847: MongoLite's `$func` through the password reset) and 0.11.2; checked by `validate.py` |
 | [ollama](ollama/) | `apps.ollama` | Ollama 0.5.4 (CVE-2024-39719: `/api/create` tells which files exist) and 0.5.5; checked by `validate.py` |
 | [streamlit](streamlit/) | `http.static-traversal` | Streamlit 1.11.0 (CVE-2022-35918: a custom component's files climb out) and 1.11.1; checked by `validate.py` (needs Chrome) |
