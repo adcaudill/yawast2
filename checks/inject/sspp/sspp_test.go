@@ -89,3 +89,117 @@ func TestServerPrototypePollution(t *testing.T) {
 		})
 	}
 }
+
+// setterApp stands in for an Express app with the cors middleware whose
+// settings route sets a value at the path it's given: nested says a path
+// of arrays ([["__proto__"], "x"]) gets past its check for "__proto__"
+// (set-value 4.0.0, dset 3.1.3), plain that string paths do too (dot-prop
+// 5.1.0). A value set on "exposedHeaders" through __proto__ is what the
+// cors middleware names.
+func setterApp(t *testing.T, plain, nested bool) *httptest.Server {
+	var mu sync.Mutex
+	exposed := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			var body struct {
+				Path  any
+				Value any
+			}
+			b, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(b, &body)
+			polluting := false
+			switch p := body.Path.(type) {
+			case string:
+				polluting = plain && p == "__proto__.exposedHeaders"
+			case []any:
+				if first, ok := p[0].([]any); ok && len(first) == 1 && first[0] == "__proto__" {
+					polluting = nested
+				}
+			}
+			if polluting {
+				mu.Lock()
+				exposed, _ = body.Value.(string)
+				mu.Unlock()
+			}
+		}
+		mu.Lock()
+		if exposed != "" {
+			w.Header().Set("Access-Control-Expose-Headers", exposed)
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"theme":{"color":"light"}}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// TestSetterByPath: a settings route that sets a value at a path finds
+// the pollution through a string path or a path of arrays, whichever the
+// app follows; a setter that follows neither isn't reported.
+func TestSetterByPath(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name          string
+		plain, nested bool
+		want          string
+	}{
+		{"string path", true, false, `"__proto__.exposedHeaders"`},
+		{"path of arrays", false, true, `[["__proto__"],"exposedHeaders"]`},
+		{"fixed", false, false, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			srv := setterApp(t, c.plain, c.nested)
+			u, _ := url.Parse(srv.URL + "/api/settings")
+			p := inject.Point{Method: "POST", URL: u, Location: inject.LocJSON, Name: "path", Value: "theme.color",
+				JSON: []byte(`{"path":"theme.color","value":"dark"}`), JSONPath: []any{"path"}}
+			rep := enginetest.Run(t, srv.URL+"/", engine.Dangerous, recon.Root{}, enginetest.Seed{Points: []inject.Point{p}}, sspp.Check{})
+			fs := enginetest.Find(rep, "inject.prototype-pollution.server")
+			if (c.want == "") != (len(fs) == 0) || (c.want != "" && !strings.Contains(fs[0].Evidence.Payload, c.want)) {
+				t.Errorf("%+v", fs)
+			}
+		})
+	}
+}
+
+// TestMultipartNested: a form whose parser follows the dots of field names
+// (express-fileupload with parseNested; 1.1.8 skips "__proto__" but not
+// "constructor.prototype") is reported through the second name.
+func TestMultipartNested(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	exposed := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			if err := r.ParseMultipartForm(1 << 20); err == nil { //nolint:gosec // a test server
+				if v := r.MultipartForm.Value["constructor.prototype.exposedHeaders"]; len(v) > 0 {
+					mu.Lock()
+					exposed = v[0]
+					mu.Unlock()
+				}
+			}
+		}
+		mu.Lock()
+		if exposed != "" {
+			w.Header().Set("Access-Control-Expose-Headers", exposed)
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok","name":"lab"}`))
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL + "/api/avatar")
+	p := inject.Point{Method: "POST", URL: u, Location: inject.LocMultipart, Name: "caption", Value: "me",
+		Body: url.Values{"caption": {"me"}}, Multipart: true, Files: []string{"avatar"}}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Dangerous, recon.Root{}, enginetest.Seed{Points: []inject.Point{p}}, sspp.Check{})
+	fs := enginetest.Find(rep, "inject.prototype-pollution.server")
+	if len(fs) != 1 || fs[0].Location.Parameter != "constructor.prototype.exposedHeaders" {
+		t.Fatalf("%+v", fs)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if exposed != "" {
+		t.Errorf("not undone: %q", exposed)
+	}
+}

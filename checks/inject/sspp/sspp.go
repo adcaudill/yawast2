@@ -9,7 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -28,6 +31,9 @@ const ruleServer = "inject.prototype-pollution.server"
 const (
 	maxBodies = 5
 	maxProbes = 3
+	// maxForms bounds the multipart forms tried, on their own budget: a
+	// site's JSON bodies don't use theirs up.
+	maxForms = 3
 )
 
 // spaces is the indentation the pollution asks for: Express up to 4.17
@@ -54,6 +60,21 @@ const spaces = 7
 // what the application runs, or stop it). It sends exposedHeaders null
 // and "json spaces" 0 the same way at once after, and checks the pages are
 // as they were.
+//
+// A body with a member whose value is a property path ("theme.color")
+// and another for a value is also sent each path shape a setter by path
+// has followed to Object.prototype, ending in exposedHeaders, with the
+// header name as the value: "__proto__.exposedHeaders" (dot-prop before
+// 5.1.1, CVE-2020-8116; set-value before 2.0.1, CVE-2019-10747; object-path
+// before 0.11.5, CVE-2020-15256), "constructor.prototype.exposedHeaders",
+// the same as an array, and as an array of arrays, whose ["__proto__"]
+// passes a check for the string and still names it (set-value before
+// 3.0.3 and 4.0.1, CVE-2021-23440; object-path before 0.11.6,
+// CVE-2021-23434; dset before 3.1.4, CVE-2024-21529). They're undone with
+// the same path and null. A multipart form is sent with a field named
+// "__proto__.exposedHeaders", then "constructor.prototype.exposedHeaders"
+// (express-fileupload with parseNested before 1.1.9, CVE-2020-7699, follows
+// the dots of field names), undone with the field empty.
 //
 // The change lasts until the application restarts (or the reset is sent):
 // it runs only at --level dangerous, for test systems.
@@ -85,8 +106,20 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			break
 		}
 		tried++
-		if test(ctx, env, p, probes) {
+		if test(ctx, env, p, probes) || testPaths(ctx, env, p, probes) {
 			return nil // one is enough: the process is shared
+		}
+	}
+	forms := 0
+	for _, p := range multipartForms(env) {
+		if ctx.Err() != nil || forms == maxForms {
+			break
+		}
+		forms++
+		for _, field := range protoFields {
+			if testMultipart(ctx, env, p, probes, field) {
+				return nil
+			}
 		}
 	}
 	return nil
@@ -269,6 +302,194 @@ func test(ctx context.Context, env *engine.Env, p inject.Point, probes []probe) 
 				"Object.prototype, which every object of the application's process inherits"}
 		env.Emit(finding.Finding{RuleID: ruleServer, Confidence: finding.ConfidenceCertain,
 			Location: finding.Location{URL: p.URL.String(), Method: p.Method}, Evidence: ev})
+		return true
+	}
+	return false
+}
+
+// protoFields are the multipart field names a parser of nested names
+// follows to Object.prototype (express-fileupload with parseNested before
+// 1.1.9, CVE-2020-7699: 1.1.8 skipped "__proto__", not
+// "constructor.prototype").
+var protoFields = []string{"__proto__.exposedHeaders", "constructor.prototype.exposedHeaders"}
+
+// multipartForms returns one point for each multipart form seen (by method
+// and URL), leaving out those that would do harm.
+func multipartForms(env *engine.Env) []inject.Point {
+	seen := map[string]bool{}
+	var out []inject.Point
+	for _, p := range facts.InjectionPoints(env) {
+		if !p.Multipart || p.Body == nil {
+			continue
+		}
+		k := p.Method + " " + p.URL.String()
+		if seen[k] || !env.AllowsPoint(p) || inject.HazardOf(p.Method, p.URL, inject.Signals{Labels: p.Context}).Found() {
+			continue
+		}
+		seen[k] = true
+		out = append(out, p)
+	}
+	return out
+}
+
+// testMultipart sends p's form with a field named protoField holding the
+// header name, looks for it on the probes, and undoes it with the field
+// empty (an empty exposedHeaders names nothing).
+func testMultipart(ctx context.Context, env *engine.Env, p inject.Point, probes []probe, protoField string) bool {
+	header := "X-Yawast-" + strings.ToLower(inject.Letters(8))
+	q := p
+	q.Body = url.Values{}
+	for k, v := range p.Body {
+		q.Body[k] = v
+	}
+	q.Body.Set(protoField, "")
+	q.Name, q.Location = protoField, inject.LocMultipart
+	sendField := func(ctx context.Context, value string) (*httpx.Exchange, error) {
+		req, err := q.Build(ctx, value, inject.Replace)
+		if err != nil {
+			return nil, err
+		}
+		return env.HTTP.Do(req)
+	}
+	sent, err := sendField(ctx, header)
+	if err != nil {
+		return false
+	}
+	defer func() {
+		rctx := context.WithoutCancel(ctx)
+		if _, err := sendField(rctx, ""); err != nil {
+			env.Note("undoing the prototype pollution test failed: " + err.Error())
+			return
+		}
+		for _, pr := range probes {
+			if ex, err := get(rctx, env, pr.url); err == nil && exposes(ex, header) {
+				env.Note(pr.url + " still shows the prototype pollution test after it was undone; restart the application")
+			}
+		}
+	}()
+	for _, pr := range probes {
+		ex, err := get(ctx, env, pr.url)
+		if err != nil || !exposes(ex, header) {
+			continue
+		}
+		ev := sent.Evidence()
+		ev.Payload = protoField + "=" + header + " (a multipart field)"
+		ev.Data = map[string]string{"checked_at": pr.url, "sent_to": p.Method + " " + p.URL.String(),
+			"how": "after the form was sent with a field named " + protoField + ", " + pr.url + " named " + header +
+				" in Access-Control-Expose-Headers, as the cors middleware does with an exposedHeaders option it " +
+				"finds on Object.prototype: the application parses nested field names, and followed this one to " +
+				"Object.prototype"}
+		env.Emit(finding.Finding{RuleID: ruleServer, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: protoField,
+				ParameterIn: string(inject.LocMultipart)}, Evidence: ev})
+		return true
+	}
+	return false
+}
+
+// pathLike is a sample value that names a property path: "theme.color".
+var pathLike = regexp.MustCompile(`^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$`)
+
+// pathShapes are the paths to exposedHeaders on Object.prototype tried
+// through a setter by path, as JSON values.
+var pathShapes = []string{
+	`"__proto__.exposedHeaders"`,
+	`"constructor.prototype.exposedHeaders"`,
+	`["__proto__","exposedHeaders"]`,
+	`[["__proto__"],"exposedHeaders"]`,
+	`[["constructor"],["prototype"],"exposedHeaders"]`,
+}
+
+// maxPathPairs bounds the (path member, value member) pairs tried a body.
+const maxPathPairs = 2
+
+// testPaths looks for a setter by path in p's body: a member whose value
+// is a property path and another member for the value. Each path shape is
+// sent with the header name as the value, then looked for on the probes,
+// and undone with null.
+func testPaths(ctx context.Context, env *engine.Env, p inject.Point, probes []probe) bool {
+	var doc map[string]json.RawMessage
+	if json.Unmarshal(p.JSON, &doc) != nil {
+		return false
+	}
+	var paths, values []string
+	for k, raw := range doc {
+		var v string
+		if json.Unmarshal(raw, &v) != nil {
+			continue
+		}
+		if pathLike.MatchString(v) {
+			paths = append(paths, k)
+		}
+		values = append(values, k)
+	}
+	sort.Strings(paths)
+	sort.Strings(values)
+	pairs := 0
+	for _, pk := range paths {
+		for _, vk := range values {
+			if vk == pk || pairs >= maxPathPairs {
+				continue
+			}
+			pairs++
+			for _, shape := range pathShapes {
+				if ctx.Err() != nil {
+					return false
+				}
+				if testPath(ctx, env, p, probes, doc, pk, vk, shape) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// testPath sends p's body with pk set to the path shape and vk to the
+// header name, looks for the header on the probes, and undoes it with null.
+func testPath(ctx context.Context, env *engine.Env, p inject.Point, probes []probe, doc map[string]json.RawMessage,
+	pk, vk, shape string) bool {
+	header := "X-Yawast-" + strings.ToLower(inject.Letters(8))
+	body := func(value string) []byte {
+		d := make(map[string]json.RawMessage, len(doc))
+		for k, v := range doc {
+			d[k] = v
+		}
+		d[pk], d[vk] = json.RawMessage(shape), json.RawMessage(value)
+		out, _ := json.Marshal(d)
+		return out
+	}
+	sent, err := send(ctx, env, p, body(strconv.Quote(header)))
+	if err != nil {
+		return false
+	}
+	defer func() {
+		rctx := context.WithoutCancel(ctx)
+		if _, err := send(rctx, env, p, body("null")); err != nil {
+			env.Note("undoing the prototype pollution test failed: " + err.Error())
+			return
+		}
+		for _, pr := range probes {
+			if ex, err := get(rctx, env, pr.url); err == nil && exposes(ex, header) {
+				env.Note(pr.url + " still shows the prototype pollution test after it was undone; restart the application")
+			}
+		}
+	}()
+	for _, pr := range probes {
+		ex, err := get(ctx, env, pr.url)
+		if err != nil || !exposes(ex, header) {
+			continue
+		}
+		ev := sent.Evidence()
+		ev.Payload = `"` + pk + `": ` + shape + `, "` + vk + `": "` + header + `"`
+		ev.Data = map[string]string{"checked_at": pr.url, "sent_to": p.Method + " " + p.URL.String(),
+			"how": "after " + pk + " was sent the path " + shape + " and " + vk + " a header name, " + pr.url +
+				" named " + header + " in Access-Control-Expose-Headers, as the cors middleware does with an " +
+				"exposedHeaders option it finds on Object.prototype: the application sets a value at the path it's " +
+				"given, and followed it to Object.prototype, which every object of its process inherits"}
+		env.Emit(finding.Finding{RuleID: ruleServer, Confidence: finding.ConfidenceCertain,
+			Location: finding.Location{URL: p.URL.String(), Method: p.Method, Parameter: pk, ParameterIn: string(inject.LocJSON)},
+			Evidence: ev})
 		return true
 	}
 	return false
