@@ -2893,6 +2893,27 @@ rules:
       - title: NVD - CVE-2020-27615
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-27615
 
+  - id: app.wordpress.cve-2023-6063
+    name: WordPress WP Fastest Cache SQL Injection (CVE-2023-6063)
+    severity: high
+    description: >-
+      WP Fastest Cache before 1.2.2, with its cache on, checks every page
+      request for an administrator by taking the user name from any
+      wordpress_logged_in cookie and putting it in SQL between double
+      quotes, unescaped (WordPress hasn't escaped cookies yet when it
+      runs): yawast's cookie added a condition that slept, and the page
+      took as long, twice, while the same cookie sleeping zero didn't.
+      Anyone reads the site's database, its users' password hashes among
+      it, without an account.
+    remediation: >-
+      Update WP Fastest Cache to 1.2.2 or later (and let WordPress apply
+      plugin security updates).
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2023-6063
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-6063
+
   - id: app.wordpress.cve-2025-2294
     name: WordPress Kubio AI Page Builder File Inclusion (CVE-2025-2294)
     severity: critical
