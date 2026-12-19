@@ -1835,7 +1835,8 @@
       "default-credentials"
     ],
     "rules": [
-      "app.apisix.cve-2020-13945"
+      "app.apisix.cve-2020-13945",
+      "app.apisix.cve-2022-24112"
     ]
   },
   {
@@ -1894,6 +1895,23 @@
     ]
   },
   {
+    "id": "apps.cacti-remote-agent",
+    "name": "Cacti remote agent command injection (CVE-2022-46169)",
+    "description": "On Cacti before 1.2.23 (include/cacti_version), asks remote_agent.php for poll data with and without X-Forwarded-For: 127.0.0.1: answered only with it, anyone passes as the poller and reaches the poller_id command injection. Nothing runs (the data source asked for doesn't exist).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "cacti",
+      "php",
+      "rce",
+      "auth-bypass"
+    ],
+    "rules": [
+      "app.cacti.cve-2022-46169"
+    ]
+  },
+  {
     "id": "apps.calibre-export",
     "name": "calibre content server arbitrary file read (CVE-2024-6781)",
     "description": "On calibre's content server, asks the calibredb export command for a book's extra file ../(...)/etc/passwd: the file in the answer means anyone reads any file.",
@@ -1924,6 +1942,22 @@
     ],
     "rules": [
       "app.comfyui.cve-2025-67303"
+    ]
+  },
+  {
+    "id": "apps.craftcms",
+    "name": "Craft CMS conditions/render remote code execution (CVE-2023-41892)",
+    "description": "On Craft CMS, posts conditions/render with a behavior that builds Guzzle's FnStream to call phpcredits (which only prints PHP's credits): the credits in the answer, and not in a control's, mean anyone runs code.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "craftcms",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.craftcms.cve-2023-41892"
     ]
   },
   {
@@ -3125,6 +3159,22 @@
     ]
   },
   {
+    "id": "apps.solr-replication",
+    "name": "Apache Solr replication fetches any URL (CVE-2021-27905)",
+    "description": "On Solr listing its cores, asks a core's replication handler to fetch from a host that doesn't exist, then reads its details: the URL there with a failed fetch means Solr requests any URL it's given. Nothing is fetched; the failed attempt stays in the core's replication details.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "ssrf"
+    ],
+    "rules": [
+      "app.solr.cve-2021-27905"
+    ]
+  },
+  {
     "id": "apps.spark",
     "name": "Apache Spark doAs command injection (CVE-2022-33891)",
     "description": "On Apache Spark's web UI, asks with a random doAs user to see whether ACLs are on; if they are, with --oob sends a doAs that looks up the callback host, and otherwise reports an affected version (firm). At --level intrusive, doAs values that sleep, timed.",
@@ -3350,8 +3400,8 @@
   },
   {
     "id": "apps.teamcity",
-    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199)",
-    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. GET requests only.",
+    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199, CVE-2023-42793)",
+    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. And asks /app/rest/users/id:1/tokens/RPC2: the REST API's answer instead of a refusal means /RPC2 skips authentication. GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3362,7 +3412,8 @@
     ],
     "rules": [
       "app.teamcity.cve-2024-27198",
-      "app.teamcity.cve-2024-27199"
+      "app.teamcity.cve-2024-27199",
+      "app.teamcity.cve-2023-42793"
     ]
   },
   {
@@ -3648,6 +3699,23 @@
           "11.0.0 - 11.0.10"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.unomi",
+    "name": "Apache Unomi MVEL expression injection (CVE-2020-13942)",
+    "description": "On Unomi (/context.json), sends a condition whose parameter is script::Thread.sleep(n): the answer delayed as asked (confirmed with a control and the delay doubled) means anyone runs code on it. One visitor's profile and session are stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "unomi",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.unomi.cve-2020-13942"
     ]
   },
   {
@@ -4218,7 +4286,7 @@
   {
     "id": "http.csrf.validation",
     "name": "CSRF token validation",
-    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; and reports forms the server accepts either way.",
+    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; replays JSON requests a cookie authenticates as a cross-site form could send them (text/plain); and reports forms the server accepts either way.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -4227,7 +4295,8 @@
     ],
     "rules": [
       "http.csrf.token-not-validated",
-      "http.csrf.header-not-validated"
+      "http.csrf.header-not-validated",
+      "http.csrf.json-as-text"
     ]
   },
   {

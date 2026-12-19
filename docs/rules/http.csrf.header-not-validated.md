@@ -20,7 +20,7 @@ Check the token's value against the one bound to the user's session (or, for the
 
 ## How yawast finds it
 
-The [`http.csrf.validation`](/checks/#http.csrf.validation) check (CSRF token validation): Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; and reports forms the server accepts either way. It runs at the intrusive level.
+The [`http.csrf.validation`](/checks/#http.csrf.validation) check (CSRF token validation): Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; replays JSON requests a cookie authenticates as a cross-site form could send them (text/plain); and reports forms the server accepts either way. It runs at the intrusive level.
 
 ## References
 
@@ -29,6 +29,7 @@ The [`http.csrf.validation`](/checks/#http.csrf.validation) check (CSRF token va
 
 ## Related findings
 
+- [JSON API Accepts Cross-Site Requests (text/plain)](/rules/http.csrf.json-as-text/) (`http.csrf.json-as-text`)
 - [CSRF Token Not Validated](/rules/http.csrf.token-not-validated/) (`http.csrf.token-not-validated`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)

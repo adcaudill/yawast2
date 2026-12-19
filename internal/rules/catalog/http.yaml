@@ -2252,6 +2252,33 @@ rules:
       - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
 
+  - id: http.csrf.json-as-text
+    name: JSON API Accepts Cross-Site Requests (text/plain)
+    severity: medium
+    description: >-
+      An API the site's own pages call with JSON, authenticated by the
+      browser's cookies, answered the same request sent with Content-Type
+      text/plain from another site's Origin, as a form on any site can send
+      it, as it answers the JSON (and differently without the cookies). A
+      JSON content type can't be sent cross-site without the server's
+      leave, which such an API relies on for CSRF protection; reading JSON
+      whatever its type removes it (FastAPI before 0.65.2,
+      CVE-2021-32677). Any page a signed-in user visits can make the
+      request as them, where the browser sends the cookies cross-site
+      (SameSite=None, or browsers that don't default to Lax).
+    remediation: >-
+      Refuse request bodies whose Content-Type isn't application/json
+      (update FastAPI to 0.65.2 or later), require an anti-CSRF token or a
+      custom header on state-changing requests, and set session cookies
+      SameSite=Lax or Strict.
+    cwe: [352]
+    tags: [csrf, api]
+    references:
+      - title: OWASP - Cross-Site Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+      - title: NVD - CVE-2021-32677
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-32677
+
   - id: http.csrf.header-not-validated
     name: CSRF Token Header Not Validated
     severity: low

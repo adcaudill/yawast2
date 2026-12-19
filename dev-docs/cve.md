@@ -35,7 +35,9 @@ Not listed:
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
   CVE-2016-10539, mixin-deep's CVE-2019-10746, Django's CVE-2024-42005,
   path-to-regexp's CVE-2024-45296, Koa's CVE-2025-25200), Spring's CVE-2024-38819 (a symbolic
-  link the scan can't know of, `test/labs/spring-routerfn`),
+  link the scan can't know of, `test/labs/spring-routerfn`), Rack's
+  CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
+  directory whose name holds glob characters),
   and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
   changing the configuration).
   The labs' READMEs say why.
@@ -119,6 +121,9 @@ adds its row.
 | Apache Shiro | CVE-2010-3863 | The same, `/./page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.0.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
 | Apache Shiro | CVE-2020-1957 | The same, `/yw/..;/page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.5.1) |
+| Apache Shiro | CVE-2020-11989 | A slash encoded twice in the last segment, under a one-segment rule (`/admin/*`) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.5.2) |
+| Apache Shiro | CVE-2020-13933 | `%3b` before the last segment, under a one-segment rule | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.5.3) |
+| Apache Shiro | CVE-2020-17523 | A segment of spaces (`/admin/%20`), under a one-segment rule | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.6.0, 1.7.0) |
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
@@ -183,6 +188,7 @@ adds its row.
 | Django | CVE-2022-28346 | `annotate()`'s column alias from the request reaches SQL (a double quote) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.2.3, 2.2.4, 4.0.3) |
 | Django | CVE-2019-14234 | A JSON field's key from the request reaches SQL, in a filter and in `values()` (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.2.3) |
 | Django | CVE-2020-7471 | `StringAgg`'s delimiter put in SQL unescaped (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.2) |
+| FastAPI | CVE-2021-32677 | A JSON body read whatever its content type: a cookie-authenticated API answers it sent as `text/plain` from another site | `http.csrf.json-as-text` | `http.csrf-validation`, intrusive | Generic, validated (0.65.1) |
 | SQLAlchemy | CVE-2019-7164 | A plain string given to `order_by()` taken as SQL (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
 | SQLAlchemy | CVE-2019-7548 | The same, `group_by()` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
 | Supervisor | CVE-2017-11610 | XML-RPC method names walk into Python modules (`os.path.basename` returns a marker) | `app.supervisor.cve-2017-11610` | `apps.supervisor`, safe | Probe, validated (3.3.2) |
@@ -301,12 +307,16 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
+| JetBrains TeamCity | CVE-2023-42793 | A path ending in `/RPC2` skips authentication (an administrator's token path answered by the REST API, by GET) | `app.teamcity.cve-2023-42793` | `apps.teamcity`, safe | Probe, validated (2023.05.3) |
 | JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | JetBrains TeamCity | CVE-2024-27199 | The same, for the diagnostics page, which redirects to sign in (the scan given it) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
+| Apache APISIX | CVE-2022-24112 | `batch-requests` with `X-Real-IP: 127.0.0.1` passes the Admin API's address rule (lists the routes with the default key) | `app.apisix.cve-2022-24112` | `apps.apisix`, safe | Probe, validated (2.12.0) |
+| Apache Unomi | CVE-2020-13942 | A condition's `script::` parameter runs as MVEL through `/context.json` (`Thread.sleep`, timed) | `app.unomi.cve-2020-13942` | `apps.unomi`, safe | Probe, validated (1.5.1) |
+| Craft CMS | CVE-2023-41892 | `conditions/render` builds an object the request names (FnStream calling `phpcredits`) | `app.craftcms.cve-2023-41892` | `apps.craftcms`, safe | Probe, validated (4.4.14) |
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2021-41277 | The same, `url=file:///etc/passwd` | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
@@ -350,6 +360,7 @@ adds its row.
 | calibre | CVE-2024-6781 | The content server's export command reads any file as a book's extra file (reads /etc/passwd) | `app.calibre.cve-2024-6781` | `apps.calibre-export`, safe | Probe, validated (7.14.0) |
 | Zabbix | CVE-2016-10134 | `jsrpc.php`'s `profileIdx2` reaches an INSERT, without a login (MySQL computes a text into its error) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.3) |
 | Cacti | CVE-2023-39361 | `graph_view.php`'s `rfilter` reaches SQL, for the guest (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.24) |
+| Cacti | CVE-2022-46169 | `remote_agent.php` trusts `X-Forwarded-For: 127.0.0.1` before the `poller_id` command injection (release from `include/cacti_version`) | `app.cacti.cve-2022-46169` | `apps.cacti-remote-agent`, safe | Probe, validated (1.2.22) |
 | phpMyAdmin | CVE-2018-12613 | `index.php?target=` includes a file past an allow list cut at `?` (reads /etc/passwd) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.8.1) |
 | mongo-express | CVE-2019-10758 | `/checkValid` evaluates documents with `Function` reachable (a condition on `process.pid`) | `app.mongo-express.cve-2019-10758` | `apps.mongo-express`, safe | Probe, validated (0.53.0) |
 | Apache Spark | CVE-2022-33891 | `doAs` command injection in the web UI (with ACLs on) | `app.spark.cve-2022-33891` | `apps.spark`, safe (firm: version and ACLs; certain with `--oob`); intrusive (timed sleeps) | Probe, validated (3.2.1) |
@@ -371,6 +382,7 @@ adds its row.
 | WP Google Maps (WordPress plugin) | CVE-2019-10692 | Its REST markers route puts `fields` in the SELECT, time-based (the product catalog names the route) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.11.17) |
 | Apache Solr | CVE-2019-0193, CVE-2019-17558 | The admin API these use, open without credentials | `app.solr.admin-unauthenticated` | `discovery.files`, safe | Probe (exposure) |
 | Apache Solr | CVE-2024-45216 | A PKI header and a path ending `:/admin/info/key` skip authentication (lists collections) | `app.solr.cve-2024-45216` | `apps.solr-pki`, safe | Probe, validated (9.6.1) |
+| Apache Solr | CVE-2021-27905 | The replication handler fetches from any `masterUrl` (a made-up host, named in its details as tried) | `app.solr.cve-2021-27905` | `apps.solr-replication`, intrusive | Probe, validated (8.8.1) |
 | Apache Solr | CVE-2017-12629 | The XML query parser resolves external entities in `q` (a missing file named in its error; the select URL given) | `inject.xxe` | `inject.xxe`, safe | Generic, validated (7.0.1) |
 | Apache SkyWalking | CVE-2020-13921 | H2 storage: GraphQL's `searchEndpoint` keyword reaches a LIKE unescaped (a syntax error its doubled quote doesn't cause) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (6.5.0, 7.0.0) |
 | Apache SkyWalking | CVE-2020-9483 | H2, MySQL, TiDB storage: a metrics query's metric id reaches the SQL (a UNION row's computed value in the error) | `app.skywalking.cve-2020-9483` | `apps.skywalking-sqli`, safe | Probe, validated (6.5.0, 7.0.0) |

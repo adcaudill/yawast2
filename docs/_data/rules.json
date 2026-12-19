@@ -527,6 +527,44 @@
     }
   },
   {
+    "id": "app.apisix.cve-2022-24112",
+    "name": "Apache APISIX Admin API Address Rule Bypass Through batch-requests (CVE-2022-24112)",
+    "severity": "critical",
+    "description": "Apache APISIX before 2.12.1 (and 2.10.4) lets anyone send requests through its batch-requests plugin, which makes them to APISIX from 127.0.0.1 with the headers it's given; APISIX trusts X-Real-IP from 127.0.0.1, so X-Real-IP: 127.0.0.1 passes the Admin API's address rule (allow_admin). The Admin API, refused to yawast's address, listed its routes through the plugin with the default admin key. With it anyone changes the gateway's routes and, through the serverless plugins, runs Lua (code) on it.",
+    "remediation": "Update APISIX to 2.12.1 or later (2.10.4 for 2.10), set an admin_key of your own, and keep the Admin API on a port and network clients can't reach; disable batch-requests where it isn't used.",
+    "cwe": [
+      290,
+      1188
+    ],
+    "tags": [
+      "apps",
+      "apisix",
+      "auth-bypass"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-24112",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-24112"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.aspnet.debug",
     "name": "ASP.NET Debugging Enabled",
     "severity": "high",
@@ -695,6 +733,55 @@
     }
   },
   {
+    "id": "app.cacti.cve-2022-46169",
+    "name": "Cacti Remote Agent Authentication Bypass and Command Injection (CVE-2022-46169)",
+    "severity": "critical",
+    "description": "Cacti before 1.2.23 takes the address in X-Forwarded-For as the caller's in remote_agent.php, the interface meant for its own pollers, so anyone passes as the local poller: yawast was refused without the header and answered with X-Forwarded-For: 127.0.0.1. The agent's polldata action puts poller_id into a shell command unescaped for data sources the script server runs, so anyone runs commands on the server as the web server's user.",
+    "remediation": "Update Cacti to 1.2.23 or later, set proxy_headers in config.php to only the headers a proxy in front of Cacti sets (or false), and keep remote_agent.php reachable only from Cacti's pollers.",
+    "cwe": [
+      290,
+      78
+    ],
+    "tags": [
+      "apps",
+      "cacti",
+      "php",
+      "rce",
+      "auth-bypass"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-46169",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-46169"
+      },
+      {
+        "title": "Cacti advisory GHSA-6p93-p743-35gf",
+        "url": "https://github.com/Cacti/cacti/security/advisories/GHSA-6p93-p743-35gf"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.calibre.cve-2024-6781",
     "name": "calibre Content Server Arbitrary File Read (CVE-2024-6781)",
     "severity": "high",
@@ -810,6 +897,52 @@
       "asvs": [
         "V1.3.2"
       ],
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.craftcms.cve-2023-41892",
+    "name": "Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)",
+    "severity": "critical",
+    "description": "Craft CMS 4.0.0-RC1 to 4.4.14 lets anyone post the conditions/render action with a config that names a behavior (\"as \u003cname\u003e\") of any class with any properties, and Yii builds it: yawast's config built Guzzle's FnStream, whose destructor called phpcredits (PHP's credits page is in the answer, and not in a control's). Any function can be called the same way, so anyone runs code on the server as the web server's user.",
+    "remediation": "Update Craft CMS to 4.4.15 or later, rotate CRAFT_SECURITY_KEY and the database credentials if the site was reachable while vulnerable, and look for files the web server's user wrote.",
+    "cwe": [
+      94,
+      470
+    ],
+    "tags": [
+      "apps",
+      "craftcms",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-41892",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-41892"
+      },
+      {
+        "title": "Craft CMS advisory GHSA-4w8r-3xrw-v25g",
+        "url": "https://github.com/craftcms/cms/security/advisories/GHSA-4w8r-3xrw-v25g"
+      }
+    ],
+    "compliance": {
       "cwe-top25": [
         "CWE-94"
       ],
@@ -4168,6 +4301,50 @@
     }
   },
   {
+    "id": "app.solr.cve-2021-27905",
+    "name": "Apache Solr Replication Server-Side Request Forgery (CVE-2021-27905)",
+    "severity": "high",
+    "description": "Apache Solr 7.0.0 to 8.8.1 lets anyone ask a core's replication handler to fetch its index from any URL (masterUrl, leaderUrl), and the server requests it: yawast's URL, on a host that doesn't exist, was taken and tried (the handler's details name it, with a failed fetch). Anyone makes Solr send requests to hosts it can reach: internal services, admin interfaces, cloud metadata; a real Solr at the URL replaces the core's index with its own.",
+    "remediation": "Update Solr to 8.8.2 or later and set shardsWhitelist (allowUrls in 9.x) to the hosts replication may use; require authentication for Solr's API, and keep it off networks that don't need it.",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-27905",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-27905"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-918"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A10"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.solr.cve-2024-45216",
     "name": "Apache Solr PKI Authentication Bypass (CVE-2024-45216)",
     "severity": "critical",
@@ -4942,6 +5119,44 @@
     }
   },
   {
+    "id": "app.teamcity.cve-2023-42793",
+    "name": "JetBrains TeamCity Authentication Bypass Through /RPC2 (CVE-2023-42793)",
+    "severity": "critical",
+    "description": "JetBrains TeamCity On-Premises before 2023.05.4 skips authentication for any request whose path ends in /RPC2: yawast's request for an administrator's access tokens with /RPC2 appended was answered by the REST API (and refused without it). A POST to the same path creates an access token for the administrator, with which anyone controls the server and runs code on it and its build agents. Exploited widely (CISA KEV).",
+    "remediation": "Update TeamCity to 2023.05.4 or later (or apply JetBrains' security patch plugin), revoke access tokens nobody recognizes, and keep the server off the internet.",
+    "cwe": [
+      288
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-42793",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-42793"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.teamcity.cve-2024-27198",
     "name": "JetBrains TeamCity Authentication Bypass (CVE-2024-27198)",
     "severity": "critical",
@@ -5508,6 +5723,49 @@
       ],
       "owasp-top10-2021": [
         "A04"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.unomi.cve-2020-13942",
+    "name": "Apache Unomi MVEL Expression Injection (CVE-2020-13942)",
+    "severity": "critical",
+    "description": "Apache Unomi before 1.5.2 runs a condition's parameter written \"script::...\" as an MVEL expression, for anyone, through /context.json, the public endpoint the sites it tracks call (the fix for CVE-2020-11975 covered only OGNL): yawast's expression, Thread.sleep(n), delayed the answer as asked. Anyone runs code on the server as Unomi's user, and reads or changes the profiles it holds.",
+    "remediation": "Update Unomi to 1.5.2 or later (scripting in conditions is then off for requests), and keep its endpoints other than /context.json and /eventcollector off the internet.",
+    "cwe": [
+      917,
+      94
+    ],
+    "tags": [
+      "apps",
+      "unomi",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-13942",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-13942"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -13332,6 +13590,50 @@
       "asvs": [
         "V3.5.1",
         "V3.5.2"
+      ],
+      "cwe-top25": [
+        "CWE-352"
+      ],
+      "nist-800-53": [
+        "SC-23"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.csrf.json-as-text",
+    "name": "JSON API Accepts Cross-Site Requests (text/plain)",
+    "severity": "medium",
+    "description": "An API the site's own pages call with JSON, authenticated by the browser's cookies, answered the same request sent with Content-Type text/plain from another site's Origin, as a form on any site can send it, as it answers the JSON (and differently without the cookies). A JSON content type can't be sent cross-site without the server's leave, which such an API relies on for CSRF protection; reading JSON whatever its type removes it (FastAPI before 0.65.2, CVE-2021-32677). Any page a signed-in user visits can make the request as them, where the browser sends the cookies cross-site (SameSite=None, or browsers that don't default to Lax).",
+    "remediation": "Refuse request bodies whose Content-Type isn't application/json (update FastAPI to 0.65.2 or later), require an anti-CSRF token or a custom header on state-changing requests, and set session cookies SameSite=Lax or Strict.",
+    "cwe": [
+      352
+    ],
+    "tags": [
+      "csrf",
+      "api"
+    ],
+    "references": [
+      {
+        "title": "OWASP - Cross-Site Request Forgery Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+      },
+      {
+        "title": "NVD - CVE-2021-32677",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-32677"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V3.5.1"
       ],
       "cwe-top25": [
         "CWE-352"
