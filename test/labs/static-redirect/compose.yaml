@@ -34,3 +34,12 @@ services:
   python-3106:
     build: {context: ./python-http, args: {PYTHON: 3.10.6}}
     ports: ["127.0.0.1:10410:3000"]
+  koa-2161:   # CVE-2025-8129 (Referer, redirect back)
+    build: {context: ./koa, args: {KOA: 2.16.1}}
+    ports: ["127.0.0.1:10413:3000"]
+  koa-2162:   # CVE-2025-62595 (the fix's bypass: //host)
+    build: {context: ./koa, args: {KOA: 2.16.2}}
+    ports: ["127.0.0.1:10414:3000"]
+  koa-2163:
+    build: {context: ./koa, args: {KOA: 2.16.3}}
+    ports: ["127.0.0.1:10415:3000"]

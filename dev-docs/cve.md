@@ -172,6 +172,8 @@ adds its row.
 | serve-static (Express) | CVE-2015-1164 | Its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (1.7.1) |
 | aiohttp | CVE-2021-21330 | `normalize_path_middleware` redirects `//<host>` to `//<host>/` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (3.7.3) |
 | Python http.server | CVE-2021-28861 | Its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (3.10.5) |
+| Koa | CVE-2025-8129 | `ctx.redirect('back')` takes the Referer as given (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.16.1) |
+| Koa | CVE-2025-62595 | The same past 2.16.2's fix, through a protocol-relative Referer | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (2.16.2) |
 | fastify-static | CVE-2021-22963 | With `redirect: true`, its directory redirect keeps `//<host>/%2e%2e` (an open redirect) | `inject.redirect.open` | `inject.redirect`, safe | Generic, validated (4.2.3) |
 | st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
@@ -188,6 +190,8 @@ adds its row.
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
+| Rack | CVE-2022-44570 | ReDoS in a static file's `Range` (a run of digits, then `x-`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6) |
+| Rails | CVE-2024-26142 | ReDoS in `Accept` (a media type, a run of spaces, then `x;`; answered 406) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.3) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
@@ -202,6 +206,12 @@ adds its row.
 | node.extend | CVE-2018-16491 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (2.0.0) |
 | defaults-deep | CVE-2018-3723 | The same, through `defaultsDeep` (not undone: it sets only missing values, and the scan says so) | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.2.3) |
 | merge-options | CVE-2018-3752 | The same | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.0) |
+| lodash.merge, lodash.mergewith | CVE-2018-16487 | Server-side prototype pollution through the standalone packages' merge | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.6.0) |
+| lodash.defaultsdeep | CVE-2019-10744 | The same, `defaultsDeep` (through `__proto__`; not undone, and the scan says so) | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.6.0) |
+| deap | CVE-2018-3749 | The same | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.0) |
+| extend2 | CVE-2021-23568 | The same, a deep `extend(true, ...)` | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.0) |
+| deeply | CVE-2019-10750 | The same | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (2.0.3) |
+| nested-object-assign | CVE-2021-23329 | The same | | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (1.0.3) |
 | systeminformation | CVE-2021-21315 | `services()`' name, sent as an array, passes its sanitizing whole into a shell command (time-based) | `inject.cmdi` | `inject.cmdi`, intrusive | Generic, validated (5.3.0) |
 | node-serialize | CVE-2017-5941 | `unserialize` runs a function in the object (a sum the page shows) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (0.0.4) |
 | Node.js | CVE-2016-2216 | Header values' characters cut to bytes after checking, so U+560D U+560A end the header | `inject.crlf` | `inject.crlf`, safe | Generic, validated (4.2.6) |

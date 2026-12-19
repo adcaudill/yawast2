@@ -18,6 +18,9 @@ browser takes for another site.
 | 10408 | fastify-static 4.2.4 | nothing |
 | 10409 | Python 3.10.5's `http.server` (CVE-2021-28861; `python-http/`) | `inject.redirect.open` in the path |
 | 10410 | Python 3.10.6's | nothing |
+| 10413 | Koa 2.16.1 (CVE-2025-8129; `koa/`, a language switch with `ctx.redirect('back')`) | `inject.redirect.open` through `Referer: https://<host>/` |
+| 10414 | Koa 2.16.2 (CVE-2025-62595, the fix's bypass) | `inject.redirect.open` through `Referer: //<host>/` |
+| 10415 | Koa 2.16.3 | nothing |
 
 ```sh
 docker compose -f test/labs/static-redirect/compose.yaml up -d --build
@@ -26,7 +29,10 @@ docker compose -f test/labs/static-redirect/compose.yaml down
 ```
 
 The apps are each library as its documentation uses it, serving a small
-site. Tomcat redirects only inside a webapp (its default servlet; the
+site. Koa's isn't a directory redirect: `inject.redirect` resends the
+redirects the scan saw with a `Referer` naming a marker host (a URL, then
+`//host/`), and Koa's redirect back took it as given before 2.16.2, and
+2.16.2's check passed the protocol-relative form. Tomcat redirects only inside a webapp (its default servlet; the
 context root is the mapper's, which isn't affected), so the check asks
 under the directories of the pages it crawled (`/examples/...`). aiohttp
 3.7.3 is found by the plain `//<host>` already (its middleware adds the

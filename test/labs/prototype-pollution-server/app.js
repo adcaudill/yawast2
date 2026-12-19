@@ -3,7 +3,8 @@
 // merges (CVE-2018-3721), so the body reaches Object.prototype; 4.17.21
 // skips it. MERGE picks another library's merge instead (deep-extend, hoek,
 // merge, extend, merge-deep, assign-deep, just-extend, node.extend,
-// defaults-deep, merge-options), each installed at the release the service names.
+// defaults-deep, merge-options, lodash.merge, lodash.mergewith,
+// lodash.defaultsdeep, deap, extend2, deeply, nested-object-assign), each installed at the release the service names.
 // With CORS=1 it uses the cors middleware, with its defaults. The JSON
 // pages are compact (Express's "json spaces" is unset).
 const express = require("express");
@@ -29,6 +30,13 @@ const merges = {
   "node.extend": (a, b) => require("node.extend")(true, a, b),
   "defaults-deep": (a, b) => require("defaults-deep")(a, b),
   "merge-options": (a, b) => Object.assign(a, require("merge-options")(a, b)),
+  "lodash.merge": (a, b) => require("lodash.merge")(a, b),
+  "lodash.mergewith": (a, b) => require("lodash.mergewith")(a, b, () => undefined),
+  "lodash.defaultsdeep": (a, b) => require("lodash.defaultsdeep")(a, b),
+  deap: (a, b) => require("deap")(a, b),
+  extend2: (a, b) => require("extend2")(true, a, b),
+  deeply: (a, b) => Object.assign(a, require("deeply")(a, b)),
+  "nested-object-assign": (a, b) => require("nested-object-assign")(a, b),
 };
 const merge = merges[process.env.MERGE || "lodash"];
 app.post("/api/profile", (req, res) => {

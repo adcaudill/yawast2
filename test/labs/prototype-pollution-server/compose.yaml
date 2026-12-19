@@ -94,3 +94,59 @@ services:
     build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "merge-options@1.0.1"}}
     environment: {CORS: "1", MERGE: "merge-options"}
     ports: ["127.0.0.1:9675:80"]
+  lodash-merge-460:   # lodash.merge 4.6.0 (CVE-2018-16487), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.merge@4.6.0"}}
+    environment: {CORS: "1", MERGE: "lodash.merge"}
+    ports: ["127.0.0.1:9676:80"]
+  lodash-merge-462:   # lodash.merge 4.6.2 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.merge@4.6.2"}}
+    environment: {CORS: "1", MERGE: "lodash.merge"}
+    ports: ["127.0.0.1:9677:80"]
+  lodash-mergewith-460:   # lodash.mergewith 4.6.0 (CVE-2018-16487), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.mergewith@4.6.0"}}
+    environment: {CORS: "1", MERGE: "lodash.mergewith"}
+    ports: ["127.0.0.1:9678:80"]
+  lodash-mergewith-462:   # lodash.mergewith 4.6.2 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.mergewith@4.6.2"}}
+    environment: {CORS: "1", MERGE: "lodash.mergewith"}
+    ports: ["127.0.0.1:9679:80"]
+  lodash-defaultsdeep-460:   # lodash.defaultsdeep 4.6.0 (CVE-2019-10744), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.defaultsdeep@4.6.0"}}
+    environment: {CORS: "1", MERGE: "lodash.defaultsdeep"}
+    ports: ["127.0.0.1:9680:80"]
+  lodash-defaultsdeep-461:   # lodash.defaultsdeep 4.6.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "lodash.defaultsdeep@4.6.1"}}
+    environment: {CORS: "1", MERGE: "lodash.defaultsdeep"}
+    ports: ["127.0.0.1:9681:80"]
+  deap-100:   # deap 1.0.0 (CVE-2018-3749), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deap@1.0.0"}}
+    environment: {CORS: "1", MERGE: "deap"}
+    ports: ["127.0.0.1:9682:80"]
+  deap-101:   # deap 1.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deap@1.0.1"}}
+    environment: {CORS: "1", MERGE: "deap"}
+    ports: ["127.0.0.1:9683:80"]
+  extend2-100:   # extend2 1.0.0 (CVE-2021-23568), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "extend2@1.0.0"}}
+    environment: {CORS: "1", MERGE: "extend2"}
+    ports: ["127.0.0.1:9684:80"]
+  extend2-101:   # extend2 1.0.1 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "extend2@1.0.1"}}
+    environment: {CORS: "1", MERGE: "extend2"}
+    ports: ["127.0.0.1:9685:80"]
+  deeply-203:   # deeply 2.0.3 (CVE-2019-10750), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deeply@2.0.3"}}
+    environment: {CORS: "1", MERGE: "deeply"}
+    ports: ["127.0.0.1:9686:80"]
+  deeply-310:   # deeply 3.1.0 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "deeply@3.1.0"}}
+    environment: {CORS: "1", MERGE: "deeply"}
+    ports: ["127.0.0.1:9687:80"]
+  nested-object-assign-103:   # nested-object-assign 1.0.3 (CVE-2021-23329), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "nested-object-assign@1.0.3"}}
+    environment: {CORS: "1", MERGE: "nested-object-assign"}
+    ports: ["127.0.0.1:9688:80"]
+  nested-object-assign-104:   # nested-object-assign 1.0.4 (fixed), Express 4.21 with cors
+    build: {context: ., args: {EXPRESS: "4.21.2", LODASH: "4.17.21", EXTRA: "nested-object-assign@1.0.4"}}
+    environment: {CORS: "1", MERGE: "nested-object-assign"}
+    ports: ["127.0.0.1:9689:80"]

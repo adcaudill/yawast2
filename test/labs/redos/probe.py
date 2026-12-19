@@ -27,6 +27,7 @@ SERVICES = {  # name: port
     "node": 8421, "node-old": 8422, "fastapi": 8423, "fastapi-fixed": 8424,
     "rails-31": 8425, "rails-32": 8426, "java": 8427, "php": 8428, "go": 8429,
     "rack-309": 8430, "rack-3091": 8431, "rack-2263": 8434, "rack-2264": 8435,
+    "rails-713": 8438, "rails-7131": 8439, "rack-226": 8440, "rack-2262": 8441,
 }
 
 

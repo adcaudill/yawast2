@@ -4,7 +4,7 @@ Real regular expression engines and real framework CVEs, for validating
 `inject.redos`. One backtracking pattern, `^(\w+\s?)*$`, is the `/search`
 check in every runtime, so the engines can be compared on the same input;
 the Node app adds the other shapes the check sends, each with a linear twin;
-and five CVEs are run on the vulnerable and fixed versions.
+and seven CVEs are run on the vulnerable and fixed versions.
 
 | Service | Port | What |
 |---|---|---|
@@ -21,6 +21,10 @@ and five CVEs are run on the vulnerable and fixed versions.
 | rack-3091 | 8431 | the same with Rack 3.0.9.1 |
 | rack-2263 | 8434 | Rack 2.2.6.3 with `Rack::Deflater` on Puma, Ruby 3.1 (`rack-deflater/`): `Accept-Encoding`'s quality values split with `/\s*,\s*/` (CVE-2023-27539) |
 | rack-2264 | 8435 | the same with Rack 2.2.6.4 |
+| rails-713 | 8438 | Rails 7.1.3 on Ruby 3.1 (the `rails/` app): its `Accept` parsing looks for `/\s*;\s*q="?/` (CVE-2024-26142) |
+| rails-7131 | 8439 | the same with Rails 7.1.3.1 |
+| rack-226 | 8440 | Rack 2.2.6 with `Rack::Static` on Puma, Ruby 3.1 (`rack-static/`): a stylesheet whose `Range` Rack matches with `/(\d*)-(\d*)/` (CVE-2022-44570) |
+| rack-2262 | 8441 | the same with Rack 2.2.6.2 |
 
 ## Running it
 
@@ -49,6 +53,10 @@ growth. It exits non-zero when anything differs from
 | rack-309 | `Content-Type` (firm): 4,000 spaces 53 ms, 8,000 218 ms, 16,000 820 ms; the control 1 ms |
 | rack-2263 | `Accept-Encoding` (firm): 8,000 spaces 112 ms, 16,000 443 ms, 32,000 1,656 ms; the control 1 ms |
 | rack-3091, rack-2264 | nothing |
+| rails-713 | `/search` (certain); `Accept` (firm): 4,000 spaces 53 ms, 8,000 199 ms, 16,000 820 ms (answered 406) |
+| rails-7131 | `/search` only |
+| rack-226 | `Range` on `/assets/site.css` (firm): 8,000 digits 126 ms, 16,000 493 ms, 32,000 2,432 ms |
+| rack-2262 | nothing (416) |
 
 The Rack apps run on Puma: WEBrick's own header parsing takes quadratic
 time over a long value, whatever Rack does. Rack's media type split slows

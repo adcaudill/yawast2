@@ -207,7 +207,7 @@ mostly in their separate AI pentest products.
 | Cache deception | ✅ | ✅ | ✅ | ✅ | ❔ | ❌ | ❔ | – |
 | Host header injection | ✅ | 🟡 BApp | ✅ | ❌ | ❔ | ✅ | ❔ | – |
 | CORS | ✅ look-alikes, subdomains, `http://` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| Open redirect | ✅ parameters, and the path (`//host`, directory redirects keeping `//host/%2e%2e`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Open redirect | ✅ parameters, the path (`//host`, directory redirects keeping `//host/%2e%2e`), and a redirect back's Referer | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | File upload | ✅ served, run, hostile, metadata, malware scanning | 🟡 informational | ✅ | ❌ | ✅ | ✅ | ❔ | – |
 | Open proxy, Host routing SSRF | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | ❔ | – |
 | Headers and cookies | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |

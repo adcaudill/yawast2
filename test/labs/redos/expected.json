@@ -31,5 +31,16 @@
  "rack-2263": [
   "GET / Accept-Encoding (firm)"
  ],
- "rack-2264": []
+ "rack-2264": [],
+ "rails-713": [
+  "GET / Accept (firm)",
+  "GET /search q (certain)"
+ ],
+ "rails-7131": [
+  "GET /search q (certain)"
+ ],
+ "rack-226": [
+  "GET /assets/site.css Range (firm)"
+ ],
+ "rack-2262": []
 }

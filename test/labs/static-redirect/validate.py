@@ -3,6 +3,8 @@
 inject.redirect and checks: Tomcat 9.0.11 (CVE-2018-11784), serve-static
 1.7.1 (CVE-2015-1164), aiohttp 3.7.3 (CVE-2021-21330), fastify-static
 4.2.3 (CVE-2021-22963) and Python 3.10.5's http.server (CVE-2021-28861)
+report an open redirect in the path, and Koa 2.16.1 (CVE-2025-8129) and
+2.16.2 (CVE-2025-62595) one through the Referer of a redirect back; all
 report an open redirect in the path, their fixed
 releases nothing. Pass yawast's path as the first argument, or have it on
 PATH."""
@@ -23,6 +25,9 @@ TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text
     ("fastify-static 4.2.4", "http://127.0.0.1:10408/", CHECKS, [], []),
     ("Python 3.10.5 http.server (CVE-2021-28861)", "http://127.0.0.1:10409/", CHECKS, [], R),
     ("Python 3.10.6 http.server", "http://127.0.0.1:10410/", CHECKS, [], []),
+    ("Koa 2.16.1 (CVE-2025-8129)", "http://127.0.0.1:10413/", CHECKS, [], [("inject.redirect.open", "Referer: https://")]),
+    ("Koa 2.16.2 (CVE-2025-62595)", "http://127.0.0.1:10414/", CHECKS, [], [("inject.redirect.open", "Referer: //")]),
+    ("Koa 2.16.3", "http://127.0.0.1:10415/", CHECKS, [], []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

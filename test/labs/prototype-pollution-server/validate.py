@@ -6,9 +6,12 @@ Express 4.17): lodash's merge (CVE-2018-3721), deep-extend (CVE-2018-3750),
 hoek (CVE-2018-3728), merge (CVE-2018-16469), extend (CVE-2018-16492),
 merge-deep (CVE-2018-3722), assign-deep (CVE-2018-3720), just-extend
 (CVE-2018-16489), node.extend (CVE-2018-16491), defaults-deep
-(CVE-2018-3723) and merge-options (CVE-2018-3752); not on their fixed
+(CVE-2018-3723), merge-options (CVE-2018-3752), lodash.merge and
+lodash.mergewith (CVE-2018-16487), lodash.defaultsdeep (CVE-2019-10744),
+deap (CVE-2018-3749), extend2 (CVE-2021-23568), deeply (CVE-2019-10750) and
+nested-object-assign (CVE-2021-23329); not on their fixed
 releases; and each put back after (no header named, JSON compact), except
-merge-deep and defaults-deep, which can't be undone (null skipped, or only
+merge-deep, defaults-deep and lodash.defaultsdeep, which can't be undone (null skipped, or only
 missing values set): the scan says so, and the site stays polluted until
 it restarts. Pass yawast's path as the
 first argument, or have it on PATH."""
@@ -29,8 +32,15 @@ want = {9651: E, 9652: None, 9653: "indented by seven spaces",
         9668: E, 9669: None,  # just-extend 3.0.0, 4.0.2
         9670: E, 9671: None,  # node.extend 2.0.0, 2.0.1
         9672: E, 9673: None,  # defaults-deep 0.2.3, 0.2.4
-        9674: E, 9675: None}  # merge-options 1.0.0, 1.0.1
-STAYS = {9664, 9672}  # merge-deep skips null, defaults-deep sets only what's missing: neither can be undone
+        9674: E, 9675: None,  # merge-options 1.0.0, 1.0.1
+        9676: E, 9677: None,  # lodash.merge 4.6.0, 4.6.2
+        9678: E, 9679: None,  # lodash.mergewith 4.6.0, 4.6.2
+        9680: E, 9681: None,  # lodash.defaultsdeep 4.6.0, 4.6.1
+        9682: E, 9683: None,  # deap 1.0.0, 1.0.1
+        9684: E, 9685: None,  # extend2 1.0.0, 1.0.1
+        9686: E, 9687: None,  # deeply 2.0.3, 3.1.0
+        9688: E, 9689: None}  # nested-object-assign 1.0.3, 1.0.4
+STAYS = {9664, 9672, 9680}  # merge-deep skips null, defaults-deep sets only what's missing: neither can be undone
 procs = {p: subprocess.Popen([yawast, "scan", f"http://127.0.0.1:{p}/", "--level", "dangerous", "--format", "json",
                               "--output", os.path.join(d, f"{p}.json")],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for p in want}

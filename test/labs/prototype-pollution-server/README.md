@@ -28,13 +28,24 @@ release and the fix, Express 4.21 with cors:
 | 9670, 9671 | node.extend 2.0.0 (CVE-2018-16491), 2.0.1 | `extend(true, profile, body)` | found, nothing |
 | 9672, 9673 | defaults-deep 0.2.3 (CVE-2018-3723), 0.2.4 | `defaultsDeep(profile, body)` | found, and not undone (below); nothing |
 | 9674, 9675 | merge-options 1.0.0 (CVE-2018-3752), 1.0.1 | `mergeOptions(profile, body)` | found, nothing |
+| 9676, 9677 | lodash.merge 4.6.0 (CVE-2018-16487), 4.6.2 | `merge(profile, body)` | found, nothing |
+| 9678, 9679 | lodash.mergewith 4.6.0 (CVE-2018-16487), 4.6.2 | `mergeWith(profile, body, customizer)` | found, nothing |
+| 9680, 9681 | lodash.defaultsdeep 4.6.0 (CVE-2019-10744), 4.6.1 | `defaultsDeep(profile, body)` | found, and not undone; nothing |
+| 9682, 9683 | deap 1.0.0 (CVE-2018-3749), 1.0.1 | `deap(profile, body)` (extend) | found, nothing |
+| 9684, 9685 | extend2 1.0.0 (CVE-2021-23568), 1.0.1 | `extend(true, profile, body)` | found, nothing |
+| 9686, 9687 | deeply 2.0.3 (CVE-2019-10750), 3.1.0 | `deeply(profile, body)` | found, nothing |
+| 9688, 9689 | nested-object-assign 1.0.3 (CVE-2021-23329), 1.0.4 | `nestedObjectAssign(profile, body)` | found, nothing |
+
+The standalone lodash packages carry the lodash CVEs of their functions;
+lodash.defaultsdeep 4.6.0 is polluted through `__proto__` (CVE-2019-10744
+was reported through `constructor.prototype`, which the check doesn't send).
 
 just-extend's advisories name 4.0.0 as the fix, but 4.0.0 is still
 polluted by a JSON body's `__proto__`; 4.0.2 isn't, and is the fixed side
 here.
 
-merge-deep skips null values, and defaults-deep sets only what isn't set
-yet, so the scan's undoing (`exposedHeaders` null) doesn't reach
+merge-deep skips null values, and defaults-deep and lodash.defaultsdeep
+set only what isn't set yet, so the scan's undoing (`exposedHeaders` null) doesn't reach
 `Object.prototype`: the scan notes that the site still
 shows the pollution and should be restarted, and `validate.py` expects
 that note (restart the lab before running it again). mixin-deep 1.3.1

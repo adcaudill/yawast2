@@ -12,7 +12,7 @@ description: "A parameter sends the browser to any URL it is given, by a Locatio
 
 ## What it means
 
-A parameter sends the browser to any URL it is given, by a Location header, a meta refresh, or a script. Phishing links can then start on this trusted site and land on an attacker's; in OAuth and SSO flows, redirects to attacker hosts can leak tokens.
+A parameter sends the browser to any URL it is given, by a Location header, a meta refresh, or a script. Phishing links can then start on this trusted site and land on an attacker's; in OAuth and SSO flows, redirects to attacker hosts can leak tokens. The input may be the path (a server redirecting //host, or a directory, as written) or the Referer of a redirect back to where the visitor came from.
 
 ## Impact
 
