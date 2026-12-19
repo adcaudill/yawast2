@@ -7,7 +7,6 @@ import (
 
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
-	"github.com/chromedp/chromedp"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
@@ -77,7 +76,7 @@ func (t *Tab) setCookies(u *url.URL, header string) error {
 	if len(params) == 0 {
 		return nil
 	}
-	_, err := chromedp.Call(t.ctx, network.SetCookies, network.SetCookiesParams{Cookies: params})
+	_, err := call(t.ctx, network.SetCookies, network.SetCookiesParams{Cookies: params})
 	return err
 }
 
@@ -87,7 +86,7 @@ func (t *Tab) enableFetch() error {
 	t.mu.Lock()
 	auth := t.intercepting
 	t.mu.Unlock()
-	_, err := chromedp.Call(t.ctx, fetch.Enable, fetch.EnableParams{HandleAuthRequests: &auth,
+	_, err := call(t.ctx, fetch.Enable, fetch.EnableParams{HandleAuthRequests: &auth,
 		Patterns: []*fetch.RequestPattern{{URLPattern: "*", RequestStage: fetch.RequestStageRequest}}})
 	return err
 }
@@ -144,7 +143,7 @@ func (t *Tab) credentialEvent(ev any) {
 			return // not ours, or the tap continues it
 		}
 		params := t.continueParams(e)
-		go func() { _, _ = chromedp.Call(t.ctx, fetch.ContinueRequest, params) }()
+		go func() { _, _ = call(t.ctx, fetch.ContinueRequest, params) }()
 	case *fetch.EventAuthRequired:
 		t.mu.Lock()
 		on := t.intercepting
@@ -162,7 +161,7 @@ func (t *Tab) credentialEvent(ev any) {
 			}
 		}
 		go func() {
-			_, _ = chromedp.Call(t.ctx, fetch.ContinueWithAuth, fetch.ContinueWithAuthParams{RequestID: e.RequestID, AuthChallengeResponse: resp})
+			_, _ = call(t.ctx, fetch.ContinueWithAuth, fetch.ContinueWithAuthParams{RequestID: e.RequestID, AuthChallengeResponse: resp})
 		}()
 	}
 }
@@ -174,6 +173,6 @@ func (t *Tab) SetExtraHeaders(headers map[string]string) error {
 	for k, v := range headers {
 		h[k] = v
 	}
-	_, err := chromedp.Call(t.ctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: h})
+	_, err := call(t.ctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: h})
 	return err
 }

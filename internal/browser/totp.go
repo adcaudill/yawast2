@@ -187,7 +187,7 @@ func (t *Tab) QRImage(ctx context.Context, i int) ([]byte, error) {
 	beyond := true
 	// A margin of white around the code helps the decoder find it.
 	const pad = 12
-	res, err := chromedp.Call(t.ctx, page.CaptureScreenshot, page.CaptureScreenshotParams{Format: page.CaptureScreenshotFormatPng,
+	res, err := call(t.ctx, page.CaptureScreenshot, page.CaptureScreenshotParams{Format: page.CaptureScreenshotFormatPng,
 		CaptureBeyondViewport: &beyond, Clip: &page.Viewport{X: r.X - pad, Y: r.Y - pad, Width: r.W + 2*pad, Height: r.H + 2*pad, Scale: 2}})
 	if err != nil {
 		return nil, err

@@ -10,7 +10,6 @@ import (
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/webauthn"
-	"github.com/chromedp/chromedp"
 )
 
 // Passkey is a WebAuthn credential for the virtual authenticator.
@@ -39,10 +38,10 @@ type passkeyState struct {
 // each scan's starts above the last's, as sites that check for a cloned
 // authenticator want.
 func (t *Tab) AddAuthenticator(key *Passkey) error {
-	if _, err := chromedp.Call(t.ctx, webauthn.Enable, webauthn.EnableParams{}); err != nil {
+	if _, err := call(t.ctx, webauthn.Enable, webauthn.EnableParams{}); err != nil {
 		return fmt.Errorf("enabling WebAuthn: %w", err)
 	}
-	res, err := chromedp.Call(t.ctx, webauthn.AddVirtualAuthenticator, webauthn.AddVirtualAuthenticatorParams{
+	res, err := call(t.ctx, webauthn.AddVirtualAuthenticator, webauthn.AddVirtualAuthenticatorParams{
 		Options: &webauthn.VirtualAuthenticatorOptions{
 			Protocol: webauthn.AuthenticatorProtocolCtap2, Ctap2version: webauthn.Ctap2versionCtap21,
 			Transport: webauthn.AuthenticatorTransportInternal, HasResidentKey: true, HasUserVerification: true,
@@ -61,7 +60,7 @@ func (t *Tab) AddAuthenticator(key *Passkey) error {
 	cred := addCredential{CredentialID: key.CredentialID, IsResidentCredential: true, RpID: key.RPID,
 		PrivateKey: key.PrivateKey, UserHandle: key.UserHandle, UserName: key.UserName,
 		SignCount: float64(time.Now().Unix())}
-	if _, err := chromedp.Call(t.ctx, addCredentialCmd, addCredentialParams{AuthenticatorID: id, Credential: cred}); err != nil {
+	if _, err := call(t.ctx, addCredentialCmd, addCredentialParams{AuthenticatorID: id, Credential: cred}); err != nil {
 		return fmt.Errorf("adding the passkey: %w", err)
 	}
 	return nil
@@ -288,7 +287,7 @@ const watchWebAuthnJS = `(() => {
 // WatchWebAuthn has the tab note, on every page it loads from now, whether
 // the page asks for a passkey (see LoginAttempt.KeyAsked).
 func (t *Tab) WatchWebAuthn() error {
-	_, err := chromedp.Call(t.ctx, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: watchWebAuthnJS})
+	_, err := call(t.ctx, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: watchWebAuthnJS})
 	if err == nil {
 		t.mu.Lock()
 		t.watchingKeys = true

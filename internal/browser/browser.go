@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"os/exec"
@@ -18,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
@@ -252,6 +254,11 @@ func (p *Pool) newTab(ctx context.Context, onEvent func(any), isolated bool, opt
 	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}, isolated: isolated}
 	stop := context.AfterFunc(ctx, cancel)
 	t.cancel = func() { stop(); cancel() }
+	// The first command creates the tab's target, which lives as long as
+	// the context that command ran on: it runs on the tab's own, and a
+	// watchdog cancels that if Chrome doesn't answer in time (a stalled
+	// browser would otherwise hold the check, and the scan, for good).
+	watchdog := time.AfterFunc(commandTimeout, cancel)
 	err := chromedp.Listen(tctx, func(ev any) {
 		t.observe(ev)
 		t.credentialEvent(ev)
@@ -262,6 +269,10 @@ func (p *Pool) newTab(ctx context.Context, onEvent func(any), isolated bool, opt
 	})
 	if err == nil {
 		_, err = chromedp.Call(tctx, network.Enable, network.EnableParams{})
+	}
+	if !watchdog.Stop() {
+		// It fired: the tab is cancelled, whatever the commands returned.
+		err = fmt.Errorf("browser: Chrome didn't open a tab within %s", commandTimeout)
 	}
 	if err == nil {
 		err = t.applyCredentials()
@@ -303,7 +314,7 @@ func (t *Tab) dismissDialogs() {
 		if err != nil {
 			return
 		}
-		_, _ = chromedp.Call(t.ctx, page.HandleJavaScriptDialog, page.HandleJavaScriptDialogParams{Accept: false})
+		_, _ = call(t.ctx, page.HandleJavaScriptDialog, page.HandleJavaScriptDialogParams{Accept: false})
 	}
 }
 
@@ -476,6 +487,20 @@ func Evaluate[T any](t *Tab, script string) (T, error) {
 
 // evaluateTimeout bounds one script run in a page.
 const evaluateTimeout = 30 * time.Second
+
+// commandTimeout bounds one CDP command (opening a tab, setting cookies,
+// a screenshot): Chrome answers these at once unless it has stalled.
+const commandTimeout = 30 * time.Second
+
+// call runs one CDP command on ctx (a tab's, whose target exists), bounded
+// by commandTimeout: a browser that stops answering (Chrome starved under
+// load) fails the command instead of holding the check that sent it, and
+// the scan, until the run's own deadline.
+func call[P, R any](ctx context.Context, cmd cdp.Command[P, R], params P) (R, error) {
+	cctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	defer cancel()
+	return chromedp.Call(cctx, cmd, params)
+}
 
 // frame records a WebSocket's text message on its request (t.mu held).
 func (t *Tab) frame(id network.RequestID, f *network.WebSocketFrame, sent bool) {
