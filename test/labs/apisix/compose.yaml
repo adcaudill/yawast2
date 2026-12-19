@@ -18,3 +18,16 @@ services:
     <<: *apisix
     volumes: ["./config-custom.yml:/usr/local/apisix/conf/config.yaml:ro"]
     ports: ["127.0.0.1:9982:9080"]
+  # CVE-2022-24112: the Admin API kept to 127.0.0.0/24 (as shipped), and
+  # batch-requests sends a request to it from 127.0.0.1 with the caller's
+  # X-Real-IP; 2.12.1 drops it. Apache's images.
+  apisix-2120:
+    image: apache/apisix:2.12.0-alpine
+    depends_on: [etcd]
+    volumes: ["./config-local.yml:/usr/local/apisix/conf/config.yaml:ro"]
+    ports: ["127.0.0.1:10722:9080"]
+  apisix-2121:
+    image: apache/apisix:2.12.1-alpine
+    depends_on: [etcd]
+    volumes: ["./config-local-fixed.yml:/usr/local/apisix/conf/config.yaml:ro"]
+    ports: ["127.0.0.1:10723:9080"]
