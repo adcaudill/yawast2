@@ -324,3 +324,59 @@ func TestContentTypeSpaces(t *testing.T) {
 		t.Fatalf("findings %+v", rep.Findings)
 	}
 }
+
+// TestAccept: Rails 7.1's quality parameter search, /\s*;\s*q="?/ over
+// Accept, simulated: quadratic over a run of spaces before "x;", answered
+// 406 as Rails answers an Accept it can't serve (CVE-2024-26142). The 406
+// isn't taken for a refusal.
+func TestAccept(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a := r.Header.Get("Accept")
+		if i := strings.Index(a, "  "); i >= 0 && strings.HasSuffix(a, "x;") {
+			time.Sleep(ms(math.Pow(float64(len(a)-i-2)/1000, 2)))
+			w.WriteHeader(http.StatusNotAcceptable)
+			return
+		}
+		_, _ = fmt.Fprint(w, "<html><body>home</body></html>")
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Accept" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.Contains(found[0].Evidence.Data["cve"], "CVE-2024-26142") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}
+
+// TestRange: Rack's byte range match, /(\d*)-(\d*)/ over each range,
+// simulated on the stylesheet the page links to: quadratic over a run of
+// digits before "x-" (CVE-2022-44570).
+func TestRange(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/assets/site.css" {
+			rg := strings.TrimPrefix(r.Header.Get("Range"), "bytes=")
+			if run := len(rg) - len(strings.TrimLeft(rg, "0123456789")); run > 1000 && strings.HasSuffix(rg, "x-") {
+				time.Sleep(ms(math.Pow(float64(run)/1000, 2)))
+			}
+			w.Header().Set("Content-Type", "text/css")
+			_, _ = fmt.Fprint(w, "body{color:#333}")
+			return
+		}
+		_, _ = fmt.Fprint(w, `<html><head><link rel="stylesheet" href="/assets/site.css"></head><body>home</body></html>`)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Check{})
+	var found []finding.Finding
+	for _, f := range enginetest.Find(rep, rule) {
+		if f.Location.Parameter == "Range" {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 || !strings.HasSuffix(found[0].Location.URL, "/assets/site.css") {
+		t.Fatalf("findings %+v", rep.Findings)
+	}
+}

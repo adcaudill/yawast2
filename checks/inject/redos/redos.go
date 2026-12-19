@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/stack"
@@ -46,6 +48,11 @@ const rule = "inject.redos"
 //   - Accept-Encoding, the same way, on the site's first page: Rack's
 //     quality-value parsing (Rack::Deflater) before 2.2.6.4 and 3.0.6.1,
 //     CVE-2023-27539.
+//   - Accept on the site's first page: a media type, a long run of spaces,
+//     a character, and a semicolon (Rails 7.1 before 7.1.3.1,
+//     CVE-2024-26142).
+//   - Range on a static file the site links to: a long run of digits, then
+//     "x-" (Rack before 2.2.6.2 and 3.0.4.1, CVE-2022-44570).
 //   - If-None-Match on a page with an ETag: a long run of spaces between
 //     two characters, which a header split with /\s*,\s*/ takes quadratic
 //     time over (Rails before 7.0.4.1 on Ruby before 3.2, CVE-2023-22795;
@@ -289,7 +296,9 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, b baseline) 
 	// add sends length n, or reports that the server refused it (too long).
 	add := func(n int) bool {
 		s, ex, err := timed(ctx, send, n, false)
-		if err != nil || (ex != nil && ex.Response.StatusCode >= 400) {
+		// 406 is content negotiation's answer (Rails for an Accept it
+		// can't serve): the request was read, not refused for its length.
+		if err != nil || (ex != nil && ex.Response.StatusCode >= 400 && ex.Response.StatusCode != http.StatusNotAcceptable) {
 			return false
 		}
 		i, _ := slices.BinarySearchFunc(ss, n, func(a sample, n int) int { return a.n - n })
@@ -440,10 +449,20 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 		}
 	}
-	// Accept-Encoding on the site's first page, for Rack.
+	// Accept-Encoding and Accept on the site's first page, for Rack and
+	// Rails.
 	if !noRack {
 		if pages := facts.SortedPages(env.KB); len(pages) > 0 {
-			if f := testAcceptEncoding(ctx, env, pages[0].Request.URL.String()); f != nil {
+			u := pages[0].Request.URL.String()
+			if f := testAcceptEncoding(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
+			if f := testAccept(ctx, env, u); f != nil {
+				env.Emit(*f)
+			}
+		}
+		if u := staticFile(env); u != "" {
+			if f := testRange(ctx, env, u); f != nil {
 				env.Emit(*f)
 			}
 		}
@@ -597,6 +616,104 @@ func testAcceptEncoding(ctx context.Context, env *engine.Env, u string) *finding
 	if f != nil {
 		f.Evidence.Data["cve"] = "CVE-2023-27539 (Rack before 2.2.6.4 and 3.0.6.1, on Ruby before 3.2) when the server is Rack (Rails, Sinatra)"
 	}
+	return f
+}
+
+// testAccept sends Accept as a media type, a long run of spaces, a
+// character, and a semicolon: Rails 7.1 before 7.1.3.1 looked for its
+// quality parameter with /\s*;\s*q="?/, quadratic over the run on Ruby
+// before 3.2 (CVE-2024-26142). The control is the media type with a
+// parameter of letters, as long.
+func testAccept(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		v := "text/html" + strings.Repeat(" ", n) + "x;"
+		if control {
+			// A media type Rails still takes (letters for spaces would
+			// make it unknown: 406), its parameter a run of letters.
+			v = "text/html;" + strings.Repeat("x", n+1)
+		}
+		req.Header.Set("Accept", v)
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`text/html, %s spaces, "x;"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "Accept", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "spaces in a media type", "Accept")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Accept"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2024-26142 (Rails 7.1 before 7.1.3.1, on Ruby before 3.2) when the server is Rails"
+	return f
+}
+
+// staticExt is a static file's extension: what a server serves itself,
+// answering Range requests.
+var staticExt = regexp.MustCompile(`(?i)\.(?:css|js|png|jpe?g|gif|svg|ico|woff2?|txt)$`)
+
+// staticFile is a static file of the site's: a page fetched, or a file a
+// page links to (a stylesheet, a script, an image).
+func staticFile(env *engine.Env) string {
+	for _, ex := range facts.SortedPages(env.KB) {
+		if u := ex.Request.URL; strings.EqualFold(u.Host, env.Target.Host) && staticExt.MatchString(u.Path) {
+			return u.String()
+		}
+	}
+	for _, ex := range facts.SortedPages(env.KB) {
+		links, _ := htmlx.Parse(ex.Request.URL, ex.Body)
+		for _, l := range links {
+			if strings.EqualFold(l.Host, env.Target.Host) && staticExt.MatchString(l.Path) {
+				return l.String()
+			}
+		}
+	}
+	return ""
+}
+
+// testRange asks a static file for a Range of a long run of digits, then
+// "x-": Rack's byte range parsing matched each range with /(\d*)-(\d*)/
+// before 2.2.6.2 and 3.0.4.1, quadratic over the run on Ruby before 3.2
+// (CVE-2022-44570). The control writes letters in place of the digits.
+func testRange(ctx context.Context, env *engine.Env, u string) *finding.Finding {
+	send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return nil, err
+		}
+		run := strings.Repeat("1", n)
+		if control {
+			run = strings.Repeat("a", n)
+		}
+		req.Header.Set("Range", "bytes="+run+"x-")
+		return env.HTTP.Do(req)
+	}
+	b, err := measureBaseline(ctx, send, polyStart)
+	if err != nil {
+		return nil
+	}
+	r, err := polynomial(ctx, env.Log, send, b)
+	if err != nil || r == nil {
+		return nil
+	}
+	top := r.samples[len(r.samples)-1]
+	desc := fmt.Sprintf(`bytes=, %s digits, "x-"`, thousands(top.n))
+	loc := finding.Location{URL: u, Method: http.MethodGet, Parameter: "Range", ParameterIn: string(inject.LocHeader)}
+	f := build(r, loc, desc, "digits in a byte range", "Range")
+	if f.Evidence.Request != nil {
+		f.Evidence.Request.Headers["Range"] = []string{desc}
+	}
+	f.Evidence.Data["cve"] = "CVE-2022-44570 (Rack before 2.2.6.2 and 3.0.4.1, on Ruby before 3.2) when the server is Rack (Rails, Sinatra)"
 	return f
 }
 
