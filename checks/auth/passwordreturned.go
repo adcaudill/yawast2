@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"html"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -30,7 +31,9 @@ const minReturnedPassword = 6
 // the page (over a shoulder, in a cache, in a browser's history) has it.
 // Responses to requests that carried the password themselves (an echo)
 // aren't counted; it's looked for as is, HTML-escaped, and JSON-escaped.
-// The evidence never shows it. No requests of its own.
+// A password of letters only, which may be a word pages use anyway, counts
+// only where it stands as a value (an input's, a JSON string, an element's
+// whole text). The evidence never shows it. No requests of its own.
 type PasswordReturned struct{}
 
 func (PasswordReturned) Meta() engine.Meta {
@@ -52,6 +55,9 @@ func (PasswordReturned) Run(_ context.Context, env *engine.Env) error {
 		return nil
 	}
 	forms := passwordForms(pw)
+	// A password of letters only may be a word pages use anyway (a lab's
+	// "password"): it counts only where it stands as a value.
+	word := letters.MatchString(pw)
 
 	var sources []*httpx.Exchange
 	seen := map[*httpx.Exchange]bool{}
@@ -81,7 +87,7 @@ func (PasswordReturned) Run(_ context.Context, env *engine.Env) error {
 		}
 		form, how := "", ""
 		for _, f := range forms {
-			if bytes.Contains(ex.Body, []byte(f.text)) {
+			if bytes.Contains(ex.Body, []byte(f.text)) && (!word || asValue(ex.Body, f.text)) {
 				form, how = f.text, f.how
 				break
 			}
@@ -113,6 +119,18 @@ func (PasswordReturned) Run(_ context.Context, env *engine.Env) error {
 		})
 	}
 	return nil
+}
+
+// letters is a password of letters only: possibly a word.
+var letters = regexp.MustCompile(`^\pL+$`)
+
+// asValue reports whether text stands in body as a value: an attribute's
+// value="...", a JSON string value, or an element's whole text. Prose that
+// uses the word, and attributes such as type="password", don't count.
+func asValue(body []byte, text string) bool {
+	q := regexp.QuoteMeta(text)
+	re := regexp.MustCompile(`\b(?i:value)\s*=\s*["']?` + q + `["'\s/>]|:\s*"` + q + `"|>\s*` + q + `\s*<`)
+	return re.Match(body)
 }
 
 type passwordForm struct{ text, how string }
