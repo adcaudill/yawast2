@@ -62,7 +62,8 @@ func (Check) Meta() engine.Meta {
 		Description: "Injects template expressions multiplying random numbers, in the syntaxes of the common " +
 			"template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, " +
 			"looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's " +
-			"lookup of an out-of-band host, for templates whose output never shows.",
+			"lookup of an out-of-band host, for templates whose output never shows; and gives pages whose query fills " +
+			"their template EJS's and Pug's render options (settings[view options], pretty) set to code printing a product.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Expression language payloads that wait, for blind injection."}},
@@ -81,6 +82,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("skipped expression language payloads (SpEL, OGNL, Jakarta EL, MVEL, JEXL): nothing the scan collected " +
 			"shows Java; --stack off sends them")
 	}
+	// Express pages that render with the query as their data: the
+	// engine's options come from it too (EJS, Pug).
+	renderOptionsTest(ctx, env)
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err

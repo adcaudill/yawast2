@@ -1,0 +1,6 @@
+mixin line(text)
+  p= text
+html
+  body
+    h1= "Card for " + (typeof name === "undefined" ? "visitor" : name)
+    +line("Thanks for visiting")
