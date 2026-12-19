@@ -9,14 +9,15 @@ import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, url
 
 WAIT = 300
 SERIAL = True
-WATCH = {"inject.sqli", "app.wordpress.cve-2023-6063", "app.wordpress.cve-2024-1698"}
+WATCH = {"inject.sqli", "app.wordpress.cve-2023-6063", "app.wordpress.cve-2024-1698", "app.wordpress.cve-2021-32790", "inject.path-traversal"}
 CHECKS = ("recon.root,discovery.crawl,discovery.wp-rest,discovery.product-endpoints,discovery.params,inject.sqli,"
-          "apps.wordpress-fastest-cache,apps.wordpress-notificationx")
+          "apps.wordpress-fastest-cache,apps.wordpress-notificationx,apps.woocommerce,inject.path-traversal")
 ARGS = ["--level", "intrusive"]
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
     ("Vulnerable plugins", "http://127.0.0.1:10203/", CHECKS, ARGS,
      [("inject.sqli", "@code"), ("inject.sqli", "@order_by"), ("app.wordpress.cve-2023-6063", "@wordpress_logged_in_"),
-      ("app.wordpress.cve-2024-1698", "SLEEP"), ("inject.sqli", "@sccp_id[]"), ("inject.sqli", "@question_id")]),
+      ("app.wordpress.cve-2024-1698", "SLEEP"), ("inject.sqli", "@sccp_id[]"), ("inject.sqli", "@question_id"),
+      ("app.wordpress.cve-2021-32790", "taxonomy"), ("inject.path-traversal", "@eeFile")]),
     ("LearnPress 4.2.7", "http://127.0.0.1:10205/", CHECKS, ARGS,
      [("inject.sqli", "@c_only_fields"), ("inject.sqli", "@c_fields")]),
     ("Fixed plugins", "http://127.0.0.1:10204/", CHECKS, ARGS, []),

@@ -182,6 +182,14 @@ products:
       # Its subscribers' export, by protection ID, which visitors can ask.
       - {path: /wp-admin/admin-ajax.php, query: "action=ays_sccp_results_export_file&sccp_id[]=1&type=json"}
 
+  - name: Simple File List (WordPress plugin)
+    pages: ['/wp-content/plugins/simple-file-list/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/simple-file-list/readme.txt, match: '(?i)=== Simple File List'}
+    endpoints:
+      # Its download script, by file name: open to anyone.
+      - {path: /wp-content/plugins/simple-file-list/includes/ee-downloader.php, query: "eeFile=document.pdf"}
+
   - name: Paid Memberships Pro (WordPress plugin)
     pages: ['/wp-content/plugins/paid-memberships-pro/']
     when: ['/wp-content/|/wp-includes/']

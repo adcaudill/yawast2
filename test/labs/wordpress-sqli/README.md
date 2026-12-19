@@ -7,9 +7,9 @@ wordpress.org), for the generic `inject.sqli` and
 
 | Port | Site | Expected |
 |---|---|---|
-| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on), NotificationX 2.8.2, Secure Copy Content Protection 2.8.1, Perfect Survey 1.5.1 | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain); `app.wordpress.cve-2024-1698` (firm); `inject.sqli` on `admin-ajax.php` `sccp_id[]` (CVE-2021-24931) and `question_id` (CVE-2021-24762) |
+| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on), NotificationX 2.8.2, Secure Copy Content Protection 2.8.1, Perfect Survey 1.5.1, WooCommerce 5.5.0, Simple File List 3.2.7 | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain); `app.wordpress.cve-2024-1698` (firm); `inject.sqli` on `admin-ajax.php` `sccp_id[]` (CVE-2021-24931) and `question_id` (CVE-2021-24762); `app.wordpress.cve-2021-32790` (WooCommerce); `inject.path-traversal` on Simple File List's `eeFile` (CVE-2022-1119) |
 | 10205 | LearnPress 4.2.7 | `inject.sqli` on `/wp-json/learnpress/v1/courses` `c_only_fields` (CVE-2024-8522) and `c_fields` (CVE-2024-8529) |
-| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2, NotificationX 2.8.3, Secure Copy Content Protection 2.8.2, Perfect Survey 1.5.2 | nothing |
+| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2, NotificationX 2.8.3, Secure Copy Content Protection 2.8.2, Perfect Survey 1.5.2, WooCommerce 5.5.1, Simple File List 3.2.8 | nothing |
 
 Each site has two LearnPress courses (its course list loads them with a
 script, from `archive-course`).
@@ -84,3 +84,23 @@ oldest release, 9.0.1, already casts `id`), and WP Statistics'
 CVE-2022-0651 (13.1.5's hit route, in its cache-compatibility mode,
 recorded hits with a page type and ID that sleep, but didn't run the page
 query in the lab).
+
+## WooCommerce (CVE-2021-32790) and Simple File List (CVE-2022-1119)
+
+- **WooCommerce**'s Store API (`/wp-json/wc/store/products/collection-data`)
+  decodes an attribute count's `taxonomy` twice more, with `rawurldecode`,
+  before it reaches SQL: only a payload encoded three times, with spaces as
+  `%20` (`%252522%252529%252520OR...`), sleeps. The generic SQL injection
+  check encodes once, and doubling every payload for one product's quirk
+  isn't worth the requests, so `apps.woocommerce` sends that one, timed.
+- **Simple File List**'s download script
+  (`includes/ee-downloader.php?eeFile=`) refuses `../` but serves an
+  absolute path: `inject.path-traversal` finds it with `/etc/passwd`,
+  through the product endpoints catalog (the plugin's readme recognizes
+  it). 3.2.8 removed the script.
+
+Not shown: WPS Hide Login's CVE-2021-24917 (1.8.8, wordpress.org's
+closest release to the fix, didn't reveal the hidden login page through
+the paths the fix changed; 1.9.1 did through `/wp-admin/?wc-ajax=1`, a
+later flaw) and Ultimate Member's CVE-2024-1071 (its member directory is
+created by its setup wizard, which the lab doesn't run).
