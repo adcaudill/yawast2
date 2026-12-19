@@ -1,0 +1,4 @@
+[{"id":"tab1","type":"tab","label":"Lab"},
+ {"id":"grp1","type":"ui_group","name":"Status","tab":"uitab","width":"6"},
+ {"id":"uitab","type":"ui_tab","name":"Home","icon":"dashboard"},
+ {"id":"txt1","type":"ui_text","z":"tab1","group":"grp1","order":1,"width":0,"height":0,"name":"","label":"Lab","format":"{{msg.payload}}","layout":"row-spread","x":300,"y":100,"wires":[]}]

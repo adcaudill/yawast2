@@ -194,6 +194,23 @@ products:
       # sample, and the format names the output.
       - {path: /worker/cpu_profile, query: "pid=1&duration=1&format=flamegraph"}
 
+  - name: Node-RED Dashboard
+    pages: ['<body[^>]*ng-app="ui"', '/ui_base/']
+    # Node-RED's editor (or its dashboard) shows: the dashboard's page,
+    # at /ui/ (the one way its pages show).
+    when: ['<title>Node-RED', 'ng-app="ui"']
+    probe: {path: /ui/, match: 'ng-app="ui"'}
+    # node-red-dashboard's own files (widgets' scripts and styles), which
+    # nothing links to.
+    directories: [/ui_base/js, /ui_base/css]
+
+  - name: Jellyfin
+    pages: ['<title>Jellyfin</title>']
+    probe: {path: /System/Info/Public, match: '"ProductName"\s*:\s*"Jellyfin Server"'}
+    endpoints:
+      # Fetches an image by URL for the library's artwork.
+      - {path: /Images/Remote, query: "imageUrl=https://example.com/poster.jpg"}
+
   - name: Grafana
     pages: ['grafanaBootData']
     # Plugins every Grafana ships: their static files are served from here.
