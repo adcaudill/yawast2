@@ -2345,6 +2345,22 @@
     ]
   },
   {
+    "id": "apps.icingaweb2",
+    "name": "Icinga Web 2 file read (CVE-2022-24716)",
+    "description": "On Icinga Web 2, asks its library route for /etc/passwd (lib/icinga/icinga-php-thirdparty/etc/passwd): the file served means anyone reads the server's files. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "icinga",
+      "php",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.icingaweb2.cve-2022-24716"
+    ]
+  },
+  {
     "id": "apps.influxdb",
     "name": "InfluxDB JWT with an empty secret (CVE-2019-20933)",
     "description": "On InfluxDB 1.x, sends SHOW DATABASES with a JWT naming admin signed with an empty secret, after an anonymous one is refused: the list returned means anyone can act as any user. Read only.",
@@ -3260,6 +3276,22 @@
     ],
     "rules": [
       "app.solr.cve-2021-27905"
+    ]
+  },
+  {
+    "id": "apps.sonarqube",
+    "name": "SonarQube settings readable without credentials (CVE-2020-27986)",
+    "description": "On SonarQube, lists /api/settings/values without credentials: the settings served (with their credentials, where set) mean anyone reads them. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "sonarqube",
+      "java",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.sonarqube.cve-2020-27986"
     ]
   },
   {
@@ -5311,7 +5343,7 @@
   {
     "id": "inject.ssti",
     "name": "Server-side template injection",
-    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows.",
+    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows; and gives pages whose query fills their template EJS's and Pug's render options (settings[view options], pretty) set to code printing a product.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

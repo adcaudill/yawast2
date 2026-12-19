@@ -35,7 +35,12 @@ Not listed:
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
   CVE-2016-10539, mixin-deep's CVE-2019-10746, Django's CVE-2024-42005,
   path-to-regexp's CVE-2024-45296, Koa's CVE-2025-25200), Spring's CVE-2024-38819 (a symbolic
-  link the scan can't know of, `test/labs/spring-routerfn`), Flowise's
+  link the scan can't know of, `test/labs/spring-routerfn`), Shiro's
+  CVE-2022-32532 (its own invalid-request filter refuses the line break in
+  a default setup), Redash's CVE-2021-41192 (before 10.0.0 it sets no
+  session cookie before signing in, so its default secret can't be
+  checked), Title Experiments Free's CVE-2022-0784 and WP Statistics'
+  CVE-2022-0651 (`test/labs/wordpress-sqli`), Flowise's
   CVE-2024-36420 (not tested: a file name that doesn't exist crashes the
   server), Ollama's CVE-2024-39722 and CVE-2024-37032 (`test/labs/ollama`), Rack's
   CVE-2020-8161 (`Rack::Directory` lists outside its root only through a
@@ -223,6 +228,8 @@ adds its row.
 | Flask-CORS | CVE-2024-6221 | Private network access allowed to any origin by default (until 5.0.0; 4.0.2 made it an option) | `http.cors.private-network` | `http.cors`, safe | Generic, validated (4.0.1) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
 | Express | CVE-2017-16119 | ReDoS in `If-None-Match` (fresh) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (4.15.4) |
+| EJS | CVE-2022-29078 | `settings[view options][outputFunctionName]` from the query string compiled into the page (a printed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (3.1.6) |
+| Pug | CVE-2021-21353 | `pretty` from the query string compiled into the page where a mixin is called (a printed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (3.0.0 with pug-code-gen 3.0.1) |
 | python-multipart | CVE-2024-24762 | ReDoS in `Content-Type` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (0.0.6) |
 | lodash | CVE-2018-3721 | Server-side prototype pollution through `merge` | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (4.17.4) |
 | deep-extend | CVE-2018-3750 | Server-side prototype pollution through its merge | `inject.prototype-pollution.server` | `inject.prototype-pollution-server`, dangerous | Generic, validated (0.5.0) |
@@ -320,6 +327,10 @@ adds its row.
 | Node-RED Dashboard | CVE-2021-3223 | `/ui_base/` decodes `..%2f` after choosing the file (its directory from the product catalog) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.26.1) |
 | Jellyfin | CVE-2021-29490 | `/Images/Remote` fetches any URL and answers with it (the endpoint from the product catalog; its own page fetched) | `inject.ssrf` | `inject.ssrf`, safe | Generic, validated (10.7.2) |
 | GLPI | CVE-2022-35914 | The bundled htmLawed test page calls the hook it's given (`sprintf` formats the text) | `app.glpi.cve-2022-35914` | `apps.glpi`, safe | Probe, validated (10.0.2) |
+| Casdoor | CVE-2022-24124 | The organization list's `field` (a column's name) reaches SQL (the endpoint from the product catalog; error-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.13.0) |
+| SonarQube | CVE-2020-27986 | `/api/settings/values` listed without credentials (the credential settings named) | `app.sonarqube.cve-2020-27986` | `apps.sonarqube`, safe | Probe, validated (8.4.2) |
+| Icinga Web 2 | CVE-2022-24716 | The library route serves `/etc/passwd` (`lib/icinga/icinga-php-thirdparty/etc/passwd`) | `app.icingaweb2.cve-2022-24716` | `apps.icingaweb2`, safe | Probe, validated (2.9.5) |
+| Gitblit | CVE-2022-31268 | `/<directory>//../WEB-INF/web.xml` serves the deployment descriptor | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.9.3) |
 | MLflow | CVE-2023-2780, CVE-2023-1177 | A model version whose source is `file://localhost/etc/` serves its files (CVE-2023-1177 named from the release, before 2.2.1) | `app.mlflow.cve-2023-2780` | `apps.mlflow`, intrusive (a model registered and deleted) | Probe, validated (2.2.0) |
 | MLflow | CVE-2023-2356 | The same, with the source `//etc/` | `app.mlflow.cve-2023-2356` | `apps.mlflow`, intrusive | Probe, validated (2.2.0, 2.3.0) |
 | kafka-ui | CVE-2023-52251 | The message search runs a Groovy filter (a computed product, right and wrong) | `app.kafka-ui.cve-2023-52251` | `apps.kafka-ui`, safe | Probe, validated (0.7.1) |
@@ -396,6 +407,8 @@ adds its row.
 | WooCommerce Payments (WordPress plugin) | CVE-2023-28121 | A header names the user a request runs as (users/me answered as user 1) | `app.wordpress.cve-2023-28121` | `apps.wordpress-woocommerce-payments`, safe | Probe, validated (5.6.1) |
 | Really Simple Security (WordPress plugin) | CVE-2024-10924 | Its two-factor step signs in without checking the nonce (a cookie for a user no site has) | `app.wordpress.cve-2024-10924` | `apps.wordpress-really-simple-security`, safe | Probe, validated (9.1.1) |
 | NotificationX (WordPress plugin) | CVE-2024-1698 | The analytics route's `type` is a column name in an UPDATE (a sleep that keeps its WHERE) | `app.wordpress.cve-2024-1698` | `apps.wordpress-notificationx`, intrusive | Probe, validated (2.8.2) |
+| Secure Copy Content Protection (WordPress plugin) | CVE-2021-24931 | `admin-ajax.php`'s export takes `sccp_id[]` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.8.1) |
+| Perfect Survey (WordPress plugin) | CVE-2021-24762 | `admin-ajax.php`'s `get_question` takes `question_id` into SQL (time-based; the action from the product catalog) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.5.1) |
 | Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
 | LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |
 | LearnPress (WordPress plugin) | CVE-2024-8522 | Its REST courses route's `c_only_fields` reaches SQL | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |

@@ -20,7 +20,7 @@ Never evaluate input as an expression: pass it as a variable to a fixed expressi
 
 ## How yawast finds it
 
-The [`inject.ssti`](/checks/#inject.ssti) check (Server-side template injection): Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows. It runs at the safe level.
+The [`inject.ssti`](/checks/#inject.ssti) check (Server-side template injection): Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows; and gives pages whose query fills their template EJS's and Pug's render options (settings[view options], pretty) set to code printing a product. It runs at the safe level.
 
 ## References
 

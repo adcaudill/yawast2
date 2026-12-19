@@ -147,6 +147,11 @@ with yawast's path.
 | [rails-accept](rails-accept/) | `apps.rails` | Rails 5.2.2 rendering a file with `render file:` (vulhub's app; CVE-2019-5418) and 5.2.2.1; checked by `validate.py` |
 | [geoserver-ssrf](geoserver-ssrf/) | `inject.ssrf` | GeoServer 2.19.1 (CVE-2021-40822: TestWfsPost fetches URLs on its own host, any port) and 2.22.1; from the root, the form given by the product catalog; checked by `validate.py` |
 | [yapi-nosqli](yapi-nosqli/) | `inject.nosqli` | YApi 1.10.2 (its token lookups take a JSON object as a MongoDB query; QVD-2022-44046, no CVE) and 1.12.0; from the root, the request given by the product catalog; checked by `validate.py` |
+| [express-render](express-render/) | `inject.ssti` | Express rendering pages with the query string as their data: EJS 3.1.6 (CVE-2022-29078) and Pug 3.0.0 (CVE-2021-21353), and their fixes; checked by `validate.py` |
+| [casdoor](casdoor/) | `inject.sqli` | Casdoor 1.13.0 (CVE-2022-24124: the organization list's field) and 1.14.0; checked by `validate.py` |
+| [sonarqube](sonarqube/) | `apps.sonarqube` | SonarQube 8.4.2 (CVE-2020-27986: settings without credentials) and 8.6.0; checked by `validate.py` |
+| [icingaweb2](icingaweb2/) | `apps.icingaweb2` | Icinga Web 2 2.9.5 (CVE-2022-24716: the library route reads any file) and 2.9.6; checked by `validate.py` |
+| [gitblit](gitblit/) | `http.static-traversal` | Gitblit 1.9.3 (CVE-2022-31268: `/<directory>//../WEB-INF/web.xml`) and 1.10.0, over HTTPS; checked by `validate.py` |
 | [ollama](ollama/) | `apps.ollama` | Ollama 0.5.4 (CVE-2024-39719: `/api/create` tells which files exist) and 0.5.5; checked by `validate.py` |
 | [streamlit](streamlit/) | `http.static-traversal` | Streamlit 1.11.0 (CVE-2022-35918: a custom component's files climb out) and 1.11.1; checked by `validate.py` (needs Chrome) |
 | [node-red](node-red/) | `http.static-traversal` | Node-RED with node-red-dashboard 2.26.1 (CVE-2021-3223: `/ui_base/` and `..%2f`) and 2.26.2; checked by `validate.py` |
@@ -175,7 +180,7 @@ with yawast's path.
 | [fastapi-csrf](fastapi-csrf/) | `http.csrf-validation` | a FastAPI shop whose script posts JSON with a session cookie: 0.65.1 (CVE-2021-32677: the JSON read as `text/plain`) and 0.65.2; checked by `validate.py` |
 | [flask-cors](flask-cors/) | `http.cors` | Flask-CORS 4.0.1 (CVE-2024-6221: private network access) and 5.0.0; checked by `validate.py` |
 | [rack-range](rack-range/) | `http.range-amplification` | Rack 2.2.8 (CVE-2024-26141: overlapping ranges) and 2.2.8.1; checked by `validate.py` |
-| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `apps.wordpress-notificationx`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), NotificationX 2.8.2 (CVE-2024-1698), and their fixes; checked by `validate.py` |
+| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `apps.wordpress-notificationx`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), NotificationX 2.8.2 (CVE-2024-1698), Secure Copy Content Protection 2.8.1 (CVE-2021-24931), Perfect Survey 1.5.1 (CVE-2021-24762), and their fixes; checked by `validate.py` |
 | [wordpress-auth-bypass](wordpress-auth-bypass/) | `apps.wordpress-woocommerce-payments`, `apps.wordpress-really-simple-security` | WooCommerce Payments 5.6.1 (CVE-2023-28121) and Really Simple Security 9.1.1 (CVE-2024-10924), and their fixes; checked by `validate.py` |
 | [salt-api](salt-api/) | `apps.salt-api` | Salt's REST API 3002 (CVE-2020-25592, CVE-2020-16846) and 3002.1; checked by `validate.py` |
 | [adminer-ssrf](adminer-ssrf/) | `apps.adminer-ssrf` | Adminer 4.7.8 (CVE-2021-21311) and 4.7.9, every driver; checked by `validate.py` (needs example.com) |

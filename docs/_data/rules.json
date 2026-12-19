@@ -2148,6 +2148,47 @@
     }
   },
   {
+    "id": "app.icingaweb2.cve-2022-24716",
+    "name": "Icinga Web 2 File Read (CVE-2022-24716)",
+    "severity": "high",
+    "description": "Icinga Web 2 before 2.8.6, 2.9.6 and 2.10 serves any file the web server can read through its route for libraries' static files, without signing in: the icinga-php-thirdparty library's files are looked up from the filesystem's root, and yawast read /etc/passwd that way. Anyone reads the monitoring server's configuration, its database credentials (config/resources.ini) among them.",
+    "remediation": "Update Icinga Web 2 to 2.8.6, 2.9.6 or 2.10 or later, rotate the credentials in its configuration, and keep it off networks that don't need it.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "icinga",
+      "php",
+      "path-traversal"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-24716",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-24716"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.influxdb.cve-2019-20933",
     "name": "InfluxDB JWT with an Empty Secret (CVE-2019-20933)",
     "severity": "critical",
@@ -4669,6 +4710,51 @@
     "compliance": {
       "cwe-top25": [
         "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.sonarqube.cve-2020-27986",
+    "name": "SonarQube Settings Readable Without Credentials (CVE-2020-27986)",
+    "severity": "high",
+    "description": "SonarQube before 8.6 (where forced authentication became the default) lets anyone read its settings through /api/settings/values: yawast listed them without credentials. They include, in the clear, the SMTP account's credentials and the secrets of the SCM and DevOps platform integrations (Subversion, GitLab, GitHub, Bitbucket) where they're set, besides the projects' configuration.",
+    "remediation": "Turn on Force user authentication (sonar.forceAuthentication; the default from 8.6), update SonarQube, and rotate any credentials the settings held while readable.",
+    "cwe": [
+      200,
+      306
+    ],
+    "tags": [
+      "apps",
+      "sonarqube",
+      "java",
+      "information-disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-27986",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-27986"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200",
+        "CWE-306"
       ],
       "nist-800-53": [
         "SI-2"
