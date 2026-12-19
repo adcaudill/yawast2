@@ -19769,6 +19769,50 @@
     }
   },
   {
+    "id": "inject.cmdi.no-shell",
+    "name": "Input in a Shell Command the Server Can't Run",
+    "severity": "medium",
+    "description": "The page runs a shell command (built from its input, when the error shows the input in the command line), and the server can't start the shell: its image has none (Chainguard's, distroless, scratch). Nothing runs now, so this isn't command injection yet; it's the code flaw behind it, and on an image with a shell (a base image changed, a debug image) the same code runs what an attacker sends. The error also shows the server's command lines to anyone.",
+    "remediation": "Don't build shell commands from input: call programs directly with an argument list (execFile, subprocess with a list), or use a library instead of a program. Don't show error details (the command line) in responses.",
+    "cwe": [
+      78,
+      209
+    ],
+    "tags": [
+      "injection",
+      "cmdi"
+    ],
+    "references": [
+      {
+        "title": "OWASP - OS Command Injection Defense Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78",
+        "CWE-77"
+      ],
+      "nist-800-53": [
+        "SI-10"
+      ],
+      "owasp-api": [
+        "API8"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A10"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
     "id": "inject.code",
     "name": "Server-Side Code Injection",
     "severity": "critical",

@@ -20,7 +20,10 @@ import (
 
 func init() { engine.Register(Check{}) }
 
-const rule = "inject.cmdi"
+const (
+	rule        = "inject.cmdi"
+	ruleNoShell = "inject.cmdi.no-shell"
+)
 
 // Check tests each injection point for OS command injection.
 //
@@ -45,7 +48,7 @@ func (Check) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Commands that wait (sleep, ping), for blind injection."}},
 		Tags:          []string{"injection", "cmdi"},
-		Rules:         []string{rule},
+		Rules:         []string{rule, ruleNoShell},
 	}
 }
 
@@ -130,6 +133,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*f)
 			continue
 		}
+		// A shell command the server can't run, its image having no shell:
+		// the delay and the lookup can't show anything, and aren't sent.
+		if f := noShell(ctx, env, p); f != nil {
+			env.Emit(*f)
+			continue
+		}
 		// Out of band (--oob): reported when the target looks the host up,
 		// whenever that is.
 		oobBased(ctx, env, p, *sh)
@@ -192,6 +201,44 @@ func newFinding(p inject.Point, ex *httpx.Exchange, payload, highlight string, c
 		},
 		Evidence: ev,
 	}
+}
+
+// shellMissing matches a runtime's error for a shell it can't start: an
+// image without one (Chainguard's, distroless, scratch). "sh: not found"
+// isn't among them: that's a shell, missing a command.
+var shellMissing = regexp.MustCompile(`spawn /bin/(?:ba)?sh ENOENT|No such file or directory: '/bin/(?:ba)?sh'|` +
+	`fork/exec /bin/(?:ba)?sh: no such file or directory|exec: "(?:ba)?sh": executable file not found|` +
+	`Cannot run program "(?:/bin/)?(?:ba)?sh"`)
+
+// noShell appends ";yw<marker>" to p's value and looks for a runtime's
+// error for a shell it couldn't start: the page runs a shell command, and
+// the server has no shell to run it. The marker echoed with its ";" (Node's
+// error carries the command line: spawnargs, cmd) shows the input went into
+// the command as sent, firm; the error alone shows only that the request
+// runs a shell command, tentative. Nothing runs either way; on an image
+// with a shell, the same code runs what it's sent.
+func noShell(ctx context.Context, env *engine.Env, p inject.Point) *finding.Finding {
+	marker := "yw" + strings.ToLower(inject.Letters(10))
+	payload := ";" + marker
+	ex, err := send(ctx, env, p, wrapper{name: "no-shell"}, payload)
+	if err != nil {
+		return nil
+	}
+	m := shellMissing.Find(ex.Body)
+	if m == nil {
+		return nil
+	}
+	conf, shown := finding.ConfidenceTentative, "the request ran a shell command the server couldn't start (no shell in its image)"
+	if bytes.Contains(ex.Body, []byte(payload)) {
+		conf = finding.ConfidenceFirm
+		shown = "the error for the shell the server couldn't start names the command line, with the input in it as sent " +
+			"(\";" + marker + "\"): the input is put in a shell command"
+	}
+	f := newFinding(p, ex, payload, string(m), conf, map[string]string{"shown": shown,
+		"impact": "nothing runs while the image has no shell; on one with a shell (a base image changed, a debug image), " +
+			"the same code runs what it's sent"})
+	f.RuleID = ruleNoShell
+	return f
 }
 
 // shellKind says which command an output-based payload runs.

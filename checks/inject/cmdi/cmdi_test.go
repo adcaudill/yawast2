@@ -1,6 +1,7 @@
 package cmdi_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"html"
 	"net/http"
@@ -225,5 +226,41 @@ func TestArraySanitizerBypass(t *testing.T) {
 	fs := enginetest.Find(rep, "inject.cmdi")
 	if len(fs) != 1 || !strings.HasSuffix(fs[0].Location.URL, "/service") || fs[0].Evidence.Data["sent_as"] == "" {
 		t.Errorf("findings: %+v", fs)
+	}
+}
+
+// TestNoShell: a page whose shell command fails because the image has no
+// shell is reported: firm where the error names the command line with
+// the input in it (Node's exec error, as JSON), tentative where it only
+// names the shell (Python's subprocess); a page that runs its command in
+// a shell and shows nothing isn't.
+func TestNoShell(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		page func(host string) string
+		want finding.Confidence
+	}{
+		{"node", func(host string) string {
+			b, _ := json.Marshal(map[string]any{"error": "spawn /bin/sh ENOENT", "code": "ENOENT",
+				"spawnargs": []string{"-c", "ping -c 1 " + host}, "cmd": "ping -c 1 " + host})
+			return string(b)
+		}, finding.ConfidenceFirm},
+		{"python", func(string) string { return "<pre>error: [Errno 2] No such file or directory: '/bin/sh'</pre>" },
+			finding.ConfidenceTentative},
+		{"shell", func(string) string { return "<pre>PING 127.0.0.1: 1 packets</pre>" }, 0}, // 0: no finding
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, tt.page(r.URL.Query().Get("host")))
+		}))
+		seed := enginetest.Seed{Points: []inject.Point{point(t, srv.URL, "GET", "/ping", "host", "127.0.0.1")}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, seed, cmdi.Check{})
+		srv.Close()
+		var got finding.Confidence
+		for _, f := range enginetest.Find(rep, "inject.cmdi.no-shell") {
+			got = f.Confidence
+		}
+		if got != tt.want {
+			t.Errorf("%s: confidence %v, want %v", tt.name, got, tt.want)
+		}
 	}
 }

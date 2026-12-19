@@ -53,5 +53,9 @@ The [`inject.cmdi`](/checks/#inject.cmdi) check (OS command injection): Injects 
 - [OWASP - OS Command Injection Defense Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html)
 - [CWE-78](https://cwe.mitre.org/data/definitions/78.html)
 
+## Related findings
+
+- [Input in a Shell Command the Server Can't Run](/rules/inject.cmdi.no-shell/) (`inject.cmdi.no-shell`)
+
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}
