@@ -39,13 +39,13 @@ services:
   setup-vulnerable:
     <<: *setup
     environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10203",
-                  PLUGINS: "paid-memberships-pro.2.9.7 learnpress.4.2.5.7 wp-fastest-cache.1.2.1"}
+                  PLUGINS: "paid-memberships-pro.2.9.7 learnpress.4.2.5.7 wp-fastest-cache.1.2.1 notificationx.2.8.2"}
     volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
     depends_on: [wp-vulnerable]
   setup-fixed:
     <<: *setup
     environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10204",
-                  PLUGINS: "paid-memberships-pro.2.9.8 learnpress.4.2.7.1 wp-fastest-cache.1.2.2"}
+                  PLUGINS: "paid-memberships-pro.2.9.8 learnpress.4.2.7.1 wp-fastest-cache.1.2.2 notificationx.2.8.3"}
     volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
     depends_on: [wp-fixed]
   # LearnPress 4.2.7 on its own: CVE-2024-8522 (c_only_fields) came in a

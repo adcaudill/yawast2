@@ -3,13 +3,13 @@
 WordPress 6.4 with plugins whose SQL injections need no account, each site
 set up by wp-cli (`setup.sh`, the plugins' release zips from
 wordpress.org), for the generic `inject.sqli` and
-`apps.wordpress-fastest-cache`.
+`apps.wordpress-fastest-cache` and `apps.wordpress-notificationx`.
 
 | Port | Site | Expected |
 |---|---|---|
-| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on) | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain) |
+| 10203 | Paid Memberships Pro 2.9.7, LearnPress 4.2.5.7, WP Fastest Cache 1.2.1 (its cache on), NotificationX 2.8.2 | `inject.sqli` on `/wp-json/pmpro/v1/order` `code` (CVE-2023-23488) and `/wp-json/lp/v1/courses/archive-course` `order_by` (CVE-2023-6567), time-based; `app.wordpress.cve-2023-6063` (certain); `app.wordpress.cve-2024-1698` (firm) |
 | 10205 | LearnPress 4.2.7 | `inject.sqli` on `/wp-json/learnpress/v1/courses` `c_only_fields` (CVE-2024-8522) and `c_fields` (CVE-2024-8529) |
-| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2 | nothing |
+| 10204 | Paid Memberships Pro 2.9.8, LearnPress 4.2.7.1, WP Fastest Cache 1.2.2, NotificationX 2.8.3 | nothing |
 
 Each site has two LearnPress courses (its course list loads them with a
 script, from `archive-course`).
@@ -53,3 +53,18 @@ it kept each path's refusals to that path: a path that alone keeps
 refusing, each time for five seconds or more, is given up on (its requests
 get no answer), so the rest of the scan isn't paused for it. A scan of a
 site took over an hour, stalled; it takes about nine minutes now.
+
+## NotificationX (CVE-2024-1698)
+
+Its analytics route (`POST /wp-json/notificationx/v1/analytics`, open to
+anyone) puts `type` into ``UPDATE stats SET `<type>` = `<type>` + 1 WHERE
+nx_id = ... AND created_at = ...``. The generic `inject.sqli` doesn't
+report it, rightly: its time-based payloads that close the backtick end
+the statement with a comment, which would drop the `WHERE` and update every
+row, so they aren't sent to requests that aren't idempotent.
+`apps.wordpress-notificationx` (intrusive) sends a type that keeps the
+statement whole: ``clicks`=`clicks`+(SELECT 0 FROM (SELECT SLEEP(n))x),`clicks`=`clicks``,
+the column set to itself plus a subquery that sleeps (run twice: the type
+appears twice), and to itself again. It updates only the row a click
+would. The plugin is recognized by its REST namespace's routes; its readme
+isn't served.
