@@ -1,0 +1,13 @@
+# GoCD's server, for the generic inject.path-traversal on the business
+# continuity add-on's plugin download (CVE-2021-43287, no authentication):
+# 21.2.0 and 21.3.0 (fixed), the official images. See README.md.
+#   docker compose -f test/labs/gocd/compose.yaml up -d
+services:
+  gocd-2120:
+    image: gocd/gocd-server:v21.2.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10792:8153"]
+  gocd-2130:
+    image: gocd/gocd-server:v21.3.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10793:8153"]

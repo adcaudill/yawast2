@@ -332,6 +332,14 @@ products:
       # holding a value; open without signing in.
       - {path: /api/get-organizations, query: "p=1&pageSize=10&value=built-in&sortField=&sortOrder=&field=name"}
 
+  - name: GoCD
+    pages: ['/go/assets/', 'GoCD']
+    probe: {path: /go/api/v1/health, match: '"health"\s*:\s*"OK"'}
+    endpoints:
+      # The business continuity add-on's plugin download, by name: open
+      # without signing in.
+      - {path: /go/add-on/business-continuity/api/plugin, query: "folderName=external&pluginName=plugin.jar"}
+
   - name: Grafana
     pages: ['grafanaBootData']
     # Plugins every Grafana ships: their static files are served from here.
