@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-// Shiro guards /admin/** (sign in first: it redirects to /login); the rest
-// is public.
+// Shiro guards /admin/** (or SHIRO_CHAIN; sign in first: it redirects to
+// /login); the rest is public.
 @SpringBootApplication
 @RestController
 public class App {
@@ -39,7 +39,11 @@ public class App {
     @Bean
     public ShiroFilterChainDefinition shiroFilterChainDefinition() {
         DefaultShiroFilterChainDefinition chain = new DefaultShiroFilterChainDefinition();
-        chain.addPathDefinition("/admin/**", "authc");
+        // SHIRO_CHAIN overrides the guarded pattern: /admin/* (one segment),
+        // as many apps write it, is what CVE-2020-11989, CVE-2020-13933 and
+        // CVE-2020-17523 slip past.
+        String guarded = System.getenv().getOrDefault("SHIRO_CHAIN", "/admin/**");
+        chain.addPathDefinition(guarded, "authc");
         chain.addPathDefinition("/**", "anon");
         return chain;
     }

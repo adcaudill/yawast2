@@ -73,6 +73,11 @@ type bypass struct {
 	name    string
 	path    func(p string) string // the request's path (escaped)
 	headers func(p string) map[string]string
+	// replaces says the way names no page of its own (the last segment
+	// becomes spaces): it can't be held to a sibling's answer, so a
+	// sibling that doesn't exist must be refused instead, and this
+	// answered (the rule guards the directory, and the way isn't held).
+	replaces bool
 }
 
 var bypasses = []bypass{
@@ -94,6 +99,21 @@ var bypasses = []bypass{
 	{name: "encoded line feed", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0a" }},
 	{name: "encoded carriage return", path: func(p string) string { return strings.TrimSuffix(p, "/") + "%0d" }},
 	{name: "upper case", path: func(p string) string { return withLast(p, strings.ToUpper) }},
+	// Apache Shiro guarding /admin/* (one segment), behind Spring: a
+	// semicolon encoded before the last segment cuts the path Shiro
+	// matches to /admin/ (before 1.6.0, CVE-2020-13933); a slash encoded
+	// twice in it makes two segments to Shiro, which decodes twice (before
+	// 1.5.3, CVE-2020-11989); a segment of spaces is trimmed away by Shiro
+	// (before 1.7.1, CVE-2020-17523). Spring routes each to the page.
+	{name: "double-encoded slash in the last segment", path: func(p string) string {
+		return withLast(p, func(last string) string { return last + "%252fyw" })
+	}},
+	{name: "encoded ; before the last segment", path: func(p string) string {
+		return withLast(p, func(last string) string { return "%3b" + last })
+	}},
+	{name: "a segment of spaces", replaces: true, path: func(p string) string {
+		return withLast(p, func(string) string { return "%20" })
+	}},
 	// A rule matching a path's start as written ("/api/v1/" needs a
 	// session) misses it with its first segment in upper case, which a
 	// router matching without case still routes (Flowise before 1.8.1,
@@ -164,8 +184,14 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 			if string(ex.Body) == string(t.Body) || (homeCmp != nil && homeCmp.Same(ex, home)) {
 				continue
 			}
-			ctl := tryBypass(ctx, env, t.Request.URL, b, missing)
-			if ctl != nil && ctl.Response.StatusCode >= 200 && ctl.Response.StatusCode < 300 {
+			if b.replaces {
+				// The sibling that doesn't exist, asked for as it is, must be
+				// refused: the rule guards what's there, and the way passed it.
+				plain, err := env.HTTP.Get(ctx, t.Request.URL.Scheme+"://"+t.Request.URL.Host+missing)
+				if err != nil || !refusedHere(plain) {
+					continue
+				}
+			} else if ctl := tryBypass(ctx, env, t.Request.URL, b, missing); ctl != nil && ctl.Response.StatusCode >= 200 && ctl.Response.StatusCode < 300 {
 				ctl2 := tryBypass(ctx, env, t.Request.URL, b, missing)
 				if string(ex.Body) == string(ctl.Body) || (ctl2 != nil && inject.NewComparer(ctl, ctl2).Same(ex, ctl)) {
 					continue // the way gets this page for anything
@@ -256,6 +282,13 @@ func tryBypass(ctx context.Context, env *engine.Env, u *url.URL, b bypass, p str
 		return nil
 	}
 	return ex
+}
+
+// refusedHere reports whether ex refuses the request: 401, 403, or a redirect
+// to sign in.
+func refusedHere(ex *httpx.Exchange) bool {
+	st := ex.Response.StatusCode
+	return st == http.StatusUnauthorized || st == http.StatusForbidden || redirectsToSignIn(ex)
 }
 
 // redirectsToSignIn reports whether ex redirects to a sign-in page on the

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -188,6 +190,42 @@ func TestForbiddenFirstSegmentCase(t *testing.T) {
 		found := enginetest.Find(rep, "http.forbidden.bypass")
 		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "upper case first segment"; got == fixed {
 			t.Errorf("fixed %v: %+v", fixed, found)
+		}
+	}
+}
+
+// TestForbiddenSpaceSegment: a guard on /admin/* that trims a segment of
+// spaces away (Shiro before 1.7.1, CVE-2020-17523) lets /admin/%20 through
+// while a sibling that doesn't exist is refused: reported. Where the
+// sibling isn't refused either, nothing is (the directory isn't guarded).
+func TestForbiddenSpaceSegment(t *testing.T) {
+	for _, guarded := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			last := strings.TrimSpace(strings.TrimPrefix(r.URL.Path, "/admin/"))
+			switch {
+			case raw == "/":
+				fmt.Fprint(w, `<html><a href="/admin/settings">Settings</a></html>`)
+			case raw == "/login":
+				fmt.Fprint(w, "<html><form><input name=username><input type=password name=password></form></html>")
+			case strings.HasPrefix(raw, "/admin/") && guarded && last != "":
+				http.Redirect(w, r, "/login", http.StatusFound)
+			case strings.HasPrefix(raw, "/admin/") && raw == "/admin/settings":
+				http.Redirect(w, r, "/login", http.StatusFound)
+			case strings.HasPrefix(raw, "/admin/"):
+				fmt.Fprintf(w, "<html><h1>Administration: %s</h1></html>", r.URL.Path[len("/admin/"):])
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, Forbidden{})
+		srv.Close()
+		var got bool
+		for _, f := range enginetest.Find(rep, "http.forbidden.bypass") {
+			got = got || f.Evidence.Data["technique"] == "a segment of spaces"
+		}
+		if got != guarded {
+			t.Errorf("guarded %v: reported %v", guarded, got)
 		}
 	}
 }

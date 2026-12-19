@@ -15,3 +15,23 @@ services:
     image: vulhub/shiro:1.0.0
     platform: linux/amd64
     ports: ["127.0.0.1:9953:8080"]
+  shiro-152-one:   # Shiro 1.5.2, /admin/* guarded (CVE-2020-11989, CVE-2020-13933, CVE-2020-17523)
+    build: {context: ./app, args: {SHIRO: "1.5.2"}}
+    environment: {SHIRO_CHAIN: "/admin/*"}
+    ports: ["127.0.0.1:9954:8080"]
+  shiro-153:   # Shiro 1.5.3, /admin/* guarded (CVE-2020-13933, CVE-2020-17523)
+    build: {context: ./app, args: {SHIRO: "1.5.3"}}
+    environment: {SHIRO_CHAIN: "/admin/*"}
+    ports: ["127.0.0.1:9955:8080"]
+  shiro-160:   # Shiro 1.6.0, /admin/* guarded (CVE-2020-17523)
+    build: {context: ./app, args: {SHIRO: "1.6.0"}}
+    environment: {SHIRO_CHAIN: "/admin/*"}
+    ports: ["127.0.0.1:9956:8080"]
+  shiro-170:   # Shiro 1.7.0, /admin/* guarded (CVE-2020-17523)
+    build: {context: ./app, args: {SHIRO: "1.7.0"}}
+    environment: {SHIRO_CHAIN: "/admin/*"}
+    ports: ["127.0.0.1:9957:8080"]
+  shiro-171:   # Shiro 1.7.1, /admin/* guarded (fixed)
+    build: {context: ./app, args: {SHIRO: "1.7.1"}}
+    environment: {SHIRO_CHAIN: "/admin/*"}
+    ports: ["127.0.0.1:9958:8080"]
