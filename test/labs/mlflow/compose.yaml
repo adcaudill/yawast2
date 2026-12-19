@@ -1,0 +1,21 @@
+# MLflow's tracking server with its model registry (no authentication, as
+# it ships), for apps.mlflow: a model version whose source names the
+# server's own files has them served as its artifacts: file://localhost/
+# (CVE-2023-2780; CVE-2023-1177 on 2.2.0) and //etc/ (CVE-2023-2356) on
+# 2.2.0, //etc/ only on 2.3.0, and 2.3.1 (fixed). The official images. See README.md.
+#   docker compose -f test/labs/mlflow/compose.yaml up -d
+x-mlflow: &mlflow
+  command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000"]
+services:
+  mlflow-220:
+    <<: *mlflow
+    image: ghcr.io/mlflow/mlflow:v2.2.0
+    ports: ["127.0.0.1:10736:5000"]
+  mlflow-230:
+    <<: *mlflow
+    image: ghcr.io/mlflow/mlflow:v2.3.0
+    ports: ["127.0.0.1:10737:5000"]
+  mlflow-231:
+    <<: *mlflow
+    image: ghcr.io/mlflow/mlflow:v2.3.1
+    ports: ["127.0.0.1:10738:5000"]
