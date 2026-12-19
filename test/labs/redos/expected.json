@@ -25,6 +25,7 @@
  "php": [],
  "go": [],
  "rack-309": [
+  "GET / Forwarded (firm)",
   "POST / Content-Type (firm)"
  ],
  "rack-3091": [],
@@ -46,5 +47,13 @@
  "rails-704": [
   "GET / X-Forwarded-Host (firm)"
  ],
- "rails-7041": []
+ "rails-7041": [],
+ "bottle-3125": [
+  "GET / Cookie (firm)"
+ ],
+ "bottle-3126": [],
+ "tornado-641": [
+  "GET / Cookie (firm)"
+ ],
+ "tornado-642": []
 }

@@ -33,7 +33,9 @@ Not listed:
   those whose labs couldn't show the flaw or its fix (Werkzeug's
   CVE-2020-28724, Bottle's CVE-2016-9964, Sequelize's CVE-2023-22578,
   systeminformation's CVE-2020-7752, Django's CVE-2023-36053, negotiator's
-  CVE-2016-10539, mixin-deep's CVE-2019-10746),
+  CVE-2016-10539, mixin-deep's CVE-2019-10746, Django's CVE-2024-42005,
+  path-to-regexp's CVE-2024-45296), Spring's CVE-2024-38819 (a symbolic
+  link the scan can't know of, `test/labs/spring-routerfn`),
   and ComfyUI's CVE-2026-22777 (`test/labs/comfyui`: showing it means
   changing the configuration).
   The labs' READMEs say why.
@@ -122,6 +124,7 @@ adds its row.
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | The same segments, from the root (Java only) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.5) |
+| Spring Framework (functional web) | CVE-2024-38816 | `RouterFunctions.resources` on a directory: a `.` and encoded slashes before the climb (empty segments its check counted as directories) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.1.12) |
 | Elasticsearch | CVE-2015-3337 | Site plugins serve files through `../` (reads /etc/passwd) | `app.elasticsearch.cve-2015-3337` | `apps.elasticsearch-plugin`, safe | Probe, validated (1.4.4) |
 | Elasticsearch | CVE-2015-3337 | The same, from `/_plugin/head/` (the product catalog names it) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.4.4) |
 | Apache Struts 2 | CVE-2013-2251 | S2-016: OGNL after a `redirect:` prefix (a computed redirect) | `app.struts.cve-2013-2251` | `apps.struts`, safe | Probe, validated (2.3.13) |
@@ -176,6 +179,8 @@ adds its row.
 | st (Node.js) | CVE-2014-3744 | `%2e%2e` and `%2f` climb out of the served directory (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (0.2.4) |
 | serve (Node.js) | CVE-2018-3712 | `%2e%2e` lists any directory (its files refused): the listing of /etc | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (6.4.8) |
 | Django | CVE-2022-34265 | `Trunc()`/`Extract()` kind reaches SQL (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (4.0.5) |
+| Django | CVE-2022-28346 | `annotate()`'s column alias from the request reaches SQL (a double quote) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.2.3, 2.2.4, 4.0.3) |
+| Django | CVE-2019-14234 | A JSON field's key from the request reaches SQL, in a filter and in `values()` (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (2.2.3) |
 | Django | CVE-2020-7471 | `StringAgg`'s delimiter put in SQL unescaped (PostgreSQL) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (3.0.2) |
 | SQLAlchemy | CVE-2019-7164 | A plain string given to `order_by()` taken as SQL (boolean-based) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
 | SQLAlchemy | CVE-2019-7548 | The same, `group_by()` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (1.2.17) |
@@ -190,6 +195,9 @@ adds its row.
 | Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
 | Rack | CVE-2022-44570 | ReDoS in a static file's `Range` (a run of digits, then `x-`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6) |
+| Rack | CVE-2024-26146 | ReDoS in `Forwarded` (`for=a`, a run of spaces, then `x;`), read for any absolute URL | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
+| Python (http.cookies) | CVE-2024-7592 | ReDoS in the Cookie header (a quoted value of escaped backslashes): Bottle, CherryPy | `inject.redos` | `inject.redos`, intrusive | Generic, validated (Python 3.12.5, Bottle) |
+| Tornado | CVE-2024-52804 | The same, in its own cookie parsing | `inject.redos` | `inject.redos`, intrusive | Generic, validated (6.4.1) |
 | Rails | CVE-2023-22792 | ReDoS in a cookie's `domain: :all` over the host X-Forwarded-Host sets (a run of letters, then `..`) | `inject.redos` | `inject.redos`, dangerous | Generic, validated (7.0.4) |
 | Rails | CVE-2024-26142 | ReDoS in `Accept` (a media type, a run of spaces, then `x;`; answered 406) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.1.3) |
 | Ruby | CVE-2017-17405 | Net::FTP's `getbinaryfile` opens a local file name starting with `\|` as a command (a delay; the lookup with `--oob`) | `inject.cmdi` | `inject.cmdi`, intrusive (safe with `--oob`) | Generic, validated (2.4.1) |
@@ -322,6 +330,11 @@ adds its row.
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
 | Loginizer (WordPress plugin) | CVE-2020-27615 | A failed sign-in's username reaches SQL (not tried: each try counts toward its lockout) | `app.wordpress.cve-2020-27615` | `apps.wordpress-loginizer`, safe | Version (readme), validated (1.6.3) |
+| WP Fastest Cache (WordPress plugin) | CVE-2023-6063 | A wordpress_logged_in cookie's user name reaches SQL (time-based, balanced) | `app.wordpress.cve-2023-6063` | `apps.wordpress-fastest-cache`, intrusive | Probe, validated (1.2.1) |
+| Paid Memberships Pro (WordPress plugin) | CVE-2023-23488 | Its REST order route's `code` reaches SQL (time-based; a route refused until sent `code`) | `inject.sqli` | `inject.sqli` with `discovery.params`, `discovery.product-endpoints`, intrusive | Generic, validated (2.9.7) |
+| LearnPress (WordPress plugin) | CVE-2023-6567 | The course list's REST route `order_by` reaches SQL (time-based; not in the REST index) | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.5.7) |
+| LearnPress (WordPress plugin) | CVE-2024-8522 | Its REST courses route's `c_only_fields` reaches SQL | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |
+| LearnPress (WordPress plugin) | CVE-2024-8529 | The same through `c_fields` | `inject.sqli` | `inject.sqli` with `discovery.product-endpoints`, intrusive | Generic, validated (4.2.7) |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | The same, its classic-template parameter | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (2.5.1) |
 | WP Statistics (WordPress plugin) | CVE-2021-24340 | SQL injection, time-based (signed in) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (13.0.7) |
 | Duplicator (WordPress plugin) | CVE-2020-11738 | Its download action reads any file (`file=`; the product catalog names the action) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (1.3.26) |

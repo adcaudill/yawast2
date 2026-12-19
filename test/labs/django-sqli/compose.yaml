@@ -6,9 +6,18 @@
 # answers to "db" on the app's own network. See README.md.
 #   docker compose -f test/labs/django-sqli/compose.yaml up -d --build
 networks:
+  jsonfield-22:
+  jsonfield-40:
   trunc:
   orderby:
   stringagg:
+x-jsonfield: &jsonfield
+  working_dir: /app
+  volumes: ["./jsonfield:/app:ro"]
+  command: ["bash", "/app/docker-entrypoint.sh"]
+x-jsonfield-db: &jsonfield-db
+  image: postgres:13-alpine
+  environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: jsonfield}
 x-trunc: &trunc
   working_dir: /app
   volumes: ["./trunc:/app:ro"]
@@ -71,3 +80,47 @@ services:
     build: {context: ./fixed, args: {BASE: "vulhub/django:4.0.5", DJANGO: "3.0.3"}}
     platform: linux/amd64
     ports: ["127.0.0.1:10236:8000"]
+  # One app for three CVEs whose input is a name (jsonfield/): annotate()'s
+  # alias (CVE-2022-28346), a JSON key in a filter (CVE-2019-14234) and
+  # values() on a JSON field (CVE-2024-42005); each pair has its database
+  # (PostgreSQL; SQLite for 4.2, whose quote_name doesn't double quotes).
+  jsonfield-22-db:
+    <<: *jsonfield-db
+    networks: {jsonfield-22: {aliases: [db]}}
+  jsonfield-223:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "2.2.3"}}
+    networks: [jsonfield-22]
+    depends_on: [jsonfield-22-db]
+    ports: ["127.0.0.1:10237:8000"]
+  jsonfield-224:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "2.2.4"}}
+    networks: [jsonfield-22]
+    depends_on: [jsonfield-22-db]
+    ports: ["127.0.0.1:10238:8000"]
+  jsonfield-40-db:
+    <<: *jsonfield-db
+    networks: {jsonfield-40: {aliases: [db]}}
+  jsonfield-403:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "4.0.3"}}
+    networks: [jsonfield-40]
+    depends_on: [jsonfield-40-db]
+    ports: ["127.0.0.1:10239:8000"]
+  jsonfield-404:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "4.0.4"}}
+    networks: [jsonfield-40]
+    depends_on: [jsonfield-40-db]
+    ports: ["127.0.0.1:10240:8000"]
+  jsonfield-4214:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "4.2.14"}}
+    environment: {DB: sqlite}
+    ports: ["127.0.0.1:10243:8000"]
+  jsonfield-4215:
+    <<: *jsonfield
+    build: {context: ./jsonfield, args: {DJANGO: "4.2.15"}}
+    environment: {DB: sqlite}
+    ports: ["127.0.0.1:10244:8000"]

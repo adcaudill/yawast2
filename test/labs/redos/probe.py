@@ -30,6 +30,7 @@ SERVICES = {  # name: port
     "rack-309": 8430, "rack-3091": 8431, "rack-2263": 8434, "rack-2264": 8435,
     "rails-713": 8438, "rails-7131": 8439, "rack-226": 8440, "rack-2262": 8441,
     "rails-704": 8436, "rails-7041": 8437,
+    "bottle-3125": 8412, "bottle-3126": 8413, "tornado-641": 8414, "tornado-642": 8415,
 }
 
 

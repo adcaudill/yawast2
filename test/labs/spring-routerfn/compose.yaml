@@ -1,0 +1,16 @@
+# Spring Framework's functional web framework serving static files from a
+# directory (RouterFunctions.resources, WebFlux on Netty), for the generic
+# http.static-traversal: 6.1.12 (CVE-2024-38816), 6.1.13 (CVE-2024-38819,
+# the fix's bypass) and 6.1.14 (fixed), through Spring Boot 3.3.3, 3.3.4
+# and 3.3.5. See README.md.
+#   docker compose -f test/labs/spring-routerfn/compose.yaml up -d --build
+services:
+  spring-6112:
+    build: {context: ./app, args: {BOOT: "3.3.3"}}
+    ports: ["127.0.0.1:10601:8080"]
+  spring-6113:
+    build: {context: ./app, args: {BOOT: "3.3.4"}}
+    ports: ["127.0.0.1:10602:8080"]
+  spring-6114:
+    build: {context: ./app, args: {BOOT: "3.3.5"}}
+    ports: ["127.0.0.1:10603:8080"]

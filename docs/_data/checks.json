@@ -3735,6 +3735,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-fastest-cache",
+    "name": "WordPress WP Fastest Cache SQL injection (CVE-2023-6063)",
+    "description": "On WordPress with WP Fastest Cache before 1.2.2 (its readme), sends a wordpress_logged_in cookie whose user name adds a condition that sleeps, and the same sleeping zero: slow by the sleep twice (3 and 5 seconds) while the control isn't means the cookie reaches SQL. It only sleeps.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2023-6063"
+    ]
+  },
+  {
     "id": "apps.wordpress-kubio",
     "name": "WordPress Kubio AI Page Builder file inclusion (CVE-2025-2294)",
     "description": "On WordPress with the Kubio plugin, asks the home page to include /etc/passwd through Kubio's classic-template parameter: the file in the page means any file is included without credentials.",
