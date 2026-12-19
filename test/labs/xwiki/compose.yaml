@@ -13,3 +13,6 @@ services:
   xwiki-151011:
     build: {context: ./app, args: {XWIKI: "15.10.11"}}
     ports: ["127.0.0.1:10163:8080"]
+  xwiki-1552:   # CVE-2024-21650 (registration renders the name as wiki syntax)
+    build: {context: ./app, args: {XWIKI: "15.5.2"}}
+    ports: ["127.0.0.1:10164:8080"]
