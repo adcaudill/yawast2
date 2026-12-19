@@ -75,7 +75,8 @@ var (
 //
 // A front end reading more than the back end (the header name overflow of
 // HAProxy's CVE-2021-40346, CL.0) can only be shown by leaving a request on
-// the shared connection, so it isn't tried.
+// the shared connection: it's tried only at the dangerous level
+// (smuggleOverflow), with the smuggled request closing the connection.
 type Smuggling struct{}
 
 func (Smuggling) Meta() engine.Meta {
@@ -88,7 +89,10 @@ func (Smuggling) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"smuggling", "deployment"},
-		Rules:         []string{ruleSmuggling},
+		Escalates: []engine.Escalation{{Level: engine.Dangerous, Adds: "Smuggles a GET in a POST's body past a header " +
+			"name long enough to overflow HAProxy's length field (CVE-2021-40346), and reports the next request " +
+			"answered as the smuggled one; the smuggled GET closes the back end's connection."}},
+		Rules: []string{ruleSmuggling},
 	}
 }
 
@@ -146,6 +150,18 @@ func (Smuggling) Run(ctx context.Context, env *engine.Env) error {
 		if f := smuggleAt(ctx, env, p); f != nil {
 			env.Emit(*f)
 			return nil // one front end: one finding
+		}
+	}
+	if !env.Allows(engine.Dangerous) {
+		return nil
+	}
+	for _, p := range smugglePaths(env) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if f := smuggleOverflow(ctx, env, p); f != nil {
+			env.Emit(*f)
+			return nil
 		}
 	}
 	return nil

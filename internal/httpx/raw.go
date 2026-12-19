@@ -80,6 +80,52 @@ func (c *Client) SendRawWithin(ctx context.Context, target *url.URL, raw []byte,
 	return c.exchangeOn(ctx, conn, bufio.NewReader(conn), raw, req)
 }
 
+// SendRawPipeline writes raw, several requests at once, over a new
+// connection from Dial and reads one response for each of reqs (which
+// describe them, in order), waiting at most wait in all. It returns the
+// responses read before an error: request smuggling checks read what a
+// front end answered to each request on one connection.
+func (c *Client) SendRawPipeline(ctx context.Context, target *url.URL, raw []byte, reqs []*http.Request, wait time.Duration) ([]*Exchange, error) {
+	for _, r := range reqs {
+		if !c.opts.Scope.Allows(r.URL) {
+			c.outOfScope.Add(1)
+			return nil, ErrOutOfScope
+		}
+	}
+	for range reqs {
+		if err := c.throttle.wait(ctx); err != nil {
+			return nil, err
+		}
+		if c.limiter != nil {
+			if err := c.limiter.Wait(ctx); err != nil {
+				return nil, err
+			}
+		}
+	}
+	conn, err := c.Dial(ctx, target)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(wait))
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	defer stop()
+	br := bufio.NewReader(conn)
+	var out []*Exchange
+	for i, r := range reqs {
+		w := raw
+		if i > 0 {
+			w = nil // written with the first
+		}
+		ex, err := c.exchangeOn(ctx, conn, br, w, r)
+		if err != nil {
+			return out, err
+		}
+		out = append(out, ex)
+	}
+	return out, nil
+}
+
 // SendRawTunnel sends connect, a hand-built CONNECT request (connectReq
 // describes it), over a new connection from Dial, and reads its answer.
 // When the server agrees (2xx), it sends raw through the tunnel and reads

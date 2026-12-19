@@ -2348,7 +2348,10 @@ rules:
       CVE-2021-36740): found the same way, then confirmed, when the finding
       is certain, by leaving the start of a request for a random path on the
       server's connection and receiving its response to a following
-      request.
+      request. CL.0 (at --level dangerous only) is HAProxy's header name
+      overflow (CVE-2021-40346): a name over 255 characters made it send the
+      server no body length while it forwarded the body, so a GET smuggled
+      in a POST's body was answered to the next request.
     remediation: >-
       Upgrade the front end and the server. Have the front end reject
       requests with both Content-Length and Transfer-Encoding, or any
