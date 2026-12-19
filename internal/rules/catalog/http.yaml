@@ -556,6 +556,30 @@ rules:
     cwe: [1021]
     tags: [headers]
 
+  - id: http.range.amplified
+    name: Overlapping Byte Ranges Answered in Full
+    severity: low
+    description: >-
+      Asked for the whole of a small file many times over in one Range
+      header (bytes=0-,0-,...), the server sent the file once for each
+      range, in a multipart answer many times the file's size, rather than
+      merging the overlapping ranges or refusing them. One small request
+      makes the server send far more: an attacker multiplies a denial of
+      service (bandwidth, memory). Rack's Rack::Files before 2.2.8.1 and
+      3.0.9.1 (CVE-2024-26141) and Apache httpd before 2.2.20
+      (CVE-2011-3192, "Apache Killer") did this.
+    remediation: >-
+      Update the server (Rack 2.2.8.1, 3.0.9.1 or later), or have the front
+      end merge overlapping ranges, refuse requests with many of them, or
+      ignore Range for small files.
+    cwe: [400, 405]
+    tags: [headers, dos]
+    references:
+      - title: GHSA-xj5v-6v4g-jfw6 (CVE-2024-26141)
+        url: https://github.com/advisories/GHSA-xj5v-6v4g-jfw6
+      - title: RFC 9110 - Range requests (overlapping ranges)
+        url: https://www.rfc-editor.org/rfc/rfc9110#section-14.2
+
   - id: http.static-traversal
     name: Path Traversal Through a Static File Handler
     severity: high
@@ -1398,6 +1422,31 @@ rules:
         url: https://portswigger.net/web-security/cors
 
   # WebSockets.
+  - id: http.cors.private-network
+    name: CORS Allows Private Network Access From Any Origin
+    severity: low
+    description: >-
+      The site answers a preflight from a foreign origin asking for private
+      network access (Access-Control-Request-Private-Network) with
+      Access-Control-Allow-Private-Network: true. Browsers let a public
+      web page send requests to a server on a private network (a device's
+      admin page, an internal API) only when that server allows it: one
+      that allows it for any origin can be reached, through its users'
+      browsers, from any page they visit. Flask-CORS before 5.0.0 allowed
+      it by default (CVE-2024-6221). It matters most for a site on a
+      private network or a user's own machine.
+    remediation: >-
+      Don't allow private network access, or allow it only for the
+      origins that need it (Flask-CORS: allow_private_network=False, the
+      default from 5.0.0).
+    cwe: [942]
+    tags: [cors, headers]
+    references:
+      - title: Private Network Access (WICG)
+        url: https://wicg.github.io/private-network-access/
+      - title: GHSA-hxwh-jpp2-84pm (CVE-2024-6221)
+        url: https://github.com/advisories/GHSA-hxwh-jpp2-84pm
+
   - id: http.upload.executed
     name: File Upload Runs Server Code
     severity: critical

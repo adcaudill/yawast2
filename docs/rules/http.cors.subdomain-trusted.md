@@ -20,7 +20,7 @@ Allow only the origins that need access, by name, rather than every subdomain; a
 
 ## How yawast finds it
 
-The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials. It runs at the safe level.
+The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Control-Allow-Origin: * and probes pages with foreign, null, look-alike (prefix and suffix matches, characters browsers accept in host names, unescaped dots), subdomain, and http:// origins, to find those allowed together with Access-Control-Allow-Credentials, and sends a private network preflight to see whether any origin may reach the site from a public page. It runs at the safe level.
 
 ## References
 
@@ -31,6 +31,7 @@ The [`http.cors`](/checks/#http.cors) check (CORS policy): Reports Access-Contro
 
 - [CORS Trusts an http:// Origin with Credentials](/rules/http.cors.http-origin-trusted/) (`http.cors.http-origin-trusted`)
 - [CORS Reflects Arbitrary Origins with Credentials](/rules/http.cors.origin-reflected/) (`http.cors.origin-reflected`)
+- [CORS Allows Private Network Access From Any Origin](/rules/http.cors.private-network/) (`http.cors.private-network`)
 - [CORS Allows Any Origin](/rules/http.cors.wildcard/) (`http.cors.wildcard`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
