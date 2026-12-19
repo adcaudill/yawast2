@@ -157,3 +157,64 @@ func TestStaticTraversalListing(t *testing.T) {
 		}
 	}
 }
+
+// springCleanPath cleans a path as Spring's StringUtils.cleanPath does:
+// an empty segment counts as a directory a ".." removes.
+func springCleanPath(p string) string {
+	parts := strings.Split(p, "/")
+	var out []string
+	tops := 0
+	for i := len(parts) - 1; i >= 0; i-- {
+		switch parts[i] {
+		case ".":
+		case "..":
+			tops++
+		default:
+			if tops > 0 {
+				tops--
+				continue
+			}
+			out = append([]string{parts[i]}, out...)
+		}
+	}
+	for ; tops > 0; tops-- {
+		out = append([]string{".."}, out...)
+	}
+	return strings.Join(out, "/")
+}
+
+// TestStaticTraversalEmptySegments: Spring's functional web framework
+// before 6.1.13 (CVE-2024-38816) decoded the path, checked it with
+// cleanPath (which empty segments fool) and opened it as the system
+// resolves it; it's found through a "." and encoded slashes before the
+// climb. Leading slashes are stripped first, as Spring did.
+func TestStaticTraversalEmptySegments(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw := r.URL.EscapedPath()
+		if !strings.HasPrefix(raw, "/files/") {
+			fmt.Fprint(w, `<html><link rel="stylesheet" href="/files/site.css"></html>`)
+			return
+		}
+		rel, err := url.PathUnescape(strings.TrimPrefix(raw, "/files/"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		rel = strings.TrimLeft(rel, "/")
+		if strings.Contains(springCleanPath(rel), "../") || strings.HasPrefix(springCleanPath(rel), "..") {
+			http.NotFound(w, r)
+			return
+		}
+		if path.Clean("/srv/app/files/"+rel) == "/etc/passwd" {
+			fmt.Fprint(w, "root:x:0:0:root:/root:/bin/sh\n")
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, web.StaticTraversal{})
+	found := enginetest.Find(rep, "http.static-traversal")
+	if len(found) != 1 || found[0].Evidence.Data["technique"] != "dot-encoded-slashes-first" {
+		t.Fatalf("%+v", found)
+	}
+}

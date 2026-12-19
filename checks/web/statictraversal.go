@@ -36,6 +36,14 @@ var staticClimbs = []struct{ name, up, slash, detour string }{
 	// CVE-2024-4956): the empty segments pass the check, the climb resolves
 	// (no further than their number: as many as the climbs).
 	{"encoded-slashes-first", "..%2F", "%2F", strings.Repeat("%2F", staticDepth)},
+	// The same after a ".": Spring's functional web framework
+	// (RouterFunctions.resources, before 6.1.13) decoded the path, cleaned
+	// it counting each empty segment as a directory a ".." climbs out of,
+	// so the path stayed inside, and opened the file as written, where the
+	// empty segments are nothing (CVE-2024-38816); the "." keeps the
+	// slashes from being stripped as leading ones, and the slash after it is
+	// a separator, not an empty segment.
+	{"dot-encoded-slashes-first", "..%2F", "%2F", "." + strings.Repeat("%2F", staticDepth+1)},
 	{"encoded-dots", "%2e%2e/", "/", ""},
 	{"half-encoded-dots", ".%2e/", "/", ""},
 	{"double-encoded-slash", "..%252f", "%252f", ""},
