@@ -274,3 +274,49 @@ func TestPathRedirectDirectory(t *testing.T) {
 		}
 	}
 }
+
+// TestRefererRedirect: a language switch that redirects back to the
+// Referer as given (Koa's ctx.redirect('back') before 2.16.2), and one
+// that checks only that it doesn't start with a scheme, so //host passes
+// (2.16.2), are found by resending the redirect with a Referer of a marker
+// host; one that keeps the redirect on the site isn't.
+func TestRefererRedirect(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name string
+		back func(ref string) string
+		want string
+	}{
+		{"as given", func(ref string) string { return ref }, "https://"},
+		{"relative only", func(ref string) string {
+			if strings.HasPrefix(ref, "/") {
+				return ref
+			}
+			return "/"
+		}, "//"},
+		{"same site", func(ref string) string { return "/" }, ""},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/lang" {
+				loc := "/"
+				if ref := r.Header.Get("Referer"); ref != "" {
+					loc = tt.back(ref)
+				}
+				http.Redirect(w, r, loc, http.StatusFound)
+				return
+			}
+			fmt.Fprint(w, `<html><a href="/lang?l=fr">Français</a></html>`)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, redirect.Check{})
+		srv.Close()
+		var got string
+		for _, f := range enginetest.Find(rep, "inject.redirect.open") {
+			if f.Location.Parameter == "Referer" {
+				got = strings.TrimPrefix(f.Evidence.Payload, "Referer: ")
+			}
+		}
+		if (tt.want == "") != (got == "") || !strings.HasPrefix(got, tt.want) {
+			t.Errorf("%s: %q", tt.name, got)
+		}
+	}
+}

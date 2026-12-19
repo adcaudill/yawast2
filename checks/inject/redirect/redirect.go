@@ -84,6 +84,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if f := pathRedirect(ctx, env); f != nil {
 		env.Emit(*f)
 	}
+	if f := refererRedirect(ctx, env); f != nil {
+		env.Emit(*f)
+	}
 	for _, p := range facts.InjectionPoints(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -228,6 +231,64 @@ func pathRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
 		return &finding.Finding{RuleID: rule, Confidence: conf,
 			Location: finding.Location{URL: env.Target.Scheme + "://" + env.Target.Host + "/", Method: http.MethodGet, Parameter: "path", ParameterIn: "path"},
 			Evidence: ev}
+	}
+	return nil
+}
+
+// maxRefererRedirects bounds the redirects resent with a Referer.
+const maxRefererRedirects = 10
+
+// refererRedirect resends the GET redirects the scan saw on the site
+// (crawled pages, redirects answered) with a Referer naming a marker host,
+// as a URL and as //host/: a redirect "back" to wherever the visitor came
+// from (a language switch, a sign-out) that takes the Referer as it is
+// sends the browser there (Koa's ctx.redirect('back') before 2.16.2,
+// CVE-2025-8129; //host/ past 2.16.2's check, CVE-2025-62595).
+func refererRedirect(ctx context.Context, env *engine.Env) *finding.Finding {
+	host := "yw" + strings.ToLower(inject.Letters(10)) + ".invalid"
+	var urls []string
+	seen := map[string]bool{}
+	var all []*httpx.Exchange
+	all = append(all, facts.SortedPages(env.KB)...)
+	all = append(all, env.HTTP.Redirects()...)
+	for _, ex := range all {
+		u := ex.Request.URL
+		st := ex.Response.StatusCode
+		if ex.Request.Method != http.MethodGet || st < 300 || st >= 400 || !strings.EqualFold(u.Host, env.Target.Host) ||
+			seen[u.String()] || inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found() || len(urls) >= maxRefererRedirects {
+			continue
+		}
+		seen[u.String()] = true
+		urls = append(urls, u.String())
+	}
+	for _, u := range urls {
+		for _, ref := range []string{"https://" + host + "/", "//" + host + "/"} {
+			if ctx.Err() != nil {
+				return nil
+			}
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+			if err != nil {
+				return nil
+			}
+			req.Header.Set("Referer", ref)
+			ex, err := env.HTTP.Do(req)
+			if err != nil {
+				continue
+			}
+			how, highlight, conf := redirectsTo(ex, host)
+			if how == "" {
+				continue
+			}
+			ev := ex.Evidence()
+			ev.Payload = "Referer: " + ref
+			ev.Highlight = highlight
+			ev.Data = map[string]string{"redirect": how, "in": "the Referer header: the page redirects back to where the " +
+				"visitor came from, as the Referer says, even another site (Koa's ctx.redirect('back') before 2.16.2, " +
+				"CVE-2025-8129, and //host/ before 2.16.3, CVE-2025-62595)"}
+			return &finding.Finding{RuleID: rule, Confidence: conf,
+				Location: finding.Location{URL: u, Method: http.MethodGet, Parameter: "Referer", ParameterIn: string(inject.LocHeader)},
+				Evidence: ev}
+		}
 	}
 	return nil
 }
