@@ -4679,7 +4679,8 @@
       "cmdi"
     ],
     "rules": [
-      "inject.cmdi"
+      "inject.cmdi",
+      "inject.cmdi.no-shell"
     ],
     "escalates": [
       {
