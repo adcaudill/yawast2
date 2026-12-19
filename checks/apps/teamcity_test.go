@@ -53,3 +53,28 @@ func TestTeamCity(t *testing.T) {
 		}
 	}
 }
+
+// TestTeamCityRPC2: a token path with /RPC2 answered by the REST API (405)
+// where it's refused without is reported; one refused both ways isn't.
+func TestTeamCityRPC2(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("TeamCity-Node-Id", "MAIN_SERVER")
+			switch {
+			case r.URL.Path == "/":
+				fmt.Fprint(w, "<html><title>TeamCity</title></html>")
+			case strings.HasSuffix(r.URL.Path, "/RPC2") && vulnerable:
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				fmt.Fprint(w, "Not supported request. Metadata: Allow:[DELETE,POST,OPTIONS]")
+			default:
+				http.Error(w, "Authentication required", http.StatusUnauthorized)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, TeamCity{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleTeamCityRPC2)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
