@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Scans the lab's two Drupal sites on PostgreSQL (at once) with
+"""Scans the lab's four Drupal sites on PostgreSQL (at once) with
 apps.drupal-jsonapi and checks: 11.3.9 reports CVE-2026-9082 (a JSON:API
-filter value's key in PDO's error), 11.3.10 nothing. It waits for
-install.php. Pass yawast's path as the first argument, or have it on PATH."""
+filter value's key in PDO's error) and CVE-2026-154269 (a filter path
+through a meta property taken), 11.3.10 and 11.4.14 CVE-2026-154269,
+11.4.15 nothing. It waits for install.php. Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
-WAIT = 600
-WATCH = {"app.drupal.cve-2026-9082"}
+WAIT = 900
+WATCH = {"app.drupal.cve-2026-9082", "app.drupal.cve-2026-154269"}
 CHECKS = "recon.root,apps.drupal-jsonapi"
 ARGS = []
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
-    ("Drupal 11.3.9 (CVE-2026-9082)", "http://127.0.0.1:10931/", CHECKS, ARGS, [("app.drupal.cve-2026-9082", "filter[yw]")]),
-    ("Drupal 11.3.10", "http://127.0.0.1:10932/", CHECKS, ARGS, []),
+    ("Drupal 11.3.9", "http://127.0.0.1:10931/", CHECKS, ARGS,
+     [("app.drupal.cve-2026-9082", "filter[yw]"), ("app.drupal.cve-2026-154269", ".meta.")]),
+    ("Drupal 11.3.10", "http://127.0.0.1:10932/", CHECKS, ARGS, [("app.drupal.cve-2026-154269", ".meta.")]),
+    ("Drupal 11.4.14 (CVE-2026-154269)", "http://127.0.0.1:10943/", CHECKS, ARGS, [("app.drupal.cve-2026-154269", ".meta.")]),
+    ("Drupal 11.4.15", "http://127.0.0.1:10944/", CHECKS, ARGS, []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
@@ -23,7 +27,7 @@ insecure.check_hostname, insecure.verify_mode = False, ssl.CERT_NONE
 
 def up(url):
     try:
-        with urllib.request.urlopen(url + "jsonapi/node/article", timeout=10):
+        with urllib.request.urlopen(url + "jsonapi/node/article", timeout=10) as r:
             return True
     except OSError:
         return False

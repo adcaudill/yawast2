@@ -1,8 +1,9 @@
 # Drupal 11 on PostgreSQL with JSON:API (read-only, as it ships), for
-# apps.drupal-jsonapi (CVE-2026-9082: a JSON:API filter value's array key
-# goes into the SQL placeholder's name): 11.3.9 and 11.3.10 (fixed), the
-# official images, each installed at start by install.php into its own
-# database. See README.md.
+# apps.drupal-jsonapi: CVE-2026-9082 (a JSON:API filter value's array key
+# goes into the SQL placeholder's name), 11.3.9 and 11.3.10 (fixed); and
+# CVE-2026-154269 (filters reach fields past access checks), 11.4.14 and
+# 11.4.15 (fixed). The official images, each installed at start by
+# install.php into its own database. See README.md.
 #   docker compose -f test/labs/drupal-jsonapi/compose.yaml up -d
 x-drupal: &drupal
   platform: linux/amd64
@@ -29,3 +30,13 @@ services:
     image: drupal:11.3.10-php8.4-apache
     environment: {DB: drupal11310}
     ports: ["127.0.0.1:10932:80"]
+  drupal-11414:
+    <<: *drupal
+    image: drupal:11.4.14-php8.4-apache
+    environment: {DB: drupal11414}
+    ports: ["127.0.0.1:10943:80"]
+  drupal-11415:
+    <<: *drupal
+    image: drupal:11.4.15-php8.4-apache
+    environment: {DB: drupal11415}
+    ports: ["127.0.0.1:10944:80"]

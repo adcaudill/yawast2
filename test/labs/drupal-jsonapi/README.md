@@ -8,8 +8,10 @@ content) and one published article, for `apps.drupal-jsonapi`
 
 | Port | Drupal | Expected |
 |---|---|---|
-| 10931 | 11.3.9 | `app.drupal.cve-2026-9082` |
-| 10932 | 11.3.10 | nothing |
+| 10931 | 11.3.9 | `app.drupal.cve-2026-9082`, `app.drupal.cve-2026-154269` |
+| 10932 | 11.3.10 | `app.drupal.cve-2026-154269` |
+| 10943 | 11.4.14 | `app.drupal.cve-2026-154269` |
+| 10944 | 11.4.15 | nothing |
 
 ```sh
 docker compose -f test/labs/drupal-jsonapi/compose.yaml up -d
@@ -27,3 +29,13 @@ key holding a random marker and `)`: 11.3.9 answers 500 with PDO's
 keys (`array_values()`) and answers. One malformed query, refused by the
 database. MySQL, MariaDB and SQLite sites aren't affected. The approach
 follows the public reproduction lab, dinosn/drupal-sa-core-2026-004-lab.
+
+**CVE-2026-154269** (before 10.6.24, 11.4.15, 11.5.1, 12.0.1): JSON:API's
+filters reach fields past their access checks, among them paths through a
+reference's meta property (`uid.meta.drupal_internal__target_id.entity...`),
+which reach users' e-mail addresses and password hashes. The check filters
+by `uid.meta.drupal_internal__target_id.entity.uuid` starting with a
+random marker (no user's UUID does): every release before 11.4.15 answers
+(200), 11.4.15 refuses the path (400, "Invalid nested filtering"). Firm;
+nothing restricted is read. 11.4's standard profile no longer makes the
+article type, so `install.php` makes it.

@@ -608,6 +608,28 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-5418
 
   # WordPress.
+  - id: app.wordpress.cve-2026-87902
+    name: WordPress Page Template File Inclusion (CVE-2026-87902)
+    severity: critical
+    description: >-
+      WordPress core from 4.7.0 up to 7.1.2 (and the matching security
+      releases) builds page-{pagename}.php from the request's pagename,
+      decoded, so a pagename that continues a theme directory starting
+      with page- and climbs out includes any PHP file the server can read:
+      yawast's request had a page's URL answer with core's
+      wp-links-opml.php. Anyone includes the site's PHP files, and with
+      PEAR's pearcmd.php on the server runs code (exploited within hours of
+      the fix).
+    remediation: >-
+      Update WordPress to 7.1.2 or the fixed release of its branch; remove
+      pearcmd.php from servers that don't need it, and turn
+      register_argc_argv off.
+    cwe: [98, 22]
+    tags: [apps, wordpress, lfi]
+    references:
+      - title: Patchstack - CVE-2026-87902
+        url: https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/
+
   - id: app.wordpress.cve-2019-9978
     name: WordPress Social Warfare Remote File Evaluation (CVE-2019-9978)
     severity: critical
@@ -1600,6 +1622,26 @@ rules:
       - title: Nacos - Authentication
         url: https://nacos.io/en/docs/latest/manual/admin/auth/
 
+  - id: app.drupal.cve-2026-154269
+    name: Drupal JSON:API Access Bypass (CVE-2026-154269)
+    severity: high
+    description: >-
+      Drupal before 10.6.24, 11.4.15, 11.5.1 and 12.0.1 lets JSON:API's
+      filters reach fields past their access checks, among them paths that
+      continue through a reference's meta property, which reach users'
+      e-mail addresses and password hashes a character at a time: this site
+      took such a filter path (uid.meta.drupal_internal__target_id.entity),
+      which fixed releases refuse. Anyone reads data the site's permissions
+      hide (exploited in the wild). Nothing restricted was read.
+    remediation: >-
+      Update Drupal to a fixed release of its branch; until then, uninstall
+      the JSON:API module.
+    cwe: [862, 863]
+    tags: [apps, drupal, php, auth, disclosure]
+    references:
+      - title: Drupal security advisory SA-CORE-2026-020
+        url: https://www.drupal.org/sa-core-2026-020
+
   - id: app.drupal.cve-2026-9082
     name: Drupal Entity Query SQL Injection Through JSON:API (CVE-2026-9082)
     severity: critical
@@ -1666,6 +1708,26 @@ rules:
         url: https://www.drupal.org/sa-core-2018-002
       - title: CISA KEV - CVE-2018-7600
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.geoserver.cve-2026-129243
+    name: GeoServer Service Security Bypassed by a Prefix (CVE-2026-129243)
+    severity: high
+    description: >-
+      GeoServer before 2.27.7, 2.28.6 and 3.0.2 matches its service
+      security rules against the service name as given, while its
+      dispatcher strips a prefix: yawast's DropStoredQuery, refused as
+      service=WFS, was answered by WFS as service=x/WFS. Anyone runs the
+      operations kept to administrators (as it ships, WFS's
+      CreateStoredQuery and DropStoredQuery), the first step of a chain
+      exploited for code execution.
+    remediation: >-
+      Update GeoServer to 2.27.7, 2.28.6, 3.0.2 or later; until then,
+      restrict WFS for anonymous users, or turn it off.
+    cwe: [863]
+    tags: [apps, geoserver, auth]
+    references:
+      - title: GeoServer advisory GHSA-rv5g-g2r9-58rj
+        url: https://github.com/geoserver/geoserver/security/advisories/GHSA-rv5g-g2r9-58rj
 
   - id: app.geoserver.cve-2022-24816
     name: GeoServer Jiffle Code Injection (CVE-2022-24816)
@@ -3099,6 +3161,45 @@ rules:
       - title: LiteLLM advisory GHSA-v4p8-mg3p-g94g
         url: https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g
 
+  - id: app.kibana.cve-2019-7609
+    name: Kibana Timelion Prototype Pollution (CVE-2019-7609)
+    severity: critical
+    description: >-
+      Kibana before 5.6.15 and 6.6.1 lets Timelion's props() set a path
+      through __proto__, so anyone who can run a Timelion expression
+      pollutes the Kibana process, and the next child process it starts
+      runs their code: this Kibana reports such a release and ran yawast's
+      (harmless) Timelion expression. The pollution itself wasn't tried: it
+      would last in the running Kibana until it restarts (exploited
+      widely).
+    remediation: >-
+      Update Kibana to 5.6.15, 6.6.1 or later; until then, turn Timelion off
+      (timelion.enabled: false) and require sign-in for Kibana.
+    cwe: [1321, 94]
+    tags: [apps, kibana, elastic, rce]
+    references:
+      - title: NVD - CVE-2019-7609
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-7609
+
+  - id: app.joomla.cve-2026-48907
+    name: Joomla JCE Administration Tasks Without Credentials (CVE-2026-48907)
+    severity: critical
+    description: >-
+      The JCE editor for Joomla before 2.9.99.5 runs its administration
+      tasks for anyone through the site's own index.php: yawast's request
+      for the control panel's feed task, without credentials or a token,
+      was answered. Anyone creates and imports editor profiles (with a form
+      token any page gives), and through a profile that allows PHP uploads
+      runs code (exploited widely, web shells).
+    remediation: >-
+      Update JCE to 2.9.99.5 or later (and Joomla); look for editor profiles
+      and uploaded PHP files nobody added.
+    cwe: [284, 862]
+    tags: [apps, joomla, auth, upload]
+    references:
+      - title: NVD - CVE-2026-48907
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-48907
+
   - id: app.kestra.cve-2026-49869
     name: Kestra Authentication Bypass by /configs (CVE-2026-49869)
     severity: critical
@@ -3181,6 +3282,27 @@ rules:
     references:
       - title: Bishop Fox - CVE-2026-72898
         url: https://bishopfox.com/blog/critical-sql-injection-in-metabase-via-password-reset-cve-2026-72898
+
+  - id: app.monai-label.cve-2026-133968
+    name: MONAI Label Datastore Path Traversal (CVE-2026-133968)
+    severity: critical
+    description: >-
+      MONAI Label before 0.8.6 names an uploaded image after the image
+      parameter as given, ../ included, at PUT /datastore/image (and the
+      label upload), open to anyone with authentication off, as it ships:
+      yawast's marker, named labels/../yawast-<random>, was stored under
+      that name (it climbed back into the datastore, and was deleted).
+      Anyone writes files anywhere the server can, and so runs code
+      (exploited in the wild).
+    remediation: >-
+      Update MONAI Label to 0.8.6 or later, turn its authentication on, and
+      keep it off networks that don't need it; look for files that were
+      written outside the datastore.
+    cwe: [22, 434]
+    tags: [apps, monai, ai, upload, rce]
+    references:
+      - title: Safe Security - CVE-2026-133968
+        url: https://safe.security/resources/blog/cve-2026-133968-unauthenticated-path-traversal-to-code-execution-in-monai-label/
 
   - id: app.mirth.cve-2023-43208
     name: Mirth Connect XStream Deserialization (CVE-2023-43208)

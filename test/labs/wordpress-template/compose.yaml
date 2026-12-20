@@ -1,0 +1,49 @@
+# WordPress with the Twenty Twelve theme (a page-templates directory) and
+# a published page, for apps.wordpress-template (CVE-2026-87902: pagename
+# climbs out of the theme's page- directory, and get_page_template()
+# includes the PHP file it reaches): 7.1.1 and 7.1.2 (fixed), each its own
+# site. See README.md.
+#   docker compose -f test/labs/wordpress-template/compose.yaml up -d
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: root
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+x-setup: &setup
+  image: wordpress:cli-php8.3
+  user: "33:33"
+  entrypoint: ["sh", "/setup.sh"]
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wp-vulnerable:
+    image: wordpress:7.1.1
+    depends_on: {db: {condition: service_healthy}}
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln}
+    volumes: ["vulnerable:/var/www/html"]
+    ports: ["127.0.0.1:10935:80"]
+  wp-fixed:
+    image: wordpress:7.1.2
+    depends_on: {db: {condition: service_healthy}}
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed}
+    volumes: ["fixed:/var/www/html"]
+    ports: ["127.0.0.1:10936:80"]
+  setup-vulnerable:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10935"}
+    volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-vulnerable]
+  setup-fixed:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10936"}
+    volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-fixed]
+volumes:
+  vulnerable:
+  fixed:

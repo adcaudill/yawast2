@@ -1,0 +1,27 @@
+# Kibana 6 with Elasticsearch, for apps.kibana-timelion (CVE-2019-7609:
+# Timelion's props() writes through __proto__, polluting the Kibana
+# process): 6.5.4 (vulhub's image) and 6.6.1 (fixed, Elastic's image),
+# each with its own Elasticsearch 6.8.6 (Elastic's image, a small heap, no system call filter under emulation). See README.md.
+#   docker compose -f test/labs/kibana-timelion/compose.yaml up -d
+x-es: &es
+  image: docker.elastic.co/elasticsearch/elasticsearch:6.8.6
+  platform: linux/amd64
+  environment: {discovery.type: single-node, bootstrap.system_call_filter: "false", ES_JAVA_OPTS: "-Xms256m -Xmx256m"}
+services:
+  es-654:
+    <<: *es
+  es-661:
+    <<: *es
+  kibana-654:
+    image: vulhub/kibana:6.5.4
+    platform: linux/amd64
+    depends_on: [es-654]
+    environment: {ELASTICSEARCH_URL: "http://es-654:9200", ELASTICSEARCH_HOSTS: "http://es-654:9200"}
+    links: ["es-654:elasticsearch"]
+    ports: ["127.0.0.1:10937:5601"]
+  kibana-661:
+    image: docker.elastic.co/kibana/kibana:6.6.1
+    platform: linux/amd64
+    depends_on: [es-661]
+    environment: {ELASTICSEARCH_URL: "http://es-661:9200"}
+    ports: ["127.0.0.1:10938:5601"]

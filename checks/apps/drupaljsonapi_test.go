@@ -46,3 +46,32 @@ func TestDrupalJSONAPI(t *testing.T) {
 		}
 	}
 }
+
+// TestDrupalJSONAPIAccess: a Drupal whose JSON:API takes a filter path
+// through a reference's meta property is CVE-2026-154269; one refusing it
+// ("Invalid nested filtering") isn't.
+func TestDrupalJSONAPIAccess(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/jsonapi":
+				fmt.Fprint(w, `{"links":{"node--article":{"href":"/jsonapi/node/article"}}}`)
+			case "/jsonapi/node/article":
+				if strings.Contains(r.URL.Query().Get("filter[yw][condition][path]"), ".meta.") && !vulnerable {
+					w.WriteHeader(http.StatusBadRequest)
+					fmt.Fprint(w, `{"errors":[{"detail":"Invalid nested filtering. The property ..."}]}`)
+					return
+				}
+				fmt.Fprint(w, `{"data":[]}`)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, DrupalJSONAPI{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleDrupalJSONAPIAccess)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}

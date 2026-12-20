@@ -33,6 +33,11 @@ $kernel = \Drupal\Core\DrupalKernel::createFromRequest(\Symfony\Component\HttpFo
 $kernel->boot();
 $kernel->preHandle(\Symfony\Component\HttpFoundation\Request::createFromGlobals());
 \Drupal::service('module_installer')->install(['jsonapi']);
+// Drupal 11.4's standard profile no longer makes the article type.
+if (!\Drupal\node\Entity\NodeType::load('article')) {
+  \Drupal\node\Entity\NodeType::create(['type' => 'article', 'name' => 'Article'])->save();
+  user_role_grant_permissions('anonymous', ['access content']);
+}
 \Drupal\node\Entity\Node::create(['type' => 'article', 'title' => 'Lab article', 'status' => 1])->save();
 drupal_flush_all_caches();
 touch('sites/default/files/.lab-installed');
