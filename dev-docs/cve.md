@@ -13,6 +13,10 @@ three kinds:
   deserialization, access control) that found the CVE in a lab running the
   vulnerable release. It finds the same flaw in software with no CVE.
 
+[cisa-kev.md](cisa-kev.md) lists CISA's Known Exploited Vulnerabilities a web
+scanner can reach, by platform and license, with each one's status here
+(regenerate it with `go run ./scripts/cisakev` after changing this file).
+
 The level is the lowest `--level` the detection runs at: `passive` reads
 what the site sends anyway, `safe` (the default) sends harmless requests,
 and `intrusive` and `dangerous` change things or can disrupt the target
