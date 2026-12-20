@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 140 | 128 | 663 |
+| Web | 931 | 143 | 128 | 660 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 17 / 188 | 133 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 20 / 188 | 136 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 17 detected)
+#### Cross-platform, commercial (188; 20 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -572,9 +572,9 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-82329 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-02 |  | — |
 | CVE-2026-56290 | Joomlack Page Builder | Joomlack Page Builder Improper Access Control Vulnerability | 2026-07-07 |  | — |
 | CVE-2026-48908 | JoomShaper SP Page Builder | JoomShaper SP Page Builder Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-07 |  | — |
-| CVE-2024-25608 | Liferay Portal and DXP | Liferay Portal and DXP Open Redirect Vulnerability | 2026-12-16 |  | — |
-| CVE-2025-4388 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | — |
-| CVE-2025-4576 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | — |
+| CVE-2024-25608 | Liferay Portal and DXP | Liferay Portal and DXP Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
+| CVE-2025-4388 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
+| CVE-2025-4576 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
 | CVE-2021-22506 | Micro Focus Micro Focus Access Manager | Micro Focus Access Manager Information Leakage Vulnerability | 2021-11-03 |  | — |
 | CVE-2021-22502 | Micro Focus Operation Bridge Reporter (OBR) | Micro Focus Operation Bridge Report (OBR) Remote Code Execution Vulnerability | 2021-11-03 |  | — |
 | CVE-2026-45247 | Mirasvit Mirasvit Full Page Cache Warmer | Mirasvit Full Page Cache Warmer Deserialization of Untrusted Data Vulnerability | 2026-06-03 |  | — |

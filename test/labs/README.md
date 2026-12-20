@@ -196,6 +196,7 @@ with yawast's path.
 | [goahead-cgi](goahead-cgi/) | `http.cgi-env` | GoAhead 3.6.4 (CVE-2017-17562: request parameters as the CGI's environment) and 3.6.5, with vulhub's Perl CGI; checked by `validate.py` |
 | [geoserver-jiffle](geoserver-jiffle/) | `apps.geoserver-jiffle` | GeoServer 2.17.2 (CVE-2022-24816: Jiffle scripts compiled into Java) and 2.20.4, with WPS; checked by `validate.py` |
 | [liferay-jsonws](liferay-jsonws/) | `apps.liferay-jsonws` | Liferay Portal 7.2.0 GA1 (CVE-2020-7961: JSONWS builds any class) and 7.2.1 GA2; checked by `validate.py` |
+| [liferay74](liferay74/) | `apps.liferay` | Liferay Portal 7.4.3.18 (CVE-2024-25608 open redirect), 7.4.3.19 and 7.4.3.132 (CVE-2025-4388 and CVE-2025-4576 reflected XSS); checked by `validate.py`, one server at a time |
 | [mirth-connect](mirth-connect/) | `apps.mirth-connect` | Mirth Connect 4.4.0 (CVE-2023-43208: XStream before the login check) and 4.4.1; checked by `validate.py` |
 | [activemq-jolokia](activemq-jolokia/) | `apps.activemq-jolokia` | ActiveMQ 6.2.2 (CVE-2026-34197: Jolokia's addNetworkConnector) and 6.2.3, with an interactsh-server; checked by `validate.py` |
 | [nostromo](nostromo/) | `http.static-traversal` | Nostromo nhttpd 1.9.6 (CVE-2019-16278: `/.%0d./`) and 1.9.6 patched as 1.9.7 fixed it; checked by `validate.py` |

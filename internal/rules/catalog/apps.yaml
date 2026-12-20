@@ -3278,6 +3278,58 @@ rules:
       - title: Kestra advisory GHSA-5vc5-wxxq-3fjx
         url: https://github.com/kestra-io/kestra/security/advisories/GHSA-5vc5-wxxq-3fjx
 
+  - id: app.liferay.cve-2024-25608
+    name: Liferay Portal Open Redirect (CVE-2024-25608)
+    severity: medium
+    description: >-
+      Liferay Portal through 7.4.3.18 (and DXP before 7.4 update 19)
+      checks redirects with HtmlUtil.escapeRedirect, which a U+FFFD
+      between another host and the portal's own lets past: links on the
+      portal's domain send people anywhere (used in phishing, exploited
+      widely). forward_jsp.jsp redirected to yawast's host.
+    remediation: >-
+      Update Liferay Portal to 7.4.3.19 or later (DXP: the fix pack or
+      update named in Liferay's advisory).
+    cwe: [601]
+    tags: [apps, liferay, java, redirect]
+    references:
+      - title: NVD - CVE-2024-25608
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-25608
+
+  - id: app.liferay.cve-2025-4388
+    name: Liferay Portal Marketplace Icon Reflected XSS (CVE-2025-4388)
+    severity: medium
+    description: >-
+      Liferay Portal 7.4.0 through 7.4.3.131 (and DXP through 2024.Q4.5)
+      writes the marketplace app manager's icon.jsp iconURL parameter into
+      the page unescaped: a link runs script in the portal's origin for
+      whoever follows it, signed in administrators included (exploited).
+    remediation: >-
+      Update Liferay Portal to 7.4.3.132 or later (DXP: the release named
+      in Liferay's advisory).
+    cwe: [79]
+    tags: [apps, liferay, java, xss]
+    references:
+      - title: NVD - CVE-2025-4388
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-4388
+
+  - id: app.liferay.cve-2025-4576
+    name: Liferay Portal Blogs Cover Caption Reflected XSS (CVE-2025-4576)
+    severity: medium
+    description: >-
+      Liferay Portal 7.4.0 through 7.4.3.133 (and DXP through 2025.Q1.4)
+      writes blogs' entry_cover_image_caption.jsp coverImageURL parameter
+      into the page unescaped: a link runs script in the portal's origin
+      for whoever follows it (exploited).
+    remediation: >-
+      Update Liferay Portal past 7.4.3.133, or to the DXP release named in
+      Liferay's advisory.
+    cwe: [79]
+    tags: [apps, liferay, java, xss]
+    references:
+      - title: NVD - CVE-2025-4576
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-4576
+
   - id: app.liferay.cve-2020-7961
     name: Liferay JSON Web Services Instantiate Any Class (CVE-2020-7961)
     severity: critical
