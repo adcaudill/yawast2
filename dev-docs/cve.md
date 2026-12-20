@@ -162,6 +162,7 @@ adds its row.
 | CVE-2021-41773, CVE-2021-42013 | The same traversal, files read through `/cgi-bin/` (`%2e%2e`, `%%32%65`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.49, 2.4.50) |
 | CVE-2021-40438 | mod_proxy SSRF | `app.apache.cve-2021-40438` | `apps.apache.proxy-ssrf`, safe | Probe |
 | CVE-2024-38475 | mod_rewrite: a back-reference's `%3F` cuts the rule's suffix off, a file outside the document root served (`/usr/share`, granted on Debian and Ubuntu) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.59) |
+| CVE-2024-38474 | mod_rewrite: an encoded `?` in a back-reference truncates the substitution (the `%3F` of the same request as CVE-2024-38475, both fixed in 2.4.60) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.4.59, `test/labs/apache-rewrite`) |
 | CVE-2017-9798 | Optionsbleed | `http.apache.optionsbleed` | `http.optionsbleed`, safe | Probe |
 | CVE-2025-49812 | Opossum: an HTTP Upgrade to TLS accepted | `tls.opossum` | `tls.opossum`, safe | Probe |
 | CVE-2016-5387 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |

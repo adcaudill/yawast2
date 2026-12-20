@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 131 | 88 | 712 |
+| Web | 931 | 132 | 88 | 711 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 114 / 183 | 11 / 188 | 125 / 371 |
+| [Cross-platform](#cross-platform) | 115 / 183 | 11 / 188 | 126 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 114 detected)
+#### Cross-platform, open source (183; 115 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -318,7 +318,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-17519 | Apache Flink | Apache Flink Improper Access Control Vulnerability | 2024-05-23 |  | ✅ Probe: `apps.flink` |
 | CVE-2021-41773 | Apache HTTP Server | Apache HTTP Server Path Traversal Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.apache.traversal` |
 | CVE-2021-42013 | Apache HTTP Server | Apache HTTP Server Path Traversal Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.apache.traversal` |
-| CVE-2024-38474 | Apache HTTP Server | Apache HTTP Server Improper Encoding or Escaping of Output Vulnerability | 2026-12-16 |  | — |
+| CVE-2024-38474 | Apache HTTP Server | Apache HTTP Server Improper Encoding or Escaping of Output Vulnerability | 2026-12-16 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2024-38475 | Apache HTTP Server | Apache HTTP Server Improper Escaping of Output Vulnerability | 2025-05-01 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2024-27348 | Apache HugeGraph-Server | Apache HugeGraph-Server Improper Access Control Vulnerability | 2024-09-18 |  | ✅ Probe: `apps.hugegraph` |
 | CVE-2020-1956 | Apache Kylin | Apache Kylin OS Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |

@@ -367,7 +367,7 @@ func rewriteTruncation(ctx context.Context, env *engine.Env, prefixes []string) 
 			ev.Payload = raw
 			ev.Highlight = strings.TrimSpace(string(m))
 			ev.Data = map[string]string{"technique": "rewrite-truncation", "directory": prefix + "/",
-				"cve": "CVE-2024-38475 (Apache httpd before 2.4.60: mod_rewrite)",
+				"cve": "CVE-2024-38474 and CVE-2024-38475 (Apache httpd before 2.4.60: mod_rewrite)",
 				"shown": f.path + " was served through " + prefix + "/ with a %3F after it, which cut off what the rewrite " +
 					"rule appends; without the %3F it isn't"}
 			return &finding.Finding{RuleID: ruleStaticTraversal, Confidence: finding.ConfidenceCertain,
