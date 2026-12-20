@@ -1078,6 +1078,69 @@ rules:
       - title: Metasploit - apache_superset_cookie_sig_rce
         url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_superset_cookie_sig_rce.rb
 
+  - id: app.spring-data-rest.cve-2017-8046
+    name: Spring Data REST JSON Patch SpEL Injection (CVE-2017-8046)
+    severity: critical
+    description: >-
+      Spring Data REST before 2.6.9 and 3.0.1 turns a JSON Patch's path
+      into a SpEL expression and evaluates it: yawast's test operation
+      (which writes nothing) had a path calling Thread.sleep, and the
+      answer was delayed as asked. Anyone who may PATCH a record (often
+      anyone, as the repositories are exported without security) runs
+      code on the server.
+    remediation: >-
+      Update Spring Data REST to 2.6.9 or 3.0.1 or later (Spring Boot
+      1.5.9 or 2.0.0 or later), and require authentication for writes.
+    cwe: [94, 917]
+    tags: [apps, spring, java, rce, injection]
+    references:
+      - title: NVD - CVE-2017-8046
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-8046
+
+  - id: app.struts.cve-2023-50164
+    name: Apache Struts Upload Path Traversal (S2-066, CVE-2023-50164)
+    severity: critical
+    description: >-
+      Apache Struts 2.0.0 through 2.5.32 and 6.0.0 through 6.3.0.1 let an
+      upload's saved name come from the request: with the file sent under
+      the input's name capitalized, the <name>FileName field sent
+      alongside isn't replaced by the file's base name, so ../ stays in it.
+      yawast's marker file, named ../yw<random>.txt, was served outside
+      the upload directory. Anyone writes a JSP where the server runs it.
+    remediation: >-
+      Update Struts to 2.5.33 or 6.3.0.2 or later, and then move the
+      application to the action file upload interceptor (S2-067 affects
+      the old one in every release); remove the file yawast left
+      (yw*.txt).
+    cwe: [22, 434]
+    tags: [apps, struts, java, upload, traversal, rce]
+    references:
+      - title: S2-066
+        url: https://cwiki.apache.org/confluence/display/WW/S2-066
+      - title: NVD - CVE-2023-50164
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-50164
+
+  - id: app.struts.cve-2024-53677
+    name: Apache Struts Upload Path Traversal Through OGNL (S2-067, CVE-2024-53677)
+    severity: critical
+    description: >-
+      Apache Struts' old file upload interceptor (FileUploadInterceptor, in
+      every release, 6.4.0 included) lets an OGNL parameter key,
+      top.<name>FileName, set an upload's saved name, ../ and all:
+      yawast's marker file was served outside the upload directory.
+      Anyone writes a JSP where the server runs it (exploited widely).
+    remediation: >-
+      Update Struts to 6.4.0 or later and move the application to the
+      action file upload interceptor (ActionFileUploadInterceptor); the
+      update alone doesn't fix it. Remove the file yawast left (yw*.txt).
+    cwe: [22, 434]
+    tags: [apps, struts, java, upload, traversal, rce]
+    references:
+      - title: S2-067
+        url: https://cwiki.apache.org/confluence/display/WW/S2-067
+      - title: NVD - CVE-2024-53677
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-53677
+
   - id: app.struts.cve-2017-5638
     name: Apache Struts 2 OGNL Injection in Content-Type (S2-045, CVE-2017-5638)
     severity: critical
@@ -2206,6 +2269,29 @@ rules:
       - title: NVD - CVE-2020-35846
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-35846
 
+  - id: app.coldfusion.cve-2023-26360
+    name: Adobe ColdFusion File Inclusion (CVE-2023-26360)
+    severity: critical
+    description: >-
+      Adobe ColdFusion 2018 Update 15 and earlier and 2021 Update 5 and
+      earlier deserialize a CFC request's _variables when it is sent with
+      _cfclient=true, and include the file its _metadata.classname names,
+      ../ allowed, for anyone: yawast read /etc/passwd through the CKEditor
+      file manager's CFC. Anyone reads the server's files (the
+      administrator's password hash among them) and runs CFML written into
+      one, such as a log (exploited widely; CISA KEV).
+    remediation: >-
+      Apply ColdFusion 2018 Update 16 or 2021 Update 6 or later, and lock
+      down the server as Adobe's guide describes (no /cf_scripts/ or
+      /CFIDE/ from the internet).
+    cwe: [284, 22, 98]
+    tags: [apps, coldfusion, java, lfi, rce]
+    references:
+      - title: NVD - CVE-2023-26360
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-26360
+      - title: Adobe APSB23-25
+        url: https://helpx.adobe.com/security/products/coldfusion/apsb23-25.html
+
   - id: app.craftcms.cve-2023-41892
     name: Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)
     severity: critical
@@ -2452,6 +2538,26 @@ rules:
     references:
       - title: NVD - CVE-2023-2356
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-2356
+
+  - id: app.rocketchat.cve-2021-22911
+    name: Rocket.Chat getPasswordPolicy NoSQL Injection (CVE-2021-22911)
+    severity: critical
+    description: >-
+      Rocket.Chat 3.12.1 through 3.13.2 looks a user up by the password
+      reset token given to getPasswordPolicy, a method anyone may call,
+      without checking the token is a string: a MongoDB operator such as
+      $regex goes into the query, and the answers tell matches apart.
+      yawast's $regex was taken as a token, where a fixed release refuses
+      it. Anyone who triggers a reset reads its token a character at a
+      time and takes the account, an administrator's included (and from
+      there runs code through integrations).
+    remediation: >-
+      Update Rocket.Chat to 3.13.3, 3.12.4, 3.11.4 or later.
+    cwe: [943, 20]
+    tags: [apps, rocketchat, node, nosqli, auth]
+    references:
+      - title: NVD - CVE-2021-22911
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-22911
 
   - id: app.sonarqube.cve-2020-27986
     name: SonarQube Settings Readable Without Credentials (CVE-2020-27986)
@@ -2776,6 +2882,26 @@ rules:
         url: https://horizon3.ai/attack-research/disclosures/unsafe-at-any-speed-abusing-python-exec-for-unauth-rce-in-langflow-ai/
       - title: CISA KEV - CVE-2025-3248
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.langflow.cve-2026-33017
+    name: Langflow Public Flow Build Runs Code (CVE-2026-33017)
+    severity: critical
+    description: >-
+      Langflow through 1.8.2 builds a public flow, for anyone, from a
+      "data" flow definition sent with the request in place of the stored
+      one, and loads the custom components in it, running their code:
+      yawast's component raised an exception holding a product it
+      computed. Anyone who knows a public flow's ID (a shared playground
+      link), or who can make one (auto_login hands out a superuser token
+      as Langflow ships), runs code on the server.
+    remediation: >-
+      Update Langflow to 1.9.0 or later, set LANGFLOW_AUTO_LOGIN=false, and
+      keep Langflow off networks that don't need it.
+    cwe: [94, 306]
+    tags: [apps, langflow, python, ai, rce]
+    references:
+      - title: GHSA-vwmf-pq79-vjvx
+        url: https://github.com/advisories/GHSA-vwmf-pq79-vjvx
 
   - id: app.openfire.cve-2023-32315
     name: Openfire Admin Console Authentication Bypass (CVE-2023-32315)

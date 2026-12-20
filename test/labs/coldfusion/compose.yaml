@@ -1,0 +1,17 @@
+# Adobe ColdFusion 2021, for apps.coldfusion (CVE-2023-26360: a CFC asked
+# with _cfclient=true includes the file its _variables name): Update 5 and
+# Update 6 (fixed), Adobe's images (the EULA accepted for the lab). See
+# README.md.
+#   docker compose -f test/labs/coldfusion/compose.yaml up -d
+x-coldfusion: &coldfusion
+  platform: linux/amd64
+  environment: {acceptEULA: "YES", password: lab-only-password}
+services:
+  coldfusion-20215:
+    <<: *coldfusion
+    image: adobecoldfusion/coldfusion2021:2021.0.5
+    ports: ["127.0.0.1:10834:8500"]
+  coldfusion-20216:
+    <<: *coldfusion
+    image: adobecoldfusion/coldfusion2021:2021.0.6
+    ports: ["127.0.0.1:10835:8500"]
