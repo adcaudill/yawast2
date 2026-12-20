@@ -95,6 +95,60 @@ Not listed:
   changing the configuration).
   The labs' READMEs say why.
 
+- **KEV entries reviewed and not checked** (`dev-docs/cisa-kev.md`), to
+  look at again:
+  - *Windows only* (the labs run Linux containers): Ajax.NET
+    Professional's CVE-2021-23758, DotNetNuke's CVE-2017-9822,
+    CVE-2018-15811 and CVE-2018-18325, Idunno AntiCsrf's CVE-2026-131914,
+    Rejetto HFS 2's CVE-2014-6287 and CVE-2024-23692, PHP-CGI's
+    CVE-2024-4577 (a Windows code page).
+  - *Not over HTTP, or local*: CouchDB's CVE-2022-24706 (the Erlang
+    distribution port), OMI's CVE-2021-38645, CVE-2021-38648 and
+    CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
+    CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
+    (local root).
+  - *Needs an account, or an administrator's*: LiteLLM's CVE-2026-40217
+    (an admin's guardrail test), Drupal's CVE-2018-7602 and CVE-2020-13671,
+    Fuel CMS's CVE-2020-17463, Gitea's CVE-2026-60004 (repository write),
+    GitLab's CVE-2021-22175, Gogs's CVE-2025-8110, Langflow's
+    CVE-2026-55255 (two accounts), MinIO's CVE-2023-28434, n8n's
+    CVE-2025-68613, Pi-hole's CVE-2020-8816, rConfig's CVE-2020-10221,
+    Roundcube's CVE-2017-16651, CVE-2021-44026 and CVE-2025-49113,
+    Strapi's CVE-2023-22894, Wazuh's CVE-2025-24016, ScadaBR's
+    CVE-2021-26828 and CVE-2021-26829 (behind its sign-in).
+  - *The proof would do harm*: denial of service (Struts 1's
+    CVE-2006-1547, HTTP/2 Rapid Reset's CVE-2023-44487, .NET's
+    CVE-2023-38180, Multi-Router Looking Glass's CVE-2014-3931, a buffer
+    overflow), memory corruption (PHP's CVE-2026-109618), deleting files
+    (ImageMagick's CVE-2016-3715), a race (WordPress's CVE-2026-119977),
+    taking over accounts or settings (GitLab's CVE-2023-7028, which mails a
+    reset to another address; October CMS's CVE-2021-32648; ProjectSend's
+    CVE-2024-11680; phpMyAdmin's CVE-2009-1151, which writes its config),
+    a file named after a command (bash's CVE-2014-7169: the parse error
+    redirects the next command's output), exhausting the server
+    (Drupal's CVE-2026-136716, chained with CVE-2026-132165).
+  - *A whole platform to stand up*: CyberPanel's CVE-2024-51378 and
+    CVE-2024-51567, EyesOfNetwork's CVE-2020-8655 and CVE-2020-8657,
+    FreePBX's CVE-2019-19006, CVE-2025-57819 and CVE-2025-64328, Apache
+    Kylin's CVE-2020-1956 (Hadoop), Argo CD's CVE-2024-37152 (Kubernetes),
+    dotCMS's CVE-2022-26352, ONLYOFFICE's CVE-2021-3199 and
+    CVE-2026-142119, Collabora's built-in CODE server for Nextcloud
+    (CVE-2026-110447), WSO2's CVE-2026-5430, Xen Orchestra's
+    CVE-2026-133469 (its images are tagged by component, not release),
+    Apache Roller's CVE-2026-129448 (its lab didn't set up), Zammad's
+    CVE-2026-102489.
+  - *An application to build around a library*: ADOdb's CVE-2025-46337,
+    Apache Axis 1's CVE-2026-90436 (no fixed release either), PrimeFaces'
+    CVE-2017-1000486, RichFaces' CVE-2018-14667, Seam 2's CVE-2010-1871,
+    ZK's CVE-2022-36537, Log4j's CVE-2021-45046 (a context lookup in a
+    non-default pattern), Laravel's CVE-2018-15133 (an APP_KEY anyone
+    knows, which `http.laravel.known-key` reports, is the precondition).
+  - *Not told apart yet*: MLflow's CVE-2026-64849 (a redirect's target is
+    what differs), Tomcat's CVE-2023-45648 (trailer headers, through a
+    proxy), Jenkins' CVE-2015-5317 (1.x), Ray's CVE-2025-62593, React
+    Native CLI's CVE-2025-11953 (Metro's open-url runs an executable on
+    Linux), PHP's CVE-2026-109619.
+
 Keep this current: a new check for a CVE, or a lab that validates one,
 adds its row.
 
