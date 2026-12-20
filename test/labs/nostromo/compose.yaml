@@ -1,0 +1,15 @@
+# Nostromo nhttpd 1.9.6, built from app/, for the generic
+# http.static-traversal (CVE-2019-16278: /.%0d./ climbs, the \r dropped
+# after the check for /../): as released, and with the check moved to the
+# request line as cut (app/fixed.patch, 1.9.7's fix; its source isn't
+# reachable any more). See README.md.
+#   docker compose -f test/labs/nostromo/compose.yaml up -d --build
+services:
+  nostromo-196:
+    build: {context: ./app, args: {PATCH: "0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10902:8080"]
+  nostromo-fixed:
+    build: {context: ./app, args: {PATCH: "1"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10903:8080"]

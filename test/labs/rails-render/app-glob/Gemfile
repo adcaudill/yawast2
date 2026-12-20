@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+gem "railties", ENV.fetch("RAILS", "4.0.4")
+gem "actionpack", ENV.fetch("RAILS", "4.0.4")
+gem "json", "1.8.6"
+gem "puma", "3.11.4"

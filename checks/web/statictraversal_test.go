@@ -369,3 +369,38 @@ func TestStaticTraversalEmptyHost(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalCRDots: a server that drops carriage returns from the
+// path after its check for "/../" (Nostromo before 1.9.7,
+// CVE-2019-16278) serves /etc/passwd for /.%0d./…; one that keeps them
+// doesn't.
+func TestStaticTraversalCRDots(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			uri := r.RequestURI
+			if uri == "/" {
+				fmt.Fprint(w, "<html>nostromo</html>")
+				return
+			}
+			if strings.Contains(uri, "/../") || strings.Contains(strings.ToLower(uri), "%2e") || strings.Contains(strings.ToLower(uri), "%2f") {
+				http.Error(w, "bad request", http.StatusBadRequest)
+				return
+			}
+			if vulnerable && strings.Contains(uri, ".%0d./") && strings.HasSuffix(uri, "etc/passwd") {
+				fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+		}
+		if vulnerable && len(fs) == 1 && fs[0].Evidence.Data["technique"] != "cr-dots" {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
+		}
+	}
+}

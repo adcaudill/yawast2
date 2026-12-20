@@ -1,0 +1,11 @@
+--- a/src/nhttpd/http.c
++++ b/src/nhttpd/http.c
+@@ -147,7 +147,7 @@
+ 	}
+ 
+ 	/* check for valid uri */
+-	if (strstr(header, "/../") != NULL) {
++	if (strstr(line, "/../") != NULL) {
+ 		h = http_head(http_s_400, line, cip, 0);
+ 		b = http_body(http_s_400, "", h, 0);
+ 		c[sfd].pfdo++;

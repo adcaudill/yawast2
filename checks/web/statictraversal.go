@@ -46,6 +46,11 @@ var staticClimbs = []struct{ name, up, slash, detour string }{
 	{"dot-encoded-slashes-first", "..%2F", "%2F", "." + strings.Repeat("%2F", staticDepth+1)},
 	{"encoded-dots", "%2e%2e/", "/", ""},
 	{"half-encoded-dots", ".%2e/", "/", ""},
+	// A carriage return between the dots, encoded: Nostromo's nhttpd
+	// before 1.9.7 decodes the request, looks for "/../" in it (".\r." is
+	// not ".."), then copies the request line dropping every \r, and the
+	// path climbs (CVE-2019-16278).
+	{"cr-dots", ".%0d./", "/", ""},
 	{"double-encoded-slash", "..%252f", "%252f", ""},
 	{"double-encoded-dots", "%%32%65%%32%65/", "/", ""},
 	{"backslash", `..%5c`, `%5c`, ""},

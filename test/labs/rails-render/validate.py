@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Scans the lab's two Rails apps (at once) with the generic
-inject.path-traversal and checks: Rails 4.2.5 reports it on template
-(render read /etc/passwd, CVE-2016-0752), 4.2.5.1 nothing. Pass yawast's path as the first argument, or have it on PATH."""
+"""Scans the lab's four Rails apps (at once) with the generic path
+traversal checks and checks: Rails 4.2.5 reports inject.path-traversal on
+template (render read /etc/passwd, CVE-2016-0752), 4.0.4 reports
+http.static-traversal through its globbing route (CVE-2014-0130), and
+4.2.5.1 and 4.0.5 nothing. Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 180
-WATCH = {"inject.path-traversal"}
-CHECKS = "recon.root,discovery.crawl,inject.path-traversal"
+WATCH = {"inject.path-traversal", "http.static-traversal"}
+CHECKS = "recon.root,discovery.crawl,inject.path-traversal,http.static-traversal"
 ARGS = []
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
     ("Rails 4.2.5 (CVE-2016-0752)", "http://127.0.0.1:10879/", CHECKS, ARGS, [("inject.path-traversal", "@template")]),
     ("Rails 4.2.5.1", "http://127.0.0.1:10880/", CHECKS, ARGS, []),
+    ("Rails 4.0.4 (CVE-2014-0130)", "http://127.0.0.1:10904/", CHECKS, ARGS, [("http.static-traversal", "etc/passwd")]),
+    ("Rails 4.0.5", "http://127.0.0.1:10905/", CHECKS, ARGS, []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
