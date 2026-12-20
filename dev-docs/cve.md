@@ -115,7 +115,11 @@ Not listed:
     CVE-2025-68613, Pi-hole's CVE-2020-8816, rConfig's CVE-2020-10221,
     Roundcube's CVE-2017-16651, CVE-2021-44026 and CVE-2025-49113,
     Strapi's CVE-2023-22894, Wazuh's CVE-2025-24016, ScadaBR's
-    CVE-2021-26828 and CVE-2021-26829 (behind its sign-in).
+    CVE-2021-26828 and CVE-2021-26829 (behind its sign-in), Nexus
+    Repository's CVE-2020-10199 (an expression in a signed-in user's
+    repository request), Nagios XI's CVE-2019-15949, CVE-2021-25296,
+    CVE-2021-25297 and CVE-2021-25298 (an administrator's pages, in a
+    commercial product).
   - *The proof would do harm*: denial of service (Struts 1's
     CVE-2006-1547, HTTP/2 Rapid Reset's CVE-2023-44487, .NET's
     CVE-2023-38180, Multi-Router Looking Glass's CVE-2014-3931, a buffer
@@ -141,7 +145,11 @@ Not listed:
     CVE-2026-102489, PlaySMS's CVE-2020-8644 (a source install with its
     database and installer; its login form's template injection may suit
     `inject.ssti`), TYPO3's CVE-2026-125160 (a form with an upload
-    element, set up in a site).
+    element, set up in a site), Adobe Commerce and Magento's
+    CVE-2022-24086, CVE-2024-34102, CVE-2025-54236, CVE-2026-48356,
+    CVE-2026-71362 and CVE-2026-75650 (a store with its search engine,
+    database and cache), Pentaho Business Analytics' CVE-2022-43769 and
+    CVE-2022-43939.
   - *An application to build around a library*: ADOdb's CVE-2025-46337,
     Apache Axis 1's CVE-2026-90436 (no fixed release either), PrimeFaces'
     CVE-2017-1000486, RichFaces' CVE-2018-14667, Seam 2's CVE-2010-1871,
@@ -151,7 +159,8 @@ Not listed:
   - *Needs a license to set up*: Atlassian Confluence's CVE-2019-3396,
     CVE-2019-3398, CVE-2021-26084, CVE-2022-26138, CVE-2023-22515 and
     CVE-2023-22518, and Jira's CVE-2019-11581 (vulhub's images send every
-    page to setup, which wants a license key).
+    page to setup, which wants a license key), vBulletin's CVE-2019-16759
+    and CVE-2020-17496 (sold, not downloadable).
   - *ColdFusion, not reproduced*: CVE-2024-20767 (on 2021 Update 12, the
     server manager's getHeartBeat answered 500 with no UUID for the PMS
     servlet), and the releases Adobe's images don't cover (CVE-2013-0625,
@@ -162,7 +171,10 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *Not told apart yet*: MLflow's CVE-2026-64849 (a redirect's target is
+  - *Not told apart yet*: Craft CMS's CVE-2025-23209 (code from a
+    security key the attacker already has) and CVE-2025-35939 (a return
+    URL written to the PHP session file, which the server never shows),
+    MLflow's CVE-2026-64849 (a redirect's target is
     what differs), Tomcat's CVE-2023-45648 (trailer headers, through a
     proxy), Jenkins' CVE-2015-5317 (1.x), Ray's CVE-2025-62593, React
     Native CLI's CVE-2025-11953 (Metro's open-url runs an executable on

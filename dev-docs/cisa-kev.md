@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 140 | 111 | 680 |
+| Web | 931 | 140 | 128 | 663 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -61,7 +61,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
 | JFrog Artifactory | 4 | 4 | cross-platform | commercial |
-| Nagios Nagios XI | 4 | 4 | linux | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
 | PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
@@ -69,9 +68,10 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
-| Adobe Commerce and Magento | 3 | 3 | cross-platform | commercial |
 | Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
 | Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
+| Cisco Identity Services Engine | 3 | 3 | linux | commercial |
+| CrushFTP CrushFTP | 3 | 3 | cross-platform | commercial |
 
 ## Web entries
 
@@ -120,10 +120,10 @@ Products that run on Linux only.
 | CVE-2020-4430 | IBM Data Risk Manager | IBM Data Risk Manager Directory Traversal Vulnerability | 2021-11-03 |  | — |
 | CVE-2013-3993 | IBM InfoSphere BigInsights | IBM InfoSphere BigInsights Invalid Input Vulnerability | 2022-05-25 | yes | — |
 | CVE-2026-134624 | N-able MailAssure | N-able MailAssure (SpamExperts) Server-Side Request Forgery (SSRF) Vulnerability | 2026-11-23 |  | — |
-| CVE-2019-15949 | Nagios Nagios XI | Nagios XI Remote Code Execution Vulnerability | 2021-11-03 |  | — |
-| CVE-2021-25296 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | — |
-| CVE-2021-25297 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | — |
-| CVE-2021-25298 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | — |
+| CVE-2019-15949 | Nagios Nagios XI | Nagios XI Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2021-25296 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | 🔍 investigated |
+| CVE-2021-25297 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | 🔍 investigated |
+| CVE-2021-25298 | Nagios Nagios XI | Nagios XI OS Command Injection | 2022-01-18 |  | 🔍 investigated |
 | CVE-2026-111793 | Openwave Messaging Limited Webtop Media Transcoder | Openwave Messaging Limited Webtop Media Transcoder Incorrect Resource Transfer Between Spheres Vulnerability | 2026-11-10 |  | — |
 | CVE-2024-5910 | Palo Alto Networks Expedition | Palo Alto Networks Expedition Missing Authentication Vulnerability | 2024-11-07 |  | — |
 | CVE-2024-9463 | Palo Alto Networks Expedition | Palo Alto Networks Expedition OS Command Injection Vulnerability | 2024-11-14 |  | — |
@@ -510,12 +510,12 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2023-38205 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | 🔍 investigated |
 | CVE-2024-20767 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2024-12-16 |  | 🔍 investigated |
 | CVE-2026-48282 | Adobe ColdFusion | Adobe ColdFusion Path Traversal Vulnerability | 2026-07-07 |  | 🔍 investigated |
-| CVE-2026-48356 | Adobe Commerce and Magento | Adobe Commerce and Magento Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-10-27 |  | — |
-| CVE-2026-71362 | Adobe Commerce and Magento | Adobe Commerce and Magento Incorrect Authorization Vulnerability | 2026-09-24 |  | — |
-| CVE-2026-75650 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Neutralization of Special Elements Used in a Template Engine Vulnerability | 2026-09-08 |  | — |
-| CVE-2022-24086 | Adobe Commerce and Magento Open Source | Adobe Commerce and Magento Open Source Improper Input Validation Vulnerability | 2022-02-15 |  | — |
-| CVE-2024-34102 | Adobe Commerce and Magento Open Source | Adobe Commerce and Magento Open Source Improper Restriction of XML External Entity Reference (XXE) Vulnerability | 2024-07-17 |  | — |
-| CVE-2025-54236 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Input Validation Vulnerability | 2025-10-24 |  | — |
+| CVE-2026-48356 | Adobe Commerce and Magento | Adobe Commerce and Magento Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-10-27 |  | 🔍 investigated |
+| CVE-2026-71362 | Adobe Commerce and Magento | Adobe Commerce and Magento Incorrect Authorization Vulnerability | 2026-09-24 |  | 🔍 investigated |
+| CVE-2026-75650 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Neutralization of Special Elements Used in a Template Engine Vulnerability | 2026-09-08 |  | 🔍 investigated |
+| CVE-2022-24086 | Adobe Commerce and Magento Open Source | Adobe Commerce and Magento Open Source Improper Input Validation Vulnerability | 2022-02-15 |  | 🔍 investigated |
+| CVE-2024-34102 | Adobe Commerce and Magento Open Source | Adobe Commerce and Magento Open Source Improper Restriction of XML External Entity Reference (XXE) Vulnerability | 2024-07-17 |  | 🔍 investigated |
+| CVE-2025-54236 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Input Validation Vulnerability | 2025-10-24 |  | 🔍 investigated |
 | CVE-2025-54249 | Adobe Experience Manager | Adobe Experience Manager Server-Side Request Forgery Vulnerability | 2026-12-16 |  | — |
 | CVE-2025-54253 | Adobe Experience Manager (AEM) Forms | Adobe Experience Manager Forms Code Execution Vulnerability | 2025-10-15 |  | — |
 | CVE-2026-105133 | Ahsay AhsayCBS | Ahsay AhsayCBS Improper Authentication Vulnerability | 2026-10-14 |  | — |
@@ -541,9 +541,9 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-34028 | Commvault Command Center | Commvault Command Center Path Traversal Vulnerability | 2025-05-02 |  | — |
 | CVE-2025-3928 | Commvault Web Server | Commvault Web Server Unspecified Vulnerability | 2025-04-28 |  | — |
 | CVE-2024-56145 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2025-06-02 |  | ✅ Probe: `apps.craftcms` |
-| CVE-2025-23209 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2025-02-20 |  | — |
+| CVE-2025-23209 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2025-02-20 |  | 🔍 investigated |
 | CVE-2025-32432 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2026-03-20 |  | ✅ Probe: `apps.craftcms` |
-| CVE-2025-35939 | Craft CMS Craft CMS | Craft CMS External Control of Assumed-Immutable Web Parameter Vulnerability | 2025-06-02 |  | — |
+| CVE-2025-35939 | Craft CMS Craft CMS | Craft CMS External Control of Assumed-Immutable Web Parameter Vulnerability | 2025-06-02 |  | 🔍 investigated |
 | CVE-2024-4040 | CrushFTP CrushFTP | CrushFTP VFS Sandbox Escape Vulnerability | 2024-04-24 |  | — |
 | CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | — |
 | CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | — |
@@ -554,8 +554,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2023-0669 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Remote Code Execution Vulnerability | 2023-02-10 | yes | — |
 | CVE-2025-10035 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Deserialization of Untrusted Data Vulnerability | 2025-09-29 | yes | — |
 | CVE-2005-2773 | Hewlett Packard (HP) OpenView Network Node Manager | HP OpenView Network Node Manager Remote Code Execution Vulnerability | 2022-03-25 |  | — |
-| CVE-2022-43769 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Special Element Injection Vulnerability | 2025-03-03 |  | — |
-| CVE-2022-43939 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Authorization Bypass Vulnerability | 2025-03-03 |  | — |
+| CVE-2022-43769 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Special Element Injection Vulnerability | 2025-03-03 |  | 🔍 investigated |
+| CVE-2022-43939 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Authorization Bypass Vulnerability | 2025-03-03 |  | 🔍 investigated |
 | CVE-2022-47986 | IBM Aspera Faspex | IBM Aspera Faspex Code Execution Vulnerability | 2023-02-21 | yes | — |
 | CVE-2026-123218 | IBM Aspera Faspex | IBM Aspera Faspex Incorrect Authorization Vulnerability | 2026-11-09 |  | — |
 | CVE-2019-4716 | IBM Planning Analytics | IBM Planning Analytics Remote Code Execution Vulnerability | 2021-11-03 |  | — |
@@ -652,7 +652,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-26399 | SolarWinds Web Help Desk | SolarWinds Web Help Desk Deserialization of Untrusted Data Vulnerability | 2026-03-09 | yes | — |
 | CVE-2025-40536 | SolarWinds Web Help Desk | SolarWinds Web Help Desk Security Control Bypass Vulnerability | 2026-02-12 |  | — |
 | CVE-2025-40551 | SolarWinds Web Help Desk | SolarWinds Web Help Desk Deserialization of Untrusted Data Vulnerability | 2026-02-03 |  | — |
-| CVE-2020-10199 | Sonatype Nexus Repository | Sonatype Nexus Repository Remote Code Execution Vulnerability | 2021-11-03 |  | — |
+| CVE-2020-10199 | Sonatype Nexus Repository | Sonatype Nexus Repository Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2019-7238 | Sonatype Nexus Repository Manager | Sonatype Nexus Repository Manager Incorrect Access Control Vulnerability | 2021-12-10 |  | ✅ Probe: `apps.nexus-jexl` |
 | CVE-2026-20253 | Splunk Enterprise | Splunk Enterprise Missing Authentication for Critical Function Vulnerability | 2026-06-18 |  | — |
 | CVE-2025-27920 | Srimax Output Messenger | Srimax Output Messenger Directory Traversal Vulnerability | 2025-05-19 |  | — |
@@ -666,8 +666,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-72529 | TrueConf Server | TrueConf Server Missing Authentication for Critical Function Vulnerability | 2026-08-20 |  | — |
 | CVE-2026-72530 | TrueConf Server | TrueConf Server Code Injection Vulnerability | 2026-08-20 |  | — |
 | CVE-2026-90817 | Vanderbilt University Research Electronic Data Capture (REDCap) | Vanderbilt University Research Electronic Data Capture (REDCap) Code Injection Vulnerability | 2026-11-18 |  | — |
-| CVE-2019-16759 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | — |
-| CVE-2020-17496 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | — |
+| CVE-2019-16759 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2020-17496 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2025-47812 | Wing FTP Server Wing FTP Server | Wing FTP Server Improper Neutralization of Null Byte or NUL Character Vulnerability | 2025-07-14 |  | — |
 | CVE-2025-47813 | Wing FTP Server Wing FTP Server | Wing FTP Server Information Disclosure Vulnerability | 2026-03-16 |  | — |
 | CVE-2021-27561 | Yealink Device Management | Yealink Device Management Server-Side Request Forgery (SSRF) Vulnerability | 2021-11-03 |  | — |
