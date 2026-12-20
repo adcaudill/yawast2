@@ -1550,6 +1550,38 @@ rules:
       - title: NVD - CVE-2022-44268
         url: https://nvd.nist.gov/vuln/detail/CVE-2022-44268
 
+  - id: http.upload.image-command
+    name: Uploaded Image Runs a Command in the Image Processor
+    severity: critical
+    description: >-
+      The site hands uploaded images to a processor that runs a command
+      written in the image: yawast's upload, named .png, held the public
+      proof of the CVE the finding names with its command changed to
+      sleep, and the answer was delayed as asked. ImageMagick reads an MVG
+      whose fill URL breaks out of its delegate's command line
+      (ImageTragick, CVE-2016-3714), and image processors (ImageMagick,
+      GraphicsMagick, Pillow) pass a file starting %!PS to Ghostscript,
+      whose sandbox the document leaves (CVE-2018-16509, CVE-2018-19475,
+      CVE-2019-6116). Anyone who can upload an image runs commands on the
+      server.
+    remediation: >-
+      Update the processor the finding names (ImageMagick 6.9.3-10 or
+      7.0.1-1 for ImageTragick; Ghostscript 9.24, 9.26 or 9.27; current
+      releases for all), and keep it from reading formats the site doesn't
+      take (ImageMagick's policy.xml can disable the MVG, URL, PS, EPS, PDF
+      and XPS coders).
+    cwe: [78, 94]
+    tags: [upload, rce]
+    references:
+      - title: NVD - CVE-2016-3714
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-3714
+      - title: NVD - CVE-2018-16509
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-16509
+      - title: NVD - CVE-2018-19475
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-19475
+      - title: NVD - CVE-2019-6116
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-6116
+
   - id: http.upload.zip-slip
     name: Zip Slip in Archive Uploads
     severity: high

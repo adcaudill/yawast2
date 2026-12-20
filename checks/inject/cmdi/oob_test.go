@@ -48,3 +48,26 @@ func TestOOBCommandInjection(t *testing.T) {
 		t.Fatalf("findings: %+v", fs)
 	}
 }
+
+// TestOOBProxyCommand: a host name handed to rsh or ssh (PHP's imap_open,
+// CVE-2018-19518) runs the command its -oProxyCommand option names; the
+// lookup, sent with tabs for spaces, is found and names the form.
+func TestOOBProxyCommand(t *testing.T) {
+	oobSrv := oobtest.New()
+	defer oobSrv.Close()
+	proxy := regexp.MustCompile(`^x -oProxyCommand=getent\thosts\t(\S+)\t`)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if m := proxy.FindStringSubmatch(r.URL.Query().Get("hostname")); m != nil {
+			oobSrv.HitAll(m[1], "dns", "192.0.2.10")
+		}
+		fmt.Fprint(w, "<p>Connect failed!</p>")
+	}))
+	defer srv.Close()
+	seed := enginetest.Seed{Points: []inject.Point{point(t, srv.URL, "GET", "/imap", "hostname", "mail.example.com")}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe,
+		engine.Settings{OOB: oobSrv.Session(t), OOBWait: 200 * time.Millisecond}, seed, cmdi.Check{})
+	fs := enginetest.Find(rep, "inject.cmdi")
+	if len(fs) != 1 || fs[0].Evidence.Data["separator"] != "ssh-proxycommand" {
+		t.Fatalf("findings: %+v", fs)
+	}
+}

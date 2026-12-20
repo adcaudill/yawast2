@@ -1,0 +1,15 @@
+# Apache httpd and PHP behind vulhub's upload page, for http.upload's
+# trailing-newline extension (CVE-2017-15715: <FilesMatch "\.php$">
+# matches x.php followed by a newline): vulhub's PHP 5.5 image (Apache
+# 2.4.10) and php:8.2-apache (a current Apache, fixed), built from app/.
+# See README.md.
+#   docker compose -f test/labs/apache-newline/compose.yaml up -d --build
+services:
+  apache-2410:
+    build: {context: ./app, args: {BASE: "vulhub/php:5.5-apache"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10856:80"]
+  apache-current:
+    build: {context: ./app, args: {BASE: "php:8.2-apache"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10857:80"]
