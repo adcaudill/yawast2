@@ -8092,6 +8092,95 @@
     }
   },
   {
+    "id": "app.teamcity.cve-2026-136858",
+    "name": "JetBrains TeamCity Build Agent Impersonation (CVE-2026-136858)",
+    "severity": "critical",
+    "description": "JetBrains TeamCity On-Premises before 2026.1.7, 2026.2.3 and 2026.3 doesn't check an agent's authorization token when it registers: anyone who reaches the server poses as an authorized build agent and receives its builds and their secrets (exploited). This server's login page shows an affected release; not tried, since posing as an agent takes its builds, and JetBrains' security patch plugin fixes a server without changing its version.",
+    "remediation": "Update TeamCity to 2026.1.7, 2026.2.3, 2026.3 or later, or install JetBrains' security patch plugin, and rotate secrets that builds have used.",
+    "cwe": [
+      639,
+      287
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-136858",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-136858"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-639"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API1"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.teamcity.cve-2026-63077",
+    "name": "JetBrains TeamCity XStream Deserialization (CVE-2026-63077)",
+    "severity": "critical",
+    "description": "JetBrains TeamCity On-Premises before 2025.11.7 and 2026.1.3 deserializes the agent polling protocol's XStream data without resetting its type permissions: anyone who reaches the server runs commands as it (exploited, ransomware included). This server's login page shows an affected release; not tried, since the proof is the attack, and JetBrains' security patch plugin fixes a server without changing its version.",
+    "remediation": "Update TeamCity to 2025.11.7, 2026.1.3 or later, or install JetBrains' security patch plugin until you can.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "teamcity",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-63077",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-63077"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.telerik.async-upload",
     "name": "Telerik RadAsyncUpload Handler Enabled",
     "severity": "low",

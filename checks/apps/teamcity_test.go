@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,6 +76,43 @@ func TestTeamCityRPC2(t *testing.T) {
 		srv.Close()
 		if got := len(enginetest.Find(rep, ruleTeamCityRPC2)) == 1; got != vulnerable {
 			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
+
+// TestTeamCityVersion: the login page's version gates CVE-2026-63077
+// (fixed in 2025.11.7 and 2026.1.3) and CVE-2026-136858 (2026.1.7, 2026.2.3,
+// 2026.3); a page without one reports neither.
+func TestTeamCityVersion(t *testing.T) {
+	t.Parallel()
+	both := "[" + ruleTeamCityAgent + " " + ruleTeamCityXStream + "]"
+	agent := "[" + ruleTeamCityAgent + "]"
+	for version, want := range map[string]string{
+		"2023.11.3": both, "2025.11.6": both, "2025.11.7": agent, "2026.1": both, "2026.1.2": both,
+		"2026.1.3": agent, "2026.1.6": agent, "2026.1.7": "[]", "2026.2": agent, "2026.2.2": agent,
+		"2026.2.3": "[]", "2026.3": "[]", "2026.3.1": "[]", "": "[]",
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("TeamCity-Node-Id", "MAIN_SERVER")
+			if r.URL.Path == "/app/rest/server" || r.URL.Path == "/admin/diagnostic.jsp" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			footer := ""
+			if version != "" {
+				footer = `<span class="greyNote version">Version: ` + version + ` (build 222647)</span>`
+			}
+			fmt.Fprint(w, "<html><title>Log in to TeamCity</title>"+footer+"</html>")
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, TeamCity{})
+		srv.Close()
+		var got []string
+		for _, f := range rep.Findings {
+			got = append(got, f.RuleID)
+		}
+		slices.Sort(got)
+		if fmt.Sprint(got) != want {
+			t.Errorf("%q: %v, want %s", version, got, want)
 		}
 	}
 }

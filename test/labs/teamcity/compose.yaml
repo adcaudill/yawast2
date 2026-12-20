@@ -26,3 +26,18 @@ services:
     <<: *teamcity
     image: jetbrains/teamcity-server:2023.05.4
     ports: ["127.0.0.1:10733:8111"]
+  # CVE-2026-63077 (XStream in agent polling, before 2026.1.3) and
+  # CVE-2026-136858 (agent registration, before 2026.1.7): told from the
+  # version the login page shows. The official images.
+  teamcity-202612:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2026.1.2
+    ports: ["127.0.0.1:10956:8111"]
+  teamcity-202616:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2026.1.6
+    ports: ["127.0.0.1:10957:8111"]
+  teamcity-202617:
+    <<: *teamcity
+    image: jetbrains/teamcity-server:2026.1.7
+    ports: ["127.0.0.1:10958:8111"]

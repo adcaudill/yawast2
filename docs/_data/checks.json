@@ -2931,6 +2931,25 @@
     ]
   },
   {
+    "id": "apps.liferay",
+    "name": "Liferay Portal open redirect and reflected XSS (CVE-2024-25608, CVE-2025-4388, CVE-2025-4576)",
+    "description": "On Liferay, asks forward_jsp.jsp to forward to an external host past escapeRedirect with a U+FFFD, and sends a random element through the marketplace icon's iconURL and the blogs cover caption's coverImageURL: the redirect, or the element unescaped, is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "liferay",
+      "java",
+      "xss",
+      "redirect"
+    ],
+    "rules": [
+      "app.liferay.cve-2024-25608",
+      "app.liferay.cve-2025-4388",
+      "app.liferay.cve-2025-4576"
+    ]
+  },
+  {
     "id": "apps.liferay-jsonws",
     "name": "Liferay JSON web services instantiate any class (CVE-2020-7961)",
     "description": "On Liferay, has /api/jsonws/invoke build c3p0's WrapperConnectionPoolDataSource with a marker that isn't hex: c3p0's parse error naming the marker means anyone instantiates classes and calls their setters. Nothing is deserialized.",
@@ -4214,8 +4233,8 @@
   },
   {
     "id": "apps.teamcity",
-    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199, CVE-2023-42793)",
-    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. And asks /app/rest/users/id:1/tokens/RPC2: the REST API's answer instead of a refusal means /RPC2 skips authentication. GET requests only.",
+    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199, CVE-2023-42793) and affected releases",
+    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. And asks /app/rest/users/id:1/tokens/RPC2: the REST API's answer instead of a refusal means /RPC2 skips authentication. And reports CVE-2026-63077 and CVE-2026-136858 from the version the login page shows. GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -4227,7 +4246,9 @@
     "rules": [
       "app.teamcity.cve-2024-27198",
       "app.teamcity.cve-2024-27199",
-      "app.teamcity.cve-2023-42793"
+      "app.teamcity.cve-2023-42793",
+      "app.teamcity.cve-2026-63077",
+      "app.teamcity.cve-2026-136858"
     ]
   },
   {
