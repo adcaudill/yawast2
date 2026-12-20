@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 96 | 10 | 825 |
+| Web | 931 | 97 | 9 | 825 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 3 / 16 | 0 / 47 | 3 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 80 / 183 | 11 / 188 | 91 / 371 |
+| [Cross-platform](#cross-platform) | 81 / 183 | 11 / 188 | 92 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 80 detected)
+#### Cross-platform, open source (183; 81 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -394,7 +394,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-49869 | Kestra Kestra OSS | Kestra OSS OS Command Injection Vulnerability | 2026-09-02 |  | — |
 | CVE-2026-48710 | Kludex Starlette | Kludex Starlette HTTP Request/Response Smuggling Vulnerability | 2026-09-02 |  | — |
 | CVE-2025-3248 | Langflow Langflow | Langflow Missing Authentication Vulnerability | 2025-05-05 | yes | ✅ Probe: `apps.langflow` |
-| CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | 🔍 investigated |
+| CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | ✅ Generic: `http.cors` |
 | CVE-2026-0770 | Langflow Langflow | Langflow Inclusion of Functionality from Untrusted Control Sphere Vulnerability | 2026-07-21 |  | — |
 | CVE-2026-33017 | Langflow Langflow | Langflow Code Injection Vulnerability | 2026-03-25 |  | ✅ Probe: `apps.langflow` |
 | CVE-2026-55255 | Langflow Langflow | Langflow Authorization Bypass Through User-Controlled Key Vulnerability | 2026-07-07 |  | — |

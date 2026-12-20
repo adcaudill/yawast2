@@ -53,9 +53,7 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Langflow's CVE-2025-34291 (`http.cors` now retries a
-  credentialed `*` with a cookie, and Starlette reflects the origin then,
-  but 1.8.1 does so as 1.6.9 does: the fix was elsewhere), Pipeline:
+  OneDev's CVE-2024-45309, Pipeline:
   Groovy's CVE-2019-1003030 (`checkScriptCompile` ran no constructor or
   `@ASTTest` in `test/labs/jenkins-sandbox`: the `@Library` transform fails
   first), Ghostscript's CVE-2017-8291 (GhostButt: a
@@ -366,6 +364,7 @@ adds its row.
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Langflow | CVE-2026-33017 | The public flow build runs a posted component's code (an exception holding a computed product; a flow made through auto_login, deleted after) | `app.langflow.cve-2026-33017` | `apps.langflow`, intrusive | Probe, validated (1.8.1) |
+| Langflow | CVE-2025-34291 | Any origin allowed with credentials (a credentialed `*`, the origin reflected to a request with a cookie): any site reads `/api/v1/refresh`'s tokens, the refresh cookie being `SameSite=None` | `http.cors.origin-reflected` (naming the CVE on Langflow) | `http.cors`, safe | Generic, validated (1.6.9; the defaults are unchanged through 1.8.1, the releases called fixed, so they report it too) |
 | Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
 | ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
 | ImageMagick | CVE-2016-3714 | ImageTragick: an MVG's fill URL closes the delegate's quote (`sleep`, time-based) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (6.9.2-10) |

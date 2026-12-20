@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/url"
@@ -91,6 +92,7 @@ func (CORS) Run(ctx context.Context, env *engine.Env) error {
 	}
 	probed := 0
 	seen := map[string]bool{}
+	lf := &langflowSeen{}
 	for _, ex := range pages(env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -109,9 +111,29 @@ func (CORS) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		probed++
-		probeOrigins(ctx, env, ex)
+		probeOrigins(ctx, env, ex, lf)
 	}
 	return nil
+}
+
+// langflowSeen records whether the target is Langflow (its
+// /api/v1/version names the package), asked once.
+type langflowSeen struct{ asked, is bool }
+
+func (l *langflowSeen) check(ctx context.Context, env *engine.Env) bool {
+	if l.asked {
+		return l.is
+	}
+	l.asked = true
+	ex, err := env.HTTP.Get(ctx, env.Target.ResolveReference(&url.URL{Path: "/api/v1/version"}).String())
+	if err != nil || ex.Response.StatusCode != http.StatusOK {
+		return false
+	}
+	var v struct {
+		Package string `json:"package"`
+	}
+	l.is = json.Unmarshal(ex.Body, &v) == nil && v.Package == "Langflow"
+	return l.is
 }
 
 // corsOrigin is an origin to try, the rule it's reported under, and what
@@ -190,7 +212,7 @@ func siteDomain(host string) string {
 }
 
 // probeOrigins tries page with each of corsOrigins.
-func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange) {
+func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange, lf *langflowSeen) {
 	anyone, trusted := corsOrigins(page.Request.URL)
 	report := func(o corsOrigin, r *httpx.Exchange) {
 		ev := r.Evidence()
@@ -217,6 +239,16 @@ func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange) {
 				ev.Data = map[string]string{"origin": o.origin, "allowed": o.kind, "credentials": "true",
 					"with": "a cookie: the server answers \"*\" without one and reflects the origin for a request that carries " +
 						"one, as a signed-in user's browser does (Starlette's CORSMiddleware with allow_origins=[\"*\"] and allow_credentials=True)"}
+				// Langflow's defaults, unchanged by the releases its
+				// advisory calls fixed: any origin reads its refresh
+				// endpoint's tokens (the refresh cookie is SameSite=None).
+				if lf.check(ctx, env) {
+					ev.Data["cve"] = "CVE-2025-34291"
+					ev.Data["product"] = "Langflow: with its default settings (any origin, with credentials; the refresh token's cookie " +
+						"SameSite=None), any site a signed-in user visits reads new tokens from /api/v1/refresh and takes over the " +
+						"account (CVE-2025-34291; the defaults are unchanged in the releases called fixed). Set LANGFLOW_CORS_ORIGINS " +
+						"to the site's own origins (or LANGFLOW_CORS_ALLOW_CREDENTIALS=false) and LANGFLOW_REFRESH_SAME_SITE=lax"
+				}
 				env.Emit(finding.Finding{RuleID: o.rule, Confidence: finding.ConfidenceCertain, Location: location(page), Evidence: ev})
 				return
 			}
