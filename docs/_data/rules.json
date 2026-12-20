@@ -1009,6 +1009,93 @@
     }
   },
   {
+    "id": "app.craftcms.cve-2024-56145",
+    "name": "Craft CMS Options From the Query String (CVE-2024-56145)",
+    "severity": "critical",
+    "description": "Craft CMS before 4.13.2 and 5.5.2, where PHP's register_argc_argv is on (as PHP's Docker images ship), reads its command line options from the query string: yawast's ?--templatesPath= a missing directory made the home page not found. Pointed at an FTP server, the option has Craft render templates of the requester's choosing, and run code.",
+    "remediation": "Update Craft CMS to 4.13.2, 5.5.2 or later, and turn register_argc_argv off in php.ini.",
+    "cwe": [
+      94
+    ],
+    "tags": [
+      "apps",
+      "craftcms",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-56145",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-56145"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.craftcms.cve-2025-32432",
+    "name": "Craft CMS Image Transform Remote Code Execution (CVE-2025-32432)",
+    "severity": "critical",
+    "description": "Craft CMS 3.0.0-RC1 through 3.9.14, 4.0.0-RC1 through 4.14.14 and 5.0.0-RC1 through 5.6.16 builds an image transform from the request's handle, for anyone (the CSRF token any page hands out is enough), and Yii attaches whatever behavior it names: yawast's built Guzzle's FnStream, whose destructor called phpcredits. Anyone runs code on the server (exploited widely; CISA KEV).",
+    "remediation": "Update Craft CMS to 3.9.15, 4.14.15, 5.6.17 or later, and rotate the security key (CRAFT_SECURITY_KEY) if the site may have been reached.",
+    "cwe": [
+      94,
+      470
+    ],
+    "tags": [
+      "apps",
+      "craftcms",
+      "php",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2025-32432",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-32432"
+      },
+      {
+        "title": "Craft CMS knowledge base",
+        "url": "https://craftcms.com/knowledge-base/craft-cms-cve-2025-32432"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.dataease.cve-2024-56511",
     "name": "DataEase Authentication Bypass Through /geo/../ (CVE-2024-56511)",
     "severity": "critical",
@@ -1046,6 +1133,48 @@
         "A01",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.dataease.cve-2025-32966",
+    "name": "DataEase H2 JDBC URL Code Execution (CVE-2025-32966)",
+    "severity": "critical",
+    "description": "DataEase through 2.10.7 connects its datasource check to whatever H2 URL it is given, INIT included, so the URL's SQL runs, and H2's CREATE ALIAS runs Java: yawast's INIT selected from a random table and H2's error named it. It needs a session, which CVE-2025-49001 (a token with any signature, through 2.10.10) gives anyone, so anyone runs code on the server.",
+    "remediation": "Update DataEase to 2.10.11 or later (2.10.8 fixes the URL check, 2.10.11 the token filter as well).",
+    "cwe": [
+      94,
+      74
+    ],
+    "tags": [
+      "apps",
+      "dataease",
+      "java",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2025-32966",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-32966"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"
@@ -1746,6 +1875,54 @@
     }
   },
   {
+    "id": "app.gitlab.cve-2026-85706",
+    "name": "GitLab Local File Read Through the Files API (CVE-2026-85706)",
+    "severity": "high",
+    "description": "GitLab 18.7.0 through 19.1.7, 19.2.0 through 19.2.5 and 19.3.0 through 19.3.1 opens a local file named in the upload fields (file.path) of a Files API request written /repository/%66iles/, which Workhorse doesn't recognize and so doesn't strip, before it looks up the project or the user: yawast's requests told an existing file from a missing one, without credentials. Files whose bytes upset the form parser (gitlab.yml among them) are echoed back in the error, so anyone reads configuration and secrets.",
+    "remediation": "Update GitLab to 19.1.8, 19.2.6, 19.3.2 or later, and rotate the secrets in gitlab.yml and gitlab-secrets.json if the instance was reachable.",
+    "cwe": [
+      22,
+      73
+    ],
+    "tags": [
+      "apps",
+      "gitlab",
+      "ruby",
+      "information-disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-85706",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-85706"
+      },
+      {
+        "title": "GitLab 19.3.2 patch release",
+        "url": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-3-2-released/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.glassfish.cve-2017-1000028",
     "name": "GlassFish Admin Listener File Read (CVE-2017-1000028)",
     "severity": "high",
@@ -1806,6 +1983,53 @@
       {
         "title": "NVD - CVE-2022-35914",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-35914"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.gotenberg.cve-2026-40281",
+    "name": "Gotenberg ExifTool Argument Injection (CVE-2026-40281)",
+    "severity": "critical",
+    "description": "Gotenberg through 8.30.1 passes PDF metadata values to ExifTool one argument per line without removing newlines, so a value adds ExifTool arguments of its own, and ExifTool's ${TAG;expression} formatting runs Perl: yawast's Title added an argument that multiplied two numbers, and the product came back as the PDF's title. Gotenberg has no authentication as it ships: anyone who reaches it runs commands on the server.",
+    "remediation": "Update Gotenberg to 8.31.0 or later, and keep it reachable only by the services that convert documents through it.",
+    "cwe": [
+      88,
+      94
+    ],
+    "tags": [
+      "apps",
+      "gotenberg",
+      "go",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-40281",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-40281"
+      },
+      {
+        "title": "GHSA-q7r4-hc83-hf2q",
+        "url": "https://github.com/gotenberg/gotenberg/security/advisories/GHSA-q7r4-hc83-hf2q"
       }
     ],
     "compliance": {
@@ -3916,6 +4140,49 @@
     }
   },
   {
+    "id": "app.ntopng.cve-2021-28073",
+    "name": "ntopng Authentication Bypass (CVE-2021-28073)",
+    "severity": "high",
+    "description": "ntopng 4.2 and earlier lets requests for static files (.css) past its login, but cuts the path it opens at 255 bytes: a Lua page's path padded with ./ until the cut drops the .css runs the page, for anyone. yawast read the Autonomous Systems page that way, where asked plainly it sends to the login. Anyone reaches every page and API (the traffic seen, the hosts, the settings), and with the same path trick opens other Lua files (CVE-2021-28074).",
+    "remediation": "Update ntopng past 4.2, and keep its web interface (port 3000) off networks that don't need it.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "ntopng",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-28073",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-28073"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.ofbiz.cve-2020-9496",
     "name": "Apache OFBiz XML-RPC Deserialization Without Credentials (CVE-2020-9496)",
     "severity": "critical",
@@ -4125,6 +4392,48 @@
     }
   },
   {
+    "id": "app.ofbiz.cve-2024-45195",
+    "name": "Apache OFBiz viewdatafile Without Credentials (CVE-2024-45195)",
+    "severity": "critical",
+    "description": "Apache OFBiz before 18.12.16 renders views requested after a page that needs no login without checking the login, a bypass of the fixes for CVE-2024-32113, CVE-2024-36104 and CVE-2024-38856: yawast reached webtools' Work With Data Files page through forgotPassword, where asked directly it is the login page. That view reads a data file from a URL and saves it wherever it is told, so anyone writes a JSP into a web application and runs code on the server (exploited widely; CISA KEV).",
+    "remediation": "Update OFBiz to 18.12.16 or later, and look for JSP files nobody put in its web applications.",
+    "cwe": [
+      425,
+      288
+    ],
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-45195",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-45195"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.ofbiz.cve-2024-45507",
     "name": "Apache OFBiz StatsSinceStart Server-Side Request (CVE-2024-45507)",
     "severity": "critical",
@@ -4258,6 +4567,90 @@
         "A01",
         "A06",
         "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.opentsdb.cve-2020-35476",
+    "name": "OpenTSDB Graph Command Injection Through yrange (CVE-2020-35476)",
+    "severity": "critical",
+    "description": "OpenTSDB through 2.4.0 writes the graph request's yrange into a gnuplot script and runs it, so a gnuplot expression's system() runs shell commands: yawast's yrange ran sleep, and the graph's answer was delayed as asked. OpenTSDB has no authentication as it ships: anyone who reaches it runs commands on the server.",
+    "remediation": "Update OpenTSDB past 2.4.1 (2.4.1 fixes yrange but not key, CVE-2023-25826), keep it off networks that don't need it, and put authentication in front of its HTTP API.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "apps",
+      "opentsdb",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-35476",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-35476"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.opentsdb.cve-2023-25826",
+    "name": "OpenTSDB Graph Command Injection Through key (CVE-2023-25826)",
+    "severity": "critical",
+    "description": "OpenTSDB through 2.4.1 writes the graph request's key into a gnuplot script without removing what ends its line, so a semicolon starts gnuplot's system command, the gap in CVE-2020-35476's fix: yawast's key ran sleep, and the graph's answer was delayed as asked. Anyone who reaches OpenTSDB runs commands on the server.",
+    "remediation": "Update OpenTSDB to a build with the fix (2.5.0's), or block /q at the proxy in front of it; keep it off networks that don't need it.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "apps",
+      "opentsdb",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-25826",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25826"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
       ],
       "pci-dss": [
         "6.3.3"

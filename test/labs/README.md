@@ -167,12 +167,17 @@ with yawast's path.
 | [gitlab](gitlab/) | `apps.gitlab` | GitLab CE 13.10.2 (CVE-2021-22205: ExifTool runs a DjVu annotation's Perl, shown with `sleep`) and 13.10.3; checked by `validate.py` |
 | [nextchat](nextchat/) | `apps.nextchat` | NextChat 2.11.2 (CVE-2023-49785: `/api/cors/` fetches any URL) and 2.12.3; checked by `validate.py` |
 | [lobechat](lobechat/) | `apps.lobechat` | LobeChat 0.150.5 (CVE-2024-32964: `/api/proxy` fetches localhost), 0.150.6 and 1.19.12 (CVE-2024-47066: `0.0.0.0` gets past the fix), and 1.19.13; checked by `validate.py` |
+| [gotenberg](gotenberg/) | `apps.gotenberg` | Gotenberg 8.30.1 (CVE-2026-40281: a metadata value's newline adds an ExifTool argument) and 8.31.0; checked by `validate.py` |
+| [opentsdb](opentsdb/) | `apps.opentsdb` | OpenTSDB 2.4.0 (CVE-2020-35476, CVE-2023-25826: graph parameters in gnuplot), 2.4.1 (CVE-2023-25826) and 2.5.0-RC1; checked by `validate.py` |
+| [ntopng](ntopng/) | `apps.ntopng` | ntopng 4.2 (CVE-2021-28073: a .css request past the login, cut at 255 bytes) and the current release; checked by `validate.py` |
+| [gitlab-files](gitlab-files/) | `apps.gitlab` | GitLab CE 19.3.1 (CVE-2026-85706: the Files API through `/repository/%66iles/` opens a local path) and 19.3.2; checked by `validate.py` |
+| [apache-cxf](apache-cxf/) | `discovery.wsdl`, `inject.xxe` | Apache CXF 3.5.4 (CVE-2022-46364: an XOP include's href fetched) and 3.5.5; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |
 | [solr-replication](solr-replication/) | `apps.solr-replication` | Solr 8.8.1 (CVE-2021-27905: the replication handler fetches any `masterUrl`) and 8.8.2; checked by `validate.py` |
 | [unomi](unomi/) | `apps.unomi` | Apache Unomi 1.5.1 (CVE-2020-13942: MVEL in a condition, through `/context.json`) and 1.5.4; checked by `validate.py` |
-| [craftcms](craftcms/) | `apps.craftcms` | Craft CMS 4.4.14 (CVE-2023-41892: `conditions/render` builds any object) and 4.4.15, installed on first start; checked by `validate.py` |
+| [craftcms](craftcms/) | `apps.craftcms` | Craft CMS 4.4.14 (CVE-2023-41892, CVE-2025-32432), 4.4.15 (CVE-2025-32432), 5.5.1.1 (CVE-2025-32432; CVE-2024-56145: options from the query string) and 5.6.17; checked by `validate.py` |
 | [solr-xxe](solr-xxe/) | `inject.xxe` | Solr 7.0.1 (CVE-2017-12629: the XML query parser resolves external entities in `q`, a parameter holding XML) and 7.1.0, with interactsh for `--oob`; checked by `validate.py` |
 | [static-redirect](static-redirect/) | `inject.redirect` | Directory redirects keeping `//<host>/%2e%2e`: Tomcat 9.0.11 (CVE-2018-11784), serve-static 1.7.1 (CVE-2015-1164), aiohttp 3.7.3 (CVE-2021-21330) and fastify-static 4.2.3 (CVE-2021-22963), each with its fix; checked by `validate.py`; Python 3.10.5's http.server (CVE-2021-28861) and 3.10.6; Koa 2.16.1, 2.16.2 and 2.16.3 (CVE-2025-8129, CVE-2025-62595: a redirect back's Referer) |
 | [crlf-servers](crlf-servers/) | `inject.crlf` | Node.js 4.2.6 (CVE-2016-2216), Puma 4.3.1 (CVE-2020-5247) and Gunicorn 19.4.5 (CVE-2018-1000164) and uvicorn 0.11.6 (CVE-2020-7695), each with its fix, running an app that redirects to `?next=`; checked by `validate.py`; WEBrick on Ruby 2.4.3 (CVE-2017-17742) and 2.4.4 |
@@ -199,9 +204,9 @@ with yawast's path.
 | [jimureport](jimureport/) | `apps.jimureport` | JimuReport 1.6.0 (CVE-2023-4450) and 1.6.1, on one MySQL; checked by `validate.py` |
 | [n8n](n8n/) | `apps.n8n-form` | n8n 1.65.0 (CVE-2026-21858) and 1.121.0 with a form workflow returning its upload; checked by `validate.py` |
 | [minio](minio/) | `apps.minio-bootstrap` | MinIO RELEASE.2023-02-27 as a three-node cluster (CVE-2023-28432) and as a single node; checked by `validate.py` |
-| [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf` | OFBiz 18.12.15 (CVE-2024-45507) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
+| [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf`, `apps.ofbiz-datafile` | OFBiz 18.12.15 (CVE-2024-45507; CVE-2024-45195: viewdatafile through forgotPassword) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
 | [budibase](budibase/) | `apps.budibase-webhook` | Budibase 3.31.4 (CVE-2026-31816) and 3.31.7; checked by `validate.py` |
-| [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 under `/dataease` (CVE-2024-56511, CVE-2025-49001), 2.10.7 (CVE-2025-49001), and 2.10.11, on one MySQL; checked by `validate.py` |
+| [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 (CVE-2024-56511, CVE-2025-49001, CVE-2025-32966), 2.10.7 (CVE-2025-49001, CVE-2025-32966: an H2 URL's INIT runs), 2.10.8 (CVE-2025-49001) and 2.10.11; checked by `validate.py` |
 | [xwiki](xwiki/) | `apps.xwiki-groovy`, `apps.xwiki-register` | XWiki 15.5.2 (CVE-2024-21650 too, at intrusive), 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
 | [solr-auth](solr-auth/) | `apps.solr-pki` | SolrCloud 9.6.1 (CVE-2024-45216) and 9.7.0 with basic authentication; checked by `validate.py` |
 | [calibre](calibre/) | `apps.calibre-export` | calibre's content server 7.14.0 (CVE-2024-6781) and 7.16.0; checked by `validate.py` |

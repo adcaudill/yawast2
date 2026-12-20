@@ -1962,8 +1962,8 @@
   },
   {
     "id": "apps.craftcms",
-    "name": "Craft CMS conditions/render remote code execution (CVE-2023-41892)",
-    "description": "On Craft CMS, posts conditions/render with a behavior that builds Guzzle's FnStream to call phpcredits (which only prints PHP's credits): the credits in the answer, and not in a control's, mean anyone runs code.",
+    "name": "Craft CMS remote code execution (CVE-2023-41892, CVE-2025-32432, CVE-2024-56145)",
+    "description": "On Craft CMS, posts conditions/render with a behavior that builds Guzzle's FnStream to call phpcredits (which only prints PHP's credits), and the image transform action the same; asks the home page with ?--templatesPath= a missing directory (register_argc_argv). Credits, or the page not found, mean anyone runs code.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1973,13 +1973,15 @@
       "rce"
     ],
     "rules": [
-      "app.craftcms.cve-2023-41892"
+      "app.craftcms.cve-2023-41892",
+      "app.craftcms.cve-2025-32432",
+      "app.craftcms.cve-2024-56145"
     ]
   },
   {
     "id": "apps.dataease",
-    "name": "DataEase authentication bypasses (CVE-2024-56511, CVE-2025-49001)",
-    "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials.",
+    "name": "DataEase authentication bypasses and H2 URL (CVE-2024-56511, CVE-2025-49001, CVE-2025-32966)",
+    "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials. Through the token, has the datasource check connect to an in-memory H2 URL whose INIT selects from a random table: H2's error naming it means the SQL ran.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1990,7 +1992,8 @@
     ],
     "rules": [
       "app.dataease.cve-2024-56511",
-      "app.dataease.cve-2025-49001"
+      "app.dataease.cve-2025-49001",
+      "app.dataease.cve-2025-32966"
     ],
     "requires": [
       {
@@ -2212,8 +2215,8 @@
   },
   {
     "id": "apps.gitlab",
-    "name": "GitLab ExifTool code execution (CVE-2021-22205)",
-    "description": "On GitLab, uploads to /uploads/user, without signing in, a DjVu image whose annotation runs Perl's sleep(n) in ExifTool: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands on the server. Nothing is stored.",
+    "name": "GitLab ExifTool code execution and local file paths (CVE-2021-22205, CVE-2026-85706)",
+    "description": "On GitLab, uploads to /uploads/user, without signing in, a DjVu image whose annotation runs Perl's sleep(n) in ExifTool: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands on the server; and posts the Files API, through /repository/%66iles/, an upload path of the server's that exists and one that doesn't: told apart, Rails opened them. Nothing is stored.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2224,7 +2227,8 @@
       "upload"
     ],
     "rules": [
-      "app.gitlab.cve-2021-22205"
+      "app.gitlab.cve-2021-22205",
+      "app.gitlab.cve-2026-85706"
     ]
   },
   {
@@ -2258,6 +2262,23 @@
     ],
     "rules": [
       "app.glpi.cve-2022-35914"
+    ]
+  },
+  {
+    "id": "apps.gotenberg",
+    "name": "Gotenberg ExifTool argument injection (CVE-2026-40281)",
+    "description": "On Gotenberg, writes a PDF's metadata with a value whose newline adds an ExifTool argument that runs Perl multiplying two random numbers: the product in the returned PDF means anyone runs commands. Nothing is stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gotenberg",
+      "go",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.gotenberg.cve-2026-40281"
     ]
   },
   {
@@ -2867,6 +2888,21 @@
     ]
   },
   {
+    "id": "apps.ntopng",
+    "name": "ntopng authentication bypass (CVE-2021-28073)",
+    "description": "On ntopng, asks a Lua page behind the login as a .css file, padded with ./ until ntopng's 255-byte path limit cuts the .css off: the page answered without the login means anyone reaches every page. Read-only GETs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ntopng",
+      "auth"
+    ],
+    "rules": [
+      "app.ntopng.cve-2021-28073"
+    ]
+  },
+  {
     "id": "apps.ofbiz",
     "name": "Apache OFBiz authentication bypass and XML-RPC deserialization (CVE-2023-51467, CVE-2020-9496, CVE-2023-49070)",
     "description": "On Apache OFBiz, asks /webtools/control/ping with and without requirePasswordChange=Y (the authentication bypass), and sends XML-RPC a harmless serialized object, without credentials and through the bypass: with --oob, a URLDNS object that only makes the server look up the callback host.",
@@ -2897,6 +2933,39 @@
         "product": "apache_ofbiz",
         "versions": [
           "\u003c18.12.11"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.ofbiz-datafile",
+    "name": "Apache OFBiz viewdatafile without credentials (CVE-2024-45195)",
+    "description": "On Apache OFBiz, asks webtools' viewdatafile through forgotPassword: the Work With Data Files page without a login (where asked directly it needs one) means anyone writes files the server runs. Nothing is read or written.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2024-45195"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.16"
         ]
       }
     ]
@@ -2997,6 +3066,30 @@
     ],
     "rules": [
       "app.openfire.cve-2023-32315"
+    ]
+  },
+  {
+    "id": "apps.opentsdb",
+    "name": "OpenTSDB graph command injection (CVE-2020-35476, CVE-2023-25826)",
+    "description": "On OpenTSDB, asks a metric's graph with yrange and then key running sleep(n) through gnuplot: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "opentsdb",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.opentsdb.cve-2020-35476",
+      "app.opentsdb.cve-2023-25826"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "On an OpenTSDB with no metric, stores one data point under a metric named yawast.\u003crandom\u003e to graph (it stays)."
+      }
     ]
   },
   {
@@ -5570,7 +5663,7 @@
   {
     "id": "inject.xxe",
     "name": "XML external entities",
-    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
+    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and XML bodies as MTOM with an XOP include of it, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

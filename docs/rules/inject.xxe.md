@@ -46,7 +46,7 @@ should reject other content types.
 
 ## How yawast finds it
 
-The [`inject.xxe`](/checks/#inject.xxe) check (XML external entities): Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity). It runs at the safe level.
+The [`inject.xxe`](/checks/#inject.xxe) check (XML external entities): Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and XML bodies as MTOM with an XOP include of it, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity). It runs at the safe level.
 
 ## References
 

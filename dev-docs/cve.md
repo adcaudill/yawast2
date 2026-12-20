@@ -49,7 +49,10 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Jira's CVE-2021-26086 and Confluence's
+  OneDev's CVE-2024-45309, Apache CXF's CVE-2024-28752 (`test/labs/apache-cxf`:
+  vulhub's environment is CVE-2022-46364's JAXB flaw; built with the Aegis
+  binding at 3.5.7, the service didn't fetch the include), GitLab's
+  CVE-2026-97229 (showing it crashes a Puma worker), Jira's CVE-2021-26086 and Confluence's
   CVE-2021-26085, CVE-2022-26134 and CVE-2023-22527 (Confluence sends
   every page to its setup, which needs a license; Jira's `/s/…/_/;/WEB-INF`
   answered 503), Kong's CVE-2020-11710 (the Admin API listens on localhost
@@ -346,9 +349,15 @@ adds its row.
 | H2O-3 | CVE-2023-6038 | `ImportFiles` imports `/etc/passwd` and the parse setup returns its lines (the frame deleted after) | `app.h2o.cve-2023-6038` | `apps.h2o`, safe | Probe, validated (3.40.0.4) |
 | WSO2 (API Manager, Identity Server) | CVE-2022-29464 | `/fileupload/toolsAny` writes where the field name leads: a marker served back from `authenticationendpoint` | `app.wso2.cve-2022-29464` | `apps.wso2`, intrusive (the marker file stays) | Probe, validated (Identity Server 5.11.0) |
 | GitLab | CVE-2021-22205 | An image uploaded without signing in goes to ExifTool, which runs a DjVu annotation's Perl (`sleep`, time-based) | `app.gitlab.cve-2021-22205` | `apps.gitlab`, safe | Probe, validated (13.10.2) |
+| GitLab | CVE-2026-85706 | The Files API written `/repository/%66iles/` opens `file.path` before any login (an existing and a missing path told apart; nothing read back) | `app.gitlab.cve-2026-85706` | `apps.gitlab`, safe | Probe, validated (19.3.1) |
 | NextChat | CVE-2023-49785 | `/api/cors/` fetches any URL (NextChat's own `/api/config` at localhost) | `app.nextchat.cve-2023-49785` | `apps.nextchat`, safe | Probe, validated (2.11.2) |
 | LobeChat | CVE-2024-32964 | `/api/proxy` fetches the site's own robots.txt at localhost | `app.lobechat.cve-2024-32964` | `apps.lobechat`, safe | Probe, validated (0.150.5) |
 | LobeChat | CVE-2024-47066 | The fix refuses localhost but not `0.0.0.0` | `app.lobechat.cve-2024-47066` | `apps.lobechat`, safe | Probe, validated (0.150.6, 1.19.12) |
+| Gotenberg | CVE-2026-40281 | A PDF metadata value's newline adds an ExifTool argument, whose `${PDFVersion;…}` Perl multiplies two numbers | `app.gotenberg.cve-2026-40281` | `apps.gotenberg`, safe | Probe, validated (8.30.1) |
+| OpenTSDB | CVE-2020-35476 | A graph's `yrange` reaches gnuplot's `system()` (`sleep`, time-based) | `app.opentsdb.cve-2020-35476` | `apps.opentsdb`, safe (intrusive stores a data point where no metric exists) | Probe, validated (2.4.0) |
+| OpenTSDB | CVE-2023-25826 | A graph's `key` ends its line and starts gnuplot's `system` command (`sleep`, time-based) | `app.opentsdb.cve-2023-25826` | `apps.opentsdb`, safe (likewise) | Probe, validated (2.4.0, 2.4.1) |
+| ntopng | CVE-2021-28073 | A Lua page asked as `.css`, padded with `./` until the 255-byte path limit cuts the `.css`, answers without the login | `app.ntopng.cve-2021-28073` | `apps.ntopng`, safe | Probe, validated (4.2) |
+| Apache CXF | CVE-2022-46364 | An XOP include of `/etc/passwd` in a SOAP request sent as MTOM is fetched (answered base64-encoded; the operation from the WSDL) | `inject.xxe` | `inject.xxe`, intrusive (a SOAP POST) | Generic, validated (3.5.4) |
 | Streamlit | CVE-2022-35918 | A custom component's directory climbs out with `../` (the component's frame, seen in the render) | `http.static-traversal` | `http.static-traversal` with `discovery.render`, safe | Generic, validated (1.11.0) |
 | Node-RED Dashboard | CVE-2021-3223 | `/ui_base/` decodes `..%2f` after choosing the file (its directory from the product catalog) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.26.1) |
 | Jellyfin | CVE-2021-29490 | `/Images/Remote` fetches any URL and answers with it (the endpoint from the product catalog; its own page fetched) | `inject.ssrf` | `inject.ssrf`, safe | Generic, validated (10.7.2) |
@@ -376,6 +385,8 @@ adds its row.
 | Apache APISIX | CVE-2022-24112 | `batch-requests` with `X-Real-IP: 127.0.0.1` passes the Admin API's address rule (lists the routes with the default key) | `app.apisix.cve-2022-24112` | `apps.apisix`, safe | Probe, validated (2.12.0) |
 | Apache Unomi | CVE-2020-13942 | A condition's `script::` parameter runs as MVEL through `/context.json` (`Thread.sleep`, timed) | `app.unomi.cve-2020-13942` | `apps.unomi`, safe | Probe, validated (1.5.1) |
 | Craft CMS | CVE-2023-41892 | `conditions/render` builds an object the request names (FnStream calling `phpcredits`) | `app.craftcms.cve-2023-41892` | `apps.craftcms`, safe | Probe, validated (4.4.14) |
+| Craft CMS | CVE-2025-32432 | The image transform action builds the handle's behavior (FnStream calling `phpcredits`) with the login page's CSRF token | `app.craftcms.cve-2025-32432` | `apps.craftcms`, safe | Probe, validated (4.4.14, 4.4.15, 5.5.1.1) |
+| Craft CMS | CVE-2024-56145 | Options read from the query string (`register_argc_argv`): `?--templatesPath=` a missing directory under `/proc` makes the home page not found | `app.craftcms.cve-2024-56145` | `apps.craftcms`, safe (firm) | Probe, validated (5.5.1.1) |
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2021-41277 | The same, `url=file:///etc/passwd` | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (0.40.4) |
 | Metabase | CVE-2023-38646 | The setup token still accepted after setup (a connection test to port 1) | `app.metabase.cve-2023-38646` | `apps.metabase`, safe | Probe, validated (0.46.6) |
@@ -397,6 +408,7 @@ adds its row.
 | Apache Druid | CVE-2021-36749 | The sampler's HTTP input source reads `file:` URIs (/etc/passwd; the product catalog gives the request) | `inject.ssrf` | `inject.ssrf`, intrusive (a JSON body) | Generic, validated (0.20.0, 0.20.1) |
 | Apache HugeGraph | CVE-2024-27348 | Gremlin sandbox bypassed by renaming the thread (any version without authentication) | `app.hugegraph.cve-2024-27348` | `apps.hugegraph`, safe | Probe, validated (1.2.0, 1.7.0) |
 | Apache OFBiz | CVE-2024-45507 | StatsSinceStart, past the login, loads a screen from any URL (an out-of-band fetch) | `app.ofbiz.cve-2024-45507` | `apps.ofbiz-ssrf`, safe (with `--oob`) | Probe, validated (18.12.15) |
+| Apache OFBiz | CVE-2024-45195 | viewdatafile (which saves a file read from a URL) renders through `forgotPassword` without a login | `app.ofbiz.cve-2024-45195` | `apps.ofbiz-datafile`, safe (firm) | Probe, validated (18.12.15) |
 | Apache OFBiz | CVE-2024-38856 | ProgramExport reached through webtools' main page runs Groovy (an exception holding a computed product) | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Probe, validated (17.12.01 to 18.12.14) |
 | Apache OFBiz | CVE-2024-32113, CVE-2024-36104 | ProgramExport through `forgotPassword;/` and `/%2e/%2e/`; every release they affect also has CVE-2024-38856, which reports them | `app.ofbiz.cve-2024-38856` | `apps.ofbiz-programexport`, safe | Covered, validated (18.12.12, 18.12.13) |
 | Apache OFBiz | CVE-2023-51467 | Authentication bypass (`requirePasswordChange=Y`) | `app.ofbiz.cve-2023-51467` | `apps.ofbiz`, safe | Probe, validated (18.12.09, 18.12.10) |
@@ -409,6 +421,7 @@ adds its row.
 | Budibase | CVE-2026-31816 | Authorization skipped for `?/webhooks/trigger` (the integrations list, 401 without it) | `app.budibase.cve-2026-31816` | `apps.budibase-webhook`, safe | Probe, validated (3.31.4) |
 | DataEase | CVE-2024-56511 | The token filter's allow list sees `/geo/../` (the datasource types) | `app.dataease.cve-2024-56511` | `apps.dataease`, safe | Probe, validated (2.10.3) |
 | DataEase | CVE-2025-49001 | A token with a bad signature still reaches the controller | `app.dataease.cve-2025-49001` | `apps.dataease`, safe (firm) | Probe, validated (2.10.3, 2.10.7) |
+| DataEase | CVE-2025-32966 | Through CVE-2025-49001's token, the datasource check runs an H2 URL's INIT (an error naming a random table) | `app.dataease.cve-2025-32966` | `apps.dataease`, safe | Probe, validated (2.10.3, 2.10.7) |
 | Flowise | CVE-2024-31621 | The API's credential check matches `/api/v1/` as written: `/API/v1/...` answered without it | `http.forbidden.bypass` | `http.forbidden-bypass` with `discovery.render`, safe | Generic, validated (1.8.0) |
 | NocoDB | CVE-2023-35843 | `/download/` climbs out with `../` (reads /etc/passwd) | `http.static-traversal` | `http.static-traversal` with `discovery.product-endpoints`, safe | Generic, validated (0.106.0) |
 | JimuReport | CVE-2023-4450 | FreeMarker in `queryFieldBySql` (a String built with `ObjectConstructor`, holding a marker and a product) | `app.jimureport.cve-2023-4450` | `apps.jimureport`, safe | Probe, validated (1.6.0) |
