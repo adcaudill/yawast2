@@ -4599,7 +4599,9 @@
     ],
     "rules": [
       "app.weblogic.cve-2020-14882",
-      "app.weblogic.cve-2017-10271"
+      "app.weblogic.cve-2017-10271",
+      "app.weblogic.cve-2020-14883",
+      "app.weblogic.cve-2019-2725"
     ]
   },
   {

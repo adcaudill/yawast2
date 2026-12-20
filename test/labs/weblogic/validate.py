@@ -3,7 +3,9 @@
 without --oob (the lab's interactsh-server), and checks: 10.3.6 reports
 CVE-2020-14882 (the console's home page served signed in, certain) and
 CVE-2017-10271 (firm; certain with --oob, from XMLDecoder's DNS lookup);
-12.2.1.3 CVE-2020-14882 only (wls-wsat isn't deployed). And the generic
+12.2.1.3 CVE-2020-14882 only (wls-wsat isn't deployed). With --oob, both
+report CVE-2020-14883 (a console handle that fetched a URL), and 10.3.6
+CVE-2019-2725 (_async's XMLDecoder fetched one). And the generic
 inject.ssrf, at UDDI Explorer's search (CVE-2014-4210, operator=): on
 10.3.6 firm (a closed port's connection error), certain with --oob; on
 12.2.1.3 nothing (UDDI Explorer is gone). Pass yawast's path
@@ -11,13 +13,15 @@ as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 CONSOLE, WSAT = "app.weblogic.cve-2020-14882", "app.weblogic.cve-2017-10271"
+HANDLE, ASYNC = "app.weblogic.cve-2020-14883", "app.weblogic.cve-2019-2725"
 OOB = ["--oob", "http://127.0.0.1:9420", "--oob-domain", "oast.lab", "--oob-token", "lab-only-oob-token", "--oob-wait", "10s"]
 UDDI = ("uddiexplorer/SearchPublicRegistries.jsp?rdoSearch=name&txtSearchname=sdf&txtSearchkey=&txtSearchfor="
         "&selfor=Business+location&btnSubmit=Search&operator=http://www-3.ibm.com/services/uddi/inquiryapi")
 SSRF = "inject.ssrf"
 TARGETS = [  # name, URL, findings without --oob, and their confidence with it
-    ("10.3.6", "http://127.0.0.1:9421/", {CONSOLE: "certain", WSAT: "firm"}, {CONSOLE: "certain", WSAT: "certain"}),
-    ("12.2.1.3", "http://127.0.0.1:9422/", {CONSOLE: "certain"}, {CONSOLE: "certain"}),
+    ("10.3.6", "http://127.0.0.1:9421/", {CONSOLE: "certain", WSAT: "firm"},
+     {CONSOLE: "certain", WSAT: "certain", HANDLE: "certain", ASYNC: "certain"}),
+    ("12.2.1.3", "http://127.0.0.1:9422/", {CONSOLE: "certain"}, {CONSOLE: "certain", HANDLE: "certain"}),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

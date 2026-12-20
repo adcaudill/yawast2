@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 134 | 91 | 706 |
+| Web | 931 | 138 | 91 | 702 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 11 / 188 | 127 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 15 / 188 | 131 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -65,13 +65,13 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Nagios Nagios XI | 4 | 4 | linux | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
-| Oracle WebLogic Server | 4 | 6 | cross-platform | commercial |
 | PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
 | Adobe Commerce and Magento | 3 | 3 | cross-platform | commercial |
+| Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 11 detected)
+#### Cross-platform, commercial (188; 15 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -602,11 +602,11 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-14864 | Oracle Intelligence Enterprise Edition | Oracle Business Intelligence Enterprise Edition Path Transversal | 2022-01-18 |  | — |
 | CVE-2026-35273 | Oracle PeopleSoft Enterprise PeopleTools | Oracle PeopleSoft Enterprise PeopleTools Missing Authentication for Critical Function Vulnerability | 2026-06-12 | yes | — |
 | CVE-2017-10271 | Oracle WebLogic Server | Oracle Corporation WebLogic Server Remote Code Execution Vulnerability | 2022-02-10 | yes | ✅ Probe: `apps.weblogic` |
-| CVE-2017-3506 | Oracle WebLogic Server | Oracle WebLogic Server OS Command Injection Vulnerability | 2024-06-03 |  | — |
-| CVE-2019-2725 | Oracle WebLogic Server | Oracle WebLogic Server, Injection | 2022-01-10 | yes | — |
-| CVE-2020-14750 | Oracle WebLogic Server | Oracle WebLogic Server Remote Code Execution Vulnerability | 2021-11-03 |  | — |
+| CVE-2017-3506 | Oracle WebLogic Server | Oracle WebLogic Server OS Command Injection Vulnerability | 2024-06-03 |  | ✅ Probe: `apps.weblogic` |
+| CVE-2019-2725 | Oracle WebLogic Server | Oracle WebLogic Server, Injection | 2022-01-10 | yes | ✅ Probe: `apps.weblogic` |
+| CVE-2020-14750 | Oracle WebLogic Server | Oracle WebLogic Server Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
 | CVE-2020-14882 | Oracle WebLogic Server | Oracle WebLogic Server Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
-| CVE-2020-14883 | Oracle WebLogic Server | Oracle WebLogic Server Unspecified Vulnerability | 2021-11-03 |  | — |
+| CVE-2020-14883 | Oracle WebLogic Server | Oracle WebLogic Server Unspecified Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
 | CVE-2023-27350 | PaperCut MF/NG | PaperCut MF/NG Improper Access Control Vulnerability | 2023-04-21 | yes | — |
 | CVE-2023-2533 | PaperCut NG/MF | PaperCut NG/MF Cross-Site Request Forgery (CSRF) Vulnerability | 2025-07-28 |  | — |
 | CVE-2023-27351 | PaperCut NG/MF | PaperCut NG/MF Improper Authentication Vulnerability | 2026-04-20 | yes | — |

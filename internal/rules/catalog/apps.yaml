@@ -2427,6 +2427,43 @@ rules:
       - title: CISA KEV - CVE-2020-14882
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.weblogic.cve-2020-14883
+    name: Oracle WebLogic Console Handle Runs Code (CVE-2020-14883)
+    severity: critical
+    description: >-
+      Oracle WebLogic's administration console, reached past its
+      authentication (CVE-2020-14882), builds the class a handle parameter
+      names: yawast's handle, Spring's FileSystemXmlApplicationContext,
+      fetched its configuration from yawast's out-of-band host. A
+      configuration there runs code, for anyone (exploited widely).
+    remediation: >-
+      Apply Oracle's October 2020 Critical Patch Update (and November's,
+      CVE-2020-14750), and keep the console off networks that don't need it.
+    cwe: [94, 284]
+    tags: [apps, weblogic, java, rce]
+    references:
+      - title: NVD - CVE-2020-14883
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-14883
+
+  - id: app.weblogic.cve-2019-2725
+    name: Oracle WebLogic _async XMLDecoder (CVE-2019-2725)
+    severity: critical
+    description: >-
+      Oracle WebLogic's _async service (10.3.6 and 12.1.3, before the April
+      2019 patch) decodes a request's WorkContext with XMLDecoder, past the
+      October 2017 patch for wls-wsat: yawast's WorkContext described
+      fetching a URL on its out-of-band host, and the server fetched it.
+      Anyone runs code on the server (exploited widely, ransomware
+      included).
+    remediation: >-
+      Apply Oracle's April 2019 security alert patch, or remove the _async
+      and wls-wsat applications (bea_wls9_async_response.war, wls-wsat.war).
+    cwe: [502]
+    tags: [apps, weblogic, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2019-2725
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-2725
+
   - id: app.weblogic.cve-2017-10271
     name: Oracle WebLogic wls-wsat XMLDecoder Deserialization (CVE-2017-10271)
     severity: critical
