@@ -199,10 +199,15 @@ with yawast's path.
 | [mirth-connect](mirth-connect/) | `apps.mirth-connect` | Mirth Connect 4.4.0 (CVE-2023-43208: XStream before the login check) and 4.4.1; checked by `validate.py` |
 | [activemq-jolokia](activemq-jolokia/) | `apps.activemq-jolokia` | ActiveMQ 6.2.2 (CVE-2026-34197: Jolokia's addNetworkConnector) and 6.2.3, with an interactsh-server; checked by `validate.py` |
 | [nostromo](nostromo/) | `http.static-traversal` | Nostromo nhttpd 1.9.6 (CVE-2019-16278: `/.%0d./`) and 1.9.6 patched as 1.9.7 fixed it; checked by `validate.py` |
-| [litellm](litellm/) | `apps.litellm` | LiteLLM's proxy 1.83.6 (CVE-2026-42208: a key in the key lookup's SQL) and 1.83.7, with Postgres; checked by `validate.py` |
+| [litellm](litellm/) | `apps.litellm` | LiteLLM's proxy 1.83.3 (CVE-2026-42208, CVE-2026-42271, CVE-2026-59822), 1.83.7 (CVE-2026-59822) and 1.84.0, with Postgres; checked by `validate.py` |
 | [marimo](marimo/) | `apps.marimo` | marimo 0.22.5 (CVE-2026-39987: the terminal WebSocket without the token) and 0.23.0; checked by `validate.py` |
 | [wordpress-kev](wordpress-kev/) | `apps.wordpress-file-manager`, `apps.wordpress-social-warfare` | WordPress with File Manager 6.0 and Social Warfare 3.5.2 (CVE-2020-25213, CVE-2019-9978), and their current and fixed releases, with an interactsh-server; checked by `validate.py` |
 | [drupal-rest](drupal-rest/) | `apps.drupal-rest` | Drupal 8.6.9 (CVE-2019-6340: REST unserializes link options) and 8.6.10, REST writes enabled; checked by `validate.py` |
+| [starlette-badhost](starlette-badhost/) | `http.forbidden-bypass` | A Starlette app gating by request.url's path, on Starlette 1.0.0 (CVE-2026-48710, BadHost) and 1.0.1; checked by `validate.py` |
+| [zabbix-saml](zabbix-saml/) | `apps.zabbix-saml` | Zabbix 5.4.8 (CVE-2022-23131: forged saml_data signs in) and 5.4.9, SAML on (`setup.sh`); checked by `validate.py` |
+| [gitlab-ci-lint](gitlab-ci-lint/) | `apps.gitlab-ci-lint` | GitLab 13.10.2 (CVE-2021-39935: the CI Lint API without credentials) and 14.3.6, with an interactsh-server; checked by `validate.py` |
+| [kestra](kestra/) | `apps.kestra` | Kestra 1.3.20 (CVE-2026-49869: /configs paths skip authentication) and 1.3.21; checked by `validate.py` |
+| [metabase-reset](metabase-reset/) | `apps.metabase-reset` | Metabase 0.62.7 (CVE-2026-72898: a reset's user-id key reaches SQL) and 0.62.9; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |

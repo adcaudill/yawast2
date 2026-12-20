@@ -2332,6 +2332,21 @@
     ]
   },
   {
+    "id": "apps.gitlab-ci-lint",
+    "name": "GitLab CI Lint API without credentials (CVE-2021-39935)",
+    "description": "On GitLab, posts the CI Lint API a configuration without credentials, and with --oob one including a file from the out-of-band host: linted, or the host looked up, means anyone has GitLab request URLs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlab",
+      "ssrf"
+    ],
+    "rules": [
+      "app.gitlab.cve-2021-39935"
+    ]
+  },
+  {
     "id": "apps.gitlist",
     "name": "GitList search option injection (CVE-2018-1000533)",
     "description": "On GitList, searches a repository for --open-files-in-pager=sleep n;: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands through git grep.",
@@ -2779,6 +2794,22 @@
     ]
   },
   {
+    "id": "apps.kestra",
+    "name": "Kestra authentication bypass by /configs (CVE-2026-49869)",
+    "description": "On Kestra with Basic Auth, asks for a flow named configs without credentials: answered by the API (404, not 401) means anyone creates and runs flows past the filter. Nothing is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kestra",
+      "auth",
+      "rce"
+    ],
+    "rules": [
+      "app.kestra.cve-2026-49869"
+    ]
+  },
+  {
     "id": "apps.langflow",
     "name": "Langflow runs posted code (CVE-2025-3248, CVE-2026-33017)",
     "description": "On Langflow (its version endpoint), posts /api/v1/validate/code a function whose decorator raises an exception holding a marker and a product: both in the errors returned mean posted code runs. Nothing else runs.",
@@ -2821,8 +2852,8 @@
   },
   {
     "id": "apps.litellm",
-    "name": "LiteLLM proxy key SQL injection (CVE-2026-42208)",
-    "description": "On LiteLLM's proxy, sends a key that calls pg_sleep(n) in the key lookup's SQL: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone reads and changes the proxy's database.",
+    "name": "LiteLLM proxy key SQL injection, MCP authentication and stdio test (CVE-2026-42208, CVE-2026-59822, CVE-2026-42271)",
+    "description": "On LiteLLM's proxy, sends a key that calls pg_sleep(n) in the key lookup's SQL, an MCP initialize with a random key, and (with a Host header past its authentication) an MCP stdio test whose command is sleep n: answers delayed as asked, or initialized, mean anyone reads its database, reaches its MCP servers, or runs commands.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2832,7 +2863,9 @@
       "sqli"
     ],
     "rules": [
-      "app.litellm.cve-2026-42208"
+      "app.litellm.cve-2026-42208",
+      "app.litellm.cve-2026-59822",
+      "app.litellm.cve-2026-42271"
     ]
   },
   {
@@ -2914,6 +2947,21 @@
     "rules": [
       "app.metabase.cve-2023-38646",
       "app.metabase.cve-2021-41277"
+    ]
+  },
+  {
+    "id": "apps.metabase-reset",
+    "name": "Metabase password reset SQL injection (CVE-2026-72898)",
+    "description": "On Metabase 0.58 or later, posts a password reset with an invalid token and an extra user-id key (a number): the key taken (fixed releases refuse it) means anyone reaches the user lookup's SQL. No SQL is sent.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "metabase",
+      "sqli"
+    ],
+    "rules": [
+      "app.metabase.cve-2026-72898"
     ]
   },
   {
@@ -4683,6 +4731,22 @@
     ],
     "rules": [
       "app.xwiki.cve-2024-21650"
+    ]
+  },
+  {
+    "id": "apps.zabbix-saml",
+    "name": "Zabbix SAML session forgery (CVE-2022-23131)",
+    "description": "On Zabbix with SAML sign-in, sends index_sso.php a session cookie whose saml_data names Admin: signed in (the dashboard's Sign out link) means anyone signs in as any user. Signs out at once.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "zabbix",
+      "auth",
+      "saml"
+    ],
+    "rules": [
+      "app.zabbix.cve-2022-23131"
     ]
   },
   {

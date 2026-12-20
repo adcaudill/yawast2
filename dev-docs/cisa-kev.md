@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 112 | 9 | 810 |
+| Web | 931 | 119 | 9 | 803 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 95 / 183 | 11 / 188 | 106 / 371 |
+| [Cross-platform](#cross-platform) | 102 / 183 | 11 / 188 | 113 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 95 detected)
+#### Cross-platform, open source (183; 102 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -349,8 +349,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2024-37152 | Argo Project Argo CD | Argo Project Argo CD Improper Authentication Vulnerability | 2026-12-16 |  | — |
 | CVE-2026-40217 | BerriAI LiteLLM | BerriAI LiteLLM Unprotected Alternate Channel Vulnerability | 2026-11-18 |  | — |
 | CVE-2026-42208 | BerriAI LiteLLM | BerriAI LiteLLM SQL Injection Vulnerability | 2026-05-08 |  | ✅ Probe: `apps.litellm` |
-| CVE-2026-42271 | BerriAI LiteLLM | BerriAI LiteLLM Command Injection Vulnerability | 2026-06-08 |  | — |
-| CVE-2026-59822 | BerriAI LiteLLM | BerriAI LiteLLM Improper Authentication Vulnerability | 2026-09-02 |  | — |
+| CVE-2026-42271 | BerriAI LiteLLM | BerriAI LiteLLM Command Injection Vulnerability | 2026-06-08 |  | ✅ Probe: `apps.litellm` |
+| CVE-2026-59822 | BerriAI LiteLLM | BerriAI LiteLLM Improper Authentication Vulnerability | 2026-09-02 |  | ✅ Probe: `apps.litellm` |
 | CVE-2022-46169 | Cacti Cacti | Cacti Command Injection Vulnerability | 2023-02-16 |  | ✅ Probe: `apps.cacti-remote-agent` |
 | CVE-2022-26352 | dotCMS dotCMS | dotCMS Unrestricted Upload of File Vulnerability | 2022-08-25 | yes | — |
 | CVE-2018-7602 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-04-13 | yes | — |
@@ -368,7 +368,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-17463 | Fuel CMS Fuel CMS | Fuel CMS SQL Injection Vulnerability | 2021-12-10 |  | — |
 | CVE-2026-60004 | Gitea Gitea | Gitea Code Injection Vulnerability | 2026-08-25 |  | — |
 | CVE-2021-22205 | GitLab Community and Enterprise Editions | GitLab Community and Enterprise Editions Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.gitlab` |
-| CVE-2021-39935 | GitLab Community and Enterprise Editions | GitLab Community and Enterprise Editions Server-Side Request Forgery (SSRF) Vulnerability | 2026-02-03 |  | — |
+| CVE-2021-39935 | GitLab Community and Enterprise Editions | GitLab Community and Enterprise Editions Server-Side Request Forgery (SSRF) Vulnerability | 2026-02-03 |  | ✅ Probe: `apps.gitlab-ci-lint` |
 | CVE-2026-85706 | GitLab Community Edition and Enterprise Edition | GitLab Community Edition and Enterprise Edition Path Traversal Vulnerability | 2026-09-11 |  | ✅ Probe: `apps.gitlab` |
 | CVE-2026-97229 | GitLab Community Edition and Enterprise Edition | GitLab Community Edition and Enterprise Edition Integer Overflow or Wraparound Vulnerability | 2026-10-29 |  | 🔍 investigated |
 | CVE-2021-22175 | GitLab GitLab | GitLab Server-Side Request Forgery (SSRF) Vulnerability | 2026-02-18 |  | — |
@@ -391,8 +391,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2019-1003030 | Jenkins Matrix Project Plugin | Jenkins Matrix Project Plugin Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-1003029 | Jenkins Script Security Plugin | Jenkins Script Security Plugin Sandbox Bypass Vulnerability | 2022-04-25 |  | ✅ Probe: `apps.jenkins-sandbox` |
 | CVE-2023-23752 | Joomla! Joomla! | Joomla! Improper Access Control Vulnerability | 2024-01-08 |  | ✅ Probe: `apps.joomla-api` |
-| CVE-2026-49869 | Kestra Kestra OSS | Kestra OSS OS Command Injection Vulnerability | 2026-09-02 |  | — |
-| CVE-2026-48710 | Kludex Starlette | Kludex Starlette HTTP Request/Response Smuggling Vulnerability | 2026-09-02 |  | — |
+| CVE-2026-49869 | Kestra Kestra OSS | Kestra OSS OS Command Injection Vulnerability | 2026-09-02 |  | ✅ Probe: `apps.kestra` |
+| CVE-2026-48710 | Kludex Starlette | Kludex Starlette HTTP Request/Response Smuggling Vulnerability | 2026-09-02 |  | ✅ Generic: `http.forbidden-bypass` |
 | CVE-2025-3248 | Langflow Langflow | Langflow Missing Authentication Vulnerability | 2025-05-05 | yes | ✅ Probe: `apps.langflow` |
 | CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | ✅ Generic: `http.cors` |
 | CVE-2026-0770 | Langflow Langflow | Langflow Inclusion of Functionality from Untrusted Control Sphere Vulnerability | 2026-07-21 |  | — |
@@ -406,7 +406,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-39987 | Marimo Marimo | Marimo Remote Code Execution Vulnerability | 2026-04-23 |  | ✅ Probe: `apps.marimo` |
 | CVE-2025-55182 | Meta React Server Components | Meta React Server Components Remote Code Execution Vulnerability | 2025-12-05 | yes | ✅ Probe: `apps.react2shell` |
 | CVE-2021-41277 | Metabase Metabase | Metabase GeoJSON API Local File Inclusion Vulnerability | 2024-11-12 |  | ✅ Probe: `apps.metabase` |
-| CVE-2026-72898 | Metabase Metabase | Metabase SQL Injection Vulnerability | 2026-08-11 | yes | — |
+| CVE-2026-72898 | Metabase Metabase | Metabase SQL Injection Vulnerability | 2026-08-11 | yes | ✅ Probe: `apps.metabase-reset` |
 | CVE-2023-38180 | Microsoft .NET Core and Visual Studio | Microsoft .NET Core and Visual Studio Denial-of-Service Vulnerability | 2023-08-09 |  | — |
 | CVE-2023-28432 | MinIO MinIO | MinIO Information Disclosure Vulnerability | 2023-04-21 |  | ✅ Probe: `apps.minio-bootstrap` |
 | CVE-2023-28434 | MinIO MinIO | MinIO Security Feature Bypass Vulnerability | 2023-09-19 |  | — |
@@ -483,7 +483,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-5430 | WSO2 Multiple Products | WSO2 Multiple Products Path Traversal Vulnerability | 2026-09-24 |  | — |
 | CVE-2025-24893 | XWiki Platform | XWiki Platform Eval Injection Vulnerability | 2025-10-30 |  | ✅ Probe: `apps.xwiki-groovy` |
 | CVE-2024-58136 | Yiiframework Yii | Yiiframework Yii Improper Protection of Alternate Path Vulnerability | 2025-05-02 |  | — |
-| CVE-2022-23131 | Zabbix Frontend | Zabbix Frontend Authentication Bypass Vulnerability | 2022-02-22 |  | — |
+| CVE-2022-23131 | Zabbix Frontend | Zabbix Frontend Authentication Bypass Vulnerability | 2022-02-22 |  | ✅ Probe: `apps.zabbix-saml` |
 | CVE-2022-23134 | Zabbix Frontend | Zabbix Frontend Improper Access Control Vulnerability | 2022-02-22 |  | ✅ Probe: `apps.zabbix-setup` |
 | CVE-2026-102489 | Zammad GmbH Zammad | Zammad GmbH Zammad Session Fixation Vulnerability | 2026-10-02 |  | — |
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | — |
