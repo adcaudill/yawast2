@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Scans the lab's two LiteLLM proxies (at once) with apps.litellm and
-checks: 1.83.6 reports CVE-2026-42208 (a key's pg_sleep delayed the 401 as
-asked), 1.83.7 nothing. Pass yawast's path as the first argument, or have it on PATH."""
+"""Scans the lab's three LiteLLM proxies (at once) with apps.litellm and
+checks: 1.83.3 reports CVE-2026-42208 (a key's pg_sleep), CVE-2026-42271
+(a stdio test's sleep, past BadHost) and CVE-2026-59822 (MCP initialize
+with a random key), 1.83.7 CVE-2026-59822, 1.84.0 nothing. Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 300
-WATCH = {"app.litellm.cve-2026-42208"}
+WATCH = {"app.litellm.cve-2026-42208", "app.litellm.cve-2026-42271", "app.litellm.cve-2026-59822"}
 CHECKS = "recon.root,apps.litellm"
 ARGS = []
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
-    ("LiteLLM 1.83.6 (CVE-2026-42208)", "http://127.0.0.1:10906/", CHECKS, ARGS, [("app.litellm.cve-2026-42208", "pg_sleep")]),
-    ("LiteLLM 1.83.7", "http://127.0.0.1:10907/", CHECKS, ARGS, []),
+    ("LiteLLM 1.83.3", "http://127.0.0.1:10906/", CHECKS, ARGS,
+     [("app.litellm.cve-2026-42208", "pg_sleep"), ("app.litellm.cve-2026-42271", "stdio"), ("app.litellm.cve-2026-59822", "initialize")]),
+    ("LiteLLM 1.83.7 (CVE-2026-59822)", "http://127.0.0.1:10907/", CHECKS, ARGS, [("app.litellm.cve-2026-59822", "initialize")]),
+    ("LiteLLM 1.84.0", "http://127.0.0.1:10915/", CHECKS, ARGS, []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
@@ -22,10 +25,8 @@ insecure.check_hostname, insecure.verify_mode = False, ssl.CERT_NONE
 
 def up(url):
     try:
-        with urllib.request.urlopen(url, timeout=10, context=insecure):
+        with urllib.request.urlopen(url + "health/liveliness", timeout=10) as r:
             return True
-    except urllib.error.HTTPError as e:
-        return e.code < 500  # 5xx while it starts
     except OSError:
         return False
 

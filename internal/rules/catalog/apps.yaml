@@ -2580,6 +2580,24 @@ rules:
       - title: NVD - CVE-2024-56145
         url: https://nvd.nist.gov/vuln/detail/CVE-2024-56145
 
+  - id: app.gitlab.cve-2021-39935
+    name: GitLab CI Lint API Without Credentials (CVE-2021-39935)
+    severity: high
+    description: >-
+      GitLab from 10.5 up to 14.3.6, 14.4.4 and 14.5.2 answers the CI Lint
+      API, /api/v4/ci/lint, without credentials: yawast's configuration was
+      linted, and with --oob its include: remote: made GitLab look up the
+      out-of-band host. Anyone has GitLab request the URLs it can reach,
+      internal services among them (exploited in the wild).
+    remediation: >-
+      Update GitLab to 14.3.6, 14.4.4, 14.5.2 or later, and keep "Allow
+      requests to the local network" off in the admin settings.
+    cwe: [918, 306]
+    tags: [apps, gitlab, ssrf]
+    references:
+      - title: NVD - CVE-2021-39935
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-39935
+
   - id: app.gitlab.cve-2021-22205
     name: GitLab ExifTool Remote Code Execution (CVE-2021-22205)
     severity: critical
@@ -2997,6 +3015,70 @@ rules:
       - title: LiteLLM advisory GHSA-r75f-5x8p-qvmc
         url: https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc
 
+  - id: app.litellm.cve-2026-59822
+    name: LiteLLM MCP Endpoint Without Authentication (CVE-2026-59822)
+    severity: high
+    description: >-
+      LiteLLM's proxy before 1.84.0 falls back to an empty identity at its
+      MCP endpoint (/mcp/) when a key fails to validate: yawast's MCP
+      initialize, sent with a key that doesn't exist, was answered. Anyone
+      lists and calls the tools of the MCP servers the proxy fronts, with
+      the credentials it holds for them (exploited in the wild).
+    remediation: >-
+      Update LiteLLM to 1.84.0 or later, and keep the proxy's MCP endpoint
+      off networks that don't need it.
+    cwe: [287]
+    tags: [apps, litellm, ai, mcp, auth]
+    references:
+      - title: NVD - CVE-2026-59822
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-59822
+
+  - id: app.litellm.cve-2026-42271
+    name: LiteLLM MCP Stdio Test Runs Commands (CVE-2026-42271)
+    severity: critical
+    description: >-
+      LiteLLM's proxy from 1.74.2 up to 1.83.7 spawns the command an MCP
+      stdio configuration names at /mcp-rest/test/connection, for any key,
+      and Starlette before 1.0.1 (CVE-2026-48710, BadHost) lets a Host
+      header ending in "/?" make the request look like one for "/", a route
+      LiteLLM doesn't ask a key for: yawast's configuration, sent without a
+      key, ran sleep, and the answer was delayed as asked. Anyone runs
+      commands on the proxy's host (exploited in the wild).
+    remediation: >-
+      Update LiteLLM to 1.83.7 or later (the test endpoints then need an
+      admin) and Starlette to 1.0.1 or later; until then, block
+      /mcp-rest/test/ at the reverse proxy, and have it reject malformed
+      Host headers.
+    cwe: [78, 287]
+    tags: [apps, litellm, ai, mcp, rce]
+    references:
+      - title: NVD - CVE-2026-42271
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-42271
+      - title: LiteLLM advisory GHSA-v4p8-mg3p-g94g
+        url: https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g
+
+  - id: app.kestra.cve-2026-49869
+    name: Kestra Authentication Bypass by /configs (CVE-2026-49869)
+    severity: critical
+    description: >-
+      Kestra OSS before 1.0.45 and 1.3.21 lets any request whose path ends in
+      /configs past its Basic Auth filter, meant for the public
+      /api/v1/configs: yawast's request for a flow named configs, without
+      credentials, was answered by the API (404, no such flow) where the
+      rest of it asked for credentials. Anyone creates a flow named
+      configs, runs it, and so runs commands on the workers (exploited in
+      the wild).
+    remediation: >-
+      Update Kestra to 1.0.45, 1.3.21 or later; until then, block API paths
+      ending in /configs other than /api/v1/configs at the reverse proxy.
+    cwe: [287, 78]
+    tags: [apps, kestra, auth, rce]
+    references:
+      - title: NVD - CVE-2026-49869
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-49869
+      - title: Kestra advisory GHSA-5vc5-wxxq-3fjx
+        url: https://github.com/kestra-io/kestra/security/advisories/GHSA-5vc5-wxxq-3fjx
+
   - id: app.liferay.cve-2020-7961
     name: Liferay JSON Web Services Instantiate Any Class (CVE-2020-7961)
     severity: critical
@@ -3037,6 +3119,27 @@ rules:
       - title: NVD - CVE-2026-39987
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-39987
 
+  - id: app.metabase.cve-2026-72898
+    name: Metabase Password Reset SQL Injection (CVE-2026-72898)
+    severity: critical
+    description: >-
+      Metabase 0.58 to 0.63 (before 0.58.24, 0.59.21, 0.60.17, 0.61.11,
+      0.62.8 and 0.63.5, and the matching Enterprise releases) takes keys
+      beyond a password reset's token and password, and a user-id key
+      reaches the user lookup's SQL, where {"raw": "..."} is HoneySQL's raw
+      clause: yawast's reset, with an invalid token and a numeric user-id,
+      was refused for its token only, where fixed releases refuse the key.
+      Anyone runs SQL on the application database and makes themselves an
+      administrator (exploited in the wild before disclosure).
+    remediation: >-
+      Update Metabase to a fixed release of its line; check core_user for
+      administrators nobody added.
+    cwe: [89]
+    tags: [apps, metabase, sqli]
+    references:
+      - title: Bishop Fox - CVE-2026-72898
+        url: https://bishopfox.com/blog/critical-sql-injection-in-metabase-via-password-reset-cve-2026-72898
+
   - id: app.mirth.cve-2023-43208
     name: Mirth Connect XStream Deserialization (CVE-2023-43208)
     severity: critical
@@ -3058,6 +3161,28 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-43208
       - title: Horizon3.ai - Mirth Connect CVE-2023-43208
         url: https://www.horizon3.ai/attack-research/disclosures/nextgen-mirth-connect-remote-code-execution-vulnerability-cve-2023-43208/
+
+  - id: app.zabbix.cve-2022-23131
+    name: Zabbix SAML Session Forgery (CVE-2022-23131)
+    severity: critical
+    description: >-
+      Zabbix's frontend from 5.4.0 to 5.4.8 (and 6.0 alphas), with SAML
+      sign-in on, takes the user from the session cookie's saml_data,
+      which it doesn't verify: yawast's cookie named Admin, and
+      index_sso.php signed it in as Admin (the session was signed out at
+      once). Anyone signs in as any user, the super administrator
+      included, and from there runs commands through scripts (exploited
+      widely).
+    remediation: >-
+      Update Zabbix to 5.4.9, 6.0.0beta2 or later; until then, turn SAML
+      sign-in off, or remove index_sso.php.
+    cwe: [290, 287]
+    tags: [apps, zabbix, auth, saml]
+    references:
+      - title: NVD - CVE-2022-23131
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-23131
+      - title: Zabbix ZBX-20350
+        url: https://support.zabbix.com/browse/ZBX-20350
 
   - id: app.omi.cve-2021-38647
     name: Microsoft OMI Unauthenticated Requests (CVE-2021-38647, OMIGOD)

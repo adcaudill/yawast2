@@ -1,0 +1,14 @@
+# Metabase from its official images, on its default H2 application
+# database, for apps.metabase-reset (CVE-2026-72898: a user-id key in a
+# password reset's body reaches the user lookup's SQL as a HoneySQL raw
+# clause): 0.62.7 and 0.62.9 (fixed; 0.62.8 refuses the key too). See README.md.
+#   docker compose -f test/labs/metabase-reset/compose.yaml up -d
+services:
+  metabase-0627:
+    image: metabase/metabase:v0.62.7
+    platform: linux/amd64
+    ports: ["127.0.0.1:10925:3000"]
+  metabase-0629:
+    image: metabase/metabase:v0.62.9
+    platform: linux/amd64
+    ports: ["127.0.0.1:10926:3000"]
