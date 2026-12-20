@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Scans the lab's two Craft CMS sites (at once) with apps.craftcms and
+"""Scans the lab's four Craft CMS sites (at once) with apps.craftcms and
 checks: 4.4.14 reports CVE-2023-41892 (conditions/render built FnStream,
-which called phpcredits), 4.4.15 nothing. Pass yawast's path as the first
+which called phpcredits) and CVE-2025-32432 (the image transform did the
+same), 4.4.15 CVE-2025-32432, 5.5.1.1 CVE-2025-32432 and CVE-2024-56145
+(?--templatesPath= a missing directory: not found), 5.6.17 nothing. Pass yawast's path as the first
 argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 300
-WATCH = {"app.craftcms.cve-2023-41892"}
+WATCH = {"app.craftcms.cve-2023-41892", "app.craftcms.cve-2025-32432", "app.craftcms.cve-2024-56145"}
 CHECKS = "recon.root,apps.craftcms"
 ARGS = []
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
-    ("Craft 4.4.14 (CVE-2023-41892)", "http://127.0.0.1:10726/", CHECKS, ARGS, [("app.craftcms.cve-2023-41892", "FnStream")]),
-    ("Craft 4.4.15", "http://127.0.0.1:10727/", CHECKS, ARGS, []),
+    ("Craft 4.4.14 (CVE-2023-41892, CVE-2025-32432)", "http://127.0.0.1:10726/", CHECKS, ARGS,
+     [("app.craftcms.cve-2023-41892", "FnStream"), ("app.craftcms.cve-2025-32432", "FnStream")]),
+    ("Craft 4.4.15 (CVE-2025-32432)", "http://127.0.0.1:10727/", CHECKS, ARGS, [("app.craftcms.cve-2025-32432", "FnStream")]),
+    ("Craft 5.5.1.1 (CVE-2025-32432, CVE-2024-56145)", "http://127.0.0.1:10822/", CHECKS, ARGS,
+     [("app.craftcms.cve-2025-32432", "FnStream"), ("app.craftcms.cve-2024-56145", "--templatesPath")]),
+    ("Craft 5.6.17", "http://127.0.0.1:10823/", CHECKS, ARGS, []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

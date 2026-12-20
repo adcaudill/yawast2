@@ -67,3 +67,40 @@ func TestGitLabDjVu(t *testing.T) {
 		}
 	}
 }
+
+// TestGitLabLocalPath: through /repository/%66iles/, a missing file.path
+// answered "local file not present" and an existing one not (the plain
+// route answering both alike) is CVE-2026-85706; a release that wants a
+// login first isn't reported.
+func TestGitLabLocalPath(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.Path == "/users/sign_in":
+				fmt.Fprint(w, `<html><title>Sign in · GitLab</title><meta name="csrf-token" content="tok123"></html>`)
+			case strings.Contains(r.RequestURI, "/repository/%66iles/") && vulnerable:
+				_ = r.ParseForm()
+				w.WriteHeader(http.StatusBadRequest)
+				if r.PostForm.Get("file.path") == "/etc/passwd" {
+					fmt.Fprint(w, `{"message":"400 Bad request - branch is required"}`)
+					return
+				}
+				fmt.Fprint(w, `{"message":"400 Bad request - local file not present"}`)
+			case strings.Contains(r.RequestURI, "/repository/"):
+				if vulnerable {
+					http.Error(w, `{"message":"400 Bad request - branch is required"}`, http.StatusBadRequest)
+					return
+				}
+				http.Error(w, `{"message":"401 Unauthorized"}`, http.StatusUnauthorized)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, GitLab{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleGitLabLocalPath)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}

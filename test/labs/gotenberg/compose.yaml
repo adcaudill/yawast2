@@ -1,0 +1,11 @@
+# Gotenberg (a document conversion API, no authentication), for
+# apps.gotenberg (CVE-2026-40281, ExifTool argument injection through PDF
+# metadata): 8.30.1 and 8.31.0 (fixed), the official images. See README.md.
+#   docker compose -f test/labs/gotenberg/compose.yaml up -d
+services:
+  gotenberg-8301:
+    image: gotenberg/gotenberg:8.30.1
+    ports: ["127.0.0.1:10817:3000"]
+  gotenberg-8310:
+    image: gotenberg/gotenberg:8.31.0
+    ports: ["127.0.0.1:10818:3000"]
