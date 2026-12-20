@@ -1688,6 +1688,23 @@
     ]
   },
   {
+    "id": "apps.activemq-fileserver",
+    "name": "Apache ActiveMQ fileserver upload (CVE-2016-3088)",
+    "description": "On ActiveMQ's console, PUTs /fileserver/ a text file holding a random marker, reads it back, and deletes it: the marker served means anyone stores files the fileserver's MOVE places anywhere on disk.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.activemq.cve-2016-3088"
+    ]
+  },
+  {
     "id": "apps.adminer-ssrf",
     "name": "Adminer shows what its Elasticsearch driver fetched (CVE-2021-21311)",
     "description": "On Adminer's sign-in form, signs in once with the Elasticsearch driver and the server set to a page example.com answers 404 for: its page in Adminer's error means Adminer shows what it fetches from any host. One sign-in attempt, without credentials.",
@@ -2560,6 +2577,24 @@
     ]
   },
   {
+    "id": "apps.jenkins-sandbox",
+    "name": "Jenkins Script Security sandbox bypass (CVE-2019-1003029, CVE-2019-1003000)",
+    "description": "On Jenkins, has Script Security's checkScript check a class whose constructor calls Thread.sleep(n): the answer delayed as asked (confirmed with controls and the delay doubled) means anyone who can read Jenkins runs code.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jenkins",
+      "java",
+      "rce",
+      "sandbox"
+    ],
+    "rules": [
+      "app.jenkins.cve-2019-1003029",
+      "app.jenkins.cve-2019-1003000"
+    ]
+  },
+  {
     "id": "apps.jetty-concat",
     "name": "Jetty ConcatServlet WEB-INF disclosure (CVE-2021-28169)",
     "description": "On Jetty, asks the site's ConcatServlet URLs for ?/%2557EB-INF/web.xml, after ?/WEB-INF/web.xml is refused: the deployment descriptor means WEB-INF can be read. Reads only.",
@@ -3141,6 +3176,23 @@
     ],
     "rules": [
       "app.ollama.cve-2024-39719"
+    ]
+  },
+  {
+    "id": "apps.omi",
+    "name": "Microsoft OMI unauthenticated requests (CVE-2021-38647, OMIGOD)",
+    "description": "Posts /wsman a WS-Management enumeration of OMI_Identify without an Authorization header: OMI's identity answered means it runs anyone's requests as root. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "omi",
+      "azure",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.omi.cve-2021-38647"
     ]
   },
   {
@@ -5221,7 +5273,8 @@
       "http.upload.anonymous",
       "http.upload.metadata-kept",
       "http.upload.image-file-read",
-      "http.upload.image-command"
+      "http.upload.image-command",
+      "http.upload.image-fetch"
     ]
   },
   {

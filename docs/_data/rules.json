@@ -1,5 +1,51 @@
 [
   {
+    "id": "app.activemq.cve-2016-3088",
+    "name": "Apache ActiveMQ Fileserver Upload (CVE-2016-3088)",
+    "severity": "critical",
+    "description": "Apache ActiveMQ before 5.14.0 ships a fileserver application in its web console that stores whatever anyone PUTs, without credentials: yawast's file was stored and served back (and deleted). The fileserver's MOVE takes such a file anywhere on the server's disk, a JSP into the console's web root or a cron file, so anyone runs code as ActiveMQ (exploited widely).",
+    "remediation": "Update ActiveMQ (5.14.0 removed the fileserver); until then delete the fileserver application from conf/jetty.xml and webapps/, and require credentials on the console.",
+    "cwe": [
+      434,
+      306
+    ],
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "upload",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2016-3088",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3088"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-434",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.activemq.cve-2023-46604",
     "name": "Apache ActiveMQ OpenWire Class Instantiation (CVE-2023-46604)",
     "severity": "critical",
@@ -2947,6 +2993,98 @@
     }
   },
   {
+    "id": "app.jenkins.cve-2019-1003000",
+    "name": "Jenkins Script Security Sandbox Bypass by GET (CVE-2019-1003000)",
+    "severity": "critical",
+    "description": "The Jenkins Script Security plugin before 1.50 also runs that check for a GET request, which a link or an image can send: yawast's script, sent by GET, ran its constructor outside the sandbox. Anyone who can read Jenkins, or get a user to load a URL, runs code as Jenkins.",
+    "remediation": "Update the Script Security plugin to 1.54 or later, and update Jenkins.",
+    "cwe": [
+      693,
+      94
+    ],
+    "tags": [
+      "apps",
+      "jenkins",
+      "java",
+      "rce",
+      "sandbox"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-1003000",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-1003000"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jenkins.cve-2019-1003029",
+    "name": "Jenkins Script Security Sandbox Bypass (CVE-2019-1003029)",
+    "severity": "critical",
+    "description": "The Jenkins Script Security plugin before 1.54 builds the classes of a script it checks for the sandbox, constructors and all, outside the sandbox: yawast's script defined a class whose constructor slept, and the check's answer was delayed as asked. Anyone who may read Jenkins (anonymous read is common; CVE-2018-1000861 reached the check past the login on older cores) runs code as Jenkins (exploited widely).",
+    "remediation": "Update the Script Security plugin to 1.54 or later (and Pipeline: Groovy to 2.64, CVE-2019-1003030), update Jenkins, and take Overall/Read from anonymous users.",
+    "cwe": [
+      693,
+      94
+    ],
+    "tags": [
+      "apps",
+      "jenkins",
+      "java",
+      "rce",
+      "sandbox"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-1003029",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-1003029"
+      },
+      {
+        "title": "Jenkins security advisory 2019-03-06",
+        "url": "https://www.jenkins.io/security/advisory/2019-03-06/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.jenkins.cve-2024-23897",
     "name": "Jenkins CLI Arbitrary File Read (CVE-2024-23897)",
     "severity": "critical",
@@ -4798,6 +4936,49 @@
       "owasp-top10-2021": [
         "A01",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.omi.cve-2021-38647",
+    "name": "Microsoft OMI Unauthenticated Requests (CVE-2021-38647, OMIGOD)",
+    "severity": "critical",
+    "description": "Microsoft's Open Management Infrastructure before 1.6.8-1, the WS-Management service Azure installs with its Linux agents (Log Analytics, Diagnostics, Automation), handles a request that carries no Authorization header as root: yawast's enumeration, sent without one, was answered with OMI's identity. Anyone who reaches it runs commands on the server (SCX's ExecuteShellCommand); exploited widely, ransomware included.",
+    "remediation": "Update OMI to 1.6.8-1 or later (the agents' updates carry it), and keep 5985/5986 closed to networks that don't need it.",
+    "cwe": [
+      287,
+      306
+    ],
+    "tags": [
+      "apps",
+      "omi",
+      "azure",
+      "rce",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-38647",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-38647"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -21372,6 +21553,46 @@
       ],
       "owasp-top10-2021": [
         "A03"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.image-fetch",
+    "name": "Uploaded Image Makes the Server Fetch a URL (ImageMagick CVE-2016-3718)",
+    "severity": "high",
+    "description": "The site hands uploaded images to a processor that fetches the URLs an image names: yawast uploaded an MVG (named .png) whose fill URL named its out-of-band host, and the server looked the host up. ImageMagick before 6.9.3-10 and 7.0.1-1 does this (CVE-2016-3718). Anyone who can upload an image makes the server request what it can reach: internal services, cloud metadata.",
+    "remediation": "Update ImageMagick, and disable the URL, MVG and MSL coders in its policy.xml (the site needs none of them to read uploads).",
+    "cwe": [
+      918
+    ],
+    "tags": [
+      "upload",
+      "ssrf"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2016-3718",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3718"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2"
+      ],
+      "cwe-top25": [
+        "CWE-918"
+      ],
+      "owasp-api": [
+        "API7"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A10"
       ],
       "pci-dss": [
         "6.2.4"

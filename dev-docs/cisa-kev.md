@@ -12,17 +12,17 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 90 | 8 | 833 |
+| Web | 931 | 96 | 10 | 825 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
 
 | Platform | Open source | Commercial | All |
 |---|---|---|---|
-| [Linux](#linux) | 2 / 16 | 0 / 47 | 2 / 63 |
+| [Linux](#linux) | 3 / 16 | 0 / 47 | 3 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 75 / 183 | 11 / 188 | 86 / 371 |
+| [Cross-platform](#cross-platform) | 80 / 183 | 11 / 188 | 91 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -64,7 +64,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
 | JFrog Artifactory | 4 | 4 | cross-platform | commercial |
-| Microsoft Open Management Infrastructure (OMI) | 4 | 4 | linux | open source |
 | Nagios Nagios XI | 4 | 4 | linux | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
+| SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
 
 ## Web entries
 
@@ -79,7 +79,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 
 Products that run on Linux only.
 
-#### Linux, open source (16; 2 detected)
+#### Linux, open source (16; 3 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ Products that run on Linux only.
 | CVE-2014-7169 | GNU Bourne-Again Shell (Bash) | GNU Bourne-Again Shell (Bash) Arbitrary Code Execution Vulnerability | 2022-01-28 |  | — |
 | CVE-2014-6278 | GNU GNU Bash | GNU Bash OS Command Injection Vulnerability | 2025-10-02 |  | ✅ Probe: `apps.shellshock` |
 | CVE-2021-38645 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Privilege Escalation Vulnerability | 2021-11-03 |  | — |
-| CVE-2021-38647 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Remote Code Execution Vulnerability | 2021-11-03 | yes | — |
+| CVE-2021-38647 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.omi` |
 | CVE-2021-38648 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Privilege Escalation Vulnerability | 2021-11-03 |  | — |
 | CVE-2021-38649 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Privilege Escalation Vulnerability | 2021-11-03 |  | — |
 | CVE-2019-16278 | Nostromo nhttpd | Nostromo nhttpd Directory Traversal Vulnerability | 2024-11-07 |  | — |
@@ -301,13 +301,13 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 75 detected)
+#### Cross-platform, open source (183; 80 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
 | CVE-2021-21311 | Adminer Adminer | Adminer Server-Side Request Forgery Vulnerability | 2025-09-29 |  | ✅ Probe: `apps.adminer-ssrf` |
 | CVE-2025-46337 | ADOdb ADOdb | ADOdb SQL Injection Vulnerability | 2026-12-16 |  | — |
-| CVE-2016-3088 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2022-02-10 |  | — |
+| CVE-2016-3088 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2022-02-10 |  | ✅ Probe: `apps.activemq-fileserver` |
 | CVE-2026-34197 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2026-04-16 |  | — |
 | CVE-2020-11978 | Apache Airflow | Apache Airflow Command Injection | 2022-01-18 |  | ✅ Probe: `apps.airflow` |
 | CVE-2020-13927 | Apache Airflow's Experimental API | Apache Airflow's Experimental API Authentication Bypass | 2022-01-18 |  | ✅ Probe: `apps.airflow` |
@@ -383,18 +383,18 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2023-32315 | Ignite Realtime Openfire | Ignite Realtime Openfire Path Traversal Vulnerability | 2023-08-24 |  | ✅ Probe: `apps.openfire` |
 | CVE-2016-3714 | ImageMagick ImageMagick | ImageMagick Improper Input Validation Vulnerability | 2024-09-09 |  | ✅ Generic: `http.upload` |
 | CVE-2016-3715 | ImageMagick ImageMagick | ImageMagick Arbitrary File Deletion Vulnerability | 2021-11-03 |  | — |
-| CVE-2016-3718 | ImageMagick ImageMagick | ImageMagick Server-Side Request Forgery (SSRF) Vulnerability | 2021-11-03 |  | — |
+| CVE-2016-3718 | ImageMagick ImageMagick | ImageMagick Server-Side Request Forgery (SSRF) Vulnerability | 2021-11-03 |  | ✅ Generic: `http.upload` |
 | CVE-2017-1000353 | Jenkins Jenkins | Jenkins Remote Code Execution Vulnerability | 2025-10-02 |  | 🔍 investigated |
 | CVE-2024-23897 | Jenkins Jenkins Command Line Interface (CLI) | Jenkins Command Line Interface (CLI) Path Traversal Vulnerability | 2024-08-19 | yes | ✅ Probe: `apps.jenkins-cli` |
 | CVE-2018-1000861 | Jenkins Jenkins Stapler Web Framework | Jenkins Stapler Web Framework Deserialization of Untrusted Data Vulnerability | 2022-02-10 |  | 🔍 investigated |
 | CVE-2015-5317 | Jenkins Jenkins User Interface (UI) | Jenkins User Interface (UI) Information Disclosure Vulnerability | 2023-05-12 |  | — |
-| CVE-2019-1003030 | Jenkins Matrix Project Plugin | Jenkins Matrix Project Plugin Remote Code Execution Vulnerability | 2022-03-25 |  | — |
-| CVE-2019-1003029 | Jenkins Script Security Plugin | Jenkins Script Security Plugin Sandbox Bypass Vulnerability | 2022-04-25 |  | — |
+| CVE-2019-1003030 | Jenkins Matrix Project Plugin | Jenkins Matrix Project Plugin Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2019-1003029 | Jenkins Script Security Plugin | Jenkins Script Security Plugin Sandbox Bypass Vulnerability | 2022-04-25 |  | ✅ Probe: `apps.jenkins-sandbox` |
 | CVE-2023-23752 | Joomla! Joomla! | Joomla! Improper Access Control Vulnerability | 2024-01-08 |  | ✅ Probe: `apps.joomla-api` |
 | CVE-2026-49869 | Kestra Kestra OSS | Kestra OSS OS Command Injection Vulnerability | 2026-09-02 |  | — |
 | CVE-2026-48710 | Kludex Starlette | Kludex Starlette HTTP Request/Response Smuggling Vulnerability | 2026-09-02 |  | — |
 | CVE-2025-3248 | Langflow Langflow | Langflow Missing Authentication Vulnerability | 2025-05-05 | yes | ✅ Probe: `apps.langflow` |
-| CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | — |
+| CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | 🔍 investigated |
 | CVE-2026-0770 | Langflow Langflow | Langflow Inclusion of Functionality from Untrusted Control Sphere Vulnerability | 2026-07-21 |  | — |
 | CVE-2026-33017 | Langflow Langflow | Langflow Code Injection Vulnerability | 2026-03-25 |  | ✅ Probe: `apps.langflow` |
 | CVE-2026-55255 | Langflow Langflow | Langflow Authorization Bypass Through User-Controlled Key Vulnerability | 2026-07-07 |  | — |
@@ -421,7 +421,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2021-26829 | OpenPLC ScadaBR | OpenPLC ScadaBR Cross-site Scripting Vulnerability | 2025-11-28 |  | — |
 | CVE-2014-0160 | OpenSSL OpenSSL | OpenSSL Information Disclosure Vulnerability | 2022-05-04 |  | ✅ Probe: `tls.heartbleed` |
 | CVE-2024-36401 | OSGeo GeoServer | OSGeo GeoServer GeoTools Eval Injection Vulnerability | 2024-07-15 |  | ✅ Probe: `apps.geoserver` |
-| CVE-2025-58360 | OSGeo GeoServer | OSGeo GeoServer Improper Restriction of XML External Entity Reference Vulnerability | 2025-12-11 |  | — |
+| CVE-2025-58360 | OSGeo GeoServer | OSGeo GeoServer Improper Restriction of XML External Entity Reference Vulnerability | 2025-12-11 |  | ✅ Generic: `inject.xxe` |
 | CVE-2026-120705 | OSGeo GeoServer | OSGeo GeoServer XML Injection Vulnerability | 2026-11-27 |  | — |
 | CVE-2026-129243 | OSGeo GeoServer | OSGeo GeoServer Incorrect Authorization Vulnerability | 2026-11-27 |  | — |
 | CVE-2022-24816 | OSGeo JAI-EXT | OSGeo GeoServer JAI-EXT Code Injection Vulnerability | 2024-06-26 |  | — |
@@ -440,7 +440,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-133968 | Project MONAI MONAI Label | Project MONAI MONAI Label Path Traversal Vulnerability | 2026-11-23 |  | — |
 | CVE-2024-11680 | ProjectSend ProjectSend | ProjectSend Improper Authentication Vulnerability | 2024-12-03 |  | — |
 | CVE-2014-0130 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | — |
-| CVE-2016-0752 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | — |
+| CVE-2016-0752 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `inject.path-traversal` |
 | CVE-2019-5418 | Rails Ruby on Rails | Rails Ruby on Rails Path Traversal Vulnerability | 2025-07-07 |  | ✅ Probe: `apps.rails` |
 | CVE-2025-62593 | Ray-Project Ray | Ray-Project Ray Code Injection Vulnerability | 2026-08-17 |  | — |
 | CVE-2020-10221 | rConfig rConfig | rConfig OS Command Injection Vulnerability | 2021-11-03 |  | — |

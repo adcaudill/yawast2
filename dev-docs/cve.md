@@ -53,7 +53,12 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Ghostscript's CVE-2017-8291 (GhostButt: a
+  OneDev's CVE-2024-45309, Langflow's CVE-2025-34291 (`http.cors` now retries a
+  credentialed `*` with a cookie, and Starlette reflects the origin then,
+  but 1.8.1 does so as 1.6.9 does: the fix was elsewhere), Pipeline:
+  Groovy's CVE-2019-1003030 (`checkScriptCompile` ran no constructor or
+  `@ASTTest` in `test/labs/jenkins-sandbox`: the `@Library` transform fails
+  first), Ghostscript's CVE-2017-8291 (GhostButt: a
   memory corruption proof, which could crash the processor), Jenkins'
   CVE-2017-1000353 (a plain URLDNS object is deserialized by fixed releases
   too; telling them apart needs a SignedObject chain), Kibana's
@@ -173,6 +178,7 @@ adds its row.
 | GeoServer (GeoTools) | CVE-2024-36401 | Property names evaluated as JXPath (a Locale it can't cast) | `app.geoserver.cve-2024-36401` | `apps.geoserver`, safe | Probe, validated (2.23.2) |
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
+| GeoServer | CVE-2025-58360 | A WMS GetMap request whose SLD body resolves external entities (the product catalog gives the request) | `inject.xxe` | `inject.xxe`, intrusive | Generic, validated (2.25.2) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Cloud Config | CVE-2020-5410 | An application name encoded twice climbs out of the configuration directory (/etc/passwd as properties) | `app.spring-cloud-config.cve-2020-5410` | `apps.spring-cloud-config`, safe | Probe, validated (2.2.1, 2.2.2) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
@@ -198,6 +204,7 @@ adds its row.
 | Apache Struts 2 | CVE-2024-53677 | S2-067: `top.fileFileName` sets the saved name (the old upload interceptor, 6.4.0 included) | `app.struts.cve-2024-53677` | `apps.struts-upload`, intrusive (likewise) | Probe, validated (2.5.32, 2.5.33, 6.4.0) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
 | Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
+| Apache ActiveMQ | CVE-2016-3088 | The console's fileserver stores what anyone PUTs (a marker served back, then deleted; nothing moved) | `app.activemq.cve-2016-3088` | `apps.activemq-fileserver`, intrusive | Probe, validated (5.11.1) |
 | Log4j | CVE-2021-44228 | Log4Shell (out of band; needs `--oob`) | `app.log4j.cve-2021-44228` | `apps.log4shell`, safe | Probe |
 | Apache Commons Text | CVE-2022-42889 | Text4Shell | `app.commons-text.cve-2022-42889` | `apps.text4shell`, safe | Probe |
 | Spring Framework | CVE-2022-22965 | Spring4Shell | `app.spring.cve-2022-22965` | `apps.spring4shell`, safe | Probe |
@@ -249,6 +256,7 @@ adds its row.
 | Node.js 8.5.0 | CVE-2017-14849 | `path.normalize` lets express.static climb out (reads /etc/passwd) | `app.node.cve-2017-14849` | `apps.node-traversal`, safe | Probe, validated (8.5.0) |
 | Node.js 8.5.0 | CVE-2017-14849 | The same, through a detour (`../../../../yw/../../../../../`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe, validated (5.2.2) |
+| Rails | CVE-2016-0752 | `render` given a path out of `app/views` (`/etc/passwd`) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.2.5) |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
@@ -361,6 +369,7 @@ adds its row.
 | Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
 | ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
 | ImageMagick | CVE-2016-3714 | ImageTragick: an MVG's fill URL closes the delegate's quote (`sleep`, time-based) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (6.9.2-10) |
+| ImageMagick | CVE-2016-3718 | An MVG's `url:` fill is fetched (the out-of-band host looked up) | `http.upload.image-fetch` | `http.upload`, intrusive (`--oob`) | Generic, validated (6.9.2-10) |
 | Ghostscript | CVE-2018-16509 | Restoring after an error leaves `-dSAFER` off: `%pipe%` runs `sleep` (an upload the image processor hands on) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23) |
 | Ghostscript | CVE-2018-19475 | A failed restore leaves `LockSafetyParams` off (likewise) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23, 9.25) |
 | Ghostscript | CVE-2019-6116 | `.forceput` through `.actual_pdfpaintproc` (likewise) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23, 9.26) |
@@ -410,6 +419,9 @@ adds its row.
 | JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | JetBrains TeamCity | CVE-2024-27199 | The same, for the diagnostics page, which redirects to sign in (the scan given it) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (2023.11.3) |
 | Jenkins | CVE-2024-23897 | The CLI reads `@file` arguments (who-am-i names /proc/sys/kernel/ostype's line) | `app.jenkins.cve-2024-23897` | `apps.jenkins-cli`, safe | Probe, validated (2.441) |
+| Jenkins (Script Security) | CVE-2019-1003029 | `checkScript` runs a checked class's constructor outside the sandbox (`Thread.sleep`, time-based) | `app.jenkins.cve-2019-1003029` | `apps.jenkins-sandbox`, safe | Probe, validated (1.48, 1.53) |
+| Jenkins (Script Security) | CVE-2019-1003000 | The same check answered by GET | `app.jenkins.cve-2019-1003000` | `apps.jenkins-sandbox`, safe | Probe, validated (1.48) |
+| Microsoft OMI | CVE-2021-38647 | OMIGOD: a WS-Management request without an Authorization header handled (OMI_Identify enumerated) | `app.omi.cve-2021-38647` | `apps.omi`, safe | Probe, validated (1.6.8-0) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
