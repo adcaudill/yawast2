@@ -177,6 +177,9 @@ adds its row.
 | GeoServer (GeoTools) | CVE-2023-25157 | OGC filter functions reach a JDBC store's SQL unescaped (a cast error naming a computed text) | `app.geoserver.cve-2023-25157` | `apps.geoserver-sqli`, safe | Probe, validated (2.22.1) |
 | GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
 | GeoServer | CVE-2025-58360 | A WMS GetMap request whose SLD body resolves external entities (the product catalog gives the request) | `inject.xxe` | `inject.xxe`, intrusive | Generic, validated (2.25.2) |
+| GeoServer (JAI-EXT) | CVE-2022-24816 | A Jiffle script closes its comment into Java (a class throwing a computed product) | `app.geoserver.cve-2022-24816` | `apps.geoserver-jiffle`, safe | Probe, validated (2.17.2) |
+| Liferay Portal | CVE-2020-7961 | JSONWS builds the class a parameter names (c3p0's setter parse error names a marker; nothing deserialized) | `app.liferay.cve-2020-7961` | `apps.liferay-jsonws`, safe | Probe, validated (7.2.0 GA1) |
+| Mirth Connect | CVE-2023-43208 | XStream parses the API's body before the login check (commons-collections' inert ConstantTransformer parsed, a missing class not) | `app.mirth.cve-2023-43208` | `apps.mirth-connect`, safe | Probe, validated (4.4.0) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
 | Spring Cloud Config | CVE-2020-5410 | An application name encoded twice climbs out of the configuration directory (/etc/passwd as properties) | `app.spring-cloud-config.cve-2020-5410` | `apps.spring-cloud-config`, safe | Probe, validated (2.2.1, 2.2.2) |
 | Spring Framework (on Jetty) | CVE-2025-41242 | Static resources climb out through UTF-8 truncated to `.%u002e` (reads /etc/passwd) | `app.spring.cve-2025-41242` | `apps.spring-jetty-traversal`, safe | Probe, validated (6.1.5) |
@@ -191,6 +194,7 @@ adds its row.
 | Apache Struts 2 | CVE-2007-4556 | S2-001: a form redisplayed after failed validation evaluates its values as `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (2.0.1) |
 | Apache Struts 2 | CVE-2017-12611 | S2-053: a Freemarker tag built from a form value evaluates `%{...}` (a computed product) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-053's example) |
 | Apache Struts 2 | CVE-2012-0838 | S2-007: a type conversion error evaluates the value in a quoted string (`' + (a*b) + '`) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-007's example) |
+| Apache Struts 2 | CVE-2012-0391 | S2-008: the ExceptionDelegator evaluates a value that fails type conversion (the S2-007 form; fixed in 2.2.3.1 too) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-007's example, `test/labs/struts-ognl`) |
 | Apache Struts 2 | CVE-2013-1965 | S2-012: a redirect result evaluates the value into its URL (the product in the Location) | `inject.el` | `inject.ssti`, intrusive (a form) | Generic, validated (S2-012's example) |
 | Apache Struts 2 | CVE-2013-1966 | S2-013: links that include the query evaluate it (a computed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (S2-013's example) |
 | Apache Struts 2 | CVE-2017-9791 | S2-048: the Struts 1 plugin's message evaluates a form value (a computed product; the form filled) | `inject.ssti` | `inject.ssti`, intrusive (a form) | Generic, validated (2.3.32) |
@@ -203,6 +207,7 @@ adds its row.
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
 | Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
 | Apache ActiveMQ | CVE-2016-3088 | The console's fileserver stores what anyone PUTs (a marker served back, then deleted; nothing moved) | `app.activemq.cve-2016-3088` | `apps.activemq-fileserver`, intrusive | Probe, validated (5.11.1) |
+| Apache ActiveMQ | CVE-2026-34197 | Jolokia's addNetworkConnector takes a vm:// URI that loads a Spring file from a URL (the connector removed at once; the URL fetched with `--oob`; admin:admin tried when refused) | `app.activemq.cve-2026-34197` | `apps.activemq-jolokia`, dangerous | Probe, validated (6.2.2) |
 | Log4j | CVE-2021-44228 | Log4Shell (out of band; needs `--oob`) | `app.log4j.cve-2021-44228` | `apps.log4shell`, safe | Probe |
 | Apache Commons Text | CVE-2022-42889 | Text4Shell | `app.commons-text.cve-2022-42889` | `apps.text4shell`, safe | Probe |
 | Spring Framework | CVE-2022-22965 | Spring4Shell | `app.spring.cve-2022-22965` | `apps.spring4shell`, safe | Probe |
@@ -255,6 +260,7 @@ adds its row.
 | Node.js 8.5.0 | CVE-2017-14849 | The same, through a detour (`../../../../yw/../../../../../`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.5.0) |
 | Rails | CVE-2019-5418 | File content disclosure through `Accept` | `app.rails.cve-2019-5418` | `apps.rails`, safe | Probe, validated (5.2.2) |
 | Rails | CVE-2016-0752 | `render` given a path out of `app/views` (`/etc/passwd`) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (4.2.5) |
+| Rails | CVE-2014-0130 | A globbing route's action rendered implicitly climbs out of `app/views` | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (4.0.4) |
 | Rails | CVE-2023-22795 | ReDoS in `If-None-Match` | `inject.redos` | `inject.redos`, intrusive | Generic, validated (7.0.4) |
 | Rack | CVE-2024-25126 | ReDoS in a form's `Content-Type` (a run of spaces, then a character and `;`) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (3.0.9) |
 | Rack | CVE-2023-27539 | ReDoS in `Accept-Encoding` (Rack::Deflater) | `inject.redos` | `inject.redos`, intrusive | Generic, validated (2.2.6.3) |
@@ -375,6 +381,8 @@ adds its row.
 | Spring Data Commons | CVE-2018-1273 | A form field named with a SpEL index (`username[…sleep(n)]`) delays the answer | `inject.el` | `inject.ssti`, intrusive | Generic, validated (2.0.5) |
 | Spring Data REST | CVE-2017-8046 | A JSON Patch `test` operation's path runs as SpEL (`sleep`, time-based; nothing written) | `app.spring-data-rest.cve-2017-8046` | `apps.spring-data-rest`, intrusive | Probe, validated (2.6.6) |
 | mini_httpd | CVE-2018-18778 | An empty Host header makes the path absolute (`/etc/passwd`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.29) |
+| Nostromo nhttpd | CVE-2019-16278 | `/.%0d./`: the check for `/../` runs before the `\r`s are dropped (`/etc/passwd`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.9.6) |
+| GoAhead | CVE-2017-17562 | Request parameters become a CGI program's environment (`?LD_DEBUG=help` answers the loader's help) | `http.cgi-env` | `http.cgi-env`, safe | Generic, validated (3.6.4) |
 | Ray | CVE-2023-6019 | The dashboard's CPU profiler puts `format` in a shell command (its endpoint from the product catalog) | `inject.cmdi` | `inject.cmdi`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6020 | The dashboard's `/static/` follows `../` (aiohttp's `follow_symlinks`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6021 | The log API reads `../../etc/passwd` (the node named from the cluster summary) | `app.ray.cve-2023-6021` | `apps.ray`, safe | Probe, validated (2.6.3) |
@@ -441,6 +449,7 @@ adds its row.
 | Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
 | Grafana | CVE-2024-9264 | SQL expressions run DuckDB as written (`read_blob('/etc/passwd')`; with the scan's credentials) | `app.grafana.cve-2024-9264` | `apps.grafana-sql`, safe | Probe, validated (11.0.0) |
+| Grafana | CVE-2021-39226 | `/api/snapshots/:key`, the placeholder taken literally, answers the first snapshot without a login (the delete route never asked) | `app.grafana.cve-2021-39226` | `apps.grafana-snapshot`, safe | Probe, validated (8.1.5) |
 | Nacos | CVE-2021-29442 | The Derby console runs SQL without credentials (a read-only SELECT) | `app.nacos.cve-2021-29442` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Apache Airflow | CVE-2020-17526 | Sessions signed with the default `secret_key` (`temporary_key`), verified offline | `app.airflow.cve-2020-17526` | `http.flask-session`, safe | Probe, validated (1.10.10, 1.10.11) |

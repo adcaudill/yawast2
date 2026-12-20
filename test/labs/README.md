@@ -187,11 +187,18 @@ with yawast's path.
 | [gitlist](gitlist/) | `apps.gitlist` | GitList 0.6.0 (CVE-2018-1000533: the search query as a git grep option) and 1.0.0; checked by `validate.py` |
 | [image-processors](image-processors/) | `http.upload` | ImageMagick 6.9.2-10 (ImageTragick; CVE-2016-3718 with the lab's interactsh-server) and Ghostscript 9.23, 9.25, 9.26 (CVE-2018-16509, CVE-2018-19475, CVE-2019-6116) and 9.56.1 behind an upload page; checked by `validate.py` |
 | [php-imap](php-imap/) | `inject.cmdi` | PHP 5.6.38 (CVE-2018-19518: `imap_open`'s rsh takes `-oProxyCommand`) and 8.2, with an interactsh-server; checked by `validate.py` |
-| [rails-render](rails-render/) | `inject.path-traversal` | A Rails app rendering the template the query names, on Rails 4.2.5 (CVE-2016-0752) and 4.2.5.1; checked by `validate.py` |
+| [rails-render](rails-render/) | `inject.path-traversal` | Rails apps rendering the template the query names, on Rails 4.2.5 (CVE-2016-0752) and 4.2.5.1, and a globbing route rendered implicitly, on 4.0.4 (CVE-2014-0130) and 4.0.5; checked by `validate.py` |
 | [omi](omi/) | `apps.omi` | Microsoft OMI 1.6.8-0 (CVE-2021-38647, OMIGOD: requests without credentials run as root) and 1.6.8-1; checked by `validate.py` |
 | [jenkins-sandbox](jenkins-sandbox/) | `apps.jenkins-sandbox` | Jenkins 2.138 with Script Security 1.48, 1.53 (CVE-2019-1003000, CVE-2019-1003029) and 1.54; checked by `validate.py` |
 | [activemq-fileserver](activemq-fileserver/) | `apps.activemq-fileserver` | ActiveMQ 5.11.1 (CVE-2016-3088: the fileserver stores PUT files) and 5.17.3; checked by `validate.py` |
 | [geoserver-xxe](geoserver-xxe/) | `inject.xxe` | GeoServer 2.25.2 (CVE-2025-58360: GetMap's SLD body resolves entities) and 2.25.6; checked by `validate.py` |
+| [grafana-snapshot](grafana-snapshot/) | `apps.grafana-snapshot` | Grafana 8.1.5 (CVE-2021-39226: `/api/snapshots/:key` without a login) and 8.1.6, one snapshot each (`setup.sh`); checked by `validate.py` |
+| [goahead-cgi](goahead-cgi/) | `http.cgi-env` | GoAhead 3.6.4 (CVE-2017-17562: request parameters as the CGI's environment) and 3.6.5, with vulhub's Perl CGI; checked by `validate.py` |
+| [geoserver-jiffle](geoserver-jiffle/) | `apps.geoserver-jiffle` | GeoServer 2.17.2 (CVE-2022-24816: Jiffle scripts compiled into Java) and 2.20.4, with WPS; checked by `validate.py` |
+| [liferay-jsonws](liferay-jsonws/) | `apps.liferay-jsonws` | Liferay Portal 7.2.0 GA1 (CVE-2020-7961: JSONWS builds any class) and 7.2.1 GA2; checked by `validate.py` |
+| [mirth-connect](mirth-connect/) | `apps.mirth-connect` | Mirth Connect 4.4.0 (CVE-2023-43208: XStream before the login check) and 4.4.1; checked by `validate.py` |
+| [activemq-jolokia](activemq-jolokia/) | `apps.activemq-jolokia` | ActiveMQ 6.2.2 (CVE-2026-34197: Jolokia's addNetworkConnector) and 6.2.3, with an interactsh-server; checked by `validate.py` |
+| [nostromo](nostromo/) | `http.static-traversal` | Nostromo nhttpd 1.9.6 (CVE-2019-16278: `/.%0d./`) and 1.9.6 patched as 1.9.7 fixed it; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |

@@ -12,17 +12,17 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 97 | 9 | 825 |
+| Web | 931 | 106 | 9 | 816 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
 
 | Platform | Open source | Commercial | All |
 |---|---|---|---|
-| [Linux](#linux) | 3 / 16 | 0 / 47 | 3 / 63 |
+| [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 81 / 183 | 11 / 188 | 92 / 371 |
+| [Cross-platform](#cross-platform) | 89 / 183 | 11 / 188 | 100 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -79,7 +79,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 
 Products that run on Linux only.
 
-#### Linux, open source (16; 3 detected)
+#### Linux, open source (16; 4 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -95,7 +95,7 @@ Products that run on Linux only.
 | CVE-2021-38647 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.omi` |
 | CVE-2021-38648 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Privilege Escalation Vulnerability | 2021-11-03 |  | — |
 | CVE-2021-38649 | Microsoft Open Management Infrastructure (OMI) | Microsoft Open Management Infrastructure (OMI) Privilege Escalation Vulnerability | 2021-11-03 |  | — |
-| CVE-2019-16278 | Nostromo nhttpd | Nostromo nhttpd Directory Traversal Vulnerability | 2024-11-07 |  | — |
+| CVE-2019-16278 | Nostromo nhttpd | Nostromo nhttpd Directory Traversal Vulnerability | 2024-11-07 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2019-19006 | Sangoma FreePBX | Sangoma FreePBX Improper Authentication Vulnerability | 2026-02-03 |  | — |
 | CVE-2025-57819 | Sangoma FreePBX | Sangoma FreePBX Authentication Bypass Vulnerability | 2025-08-29 |  | — |
 | CVE-2025-64328 | Sangoma FreePBX | Sangoma FreePBX OS Command Injection Vulnerability | 2026-02-03 |  | — |
@@ -301,14 +301,14 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 81 detected)
+#### Cross-platform, open source (183; 89 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
 | CVE-2021-21311 | Adminer Adminer | Adminer Server-Side Request Forgery Vulnerability | 2025-09-29 |  | ✅ Probe: `apps.adminer-ssrf` |
 | CVE-2025-46337 | ADOdb ADOdb | ADOdb SQL Injection Vulnerability | 2026-12-16 |  | — |
 | CVE-2016-3088 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2022-02-10 |  | ✅ Probe: `apps.activemq-fileserver` |
-| CVE-2026-34197 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2026-04-16 |  | — |
+| CVE-2026-34197 | Apache ActiveMQ | Apache ActiveMQ Improper Input Validation Vulnerability | 2026-04-16 |  | ✅ Probe: `apps.activemq-jolokia` |
 | CVE-2020-11978 | Apache Airflow | Apache Airflow Command Injection | 2022-01-18 |  | ✅ Probe: `apps.airflow` |
 | CVE-2020-13927 | Apache Airflow's Experimental API | Apache Airflow's Experimental API Authentication Bypass | 2022-01-18 |  | ✅ Probe: `apps.airflow` |
 | CVE-2021-40438 | Apache Apache | Apache HTTP Server-Side Request Forgery (SSRF) | 2021-12-01 | yes | ✅ Probe: `apps.apache.proxy-ssrf` |
@@ -340,7 +340,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-17530 | Apache Struts | Apache Struts Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.struts` |
 | CVE-2006-1547 | Apache Struts 1 | Apache Struts 1 ActionForm Denial-of-Service Vulnerability | 2022-01-21 |  | — |
 | CVE-2017-9791 | Apache Struts 1 | Apache Struts 1 Improper Input Validation Vulnerability | 2022-02-10 |  | ✅ Generic: `inject.ssti` |
-| CVE-2012-0391 | Apache Struts 2 | Apache Struts 2 Improper Input Validation Vulnerability | 2022-01-21 |  | — |
+| CVE-2012-0391 | Apache Struts 2 | Apache Struts 2 Improper Input Validation Vulnerability | 2022-01-21 |  | ✅ Generic: `inject.ssti` |
 | CVE-2023-27524 | Apache Superset | Apache Superset Insecure Default Initialization of Resource Vulnerability | 2024-01-08 |  | ✅ Probe: `http.flask-session` |
 | CVE-2017-12615 | Apache Tomcat | Apache Tomcat on Windows Remote Code Execution Vulnerability | 2022-03-25 | yes | ✅ Probe: `apps.tomcat.put` |
 | CVE-2017-12617 | Apache Tomcat | Apache Tomcat Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.tomcat.put` |
@@ -364,7 +364,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2014-3120 | Elastic Elasticsearch | Elasticsearch Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.elasticsearch-scripting` |
 | CVE-2015-1427 | Elastic Elasticsearch | Elasticsearch Groovy Scripting Engine Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.elasticsearch-scripting` |
 | CVE-2019-7609 | Elastic Kibana | Kibana Arbitrary Code Execution | 2022-01-10 |  | — |
-| CVE-2017-17562 | Embedthis GoAhead | Embedthis GoAhead Remote Code Execution Vulnerability | 2021-12-10 |  | — |
+| CVE-2017-17562 | Embedthis GoAhead | Embedthis GoAhead Remote Code Execution Vulnerability | 2021-12-10 |  | ✅ Generic: `http.cgi-env` |
 | CVE-2020-17463 | Fuel CMS Fuel CMS | Fuel CMS SQL Injection Vulnerability | 2021-12-10 |  | — |
 | CVE-2026-60004 | Gitea Gitea | Gitea Code Injection Vulnerability | 2026-08-25 |  | — |
 | CVE-2021-22205 | GitLab Community and Enterprise Editions | GitLab Community and Enterprise Editions Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.gitlab` |
@@ -376,7 +376,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-8110 | Gogs Gogs | Gogs Path Traversal Vulnerability | 2026-01-12 |  | — |
 | CVE-2026-102895 | GPUStack GPUStack | GPUStack Improper Authentication Vulnerability | 2026-11-09 |  | — |
 | CVE-2025-4123 | Grafana Grafana | Grafana Cross-Site Scripting and Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.grafana-redirect` |
-| CVE-2021-39226 | Grafana Labs Grafana | Grafana Authentication Bypass Vulnerability | 2022-08-25 |  | — |
+| CVE-2021-39226 | Grafana Labs Grafana | Grafana Authentication Bypass Vulnerability | 2022-08-25 |  | ✅ Probe: `apps.grafana-snapshot` |
 | CVE-2021-43798 | Grafana Labs Grafana | Grafana Path Traversal Vulnerability | 2025-10-09 |  | ✅ Probe: `apps.grafana-traversal` |
 | CVE-2026-9198 | IBM Langflow | IBM Langflow Code Injection Vulnerability | 2026-08-04 |  | — |
 | CVE-2023-44487 | IETF HTTP/2 | HTTP/2 Rapid Reset Attack Vulnerability | 2023-10-10 |  | — |
@@ -401,7 +401,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2021-3129 | Laravel Ignition | Laravel Ignition File Upload Vulnerability | 2023-09-18 | yes | ✅ Probe: `discovery.files` |
 | CVE-2018-15133 | Laravel Laravel Framework | Laravel Deserialization of Untrusted Data Vulnerability | 2024-01-16 |  | — |
 | CVE-2025-54068 | Laravel Livewire | Laravel Livewire Code Injection Vulnerability | 2026-03-20 |  | — |
-| CVE-2020-7961 | Liferay Liferay Portal | Liferay Portal Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | — |
+| CVE-2020-7961 | Liferay Liferay Portal | Liferay Portal Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.liferay-jsonws` |
 | CVE-2014-3931 | Looking Glass Multi-Router Looking Glass (MRLG) | Multi-Router Looking Glass (MRLG) Buffer Overflow Vulnerability | 2025-07-07 |  | — |
 | CVE-2026-39987 | Marimo Marimo | Marimo Remote Code Execution Vulnerability | 2026-04-23 |  | — |
 | CVE-2025-55182 | Meta React Server Components | Meta React Server Components Remote Code Execution Vulnerability | 2025-12-05 | yes | ✅ Probe: `apps.react2shell` |
@@ -413,7 +413,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-64849 | MLflow MLflow | MLflow Server-Side Request Forgery Vulnerability | 2026-08-19 |  | — |
 | CVE-2019-10758 | MongoDB mongo-express | MongoDB mongo-express Remote Code Execution Vulnerability | 2021-12-10 |  | ✅ Probe: `apps.mongo-express` |
 | CVE-2025-68613 | n8n n8n | n8n Improper Control of Dynamically-Managed Code Resources Vulnerability | 2026-03-11 |  | — |
-| CVE-2023-43208 | NextGen Healthcare Mirth Connect | NextGen Healthcare Mirth Connect Deserialization of Untrusted Data Vulnerability | 2024-05-20 | yes | — |
+| CVE-2023-43208 | NextGen Healthcare Mirth Connect | NextGen Healthcare Mirth Connect Deserialization of Untrusted Data Vulnerability | 2024-05-20 | yes | ✅ Probe: `apps.mirth-connect` |
 | CVE-2021-32648 | October CMS October CMS | October CMS Improper Authentication | 2022-01-18 |  | — |
 | CVE-2021-3199 | ONLYOFFICE Docs | ONLYOFFICE Docs Server Path Traversal Vulnerability | 2026-10-08 |  | — |
 | CVE-2026-142119 | ONLYOFFICE Workspace | ONLYOFFICE Workspace Insufficient Verification of Data Authenticity Vulnerability | 2026-12-15 |  | — |
@@ -424,7 +424,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-58360 | OSGeo GeoServer | OSGeo GeoServer Improper Restriction of XML External Entity Reference Vulnerability | 2025-12-11 |  | ✅ Generic: `inject.xxe` |
 | CVE-2026-120705 | OSGeo GeoServer | OSGeo GeoServer XML Injection Vulnerability | 2026-11-27 |  | — |
 | CVE-2026-129243 | OSGeo GeoServer | OSGeo GeoServer Incorrect Authorization Vulnerability | 2026-11-27 |  | — |
-| CVE-2022-24816 | OSGeo JAI-EXT | OSGeo GeoServer JAI-EXT Code Injection Vulnerability | 2024-06-26 |  | — |
+| CVE-2022-24816 | OSGeo JAI-EXT | OSGeo GeoServer JAI-EXT Code Injection Vulnerability | 2024-06-26 |  | ✅ Probe: `apps.geoserver-jiffle` |
 | CVE-2023-49105 | ownCloud ownCloud | ownCloud Improper Authentication Vulnerability | 2026-08-27 |  | ✅ Probe: `apps.owncloud-signed-url` |
 | CVE-2023-49103 | ownCloud ownCloud graphapi | ownCloud graphapi Information Disclosure Vulnerability | 2023-11-30 |  | ✅ Probe: `apps.owncloud-graphapi` |
 | CVE-2019-11043 | PHP FastCGI Process Manager (FPM) | PHP FastCGI Process Manager (FPM) Buffer Overflow Vulnerability | 2022-03-25 | yes | ✅ Probe: `apps.php-fpm` |
@@ -439,7 +439,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2017-1000486 | Primetek Primefaces Application | Primetek Primefaces Remote Code Execution Vulnerability | 2022-01-10 |  | — |
 | CVE-2026-133968 | Project MONAI MONAI Label | Project MONAI MONAI Label Path Traversal Vulnerability | 2026-11-23 |  | — |
 | CVE-2024-11680 | ProjectSend ProjectSend | ProjectSend Improper Authentication Vulnerability | 2024-12-03 |  | — |
-| CVE-2014-0130 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | — |
+| CVE-2014-0130 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2016-0752 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `inject.path-traversal` |
 | CVE-2019-5418 | Rails Ruby on Rails | Rails Ruby on Rails Path Traversal Vulnerability | 2025-07-07 |  | ✅ Probe: `apps.rails` |
 | CVE-2025-62593 | Ray-Project Ray | Ray-Project Ray Code Injection Vulnerability | 2026-08-17 |  | — |

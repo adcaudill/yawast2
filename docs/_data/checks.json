@@ -1705,6 +1705,23 @@
     ]
   },
   {
+    "id": "apps.activemq-jolokia",
+    "name": "Apache ActiveMQ Jolokia addNetworkConnector (CVE-2026-34197)",
+    "description": "On ActiveMQ, adds through Jolokia a network connector whose vm:// URI loads a broker configuration from a URL (the out-of-band host with --oob), and removes it at once: accepted, or the URL fetched, means whoever reaches Jolokia runs code. Changes the broker for a moment.",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "rce",
+      "jolokia"
+    ],
+    "rules": [
+      "app.activemq.cve-2026-34197"
+    ]
+  },
+  {
     "id": "apps.adminer-ssrf",
     "name": "Adminer shows what its Elasticsearch driver fetched (CVE-2021-21311)",
     "description": "On Adminer's sign-in form, signs in once with the Elasticsearch driver and the server set to a page example.com answers 404 for: its page in Adminer's error means Adminer shows what it fetches from any host. One sign-in attempt, without credentials.",
@@ -2240,6 +2257,22 @@
     ]
   },
   {
+    "id": "apps.geoserver-jiffle",
+    "name": "GeoServer Jiffle code injection (CVE-2022-24816)",
+    "description": "Posts GeoServer's WPS a ras:Jiffle script whose comment closes into a Java class throwing a product the server computes: the product in the answer means anyone runs code through WPS.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.geoserver.cve-2022-24816"
+    ]
+  },
+  {
     "id": "apps.geoserver-sqli",
     "name": "GeoServer OGC filter SQL injection (CVE-2023-25157)",
     "description": "On GeoServer, asks WFS GetFeature for each layer's string attribute with a strStartsWith filter closing the SQL: the database's error naming a computed text means anyone runs SQL on the layer's store.",
@@ -2382,6 +2415,22 @@
     ],
     "rules": [
       "app.grafana.cve-2025-4123"
+    ]
+  },
+  {
+    "id": "apps.grafana-snapshot",
+    "name": "Grafana snapshots without a login (CVE-2021-39226)",
+    "description": "On Grafana, asks /api/snapshots/:key (the route's placeholder taken literally) and a random key: a snapshot answered for the placeholder alone means anyone reads, and deletes, the site's snapshots. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "auth",
+      "disclosure"
+    ],
+    "rules": [
+      "app.grafana.cve-2021-39226"
     ]
   },
   {
@@ -2737,6 +2786,23 @@
     ]
   },
   {
+    "id": "apps.liferay-jsonws",
+    "name": "Liferay JSON web services instantiate any class (CVE-2020-7961)",
+    "description": "On Liferay, has /api/jsonws/invoke build c3p0's WrapperConnectionPoolDataSource with a marker that isn't hex: c3p0's parse error naming the marker means anyone instantiates classes and calls their setters. Nothing is deserialized.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "liferay",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.liferay.cve-2020-7961"
+    ]
+  },
+  {
     "id": "apps.lobechat",
     "name": "LobeChat proxy server-side request forgery (CVE-2024-32964, CVE-2024-47066)",
     "description": "On LobeChat, posts its own robots.txt's URL to /api/proxy (at localhost, then at 0.0.0.0, which the first fix let through): the file answered means the proxy fetches internal URLs for anyone.",
@@ -2814,6 +2880,23 @@
     ],
     "rules": [
       "app.minio.cve-2023-28432"
+    ]
+  },
+  {
+    "id": "apps.mirth-connect",
+    "name": "Mirth Connect XStream deserialization (CVE-2023-43208)",
+    "description": "On Mirth Connect, posts /api/users an inert commons-collections transformer and a missing class: the transformer parsed before the login check, where the missing class fails, means anyone runs code through XStream.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "mirth",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.mirth.cve-2023-43208"
     ]
   },
   {
@@ -4851,6 +4934,22 @@
     ],
     "rules": [
       "http.cache-poisoning"
+    ]
+  },
+  {
+    "id": "http.cgi-env",
+    "name": "CGI environment from request parameters (GoAhead CVE-2017-17562)",
+    "description": "Asks CGI programs with ?LD_DEBUG=help: the dynamic loader's help in the answer means request parameters become the program's environment, LD_PRELOAD included.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "http",
+      "cgi",
+      "rce",
+      "goahead"
+    ],
+    "rules": [
+      "http.cgi-env"
     ]
   },
   {
