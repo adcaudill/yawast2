@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 138 | 91 | 702 |
+| Web | 931 | 138 | 106 | 687 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -34,7 +34,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 |---|---|---|---|---|
 | Microsoft Exchange Server | 18 | 18 | windows | commercial |
 | Synacor Zimbra Collaboration Suite (ZCS) | 17 | 17 | linux | commercial |
-| Adobe ColdFusion | 13 | 16 | cross-platform | commercial |
 | Mitel MiCollab | 13 | 13 | appliance | commercial |
 | Palo Alto Networks PAN-OS | 12 | 12 | appliance | commercial |
 | SAP NetWeaver | 11 | 11 | cross-platform | commercial |
@@ -45,6 +44,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Juniper Junos OS | 6 | 6 | appliance | commercial |
 | Zoho ManageEngine | 6 | 6 | cross-platform | commercial |
 | Zyxel Multiple Firewalls | 6 | 6 | appliance | commercial |
+| Adobe ColdFusion | 5 | 16 | cross-platform | commercial |
 | Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) | 5 | 5 | appliance | commercial |
 | Cisco Small Business RV160, RV260, RV340, and RV345 Series Routers | 5 | 5 | appliance | commercial |
 | Citrix NetScaler ADC and NetScaler Gateway | 5 | 5 | appliance | commercial |
@@ -495,20 +495,20 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 |---|---|---|---|---|---|
 | CVE-2009-3960 | Adobe BlazeDS | Adobe BlazeDS Information Disclosure Vulnerability | 2022-03-07 | yes | — |
 | CVE-2010-2861 | Adobe ColdFusion | Adobe ColdFusion Directory Traversal Vulnerability | 2022-03-25 | yes | ✅ Generic: `inject.path-traversal` |
-| CVE-2013-0625 | Adobe ColdFusion | Adobe ColdFusion Authentication Bypass Vulnerability | 2022-03-07 |  | — |
-| CVE-2013-0629 | Adobe ColdFusion | Adobe ColdFusion Directory Traversal Vulnerability | 2022-03-07 |  | — |
-| CVE-2013-0631 | Adobe ColdFusion | Adobe ColdFusion Information Disclosure Vulnerability | 2022-03-07 |  | — |
-| CVE-2013-0632 | Adobe ColdFusion | Adobe ColdFusion Authentication Bypass Vulnerability | 2022-03-03 |  | — |
-| CVE-2017-3066 | Adobe ColdFusion | Adobe ColdFusion Deserialization Vulnerability | 2025-02-24 |  | — |
-| CVE-2018-15961 | Adobe ColdFusion | Adobe ColdFusion Unrestricted File Upload Vulnerability | 2021-11-03 |  | — |
-| CVE-2018-4939 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | — |
+| CVE-2013-0625 | Adobe ColdFusion | Adobe ColdFusion Authentication Bypass Vulnerability | 2022-03-07 |  | 🔍 investigated |
+| CVE-2013-0629 | Adobe ColdFusion | Adobe ColdFusion Directory Traversal Vulnerability | 2022-03-07 |  | 🔍 investigated |
+| CVE-2013-0631 | Adobe ColdFusion | Adobe ColdFusion Information Disclosure Vulnerability | 2022-03-07 |  | 🔍 investigated |
+| CVE-2013-0632 | Adobe ColdFusion | Adobe ColdFusion Authentication Bypass Vulnerability | 2022-03-03 |  | 🔍 investigated |
+| CVE-2017-3066 | Adobe ColdFusion | Adobe ColdFusion Deserialization Vulnerability | 2025-02-24 |  | 🔍 investigated |
+| CVE-2018-15961 | Adobe ColdFusion | Adobe ColdFusion Unrestricted File Upload Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2018-4939 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2023-26359 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2023-08-21 |  | — |
 | CVE-2023-26360 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2023-03-15 |  | ✅ Probe: `apps.coldfusion` |
 | CVE-2023-29298 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | — |
 | CVE-2023-29300 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2024-01-08 | yes | 🔍 investigated |
 | CVE-2023-38203 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2024-01-08 | yes | — |
 | CVE-2023-38205 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | — |
-| CVE-2024-20767 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2024-12-16 |  | — |
+| CVE-2024-20767 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2024-12-16 |  | 🔍 investigated |
 | CVE-2026-48282 | Adobe ColdFusion | Adobe ColdFusion Path Traversal Vulnerability | 2026-07-07 |  | — |
 | CVE-2026-48356 | Adobe Commerce and Magento | Adobe Commerce and Magento Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-10-27 |  | — |
 | CVE-2026-71362 | Adobe Commerce and Magento | Adobe Commerce and Magento Incorrect Authorization Vulnerability | 2026-09-24 |  | — |
@@ -521,17 +521,17 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-105133 | Ahsay AhsayCBS | Ahsay AhsayCBS Improper Authentication Vulnerability | 2026-10-14 |  | — |
 | CVE-2026-105134 | Ahsay AhsayCBS | Ahsay AhsayCBS Command Injection Vulnerability | 2026-10-14 |  | — |
 | CVE-2022-36804 | Atlassian Bitbucket Server and Data Center | Atlassian Bitbucket Server and Data Center Command Injection Vulnerability | 2022-09-30 |  | — |
-| CVE-2022-26138 | Atlassian Confluence | Atlassian Questions For Confluence App Hard-coded Credentials Vulnerability | 2022-07-29 |  | — |
-| CVE-2023-22515 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Broken Access Control Vulnerability | 2023-10-05 | yes | — |
-| CVE-2023-22518 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Improper Authorization Vulnerability | 2023-11-07 | yes | — |
+| CVE-2022-26138 | Atlassian Confluence | Atlassian Questions For Confluence App Hard-coded Credentials Vulnerability | 2022-07-29 |  | 🔍 investigated |
+| CVE-2023-22515 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Broken Access Control Vulnerability | 2023-10-05 | yes | 🔍 investigated |
+| CVE-2023-22518 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Improper Authorization Vulnerability | 2023-11-07 | yes | 🔍 investigated |
 | CVE-2023-22527 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Template Injection Vulnerability | 2024-01-24 | yes | 🔍 investigated |
 | CVE-2021-26085 | Atlassian Confluence Server | Atlassian Confluence Server Pre-Authorization Arbitrary File Read Vulnerability | 2022-03-28 | yes | 🔍 investigated |
-| CVE-2019-3398 | Atlassian Confluence Server and Data Center | Atlassian Confluence Server and Data Center Path Traversal Vulnerability | 2021-11-03 |  | — |
-| CVE-2021-26084 | Atlassian Confluence Server and Data Center | Atlassian Confluence Server and Data Center Object-Graph Navigation Language (OGNL) Injection Vulnerability | 2021-11-03 | yes | — |
-| CVE-2019-3396 | Atlassian Confluence Server and Data Server | Atlassian Confluence Server and Data Center Server-Side Template Injection Vulnerability | 2021-11-03 | yes | — |
+| CVE-2019-3398 | Atlassian Confluence Server and Data Center | Atlassian Confluence Server and Data Center Path Traversal Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2021-26084 | Atlassian Confluence Server and Data Center | Atlassian Confluence Server and Data Center Object-Graph Navigation Language (OGNL) Injection Vulnerability | 2021-11-03 | yes | 🔍 investigated |
+| CVE-2019-3396 | Atlassian Confluence Server and Data Server | Atlassian Confluence Server and Data Center Server-Side Template Injection Vulnerability | 2021-11-03 | yes | 🔍 investigated |
 | CVE-2022-26134 | Atlassian Confluence Server/Data Center | Atlassian Confluence Server and Data Center Remote Code Execution Vulnerability | 2022-06-02 | yes | 🔍 investigated |
 | CVE-2019-11580 | Atlassian Crowd and Crowd Data Center | Atlassian Crowd and Crowd Data Center Remote Code Execution Vulnerability | 2021-11-03 | yes | — |
-| CVE-2019-11581 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Server-Side Template Injection Vulnerability | 2022-03-07 |  | — |
+| CVE-2019-11581 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Server-Side Template Injection Vulnerability | 2022-03-07 |  | 🔍 investigated |
 | CVE-2021-26086 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Path Traversal Vulnerability | 2024-11-12 |  | 🔍 investigated |
 | CVE-2026-21589 | Atlassian Multiple Products | Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability | 2026-10-15 |  | — |
 | CVE-2026-56291 | Balbooa Forms | Balbooa Forms Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | — |

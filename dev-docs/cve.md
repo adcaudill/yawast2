@@ -148,6 +148,15 @@ Not listed:
     ZK's CVE-2022-36537, Log4j's CVE-2021-45046 (a context lookup in a
     non-default pattern), Laravel's CVE-2018-15133 (an APP_KEY anyone
     knows, which `http.laravel.known-key` reports, is the precondition).
+  - *Needs a license to set up*: Atlassian Confluence's CVE-2019-3396,
+    CVE-2019-3398, CVE-2021-26084, CVE-2022-26138, CVE-2023-22515 and
+    CVE-2023-22518, and Jira's CVE-2019-11581 (vulhub's images send every
+    page to setup, which wants a license key).
+  - *ColdFusion, not reproduced*: CVE-2024-20767 (on 2021 Update 12, the
+    server manager's getHeartBeat answered 500 with no UUID for the PMS
+    servlet), and the releases Adobe's images don't cover (CVE-2013-0625,
+    CVE-2013-0629, CVE-2013-0631, CVE-2013-0632 for ColdFusion 9 and 10;
+    CVE-2017-3066, CVE-2018-4939 and CVE-2018-15961 for 11 to 2018).
   - *Not told apart yet*: MLflow's CVE-2026-64849 (a redirect's target is
     what differs), Tomcat's CVE-2023-45648 (trailer headers, through a
     proxy), Jenkins' CVE-2015-5317 (1.x), Ray's CVE-2025-62593, React
