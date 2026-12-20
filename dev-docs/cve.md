@@ -123,7 +123,9 @@ Not listed:
     (ImageMagick's CVE-2016-3715), a race (WordPress's CVE-2026-119977),
     taking over accounts or settings (GitLab's CVE-2023-7028, which mails a
     reset to another address; October CMS's CVE-2021-32648; ProjectSend's
-    CVE-2024-11680; phpMyAdmin's CVE-2009-1151, which writes its config),
+    CVE-2024-11680; phpMyAdmin's CVE-2009-1151, which writes its config;
+    Roundcube's CVE-2020-12641, a command in a setting only its installer
+    writes),
     a file named after a command (bash's CVE-2014-7169: the parse error
     redirects the next command's output), exhausting the server
     (Drupal's CVE-2026-136716, chained with CVE-2026-132165).
@@ -136,7 +138,10 @@ Not listed:
     (CVE-2026-110447), WSO2's CVE-2026-5430, Xen Orchestra's
     CVE-2026-133469 (its images are tagged by component, not release),
     Apache Roller's CVE-2026-129448 (its lab didn't set up), Zammad's
-    CVE-2026-102489.
+    CVE-2026-102489, PlaySMS's CVE-2020-8644 (a source install with its
+    database and installer; its login form's template injection may suit
+    `inject.ssti`), TYPO3's CVE-2026-125160 (a form with an upload
+    element, set up in a site).
   - *An application to build around a library*: ADOdb's CVE-2025-46337,
     Apache Axis 1's CVE-2026-90436 (no fixed release either), PrimeFaces'
     CVE-2017-1000486, RichFaces' CVE-2018-14667, Seam 2's CVE-2010-1871,

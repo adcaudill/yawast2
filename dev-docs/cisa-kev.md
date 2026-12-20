@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 134 | 88 | 709 |
+| Web | 931 | 134 | 91 | 706 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -435,7 +435,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2009-1151 | phpMyAdmin phpMyAdmin | phpMyAdmin Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2017-9841 | PHPUnit PHPUnit | PHPUnit Command Injection Vulnerability | 2022-02-15 |  | ✅ Probe: `apps.phpunit` |
 | CVE-2020-8816 | Pi-hole AdminLTE | Pi-Hole AdminLTE Remote Code Execution Vulnerability | 2021-12-10 |  | 🔍 investigated |
-| CVE-2020-8644 | PlaySMS PlaySMS | PlaySMS Server-Side Template Injection Vulnerability | 2021-11-03 |  | — |
+| CVE-2020-8644 | PlaySMS PlaySMS | PlaySMS Server-Side Template Injection Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2017-1000486 | Primetek Primefaces Application | Primetek Primefaces Remote Code Execution Vulnerability | 2022-01-10 |  | 🔍 investigated |
 | CVE-2026-133968 | Project MONAI MONAI Label | Project MONAI MONAI Label Path Traversal Vulnerability | 2026-11-23 |  | ✅ Probe: `apps.monai-label` |
 | CVE-2024-11680 | ProjectSend ProjectSend | ProjectSend Improper Authentication Vulnerability | 2024-12-03 |  | 🔍 investigated |
@@ -451,7 +451,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2018-14667 | Red Hat JBoss RichFaces Framework | Red Hat JBoss RichFaces Framework Expression Language Injection Vulnerability | 2023-09-28 |  | 🔍 investigated |
 | CVE-2010-1871 | Red Hat JBoss Seam 2 | Red Hat Linux JBoss Seam 2 Remote Code Execution Vulnerability | 2021-12-10 |  | 🔍 investigated |
 | CVE-2017-16651 | Roundcube Roundcube Webmail | Roundcube Webmail File Disclosure Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2020-12641 | Roundcube Roundcube Webmail | Roundcube Webmail Remote Code Execution Vulnerability | 2023-06-22 |  | — |
+| CVE-2020-12641 | Roundcube Roundcube Webmail | Roundcube Webmail Remote Code Execution Vulnerability | 2023-06-22 |  | 🔍 investigated |
 | CVE-2021-44026 | Roundcube Roundcube Webmail | Roundcube Webmail SQL Injection Vulnerability | 2023-06-22 |  | 🔍 investigated |
 | CVE-2025-49113 | Roundcube Webmail | RoundCube Webmail Deserialization of Untrusted Data Vulnerability | 2026-02-20 |  | 🔍 investigated |
 | CVE-2020-16846 | SaltStack Salt | SaltStack Salt Shell Injection Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.salt-api` |
@@ -459,7 +459,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2022-35914 | Teclib GLPI | Teclib GLPI Remote Code Execution Vulnerability | 2023-03-07 |  | ✅ Probe: `apps.glpi` |
 | CVE-2018-20062 | ThinkPHP noneCms | ThinkPHP "noneCms" Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.thinkphp` |
 | CVE-2019-9082 | ThinkPHP ThinkPHP | ThinkPHP Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.thinkphp` |
-| CVE-2026-125160 | TYPO3 TYPO3 CMS | TYPO3 CMS Information Disclosure Vulnerability | 2026-11-30 |  | — |
+| CVE-2026-125160 | TYPO3 TYPO3 CMS | TYPO3 CMS Information Disclosure Vulnerability | 2026-11-30 |  | 🔍 investigated |
 | CVE-2026-133469 | Vates Xen Orchestra | Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability | 2026-11-25 |  | 🔍 investigated |
 | CVE-2025-29927 | Vercel Next.js | Vercel Next.js Improper Authorization Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.nextjs-middleware` |
 | CVE-2026-140097 | Vite Vite | Vite Improper Encoding or Escaping of Output Vulnerability | 2026-12-11 |  | ✅ Probe: `apps.vite-external` |
