@@ -49,7 +49,12 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Apache CXF's CVE-2024-28752 (`test/labs/apache-cxf`:
+  OneDev's CVE-2024-45309, ColdFusion's CVE-2023-29300 (`test/labs/coldfusion`:
+  neither a JNDI lookup nor the errors told Update 6 from 7), Jenkins'
+  CVE-2018-1000861 (vulhub's image runs with security off, so there's no
+  bypass to show), GoAhead's CVE-2021-42342 (the sample CGI shows no
+  environment), Nexus Repository's CVE-2019-7238 (it needs a package
+  uploaded first), Apache CXF's CVE-2024-28752 (`test/labs/apache-cxf`:
   vulhub's environment is CVE-2022-46364's JAXB flaw; built with the Aegis
   binding at 3.5.7, the service didn't fetch the include), GitLab's
   CVE-2026-97229 (showing it crashes a Puma worker), Jira's CVE-2021-26086 and Confluence's
@@ -180,6 +185,8 @@ adds its row.
 | Apache Struts 2 | CVE-2019-0230 | S2-059: a tag's `id` evaluated again (a computed product) | `inject.el` | `inject.ssti`, safe | Generic, validated (2.5.16) |
 | Spring Security OAuth | CVE-2016-4977 | The authorization error page evaluates `${...}` in `response_type` and `redirect_uri` (a computed product) | `inject.ssti` | `inject.ssti`, safe | Generic, validated (2.0.8) |
 | Apache Struts 2 | CVE-2018-11776 | S2-057: OGNL in the namespace (a computed redirect) | `app.struts.cve-2018-11776` | `apps.struts`, safe | Probe, validated (2.3.34) |
+| Apache Struts 2 | CVE-2023-50164 | S2-066: the upload sent under the input's name capitalized keeps `fileFileName`'s `../` (a marker served outside `upload/`) | `app.struts.cve-2023-50164` | `apps.struts-upload`, intrusive (the marker file stays) | Probe, validated (2.5.32) |
+| Apache Struts 2 | CVE-2024-53677 | S2-067: `top.fileFileName` sets the saved name (the old upload interceptor, 6.4.0 included) | `app.struts.cve-2024-53677` | `apps.struts-upload`, intrusive (likewise) | Probe, validated (2.5.32, 2.5.33, 6.4.0) |
 | Spring Cloud Function | CVE-2022-22963 | SpEL in the routing-expression header | `app.spring-cloud-function.cve-2022-22963` | `apps.spring-cloud-function`, safe (`--oob`: a Java DNS lookup); intrusive (timed sleeps) | Probe, validated (3.2.2) |
 | Apache ActiveMQ | CVE-2023-46604 | OpenWire class instantiation | `app.activemq.cve-2023-46604` | `apps.activemq`, safe (firm from the version; certain with `--oob`: the broker fetches a URL) | Probe, validated (5.17.3) |
 | Log4j | CVE-2021-44228 | Log4Shell (out of band; needs `--oob`) | `app.log4j.cve-2021-44228` | `apps.log4shell`, safe | Probe |
@@ -188,6 +195,7 @@ adds its row.
 | Apache Shiro | CVE-2016-4437 | rememberMe deserialization with a published key | `inject.deserialization` | `inject.deserialization`, safe | Probe |
 | Jackson | CVE-2017-7525 | Polymorphic deserialization (default typing) | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (2.8.8) |
 | XStream | CVE-2021-21351 | Deserialization of an XML body | `inject.deserialization` | `inject.deserialization`, safe | Generic, validated (1.4.15) |
+| XStream | CVE-2021-29505 | The RegistryImpl_Stub chain, past the deny list, looks up the out-of-band host (keyed apart from the structural finding) | `inject.deserialization` | `inject.deserialization`, intrusive (an XML body; `--oob`) | Generic, validated (1.4.16) |
 | fastjson | CVE-2017-18349 | `@type` deserialization (1.2.24 and earlier; and the 1.2.47 bypass through `java.lang.Class`) | `inject.deserialization` | `inject.deserialization`, intrusive (a JSON body) | Generic, validated (1.2.24, 1.2.45) |
 
 ### PHP
@@ -339,6 +347,12 @@ adds its row.
 | ownCloud | CVE-2023-49103 | graphapi's `phpinfo()` page through `/.css` (only variable names kept) | `app.owncloud.cve-2023-49103` | `apps.owncloud-graphapi`, safe | Probe, validated (10.12.1) |
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
+| Langflow | CVE-2026-33017 | The public flow build runs a posted component's code (an exception holding a computed product; a flow made through auto_login, deleted after) | `app.langflow.cve-2026-33017` | `apps.langflow`, intrusive | Probe, validated (1.8.1) |
+| Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
+| ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
+| Spring Data Commons | CVE-2018-1273 | A form field named with a SpEL index (`username[…sleep(n)]`) delays the answer | `inject.el` | `inject.ssti`, intrusive | Generic, validated (2.0.5) |
+| Spring Data REST | CVE-2017-8046 | A JSON Patch `test` operation's path runs as SpEL (`sleep`, time-based; nothing written) | `app.spring-data-rest.cve-2017-8046` | `apps.spring-data-rest`, intrusive | Probe, validated (2.6.6) |
+| mini_httpd | CVE-2018-18778 | An empty Host header makes the path absolute (`/etc/passwd`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.29) |
 | Ray | CVE-2023-6019 | The dashboard's CPU profiler puts `format` in a shell command (its endpoint from the product catalog) | `inject.cmdi` | `inject.cmdi`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6020 | The dashboard's `/static/` follows `../` (aiohttp's `follow_symlinks`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (2.6.3) |
 | Ray | CVE-2023-6021 | The log API reads `../../etc/passwd` (the node named from the cluster summary) | `app.ray.cve-2023-6021` | `apps.ray`, safe | Probe, validated (2.6.3) |
@@ -475,6 +489,7 @@ adds its row.
 | Apache SkyWalking | CVE-2020-13921 | H2 storage: GraphQL's `searchEndpoint` keyword reaches a LIKE unescaped (a syntax error its doubled quote doesn't cause) | `inject.sqli` | `inject.sqli`, safe | Generic, validated (6.5.0, 7.0.0) |
 | Apache SkyWalking | CVE-2020-9483 | H2, MySQL, TiDB storage: a metrics query's metric id reaches the SQL (a UNION row's computed value in the error) | `app.skywalking.cve-2020-9483` | `apps.skywalking-sqli`, safe | Probe, validated (6.5.0, 7.0.0) |
 | Adobe ColdFusion | CVE-2010-2861 | The administrator's `enter.cfm` reads the file its `locale` names, cut at a null byte (/etc/passwd; the product catalog gives the page) | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (8.0.1) |
+| Adobe ColdFusion | CVE-2023-26360 | A CFC asked with `_cfclient=true` includes the file `_variables` names as a class (`/etc/passwd`) | `app.coldfusion.cve-2023-26360` | `apps.coldfusion`, safe | Probe, validated (2021 Update 5) |
 | Gogs | CVE-2022-31038 | Stored XSS in a user's full name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (0.12.8) |
 | MantisBT | CVE-2018-14504 | Stored XSS in a saved filter's name | `inject.xss.stored` | `inject.xss.stored`, intrusive | Generic, validated (2.15.0) |
 | MantisBT | CVE-2018-16514 | `view_filters_page.php` writes its PATH_INFO into its links unescaped (signed in) | `inject.xss.reflected` | `inject.xss`, safe | Generic, validated (2.15.0) |

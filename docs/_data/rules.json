@@ -869,6 +869,57 @@
     }
   },
   {
+    "id": "app.coldfusion.cve-2023-26360",
+    "name": "Adobe ColdFusion File Inclusion (CVE-2023-26360)",
+    "severity": "critical",
+    "description": "Adobe ColdFusion 2018 Update 15 and earlier and 2021 Update 5 and earlier deserialize a CFC request's _variables when it is sent with _cfclient=true, and include the file its _metadata.classname names, ../ allowed, for anyone: yawast read /etc/passwd through the CKEditor file manager's CFC. Anyone reads the server's files (the administrator's password hash among them) and runs CFML written into one, such as a log (exploited widely; CISA KEV).",
+    "remediation": "Apply ColdFusion 2018 Update 16 or 2021 Update 6 or later, and lock down the server as Adobe's guide describes (no /cf_scripts/ or /CFIDE/ from the internet).",
+    "cwe": [
+      284,
+      22,
+      98
+    ],
+    "tags": [
+      "apps",
+      "coldfusion",
+      "java",
+      "lfi",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-26360",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-26360"
+      },
+      {
+        "title": "Adobe APSB23-25",
+        "url": "https://helpx.adobe.com/security/products/coldfusion/apsb23-25.html"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-284"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.comfyui.cve-2025-67303",
     "name": "ComfyUI-Manager Configuration Exposed (CVE-2025-67303)",
     "severity": "critical",
@@ -3249,6 +3300,52 @@
     }
   },
   {
+    "id": "app.langflow.cve-2026-33017",
+    "name": "Langflow Public Flow Build Runs Code (CVE-2026-33017)",
+    "severity": "critical",
+    "description": "Langflow through 1.8.2 builds a public flow, for anyone, from a \"data\" flow definition sent with the request in place of the stored one, and loads the custom components in it, running their code: yawast's component raised an exception holding a product it computed. Anyone who knows a public flow's ID (a shared playground link), or who can make one (auto_login hands out a superuser token as Langflow ships), runs code on the server.",
+    "remediation": "Update Langflow to 1.9.0 or later, set LANGFLOW_AUTO_LOGIN=false, and keep Langflow off networks that don't need it.",
+    "cwe": [
+      94,
+      306
+    ],
+    "tags": [
+      "apps",
+      "langflow",
+      "python",
+      "ai",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "GHSA-vwmf-pq79-vjvx",
+        "url": "https://github.com/advisories/GHSA-vwmf-pq79-vjvx"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.laravel.ignition",
     "name": "Laravel Ignition Can Execute Commands",
     "severity": "high",
@@ -5216,6 +5313,49 @@
     }
   },
   {
+    "id": "app.rocketchat.cve-2021-22911",
+    "name": "Rocket.Chat getPasswordPolicy NoSQL Injection (CVE-2021-22911)",
+    "severity": "critical",
+    "description": "Rocket.Chat 3.12.1 through 3.13.2 looks a user up by the password reset token given to getPasswordPolicy, a method anyone may call, without checking the token is a string: a MongoDB operator such as $regex goes into the query, and the answers tell matches apart. yawast's $regex was taken as a token, where a fixed release refuses it. Anyone who triggers a reset reads its token a character at a time and takes the account, an administrator's included (and from there runs code through integrations).",
+    "remediation": "Update Rocket.Chat to 3.13.3, 3.12.4, 3.11.4 or later.",
+    "cwe": [
+      943,
+      20
+    ],
+    "tags": [
+      "apps",
+      "rocketchat",
+      "node",
+      "nosqli",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-22911",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-22911"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-20"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.salt.cve-2020-25592",
     "name": "Salt API SSH Client Without Authentication (CVE-2020-25592, CVE-2020-16846)",
     "severity": "critical",
@@ -5754,6 +5894,49 @@
     }
   },
   {
+    "id": "app.spring-data-rest.cve-2017-8046",
+    "name": "Spring Data REST JSON Patch SpEL Injection (CVE-2017-8046)",
+    "severity": "critical",
+    "description": "Spring Data REST before 2.6.9 and 3.0.1 turns a JSON Patch's path into a SpEL expression and evaluates it: yawast's test operation (which writes nothing) had a path calling Thread.sleep, and the answer was delayed as asked. Anyone who may PATCH a record (often anyone, as the repositories are exported without security) runs code on the server.",
+    "remediation": "Update Spring Data REST to 2.6.9 or 3.0.1 or later (Spring Boot 1.5.9 or 2.0.0 or later), and require authentication for writes.",
+    "cwe": [
+      94,
+      917
+    ],
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2017-8046",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-8046"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.spring.actuator",
     "name": "Spring Boot Actuator Endpoints Exposed",
     "severity": "high",
@@ -6165,6 +6348,108 @@
       ],
       "owasp-top10-2021": [
         "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.struts.cve-2023-50164",
+    "name": "Apache Struts Upload Path Traversal (S2-066, CVE-2023-50164)",
+    "severity": "critical",
+    "description": "Apache Struts 2.0.0 through 2.5.32 and 6.0.0 through 6.3.0.1 let an upload's saved name come from the request: with the file sent under the input's name capitalized, the \u003cname\u003eFileName field sent alongside isn't replaced by the file's base name, so ../ stays in it. yawast's marker file, named ../yw\u003crandom\u003e.txt, was served outside the upload directory. Anyone writes a JSP where the server runs it.",
+    "remediation": "Update Struts to 2.5.33 or 6.3.0.2 or later, and then move the application to the action file upload interceptor (S2-067 affects the old one in every release); remove the file yawast left (yw*.txt).",
+    "cwe": [
+      22,
+      434
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "upload",
+      "traversal",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "S2-066",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-066"
+      },
+      {
+        "title": "NVD - CVE-2023-50164",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50164"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-434"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.struts.cve-2024-53677",
+    "name": "Apache Struts Upload Path Traversal Through OGNL (S2-067, CVE-2024-53677)",
+    "severity": "critical",
+    "description": "Apache Struts' old file upload interceptor (FileUploadInterceptor, in every release, 6.4.0 included) lets an OGNL parameter key, top.\u003cname\u003eFileName, set an upload's saved name, ../ and all: yawast's marker file was served outside the upload directory. Anyone writes a JSP where the server runs it (exploited widely).",
+    "remediation": "Update Struts to 6.4.0 or later and move the application to the action file upload interceptor (ActionFileUploadInterceptor); the update alone doesn't fix it. Remove the file yawast left (yw*.txt).",
+    "cwe": [
+      22,
+      434
+    ],
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "upload",
+      "traversal",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "S2-067",
+        "url": "https://cwiki.apache.org/confluence/display/WW/S2-067"
+      },
+      {
+        "title": "NVD - CVE-2024-53677",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-53677"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-434"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
         "A06"
       ],
       "pci-dss": [
@@ -20854,6 +21139,46 @@
       ],
       "owasp-top10-2021": [
         "A04"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.image-file-read",
+    "name": "Uploaded Image Reads Server Files (ImageMagick CVE-2022-44268)",
+    "severity": "high",
+    "description": "The site processes uploaded images with a tool that reads a file the image names: yawast uploaded a PNG whose \"profile\" text chunk named /etc/passwd, and the copy the site made held the file's bytes (as hex) in its own text. ImageMagick 7.1.0-49 through at least 7.1.0-51 does this (CVE-2022-44268): anyone reads any file the processor can, its configuration and keys among them, by uploading an image and downloading the result.",
+    "remediation": "Update ImageMagick to 7.1.1 or later (7.1.0-51 still has it), and strip text chunks before processing (convert -strip, or a policy that disables the PNG coder's profile handling).",
+    "cwe": [
+      200,
+      22
+    ],
+    "tags": [
+      "upload",
+      "ssrf",
+      "information-disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-44268",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-44268"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2"
+      ],
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-200"
+      ],
+      "owasp-top10": [
+        "A01"
+      ],
+      "owasp-top10-2021": [
+        "A01"
       ],
       "pci-dss": [
         "6.2.4"

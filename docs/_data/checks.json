@@ -1944,6 +1944,23 @@
     ]
   },
   {
+    "id": "apps.coldfusion",
+    "name": "Adobe ColdFusion file inclusion (CVE-2023-26360)",
+    "description": "Posts ColdFusion's CKEditor file manager CFC, with _cfclient=true, _variables naming ../../etc/passwd as the class: the file in the answer means anyone reads (and includes) the server's files.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "coldfusion",
+      "java",
+      "lfi",
+      "rce"
+    ],
+    "rules": [
+      "app.coldfusion.cve-2023-26360"
+    ]
+  },
+  {
     "id": "apps.comfyui-manager",
     "name": "ComfyUI-Manager configuration exposed (CVE-2025-67303)",
     "description": "On ComfyUI, reads ComfyUI-Manager's config.ini through /userdata/: served means anyone can rewrite its security level and install custom nodes. Reads only.",
@@ -2612,7 +2629,7 @@
   },
   {
     "id": "apps.langflow",
-    "name": "Langflow code validation runs code (CVE-2025-3248)",
+    "name": "Langflow runs posted code (CVE-2025-3248, CVE-2026-33017)",
     "description": "On Langflow (its version endpoint), posts /api/v1/validate/code a function whose decorator raises an exception holding a marker and a product: both in the errors returned mean posted code runs. Nothing else runs.",
     "phase": "active",
     "intrusiveness": "safe",
@@ -2624,7 +2641,14 @@
       "rce"
     ],
     "rules": [
-      "app.langflow.cve-2025-3248"
+      "app.langflow.cve-2025-3248",
+      "app.langflow.cve-2026-33017"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Where auto_login hands out a token, creates a public flow (yawast-\u003crandom\u003e), builds it without credentials with a component that raises an exception holding a product (CVE-2026-33017), and deletes the flow."
+      }
     ]
   },
   {
@@ -3345,6 +3369,23 @@
     ]
   },
   {
+    "id": "apps.rocketchat",
+    "name": "Rocket.Chat getPasswordPolicy NoSQL injection (CVE-2021-22911)",
+    "description": "On Rocket.Chat, calls getPasswordPolicy without signing in with a MongoDB $regex where the reset token goes: taken like a string (no type error) means anyone reads reset tokens and takes accounts. No token is read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "rocketchat",
+      "node",
+      "nosqli",
+      "auth"
+    ],
+    "rules": [
+      "app.rocketchat.cve-2021-22911"
+    ]
+  },
+  {
     "id": "apps.salt-api",
     "name": "Salt API SSH client without authentication (CVE-2020-25592)",
     "description": "On Salt's REST API (its root's client list), posts /run with the SSH client, a random hex token, and a target that matches nothing, and the same with a malformed token: the first answered past authentication while the second is refused means any token is taken. Nothing runs.",
@@ -3575,6 +3616,23 @@
     ]
   },
   {
+    "id": "apps.spring-data-rest",
+    "name": "Spring Data REST JSON Patch SpEL injection (CVE-2017-8046)",
+    "description": "On a Spring Data REST API, PATCHes a record a JSON Patch test operation (which writes nothing) whose path runs Thread.sleep(n) as SpEL: the answer delayed as asked means anyone who may PATCH runs code.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.spring-data-rest.cve-2017-8046"
+    ]
+  },
+  {
     "id": "apps.spring-jetty-traversal",
     "name": "Spring Framework on Jetty path traversal (CVE-2025-41242)",
     "description": "Requests /etc/passwd through path segments of UTF-8 characters that Spring's decoder truncates to .%u002e, which Jetty resolves to ..: the file means static resources climb out. One GET request.",
@@ -3694,6 +3752,33 @@
           "java"
         ],
         "evidence": true
+      }
+    ]
+  },
+  {
+    "id": "apps.struts-upload",
+    "name": "Apache Struts upload path traversal (S2-066, S2-067)",
+    "description": "On Struts upload forms, uploads a marker file named ../yw\u003crandom\u003e.txt with S2-066's capitalized field and S2-067's top.\u003cname\u003eFileName, and reads it outside the upload directory. The text file stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "upload",
+      "traversal",
+      "rce"
+    ],
+    "rules": [
+      "app.struts.cve-2023-50164",
+      "app.struts.cve-2024-53677"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
       }
     ]
   },
@@ -5056,7 +5141,7 @@
   {
     "id": "http.upload",
     "name": "Unrestricted file upload",
-    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",
+    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268).",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -5067,7 +5152,8 @@
       "http.upload.executed",
       "http.upload.active-content",
       "http.upload.anonymous",
-      "http.upload.metadata-kept"
+      "http.upload.metadata-kept",
+      "http.upload.image-file-read"
     ]
   },
   {

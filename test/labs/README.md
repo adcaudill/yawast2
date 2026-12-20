@@ -124,7 +124,7 @@ with yawast's path.
 | [apisix-dashboard](apisix-dashboard/) | `apps.apisix-dashboard` | APISIX Dashboard 2.9.0 (CVE-2021-45232) and 2.10.1, with etcd; checked by `validate.py` |
 | [joomla](joomla/) | `apps.joomla-api` | Joomla 4.2.7 (CVE-2023-23752) and 4.2.8, each installing itself; checked by `validate.py` |
 | [weblogic](weblogic/) | `apps.weblogic`, `inject.ssrf` | WebLogic 10.3.6 (CVE-2020-14882, CVE-2017-10271; UDDI Explorer's SSRF, CVE-2014-4210) and 12.2.1.3 (CVE-2020-14882), with an interactsh-server; checked by `validate.py` |
-| [langflow](langflow/) | `apps.langflow` | Langflow 1.2.0 (CVE-2025-3248) and 1.3.0; checked by `validate.py` |
+| [langflow](langflow/) | `apps.langflow` | Langflow 1.2.0 (CVE-2025-3248) and 1.3.0, sign-in required; 1.8.1 (CVE-2026-33017: the public flow build runs posted code) and 1.9.0, auto login on; checked by `validate.py` |
 | [openfire](openfire/) | `apps.openfire` | Openfire 4.7.4 (CVE-2023-32315) and 4.7.5; checked by `validate.py` |
 | [django-redirect](django-redirect/) | `inject.redirect` | Django 2.0.7 (CVE-2018-14574) and 2.0.8 with `CommonMiddleware` and a catch-all pattern; checked by `validate.py` |
 | [vite-fs](vite-fs/) | `apps.vite-files` | Vite 6.2.2 (CVE-2025-30208, CVE-2025-32395), 6.2.3 and 6.2.5 (CVE-2025-32395), and 6.2.6; checked by `validate.py`; 6.2.4, and CVE-2025-31125, CVE-2025-31486 |
@@ -172,6 +172,14 @@ with yawast's path.
 | [ntopng](ntopng/) | `apps.ntopng` | ntopng 4.2 (CVE-2021-28073: a .css request past the login, cut at 255 bytes) and the current release; checked by `validate.py` |
 | [gitlab-files](gitlab-files/) | `apps.gitlab` | GitLab CE 19.3.1 (CVE-2026-85706: the Files API through `/repository/%66iles/` opens a local path) and 19.3.2; checked by `validate.py` |
 | [apache-cxf](apache-cxf/) | `discovery.wsdl`, `inject.xxe` | Apache CXF 3.5.4 (CVE-2022-46364: an XOP include's href fetched) and 3.5.5; checked by `validate.py` |
+| [struts-upload](struts-upload/) | `apps.struts-upload` | Struts 2.5.32 (S2-066, S2-067), 2.5.33 and 6.4.0 (S2-067: the old upload interceptor); checked by `validate.py` |
+| [coldfusion](coldfusion/) | `apps.coldfusion` | ColdFusion 2021 Update 5 (CVE-2023-26360: `_cfclient` includes a file) and Update 6; checked by `validate.py` |
+| [rocketchat](rocketchat/) | `apps.rocketchat` | Rocket.Chat 3.12.1 (CVE-2021-22911: getPasswordPolicy takes a MongoDB operator) and 3.13.3; checked by `validate.py` |
+| [mini-httpd](mini-httpd/) | `http.static-traversal` | mini_httpd 1.29 (CVE-2018-18778: an empty Host makes the path absolute) and 1.30; checked by `validate.py` |
+| [xstream](xstream/) | `inject.deserialization` | XStream 1.4.16 (CVE-2021-29505, with `--oob`) and 1.4.17, with an interactsh-server; checked by `validate.py` |
+| [imagemagick](imagemagick/) | `http.upload` | ImageMagick 7.1.0-49 (CVE-2022-44268: a PNG's profile chunk reads a file into the copy) and 7.1.1-0; checked by `validate.py` |
+| [spring-data-commons](spring-data-commons/) | `inject.ssti` (`inject.el`) | Spring Data Commons 2.0.5 (CVE-2018-1273: SpEL in a form field's name) and 2.0.6; checked by `validate.py` |
+| [spring-data-rest](spring-data-rest/) | `apps.spring-data-rest` | Spring Data REST 2.6.6 (CVE-2017-8046: a JSON Patch path as SpEL) and 2.6.9; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |
