@@ -1,0 +1,67 @@
+# WordPress (PHP 7.4) with two plugins CISA lists as exploited, for
+# apps.wordpress-file-manager (CVE-2020-25213: elFinder's connector open to
+# anyone) and apps.wordpress-social-warfare (CVE-2019-9978: swp_url fetches
+# a URL and evaluates it): File Manager 6.0 with Social Warfare 3.5.2, and
+# File Manager's current release with Social Warfare 3.5.3 (fixed), each
+# its own site. A self-hosted interactsh-server answers the lab's DNS
+# (*.oast.example.com), for --oob. See README.md.
+#   docker compose -f test/labs/wordpress-kev/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.56.0/24}]
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: root
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+x-wp: &wp
+  image: wordpress:5.9-php7.4-apache
+  platform: linux/amd64
+  depends_on: {db: {condition: service_healthy}}
+  networks: [oob]
+  dns: [172.31.56.10]
+x-setup: &setup
+  image: wordpress:cli-php7.4
+  platform: linux/amd64
+  user: "33:33"
+  entrypoint: ["sh", "/setup.sh"]
+  networks: [oob]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.56.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.56.10}}
+    ports: ["127.0.0.1:10910:80"]
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    networks: [oob]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wp-vulnerable:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln}
+    volumes: ["vulnerable:/var/www/html"]
+    ports: ["127.0.0.1:10911:80"]
+  wp-fixed:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed}
+    volumes: ["fixed:/var/www/html"]
+    ports: ["127.0.0.1:10912:80"]
+  setup-vulnerable:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10911", PLUGINS: "wp-file-manager.6.0 social-warfare.3.5.2"}
+    volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-vulnerable]
+  setup-fixed:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10912", PLUGINS: "wp-file-manager social-warfare.3.5.3"}
+    volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-fixed]
+volumes:
+  vulnerable:
+  fixed:

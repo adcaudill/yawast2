@@ -1,0 +1,24 @@
+# LiteLLM's proxy with a Postgres database (keys stored), for the generic
+# SQL injection checks in the Authorization header (CVE-2026-42208: a key
+# that doesn't start with sk- goes into the key lookup's SQL as written):
+# 1.83.6 and 1.83.7 (fixed). See README.md.
+#   docker compose -f test/labs/litellm/compose.yaml up -d
+x-litellm: &litellm
+  platform: linux/amd64
+  depends_on: [db]
+  environment:
+    LITELLM_MASTER_KEY: sk-lab-only-master-key
+    DATABASE_URL: postgresql://litellm:litellm@db:5432/litellm
+    STORE_MODEL_IN_DB: "True"
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: litellm, POSTGRES_PASSWORD: litellm, POSTGRES_DB: litellm}
+  litellm-1836:
+    <<: *litellm
+    image: ghcr.io/berriai/litellm:v1.83.6-nightly
+    ports: ["127.0.0.1:10906:4000"]
+  litellm-1837:
+    <<: *litellm
+    image: ghcr.io/berriai/litellm:v1.83.7-stable
+    ports: ["127.0.0.1:10907:4000"]
