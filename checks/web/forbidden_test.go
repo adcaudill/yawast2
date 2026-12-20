@@ -1,10 +1,14 @@
 package web
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -226,6 +230,83 @@ func TestForbiddenSpaceSegment(t *testing.T) {
 		}
 		if got != guarded {
 			t.Errorf("guarded %v: reported %v", guarded, got)
+		}
+	}
+}
+
+// badHostServer serves handler over raw TCP: net/http's server refuses a
+// malformed Host header itself, as a Starlette app doesn't. handler sees
+// the request as parsed (its Host as sent).
+func badHostServer(t *testing.T, handler func(r *http.Request) (int, string)) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				br := bufio.NewReader(c)
+				for {
+					r, err := http.ReadRequest(br)
+					if err != nil {
+						return
+					}
+					_, _ = io.Copy(io.Discard, r.Body)
+					status, body := handler(r)
+					fmt.Fprintf(c, "HTTP/1.1 %d %s\r\nContent-Type: text/html\r\nContent-Length: %d\r\n\r\n%s",
+						status, http.StatusText(status), len(body), body)
+					if r.Close {
+						return
+					}
+				}
+			}(c)
+		}
+	}()
+	return "http://" + ln.Addr().String() + "/"
+}
+
+// TestForbiddenBadHost: an app that lets public paths through by the URL it
+// builds from the Host header (Starlette before 1.0.1, CVE-2026-48710)
+// serves /admin with "/?yw=" after the host; one that ignores the Host
+// header's path doesn't.
+func TestForbiddenBadHost(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		u := badHostServer(t, func(r *http.Request) (int, string) {
+			// request.url's path, as Starlette 1.0.0 builds it.
+			seen := r.URL.Path
+			if vulnerable {
+				if pu, err := url.Parse("http://" + r.Host + r.URL.RequestURI()); err == nil {
+					seen = pu.Path
+				}
+			}
+			public := seen == "/" || seen == "/login" || seen == "/health"
+			switch {
+			case !public:
+				return http.StatusUnauthorized, `{"detail":"Not authenticated"}`
+			case r.URL.Path == "/":
+				return http.StatusOK, `<html><a href="/admin">Admin</a></html>`
+			case r.URL.Path == "/admin":
+				return http.StatusOK, `{"users":["labadmin"]}`
+			default:
+				return http.StatusNotFound, "not found"
+			}
+		})
+		rep := enginetest.Run(t, u, engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, Forbidden{})
+		fs := enginetest.Find(rep, "http.forbidden.bypass")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+			continue
+		}
+		if vulnerable && !strings.HasPrefix(fs[0].Evidence.Data["technique"], "path in the Host header") {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
 		}
 	}
 }
