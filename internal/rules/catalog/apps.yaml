@@ -1352,6 +1352,27 @@ rules:
       - title: ThinkPHP 5.0.24 release (the fix)
         url: https://github.com/top-think/framework/releases/tag/v5.0.24
 
+  - id: app.grafana.cve-2024-9264
+    name: Grafana SQL Expressions Run DuckDB (CVE-2024-9264)
+    severity: critical
+    description: >-
+      Grafana 11.0.0 to 11.0.5, 11.1.0 to 11.1.6 and 11.2.0 to 11.2.1, with
+      DuckDB on the server's PATH, hands SQL expressions to DuckDB as
+      written: yawast's expression read /etc/passwd with read_blob. Any
+      user who may query (a Viewer, or an anonymous user where anonymous
+      access is on) reads the server's files and runs commands through
+      DuckDB's extensions.
+    remediation: >-
+      Update Grafana to 11.0.5+security-01, 11.1.6+security-01,
+      11.2.1+security-01 or later, or remove DuckDB from the PATH.
+    cwe: [94, 22]
+    tags: [apps, grafana, go, rce, lfi]
+    references:
+      - title: NVD - CVE-2024-9264
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-9264
+      - title: Grafana advisory
+        url: https://grafana.com/security/security-advisories/cve-2024-9264/
+
   - id: app.grafana.cve-2021-43798
     name: Grafana Plugin Path Traversal (CVE-2021-43798)
     severity: high
@@ -2292,6 +2313,25 @@ rules:
       - title: Adobe APSB23-25
         url: https://helpx.adobe.com/security/products/coldfusion/apsb23-25.html
 
+  - id: app.couchdb.cve-2017-12635
+    name: Apache CouchDB Duplicate Roles Privilege Escalation (CVE-2017-12635)
+    severity: critical
+    description: >-
+      Apache CouchDB before 1.7.0 and 2.1.1 validates a _users document
+      with the last of two "roles" keys and stores it with the first, so
+      anyone signing up gives themselves any role: yawast's user, signed up
+      with a role only an administrator may set, had it in its session.
+      With _admin instead, anyone administers the server, reads and
+      changes every database, and runs commands (CVE-2017-12636).
+    remediation: >-
+      Update CouchDB to 2.1.1 or 1.7.0 or later, and look in _users for
+      accounts with roles nobody gave them.
+    cwe: [269, 436]
+    tags: [apps, couchdb, auth, privilege-escalation]
+    references:
+      - title: NVD - CVE-2017-12635
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-12635
+
   - id: app.craftcms.cve-2023-41892
     name: Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)
     severity: critical
@@ -2397,6 +2437,23 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-85706
       - title: GitLab 19.3.2 patch release
         url: https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-3-2-released/
+
+  - id: app.gitlist.cve-2018-1000533
+    name: GitList Search Option Injection (CVE-2018-1000533)
+    severity: critical
+    description: >-
+      GitList through 0.6.0 passes the code search's query to git grep
+      through escapeshellarg, which keeps it one argument but lets it be an
+      option: yawast's query, --open-files-in-pager=sleep n;, delayed the
+      answer as asked. Anyone who can search a repository runs commands on
+      the server.
+    remediation: >-
+      Update GitList to 1.0.0 or later.
+    cwe: [88, 78]
+    tags: [apps, gitlist, php, rce, injection]
+    references:
+      - title: NVD - CVE-2018-1000533
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-1000533
 
   - id: app.glpi.cve-2022-35914
     name: GLPI htmLawed Test Page Function Call (CVE-2022-35914)
@@ -2692,6 +2749,24 @@ rules:
     references:
       - title: NVD - CVE-2023-25826
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-25826
+
+  - id: app.nexus.cve-2019-7238
+    name: Nexus Repository Content Selector JEXL Injection (CVE-2019-7238)
+    severity: critical
+    description: >-
+      Nexus Repository Manager 3 through 3.14.0 previews content selectors
+      for anyone, evaluating the JEXL expression it is given against the
+      stored assets with Java's classes within reach: yawast's expression
+      reached java.lang.Thread through reflection, and the assets returned
+      followed its truth. Anyone runs code on the server (exploited
+      widely).
+    remediation: >-
+      Update Nexus Repository to 3.15.0 or later.
+    cwe: [94, 917, 285]
+    tags: [apps, nexus, java, rce, injection]
+    references:
+      - title: NVD - CVE-2019-7238
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-7238
 
   - id: app.ntopng.cve-2021-28073
     name: ntopng Authentication Bypass (CVE-2021-28073)
