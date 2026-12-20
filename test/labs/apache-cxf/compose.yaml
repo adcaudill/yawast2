@@ -1,0 +1,14 @@
+# vulhub's Apache CXF test service (one SOAP operation, CXF's default JAXB
+# binding), built from app/ against CXF 3.5.4 (CVE-2022-46364: an XOP
+# include's href is fetched, file: URLs included) and 3.5.5 (fixed), for
+# the generic inject.xxe (its XOP include, sent as MTOM). See README.md.
+#   docker compose -f test/labs/apache-cxf/compose.yaml up -d --build
+services:
+  cxf-354:
+    build: {context: ./app, args: {CXF: "3.5.4"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10829:8080"]
+  cxf-355:
+    build: {context: ./app, args: {CXF: "3.5.5"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10830:8080"]
