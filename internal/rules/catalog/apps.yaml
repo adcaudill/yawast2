@@ -853,6 +853,25 @@ rules:
       - title: GPUStack advisory GHSA-gj9m-f8ph-pmhr
         url: https://github.com/gpustack/gpustack/security/advisories/GHSA-gj9m-f8ph-pmhr
 
+  - id: app.hfs.cve-2026-61500
+    name: Rejetto HFS 3 Forgeable Sessions (CVE-2026-61500)
+    severity: critical
+    description: >-
+      Rejetto's HTTP File Server from 3.0.0 up to 3.2.1, unless
+      cookie_sign_keys is set, signs session cookies with a key drawn from
+      Math.random, and its login discloses other outputs of the same
+      generator: anyone who recovers its state forges an administrator's
+      session and runs code through plugins. This server reports such a
+      release in its Server header (exploited in the wild).
+    remediation: >-
+      Update HFS to 3.2.1 or later; until then, set a strong, explicit
+      cookie_sign_keys.
+    cwe: [338, 330]
+    tags: [apps, hfs, auth]
+    references:
+      - title: NVD - CVE-2026-61500
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-61500
+
   - id: app.jenkins.cve-2019-1003029
     name: Jenkins Script Security Sandbox Bypass (CVE-2019-1003029)
     severity: critical

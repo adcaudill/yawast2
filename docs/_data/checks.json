@@ -2593,6 +2593,21 @@
     ]
   },
   {
+    "id": "apps.hfs",
+    "name": "Rejetto HFS 3 forgeable sessions (CVE-2026-61500)",
+    "description": "Reads HFS 3's release from its Server header: 3.0.0 up to 3.2.1 signs session cookies with a key from Math.random, whose outputs its login discloses, so anyone forges an administrator's session (firm).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "hfs",
+      "auth"
+    ],
+    "rules": [
+      "app.hfs.cve-2026-61500"
+    ]
+  },
+  {
     "id": "apps.hugegraph",
     "name": "Apache HugeGraph Gremlin sandbox bypass (CVE-2024-27348)",
     "description": "On Apache HugeGraph Server, sends /gremlin a read of a system property the sandbox refuses, and the same read after renaming the script's thread (put back after): allowed, the sandbox is bypassed and Gremlin runs any code. Reads one property; writes nothing and starts no process.",

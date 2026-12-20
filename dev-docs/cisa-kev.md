@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 133 | 88 | 710 |
+| Web | 931 | 134 | 88 | 709 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -20,7 +20,7 @@ Web entries by platform and license (detected / entries):
 | Platform | Open source | Commercial | All |
 |---|---|---|---|
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
-| [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
+| [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 11 / 188 | 127 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
@@ -156,7 +156,7 @@ Products that run on Linux only.
 
 Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications, and others).
 
-#### Windows, open source (8; 0 detected)
+#### Windows, open source (8; 1 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -167,7 +167,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 | CVE-2026-131914 | Idunno AntiCsrf | Idunno AntiCsrf Deserialization of Untrusted Data Vulnerability | 2026-11-24 |  | 🔍 investigated |
 | CVE-2024-23692 | Rejetto HTTP File Server | Rejetto HTTP File Server Improper Neutralization of Special Elements Used in a Template Engine Vulnerability | 2024-07-09 | yes | 🔍 investigated |
 | CVE-2014-6287 | Rejetto HTTP File Server (HFS) | Rejetto HTTP File Server (HFS) Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
-| CVE-2026-61500 | Rejetto HTTP File Server (HFS) | Rejetto HTTP File Server (HFS) Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG) Vulnerability | 2026-11-30 |  | — |
+| CVE-2026-61500 | Rejetto HTTP File Server (HFS) | Rejetto HTTP File Server (HFS) Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG) Vulnerability | 2026-11-30 |  | ✅ Probe: `apps.hfs` |
 
 #### Windows, commercial (123; 2 detected)
 
