@@ -4121,6 +4121,10 @@
       {
         "title": "NVD - CVE-2026-0770",
         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-0770"
+      },
+      {
+        "title": "NVD - CVE-2026-9198 (IBM Langflow OSS, the same flaw)",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-9198"
       }
     ],
     "compliance": {

@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 132 | 88 | 711 |
+| Web | 931 | 133 | 88 | 710 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 115 / 183 | 11 / 188 | 126 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 11 / 188 | 127 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 115 detected)
+#### Cross-platform, open source (183; 116 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -378,7 +378,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-4123 | Grafana Grafana | Grafana Cross-Site Scripting and Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.grafana-redirect` |
 | CVE-2021-39226 | Grafana Labs Grafana | Grafana Authentication Bypass Vulnerability | 2022-08-25 |  | ✅ Probe: `apps.grafana-snapshot` |
 | CVE-2021-43798 | Grafana Labs Grafana | Grafana Path Traversal Vulnerability | 2025-10-09 |  | ✅ Probe: `apps.grafana-traversal` |
-| CVE-2026-9198 | IBM Langflow | IBM Langflow Code Injection Vulnerability | 2026-08-04 |  | — |
+| CVE-2026-9198 | IBM Langflow | IBM Langflow Code Injection Vulnerability | 2026-08-04 |  | ✅ Probe: `apps.langflow` |
 | CVE-2023-44487 | IETF HTTP/2 | HTTP/2 Rapid Reset Attack Vulnerability | 2023-10-10 |  | 🔍 investigated |
 | CVE-2023-32315 | Ignite Realtime Openfire | Ignite Realtime Openfire Path Traversal Vulnerability | 2023-08-24 |  | ✅ Probe: `apps.openfire` |
 | CVE-2016-3714 | ImageMagick ImageMagick | ImageMagick Improper Input Validation Vulnerability | 2024-09-09 |  | ✅ Generic: `http.upload` |
