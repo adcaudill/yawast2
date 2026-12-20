@@ -49,7 +49,11 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, ColdFusion's CVE-2023-29300 (`test/labs/coldfusion`:
+  OneDev's CVE-2024-45309, Ghostscript's CVE-2017-8291 (GhostButt: a
+  memory corruption proof, which could crash the processor), Jenkins'
+  CVE-2017-1000353 (a plain URLDNS object is deserialized by fixed releases
+  too; telling them apart needs a SignedObject chain), Kibana's
+  CVE-2020-7012 (it needs writes to the Kibana index), ColdFusion's CVE-2023-29300 (`test/labs/coldfusion`:
   neither a JNDI lookup nor the errors told Update 6 from 7), Jenkins'
   CVE-2018-1000861 (vulhub's image runs with security off, so there's no
   bypass to show), GoAhead's CVE-2021-42342 (the sample CGI shows no
@@ -95,6 +99,7 @@ adds its row.
 | CVE-2025-49812 | Opossum: an HTTP Upgrade to TLS accepted | `tls.opossum` | `tls.opossum`, safe | Probe |
 | CVE-2016-5387 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
 | CVE-2022-22720 | Pause-based desync | `http.desync.pause` | `http.desync`, intrusive | Generic, validated (2.4.52) |
+| CVE-2017-15715 | `<FilesMatch "\.php$">` matches a name ending `.php` and a newline (an upload named by a form field, run) | `http.upload.executed` | `http.upload`, intrusive | Generic, validated (2.4.10) |
 
 ### Apache Tomcat
 
@@ -210,6 +215,7 @@ adds its row.
 | PHPUnit | CVE-2017-9841 | `eval-stdin.php` runs posted code | `app.phpunit.cve-2017-9841` | `apps.phpunit`, safe | Probe |
 | Laravel Ignition | CVE-2021-3129 | The debug page's solutions endpoint, which runs code | `app.laravel.ignition` | `discovery.files`, safe | Probe (exposure) |
 | PHP | CVE-2016-5385 | httpoxy | `http.httpoxy` | `http.httpoxy`, safe | Weakness |
+| PHP | CVE-2018-19518 | `imap_open` hands the host to rsh: `-oProxyCommand` runs a command (an out-of-band lookup) | `inject.cmdi` | `inject.cmdi`, intrusive (a form; `--oob`) | Generic, validated (5.6.38) |
 
 ### Ruby, Python, Go, Node.js
 
@@ -350,6 +356,10 @@ adds its row.
 | Langflow | CVE-2026-33017 | The public flow build runs a posted component's code (an exception holding a computed product; a flow made through auto_login, deleted after) | `app.langflow.cve-2026-33017` | `apps.langflow`, intrusive | Probe, validated (1.8.1) |
 | Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
 | ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
+| ImageMagick | CVE-2016-3714 | ImageTragick: an MVG's fill URL closes the delegate's quote (`sleep`, time-based) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (6.9.2-10) |
+| Ghostscript | CVE-2018-16509 | Restoring after an error leaves `-dSAFER` off: `%pipe%` runs `sleep` (an upload the image processor hands on) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23) |
+| Ghostscript | CVE-2018-19475 | A failed restore leaves `LockSafetyParams` off (likewise) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23, 9.25) |
+| Ghostscript | CVE-2019-6116 | `.forceput` through `.actual_pdfpaintproc` (likewise) | `http.upload.image-command` | `http.upload`, intrusive | Generic, validated (9.23, 9.26) |
 | Spring Data Commons | CVE-2018-1273 | A form field named with a SpEL index (`username[…sleep(n)]`) delays the answer | `inject.el` | `inject.ssti`, intrusive | Generic, validated (2.0.5) |
 | Spring Data REST | CVE-2017-8046 | A JSON Patch `test` operation's path runs as SpEL (`sleep`, time-based; nothing written) | `app.spring-data-rest.cve-2017-8046` | `apps.spring-data-rest`, intrusive | Probe, validated (2.6.6) |
 | mini_httpd | CVE-2018-18778 | An empty Host header makes the path absolute (`/etc/passwd`) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (1.29) |
@@ -364,6 +374,8 @@ adds its row.
 | WSO2 (API Manager, Identity Server) | CVE-2022-29464 | `/fileupload/toolsAny` writes where the field name leads: a marker served back from `authenticationendpoint` | `app.wso2.cve-2022-29464` | `apps.wso2`, intrusive (the marker file stays) | Probe, validated (Identity Server 5.11.0) |
 | GitLab | CVE-2021-22205 | An image uploaded without signing in goes to ExifTool, which runs a DjVu annotation's Perl (`sleep`, time-based) | `app.gitlab.cve-2021-22205` | `apps.gitlab`, safe | Probe, validated (13.10.2) |
 | GitLab | CVE-2026-85706 | The Files API written `/repository/%66iles/` opens `file.path` before any login (an existing and a missing path told apart; nothing read back) | `app.gitlab.cve-2026-85706` | `apps.gitlab`, safe | Probe, validated (19.3.1) |
+| GitList | CVE-2018-1000533 | The search query becomes git grep's `--open-files-in-pager` (`sleep`, time-based) | `app.gitlist.cve-2018-1000533` | `apps.gitlist`, safe | Probe, validated (0.6.0) |
+| Apache CouchDB | CVE-2017-12635 | A sign-up with two `roles` keys keeps the first (a harmless role of yawast's, in the session; the user deleted) | `app.couchdb.cve-2017-12635` | `apps.couchdb`, intrusive | Probe, validated (2.1.0) |
 | NextChat | CVE-2023-49785 | `/api/cors/` fetches any URL (NextChat's own `/api/config` at localhost) | `app.nextchat.cve-2023-49785` | `apps.nextchat`, safe | Probe, validated (2.11.2) |
 | LobeChat | CVE-2024-32964 | `/api/proxy` fetches the site's own robots.txt at localhost | `app.lobechat.cve-2024-32964` | `apps.lobechat`, safe | Probe, validated (0.150.5) |
 | LobeChat | CVE-2024-47066 | The fix refuses localhost but not `0.0.0.0` | `app.lobechat.cve-2024-47066` | `apps.lobechat`, safe | Probe, validated (0.150.6, 1.19.12) |
@@ -388,6 +400,7 @@ adds its row.
 | Apache APISIX Dashboard | CVE-2021-45232 | The configuration export skips authentication (only section names kept) | `app.apisix-dashboard.cve-2021-45232` | `apps.apisix-dashboard`, safe | Probe, validated (2.9.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
+| Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
 | JetBrains TeamCity | CVE-2023-42793 | A path ending in `/RPC2` skips authentication (an administrator's token path answered by the REST API, by GET) | `app.teamcity.cve-2023-42793` | `apps.teamcity`, safe | Probe, validated (2023.05.3) |
 | JetBrains TeamCity | CVE-2024-27199 | Pages behind the login through `/res/../` (the diagnostics page) | `app.teamcity.cve-2024-27199` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |
@@ -412,6 +425,7 @@ adds its row.
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
 | Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
+| Grafana | CVE-2024-9264 | SQL expressions run DuckDB as written (`read_blob('/etc/passwd')`; with the scan's credentials) | `app.grafana.cve-2024-9264` | `apps.grafana-sql`, safe | Probe, validated (11.0.0) |
 | Nacos | CVE-2021-29442 | The Derby console runs SQL without credentials (a read-only SELECT) | `app.nacos.cve-2021-29442` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Nacos | CVE-2021-29441 | Authentication bypassed by `User-Agent: Nacos-Server` | `app.nacos.cve-2021-29441` | `apps.nacos`, safe | Probe, validated (1.4.0) |
 | Apache Airflow | CVE-2020-17526 | Sessions signed with the default `secret_key` (`temporary_key`), verified offline | `app.airflow.cve-2020-17526` | `http.flask-session`, safe | Probe, validated (1.10.10, 1.10.11) |

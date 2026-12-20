@@ -1978,6 +1978,22 @@
     ]
   },
   {
+    "id": "apps.couchdb",
+    "name": "Apache CouchDB duplicate roles privilege escalation (CVE-2017-12635)",
+    "description": "On CouchDB, signs up a user whose document has two roles keys, the first a harmless role of yawast's own: the role in the user's session means anyone signing up can make themselves an administrator. The user is deleted.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "couchdb",
+      "auth",
+      "privilege-escalation"
+    ],
+    "rules": [
+      "app.couchdb.cve-2017-12635"
+    ]
+  },
+  {
     "id": "apps.craftcms",
     "name": "Craft CMS remote code execution (CVE-2023-41892, CVE-2025-32432, CVE-2024-56145)",
     "description": "On Craft CMS, posts conditions/render with a behavior that builds Guzzle's FnStream to call phpcredits (which only prints PHP's credits), and the image transform action the same; asks the home page with ?--templatesPath= a missing directory (register_argc_argv). Credits, or the page not found, mean anyone runs code.",
@@ -2249,6 +2265,23 @@
     ]
   },
   {
+    "id": "apps.gitlist",
+    "name": "GitList search option injection (CVE-2018-1000533)",
+    "description": "On GitList, searches a repository for --open-files-in-pager=sleep n;: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands through git grep.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlist",
+      "php",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.gitlist.cve-2018-1000533"
+    ]
+  },
+  {
     "id": "apps.glassfish-traversal",
     "name": "GlassFish admin listener file read (CVE-2017-1000028)",
     "description": "On GlassFish, requests /etc/passwd from the admin listener (the scanned origin, and port 4848) through /theme/META-INF/ and overlong UTF-8 dots (%c0%ae): the file means any file can be read. Reads only.",
@@ -2332,6 +2365,23 @@
     ],
     "rules": [
       "app.grafana.cve-2025-4123"
+    ]
+  },
+  {
+    "id": "apps.grafana-sql",
+    "name": "Grafana SQL expressions run DuckDB (CVE-2024-9264)",
+    "description": "On Grafana, with the scan's credentials, posts a SQL expression reading /etc/passwd with DuckDB's read_blob: the file in the answer means any Viewer reads files and runs commands on the server.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "rce",
+      "lfi"
+    ],
+    "rules": [
+      "app.grafana.cve-2024-9264"
     ]
   },
   {
@@ -2827,6 +2877,23 @@
     ],
     "rules": [
       "app.nextjs.cve-2025-29927"
+    ]
+  },
+  {
+    "id": "apps.nexus-jexl",
+    "name": "Nexus Repository content selector JEXL injection (CVE-2019-7238)",
+    "description": "On Nexus Repository 3, previews content selectors without credentials with a JEXL expression that reaches Java's classes, true then false: assets for one and none for the other mean anyone runs code. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.nexus.cve-2019-7238"
     ]
   },
   {
@@ -5141,7 +5208,7 @@
   {
     "id": "http.upload",
     "name": "Unrestricted file upload",
-    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268).",
+    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, Ghostscript's sandbox escapes), timed.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -5153,7 +5220,8 @@
       "http.upload.active-content",
       "http.upload.anonymous",
       "http.upload.metadata-kept",
-      "http.upload.image-file-read"
+      "http.upload.image-file-read",
+      "http.upload.image-command"
     ]
   },
   {

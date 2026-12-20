@@ -180,6 +180,13 @@ with yawast's path.
 | [imagemagick](imagemagick/) | `http.upload` | ImageMagick 7.1.0-49 (CVE-2022-44268: a PNG's profile chunk reads a file into the copy) and 7.1.1-0; checked by `validate.py` |
 | [spring-data-commons](spring-data-commons/) | `inject.ssti` (`inject.el`) | Spring Data Commons 2.0.5 (CVE-2018-1273: SpEL in a form field's name) and 2.0.6; checked by `validate.py` |
 | [spring-data-rest](spring-data-rest/) | `apps.spring-data-rest` | Spring Data REST 2.6.6 (CVE-2017-8046: a JSON Patch path as SpEL) and 2.6.9; checked by `validate.py` |
+| [apache-newline](apache-newline/) | `http.upload` | Apache 2.4.10 (CVE-2017-15715: a name ending `.php` and a newline runs) and a current Apache, behind vulhub's upload page; checked by `validate.py` |
+| [couchdb](couchdb/) | `apps.couchdb` | CouchDB 2.1.0 (CVE-2017-12635: duplicate roles keys) and 2.1.1; checked by `validate.py` |
+| [grafana-sql](grafana-sql/) | `apps.grafana-sql` | Grafana 11.0.0 with DuckDB (CVE-2024-9264: SQL expressions read files) and 11.0.6; checked by `validate.py` |
+| [nexus-jexl](nexus-jexl/) | `apps.nexus-jexl` | Nexus Repository 3.14.0 (CVE-2019-7238: the content selector preview runs JEXL) and 3.15.0, one component stored; checked by `validate.py` |
+| [gitlist](gitlist/) | `apps.gitlist` | GitList 0.6.0 (CVE-2018-1000533: the search query as a git grep option) and 1.0.0; checked by `validate.py` |
+| [image-processors](image-processors/) | `http.upload` | ImageMagick 6.9.2-10 (ImageTragick) and Ghostscript 9.23, 9.25, 9.26 (CVE-2018-16509, CVE-2018-19475, CVE-2019-6116) and 9.56.1 behind an upload page; checked by `validate.py` |
+| [php-imap](php-imap/) | `inject.cmdi` | PHP 5.6.38 (CVE-2018-19518: `imap_open`'s rsh takes `-oProxyCommand`) and 8.2, with an interactsh-server; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |

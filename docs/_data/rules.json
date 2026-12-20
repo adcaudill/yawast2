@@ -1014,6 +1014,45 @@
     }
   },
   {
+    "id": "app.couchdb.cve-2017-12635",
+    "name": "Apache CouchDB Duplicate Roles Privilege Escalation (CVE-2017-12635)",
+    "severity": "critical",
+    "description": "Apache CouchDB before 1.7.0 and 2.1.1 validates a _users document with the last of two \"roles\" keys and stores it with the first, so anyone signing up gives themselves any role: yawast's user, signed up with a role only an administrator may set, had it in its session. With _admin instead, anyone administers the server, reads and changes every database, and runs commands (CVE-2017-12636).",
+    "remediation": "Update CouchDB to 2.1.1 or 1.7.0 or later, and look in _users for accounts with roles nobody gave them.",
+    "cwe": [
+      269,
+      436
+    ],
+    "tags": [
+      "apps",
+      "couchdb",
+      "auth",
+      "privilege-escalation"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2017-12635",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-12635"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.craftcms.cve-2023-41892",
     "name": "Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)",
     "severity": "critical",
@@ -1974,6 +2013,49 @@
     }
   },
   {
+    "id": "app.gitlist.cve-2018-1000533",
+    "name": "GitList Search Option Injection (CVE-2018-1000533)",
+    "severity": "critical",
+    "description": "GitList through 0.6.0 passes the code search's query to git grep through escapeshellarg, which keeps it one argument but lets it be an option: yawast's query, --open-files-in-pager=sleep n;, delayed the answer as asked. Anyone who can search a repository runs commands on the server.",
+    "remediation": "Update GitList to 1.0.0 or later.",
+    "cwe": [
+      88,
+      78
+    ],
+    "tags": [
+      "apps",
+      "gitlist",
+      "php",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2018-1000533",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-1000533"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.glassfish.cve-2017-1000028",
     "name": "GlassFish Admin Listener File Read (CVE-2017-1000028)",
     "severity": "high",
@@ -2271,6 +2353,56 @@
       ],
       "owasp-top10-2021": [
         "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.grafana.cve-2024-9264",
+    "name": "Grafana SQL Expressions Run DuckDB (CVE-2024-9264)",
+    "severity": "critical",
+    "description": "Grafana 11.0.0 to 11.0.5, 11.1.0 to 11.1.6 and 11.2.0 to 11.2.1, with DuckDB on the server's PATH, hands SQL expressions to DuckDB as written: yawast's expression read /etc/passwd with read_blob. Any user who may query (a Viewer, or an anonymous user where anonymous access is on) reads the server's files and runs commands through DuckDB's extensions.",
+    "remediation": "Update Grafana to 11.0.5+security-01, 11.1.6+security-01, 11.2.1+security-01 or later, or remove DuckDB from the PATH.",
+    "cwe": [
+      94,
+      22
+    ],
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "rce",
+      "lfi"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-9264",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-9264"
+      },
+      {
+        "title": "Grafana advisory",
+        "url": "https://grafana.com/security/security-advisories/cve-2024-9264/"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
         "A06"
       ],
       "pci-dss": [
@@ -4055,6 +4187,56 @@
       ],
       "owasp-top10-2021": [
         "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.nexus.cve-2019-7238",
+    "name": "Nexus Repository Content Selector JEXL Injection (CVE-2019-7238)",
+    "severity": "critical",
+    "description": "Nexus Repository Manager 3 through 3.14.0 previews content selectors for anyone, evaluating the JEXL expression it is given against the stored assets with Java's classes within reach: yawast's expression reached java.lang.Thread through reflection, and the assets returned followed its truth. Anyone runs code on the server (exploited widely).",
+    "remediation": "Update Nexus Repository to 3.15.0 or later.",
+    "cwe": [
+      94,
+      917,
+      285
+    ],
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-7238",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-7238"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-api": [
+        "API1",
+        "API5"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A03",
         "A06"
       ],
       "pci-dss": [
@@ -21139,6 +21321,57 @@
       ],
       "owasp-top10-2021": [
         "A04"
+      ],
+      "pci-dss": [
+        "6.2.4"
+      ]
+    }
+  },
+  {
+    "id": "http.upload.image-command",
+    "name": "Uploaded Image Runs a Command in the Image Processor",
+    "severity": "critical",
+    "description": "The site hands uploaded images to a processor that runs a command written in the image: yawast's upload, named .png, held the public proof of the CVE the finding names with its command changed to sleep, and the answer was delayed as asked. ImageMagick reads an MVG whose fill URL breaks out of its delegate's command line (ImageTragick, CVE-2016-3714), and image processors (ImageMagick, GraphicsMagick, Pillow) pass a file starting %!PS to Ghostscript, whose sandbox the document leaves (CVE-2018-16509, CVE-2018-19475, CVE-2019-6116). Anyone who can upload an image runs commands on the server.",
+    "remediation": "Update the processor the finding names (ImageMagick 6.9.3-10 or 7.0.1-1 for ImageTragick; Ghostscript 9.24, 9.26 or 9.27; current releases for all), and keep it from reading formats the site doesn't take (ImageMagick's policy.xml can disable the MVG, URL, PS, EPS, PDF and XPS coders).",
+    "cwe": [
+      78,
+      94
+    ],
+    "tags": [
+      "upload",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2016-3714",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3714"
+      },
+      {
+        "title": "NVD - CVE-2018-16509",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-16509"
+      },
+      {
+        "title": "NVD - CVE-2018-19475",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-19475"
+      },
+      {
+        "title": "NVD - CVE-2019-6116",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-6116"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V5.2.2"
+      ],
+      "cwe-top25": [
+        "CWE-78",
+        "CWE-94"
+      ],
+      "owasp-top10": [
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03"
       ],
       "pci-dss": [
         "6.2.4"

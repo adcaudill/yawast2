@@ -56,7 +56,7 @@ are 🟡.
 | [Access control](#access-control) | Anonymous access, cross-account (pages and APIs), roles, 403 bypass, spec-declared security | Escape, StackHawk | Level; ahead outside APIs (the others need an OpenAPI or GraphQL schema) |
 | [HTTP and infrastructure](#http-and-infrastructure) | Smuggling (H1, H2), desync, cache poisoning and deception, uploads, CORS | Burp, Invicti | Level with Burp and Invicti; far ahead of the rest |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, depth, CSRF; responses against the spec | Escape, Invicti | Level on GraphQL; ahead on spec conformance; behind on rate limits |
-| [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~188 CVE probes, 24 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
+| [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~192 CVE probes, 24 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
 | [TLS, DNS, SSH, and the network](#tls-dns-ssh-and-the-network) | Full TLS, DNS and mail, SSH, ports | Escape, Invicti (TLS) | **Ahead**: only Escape comes near, in its attack surface module |
 | [Reporting and compliance](#reporting-and-compliance) | HTML, PDF, 7 compliance schemes, MCP | Invicti, Escape (more schemes, dashboards, ticketing) | Behind on ticketing and dashboards; level on schemes that matter |
 | [Beyond the scanner](#beyond-the-scanner) | MCP servers | Escape, Bright, Invicti | **Behind**: LLM testing, AI pentesting, IAST, diff-scoped scans; **ahead** on MCP servers |
@@ -128,7 +128,7 @@ account and an API key, and keeps the results there. yawast is a program.
 |---|---|---|---|---|---|---|---|---|
 | SQL injection | ✅ error, boolean, time, out of band, second-order | ✅ all five | ✅ no second-order | ✅ no OOB, no second-order | ✅ | ✅ no OOB | ✅ | – |
 | NoSQL injection | ✅ operators, login bypass, `$where` | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 MongoDB | – |
-| OS command injection | ✅ output, time, out of band | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| OS command injection | ✅ output, time, out of band; argument injection into rsh/ssh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Code injection | ✅ PHP, JavaScript, Python, Ruby, Perl | ✅ | ✅ | 🟡 ASP only | 🟡 server-side JavaScript | ❌ | ✅ | – |
 | Template injection | ✅ 8 syntaxes in band, 14 engines blind | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Expression language | ✅ SpEL, OGNL, Jakarta EL, MVEL, JEXL; SpEL in parameter names (Spring Data's property paths) | ✅ | ✅ | 🟡 generic | ❔ | ❌ | 🟡 two CVEs | – |
@@ -208,7 +208,7 @@ mostly in their separate AI pentest products.
 | Host header injection | ✅ | 🟡 BApp | ✅ | ❌ | ❔ | ✅ | ❔ | – |
 | CORS | ✅ look-alikes, subdomains, `http://`, private network access | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Open redirect | ✅ parameters, the path (`//host`, directory redirects keeping `//host/%2e%2e`), and a redirect back's Referer | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| File upload | ✅ served, run, hostile, metadata, image processors reading files, malware scanning | 🟡 informational | ✅ | ❌ | ✅ | ✅ | ❔ | – |
+| File upload | ✅ served, run, hostile, metadata, image processors reading files and running commands, malware scanning | 🟡 informational | ✅ | ❌ | ✅ | ✅ | ❔ | – |
 | Open proxy, Host routing SSRF | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | ❔ | – |
 | Headers and cookies | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 
@@ -227,7 +227,7 @@ mostly in their separate AI pentest products.
 |---|---|---|---|---|---|---|---|---|
 | Sensitive files and paths | ✅ 96 probes, wordlists, backups, soft-404 aware | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Secrets in pages and scripts | ✅ also source maps | 🟡 keys, connection strings | ✅ | 🟡 PII | ✅ | ✅ | ❔ | – |
-| Known CVEs | 🟡 ~188 probes, each confirmed safely | 🟡 React2Shell; ~10 more by BApp | ✅ ~15,900 entries, weekly | 🟡 ~10 | 🟡 unpublished | ✅ templates and version matching | 🟡 a few, plus CMS plugins | **P1 L**: the declarative check format, then a curated KEV set |
+| Known CVEs | 🟡 ~192 probes, each confirmed safely | 🟡 React2Shell; ~10 more by BApp | ✅ ~15,900 entries, weekly | 🟡 ~10 | 🟡 unpublished | ✅ templates and version matching | 🟡 a few, plus CMS plugins | **P1 L**: the declarative check format, then a curated KEV set |
 | Outdated server software | ✅ 14 products by version | ❌ | ✅ | 🟡 banners only | 🟡 | ✅ | 🟡 CMSs only | – |
 | Outdated JavaScript libraries | ✅ Retire.js | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 
@@ -334,7 +334,7 @@ In order, with what to do:
    team to reuse its end-to-end tests. (gRPC: done, `http.grpc`.)
 2. **Known-vulnerability breadth** (P1 L): Invicti lists ~15,900 known
    vulnerabilities and Escape matches versions against a vulnerability
-   database. yawast confirms ~188 CVEs safely. The declarative check format,
+   database. yawast confirms ~192 CVEs safely. The declarative check format,
    then a curated KEV set, as in `comparison.md`.
 3. **LLM endpoints** (P2 M): four of the six now test chatbots for prompt
    injection and leakage. (MCP servers: done, `http.mcp`.)
