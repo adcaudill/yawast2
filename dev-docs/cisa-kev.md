@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 122 | 10 | 799 |
+| Web | 931 | 130 | 12 | 789 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 105 / 183 | 11 / 188 | 116 / 371 |
+| [Cross-platform](#cross-platform) | 113 / 183 | 11 / 188 | 124 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -58,7 +58,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Accellion FTA | 4 | 4 | appliance | commercial |
 | Citrix Application Delivery Controller (ADC), Gateway, and SD-WAN WANOP Appliance | 4 | 4 | appliance | commercial |
 | ConnectWise ScreenConnect | 4 | 4 | windows | commercial |
-| Drupal Core | 4 | 6 | cross-platform | open source |
 | F5 BIG-IP | 4 | 4 | appliance | commercial |
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
+| Adobe Commerce and Magento | 3 | 3 | cross-platform | commercial |
 
 ## Web entries
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 105 detected)
+#### Cross-platform, open source (183; 113 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -355,15 +355,15 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2022-26352 | dotCMS dotCMS | dotCMS Unrestricted Upload of File Vulnerability | 2022-08-25 | yes | — |
 | CVE-2018-7602 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-04-13 | yes | — |
 | CVE-2019-6340 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.drupal-rest` |
-| CVE-2026-132165 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2026-11-24 |  | — |
+| CVE-2026-132165 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2026-11-24 |  | 🔍 investigated |
 | CVE-2026-136716 | Drupal Core | Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability | 2026-11-27 |  | — |
-| CVE-2026-154269 | Drupal Core | Drupal Core Missing Authorization Vulnerability | 2026-12-17 |  | — |
+| CVE-2026-154269 | Drupal Core | Drupal Core Missing Authorization Vulnerability | 2026-12-17 |  | ✅ Probe: `apps.drupal-jsonapi` |
 | CVE-2026-9082 | Drupal Core | Drupal Core SQL Injection Vulnerability | 2026-05-22 |  | ✅ Probe: `apps.drupal-jsonapi` |
 | CVE-2018-7600 | Drupal Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.drupal` |
 | CVE-2020-13671 | Drupal Drupal core | Drupal core Un-restricted Upload of File | 2022-01-18 |  | — |
 | CVE-2014-3120 | Elastic Elasticsearch | Elasticsearch Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.elasticsearch-scripting` |
 | CVE-2015-1427 | Elastic Elasticsearch | Elasticsearch Groovy Scripting Engine Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.elasticsearch-scripting` |
-| CVE-2019-7609 | Elastic Kibana | Kibana Arbitrary Code Execution | 2022-01-10 |  | — |
+| CVE-2019-7609 | Elastic Kibana | Kibana Arbitrary Code Execution | 2022-01-10 |  | ✅ Probe: `apps.kibana-timelion` |
 | CVE-2017-17562 | Embedthis GoAhead | Embedthis GoAhead Remote Code Execution Vulnerability | 2021-12-10 |  | ✅ Generic: `http.cgi-env` |
 | CVE-2020-17463 | Fuel CMS Fuel CMS | Fuel CMS SQL Injection Vulnerability | 2021-12-10 |  | — |
 | CVE-2026-60004 | Gitea Gitea | Gitea Code Injection Vulnerability | 2026-08-25 |  | — |
@@ -400,7 +400,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-55255 | Langflow Langflow | Langflow Authorization Bypass Through User-Controlled Key Vulnerability | 2026-07-07 |  | — |
 | CVE-2021-3129 | Laravel Ignition | Laravel Ignition File Upload Vulnerability | 2023-09-18 | yes | ✅ Probe: `discovery.files` |
 | CVE-2018-15133 | Laravel Laravel Framework | Laravel Deserialization of Untrusted Data Vulnerability | 2024-01-16 |  | — |
-| CVE-2025-54068 | Laravel Livewire | Laravel Livewire Code Injection Vulnerability | 2026-03-20 |  | — |
+| CVE-2025-54068 | Laravel Livewire | Laravel Livewire Code Injection Vulnerability | 2026-03-20 |  | 🔍 investigated |
 | CVE-2020-7961 | Liferay Liferay Portal | Liferay Portal Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.liferay-jsonws` |
 | CVE-2014-3931 | Looking Glass Multi-Router Looking Glass (MRLG) | Multi-Router Looking Glass (MRLG) Buffer Overflow Vulnerability | 2025-07-07 |  | — |
 | CVE-2026-39987 | Marimo Marimo | Marimo Remote Code Execution Vulnerability | 2026-04-23 |  | ✅ Probe: `apps.marimo` |
@@ -423,7 +423,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2024-36401 | OSGeo GeoServer | OSGeo GeoServer GeoTools Eval Injection Vulnerability | 2024-07-15 |  | ✅ Probe: `apps.geoserver` |
 | CVE-2025-58360 | OSGeo GeoServer | OSGeo GeoServer Improper Restriction of XML External Entity Reference Vulnerability | 2025-12-11 |  | ✅ Generic: `inject.xxe` |
 | CVE-2026-120705 | OSGeo GeoServer | OSGeo GeoServer XML Injection Vulnerability | 2026-11-27 |  | 🔍 investigated |
-| CVE-2026-129243 | OSGeo GeoServer | OSGeo GeoServer Incorrect Authorization Vulnerability | 2026-11-27 |  | — |
+| CVE-2026-129243 | OSGeo GeoServer | OSGeo GeoServer Incorrect Authorization Vulnerability | 2026-11-27 |  | ✅ Probe: `apps.geoserver-service` |
 | CVE-2022-24816 | OSGeo JAI-EXT | OSGeo GeoServer JAI-EXT Code Injection Vulnerability | 2024-06-26 |  | ✅ Probe: `apps.geoserver-jiffle` |
 | CVE-2023-49105 | ownCloud ownCloud | ownCloud Improper Authentication Vulnerability | 2026-08-27 |  | ✅ Probe: `apps.owncloud-signed-url` |
 | CVE-2023-49103 | ownCloud ownCloud graphapi | ownCloud graphapi Information Disclosure Vulnerability | 2023-11-30 |  | ✅ Probe: `apps.owncloud-graphapi` |
@@ -437,7 +437,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-8816 | Pi-hole AdminLTE | Pi-Hole AdminLTE Remote Code Execution Vulnerability | 2021-12-10 |  | — |
 | CVE-2020-8644 | PlaySMS PlaySMS | PlaySMS Server-Side Template Injection Vulnerability | 2021-11-03 |  | — |
 | CVE-2017-1000486 | Primetek Primefaces Application | Primetek Primefaces Remote Code Execution Vulnerability | 2022-01-10 |  | — |
-| CVE-2026-133968 | Project MONAI MONAI Label | Project MONAI MONAI Label Path Traversal Vulnerability | 2026-11-23 |  | — |
+| CVE-2026-133968 | Project MONAI MONAI Label | Project MONAI MONAI Label Path Traversal Vulnerability | 2026-11-23 |  | ✅ Probe: `apps.monai-label` |
 | CVE-2024-11680 | ProjectSend ProjectSend | ProjectSend Improper Authentication Vulnerability | 2024-12-03 |  | — |
 | CVE-2014-0130 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2016-0752 | Rails Ruby on Rails | Ruby on Rails Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `inject.path-traversal` |
@@ -445,7 +445,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-62593 | Ray-Project Ray | Ray-Project Ray Code Injection Vulnerability | 2026-08-17 |  | — |
 | CVE-2020-10221 | rConfig rConfig | rConfig OS Command Injection Vulnerability | 2021-11-03 |  | — |
 | CVE-2025-11953 | React Native Community CLI | React Native Community CLI OS Command Injection Vulnerability | 2026-02-05 |  | — |
-| CVE-2010-0738 | Red Hat JBoss | Red Hat JBoss Authentication Bypass Vulnerability | 2022-05-25 | yes | — |
+| CVE-2010-0738 | Red Hat JBoss | Red Hat JBoss Authentication Bypass Vulnerability | 2022-05-25 | yes | ✅ Generic: `http.forbidden-bypass` |
 | CVE-2010-1428 | Red Hat JBoss | Red Hat JBoss Information Disclosure Vulnerability | 2022-05-25 | yes | — |
 | CVE-2017-12149 | Red Hat JBoss Application Server | Red Hat JBoss Application Server Remote Code Execution Vulnerability | 2021-12-10 | yes | ✅ Probe: `apps.jboss-invoker` |
 | CVE-2018-14667 | Red Hat JBoss RichFaces Framework | Red Hat JBoss RichFaces Framework Expression Language Injection Vulnerability | 2023-09-28 |  | — |
@@ -471,10 +471,10 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2018-1273 | VMware Tanzu Spring Data Commons | VMware Tanzu Spring Data Commons Property Binder Vulnerability | 2022-03-25 | yes | ✅ Generic: `inject.ssti` |
 | CVE-2025-24016 | Wazuh Wazuh Server | Wazuh Server Deserialization of Untrusted Data Vulnerability | 2025-06-10 |  | — |
 | CVE-2019-15107 | Webmin Webmin | Webmin Command Injection Vulnerability | 2022-03-25 | yes | ✅ Probe: `apps.webmin` |
-| CVE-2026-48907 | Widget Factory Joomla Content Editor | Widget Factory Joomla Content Editor Improper Access Control Vulnerability | 2026-06-16 |  | — |
+| CVE-2026-48907 | Widget Factory Joomla Content Editor | Widget Factory Joomla Content Editor Improper Access Control Vulnerability | 2026-06-16 |  | ✅ Probe: `apps.joomla-jce` |
 | CVE-2026-60137 | WordPress Core | WordPress Core SQL Injection Vulnerability | 2026-07-21 |  | ✅ Probe: `apps.wordpress.wp2shell` |
 | CVE-2026-63030 | WordPress Core | WordPress Core Interpretation Conflict Vulnerability | 2026-07-21 |  | ✅ Probe: `apps.wordpress.wp2shell` |
-| CVE-2026-87902 | WordPress Core | WordPress Core Remote File Inclusion Vulnerability | 2026-09-25 |  | — |
+| CVE-2026-87902 | WordPress Core | WordPress Core Remote File Inclusion Vulnerability | 2026-09-25 |  | ✅ Probe: `apps.wordpress-template` |
 | CVE-2020-25213 | WordPress File Manager Plugin | WordPress File Manager Plugin Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.wordpress-file-manager` |
 | CVE-2020-11738 | WordPress Snap Creek Duplicator Plugin | WordPress Snap Creek Duplicator Plugin File Download Vulnerability | 2021-11-03 |  | ✅ Generic: `inject.path-traversal` |
 | CVE-2019-9978 | WordPress Social Warfare Plugin | WordPress Social Warfare Plugin Cross-Site Scripting (XSS) Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.wordpress-social-warfare` |
@@ -482,7 +482,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2022-29464 | WSO2 Multiple Products | WSO2 Multiple Products Unrestrictive Upload of File Vulnerability | 2022-04-25 | yes | ✅ Probe: `apps.wso2` |
 | CVE-2026-5430 | WSO2 Multiple Products | WSO2 Multiple Products Path Traversal Vulnerability | 2026-09-24 |  | — |
 | CVE-2025-24893 | XWiki Platform | XWiki Platform Eval Injection Vulnerability | 2025-10-30 |  | ✅ Probe: `apps.xwiki-groovy` |
-| CVE-2024-58136 | Yiiframework Yii | Yiiframework Yii Improper Protection of Alternate Path Vulnerability | 2025-05-02 |  | — |
+| CVE-2024-58136 | Yiiframework Yii | Yiiframework Yii Improper Protection of Alternate Path Vulnerability | 2025-05-02 |  | ✅ Probe: `apps.craftcms` |
 | CVE-2022-23131 | Zabbix Frontend | Zabbix Frontend Authentication Bypass Vulnerability | 2022-02-22 |  | ✅ Probe: `apps.zabbix-saml` |
 | CVE-2022-23134 | Zabbix Frontend | Zabbix Frontend Improper Access Control Vulnerability | 2022-02-22 |  | ✅ Probe: `apps.zabbix-setup` |
 | CVE-2026-102489 | Zammad GmbH Zammad | Zammad GmbH Zammad Session Fixation Vulnerability | 2026-10-02 |  | — |

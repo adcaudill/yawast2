@@ -2144,7 +2144,7 @@
   },
   {
     "id": "apps.drupal-jsonapi",
-    "name": "Drupal entity query SQL injection through JSON:API (CVE-2026-9082)",
+    "name": "Drupal JSON:API SQL injection and access bypass (CVE-2026-9082, CVE-2026-154269)",
     "description": "On Drupal's JSON:API, filters a node collection with an IN value whose array key holds a marker and a parenthesis: PDO's error showing the marker in the SQL means anyone writes into the query (PostgreSQL sites).",
     "phase": "active",
     "intrusiveness": "safe",
@@ -2155,7 +2155,8 @@
       "sqli"
     ],
     "rules": [
-      "app.drupal.cve-2026-9082"
+      "app.drupal.cve-2026-9082",
+      "app.drupal.cve-2026-154269"
     ]
   },
   {
@@ -2303,6 +2304,21 @@
     ],
     "rules": [
       "app.geoserver.cve-2022-24816"
+    ]
+  },
+  {
+    "id": "apps.geoserver-service",
+    "name": "GeoServer service security bypassed by a prefix (CVE-2026-129243)",
+    "description": "Asks GeoServer's WFS to drop a stored query that doesn't exist as service=WFS and as service=x/WFS: the first refused and the second answered by WFS means anyone runs administrators' operations. Nothing changes.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "auth"
+    ],
+    "rules": [
+      "app.geoserver.cve-2026-129243"
     ]
   },
   {
@@ -2810,6 +2826,22 @@
     ]
   },
   {
+    "id": "apps.joomla-jce",
+    "name": "Joomla JCE administration tasks without credentials (CVE-2026-48907)",
+    "description": "Asks the site for JCE's cpanel.feed administration task without credentials or a token: the feed answered means anyone runs JCE's administration tasks, profile imports included. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "joomla",
+      "auth",
+      "upload"
+    ],
+    "rules": [
+      "app.joomla.cve-2026-48907"
+    ]
+  },
+  {
     "id": "apps.kafka-ui",
     "name": "kafka-ui Groovy message filter (CVE-2023-52251)",
     "description": "On kafka-ui, searches a topic's messages with the Groovy filter a*b == product and with the product off by one: messages for one and none for the other mean anyone runs code on the server. GET requests only.",
@@ -2839,6 +2871,22 @@
     ],
     "rules": [
       "app.kestra.cve-2026-49869"
+    ]
+  },
+  {
+    "id": "apps.kibana-timelion",
+    "name": "Kibana Timelion prototype pollution (CVE-2019-7609)",
+    "description": "Reads Kibana's version from /api/status and, before 5.6.15 or 6.6.1, runs a harmless Timelion expression: Timelion answering means anyone pollutes the Kibana process and runs code (firm: the release).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kibana",
+      "elastic",
+      "rce"
+    ],
+    "rules": [
+      "app.kibana.cve-2019-7609"
     ]
   },
   {
@@ -3045,6 +3093,23 @@
     "rules": [
       "app.mlflow.cve-2023-2780",
       "app.mlflow.cve-2023-2356"
+    ]
+  },
+  {
+    "id": "apps.monai-label",
+    "name": "MONAI Label datastore path traversal (CVE-2026-133968)",
+    "description": "On MONAI Label, uploads a marker image named labels/../yawast-\u003crandom\u003e (back inside the datastore): the name kept with its ../ means anyone writes files anywhere the server can. The image is deleted.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "monai",
+      "ai",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.monai-label.cve-2026-133968"
     ]
   },
   {
@@ -4664,6 +4729,21 @@
     ],
     "rules": [
       "app.wordpress.cve-2019-9978"
+    ]
+  },
+  {
+    "id": "apps.wordpress-template",
+    "name": "WordPress page template file inclusion (CVE-2026-87902)",
+    "description": "On WordPress, asks for a page with a pagename climbing from the theme's page-templates directory to core's wp-links-opml.php: its OPML on the page's URL means anyone includes the site's PHP files. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "lfi"
+    ],
+    "rules": [
+      "app.wordpress.cve-2026-87902"
     ]
   },
   {

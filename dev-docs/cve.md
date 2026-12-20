@@ -53,7 +53,10 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, GeoServer's CVE-2026-120705 (the
+  OneDev's CVE-2024-45309, Drupal's CVE-2026-132165 (the installer
+  re-runs only when the database looks gone, which takes exhausting the
+  server's connections), Livewire's CVE-2025-54068 (telling 3.6.3 from
+  3.6.4 harmlessly would take building a hydration gadget), GeoServer's CVE-2026-120705 (the
   GetFeatureById ID injection reproduced on 2.28.5 and on 2.28.6, the
   fixed release, alike; an XInclude in it never resolved, so nothing told
   them apart), Pipeline:
@@ -169,6 +172,7 @@ adds its row.
 | Apache ActiveMQ 6 | CVE-2024-32114 | Jolokia and the message API without credentials (Jolokia's version read) | `app.activemq.cve-2024-32114` | `apps.activemq-api`, safe | Probe, validated (6.1.1) |
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
+| JBoss EAP | CVE-2010-0738 | The JMX console's constraint names only GET and POST: HEAD gets the console (its page's length, where GET is refused) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe (firm) | Generic, validated (EAP 5.0's constraint on AS 6.1) |
 | Apache Shiro | CVE-2010-3863 | Paths compared uncanonicalized (`/./page` passes the rules) | `app.shiro.cve-2010-3863` | `apps.shiro-bypass`, safe | Probe, validated (1.0.0) |
 | Apache Shiro | CVE-2010-3863 | The same, `/./page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.0.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
@@ -181,6 +185,7 @@ adds its row.
 | GeoServer | CVE-2021-40822 | TestWfsPost fetches URLs on its own host, any port (its page through the loopback address; the product catalog gives the form) | `inject.ssrf` | `inject.ssrf`, intrusive (a form) | Generic, validated (2.19.1) |
 | GeoServer | CVE-2025-58360 | A WMS GetMap request whose SLD body resolves external entities (the product catalog gives the request) | `inject.xxe` | `inject.xxe`, intrusive | Generic, validated (2.25.2) |
 | GeoServer (JAI-EXT) | CVE-2022-24816 | A Jiffle script closes its comment into Java (a class throwing a computed product) | `app.geoserver.cve-2022-24816` | `apps.geoserver-jiffle`, safe | Probe, validated (2.17.2) |
+| GeoServer | CVE-2026-129243 | A service name with a prefix (`x/WFS`) escapes the service rules (DropStoredQuery of a query that doesn't exist answered, refused as `WFS`) | `app.geoserver.cve-2026-129243` | `apps.geoserver-service`, safe | Probe, validated (2.28.5) |
 | Liferay Portal | CVE-2020-7961 | JSONWS builds the class a parameter names (c3p0's setter parse error names a marker; nothing deserialized) | `app.liferay.cve-2020-7961` | `apps.liferay-jsonws`, safe | Probe, validated (7.2.0 GA1) |
 | Mirth Connect | CVE-2023-43208 | XStream parses the API's body before the login check (commons-collections' inert ConstantTransformer parsed, a missing class not) | `app.mirth.cve-2023-43208` | `apps.mirth-connect`, safe | Probe, validated (4.4.0) |
 | Spring Cloud Gateway | CVE-2022-22947 | SpEL in a route added through the actuator (a computed product; the route removed) | `app.spring-cloud-gateway.cve-2022-22947` | `apps.spring-cloud-gateway`, dangerous (safe: a note on the actuator) | Probe, validated (3.1.0) |
@@ -383,6 +388,7 @@ adds its row.
 | Kestra | CVE-2026-49869 | Paths ending in `/configs` skip authentication (the flow API answers a random namespace's flow without credentials; nothing created) | `app.kestra.cve-2026-49869` | `apps.kestra`, safe | Probe, validated (1.3.20) |
 | Metabase | CVE-2026-72898 | A password reset takes a `user-id` key that reaches the user lookup's SQL (the key taken where fixed releases refuse it; no SQL sent) | `app.metabase.cve-2026-72898` | `apps.metabase-reset`, safe (firm) | Probe, validated (0.62.7) |
 | marimo | CVE-2026-39987 | `/terminal/ws` opens a shell without the token (its prompt read; nothing typed) | `app.marimo.cve-2026-39987` | `apps.marimo`, safe | Probe, validated (0.22.5) |
+| MONAI Label | CVE-2026-133968 | The datastore keeps an upload's name as given, `../` included (a marker that climbs back into the datastore; deleted) | `app.monai-label.cve-2026-133968` | `apps.monai-label`, intrusive | Probe, validated (0.8.5) |
 | Langflow | CVE-2025-34291 | Any origin allowed with credentials (a credentialed `*`, the origin reflected to a request with a cookie): any site reads `/api/v1/refresh`'s tokens, the refresh cookie being `SameSite=None` | `http.cors.origin-reflected` (naming the CVE on Langflow) | `http.cors`, safe | Generic, validated (1.6.9; the defaults are unchanged through 1.8.1, the releases called fixed, so they report it too) |
 | Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
 | ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
@@ -446,11 +452,13 @@ adds its row.
 | Microsoft OMI | CVE-2021-38647 | OMIGOD: a WS-Management request without an Authorization header handled (OMI_Identify enumerated) | `app.omi.cve-2021-38647` | `apps.omi`, safe | Probe, validated (1.6.8-0) |
 | Elasticsearch | CVE-2014-3120 | Dynamic MVEL scripts in searches (a computed product) | `app.elasticsearch.cve-2014-3120` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.1.1) |
 | Elasticsearch | CVE-2015-1427 | Groovy sandbox escaped by reflection (reads the default locale) | `app.elasticsearch.cve-2015-1427` | `apps.elasticsearch-scripting`, safe | Probe, validated (1.4.2) |
+| Kibana | CVE-2019-7609 | Timelion's `props()` writes through `__proto__` (firm: an affected release whose Timelion answers; the pollution isn't tried) | `app.kibana.cve-2019-7609` | `apps.kibana-timelion`, safe (firm) | Probe, validated (6.5.4) |
 | Apache APISIX | CVE-2020-13945 | The Admin API's default key lists the routes | `app.apisix.cve-2020-13945` | `apps.apisix`, safe | Probe, validated (2.11.0) |
 | Apache APISIX | CVE-2022-24112 | `batch-requests` with `X-Real-IP: 127.0.0.1` passes the Admin API's address rule (lists the routes with the default key) | `app.apisix.cve-2022-24112` | `apps.apisix`, safe | Probe, validated (2.12.0) |
 | Apache Unomi | CVE-2020-13942 | A condition's `script::` parameter runs as MVEL through `/context.json` (`Thread.sleep`, timed) | `app.unomi.cve-2020-13942` | `apps.unomi`, safe | Probe, validated (1.5.1) |
 | Craft CMS | CVE-2023-41892 | `conditions/render` builds an object the request names (FnStream calling `phpcredits`) | `app.craftcms.cve-2023-41892` | `apps.craftcms`, safe | Probe, validated (4.4.14) |
 | Craft CMS | CVE-2025-32432 | The image transform action builds the handle's behavior (FnStream calling `phpcredits`) with the login page's CSRF token | `app.craftcms.cve-2025-32432` | `apps.craftcms`, safe | Probe, validated (4.4.14, 4.4.15, 5.5.1.1) |
+| Yii 2 (as Craft CMS uses it) | CVE-2024-58136 | A behavior attached by its `__class` key, past Yii's `class` check: the same request as Craft's CVE-2025-32432 (an FnStream calling `phpcredits()`) | `app.craftcms.cve-2025-32432` | `apps.craftcms`, safe | Probe, validated (Craft 4.4.14, 4.4.15, 5.5.1.1; `test/labs/craftcms`) |
 | Craft CMS | CVE-2024-56145 | Options read from the query string (`register_argc_argv`): `?--templatesPath=` a missing directory under `/proc` makes the home page not found | `app.craftcms.cve-2024-56145` | `apps.craftcms`, safe (firm) | Probe, validated (5.5.1.1) |
 | Metabase | CVE-2021-41277 | `/api/geojson` fetches `file:` URLs (reads /etc/passwd) | `app.metabase.cve-2021-41277` | `apps.metabase`, safe | Probe, validated (0.40.4) |
 | Metabase | CVE-2021-41277 | The same, `url=file:///etc/passwd` | `inject.path-traversal` | `inject.path-traversal`, safe | Generic, validated (0.40.4) |
@@ -462,6 +470,7 @@ adds its row.
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Drupal 8 | CVE-2019-6340 | REST unserializes a link field's options before checking permissions (a Guzzle FnStream calls `phpinfo()`; nothing created) | `app.drupal.cve-2019-6340` | `apps.drupal-rest`, safe | Probe, validated (8.6.9) |
 | Drupal (PostgreSQL) | CVE-2026-9082 | A JSON:API filter value's array key goes into the entity query's placeholder name (PDO's error shows the marker) | `app.drupal.cve-2026-9082` | `apps.drupal-jsonapi`, safe | Probe, validated (11.3.9) |
+| Drupal | CVE-2026-154269 | JSON:API filter paths through a reference's meta property reach fields past access checks (the path taken; fixed releases refuse it) | `app.drupal.cve-2026-154269` | `apps.drupal-jsonapi`, safe (firm) | Probe, validated (11.3.9, 11.3.10, 11.4.14) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
 | Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
@@ -513,6 +522,8 @@ adds its row.
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
 | File Manager (WordPress plugin) | CVE-2020-25213 | elFinder's connector answers anyone (its directory listed; nothing uploaded) | `app.wordpress.cve-2020-25213` | `apps.wordpress-file-manager`, safe | Probe, validated (6.0) |
 | Social Warfare (WordPress plugin) | CVE-2019-9978 | `swp_url` fetches a URL and evaluates what it holds (firm from the readme; certain with `--oob`: the out-of-band host fetched, nothing evaluated) | `app.wordpress.cve-2019-9978` | `apps.wordpress-social-warfare`, safe | Probe, validated (3.5.2) |
+| WordPress | CVE-2026-87902 | `pagename` climbs out of a theme's `page-` directory and `get_page_template()` includes core's `wp-links-opml.php` (its OPML on a page's URL) | `app.wordpress.cve-2026-87902` | `apps.wordpress-template`, safe | Probe, validated (7.1.1) |
+| JCE (Joomla extension) | CVE-2026-48907 | Administration tasks answer the site's `index.php` without credentials (`cpanel.feed` read) | `app.joomla.cve-2026-48907` | `apps.joomla-jce`, safe | Probe, validated (2.9.99.4) |
 | Loginizer (WordPress plugin) | CVE-2020-27615 | A failed sign-in's username reaches SQL (not tried: each try counts toward its lockout) | `app.wordpress.cve-2020-27615` | `apps.wordpress-loginizer`, safe | Version (readme), validated (1.6.3) |
 | WP Fastest Cache (WordPress plugin) | CVE-2023-6063 | A wordpress_logged_in cookie's user name reaches SQL (time-based, balanced) | `app.wordpress.cve-2023-6063` | `apps.wordpress-fastest-cache`, intrusive | Probe, validated (1.2.1) |
 | WooCommerce Payments (WordPress plugin) | CVE-2023-28121 | A header names the user a request runs as (users/me answered as user 1) | `app.wordpress.cve-2023-28121` | `apps.wordpress-woocommerce-payments`, safe | Probe, validated (5.6.1) |

@@ -209,7 +209,13 @@ with yawast's path.
 | [kestra](kestra/) | `apps.kestra` | Kestra 1.3.20 (CVE-2026-49869: /configs paths skip authentication) and 1.3.21; checked by `validate.py` |
 | [metabase-reset](metabase-reset/) | `apps.metabase-reset` | Metabase 0.62.7 (CVE-2026-72898: a reset's user-id key reaches SQL) and 0.62.9; checked by `validate.py` |
 | [gpustack](gpustack/) | `apps.gpustack` | GPUStack 2.1.1 (CVE-2026-102895: a loopback header makes the administrator) and 2.2.0; checked by `validate.py` |
-| [drupal-jsonapi](drupal-jsonapi/) | `apps.drupal-jsonapi` | Drupal 11.3.9 on PostgreSQL (CVE-2026-9082: a JSON:API filter key in the SQL) and 11.3.10; checked by `validate.py` |
+| [drupal-jsonapi](drupal-jsonapi/) | `apps.drupal-jsonapi` | Drupal on PostgreSQL: 11.3.9 (CVE-2026-9082: a JSON:API filter key in the SQL), 11.3.10, 11.4.14 (CVE-2026-154269: filters past access checks) and 11.4.15; checked by `validate.py` |
+| [wordpress-template](wordpress-template/) | `apps.wordpress-template` | WordPress 7.1.1 (CVE-2026-87902: pagename climbs out of page-templates) and 7.1.2, Twenty Twelve active; checked by `validate.py` |
+| [kibana-timelion](kibana-timelion/) | `apps.kibana-timelion` | Kibana 6.5.4 (CVE-2019-7609, firm) and 6.6.1, each with Elasticsearch 6.8.6; checked by `validate.py` |
+| [geoserver-service](geoserver-service/) | `apps.geoserver-service` | GeoServer 2.28.5 (CVE-2026-129243: x/WFS escapes the service rules) and 2.28.6; checked by `validate.py` |
+| [jboss-verb](jboss-verb/) | `http.forbidden-bypass` | JBoss's JMX console constrained for GET and POST (CVE-2010-0738: HEAD gets through) and for every method; checked by `validate.py` |
+| [monai-label](monai-label/) | `apps.monai-label` | MONAI Label 0.8.5 (CVE-2026-133968: upload names keep ../) and 0.8.6; checked by `validate.py` |
+| [joomla-jce](joomla-jce/) | `apps.joomla-jce` | Joomla 5 with JCE 2.9.99.4 (CVE-2026-48907: administration tasks for anyone) and 2.9.99.5 (`setup.sh`); checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |
