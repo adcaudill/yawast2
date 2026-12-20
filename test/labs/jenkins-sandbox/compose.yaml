@@ -1,0 +1,22 @@
+# vulhub's Jenkins 2.138 (security off) with its Script Security and
+# Pipeline: Groovy plugins at three sets of versions, for apps.jenkins-sandbox
+# (a class whose constructor runs when a script is only checked): 1.48/2.56
+# (CVE-2019-1003000, CVE-2019-1003029, CVE-2019-1003030), 1.53/2.56
+# (CVE-2019-1003029, CVE-2019-1003030), and 1.54/2.64 (fixed). See README.md.
+#   docker compose -f test/labs/jenkins-sandbox/compose.yaml up -d --build
+x-jenkins: &jenkins
+  platform: linux/amd64
+  init: true
+services:
+  jenkins-148:
+    <<: *jenkins
+    build: {context: ./app, args: {SCRIPT_SECURITY: "1.48", WORKFLOW_CPS: "2.56"}}
+    ports: ["127.0.0.1:10883:8080"]
+  jenkins-153:
+    <<: *jenkins
+    build: {context: ./app, args: {SCRIPT_SECURITY: "1.53", WORKFLOW_CPS: "2.56"}}
+    ports: ["127.0.0.1:10884:8080"]
+  jenkins-fixed:
+    <<: *jenkins
+    build: {context: ./app, args: {SCRIPT_SECURITY: "1.54", WORKFLOW_CPS: "2.64"}}
+    ports: ["127.0.0.1:10885:8080"]

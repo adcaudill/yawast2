@@ -1,0 +1,14 @@
+# Apache ActiveMQ's web console from vulhub's images, for
+# apps.activemq-fileserver (CVE-2016-3088: /fileserver/ stores what anyone
+# PUTs): 5.11.1 and 5.17.3 (fixed; the console asks for credentials, and
+# the fileserver is gone). See README.md.
+#   docker compose -f test/labs/activemq-fileserver/compose.yaml up -d
+services:
+  activemq-5111:
+    image: vulhub/activemq:5.11.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10886:8161"]
+  activemq-5173:
+    image: vulhub/activemq:5.17.3
+    platform: linux/amd64
+    ports: ["127.0.0.1:10887:8161"]

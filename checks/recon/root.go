@@ -4,6 +4,8 @@ package recon
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -47,6 +49,15 @@ func (Root) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	if err != nil {
+		// A WS-Management server (OMI, on 5985 and 5986) closes the
+		// connection on a GET: its answer to an Identify, which the
+		// protocol lets anyone send, is the target's response.
+		if r := wsmanIdentify(ctx, env); r != nil {
+			env.Note("the target is a WS-Management server (it answered an Identify at /wsman); apps.omi tests it")
+			ex, err = r, nil
+		}
+	}
+	if err != nil {
 		if m := err.Error(); strings.Contains(m, "tls: certificate required") || strings.Contains(m, "tls: bad certificate") ||
 			strings.Contains(m, "tls: unknown certificate") {
 			return fmt.Errorf("fetching target: %w (the server wants a TLS client certificate: --client-cert)", err)
@@ -82,4 +93,22 @@ func followRedirects(ctx context.Context, env *engine.Env, ex *httpx.Exchange) {
 		engine.Append(env.KB, facts.Pages, next)
 		ex = next
 	}
+}
+
+// wsmanIdentify is the exchange of a WS-Management Identify posted to the
+// target's /wsman, when it is answered as one; otherwise nil.
+func wsmanIdentify(ctx context.Context, env *engine.Env) *httpx.Exchange {
+	const identify = `<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" ` +
+		`xmlns:wsmid="http://schemas.dmtf.org/wbem/wsman/identity/1/wsmanidentity.xsd"><s:Header/><s:Body><wsmid:Identify/></s:Body></s:Envelope>`
+	u := env.Target.ResolveReference(&url.URL{Path: "/wsman"}).String()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(identify))
+	if err != nil {
+		return nil
+	}
+	req.Header.Set("Content-Type", "application/soap+xml;charset=UTF-8")
+	ex, err := env.HTTP.Do(req)
+	if err != nil || ex.Response.StatusCode != http.StatusOK || !strings.Contains(string(ex.Body), "IdentifyResponse") {
+		return nil
+	}
+	return ex
 }
