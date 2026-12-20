@@ -44,7 +44,8 @@ const maxForbiddenTargets = 20
 //     the path, on a request for /;
 //   - the client's address as loopback, in the headers proxies set
 //     (X-Forwarded-For, X-Real-IP, X-Client-IP, X-Custom-IP-Authorization,
-//     Forwarded), for rules that allow localhost;
+//     Forwarded, and GPUStack's X-GPUStack-Real-IP, CVE-2026-102895), for
+//     rules that allow localhost;
 //   - a public path in the Host header (Host: example.com/login?yw=):
 //     Starlette before 1.0.1 builds request.url from the Host header and
 //     the path, so its path is the public one, while the router routes the
@@ -150,7 +151,8 @@ var bypasses = []bypass{
 	{name: "loopback client address", path: func(p string) string { return p },
 		headers: func(string) map[string]string {
 			return map[string]string{"X-Forwarded-For": "127.0.0.1", "X-Real-IP": "127.0.0.1", "X-Client-IP": "127.0.0.1",
-				"X-Custom-IP-Authorization": "127.0.0.1", "X-Originating-IP": "127.0.0.1", "Forwarded": "for=127.0.0.1"}
+				"X-Custom-IP-Authorization": "127.0.0.1", "X-Originating-IP": "127.0.0.1", "Forwarded": "for=127.0.0.1",
+				"X-GPUStack-Real-IP": "127.0.0.1"}
 		}},
 }
 

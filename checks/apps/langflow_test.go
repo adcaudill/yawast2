@@ -121,3 +121,36 @@ func TestLangflowPublic(t *testing.T) {
 		mu.Unlock()
 	}
 }
+
+// TestLangflowAutoLogin: a Langflow whose auto_login hands out a token that
+// validate/code runs code for is CVE-2026-0770; one with auto-login off
+// (no token) isn't reported.
+func TestLangflowAutoLogin(t *testing.T) {
+	t.Parallel()
+	for _, autoLogin := range []bool{true, false} {
+		code := langflowSite("1.9.0", true)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/v1/auto_login":
+				if !autoLogin {
+					http.Error(w, `{"detail":"Auto login is disabled"}`, http.StatusBadRequest)
+					return
+				}
+				fmt.Fprint(w, `{"access_token":"lab-token","token_type":"bearer"}`)
+			case "/api/v1/validate/code":
+				if r.Header.Get("Authorization") != "Bearer lab-token" {
+					http.Error(w, `{"detail":"No authentication credentials provided"}`, http.StatusForbidden)
+					return
+				}
+				code.ServeHTTP(w, r)
+			default:
+				code.ServeHTTP(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Langflow{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleLangflowAutoCode)) == 1; got != autoLogin {
+			t.Errorf("auto-login %v: %v", autoLogin, rep.Findings)
+		}
+	}
+}

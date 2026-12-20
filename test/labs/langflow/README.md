@@ -33,3 +33,11 @@ token: the public events route answered 404 on 1.8.1), and deletes the
 flow. 1.9.0 builds the stored, empty flow. With auto login off, a public
 flow's ID would have to be known (a shared playground link), so the check
 doesn't try.
+
+**CVE-2026-0770.** With auto-login on (as Langflow ships), anyone
+`/api/v1/auto_login` signs in has `/api/v1/validate/code` run their code.
+The check posts the same decorator proof with auto_login's token: 1.8.1
+and 1.9.0, auto-login on, run it; 1.2.0 and 1.3.0, auto-login off, hand
+out no token. Sources put the fix after 1.7.3, but 1.9.0 still runs the
+code for an auto-login user, so the check reports the exposure whatever
+the release.

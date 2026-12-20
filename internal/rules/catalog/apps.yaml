@@ -810,6 +810,27 @@ rules:
     cwe: [749]
     tags: [apps, admin]
 
+  - id: app.gpustack.cve-2026-102895
+    name: GPUStack Loopback Administrator (CVE-2026-102895)
+    severity: critical
+    description: >-
+      GPUStack's server before 2.2.0 treats a request from localhost as its
+      administrator and takes the client's address from the
+      X-GPUStack-Real-IP header: yawast's request, refused without
+      credentials, was answered as the administrator with that header set to
+      127.0.0.1. Anyone administers the server, its users, keys and
+      provider credentials, and runs commands on its workers through custom
+      inference backends (exploited in the wild).
+    remediation: >-
+      Update GPUStack to 2.2.0 or later; until then, set
+      force_auth_localhost, have the reverse proxy drop X-GPUStack-Real-IP,
+      and rotate the server's keys and the credentials it holds.
+    cwe: [290, 287]
+    tags: [apps, gpustack, ai, auth]
+    references:
+      - title: GPUStack advisory GHSA-gj9m-f8ph-pmhr
+        url: https://github.com/gpustack/gpustack/security/advisories/GHSA-gj9m-f8ph-pmhr
+
   - id: app.jenkins.cve-2019-1003029
     name: Jenkins Script Security Sandbox Bypass (CVE-2019-1003029)
     severity: critical
@@ -1578,6 +1599,27 @@ rules:
     references:
       - title: Nacos - Authentication
         url: https://nacos.io/en/docs/latest/manual/admin/auth/
+
+  - id: app.drupal.cve-2026-9082
+    name: Drupal Entity Query SQL Injection Through JSON:API (CVE-2026-9082)
+    severity: critical
+    description: >-
+      Drupal from 8.9 up to 10.4.10, 10.5.10, 10.6.9, 11.1.10, 11.2.12 and
+      11.3.10, on PostgreSQL, puts the keys of an IN condition's value array
+      into the SQL's placeholder names, and JSON:API builds that array from
+      the query string: yawast's filter, its key holding a marker and a
+      parenthesis, made PDO refuse the query and show the marker in the
+      SQL. Anyone writes into the site's database queries (exploited in the
+      wild).
+    remediation: >-
+      Update Drupal to a fixed release of its branch (or apply the
+      SA-CORE-2026-004 patch); until then, turn the JSON:API module off, or
+      keep anonymous users from it.
+    cwe: [89]
+    tags: [apps, drupal, php, sqli]
+    references:
+      - title: Drupal security advisory SA-CORE-2026-004
+        url: https://www.drupal.org/sa-core-2026-004
 
   - id: app.drupal.cve-2019-6340
     name: Drupal REST Unserialize (CVE-2019-6340)
@@ -3349,6 +3391,26 @@ rules:
     references:
       - title: NVD - CVE-2021-27905
         url: https://nvd.nist.gov/vuln/detail/CVE-2021-27905
+
+  - id: app.langflow.cve-2026-0770
+    name: Langflow Runs Code for Anyone Auto-Login Signs In (CVE-2026-0770)
+    severity: critical
+    description: >-
+      Langflow signs anyone in through /api/v1/auto_login when auto-login is
+      on (as it ships), and /api/v1/validate/code runs the code of a
+      signed-in user: with the token auto_login handed yawast, without
+      credentials, the posted function's decorator ran and returned the
+      product it computed. Anyone who reaches the server runs code on it
+      (CVE-2026-0770; exploited in the wild). Releases reported fixed still
+      do this while auto-login is on.
+    remediation: >-
+      Turn auto-login off (LANGFLOW_AUTO_LOGIN=false) and require API keys,
+      keep Langflow off networks that don't need it, and update it.
+    cwe: [306, 94]
+    tags: [apps, langflow, python, ai, rce]
+    references:
+      - title: NVD - CVE-2026-0770
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-0770
 
   - id: app.langflow.cve-2025-3248
     name: Langflow Unauthenticated Code Execution (CVE-2025-3248)

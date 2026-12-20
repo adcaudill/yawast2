@@ -5,13 +5,15 @@ computed product, returned by /api/v1/validate/code), 1.3.0 nothing (its
 version rules the probe out; its endpoint wants an API key); at
 --level intrusive, 1.8.1 reports CVE-2026-33017 (a public flow built,
 without credentials, with a component raising an exception holding a
-product), 1.9.0 nothing. Pass
+product), 1.9.0 nothing; and 1.8.1 and 1.9.0, auto-login on, report
+CVE-2026-0770 (validate/code ran a decorator for auto_login's token),
+1.2.0 and 1.3.0, auto-login off, don't. Pass
 yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
-RULE, PUBLIC = "app.langflow.cve-2025-3248", "app.langflow.cve-2026-33017"
+RULE, PUBLIC, AUTO = "app.langflow.cve-2025-3248", "app.langflow.cve-2026-33017", "app.langflow.cve-2026-0770"
 TARGETS = [("1.2.0", "http://127.0.0.1:9431/", [RULE]), ("1.3.0", "http://127.0.0.1:9432/", []),
-           ("1.8.1", "http://127.0.0.1:10847/", [PUBLIC]), ("1.9.0", "http://127.0.0.1:10848/", [])]
+           ("1.8.1", "http://127.0.0.1:10847/", [PUBLIC, AUTO]), ("1.9.0", "http://127.0.0.1:10848/", [AUTO])]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:
@@ -41,7 +43,7 @@ for name, url, vulnerable in TARGETS:
 ok = True
 for name, vulnerable, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (RULE, PUBLIC)})
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (RULE, PUBLIC, AUTO)})
     good = got == sorted(vulnerable)
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
