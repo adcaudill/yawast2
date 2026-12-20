@@ -1528,6 +1528,28 @@ rules:
       - title: OWASP ASVS 5.0 - V14.2.8
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md
 
+  - id: http.upload.image-file-read
+    name: Uploaded Image Reads Server Files (ImageMagick CVE-2022-44268)
+    severity: high
+    description: >-
+      The site processes uploaded images with a tool that reads a file the
+      image names: yawast uploaded a PNG whose "profile" text chunk named
+      /etc/passwd, and the copy the site made held the file's bytes (as
+      hex) in its own text. ImageMagick 7.1.0-49 through at least
+      7.1.0-51 does this
+      (CVE-2022-44268): anyone reads any file the processor can, its
+      configuration and keys among them, by uploading an image and
+      downloading the result.
+    remediation: >-
+      Update ImageMagick to 7.1.1 or later (7.1.0-51 still has it), and strip
+      text chunks before processing (convert -strip, or a policy that
+      disables the PNG coder's profile handling).
+    cwe: [200, 22]
+    tags: [upload, ssrf, information-disclosure]
+    references:
+      - title: NVD - CVE-2022-44268
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-44268
+
   - id: http.upload.zip-slip
     name: Zip Slip in Archive Uploads
     severity: high

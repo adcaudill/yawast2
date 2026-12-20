@@ -3,6 +3,7 @@ package ssti
 import (
 	"context"
 	"html"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/stack"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -136,9 +138,82 @@ func elTest(ctx context.Context, env *engine.Env, p inject.Point) *finding.Findi
 		return f
 	}
 	if env.Allows(engine.Intrusive) && base.Duration < env.Settings.TimeDelay/2 {
-		return t.delay(ctx)
+		if f := t.delay(ctx); f != nil {
+			return f
+		}
+		return t.propertyPath(ctx)
 	}
 	return nil
+}
+
+// propertyPathSleep is SpEL in a property path's index: Spring Data's
+// projection binding (ProjectedPayload, form fields bound by name) reads
+// name[expr] as a property path and evaluates the index as SpEL (Spring
+// Data Commons before 2.0.6 and 1.13.11, CVE-2018-1273). Type references
+// (T(...)) aren't resolved there, so Thread is reached through #this's class.
+const propertyPathSleep = "#this.getClass().forName('java.lang.Thread').sleep({ms})"
+
+// renamed is the point with its parameter sent under name instead (the
+// original name dropped from a form body), its value as it was.
+func (t *elTester) renamed(name string) (inject.Point, bool) {
+	q := t.p
+	switch q.Location {
+	case inject.LocForm:
+		b := url.Values{}
+		for k, vs := range t.p.Body {
+			if k != t.p.Name {
+				b[k] = append([]string(nil), vs...)
+			}
+		}
+		q.Body = b
+	case inject.LocQuery:
+		u := *t.p.URL
+		v := u.Query()
+		v.Del(t.p.Name)
+		u.RawQuery = v.Encode()
+		q.URL = &u
+	default:
+		return q, false
+	}
+	q.Name = name
+	return q, true
+}
+
+// propertyPath sends the parameter named <name>[<Thread.sleep(n), in SpEL>]
+// with its usual value: the answer delayed as asked (inject.ConfirmDelay)
+// means the name's index ran as SpEL. Java sites only (the stack shows it).
+func (t *elTester) propertyPath(ctx context.Context) *finding.Finding {
+	if !stack.Of(t.env).Shows(stack.Language, "java") || strings.ContainsAny(t.p.Name, "[]") {
+		return nil
+	}
+	var last *httpx.Exchange
+	var lastName string
+	send := func(ctx context.Context, secs int) (time.Duration, error) {
+		name := t.p.Name + "[" + strings.ReplaceAll(propertyPathSleep, "{ms}", strconv.Itoa(secs*1000)) + "]"
+		q, ok := t.renamed(name)
+		if !ok {
+			return 0, inject.ErrUnsendable
+		}
+		req, err := q.Build(ctx, t.p.Value, inject.Replace)
+		if err != nil {
+			return 0, err
+		}
+		ex, err := t.env.HTTP.Do(req)
+		if err != nil {
+			return 0, err
+		}
+		if secs > 0 && last == nil {
+			last, lastName = ex, name
+		}
+		return ex.Duration, nil
+	}
+	res, ok, err := inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
+	if err != nil || !ok || last == nil {
+		return nil
+	}
+	return t.finding("property-path delay", lastName+"="+t.p.Value, finding.ConfidenceFirm, last, "",
+		map[string]string{"form": "property path", "engines": "SpEL (Spring Data's property paths)", "delay_s": strconv.Itoa(res.Seconds),
+			"how": "the parameter sent under its name with a SpEL index calling Thread.sleep(n) delayed the answer as asked"})
 }
 
 // shows reports whether s is in ex's page, or in the Location it redirects

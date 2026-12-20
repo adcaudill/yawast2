@@ -1,0 +1,14 @@
+# vulhub's Spring Data web example (a registration form), built from app/
+# against Spring Data Commons 2.0.5 (CVE-2018-1273: a form field's name,
+# read as a property path, runs its index as SpEL) and 2.0.6 (fixed), for
+# the generic inject.el. See README.md.
+#   docker compose -f test/labs/spring-data-commons/compose.yaml up -d --build
+services:
+  commons-205:
+    build: {context: ./app, args: {COMMONS: "2.0.5.RELEASE"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10852:8080"]
+  commons-206:
+    build: {context: ./app, args: {COMMONS: "2.0.6.RELEASE"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10853:8080"]

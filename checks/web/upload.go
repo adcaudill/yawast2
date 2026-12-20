@@ -55,11 +55,12 @@ func (Upload) Meta() engine.Meta {
 		Description: "Uploads an image holding a random marker through each upload form, finds where the site " +
 			"serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and " +
 			"content types filters miss, whose only server-side content is a comment: one that is stripped " +
-			"proves the server ran the file.",
+			"proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the " +
+			"processed copy (ImageMagick's CVE-2022-44268).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"upload", "forms"},
-		Rules:         []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata},
+		Rules:         []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata, ruleUploadFileRead},
 	}
 }
 
@@ -187,6 +188,12 @@ func (u *uploader) run(ctx context.Context) {
 	stem := "yawast-" + strings.ToLower(inject.Letters(10))
 	marker := "yw" + strings.ToLower(inject.Letters(12))
 	base, ex, served, where := u.baseline(ctx, stem, marker)
+	// An image the site processes into a copy of its own (resized, under a
+	// new name) is never served back as sent: the profile probe looks at
+	// the copy, whether or not the baseline was found.
+	if f := u.imageFileRead(ctx, stem); f != nil {
+		u.env.Emit(*f)
+	}
 	if served == nil {
 		return
 	}

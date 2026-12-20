@@ -344,3 +344,28 @@ func TestStaticTraversalWebInfEmptySegment(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalEmptyHost: a server in virtual host mode that opens
+// <host>/<path> serves /etc/passwd for an empty Host header (mini_httpd
+// before 1.30, CVE-2018-18778); one that refuses it isn't reported.
+func TestStaticTraversalEmptyHost(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Host == "" && r.URL.Path == "/etc/passwd" && vulnerable {
+				fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, web.StaticTraversal{})
+		srv.Close()
+		got := false
+		for _, f := range rep.Findings {
+			got = got || f.Evidence.Data["technique"] == "empty-host"
+		}
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
