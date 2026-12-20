@@ -46,6 +46,10 @@ const maxForbiddenTargets = 20
 //     (X-Forwarded-For, X-Real-IP, X-Client-IP, X-Custom-IP-Authorization,
 //     Forwarded, and GPUStack's X-GPUStack-Real-IP, CVE-2026-102895), for
 //     rules that allow localhost;
+//   - the HEAD method, where a security constraint names only GET and POST
+//     (JBoss EAP 4.3 and 5.0's JMX console, CVE-2010-0738: HEAD runs the
+//     console's actions): a 2xx whose Content-Length isn't the refusal's,
+//     where a HEAD for a path that doesn't exist isn't answered so;
 //   - a public path in the Host header (Host: example.com/login?yw=):
 //     Starlette before 1.0.1 builds request.url from the Host header and
 //     the path, so its path is the public one, while the router routes the
@@ -84,6 +88,8 @@ type bypass struct {
 	// host, if set, is the Host header to send for the site's own host
 	// (the request is written by hand).
 	host func(h string) string
+	// method, if set, replaces GET.
+	method string
 	// replaces says the way names no page of its own (the last segment
 	// becomes spaces): it can't be held to a sibling's answer, so a
 	// sibling that doesn't exist must be refused instead, and this
@@ -142,6 +148,7 @@ var bypasses = []bypass{
 		headers: func(p string) map[string]string { return map[string]string{"X-Original-URL": p} }},
 	{name: "X-Rewrite-URL", path: func(string) string { return "/" },
 		headers: func(p string) map[string]string { return map[string]string{"X-Rewrite-URL": p} }},
+	{name: "HEAD method", path: func(p string) string { return p }, method: http.MethodHead},
 	{name: "path in the Host header (/)", path: func(p string) string { return p },
 		host: func(h string) string { return h + "/?yw=" }},
 	{name: "path in the Host header (/login)", path: func(p string) string { return p },
@@ -196,6 +203,13 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 		missing := strings.TrimSuffix(p[:strings.LastIndexByte(strings.TrimSuffix(p, "/"), '/')+1], "/") + "/yw" + strings.ToLower(inject.Letters(8))
 		for _, b := range append(append([]bypass(nil), bypasses...), prefixes...) {
 			ex := tryBypass(ctx, env, t.Request.URL, b, p)
+			if b.method == http.MethodHead {
+				if headBypassed(ctx, env, t, b, ex, missing) {
+					emitBypass(env, t, b, ex, p)
+					break
+				}
+				continue
+			}
 			if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || len(ex.Body) == 0 {
 				continue
 			}
@@ -215,27 +229,7 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 					continue // the way gets this page for anything
 				}
 			}
-			ev := ex.Evidence()
-			ev.Label = "With the " + b.name
-			ev.Data = map[string]string{"technique": b.name, "refused_status": strconv.Itoa(t.Response.StatusCode),
-				"status": strconv.Itoa(ex.Response.StatusCode), "request": ex.Request.URL.RequestURI()}
-			if b.host != nil {
-				ev.Data["headers"] = "Host: " + b.host(t.Request.URL.Host)
-			}
-			if b.headers != nil {
-				var hs []string
-				for k, v := range b.headers(p) {
-					hs = append(hs, k+": "+v)
-				}
-				sort.Strings(hs)
-				ev.Data["headers"] = strings.Join(hs, "; ")
-			}
-			ev.Related = append(ev.Related, t.Exchange("The refusal"))
-			env.Emit(finding.Finding{
-				RuleID: ruleForbiddenBypass, Confidence: finding.ConfidenceFirm,
-				Location: finding.Location{URL: t.Request.URL.String(), Method: http.MethodGet},
-				Evidence: ev,
-			})
+			emitBypass(env, t, b, ex, p)
 			break
 		}
 	}
@@ -281,7 +275,11 @@ func publicPrefixBypasses(env *engine.Env) []bypass {
 func tryBypass(ctx context.Context, env *engine.Env, u *url.URL, b bypass, p string) *httpx.Exchange {
 	raw := b.path(p)
 	target := u.Scheme + "://" + u.Host + raw
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	method := http.MethodGet
+	if b.method != "" {
+		method = b.method
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, nil)
 	if err != nil {
 		return nil
 	}
@@ -400,4 +398,58 @@ func refusedURLs(ctx context.Context, env *engine.Env) []*httpx.Exchange {
 		out = out[:maxForbiddenTargets]
 	}
 	return out
+}
+
+// emitBypass reports t reached in way b (ex).
+func emitBypass(env *engine.Env, t *httpx.Exchange, b bypass, ex *httpx.Exchange, p string) {
+	ev := ex.Evidence()
+	ev.Label = "With the " + b.name
+	ev.Data = map[string]string{"technique": b.name, "refused_status": strconv.Itoa(t.Response.StatusCode),
+		"status": strconv.Itoa(ex.Response.StatusCode), "request": ex.Request.URL.RequestURI()}
+	if b.method != "" {
+		ev.Data["method"] = b.method
+		ev.Data["content_length"] = strconv.FormatInt(headLength(ex), 10)
+	}
+	if b.host != nil {
+		ev.Data["headers"] = "Host: " + b.host(t.Request.URL.Host)
+	}
+	if b.headers != nil {
+		var hs []string
+		for k, v := range b.headers(p) {
+			hs = append(hs, k+": "+v)
+		}
+		sort.Strings(hs)
+		ev.Data["headers"] = strings.Join(hs, "; ")
+	}
+	ev.Related = append(ev.Related, t.Exchange("The refusal"))
+	env.Emit(finding.Finding{
+		RuleID: ruleForbiddenBypass, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: t.Request.URL.String(), Method: http.MethodGet},
+		Evidence: ev,
+	})
+}
+
+// headBypassed reports whether a HEAD (ex) got past t's refusal: a 2xx
+// whose Content-Length isn't the refusal's, where a HEAD for a sibling
+// that doesn't exist isn't answered so.
+func headBypassed(ctx context.Context, env *engine.Env, t *httpx.Exchange, b bypass, ex *httpx.Exchange, missing string) bool {
+	if ex == nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 {
+		return false
+	}
+	n := headLength(ex)
+	if n <= 0 || n == int64(len(t.Body)) {
+		return false
+	}
+	ctl := tryBypass(ctx, env, t.Request.URL, b, missing)
+	return ctl == nil || ctl.Response.StatusCode < 200 || ctl.Response.StatusCode >= 300 || headLength(ctl) != n
+}
+
+// headLength is a HEAD response's Content-Length header (the client's
+// field reflects the body read, none), or -1.
+func headLength(ex *httpx.Exchange) int64 {
+	n, err := strconv.ParseInt(strings.TrimSpace(ex.Response.Header.Get("Content-Length")), 10, 64)
+	if err != nil {
+		return -1
+	}
+	return n
 }

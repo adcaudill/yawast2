@@ -310,3 +310,40 @@ func TestForbiddenBadHost(t *testing.T) {
 		}
 	}
 }
+
+// TestForbiddenHEAD: a page whose constraint names only GET and POST (JBoss
+// EAP's JMX console, CVE-2010-0738) answers HEAD with the page's length;
+// one that constrains every method refuses it.
+func TestForbiddenHEAD(t *testing.T) {
+	t.Parallel()
+	const page = `<html><title>JBoss JMX Management Console</title><body>` + "mbeans" + `</body></html>`
+	for _, vulnerable := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `<html><a href="/jmx-console/">console</a></html>`)
+		})
+		mux.HandleFunc("/jmx-console/", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/jmx-console/" {
+				http.NotFound(w, r)
+				return
+			}
+			if r.Method == http.MethodHead && vulnerable {
+				w.Header().Set("Content-Length", fmt.Sprint(len(page)))
+				return
+			}
+			w.Header().Set("WWW-Authenticate", `Basic realm="JBoss JMX Console"`)
+			http.Error(w, "<html>401 Unauthorized</html>", http.StatusUnauthorized)
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, Forbidden{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.forbidden.bypass")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+			continue
+		}
+		if vulnerable && fs[0].Evidence.Data["technique"] != "HEAD method" {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
+		}
+	}
+}

@@ -1,0 +1,16 @@
+# JBoss AS 6.1 (vulhub's image) with its JMX console secured, for the
+# generic http.forbidden-bypass (CVE-2010-0738: a security constraint that
+# names GET and POST lets other methods through): the console's
+# constraint as JBoss EAP 4.3 and 5.0 shipped it (GET and POST only,
+# web.xml.get-post), and as AS 6.1 ships it (every method). See README.md.
+#   docker compose -f test/labs/jboss-verb/compose.yaml up -d
+services:
+  jboss-get-post:
+    image: vulhub/jboss:as-6.1.0
+    platform: linux/amd64
+    volumes: ["./web.xml.get-post:/jboss-6.1.0.Final/common/deploy/jmx-console.war/WEB-INF/web.xml:ro"]
+    ports: ["127.0.0.1:10941:8080"]
+  jboss-all-methods:
+    image: vulhub/jboss:as-6.1.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10942:8080"]
