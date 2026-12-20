@@ -62,7 +62,7 @@ func (Upload) Meta() engine.Meta {
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"upload", "forms"},
 		Rules: []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata, ruleUploadFileRead,
-			ruleUploadImageCommand},
+			ruleUploadImageCommand, ruleUploadImageFetch},
 	}
 }
 

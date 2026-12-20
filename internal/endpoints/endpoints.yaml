@@ -90,8 +90,10 @@ products:
 
   - name: GeoServer
     pages: ['<title>GeoServer', 'GeoServerBasePage/']
-    # Its root is often a 404: the application is under /geoserver/.
-    probe: {path: /geoserver/web/, match: '<title>GeoServer'}
+    # Its root is often a 404: the application is under /geoserver/. The web
+    # console's page shows its title only after a redirect and a session
+    # (2.25), so the probe asks WMS for its capabilities, which name it.
+    probe: {path: "/geoserver/wms?service=WMS&request=GetCapabilities&version=1.3.0", match: 'GeoServer Web Map Service'}
     endpoints:
       # The demo requests' form: it fetches url (on GeoServer's own host)
       # and posts body to it.
@@ -99,6 +101,15 @@ products:
         path: /geoserver/TestWfsPost
         content_type: application/x-www-form-urlencoded
         body: "url={origin}%2Fgeoserver%2Fows&body="
+      # A map drawn from a style document (SLD) posted as the body, the map's
+      # other parameters in the query: the SLD's parser resolved external
+      # entities before 2.25.6 and 2.26.2 (CVE-2025-58360). The layer is
+      # GeoServer's demo layer; its name is what an entity replaces.
+      - method: POST
+        path: /geoserver/wms
+        query: "service=WMS&version=1.1.0&request=GetMap&width=100&height=100&format=image/png&bbox=-180,-90,180,90"
+        content_type: application/xml
+        body: '<?xml version="1.0" encoding="UTF-8"?><StyledLayerDescriptor version="1.0.0"><NamedLayer><Name>topp:states</Name></NamedLayer></StyledLayerDescriptor>'
 
   - name: YApi
     pages: ['<title>YApi-']

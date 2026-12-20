@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/oob/oobtest"
 )
 
 var (
@@ -118,6 +119,40 @@ func TestUploadNamedByField(t *testing.T) {
 		}
 		if len(enginetest.Find(rep, ruleUploadAnonymous)) != 1 {
 			t.Errorf("vulnerable %v: the upload named by its field wasn't found", vulnerable)
+		}
+	}
+}
+
+// TestUploadImageFetch: with --oob, a site whose image processor fetches
+// an MVG's fill URL (CVE-2016-3718: the host looked up) is reported; one
+// that doesn't isn't.
+func TestUploadImageFetch(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		oobSrv := oobtest.New()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				f, _, err := r.FormFile("file_upload")
+				if err != nil {
+					http.Error(w, "no file", http.StatusBadRequest)
+					return
+				}
+				b, _ := io.ReadAll(f)
+				if vulnerable && strings.Contains(string(b), "fill 'url(http://") {
+					oobSrv.HitAll(string(b), "dns", "192.0.2.60")
+				}
+				fmt.Fprint(w, "Image size is: 1 x 1")
+				return
+			}
+			fmt.Fprint(w, `<html><form method="post" enctype="multipart/form-data"><input type="file" name="file_upload"><input type="submit"></form></html>`)
+		}))
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive,
+			engine.Settings{TimeDelay: time.Second, OOB: oobSrv.Session(t), OOBWait: 200 * time.Millisecond},
+			recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, Upload{})
+		srv.Close()
+		oobSrv.Close()
+		if got := len(enginetest.Find(rep, ruleUploadImageFetch)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
 		}
 	}
 }

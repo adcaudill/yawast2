@@ -119,3 +119,30 @@ func TestCORSPrivateNetwork(t *testing.T) {
 		}
 	}
 }
+
+// TestCORSWildcardCookie: a server answering "*" with credentials to a
+// request without a cookie, and reflecting the origin to one with a cookie
+// (Starlette's CORSMiddleware with allow_origins=["*"] and
+// allow_credentials=True), is reported; one answering "*" either way isn't.
+func TestCORSWildcardCookie(t *testing.T) {
+	t.Parallel()
+	for _, reflects := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.Handle("/{$}", page(`<a href="/api">api</a>`))
+		mux.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
+			if o := r.Header.Get("Origin"); o != "" {
+				allow := "*"
+				if reflects && r.Header.Get("Cookie") != "" {
+					allow = o
+				}
+				w.Header().Set("Access-Control-Allow-Origin", allow)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+			fmt.Fprint(w, `{"user":"guest"}`)
+		})
+		got := corsFindings(t, mux, false, "127.0.0.1")
+		if _, ok := got[ruleCORSReflected]; ok != reflects {
+			t.Errorf("reflects %v: %v", reflects, got)
+		}
+	}
+}

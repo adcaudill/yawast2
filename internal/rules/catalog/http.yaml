@@ -1582,6 +1582,25 @@ rules:
       - title: NVD - CVE-2019-6116
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-6116
 
+  - id: http.upload.image-fetch
+    name: Uploaded Image Makes the Server Fetch a URL (ImageMagick CVE-2016-3718)
+    severity: high
+    description: >-
+      The site hands uploaded images to a processor that fetches the URLs an
+      image names: yawast uploaded an MVG (named .png) whose fill URL named
+      its out-of-band host, and the server looked the host up. ImageMagick
+      before 6.9.3-10 and 7.0.1-1 does this (CVE-2016-3718). Anyone who can
+      upload an image makes the server request what it can reach: internal
+      services, cloud metadata.
+    remediation: >-
+      Update ImageMagick, and disable the URL, MVG and MSL coders in its
+      policy.xml (the site needs none of them to read uploads).
+    cwe: [918]
+    tags: [upload, ssrf]
+    references:
+      - title: NVD - CVE-2016-3718
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-3718
+
   - id: http.upload.zip-slip
     name: Zip Slip in Archive Uploads
     severity: high

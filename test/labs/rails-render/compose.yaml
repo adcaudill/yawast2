@@ -1,0 +1,14 @@
+# A one-file Rails app rendering the template a query parameter names, for
+# the generic inject.path-traversal (CVE-2016-0752: render takes a path out
+# of app/views): Rails 4.2.5 and 4.2.5.1 (fixed), built from app/. See
+# README.md.
+#   docker compose -f test/labs/rails-render/compose.yaml up -d --build
+services:
+  rails-425:
+    build: {context: ./app, args: {RAILS: "4.2.5"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10879:3000"]
+  rails-4251:
+    build: {context: ./app, args: {RAILS: "4.2.5.1"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10880:3000"]

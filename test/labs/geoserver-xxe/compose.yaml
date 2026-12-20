@@ -1,0 +1,18 @@
+# GeoServer from OSGeo's images, with its demo data (topp:states), for the
+# generic inject.xxe through the product endpoint catalog (CVE-2025-58360:
+# a GetMap request's SLD body, its entities resolved): 2.25.2 and 2.25.6
+# (fixed). See README.md.
+#   docker compose -f test/labs/geoserver-xxe/compose.yaml up -d
+x-geoserver: &geoserver
+  platform: linux/amd64
+  environment:
+    SKIP_DEMO_DATA: "false"
+services:
+  geoserver-2252:
+    <<: *geoserver
+    image: docker.osgeo.org/geoserver:2.25.2
+    ports: ["127.0.0.1:10874:8080"]
+  geoserver-2256:
+    <<: *geoserver
+    image: docker.osgeo.org/geoserver:2.25.6
+    ports: ["127.0.0.1:10875:8080"]

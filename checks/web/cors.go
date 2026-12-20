@@ -57,6 +57,11 @@ const maxCORSPages = 50
 //     with an XSS, reads the site as its users), and, on HTTPS, the site's
 //     own name over http:// (an attacker on the network can answer for it).
 //
+// A page answering "*" with credentials (which browsers refuse) is asked
+// again from the foreign origin with a cookie, as a signed-in user's
+// browser asks: Starlette's CORSMiddleware with allow_origins=["*"] and
+// allow_credentials=True reflects the origin then.
+//
 // A few pages are also sent a preflight from a foreign origin asking for
 // private network access (Access-Control-Request-Private-Network: true):
 // browsers let a public site's page send requests to a server on a
@@ -197,8 +202,26 @@ func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange) {
 			Location: location(page), Evidence: ev,
 		})
 	}
-	for _, o := range anyone {
-		if r := probeOrigin(ctx, env, page.Request.URL.String(), o.origin); r != nil {
+	for i, o := range anyone {
+		r, wildcard := probeOriginWith(ctx, env, page.Request.URL.String(), o.origin, false)
+		// "*" with credentials, which browsers refuse, is what Starlette's
+		// (and FastAPI's) CORSMiddleware answers with allow_origins=["*"]
+		// and allow_credentials=True to a request without a cookie: one
+		// with a cookie, as a signed-in user's browser sends, gets the
+		// origin back (Langflow before 1.7.0, CVE-2025-34291).
+		if r == nil && wildcard && i == 0 {
+			if r, _ = probeOriginWith(ctx, env, page.Request.URL.String(), o.origin, true); r != nil {
+				ev := r.Evidence()
+				ev.Payload = "Origin: " + o.origin + " (with a cookie)"
+				ev.Highlight = "Access-Control-Allow-Origin: " + o.origin
+				ev.Data = map[string]string{"origin": o.origin, "allowed": o.kind, "credentials": "true",
+					"with": "a cookie: the server answers \"*\" without one and reflects the origin for a request that carries " +
+						"one, as a signed-in user's browser does (Starlette's CORSMiddleware with allow_origins=[\"*\"] and allow_credentials=True)"}
+				env.Emit(finding.Finding{RuleID: o.rule, Confidence: finding.ConfidenceCertain, Location: location(page), Evidence: ev})
+				return
+			}
+		}
+		if r != nil {
 			report(o, r)
 			return // any origin an attacker likes: the narrower ones add nothing
 		}
@@ -224,21 +247,33 @@ func probeOrigins(ctx context.Context, env *engine.Env, page *httpx.Exchange) {
 }
 
 func probeOrigin(ctx context.Context, env *engine.Env, rawURL, origin string) *httpx.Exchange {
+	ex, _ := probeOriginWith(ctx, env, rawURL, origin, false)
+	return ex
+}
+
+// probeOriginWith asks rawURL from origin (with a cookie of its own if
+// cookie): the exchange when the answer allows the origin with credentials,
+// and whether it answered "*" with credentials instead.
+func probeOriginWith(ctx context.Context, env *engine.Env, rawURL, origin string, cookie bool) (*httpx.Exchange, bool) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	req.Header.Set("Origin", origin)
+	if cookie {
+		req.Header.Set("Cookie", "yawast_cors=1")
+	}
 	ex, err := env.HTTP.Do(req)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	h := ex.Response.Header
 	creds, _ := strconv.ParseBool(strings.TrimSpace(h.Get("Access-Control-Allow-Credentials")))
-	if strings.TrimSpace(h.Get("Access-Control-Allow-Origin")) == origin && creds && !wpREST(h) {
-		return ex
+	allowed := strings.TrimSpace(h.Get("Access-Control-Allow-Origin"))
+	if allowed == origin && creds && !wpREST(h) {
+		return ex, false
 	}
-	return nil
+	return nil, allowed == "*" && creds
 }
 
 // wpREST recognizes WordPress's REST API, which reflects every origin with

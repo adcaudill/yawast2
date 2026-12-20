@@ -4,16 +4,20 @@ intrusive and checks http.upload.image-command, keyed by the CVE whose
 image ran sleep: ImageMagick 6.9.2-10 CVE-2016-3714 and CVE-2019-6116 (its
 Ghostscript is 9.26), Ghostscript 9.23 CVE-2018-16509, CVE-2018-19475 and
 CVE-2019-6116, 9.25 CVE-2018-19475, 9.26 CVE-2019-6116, 9.56.1 nothing.
+With --oob (the lab's interactsh-server), ImageMagick 6.9.2-10 also
+reports http.upload.image-fetch (an MVG's url: fetched, CVE-2016-3718).
 Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 WAIT = 120
-WATCH = {"http.upload.image-command"}
+WATCH = {"http.upload.image-command", "http.upload.image-fetch"}
 CHECKS = "recon.root,discovery.crawl,http.upload"
-ARGS = ["--level", "intrusive"]
+ARGS = ["--level", "intrusive", "--oob", "http://127.0.0.1:10878", "--oob-domain", "oast.example.com",
+        "--oob-token", "lab-only-oob-token", "--oob-wait", "15s"]
 TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text in the payload or @parameter)
     ("ImageMagick 6.9.2-10 (CVE-2016-3714)", "http://127.0.0.1:10870/", CHECKS, ARGS,
-     [("http.upload.image-command", "graphic-context"), ("http.upload.image-command", ".actual_pdfpaintproc")]),
+     [("http.upload.image-command", "graphic-context"), ("http.upload.image-command", ".actual_pdfpaintproc"),
+      ("http.upload.image-fetch", "url(http://")]),
     ("Ghostscript 9.23", "http://127.0.0.1:10866/", CHECKS, ARGS,
      [("http.upload.image-command", "putdeviceprops"), ("http.upload.image-command", "300367"), ("http.upload.image-command", ".actual_pdfpaintproc")]),
     ("Ghostscript 9.25 (CVE-2018-19475)", "http://127.0.0.1:10867/", CHECKS, ARGS, [("http.upload.image-command", "300367")]),
