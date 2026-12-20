@@ -1,0 +1,14 @@
+# Liferay Portal, for apps.liferay-jsonws (CVE-2020-7961: JSON web services
+# build the class a parameter's name gives, +param:class, before any
+# permission check): 7.2.0 GA1 (vulhub's image) and 7.2.1 GA2 (fixed,
+# Liferay's image). See README.md.
+#   docker compose -f test/labs/liferay-jsonws/compose.yaml up -d
+services:
+  liferay-720:
+    image: vulhub/liferay-portal:7.2.0-ga1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10895:8080"]
+  liferay-721:
+    image: liferay/portal:7.2.1-ga2
+    platform: linux/amd64
+    ports: ["127.0.0.1:10896:8080"]

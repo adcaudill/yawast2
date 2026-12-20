@@ -1324,6 +1324,30 @@ rules:
       - title: CISA KEV - CVE-2022-22963
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.activemq.cve-2026-34197
+    name: Apache ActiveMQ Jolokia addNetworkConnector (CVE-2026-34197)
+    severity: critical
+    description: >-
+      Apache ActiveMQ before 5.19.4 and 6.2.3 lets Jolokia call the Broker
+      MBean's addNetworkConnector with a static:(vm://…?brokerConfig=xbean:URL)
+      URI, and the broker loads the Spring file the URL names: yawast's
+      connector was accepted (and removed at once), and with --oob the
+      broker fetched the URL. Whoever reaches Jolokia runs code in the
+      broker: anyone on 6.0.0 to 6.1.1 (CVE-2024-32114), otherwise anyone
+      with the console's credentials, admin:admin as it ships (exploited in
+      the wild).
+    remediation: >-
+      Update ActiveMQ to 5.19.4, 6.2.3 or later, change the console's
+      credentials, and keep the console (8161) off networks that don't need
+      it.
+    cwe: [20, 94]
+    tags: [apps, activemq, java, rce, jolokia]
+    references:
+      - title: NVD - CVE-2026-34197
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-34197
+      - title: Apache ActiveMQ advisory
+        url: https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt
+
   - id: app.activemq.cve-2016-3088
     name: Apache ActiveMQ Fileserver Upload (CVE-2016-3088)
     severity: critical
@@ -1409,6 +1433,27 @@ rules:
     references:
       - title: ThinkPHP 5.0.24 release (the fix)
         url: https://github.com/top-think/framework/releases/tag/v5.0.24
+
+  - id: app.grafana.cve-2021-39226
+    name: Grafana Snapshots Without a Login (CVE-2021-39226)
+    severity: high
+    description: >-
+      Grafana before 7.5.11 and 8.1.6 takes the snapshot routes' own
+      placeholder literally: /api/snapshots/:key answered yawast, without a
+      login, with the site's first snapshot (a random key answered none).
+      Anyone reads the snapshots, which hold the dashboards' data as they
+      were, and /api/snapshots-delete/:deleteKey deletes them (exploited in
+      the wild).
+    remediation: >-
+      Update Grafana to 7.5.11, 8.1.6 or later; until then, block the
+      snapshot routes at the proxy, or delete the snapshots.
+    cwe: [287, 862]
+    tags: [apps, grafana, auth, disclosure]
+    references:
+      - title: NVD - CVE-2021-39226
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-39226
+      - title: Grafana advisory GHSA-69j6-29vr-p3j9
+        url: https://github.com/grafana/grafana/security/advisories/GHSA-69j6-29vr-p3j9
 
   - id: app.grafana.cve-2024-9264
     name: Grafana SQL Expressions Run DuckDB (CVE-2024-9264)
@@ -1519,6 +1564,29 @@ rules:
         url: https://www.drupal.org/sa-core-2018-002
       - title: CISA KEV - CVE-2018-7600
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.geoserver.cve-2022-24816
+    name: GeoServer Jiffle Code Injection (CVE-2022-24816)
+    severity: critical
+    description: >-
+      GeoServer before 2.20.4, 2.19.6 and 2.18.6 (JAI-EXT 1.1.21 and
+      earlier) compiles the Jiffle script given to WPS's ras:Jiffle process
+      into Java, inside a comment the script can close: yawast's script
+      declared a class whose static block threw a product the server
+      computed, and the answer held it. Anyone who can reach WPS, open as
+      GeoServer ships, runs code on the server (also CVE-2023-35042;
+      exploited in the wild).
+    remediation: >-
+      Update GeoServer to 2.20.4, 2.19.6, 2.18.6 or later; until then,
+      remove jt-jiffle from WEB-INF/lib, or the WPS extension, or require a
+      login for WPS.
+    cwe: [94]
+    tags: [apps, geoserver, java, rce]
+    references:
+      - title: NVD - CVE-2022-24816
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-24816
+      - title: Synacktiv - Exploiting CVE-2022-24816
+        url: https://www.synacktiv.com/publications/exploiting-cve-2022-24816-a-code-injection-in-the-jt-jiffle-extension-of-geoserver
 
   - id: app.geoserver.cve-2024-36401
     name: GeoServer Property Name Evaluation (CVE-2024-36401)
@@ -2845,6 +2913,50 @@ rules:
     references:
       - title: NVD - CVE-2021-28073
         url: https://nvd.nist.gov/vuln/detail/CVE-2021-28073
+
+  - id: app.liferay.cve-2020-7961
+    name: Liferay JSON Web Services Instantiate Any Class (CVE-2020-7961)
+    severity: critical
+    description: >-
+      Liferay Portal before 7.2.1 CE GA2 lets a JSON web service parameter
+      name its own class (+defaultData:<class>) and builds it from the value
+      with Jodd JSON, before any permission check: yawast's request, without
+      a session, had c3p0's WrapperConnectionPoolDataSource built and its
+      userOverridesAsString setter called (c3p0's parse error named
+      yawast's marker). Given hex there, c3p0 deserializes it, so anyone
+      runs code on the server (exploited widely).
+    remediation: >-
+      Update Liferay Portal to 7.2.1 CE GA2 or later (or apply the fix pack
+      for DXP); until then, block /api/jsonws at the proxy.
+    cwe: [502]
+    tags: [apps, liferay, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2020-7961
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-7961
+      - title: Code White - Liferay Portal JSON web service RCE
+        url: https://codewhitesec.blogspot.com/2020/03/liferay-portal-json-vulns.html
+
+  - id: app.mirth.cve-2023-43208
+    name: Mirth Connect XStream Deserialization (CVE-2023-43208)
+    severity: critical
+    description: >-
+      NextGen Mirth Connect before 4.4.1 deserializes an API request's XML
+      body with XStream before it asks for a login, and lets
+      commons-collections' transformers through its denylist (the fix for
+      CVE-2023-37679): yawast's inert ConstantTransformer was parsed (the
+      login asked for) where a class that doesn't exist failed. Chained
+      transformers run code, so anyone who reaches the API runs code on the
+      server (exploited in the wild).
+    remediation: >-
+      Update Mirth Connect to 4.4.1 or later, and keep its API (8443) off
+      networks that don't need it.
+    cwe: [502]
+    tags: [apps, mirth, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2023-43208
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-43208
+      - title: Horizon3.ai - Mirth Connect CVE-2023-43208
+        url: https://www.horizon3.ai/attack-research/disclosures/nextgen-mirth-connect-remote-code-execution-vulnerability-cve-2023-43208/
 
   - id: app.omi.cve-2021-38647
     name: Microsoft OMI Unauthenticated Requests (CVE-2021-38647, OMIGOD)

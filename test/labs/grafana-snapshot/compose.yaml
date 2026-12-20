@@ -1,0 +1,15 @@
+# Grafana with one snapshot (setup.sh makes it as admin), for
+# apps.grafana-snapshot (CVE-2021-39226: /api/snapshots/:key, taken
+# literally, answers the first snapshot without a login): 8.1.5 and 8.1.6
+# (fixed). See README.md.
+#   docker compose -f test/labs/grafana-snapshot/compose.yaml up -d
+#   sh test/labs/grafana-snapshot/setup.sh
+services:
+  grafana-815:
+    image: grafana/grafana:8.1.5
+    platform: linux/amd64
+    ports: ["127.0.0.1:10888:3000"]
+  grafana-816:
+    image: grafana/grafana:8.1.6
+    platform: linux/amd64
+    ports: ["127.0.0.1:10889:3000"]

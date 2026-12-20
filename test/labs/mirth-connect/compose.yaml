@@ -1,0 +1,14 @@
+# NextGen Mirth Connect from its official images (its API over HTTPS on
+# 8443, a self-signed certificate), for apps.mirth-connect (CVE-2023-43208:
+# XStream parses the API's bodies before the login check): 4.4.0 and 4.4.1
+# (fixed). See README.md.
+#   docker compose -f test/labs/mirth-connect/compose.yaml up -d
+services:
+  mirth-440:
+    image: nextgenhealthcare/connect:4.4.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10897:8443"]
+  mirth-441:
+    image: nextgenhealthcare/connect:4.4.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10898:8443"]
