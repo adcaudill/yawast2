@@ -53,7 +53,10 @@ Not listed:
   MasterStudy LMS' CVE-2024-1512, KiviCare's CVE-2022-0786, RSVPMaker's
   CVE-2022-1768, TI WooCommerce Wishlist's CVE-2022-0412), elFinder's
   CVE-2021-32682 (proving it would overwrite one of the site's files),
-  OneDev's CVE-2024-45309, Pipeline:
+  OneDev's CVE-2024-45309, GeoServer's CVE-2026-120705 (the
+  GetFeatureById ID injection reproduced on 2.28.5 and on 2.28.6, the
+  fixed release, alike; an XInclude in it never resolved, so nothing told
+  them apart), Pipeline:
   Groovy's CVE-2019-1003030 (`checkScriptCompile` ran no constructor or
   `@ASTTest` in `test/labs/jenkins-sandbox`: the `@Library` transform fails
   first), Ghostscript's CVE-2017-8291 (GhostButt: a
@@ -371,9 +374,11 @@ adds its row.
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Langflow | CVE-2026-33017 | The public flow build runs a posted component's code (an exception holding a computed product; a flow made through auto_login, deleted after) | `app.langflow.cve-2026-33017` | `apps.langflow`, intrusive | Probe, validated (1.8.1) |
+| Langflow | CVE-2026-0770 | `validate/code` runs code for the token auto-login hands anyone (an exception holding a computed product); 1.9.0 still does, with auto-login on | `app.langflow.cve-2026-0770` | `apps.langflow`, safe | Probe, validated (1.8.1, 1.9.0) |
 | LiteLLM | CVE-2026-42208 | A key that isn't an sk- key goes into the key lookup's SQL (`pg_sleep`, time-based; nothing read) | `app.litellm.cve-2026-42208` | `apps.litellm`, safe | Probe, validated (1.83.6) |
 | LiteLLM | CVE-2026-59822 | The MCP endpoint answers an initialize with a key that doesn't exist | `app.litellm.cve-2026-59822` | `apps.litellm`, safe | Probe, validated (1.83.3, 1.83.7) |
 | LiteLLM | CVE-2026-42271 | The MCP stdio test runs a configuration's command, its key taken away by Starlette's BadHost (`sleep`, time-based) | `app.litellm.cve-2026-42271` | `apps.litellm`, safe | Probe, validated (1.83.3) |
+| GPUStack | CVE-2026-102895 | `X-GPUStack-Real-IP: 127.0.0.1` makes a request the administrator (`/v2/users/me` read) | `app.gpustack.cve-2026-102895` | `apps.gpustack`, safe | Probe, validated (2.1.1) |
 | Starlette | CVE-2026-48710 | BadHost: a path in the Host header becomes `request.url`'s, past middleware that lets public paths through | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.0.0) |
 | Kestra | CVE-2026-49869 | Paths ending in `/configs` skip authentication (the flow API answers a random namespace's flow without credentials; nothing created) | `app.kestra.cve-2026-49869` | `apps.kestra`, safe | Probe, validated (1.3.20) |
 | Metabase | CVE-2026-72898 | A password reset takes a `user-id` key that reaches the user lookup's SQL (the key taken where fixed releases refuse it; no SQL sent) | `app.metabase.cve-2026-72898` | `apps.metabase-reset`, safe (firm) | Probe, validated (0.62.7) |
@@ -456,6 +461,7 @@ adds its row.
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
 | Drupal 8 | CVE-2019-6340 | REST unserializes a link field's options before checking permissions (a Guzzle FnStream calls `phpinfo()`; nothing created) | `app.drupal.cve-2019-6340` | `apps.drupal-rest`, safe | Probe, validated (8.6.9) |
+| Drupal (PostgreSQL) | CVE-2026-9082 | A JSON:API filter value's array key goes into the entity query's placeholder name (PDO's error shows the marker) | `app.drupal.cve-2026-9082` | `apps.drupal-jsonapi`, safe | Probe, validated (11.3.9) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
 | Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |

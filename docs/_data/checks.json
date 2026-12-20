@@ -2143,6 +2143,22 @@
     ]
   },
   {
+    "id": "apps.drupal-jsonapi",
+    "name": "Drupal entity query SQL injection through JSON:API (CVE-2026-9082)",
+    "description": "On Drupal's JSON:API, filters a node collection with an IN value whose array key holds a marker and a parenthesis: PDO's error showing the marker in the SQL means anyone writes into the query (PostgreSQL sites).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.drupal.cve-2026-9082"
+    ]
+  },
+  {
     "id": "apps.drupal-rest",
     "name": "Drupal REST unserialize (CVE-2019-6340)",
     "description": "On Drupal, sends REST (POST and PATCH, hal_json) a link field whose options are a Guzzle FnStream calling phpinfo() when destroyed: phpinfo's output means anyone runs code. Nothing is created.",
@@ -2411,6 +2427,22 @@
     ],
     "rules": [
       "app.gotenberg.cve-2026-40281"
+    ]
+  },
+  {
+    "id": "apps.gpustack",
+    "name": "GPUStack loopback administrator (CVE-2026-102895)",
+    "description": "Asks GPUStack's /v2/users/me without credentials, then with X-GPUStack-Real-IP: 127.0.0.1: an administrator answered means anyone administers the server with that header. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gpustack",
+      "ai",
+      "auth"
+    ],
+    "rules": [
+      "app.gpustack.cve-2026-102895"
     ]
   },
   {
@@ -2824,7 +2856,8 @@
     ],
     "rules": [
       "app.langflow.cve-2025-3248",
-      "app.langflow.cve-2026-33017"
+      "app.langflow.cve-2026-33017",
+      "app.langflow.cve-2026-0770"
     ],
     "escalates": [
       {

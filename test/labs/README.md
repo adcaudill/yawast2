@@ -208,6 +208,8 @@ with yawast's path.
 | [gitlab-ci-lint](gitlab-ci-lint/) | `apps.gitlab-ci-lint` | GitLab 13.10.2 (CVE-2021-39935: the CI Lint API without credentials) and 14.3.6, with an interactsh-server; checked by `validate.py` |
 | [kestra](kestra/) | `apps.kestra` | Kestra 1.3.20 (CVE-2026-49869: /configs paths skip authentication) and 1.3.21; checked by `validate.py` |
 | [metabase-reset](metabase-reset/) | `apps.metabase-reset` | Metabase 0.62.7 (CVE-2026-72898: a reset's user-id key reaches SQL) and 0.62.9; checked by `validate.py` |
+| [gpustack](gpustack/) | `apps.gpustack` | GPUStack 2.1.1 (CVE-2026-102895: a loopback header makes the administrator) and 2.2.0; checked by `validate.py` |
+| [drupal-jsonapi](drupal-jsonapi/) | `apps.drupal-jsonapi` | Drupal 11.3.9 on PostgreSQL (CVE-2026-9082: a JSON:API filter key in the SQL) and 11.3.10; checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
 | [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
 | [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |

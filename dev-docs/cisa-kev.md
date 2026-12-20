@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 119 | 9 | 803 |
+| Web | 931 | 122 | 10 | 799 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 102 / 183 | 11 / 188 | 113 / 371 |
+| [Cross-platform](#cross-platform) | 105 / 183 | 11 / 188 | 116 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -48,7 +48,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) | 5 | 5 | appliance | commercial |
 | Cisco Small Business RV160, RV260, RV340, and RV345 Series Routers | 5 | 5 | appliance | commercial |
 | Citrix NetScaler ADC and NetScaler Gateway | 5 | 5 | appliance | commercial |
-| Drupal Core | 5 | 6 | cross-platform | open source |
 | Fortinet FortiOS | 5 | 5 | appliance | commercial |
 | Fortinet Multiple Products | 5 | 5 | appliance | commercial |
 | Ivanti Endpoint Manager (EPM) | 5 | 5 | windows | commercial |
@@ -59,6 +58,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Accellion FTA | 4 | 4 | appliance | commercial |
 | Citrix Application Delivery Controller (ADC), Gateway, and SD-WAN WANOP Appliance | 4 | 4 | appliance | commercial |
 | ConnectWise ScreenConnect | 4 | 4 | windows | commercial |
+| Drupal Core | 4 | 6 | cross-platform | open source |
 | F5 BIG-IP | 4 | 4 | appliance | commercial |
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 102 detected)
+#### Cross-platform, open source (183; 105 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -358,7 +358,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-132165 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2026-11-24 |  | — |
 | CVE-2026-136716 | Drupal Core | Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability | 2026-11-27 |  | — |
 | CVE-2026-154269 | Drupal Core | Drupal Core Missing Authorization Vulnerability | 2026-12-17 |  | — |
-| CVE-2026-9082 | Drupal Core | Drupal Core SQL Injection Vulnerability | 2026-05-22 |  | — |
+| CVE-2026-9082 | Drupal Core | Drupal Core SQL Injection Vulnerability | 2026-05-22 |  | ✅ Probe: `apps.drupal-jsonapi` |
 | CVE-2018-7600 | Drupal Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.drupal` |
 | CVE-2020-13671 | Drupal Drupal core | Drupal core Un-restricted Upload of File | 2022-01-18 |  | — |
 | CVE-2014-3120 | Elastic Elasticsearch | Elasticsearch Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.elasticsearch-scripting` |
@@ -374,7 +374,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2021-22175 | GitLab GitLab | GitLab Server-Side Request Forgery (SSRF) Vulnerability | 2026-02-18 |  | — |
 | CVE-2023-7028 | GitLab GitLab CE/EE | GitLab Community and Enterprise Editions Improper Access Control Vulnerability | 2024-05-01 |  | — |
 | CVE-2025-8110 | Gogs Gogs | Gogs Path Traversal Vulnerability | 2026-01-12 |  | — |
-| CVE-2026-102895 | GPUStack GPUStack | GPUStack Improper Authentication Vulnerability | 2026-11-09 |  | — |
+| CVE-2026-102895 | GPUStack GPUStack | GPUStack Improper Authentication Vulnerability | 2026-11-09 |  | ✅ Probe: `apps.gpustack` |
 | CVE-2025-4123 | Grafana Grafana | Grafana Cross-Site Scripting and Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.grafana-redirect` |
 | CVE-2021-39226 | Grafana Labs Grafana | Grafana Authentication Bypass Vulnerability | 2022-08-25 |  | ✅ Probe: `apps.grafana-snapshot` |
 | CVE-2021-43798 | Grafana Labs Grafana | Grafana Path Traversal Vulnerability | 2025-10-09 |  | ✅ Probe: `apps.grafana-traversal` |
@@ -395,7 +395,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-48710 | Kludex Starlette | Kludex Starlette HTTP Request/Response Smuggling Vulnerability | 2026-09-02 |  | ✅ Generic: `http.forbidden-bypass` |
 | CVE-2025-3248 | Langflow Langflow | Langflow Missing Authentication Vulnerability | 2025-05-05 | yes | ✅ Probe: `apps.langflow` |
 | CVE-2025-34291 | Langflow Langflow | Langflow Origin Validation Error Vulnerability | 2026-05-21 |  | ✅ Generic: `http.cors` |
-| CVE-2026-0770 | Langflow Langflow | Langflow Inclusion of Functionality from Untrusted Control Sphere Vulnerability | 2026-07-21 |  | — |
+| CVE-2026-0770 | Langflow Langflow | Langflow Inclusion of Functionality from Untrusted Control Sphere Vulnerability | 2026-07-21 |  | ✅ Probe: `apps.langflow` |
 | CVE-2026-33017 | Langflow Langflow | Langflow Code Injection Vulnerability | 2026-03-25 |  | ✅ Probe: `apps.langflow` |
 | CVE-2026-55255 | Langflow Langflow | Langflow Authorization Bypass Through User-Controlled Key Vulnerability | 2026-07-07 |  | — |
 | CVE-2021-3129 | Laravel Ignition | Laravel Ignition File Upload Vulnerability | 2023-09-18 | yes | ✅ Probe: `discovery.files` |
@@ -422,7 +422,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2014-0160 | OpenSSL OpenSSL | OpenSSL Information Disclosure Vulnerability | 2022-05-04 |  | ✅ Probe: `tls.heartbleed` |
 | CVE-2024-36401 | OSGeo GeoServer | OSGeo GeoServer GeoTools Eval Injection Vulnerability | 2024-07-15 |  | ✅ Probe: `apps.geoserver` |
 | CVE-2025-58360 | OSGeo GeoServer | OSGeo GeoServer Improper Restriction of XML External Entity Reference Vulnerability | 2025-12-11 |  | ✅ Generic: `inject.xxe` |
-| CVE-2026-120705 | OSGeo GeoServer | OSGeo GeoServer XML Injection Vulnerability | 2026-11-27 |  | — |
+| CVE-2026-120705 | OSGeo GeoServer | OSGeo GeoServer XML Injection Vulnerability | 2026-11-27 |  | 🔍 investigated |
 | CVE-2026-129243 | OSGeo GeoServer | OSGeo GeoServer Incorrect Authorization Vulnerability | 2026-11-27 |  | — |
 | CVE-2022-24816 | OSGeo JAI-EXT | OSGeo GeoServer JAI-EXT Code Injection Vulnerability | 2024-06-26 |  | ✅ Probe: `apps.geoserver-jiffle` |
 | CVE-2023-49105 | ownCloud ownCloud | ownCloud Improper Authentication Vulnerability | 2026-08-27 |  | ✅ Probe: `apps.owncloud-signed-url` |
