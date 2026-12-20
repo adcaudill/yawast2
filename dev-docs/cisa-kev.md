@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 138 | 106 | 687 |
+| Web | 931 | 138 | 111 | 682 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -44,7 +44,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Juniper Junos OS | 6 | 6 | appliance | commercial |
 | Zoho ManageEngine | 6 | 6 | cross-platform | commercial |
 | Zyxel Multiple Firewalls | 6 | 6 | appliance | commercial |
-| Adobe ColdFusion | 5 | 16 | cross-platform | commercial |
 | Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) | 5 | 5 | appliance | commercial |
 | Cisco Small Business RV160, RV260, RV340, and RV345 Series Routers | 5 | 5 | appliance | commercial |
 | Citrix NetScaler ADC and NetScaler Gateway | 5 | 5 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
 | Adobe Commerce and Magento | 3 | 3 | cross-platform | commercial |
 | Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
+| Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -502,14 +502,14 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2017-3066 | Adobe ColdFusion | Adobe ColdFusion Deserialization Vulnerability | 2025-02-24 |  | 🔍 investigated |
 | CVE-2018-15961 | Adobe ColdFusion | Adobe ColdFusion Unrestricted File Upload Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2018-4939 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2023-26359 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2023-08-21 |  | — |
+| CVE-2023-26359 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2023-08-21 |  | 🔍 investigated |
 | CVE-2023-26360 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2023-03-15 |  | ✅ Probe: `apps.coldfusion` |
-| CVE-2023-29298 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | — |
+| CVE-2023-29298 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | 🔍 investigated |
 | CVE-2023-29300 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2024-01-08 | yes | 🔍 investigated |
-| CVE-2023-38203 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2024-01-08 | yes | — |
-| CVE-2023-38205 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | — |
+| CVE-2023-38203 | Adobe ColdFusion | Adobe ColdFusion Deserialization of Untrusted Data Vulnerability | 2024-01-08 | yes | 🔍 investigated |
+| CVE-2023-38205 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2023-07-20 |  | 🔍 investigated |
 | CVE-2024-20767 | Adobe ColdFusion | Adobe ColdFusion Improper Access Control Vulnerability | 2024-12-16 |  | 🔍 investigated |
-| CVE-2026-48282 | Adobe ColdFusion | Adobe ColdFusion Path Traversal Vulnerability | 2026-07-07 |  | — |
+| CVE-2026-48282 | Adobe ColdFusion | Adobe ColdFusion Path Traversal Vulnerability | 2026-07-07 |  | 🔍 investigated |
 | CVE-2026-48356 | Adobe Commerce and Magento | Adobe Commerce and Magento Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-10-27 |  | — |
 | CVE-2026-71362 | Adobe Commerce and Magento | Adobe Commerce and Magento Incorrect Authorization Vulnerability | 2026-09-24 |  | — |
 | CVE-2026-75650 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Neutralization of Special Elements Used in a Template Engine Vulnerability | 2026-09-08 |  | — |
