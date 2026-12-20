@@ -2143,6 +2143,23 @@
     ]
   },
   {
+    "id": "apps.drupal-rest",
+    "name": "Drupal REST unserialize (CVE-2019-6340)",
+    "description": "On Drupal, sends REST (POST and PATCH, hal_json) a link field whose options are a Guzzle FnStream calling phpinfo() when destroyed: phpinfo's output means anyone runs code. Nothing is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.drupal.cve-2019-6340"
+    ]
+  },
+  {
     "id": "apps.drupalgeddon",
     "name": "Drupal 7 SQL injection, Drupalgeddon (CVE-2014-3704)",
     "description": "On Drupal, posts the login form a name[] key holding updatexml() over a SELECT computing a product: the product in MySQL's error means array keys reach SQL. A read-only expression.",
@@ -2803,6 +2820,22 @@
     ]
   },
   {
+    "id": "apps.litellm",
+    "name": "LiteLLM proxy key SQL injection (CVE-2026-42208)",
+    "description": "On LiteLLM's proxy, sends a key that calls pg_sleep(n) in the key lookup's SQL: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone reads and changes the proxy's database.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "litellm",
+      "ai",
+      "sqli"
+    ],
+    "rules": [
+      "app.litellm.cve-2026-42208"
+    ]
+  },
+  {
     "id": "apps.lobechat",
     "name": "LobeChat proxy server-side request forgery (CVE-2024-32964, CVE-2024-47066)",
     "description": "On LobeChat, posts its own robots.txt's URL to /api/proxy (at localhost, then at 0.0.0.0, which the first fix let through): the file answered means the proxy fetches internal URLs for anyone.",
@@ -2847,6 +2880,23 @@
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
+    ]
+  },
+  {
+    "id": "apps.marimo",
+    "name": "marimo terminal without authentication (CVE-2026-39987)",
+    "description": "On marimo with its token on, opens /terminal/ws without the token and listens: the shell's prompt means anyone runs commands on the server. Nothing is typed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "marimo",
+      "python",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.marimo.cve-2026-39987"
     ]
   },
   {
@@ -4440,6 +4490,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-file-manager",
+    "name": "WordPress File Manager elFinder connector (CVE-2020-25213)",
+    "description": "On WordPress, asks File Manager's elFinder connector to list its directory without a login: the listing means anyone uploads and runs PHP. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.wordpress.cve-2020-25213"
+    ]
+  },
+  {
     "id": "apps.wordpress-kubio",
     "name": "WordPress Kubio AI Page Builder file inclusion (CVE-2025-2294)",
     "description": "On WordPress with the Kubio plugin, asks the home page to include /etc/passwd through Kubio's classic-template parameter: the file in the page means any file is included without credentials.",
@@ -4501,6 +4567,22 @@
     ],
     "rules": [
       "app.wordpress.cve-2024-10924"
+    ]
+  },
+  {
+    "id": "apps.wordpress-social-warfare",
+    "name": "WordPress Social Warfare remote file evaluation (CVE-2019-9978)",
+    "description": "On WordPress with Social Warfare before 3.5.3, and with --oob, has swp_url fetch the out-of-band host: the fetch means anyone has the site evaluate PHP from a URL. Nothing is evaluated or changed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "rce",
+      "rfi"
+    ],
+    "rules": [
+      "app.wordpress.cve-2019-9978"
     ]
   },
   {

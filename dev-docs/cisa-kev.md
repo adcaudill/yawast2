@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 106 | 9 | 816 |
+| Web | 931 | 112 | 9 | 810 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 89 / 183 | 11 / 188 | 100 / 371 |
+| [Cross-platform](#cross-platform) | 95 / 183 | 11 / 188 | 106 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -42,13 +42,13 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Ivanti Endpoint Manager Mobile (EPMM) | 7 | 7 | appliance | commercial |
 | Ivanti Pulse Connect Secure | 7 | 7 | appliance | commercial |
 | Citrix NetScaler | 6 | 6 | appliance | commercial |
-| Drupal Core | 6 | 6 | cross-platform | open source |
 | Juniper Junos OS | 6 | 6 | appliance | commercial |
 | Zoho ManageEngine | 6 | 6 | cross-platform | commercial |
 | Zyxel Multiple Firewalls | 6 | 6 | appliance | commercial |
 | Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) | 5 | 5 | appliance | commercial |
 | Cisco Small Business RV160, RV260, RV340, and RV345 Series Routers | 5 | 5 | appliance | commercial |
 | Citrix NetScaler ADC and NetScaler Gateway | 5 | 5 | appliance | commercial |
+| Drupal Core | 5 | 6 | cross-platform | open source |
 | Fortinet FortiOS | 5 | 5 | appliance | commercial |
 | Fortinet Multiple Products | 5 | 5 | appliance | commercial |
 | Ivanti Endpoint Manager (EPM) | 5 | 5 | windows | commercial |
@@ -57,7 +57,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | SolarWinds Web Help Desk | 5 | 5 | cross-platform | commercial |
 | SonicWall SMA1000 Appliances | 5 | 5 | appliance | commercial |
 | Accellion FTA | 4 | 4 | appliance | commercial |
-| BerriAI LiteLLM | 4 | 4 | cross-platform | open source |
 | Citrix Application Delivery Controller (ADC), Gateway, and SD-WAN WANOP Appliance | 4 | 4 | appliance | commercial |
 | ConnectWise ScreenConnect | 4 | 4 | windows | commercial |
 | F5 BIG-IP | 4 | 4 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
+| VMware vCenter Server | 4 | 4 | appliance | commercial |
 
 ## Web entries
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 89 detected)
+#### Cross-platform, open source (183; 95 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -348,13 +348,13 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-24813 | Apache Tomcat | Apache Tomcat Path Equivalence Vulnerability | 2025-04-01 |  | ✅ Probe: `apps.tomcat.partial-put` |
 | CVE-2024-37152 | Argo Project Argo CD | Argo Project Argo CD Improper Authentication Vulnerability | 2026-12-16 |  | — |
 | CVE-2026-40217 | BerriAI LiteLLM | BerriAI LiteLLM Unprotected Alternate Channel Vulnerability | 2026-11-18 |  | — |
-| CVE-2026-42208 | BerriAI LiteLLM | BerriAI LiteLLM SQL Injection Vulnerability | 2026-05-08 |  | — |
+| CVE-2026-42208 | BerriAI LiteLLM | BerriAI LiteLLM SQL Injection Vulnerability | 2026-05-08 |  | ✅ Probe: `apps.litellm` |
 | CVE-2026-42271 | BerriAI LiteLLM | BerriAI LiteLLM Command Injection Vulnerability | 2026-06-08 |  | — |
 | CVE-2026-59822 | BerriAI LiteLLM | BerriAI LiteLLM Improper Authentication Vulnerability | 2026-09-02 |  | — |
 | CVE-2022-46169 | Cacti Cacti | Cacti Command Injection Vulnerability | 2023-02-16 |  | ✅ Probe: `apps.cacti-remote-agent` |
 | CVE-2022-26352 | dotCMS dotCMS | dotCMS Unrestricted Upload of File Vulnerability | 2022-08-25 | yes | — |
 | CVE-2018-7602 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-04-13 | yes | — |
-| CVE-2019-6340 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-03-25 |  | — |
+| CVE-2019-6340 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.drupal-rest` |
 | CVE-2026-132165 | Drupal Core | Drupal Core Remote Code Execution Vulnerability | 2026-11-24 |  | — |
 | CVE-2026-136716 | Drupal Core | Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability | 2026-11-27 |  | — |
 | CVE-2026-154269 | Drupal Core | Drupal Core Missing Authorization Vulnerability | 2026-12-17 |  | — |
@@ -403,7 +403,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-54068 | Laravel Livewire | Laravel Livewire Code Injection Vulnerability | 2026-03-20 |  | — |
 | CVE-2020-7961 | Liferay Liferay Portal | Liferay Portal Deserialization of Untrusted Data Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.liferay-jsonws` |
 | CVE-2014-3931 | Looking Glass Multi-Router Looking Glass (MRLG) | Multi-Router Looking Glass (MRLG) Buffer Overflow Vulnerability | 2025-07-07 |  | — |
-| CVE-2026-39987 | Marimo Marimo | Marimo Remote Code Execution Vulnerability | 2026-04-23 |  | — |
+| CVE-2026-39987 | Marimo Marimo | Marimo Remote Code Execution Vulnerability | 2026-04-23 |  | ✅ Probe: `apps.marimo` |
 | CVE-2025-55182 | Meta React Server Components | Meta React Server Components Remote Code Execution Vulnerability | 2025-12-05 | yes | ✅ Probe: `apps.react2shell` |
 | CVE-2021-41277 | Metabase Metabase | Metabase GeoJSON API Local File Inclusion Vulnerability | 2024-11-12 |  | ✅ Probe: `apps.metabase` |
 | CVE-2026-72898 | Metabase Metabase | Metabase SQL Injection Vulnerability | 2026-08-11 | yes | — |
@@ -458,7 +458,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2023-22894 | Strapi Strapi | Strapi Cleartext Storage of Sensitive Information Vulnerability | 2026-10-08 |  | — |
 | CVE-2022-35914 | Teclib GLPI | Teclib GLPI Remote Code Execution Vulnerability | 2023-03-07 |  | ✅ Probe: `apps.glpi` |
 | CVE-2018-20062 | ThinkPHP noneCms | ThinkPHP "noneCms" Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.thinkphp` |
-| CVE-2019-9082 | ThinkPHP ThinkPHP | ThinkPHP Remote Code Execution Vulnerability | 2021-11-03 |  | — |
+| CVE-2019-9082 | ThinkPHP ThinkPHP | ThinkPHP Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.thinkphp` |
 | CVE-2026-125160 | TYPO3 TYPO3 CMS | TYPO3 CMS Information Disclosure Vulnerability | 2026-11-30 |  | — |
 | CVE-2026-133469 | Vates Xen Orchestra | Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability | 2026-11-25 |  | — |
 | CVE-2025-29927 | Vercel Next.js | Vercel Next.js Improper Authorization Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.nextjs-middleware` |
@@ -475,9 +475,9 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-60137 | WordPress Core | WordPress Core SQL Injection Vulnerability | 2026-07-21 |  | ✅ Probe: `apps.wordpress.wp2shell` |
 | CVE-2026-63030 | WordPress Core | WordPress Core Interpretation Conflict Vulnerability | 2026-07-21 |  | ✅ Probe: `apps.wordpress.wp2shell` |
 | CVE-2026-87902 | WordPress Core | WordPress Core Remote File Inclusion Vulnerability | 2026-09-25 |  | — |
-| CVE-2020-25213 | WordPress File Manager Plugin | WordPress File Manager Plugin Remote Code Execution Vulnerability | 2021-11-03 |  | — |
+| CVE-2020-25213 | WordPress File Manager Plugin | WordPress File Manager Plugin Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.wordpress-file-manager` |
 | CVE-2020-11738 | WordPress Snap Creek Duplicator Plugin | WordPress Snap Creek Duplicator Plugin File Download Vulnerability | 2021-11-03 |  | ✅ Generic: `inject.path-traversal` |
-| CVE-2019-9978 | WordPress Social Warfare Plugin | WordPress Social Warfare Plugin Cross-Site Scripting (XSS) Vulnerability | 2021-11-03 |  | — |
+| CVE-2019-9978 | WordPress Social Warfare Plugin | WordPress Social Warfare Plugin Cross-Site Scripting (XSS) Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.wordpress-social-warfare` |
 | CVE-2026-119977 | WordPress WordPress Core | WordPress WordPress Core Time-of-check Time-of-use (TOCTOU) Race Condition Vulnerability | 2026-11-03 |  | — |
 | CVE-2022-29464 | WSO2 Multiple Products | WSO2 Multiple Products Unrestrictive Upload of File Vulnerability | 2022-04-25 | yes | ✅ Probe: `apps.wso2` |
 | CVE-2026-5430 | WSO2 Multiple Products | WSO2 Multiple Products Path Traversal Vulnerability | 2026-09-24 |  | — |

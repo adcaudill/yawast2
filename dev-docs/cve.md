@@ -223,6 +223,7 @@ adds its row.
 |---|---|---|---|---|---|
 | PHP 8.1.0-dev | (no CVE) | The zerodium backdoor in php-src: `User-Agentt` runs as PHP (echoes a marker and a product) | `app.php.zerodium-backdoor` | `apps.php-backdoor`, safe | Probe, validated |
 | ThinkPHP 5 | CVE-2018-20062 | The invokefunction route calls any function (md5 of a marker) | `app.thinkphp.cve-2018-20062` | `apps.thinkphp`, safe | Probe, validated (5.0.20) |
+| ThinkPHP 5 (Open Source BMS and other products) | CVE-2019-9082 | The same invokefunction route, in products built on ThinkPHP 5 | `app.thinkphp.cve-2018-20062` | `apps.thinkphp`, safe | Probe, validated (5.0.20, `test/labs/thinkphp`) |
 | ThinkPHP 5.0 | (no CVE) | The `_method` override runs request filters (md5 of a marker) | `app.thinkphp.method-override-rce` | `apps.thinkphp`, safe | Probe, validated (5.0.23) |
 | PHP (CGI) | CVE-2012-1823 | Query string as php-cgi's arguments (`?-s` shows the source) | `app.php.cve-2012-1823` | `apps.php-cgi`, safe | Probe, validated (5.4.1) |
 | PHP-FPM | CVE-2019-11043 | Remote code execution through `PATH_INFO` | `app.php-fpm.cve-2019-11043` | `apps.php-fpm`, intrusive | Probe |
@@ -370,6 +371,8 @@ adds its row.
 | ownCloud | CVE-2023-49105 | WebDAV pre-signed URLs verified against an empty signing key (PROPFIND for admin's files) | `app.owncloud.cve-2023-49105` | `apps.owncloud-signed-url`, safe | Probe, validated (10.12.1) |
 | Langflow | CVE-2025-3248 | `/api/v1/validate/code` runs decorators (an exception holding a computed product) | `app.langflow.cve-2025-3248` | `apps.langflow`, safe | Probe, validated (1.2.0) |
 | Langflow | CVE-2026-33017 | The public flow build runs a posted component's code (an exception holding a computed product; a flow made through auto_login, deleted after) | `app.langflow.cve-2026-33017` | `apps.langflow`, intrusive | Probe, validated (1.8.1) |
+| LiteLLM | CVE-2026-42208 | A key that isn't an sk- key goes into the key lookup's SQL (`pg_sleep`, time-based; nothing read) | `app.litellm.cve-2026-42208` | `apps.litellm`, safe | Probe, validated (1.83.6) |
+| marimo | CVE-2026-39987 | `/terminal/ws` opens a shell without the token (its prompt read; nothing typed) | `app.marimo.cve-2026-39987` | `apps.marimo`, safe | Probe, validated (0.22.5) |
 | Langflow | CVE-2025-34291 | Any origin allowed with credentials (a credentialed `*`, the origin reflected to a request with a cookie): any site reads `/api/v1/refresh`'s tokens, the refresh cookie being `SameSite=None` | `http.cors.origin-reflected` (naming the CVE on Langflow) | `http.cors`, safe | Generic, validated (1.6.9; the defaults are unchanged through 1.8.1, the releases called fixed, so they report it too) |
 | Rocket.Chat | CVE-2021-22911 | `getPasswordPolicy` takes a MongoDB `$regex` as the reset token (no type error; no token read) | `app.rocketchat.cve-2021-22911` | `apps.rocketchat`, safe (firm) | Probe, validated (3.12.1) |
 | ImageMagick | CVE-2022-44268 | A PNG's `profile` text chunk names `/etc/passwd`; the resized copy holds it as hex | `http.upload.image-file-read` | `http.upload`, intrusive | Generic, validated (7.1.0-49) |
@@ -445,6 +448,7 @@ adds its row.
 | Drupal 7 | CVE-2014-3704 | Drupalgeddon: `name[]` keys reach SQL (a product in MySQL's error) | `app.drupal.cve-2014-3704` | `apps.drupalgeddon`, safe | Probe, validated (7.31) |
 | Joomla 4 | CVE-2023-23752 | The web services API lists the configuration for `public=true` (only setting names kept) | `app.joomla.cve-2023-23752` | `apps.joomla-api`, safe | Probe, validated (4.2.7) |
 | Drupal 8 | CVE-2018-7600 | Drupalgeddon2: a `#post_render` sprintf formats a marker | `app.drupal.cve-2018-7600` | `apps.drupal`, safe | Probe, validated (8.5.0) |
+| Drupal 8 | CVE-2019-6340 | REST unserializes a link field's options before checking permissions (a Guzzle FnStream calls `phpinfo()`; nothing created) | `app.drupal.cve-2019-6340` | `apps.drupal-rest`, safe | Probe, validated (8.6.9) |
 | Grafana | CVE-2021-43798 | Plugin path traversal (reads its own defaults.ini) | `app.grafana.cve-2021-43798` | `apps.grafana-traversal`, safe | Probe, validated (8.2.6) |
 | Grafana | CVE-2021-43798 | The same, from a bundled plugin's directory (the product catalog names it; reads /etc/passwd) | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (8.2.6) |
 | Grafana | CVE-2025-4123 | A static path's encoded climb redirected to `/\<host>` (an open redirect) | `app.grafana.cve-2025-4123` | `apps.grafana-redirect`, safe | Probe, validated (11.6.0) |
@@ -494,6 +498,8 @@ adds its row.
 | Apache Superset | CVE-2023-27524 | Session signed with a known key (defaults, documented examples), any version | `app.superset.cve-2023-27524` | `http.flask-session`, safe | Probe, validated (2.0.1, 4.1.1) |
 | WordPress | CVE-2026-63030, CVE-2026-60137 | wp2shell: unauthenticated SQL injection to code execution | `app.wordpress.cve-2026-63030` | `apps.wordpress.wp2shell`, safe | Probe |
 | Kubio AI Page Builder (WordPress plugin) | CVE-2025-2294 | A query parameter names a file to include (reads /etc/passwd) | `app.wordpress.cve-2025-2294` | `apps.wordpress-kubio`, safe | Probe, validated (2.5.1) |
+| File Manager (WordPress plugin) | CVE-2020-25213 | elFinder's connector answers anyone (its directory listed; nothing uploaded) | `app.wordpress.cve-2020-25213` | `apps.wordpress-file-manager`, safe | Probe, validated (6.0) |
+| Social Warfare (WordPress plugin) | CVE-2019-9978 | `swp_url` fetches a URL and evaluates what it holds (firm from the readme; certain with `--oob`: the out-of-band host fetched, nothing evaluated) | `app.wordpress.cve-2019-9978` | `apps.wordpress-social-warfare`, safe | Probe, validated (3.5.2) |
 | Loginizer (WordPress plugin) | CVE-2020-27615 | A failed sign-in's username reaches SQL (not tried: each try counts toward its lockout) | `app.wordpress.cve-2020-27615` | `apps.wordpress-loginizer`, safe | Version (readme), validated (1.6.3) |
 | WP Fastest Cache (WordPress plugin) | CVE-2023-6063 | A wordpress_logged_in cookie's user name reaches SQL (time-based, balanced) | `app.wordpress.cve-2023-6063` | `apps.wordpress-fastest-cache`, intrusive | Probe, validated (1.2.1) |
 | WooCommerce Payments (WordPress plugin) | CVE-2023-28121 | A header names the user a request runs as (users/me answered as user 1) | `app.wordpress.cve-2023-28121` | `apps.wordpress-woocommerce-payments`, safe | Probe, validated (5.6.1) |

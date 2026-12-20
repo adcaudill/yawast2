@@ -1661,6 +1661,52 @@
     }
   },
   {
+    "id": "app.drupal.cve-2019-6340",
+    "name": "Drupal REST Unserialize (CVE-2019-6340)",
+    "severity": "critical",
+    "description": "Drupal 8 before 8.5.11 and 8.6.10 unserializes a link field's options given in a REST request's body (hal_json) before it checks permissions: yawast's request, without credentials, held a Guzzle FnStream that called phpinfo() when destroyed, and phpinfo's output came back. Anyone builds such objects to run code on the site, where REST accepts writes (POST, PATCH or PUT) of any entity (exploited widely).",
+    "remediation": "Update Drupal to 8.6.10, 8.5.11 or later (and the contributed modules the advisory names); until then, disable REST's write methods, or the RESTful Web Services module.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-6340",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-6340"
+      },
+      {
+        "title": "Drupal security advisory SA-CORE-2019-003",
+        "url": "https://www.drupal.org/sa-core-2019-003"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.elasticsearch.cve-2014-3120",
     "name": "Elasticsearch Dynamic MVEL Scripting (CVE-2014-3120)",
     "severity": "critical",
@@ -3847,6 +3893,51 @@
     }
   },
   {
+    "id": "app.litellm.cve-2026-42208",
+    "name": "LiteLLM Proxy Key SQL Injection (CVE-2026-42208)",
+    "severity": "critical",
+    "description": "LiteLLM's proxy from 1.81.16 up to 1.83.7 writes a key from the Authorization header into the SQL that looks keys up, when the key doesn't start with sk- (those are hashed first): yawast's key closed the quote and called pg_sleep, and the answer was delayed as asked. Anyone who reaches the proxy reads and changes its database: the proxy's keys, its users, and the provider credentials it holds (exploited within days of disclosure).",
+    "remediation": "Update LiteLLM to 1.83.7 or later; until then, set disable_error_logs: true under general_settings, which takes the path to the query away, and rotate the proxy's keys and provider credentials.",
+    "cwe": [
+      89
+    ],
+    "tags": [
+      "apps",
+      "litellm",
+      "ai",
+      "sqli"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-42208",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-42208"
+      },
+      {
+        "title": "LiteLLM advisory GHSA-r75f-5x8p-qvmc",
+        "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-89"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.lobechat.cve-2024-32964",
     "name": "LobeChat Proxy Server-Side Request Forgery (CVE-2024-32964)",
     "severity": "high",
@@ -3979,6 +4070,48 @@
         "A03",
         "A06",
         "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.marimo.cve-2026-39987",
+    "name": "marimo Terminal Without Authentication (CVE-2026-39987)",
+    "severity": "critical",
+    "description": "marimo before 0.23.0 opens its terminal WebSocket, /terminal/ws, without checking the token its other endpoints ask for: yawast's connection, without the token, was accepted and the server's shell wrote its prompt to it. Anyone who reaches a marimo server in edit mode runs commands on it (exploited in the wild).",
+    "remediation": "Update marimo to 0.23.0 or later, and keep notebook servers off networks that don't need them.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "apps",
+      "marimo",
+      "python",
+      "rce",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-39987",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-39987"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"
@@ -8473,6 +8606,93 @@
       ],
       "pci-dss": [
         "2.2.4"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2019-9978",
+    "name": "WordPress Social Warfare Remote File Evaluation (CVE-2019-9978)",
+    "severity": "critical",
+    "description": "The WordPress Social Warfare plugin before 3.5.3 has a debugging switch, ?swp_debug=load_options\u0026swp_url=URL, that fetches the URL for anyone and evaluates what it finds between \u003cpre\u003e tags as PHP: the plugin's readme names such a release, and with --oob the site fetched yawast's out-of-band host. Anyone runs code on the site (exploited widely; also used for stored XSS).",
+    "remediation": "Update Social Warfare to 3.5.3 or later, and check its settings for injected scripts.",
+    "cwe": [
+      94,
+      98
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "rce",
+      "rfi"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-9978",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-9978"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.wordpress.cve-2020-25213",
+    "name": "WordPress File Manager elFinder Connector (CVE-2020-25213)",
+    "severity": "critical",
+    "description": "The WordPress File Manager plugin from 6.0 to 6.8 ships elFinder's minimal connector, lib/php/connector.minimal.php, and it answers anyone: asked without a login, it listed its files directory. Anyone uploads a PHP file there through the same connector and runs it (exploited widely within days of disclosure).",
+    "remediation": "Update File Manager to 6.9 or later (or remove it); check the plugin's files directory, and the site, for files that were uploaded.",
+    "cwe": [
+      434,
+      306
+    ],
+    "tags": [
+      "apps",
+      "wordpress",
+      "upload",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-25213",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-25213"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-434",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
       ]
     }
   },
