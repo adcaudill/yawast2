@@ -47,6 +47,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 * Static file traversal: `/.%0d./` (Nostromo's CVE-2019-16278); validated on Rails' globbing routes (CVE-2014-0130).
 * File upload: an image processor that fetches the URLs an image names (ImageMagick's CVE-2016-3718, `http.upload.image-fetch`, with `--oob`).
 * CORS: a server answering `*` with credentials is asked again with a cookie, as a signed-in browser asks: Starlette's and FastAPI's middleware, allowing any origin with credentials, reflect the origin then (`http.cors.origin-reflected`); on Langflow, whose defaults are this, the finding names CVE-2025-34291.
+* File probes: JBoss's status servlet (`http.files.jboss-status`, CVE-2010-1428).
 * Access rule bypasses: the HEAD method past constraints that name GET and POST (JBoss EAP's JMX console, CVE-2010-0738); a public path in the Host header, which Starlette before 1.0.1 builds request.url from (CVE-2026-48710, "BadHost": FastAPI and Starlette applications).
 * Discovery: recognized products' known endpoints are tested, WordPress plugins' REST routes and the parameters they need are found, and the checks above work from the site's root with no start URL.
 

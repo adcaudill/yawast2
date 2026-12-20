@@ -214,6 +214,7 @@ with yawast's path.
 | [kibana-timelion](kibana-timelion/) | `apps.kibana-timelion` | Kibana 6.5.4 (CVE-2019-7609, firm) and 6.6.1, each with Elasticsearch 6.8.6; checked by `validate.py` |
 | [geoserver-service](geoserver-service/) | `apps.geoserver-service` | GeoServer 2.28.5 (CVE-2026-129243: x/WFS escapes the service rules) and 2.28.6; checked by `validate.py` |
 | [jboss-verb](jboss-verb/) | `http.forbidden-bypass` | JBoss's JMX console constrained for GET and POST (CVE-2010-0738: HEAD gets through) and for every method; checked by `validate.py` |
+| [jboss-status](jboss-status/) | `discovery.files` | JBoss AS 4.0.5 (CVE-2010-1428: /status open) and AS 6.1; checked by `validate.py` |
 | [monai-label](monai-label/) | `apps.monai-label` | MONAI Label 0.8.5 (CVE-2026-133968: upload names keep ../) and 0.8.6; checked by `validate.py` |
 | [joomla-jce](joomla-jce/) | `apps.joomla-jce` | Joomla 5 with JCE 2.9.99.4 (CVE-2026-48907: administration tasks for anyone) and 2.9.99.5 (`setup.sh`); checked by `validate.py` |
 | [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |

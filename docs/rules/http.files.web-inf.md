@@ -58,6 +58,7 @@ The [`discovery.files`](/checks/#discovery.files) check (Sensitive files): Reque
 - [Git Repository Exposed](/rules/http.files.git/) (`http.files.git`)
 - [Mercurial Repository Exposed](/rules/http.files.hg/) (`http.files.hg`)
 - [IDE Project Files Exposed](/rules/http.files.ide-config/) (`http.files.ide-config`)
+- [JBoss Status Servlet Exposed (CVE-2010-1428)](/rules/http.files.jboss-status/) (`http.files.jboss-status`)
 - [Monitoring Metrics Exposed](/rules/http.files.metrics/) (`http.files.metrics`)
 - [nginx Status Page Exposed](/rules/http.files.nginx-status/) (`http.files.nginx-status`)
 - [phpinfo() Page Exposed](/rules/http.files.phpinfo/) (`http.files.phpinfo`)

@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 130 | 88 | 713 |
+| Web | 931 | 131 | 88 | 712 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 0 / 8 | 2 / 123 | 2 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 113 / 183 | 11 / 188 | 124 / 371 |
+| [Cross-platform](#cross-platform) | 114 / 183 | 11 / 188 | 125 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -301,7 +301,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 
 Products that run on several operating systems: most Java, PHP, Python and Node.js applications, and most open-source servers.
 
-#### Cross-platform, open source (183; 113 detected)
+#### Cross-platform, open source (183; 114 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -446,7 +446,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-10221 | rConfig rConfig | rConfig OS Command Injection Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2025-11953 | React Native Community CLI | React Native Community CLI OS Command Injection Vulnerability | 2026-02-05 |  | 🔍 investigated |
 | CVE-2010-0738 | Red Hat JBoss | Red Hat JBoss Authentication Bypass Vulnerability | 2022-05-25 | yes | ✅ Generic: `http.forbidden-bypass` |
-| CVE-2010-1428 | Red Hat JBoss | Red Hat JBoss Information Disclosure Vulnerability | 2022-05-25 | yes | — |
+| CVE-2010-1428 | Red Hat JBoss | Red Hat JBoss Information Disclosure Vulnerability | 2022-05-25 | yes | ✅ Generic: `discovery.files` |
 | CVE-2017-12149 | Red Hat JBoss Application Server | Red Hat JBoss Application Server Remote Code Execution Vulnerability | 2021-12-10 | yes | ✅ Probe: `apps.jboss-invoker` |
 | CVE-2018-14667 | Red Hat JBoss RichFaces Framework | Red Hat JBoss RichFaces Framework Expression Language Injection Vulnerability | 2023-09-28 |  | 🔍 investigated |
 | CVE-2010-1871 | Red Hat JBoss Seam 2 | Red Hat Linux JBoss Seam 2 Remote Code Execution Vulnerability | 2021-12-10 |  | 🔍 investigated |

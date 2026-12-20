@@ -557,6 +557,7 @@
       "http.files.git",
       "http.files.env",
       "http.files.server-status",
+      "http.files.jboss-status",
       "http.files.svn",
       "http.files.hg",
       "http.files.bzr",

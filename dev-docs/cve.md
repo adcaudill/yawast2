@@ -227,6 +227,7 @@ adds its row.
 | JBoss AS / EAP 5 | CVE-2017-12149 | `/invoker/readonly` deserializes the body | `app.jboss.cve-2017-12149` | `apps.jboss-invoker`, safe (firm: a harmless object read; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss | CVE-2015-7501 | The JMX and EJB invoker servlets deserialize the body | `app.jboss.cve-2015-7501` | `apps.jboss-invoker`, safe (firm; certain with `--oob`: URLDNS) | Probe, validated (AS 6.1.0) |
 | JBoss EAP | CVE-2010-0738 | The JMX console's constraint names only GET and POST: HEAD gets the console (its page's length, where GET is refused) | `http.forbidden.bypass` | `http.forbidden-bypass`, safe (firm) | Generic, validated (EAP 5.0's constraint on AS 6.1) |
+| JBoss | CVE-2010-1428 | The status servlet (`/status`) answers anyone, even where the JMX console is secured | `http.files.jboss-status` | `discovery.files`, safe | Generic, validated (AS 4.0.5) |
 | Apache Shiro | CVE-2010-3863 | Paths compared uncanonicalized (`/./page` passes the rules) | `app.shiro.cve-2010-3863` | `apps.shiro-bypass`, safe | Probe, validated (1.0.0) |
 | Apache Shiro | CVE-2010-3863 | The same, `/./page` for a page that redirects to sign in | `http.forbidden.bypass` | `http.forbidden-bypass`, safe | Generic, validated (1.0.0) |
 | Apache Shiro | CVE-2020-1957 | Authentication bypass (`/yawast/..;/page`) | `app.shiro.cve-2020-1957` | `apps.shiro-bypass`, safe | Probe, validated (1.5.1) |
