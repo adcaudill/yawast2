@@ -224,6 +224,7 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 // languages' templates write them: PHP's htmlspecialchars (&quot; &#039;,
 // Cacti's filter echo), Python's html.escape (&quot; &#x27;), and &apos;.
 var quoteEscapes = []*strings.Replacer{
+	strings.NewReplacer("&#34;", "&quot;"), // Rails's ERB: &#39; and &quot;
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#039;"),
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#x27;"),
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&apos;"),

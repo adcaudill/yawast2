@@ -285,3 +285,17 @@ func TestComparerTwiceEncoded(t *testing.T) {
 		t.Error("values echoed twice encoded made the pages differ")
 	}
 }
+
+// TestComparerRailsEscaping: a value with both quotes, echoed as Rails's
+// ERB escapes it (&#39; and &quot;), is stripped like its other echoes.
+func TestComparerRailsEscaping(t *testing.T) {
+	page := func(v string) *httpx.Exchange {
+		e := strings.NewReplacer("'", "&#39;", `"`, "&quot;").Replace(v)
+		return ex(200, `<html><head><title>`+e+` - Redmine</title></head><body><h2>`+e+`</h2><input value="`+e+`"></body></html>`)
+	}
+	s, b := `yw'yw"yw`, `yw''yw""yw`
+	c := inject.NewComparer(page(b), page(b), s, b)
+	if !c.Same(page(s), page(b), s, b) {
+		t.Error("a value Rails escaped made the pages differ")
+	}
+}
