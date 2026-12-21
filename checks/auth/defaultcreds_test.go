@@ -129,6 +129,8 @@ func TestDefaultCredentials(t *testing.T) {
 		{name: "a second password for one account isn't guessed", app: &credApp{title: "Acme", accept: map[string]string{"admin": "password"}}},
 		{name: "guest/guest", app: &credApp{title: "Acme", accept: map[string]string{"guest": "guest"}}, user: "guest"},
 		{name: "a product's default", app: &credApp{title: "Grafana", accept: map[string]string{"admin": "admin"}}, user: "admin", product: "Grafana"},
+		{name: "BookStack's, an address", app: &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}},
+			user: "admin@admin.com", product: "BookStack"},
 		{name: "no defaults", app: &credApp{title: "Acme", accept: map[string]string{"admin": "Tr0ub4dor&3"}}},
 		{name: "everything signs in", app: &credApp{title: "Acme", any: true}},
 		{name: "the scan's own account", app: &credApp{title: "Acme", accept: map[string]string{"admin": "admin"}},

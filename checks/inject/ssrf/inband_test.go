@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/inject/ssrf"
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -88,6 +89,9 @@ func TestInBandSSRF(t *testing.T) {
 				return
 			}
 			fmt.Fprint(w, "<p>Nothing.</p>")
+		case "/return": // goes back to the page its form names: a redirect, no fetch
+			_ = r.ParseForm()
+			http.Redirect(w, r, r.PostForm.Get("_return"), http.StatusFound)
 		case "/safe": // only its partner's site
 			fmt.Fprint(w, "<p>Only https://partner.example/ is allowed.</p>")
 		}
@@ -97,6 +101,9 @@ func TestInBandSSRF(t *testing.T) {
 	for _, p := range []string{"/preview", "/reader", "/webhook", "/filtered", "/safe"} {
 		pts = append(pts, point(t, srv.URL, p, "url", "https://partner.example/"))
 	}
+	ret, _ := url.Parse(srv.URL + "/return")
+	pts = append(pts, inject.Point{Method: "POST", URL: ret, Name: "_return", Value: srv.URL + "/", Location: inject.LocForm,
+		Body: url.Values{"_return": {srv.URL + "/"}}})
 	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, enginetest.Seed{Points: pts}, ssrf.Check{})
 	var got []string
 	for _, f := range rep.Findings {
@@ -144,5 +151,30 @@ func TestInBandSSRFStall(t *testing.T) {
 	enginetest.RunWithOptions(t, srv.URL+"/", engine.Safe, engine.Settings{}, opts, enginetest.Seed{Points: pts}, ssrf.Check{})
 	if n := stalls.Load(); n != 1 {
 		t.Errorf("unanswered addresses sent: %d, want 1", n)
+	}
+}
+
+// TestInBandSSRFReturnRedirect: a form that sends the browser back to the
+// page it names (BookStack's dark-mode toggle, its _return field) shows
+// that page once the redirect is followed; the server fetched nothing.
+func TestInBandSSRFReturnRedirect(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			fmt.Fprint(w, `<html><head><title>Shelves</title></head><body><a href="/tokens/new">New token</a></body></html>`)
+		case "/tokens/new":
+			fmt.Fprint(w, `<html><head><title>Create API Token</title></head><body>Form</body></html>`)
+		case "/toggle":
+			_ = r.ParseForm()
+			http.Redirect(w, r, r.PostForm.Get("_return"), http.StatusFound)
+		}
+	}))
+	defer srv.Close()
+	ret, _ := url.Parse(srv.URL + "/toggle")
+	pt := inject.Point{Method: "POST", URL: ret, Name: "_return", Value: srv.URL + "/", Location: inject.LocForm,
+		Body: url.Values{"_return": {srv.URL + "/"}}}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, enginetest.Seed{Points: []inject.Point{pt}}, ssrf.Check{})
+	for _, f := range rep.Findings {
+		t.Errorf("a redirect to the page named: %s %s", f.RuleID, f.Evidence.Data["technique"])
 	}
 }

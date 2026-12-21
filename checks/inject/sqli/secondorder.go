@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -432,7 +433,7 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 		if !cmp.Same(b1[u], b2[u]) || !r.sameKind(cmp, s1[u], s2[u]) {
 			continue
 		}
-		if newError(s1[u], b1[u]) || !cmp.Same(s1[u], b1[u]) {
+		if newError(s1[u], b1[u]) || (!cmp.Same(s1[u], b1[u]) && !onlyScanContent(s1[u], b1[u], r.stripAll())) {
 			follows = append(follows, u)
 		}
 	}
@@ -630,4 +631,45 @@ func (r *soRun) firstOf(sd *soSeed) *httpx.Exchange {
 // calls may be where a stored value is used).
 func pageOrJSON(ex *httpx.Exchange) bool {
 	return storing.IsHTML(ex) || strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json")
+}
+
+// scanMarker is text the scan made up: its markers, and the names of the
+// records it created with them.
+var scanMarker = regexp.MustCompile(`yw[a-z0-9]{6,}`)
+
+// onlyScanContent reports whether two pages differ only in lines about
+// what the scan itself created: a list of the newest or most viewed
+// records (BookStack's book sidebar), reshuffled by the scan's own saves
+// and visits, with the toggling by chance. A page the stored quotes broke
+// loses, or gains, the site's own text.
+func onlyScanContent(a, b *httpx.Exchange, strip []string) bool {
+	lines := func(ex *httpx.Exchange) map[string]bool {
+		body := string(ex.Body)
+		for _, v := range strip {
+			if v != "" {
+				body = strings.ReplaceAll(body, v, "")
+			}
+		}
+		out := map[string]bool{}
+		for _, l := range strings.FieldsFunc(body, func(r rune) bool { return r == '\n' || r == '>' }) {
+			if l = strings.TrimSpace(l); l != "" {
+				out[l] = true
+			}
+		}
+		return out
+	}
+	la, lb := lines(a), lines(b)
+	differ := 0
+	for _, pair := range [][2]map[string]bool{{la, lb}, {lb, la}} {
+		for l := range pair[0] {
+			if pair[1][l] {
+				continue
+			}
+			differ++
+			if !scanMarker.MatchString(l) {
+				return false
+			}
+		}
+	}
+	return differ > 0
 }

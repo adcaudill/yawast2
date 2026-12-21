@@ -52,6 +52,7 @@ var productCredentials = []struct {
 	{"pfSense", regexp.MustCompile(`(?i)pfsense`), []credential{{"admin", "pfsense"}}},
 	{"Cacti", regexp.MustCompile(`(?i)\bcacti\b`), []credential{{"admin", "admin"}}},
 	{"DVWA", regexp.MustCompile(`(?i)damn vulnerable web app`), []credential{{"admin", "password"}}},
+	{"BookStack", regexp.MustCompile(`(?i)bookstack`), []credential{{"admin@admin.com", "password"}}},
 }
 
 // maxDefaultCredForms bounds the sign-in forms tried.

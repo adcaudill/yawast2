@@ -35,7 +35,7 @@ func (r oracleRun) Run(ctx context.Context, env *engine.Env) error {
 func TestOracleLandingStep(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		in := cookieValue(r, "sid") == "A"
+		in := sidCookie(r) == "A"
 		switch r.URL.Path {
 		case "/":
 			fmt.Fprint(w, "<html><body>Welcome to the site</body></html>")

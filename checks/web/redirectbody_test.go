@@ -67,12 +67,19 @@ func TestRedirectBody(t *testing.T) {
 			w.Header().Set("Location", "/login")
 			w.WriteHeader(http.StatusFound)
 			fmt.Fprint(w, `<html><body>Redirecting...<script>`+strings.Repeat("var x=1;", 400)+`</script></body></html>`)
+		case "/books": // Laravel's own redirect text, to a long search URL
+			to := "http://" + r.Host + "/search?term=yawast&" + strings.Repeat("filters%5Bupdated_after%5D=2026-01-15&tags%5B0%5D=yawast&", 12)
+			w.Header().Set("Location", to)
+			w.WriteHeader(http.StatusFound)
+			e := strings.ReplaceAll(to, "&", "&amp;")
+			fmt.Fprintf(w, `<!DOCTYPE html><html><head><meta charset="UTF-8" /><meta http-equiv="refresh" content="0;url='%s'" />`+
+				`<title>Redirecting to %s</title></head><body>Redirecting to <a href="%s">%s</a>.</body></html>`, e, e, e, e)
 		default:
 			fmt.Fprint(w, `<html><body>home</body></html>`)
 		}
 	}))
 	defer srv.Close()
-	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, fetchPages{[]string{"/", "/orders/", "/report", "/moved", "/spa"}}, RedirectBody{})
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, fetchPages{[]string{"/", "/orders/", "/report", "/moved", "/spa", "/books"}}, RedirectBody{})
 	got := map[string]finding.Confidence{}
 	for _, f := range enginetest.Find(rep, ruleRedirectPage) {
 		got[strings.TrimPrefix(f.Location.URL, srv.URL)] = f.Confidence

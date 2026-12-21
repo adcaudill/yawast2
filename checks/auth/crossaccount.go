@@ -116,7 +116,9 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 		if ctx.Err() != nil {
 			break
 		}
-		owner, reader := side(p.Owner, true), side(p.Reader, false)
+		// The reader's pages too: a link they show anywhere isn't one the
+		// site keeps from it.
+		owner, reader := side(p.Owner, true), side(p.Reader, true)
 		if owner == nil || reader == nil {
 			continue
 		}
@@ -204,9 +206,18 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 	a, b := accountName(owner.acct), accountName(reader.acct)
 	names := []string{a, b}
 
-	// 1. What the site shows A and not B.
+	// 1. What the site shows A and not B, on the same page and on any of
+	// B's own (BookStack's "recently viewed", OpenProject's recent
+	// projects: each account's history, of content both may read).
 	var candidates []string
 	seen := map[string]bool{}
+	shownReader := map[string]bool{}
+	for _, ex := range reader.pages {
+		for _, l := range storing.NewLinks(env, ex, nil) {
+			shownReader[storing.WithoutTokens(l)] = true
+			shownReader[viewKey(l)] = true
+		}
+	}
 	chrome := map[string]bool{}
 	compared := 0
 	for _, ex := range listsFirst(accountFirst(owner.pages, a)) {
@@ -244,7 +255,8 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 			// The same page in another order or page size (OpenProject's
 			// /boards?page=1&per_page=20, from A's remembered settings) is
 			// one the site shows B too.
-			if shownB[k] || shownB[viewKey(l)] || seen[k] || staticFile.MatchString(l.Path) || signInPath.MatchString(l.Path) {
+			if shownB[k] || shownB[viewKey(l)] || shownReader[k] || shownReader[viewKey(l)] || seen[k] || staticFile.MatchString(l.Path) ||
+				signInPath.MatchString(l.Path) {
 				continue
 			}
 			seen[k] = true
