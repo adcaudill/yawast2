@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"net/url"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -325,8 +326,88 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 			out[i] = p
 		}
 	}
+	return perRoute(out)
+}
+
+// Records' own paths: a position where five or more paths with the same
+// prefix differ (/books/<slug>, each book's) holds a record's name, and
+// the same input under each record is one route's, tested on a few.
+const (
+	recordChildren = 5
+	perRouteKept   = 3
+)
+
+// perRoute keeps, of the points on records' own paths, perRouteKept a
+// route: a wiki of fifty books (BookStack's, a scan's own among them) has
+// each book's forms and links, the same inputs fifty times.
+func perRoute(pts []inject.Point) []inject.Point {
+	segsOf := map[string][]string{}
+	var paths []string
+	for _, p := range pts {
+		ep := p.URL.EscapedPath()
+		if _, ok := segsOf[ep]; !ok {
+			segsOf[ep] = strings.Split(ep, "/")
+			paths = append(paths, ep)
+		}
+	}
+	gen := map[string][]string{}
+	maxLen := 0
+	for _, ep := range paths {
+		gen[ep] = slices.Clone(segsOf[ep])
+		maxLen = max(maxLen, len(segsOf[ep]))
+	}
+	// Left to right, a position's prefix taken as generalized so far: the
+	// chapters of every book are children of /books/{}/chapter. The first
+	// segment stays: the site's sections aren't records.
+	for i := 2; i < maxLen; i++ {
+		children := map[string]map[string]bool{}
+		for _, ep := range paths {
+			if g := gen[ep]; len(g) > i && g[i] != "" {
+				k := strings.Join(g[:i], "/")
+				if children[k] == nil {
+					children[k] = map[string]bool{}
+				}
+				children[k][g[i]] = true
+			}
+		}
+		for _, ep := range paths {
+			if g := gen[ep]; len(g) > i && g[i] != "" && len(children[strings.Join(g[:i], "/")]) >= recordChildren {
+				g[i] = "{}"
+			}
+		}
+	}
+	// A route's records show the same inputs; different pages under one
+	// section (the settings' users, audit log, roles) show different ones,
+	// and stay apart however many there are.
+	shape := map[string][]string{}
+	for _, p := range pts {
+		ep := p.URL.EscapedPath()
+		shape[ep] = append(shape[ep], strings.ToUpper(p.Method)+" "+string(p.Location)+" "+indexedField.ReplaceAllString(p.Name, "[]"))
+	}
+	for ep, names := range shape {
+		slices.Sort(names)
+		shape[ep] = slices.Compact(names)
+	}
+	kept := map[string]int{}
+	out := pts[:0:0]
+	for _, p := range pts {
+		g := gen[p.URL.EscapedPath()]
+		if slices.Equal(g, segsOf[p.URL.EscapedPath()]) {
+			out = append(out, p) // no record in its path
+			continue
+		}
+		k := strings.Join([]string{strings.ToUpper(p.Method), p.URL.Host + strings.Join(g, "/"), string(p.Location),
+			indexedField.ReplaceAllString(p.Name, "[]"), strings.Join(shape[p.URL.EscapedPath()], ",")}, "|")
+		if kept[k] < perRouteKept {
+			kept[k]++
+			out = append(out, p)
+		}
+	}
 	return out
 }
+
+// indexedField is an array field's index (tags[0][name], tags[1][name]).
+var indexedField = regexp.MustCompile(`\[\d+\]`)
 
 // TargetDir is the directory of the target's path, ending in "/": "/" for
 // https://example.com/, "/app/" for https://example.com/app/ and
