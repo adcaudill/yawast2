@@ -5645,6 +5645,48 @@
     }
   },
   {
+    "id": "app.magento.cve-2024-34102",
+    "name": "Magento and Adobe Commerce XXE, CosmicSting (CVE-2024-34102)",
+    "severity": "critical",
+    "description": "Adobe Commerce and Magento Open Source 2.4.7 and earlier (before 2.4.7-p1, 2.4.6-p6, 2.4.5-p8 and 2.4.4-p9) build the objects a REST request's JSON names, and an address's totalsReader parses its sourceData as XML with external entities, without authentication: anyone reads the server's files, including the key that signs its tokens, and with a PHP filter chain runs code (exploited widely, thousands of stores). yawast's XML only named a DTD on its out-of-band host, and the server fetched it.",
+    "remediation": "Update to 2.4.7-p1, 2.4.6-p6, 2.4.5-p8, 2.4.4-p9 or later (or apply Adobe's isolated patch), then rotate the encryption key in app/etc/env.php.",
+    "cwe": [
+      611
+    ],
+    "tags": [
+      "apps",
+      "magento",
+      "php",
+      "xxe"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2024-34102",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-34102"
+      },
+      {
+        "title": "Adobe APSB24-40",
+        "url": "https://helpx.adobe.com/security/products/magento/apsb24-40.html"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A02",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A05",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.marimo.cve-2026-39987",
     "name": "marimo Terminal Without Authentication (CVE-2026-39987)",
     "severity": "critical",

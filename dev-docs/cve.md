@@ -122,7 +122,10 @@ Not listed:
     repository request), Nagios XI's CVE-2019-15949, CVE-2021-25296,
     CVE-2021-25297 and CVE-2021-25298 (an administrator's pages, in a
     commercial product).
-  - *The proof would do harm*: denial of service (Struts 1's
+  - *The proof would do harm*: Adobe Commerce and Magento's CVE-2025-54236
+    (SessionReaper writes a session file), CVE-2026-48356 (an upload),
+    CVE-2026-75650 (code in template processing) and CVE-2026-71362 (a
+    stored script); Magento shows no patch level to gate them on; denial of service (Struts 1's
     CVE-2006-1547, HTTP/2 Rapid Reset's CVE-2023-44487, .NET's
     CVE-2023-38180, Multi-Router Looking Glass's CVE-2014-3931, a buffer
     overflow), memory corruption (PHP's CVE-2026-109618), deleting files
@@ -147,10 +150,7 @@ Not listed:
     CVE-2026-102489, PlaySMS's CVE-2020-8644 (a source install with its
     database and installer; its login form's template injection may suit
     `inject.ssti`), TYPO3's CVE-2026-125160 (a form with an upload
-    element, set up in a site), Adobe Commerce and Magento's
-    CVE-2022-24086, CVE-2024-34102, CVE-2025-54236, CVE-2026-48356,
-    CVE-2026-71362 and CVE-2026-75650 (a store with its search engine,
-    database and cache), Pentaho Business Analytics' CVE-2022-43769 and
+    element, set up in a site), Pentaho Business Analytics' CVE-2022-43769 and
     CVE-2022-43939.
   - *An application to build around a library*: ADOdb's CVE-2025-46337,
     Apache Axis 1's CVE-2026-90436 (no fixed release either), PrimeFaces'
@@ -172,7 +172,8 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *No affected build to test*: Atlassian Crowd's CVE-2019-11580 (the
+  - *No affected build to test*: Magento's CVE-2022-24086 (before
+    2.4.3-p1), Atlassian Crowd's CVE-2019-11580 (the
     pdkinstall development plugin isn't in Atlassian's 3.4.4 image, set up
     with the published starter license; its upload endpoint is 404 there),
     CrushFTP's CVE-2024-4040 (fixed in 11.1.0;
@@ -298,6 +299,7 @@ adds its row.
 | SmarterTools SmarterMail | CVE-2025-52691 | The build `/api/v1/licensing/about` answers, before 9413 (the proof is a write) | `app.smartermail.cve-2025-52691` | `apps.smartermail`, safe | Version, validated (9406; no fixed image) |
 | SmarterTools SmarterMail | CVE-2026-23760 | The same build, before 9511 (the proof changes the administrator's password) | `app.smartermail.cve-2026-23760` | `apps.smartermail`, safe | Version, validated (9406; no fixed image) |
 | SmarterTools SmarterMail | CVE-2026-24423 | The same build, before 9511 (the proof runs a hub's commands) | `app.smartermail.cve-2026-24423` | `apps.smartermail`, safe | Version, validated (9406; no fixed image) |
+| Adobe Commerce / Magento | CVE-2024-34102 | CosmicSting: an address's sourceData XML, sent to the guest cart's shipping estimate, fetches a DTD from the out-of-band host (`--oob`) | `app.magento.cve-2024-34102` | `apps.magento`, safe (`--oob`) | Probe, validated (2.4.7; no fixed image) |
 | Plex Media Server | CVE-2026-96652 | The timeline takes a URL as its protocol from a client with any token (firm: the fix refuses it); with `--oob`, the server's request to it | `app.plex.cve-2026-96652` | `apps.plex`, safe | Probe, validated (1.43.2, 1.43.3.10861) |
 | Plex Media Server | CVE-2026-96654 | The rest of Plex2Shell, from `/identity`'s version, before 1.43.3.10861 (the proof sends the owner's token away) | `app.plex.cve-2026-96654` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
 | Plex Media Server | CVE-2026-96655 | The transcoder's SSRF, from the version | `app.plex.cve-2026-96655` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
