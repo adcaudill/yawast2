@@ -94,7 +94,8 @@ Not listed:
 
 - **KEV entries reviewed and not checked** (`dev-docs/cisa-kev.md`), to
   look at again:
-  - *Windows only* (the labs run Linux containers): Ajax.NET
+  - *Windows only* (the labs run Linux containers): Srimax Output
+    Messenger's CVE-2025-27920, Ajax.NET
     Professional's CVE-2021-23758, DotNetNuke's CVE-2017-9822,
     CVE-2018-15811 and CVE-2018-18325, Idunno AntiCsrf's CVE-2026-131914,
     Rejetto HFS 2's CVE-2014-6287 and CVE-2024-23692, PHP-CGI's
@@ -104,7 +105,8 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: FortiWeb's CVE-2025-58034,
+  - *Needs an account, or an administrator's*: TIBCO JasperReports'
+    CVE-2018-5430, FortiWeb's CVE-2025-58034,
     PaperCut's CVE-2023-2533
     (CSRF against a signed-in administrator), Plex's CVE-2020-5741
     (the owner's camera upload), JFrog Artifactory's
@@ -152,7 +154,8 @@ Not listed:
     `inject.ssti`), TYPO3's CVE-2026-125160 (a form with an upload
     element, set up in a site), Pentaho Business Analytics' CVE-2022-43769 and
     CVE-2022-43939.
-  - *An application to build around a library*: ADOdb's CVE-2025-46337,
+  - *An application to build around a library*: Adobe BlazeDS's
+    CVE-2009-3960, ADOdb's CVE-2025-46337,
     Apache Axis 1's CVE-2026-90436 (no fixed release either), PrimeFaces'
     CVE-2017-1000486, RichFaces' CVE-2018-14667, Seam 2's CVE-2010-1871,
     ZK's CVE-2022-36537, Log4j's CVE-2021-45046 (a context lookup in a
@@ -172,7 +175,16 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *No affected build to test*: Magento's CVE-2022-24086 (before
+  - *No affected build to test*: the Joomla extensions SP Page Builder
+    (CVE-2026-48908), iCagenda (CVE-2026-48939), Page Builder CK
+    (CVE-2026-56290) and Balbooa Forms (CVE-2026-56291), unauthenticated
+    uploads whose vendors serve old packages only to accounts (the public
+    repositories carrying their names are exploit kits); Wing FTP's
+    CVE-2025-47812 and CVE-2025-47813 (only the current release downloads;
+    the community images come from an author offering license keys, so
+    weren't used); TrueConf Server's CVE-2026-72529 and CVE-2026-72530 and
+    Ahsay CBS's CVE-2026-105133 and CVE-2026-105134 (current releases,
+    behind download forms); Magento's CVE-2022-24086 (before
     2.4.3-p1), Atlassian Crowd's CVE-2019-11580 (the
     pdkinstall development plugin isn't in Atlassian's 3.4.4 image, set up
     with the published starter license; its upload endpoint is 404 there),

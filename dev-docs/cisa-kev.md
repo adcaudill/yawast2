@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 175 | 131 | 625 |
+| Web | 931 | 175 | 144 | 612 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -493,7 +493,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
-| CVE-2009-3960 | Adobe BlazeDS | Adobe BlazeDS Information Disclosure Vulnerability | 2022-03-07 | yes | — |
+| CVE-2009-3960 | Adobe BlazeDS | Adobe BlazeDS Information Disclosure Vulnerability | 2022-03-07 | yes | 🔍 investigated |
 | CVE-2010-2861 | Adobe ColdFusion | Adobe ColdFusion Directory Traversal Vulnerability | 2022-03-25 | yes | ✅ Generic: `inject.path-traversal` |
 | CVE-2013-0625 | Adobe ColdFusion | Adobe ColdFusion Authentication Bypass Vulnerability | 2022-03-07 |  | 🔍 investigated |
 | CVE-2013-0629 | Adobe ColdFusion | Adobe ColdFusion Directory Traversal Vulnerability | 2022-03-07 |  | 🔍 investigated |
@@ -518,8 +518,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-54236 | Adobe Commerce and Magento | Adobe Commerce and Magento Improper Input Validation Vulnerability | 2025-10-24 |  | 🔍 investigated |
 | CVE-2025-54249 | Adobe Experience Manager | Adobe Experience Manager Server-Side Request Forgery Vulnerability | 2026-12-16 |  | — |
 | CVE-2025-54253 | Adobe Experience Manager (AEM) Forms | Adobe Experience Manager Forms Code Execution Vulnerability | 2025-10-15 |  | — |
-| CVE-2026-105133 | Ahsay AhsayCBS | Ahsay AhsayCBS Improper Authentication Vulnerability | 2026-10-14 |  | — |
-| CVE-2026-105134 | Ahsay AhsayCBS | Ahsay AhsayCBS Command Injection Vulnerability | 2026-10-14 |  | — |
+| CVE-2026-105133 | Ahsay AhsayCBS | Ahsay AhsayCBS Improper Authentication Vulnerability | 2026-10-14 |  | 🔍 investigated |
+| CVE-2026-105134 | Ahsay AhsayCBS | Ahsay AhsayCBS Command Injection Vulnerability | 2026-10-14 |  | 🔍 investigated |
 | CVE-2022-36804 | Atlassian Bitbucket Server and Data Center | Atlassian Bitbucket Server and Data Center Command Injection Vulnerability | 2022-09-30 |  | ✅ Probe: `apps.bitbucket` |
 | CVE-2022-26138 | Atlassian Confluence | Atlassian Questions For Confluence App Hard-coded Credentials Vulnerability | 2022-07-29 |  | 🔍 investigated |
 | CVE-2023-22515 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Broken Access Control Vulnerability | 2023-10-05 | yes | ✅ Version: `apps.confluence` |
@@ -534,7 +534,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2019-11581 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Server-Side Template Injection Vulnerability | 2022-03-07 |  | ✅ Version: `apps.jira` |
 | CVE-2021-26086 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Path Traversal Vulnerability | 2024-11-12 |  | ✅ Probe: `apps.jira` |
 | CVE-2026-21589 | Atlassian Multiple Products | Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability | 2026-10-15 |  | ✅ Probe: `apps.bitbucket` |
-| CVE-2026-56291 | Balbooa Forms | Balbooa Forms Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | — |
+| CVE-2026-56291 | Balbooa Forms | Balbooa Forms Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | 🔍 investigated |
 | CVE-2026-86934 | Claris FileMaker Server | Claris FileMaker Server Authorization Bypass Through User-Controlled Key Vulnerability | 2026-12-16 |  | — |
 | CVE-2024-50623 | Cleo Multiple Products | Cleo Multiple Products Unrestricted File Upload Vulnerability | 2024-12-13 | yes | — |
 | CVE-2024-55956 | Cleo Multiple Products | Cleo Multiple Products Unauthenticated File Upload Vulnerability | 2024-12-17 | yes | — |
@@ -560,7 +560,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-123218 | IBM Aspera Faspex | IBM Aspera Faspex Incorrect Authorization Vulnerability | 2026-11-09 |  | — |
 | CVE-2019-4716 | IBM Planning Analytics | IBM Planning Analytics Remote Code Execution Vulnerability | 2021-11-03 |  | — |
 | CVE-2015-7450 | IBM WebSphere Application Server and Server Hypervisor Edition | IBM WebSphere Application Server and Server Hypervisor Edition Code Injection. | 2022-01-10 |  | — |
-| CVE-2026-48939 | iCagenda iCagenda | iCagenda Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | — |
+| CVE-2026-48939 | iCagenda iCagenda | iCagenda Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | 🔍 investigated |
 | CVE-2023-42793 | JetBrains TeamCity | JetBrains TeamCity Authentication Bypass Vulnerability | 2023-10-04 | yes | ✅ Probe: `apps.teamcity` |
 | CVE-2024-27198 | JetBrains TeamCity | JetBrains TeamCity Authentication Bypass Vulnerability | 2024-03-07 | yes | ✅ Probe: `apps.teamcity` |
 | CVE-2024-27199 | JetBrains TeamCity | JetBrains TeamCity Relative Path Traversal Vulnerability | 2026-04-20 | yes | ✅ Probe: `apps.teamcity` |
@@ -570,8 +570,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-42018 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-11 |  | ✅ Probe: `apps.artifactory` |
 | CVE-2026-66384 | JFrog Artifactory | JFrog Artifactory Improper Limitation of a Pathname to a Restricted Directory Vulnerability | 2026-08-27 |  | 🔍 investigated |
 | CVE-2026-82329 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-02 |  | ✅ Version: `apps.artifactory` |
-| CVE-2026-56290 | Joomlack Page Builder | Joomlack Page Builder Improper Access Control Vulnerability | 2026-07-07 |  | — |
-| CVE-2026-48908 | JoomShaper SP Page Builder | JoomShaper SP Page Builder Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-07 |  | — |
+| CVE-2026-56290 | Joomlack Page Builder | Joomlack Page Builder Improper Access Control Vulnerability | 2026-07-07 |  | 🔍 investigated |
+| CVE-2026-48908 | JoomShaper SP Page Builder | JoomShaper SP Page Builder Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-07 |  | 🔍 investigated |
 | CVE-2024-25608 | Liferay Portal and DXP | Liferay Portal and DXP Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
 | CVE-2025-4388 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
 | CVE-2025-4576 | Liferay Portal and DXP | Liferay Portal and DXP Cross-Site Scripting Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |
@@ -655,21 +655,21 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-10199 | Sonatype Nexus Repository | Sonatype Nexus Repository Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2019-7238 | Sonatype Nexus Repository Manager | Sonatype Nexus Repository Manager Incorrect Access Control Vulnerability | 2021-12-10 |  | ✅ Probe: `apps.nexus-jexl` |
 | CVE-2026-20253 | Splunk Enterprise | Splunk Enterprise Missing Authentication for Critical Function Vulnerability | 2026-06-18 |  | 🔍 investigated |
-| CVE-2025-27920 | Srimax Output Messenger | Srimax Output Messenger Directory Traversal Vulnerability | 2025-05-19 |  | — |
+| CVE-2025-27920 | Srimax Output Messenger | Srimax Output Messenger Directory Traversal Vulnerability | 2025-05-19 |  | 🔍 investigated |
 | CVE-2023-22952 | SugarCRM Multiple Products | Multiple SugarCRM Products Remote Code Execution Vulnerability | 2023-02-02 |  | — |
 | CVE-2025-2775 | SysAid SysAid On-Prem | SysAid On-Prem Improper Restriction of XML External Entity Reference Vulnerability | 2025-07-22 |  | — |
 | CVE-2025-2776 | SysAid SysAid On-Prem | SysAid On-Prem Improper Restriction of XML External Entity Reference Vulnerability | 2025-07-22 |  | — |
 | CVE-2023-47246 | SysAid SysAid Server | SysAid Server Path Traversal Vulnerability | 2023-11-13 | yes | — |
 | CVE-2025-48927 | TeleMessage TM SGNL | TeleMessage TM SGNL Initialization of a Resource with an Insecure Default Vulnerability | 2025-07-01 |  | — |
 | CVE-2025-48928 | TeleMessage TM SGNL | TeleMessage TM SGNL Exposure of Core Dump File to an Unauthorized Control Sphere Vulnerability | 2025-07-01 |  | — |
-| CVE-2018-5430 | TIBCO JasperReports | TIBCO JasperReports Server Information Disclosure Vulnerability | 2022-12-29 |  | — |
-| CVE-2026-72529 | TrueConf Server | TrueConf Server Missing Authentication for Critical Function Vulnerability | 2026-08-20 |  | — |
-| CVE-2026-72530 | TrueConf Server | TrueConf Server Code Injection Vulnerability | 2026-08-20 |  | — |
+| CVE-2018-5430 | TIBCO JasperReports | TIBCO JasperReports Server Information Disclosure Vulnerability | 2022-12-29 |  | 🔍 investigated |
+| CVE-2026-72529 | TrueConf Server | TrueConf Server Missing Authentication for Critical Function Vulnerability | 2026-08-20 |  | 🔍 investigated |
+| CVE-2026-72530 | TrueConf Server | TrueConf Server Code Injection Vulnerability | 2026-08-20 |  | 🔍 investigated |
 | CVE-2026-90817 | Vanderbilt University Research Electronic Data Capture (REDCap) | Vanderbilt University Research Electronic Data Capture (REDCap) Code Injection Vulnerability | 2026-11-18 |  | — |
 | CVE-2019-16759 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2020-17496 | vBulletin vBulletin | vBulletin PHP Module Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2025-47812 | Wing FTP Server Wing FTP Server | Wing FTP Server Improper Neutralization of Null Byte or NUL Character Vulnerability | 2025-07-14 |  | — |
-| CVE-2025-47813 | Wing FTP Server Wing FTP Server | Wing FTP Server Information Disclosure Vulnerability | 2026-03-16 |  | — |
+| CVE-2025-47812 | Wing FTP Server Wing FTP Server | Wing FTP Server Improper Neutralization of Null Byte or NUL Character Vulnerability | 2025-07-14 |  | 🔍 investigated |
+| CVE-2025-47813 | Wing FTP Server Wing FTP Server | Wing FTP Server Information Disclosure Vulnerability | 2026-03-16 |  | 🔍 investigated |
 | CVE-2021-27561 | Yealink Device Management | Yealink Device Management Server-Side Request Forgery (SSRF) Vulnerability | 2021-11-03 |  | — |
 | CVE-2023-38950 | ZKTeco BioTime | ZKTeco BioTime Path Traversal Vulnerability | 2025-05-19 |  | — |
 | CVE-2021-44515 | Zoho Desktop Central | Zoho Desktop Central Authentication Bypass Vulnerability | 2021-12-10 |  | — |
