@@ -57,7 +57,9 @@ func TestCrossAccount(t *testing.T) {
 					links += `<a href="/orders/` + id + `">Order ` + id + `</a>`
 				}
 			}
-			page(links + ` <a href="/shared/handbook">Handbook</a>`)
+			// A page both may see, linked as each last paged it.
+			boards := map[string]string{"alice": "/boards?page=1&per_page=20", "bob": "/boards"}[user]
+			page(links + ` <a href="/shared/handbook">Handbook</a> <a href="` + boards + `">Boards</a>`)
 		case strings.HasPrefix(p, "/orders/"):
 			id := strings.TrimPrefix(p, "/orders/")
 			page("<h1>Order " + id + "</h1><p>Ship to 12 Example Street</p>")
@@ -76,6 +78,8 @@ func TestCrossAccount(t *testing.T) {
 				return
 			}
 			page("<h1>Invoice " + id + "</h1>")
+		case p == "/boards":
+			page("<h1>Boards</h1><p>Sprint board</p>")
 		case p == "/shared/handbook":
 			page("<h1>Handbook</h1>")
 		}

@@ -230,8 +230,14 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			if own[ip.String()] {
 				continue
 			}
+			// An example beside other examples (a JSON Schema sample
+			// generator's "ipv4": "192.168.0.1", next to www.example.com).
+			context := around(text, ip.String())
+			if strings.Contains(strings.ToLower(context), "example") {
+				continue
+			}
 			if once(ruleInternalIP + "|" + ip.String()) {
-				emit(ex, ruleInternalIP, ip.String(), ip.String(), map[string]string{"context": around(text, ip.String())})
+				emit(ex, ruleInternalIP, ip.String(), ip.String(), map[string]string{"context": context})
 			}
 		}
 	}
@@ -463,7 +469,11 @@ var passwordWords = map[string]bool{"password": true, "passwd": true, "pwd": tru
 // a hint, a reset token, the policy, a question.
 var notPasswordWords = map[string]bool{"hint": true, "reminder": true, "strength": true, "policy": true, "question": true,
 	"less": true, "length": true, "token": true, "forgot": true, "recovery": true, "expires": true, "expiry": true,
-	"expire": true, "age": true, "changed": true, "date": true, "show": true, "visible": true, "toggle": true}
+	"expire": true, "age": true, "changed": true, "date": true, "show": true, "visible": true, "toggle": true,
+	// A policy's settings (OpenProject's password_days_valid,
+	// password_count_former_banned, password_min_adhered_rules).
+	"days": true, "valid": true, "count": true, "former": true, "banned": true, "min": true, "max": true, "rules": true,
+	"adhered": true, "history": true, "lifetime": true}
 
 // passwordShown reports a field that takes a password but shows it: an
 // editable text input the page marks as a password (autocomplete

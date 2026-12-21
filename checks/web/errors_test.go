@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -92,5 +93,25 @@ func TestErrors(t *testing.T) {
 	}
 	if len(got) != 3 {
 		t.Errorf("platforms: %v", got)
+	}
+}
+
+// TestErrorsPlaceholder: a form's example of a value (OpenProject's LDAP
+// form) isn't an error.
+func TestErrorsPlaceholder(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		body string
+		want bool
+	}{
+		{`<span>The distinguished name of the system user. <br> Example: uid=openproject,ou=system,dc=example,dc=com </span>`, true},
+		{`<span>e.g. uid=admin,ou=people,dc=corp,dc=local</span>`, true},
+		{`<p>LDAP bind failed for uid=admin,ou=people,dc=corp,dc=local</p>`, false},
+	} {
+		i := strings.Index(tt.body, "uid=")
+		end := strings.IndexAny(tt.body[i:], " <") + i
+		if got := placeholder([]byte(tt.body), i, tt.body[i:end]); got != tt.want {
+			t.Errorf("%s: got %v", tt.body, got)
+		}
 	}
 }

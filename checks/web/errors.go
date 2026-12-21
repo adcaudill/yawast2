@@ -113,6 +113,9 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 			if jsonData(s.ex, m.Offset) {
 				continue
 			}
+			if placeholder(s.ex.Body, m.Offset, m.Text) {
+				continue
+			}
 			key := m.Rule.Platform + ": " + m.Text
 			if r, ok := reports[key]; ok {
 				r.count++
@@ -178,6 +181,23 @@ var (
 	// errorKey names a JSON field that carries an error.
 	errorKey = regexp.MustCompile(`(?i)err|exception|message|msg|detail|trace|stack|cause|reason|fault|problem|title`)
 )
+
+// exampleBefore ends text that introduces an example.
+var exampleBefore = regexp.MustCompile(`(?i)(?:\bexample|\be\.g\.|\bfor instance|\bsuch as)\s*:?\s*$`)
+
+// placeholder reports whether a match is a form's example, not an error:
+// a value naming example (dc=example), or one the text introduces as an
+// example (OpenProject's LDAP form: "Example: uid=openproject,ou=system,
+// dc=example,dc=com").
+func placeholder(body []byte, offset int, text string) bool {
+	if strings.Contains(strings.ToLower(text), "example") {
+		return true
+	}
+	if offset <= 0 || offset > len(body) {
+		return false
+	}
+	return exampleBefore.Match(body[max(0, offset-40):offset])
+}
 
 // jsonData reports whether a match is data in a successful JSON answer, not
 // an error: a field whose name isn't an error's (Keycloak's

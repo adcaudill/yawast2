@@ -177,6 +177,26 @@ func crawlAs(ctx context.Context, env *engine.Env, sd *crossSide, loginURL *url.
 	return out
 }
 
+// viewParams are query parameters that choose how a page shows its
+// records, not which.
+var viewParams = map[string]bool{"page": true, "per_page": true, "perpage": true, "page_size": true, "pagesize": true,
+	"limit": true, "offset": true, "sort": true, "sort_by": true, "sortby": true, "order": true, "order_by": true,
+	"orderby": true, "direction": true, "dir": true, "columns": true, "view": true, "layout": true, "display": true}
+
+// viewKey is a link without its view parameters: a key two accounts'
+// links to one page share, however each was paging or sorting it.
+func viewKey(u *url.URL) string {
+	c := *u
+	q := c.Query()
+	for k := range q {
+		if viewParams[strings.ToLower(k)] {
+			q.Del(k)
+		}
+	}
+	c.RawQuery = q.Encode()
+	return "view " + storing.WithoutTokens(&c)
+}
+
 // crossCheck compares what the owner (A) and the reader (B) are shown and
 // served.
 func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, loginURL *url.URL, hits *crossHits) {
@@ -217,10 +237,14 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 		shownB := map[string]bool{}
 		for _, l := range storing.NewLinks(env, bex, nil) {
 			shownB[storing.WithoutTokens(l)] = true
+			shownB[viewKey(l)] = true
 		}
 		for _, l := range storing.NewLinks(env, ex, nil) {
 			k := storing.WithoutTokens(l)
-			if shownB[k] || seen[k] || staticFile.MatchString(l.Path) || signInPath.MatchString(l.Path) {
+			// The same page in another order or page size (OpenProject's
+			// /boards?page=1&per_page=20, from A's remembered settings) is
+			// one the site shows B too.
+			if shownB[k] || shownB[viewKey(l)] || seen[k] || staticFile.MatchString(l.Path) || signInPath.MatchString(l.Path) {
 				continue
 			}
 			seen[k] = true

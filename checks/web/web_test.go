@@ -142,7 +142,11 @@ func TestInternalIPExamples(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
-			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a>`)
+			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a><script src="/explorer.js"></script>`)
+		case "/explorer.js":
+			// A JSON Schema sample generator's examples.
+			w.Header().Set("Content-Type", "application/javascript")
+			fmt.Fprint(w, `case"idn-hostname":return"www.example.com";case"ipv4":return"192.168.0.1";case"ipv6":return"2001:db8::1"`)
 		case "/howto":
 			fmt.Fprint(w, `<p>Point it at your server:</p><pre><code>upstream 192.168.48.112:8080</code></pre>`)
 		case "/docs/":

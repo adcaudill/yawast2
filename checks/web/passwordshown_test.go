@@ -32,6 +32,10 @@ func TestPasswordShown(t *testing.T) {
 		{htmlx.Field{Name: "passwordless", Type: "text"}, false},
 		{htmlx.Field{Name: "passenger", Type: "text"}, false},
 		{htmlx.Field{Name: "compass", Type: "text"}, false},
+		// A password policy's settings (OpenProject's administration).
+		{htmlx.Field{Name: "settings[password_days_valid]", Type: "text"}, false},
+		{htmlx.Field{Name: "settings[password_count_former_banned]", Type: "text"}, false},
+		{htmlx.Field{Name: "settings[password_min_adhered_rules]", Type: "text"}, false},
 		{htmlx.Field{Name: "username", Type: "text", Autocomplete: "username"}, false},
 	} {
 		if got := passwordShown(c.f); got != c.want {
