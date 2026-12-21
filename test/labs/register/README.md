@@ -582,3 +582,28 @@ Real, as checked by hand:
 - Chargebee's script on `/admin/enterprise` has no integrity hash; source
   maps for the frontend are served.
 - The reset email limit held: the reset links weren't tested (noted).
+
+### Mattermost 10
+
+About 16,400 requests in 8 minutes. The render step draws 18 pages and
+captures 66 API requests, and the admin console's user pages are reached.
+Users, teams, channels, posts and configuration were unchanged; only the
+scan's accounts were added, and the one the administrator test disabled
+shows as deleted. Registration with email verification worked.
+
+Not reached: the account's own settings. Mattermost's profile, email and
+password forms are in a dialog opened from the avatar menu, with no URL, so
+the email-change, password-change, session-list and deletion tests say
+they found no form. A known gap: the settings search follows links and
+paths, not menus into dialogs.
+
+Real, as checked by hand:
+- The `X-CSRF-Token` header's value isn't checked: with the default
+  `ExperimentalStrictCSRFEnforcement` off, Mattermost only logs a
+  mismatch, so `X-Requested-With` alone protects cookie-authenticated
+  calls (low).
+- Reset emails aren't limited (10 in 77 seconds), and one reset link's
+  submission races (5 of 5).
+- Sign-up says "email already exists".
+- Source maps with the web app's sources are served.
+- The lockout held: after 11 wrong passwords the account couldn't sign in.
