@@ -56,7 +56,7 @@ are 🟡.
 | [Access control](#access-control) | Anonymous access, cross-account (pages and APIs), roles, 403 bypass, spec-declared security | Escape, StackHawk | Level; ahead outside APIs (the others need an OpenAPI or GraphQL schema) |
 | [HTTP and infrastructure](#http-and-infrastructure) | Smuggling (H1, H2), desync, cache poisoning and deception, uploads, CORS | Burp, Invicti | Level with Burp and Invicti; far ahead of the rest |
 | [APIs and GraphQL](#apis-and-graphql) | Introspection, suggestions, IDEs, batching, depth, CSRF; responses against the spec | Escape, Invicti | Level on GraphQL; ahead on spec conformance; behind on rate limits |
-| [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~246 CVE probes, 24 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
+| [Exposure and known vulnerabilities](#exposure-and-known-vulnerabilities) | Files, secrets, ~252 CVE probes, 24 products by version, Retire.js | Invicti (~15,900 known-vulnerability entries) | **Far behind on CVE breadth** |
 | [TLS, DNS, SSH, and the network](#tls-dns-ssh-and-the-network) | Full TLS, DNS and mail, SSH, ports | Escape, Invicti (TLS) | **Ahead**: only Escape comes near, in its attack surface module |
 | [Reporting and compliance](#reporting-and-compliance) | HTML, PDF, 7 compliance schemes, MCP | Invicti, Escape (more schemes, dashboards, ticketing) | Behind on ticketing and dashboards; level on schemes that matter |
 | [Beyond the scanner](#beyond-the-scanner) | MCP servers | Escape, Bright, Invicti | **Behind**: LLM testing, AI pentesting, IAST, diff-scoped scans; **ahead** on MCP servers |
@@ -227,7 +227,7 @@ mostly in their separate AI pentest products.
 |---|---|---|---|---|---|---|---|---|
 | Sensitive files and paths | ✅ 96 probes, wordlists, backups, soft-404 aware | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Secrets in pages and scripts | ✅ also source maps | 🟡 keys, connection strings | ✅ | 🟡 PII | ✅ | ✅ | ❔ | – |
-| Known CVEs | 🟡 ~246 probes, each confirmed safely | 🟡 React2Shell; ~10 more by BApp | ✅ ~15,900 entries, weekly | 🟡 ~10 | 🟡 unpublished | ✅ templates and version matching | 🟡 a few, plus CMS plugins | **P1 L**: the declarative check format, then a curated KEV set |
+| Known CVEs | 🟡 ~252 probes, each confirmed safely | 🟡 React2Shell; ~10 more by BApp | ✅ ~15,900 entries, weekly | 🟡 ~10 | 🟡 unpublished | ✅ templates and version matching | 🟡 a few, plus CMS plugins | **P1 L**: the declarative check format, then a curated KEV set |
 | Outdated server software | ✅ 14 products by version | ❌ | ✅ | 🟡 banners only | 🟡 | ✅ | 🟡 CMSs only | – |
 | Outdated JavaScript libraries | ✅ Retire.js | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | – |
 

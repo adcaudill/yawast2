@@ -1,0 +1,26 @@
+# Atlassian Confluence Data Center for apps.confluence: 8.5.0 and 8.5.3,
+# VulnCheck's images, on one PostgreSQL (a database each). setup.py walks
+# the setup wizard with Atlassian's published 3-hour timebomb license for
+# testing. See README.md.
+#   docker compose -f test/labs/confluence/compose.yaml up -d
+x-confluence: &confluence
+  platform: linux/amd64
+  depends_on: [postgres]
+  environment: {JVM_MAXIMUM_MEMORY: 2048m}
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: confluence, POSTGRES_PASSWORD: lab-only-password}
+    volumes: ["./initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro"]
+  confluence-850:
+    <<: *confluence
+    image: vulncheck/confluence:8.5.0-ubuntu-jdk11
+    ports: ["127.0.0.1:10980:8090"]
+  confluence-853:
+    <<: *confluence
+    image: vulncheck/confluence:8.5.3-ubuntu-jdk11
+    ports: ["127.0.0.1:10981:8090"]
+  confluence-854:
+    <<: *confluence
+    image: atlassian/confluence:8.5.4
+    ports: ["127.0.0.1:10982:8090"]

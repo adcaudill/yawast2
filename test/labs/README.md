@@ -17,6 +17,7 @@ with yawast's path.
 | Lab | Check | Services |
 |---|---|---|
 | [artifactory](artifactory/) | `apps.artifactory` | JFrog Artifactory OSS 7.133.10, 7.133.27 (CVE-2026-42018 anonymous token; CVE-2026-42016 and CVE-2026-82329 by version) and 7.133.29, on PostgreSQL; checked by `validate.py`, one server at a time |
+| [confluence](confluence/) | `apps.confluence` | Atlassian Confluence 8.5.0, 8.5.3 (CVE-2023-22527's template OGNL; CVE-2023-22515 and CVE-2023-22518 by version) and 8.5.4, on PostgreSQL; `setup.py` walks setup with Atlassian's timebomb license; checked by `validate.py` in two groups |
 | [crushftp](crushftp/) | `apps.crushftp` | CrushFTP 11.3.0 (CVE-2025-31161's AWS4 header, proven at intrusive), 11.3.3 (CVE-2025-54309 by build date) and 11.5.5, VulnCheck's images; checked by `validate.py` |
 | [el](el/) | `inject.ssti` (`inject.el`) | SpEL (expression and `#{}` template), Jakarta EL, OGNL (expression and Struts-style `%{}`), MVEL, and JEXL in a Spring Boot app, with results shown, only exceptions shown, generic errors, blind, and safe |
 | [fortiweb](fortiweb/) | `apps.fortiweb` | Fortinet FortiWeb 7.6.3 (CVE-2025-64446: the API path's ../ to fwbcgi), VulnCheck's image; checked by `validate.py` |

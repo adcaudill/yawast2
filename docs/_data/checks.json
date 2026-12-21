@@ -2031,6 +2031,29 @@
     ]
   },
   {
+    "id": "apps.confluence",
+    "name": "Atlassian Confluence OGNL and setup flaws (CVE-2023-22527, CVE-2023-22515, CVE-2023-22518, and older)",
+    "description": "On Confluence, sends text-inline.vm an OGNL expression that only sets a header to a chosen product (CVE-2023-22527), and reports five more exploited flaws from the version its pages show.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "confluence",
+      "atlassian",
+      "java",
+      "ognl",
+      "rce"
+    ],
+    "rules": [
+      "app.confluence.cve-2023-22527",
+      "app.confluence.cve-2023-22515",
+      "app.confluence.cve-2023-22518",
+      "app.confluence.cve-2022-26134",
+      "app.confluence.cve-2021-26084",
+      "app.confluence.cve-2019-3396"
+    ]
+  },
+  {
     "id": "apps.couchdb",
     "name": "Apache CouchDB duplicate roles privilege escalation (CVE-2017-12635)",
     "description": "On CouchDB, signs up a user whose document has two roles keys, the first a harmless role of yawast's own: the role in the user's session means anyone signing up can make themselves an administrator. The user is deleted.",

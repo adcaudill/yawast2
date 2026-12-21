@@ -75,9 +75,9 @@ Not listed:
   vulhub's environment is CVE-2022-46364's JAXB flaw; built with the Aegis
   binding at 3.5.7, the service didn't fetch the include), GitLab's
   CVE-2026-97229 (showing it crashes a Puma worker), Jira's CVE-2021-26086 and Confluence's
-  CVE-2021-26085, CVE-2022-26134 and CVE-2023-22527 (Confluence sends
-  every page to its setup, which needs a license; Jira's `/s/…/_/;/WEB-INF`
-  answered 503), Kong's CVE-2020-11710 (the Admin API listens on localhost
+  CVE-2021-26085 (Jira's `/s/…/_/;/WEB-INF` answered 503; Confluence's
+  needs a 7.x lab, which `test/labs/confluence`'s setup and Atlassian's
+  timebomb license could now set up), Kong's CVE-2020-11710 (the Admin API listens on localhost
   as the image ships), Traefik's CVE-2020-15129 (2.2.7 didn't use
   `X-Forwarded-Prefix` in its redirects), H2O-3's CVE-2023-6569 and
   CVE-2024-6854 (showing them writes files), AnythingLLM's CVE-2024-6842
@@ -161,10 +161,11 @@ Not listed:
     ZK's CVE-2022-36537, Log4j's CVE-2021-45046 (a context lookup in a
     non-default pattern), Laravel's CVE-2018-15133 (an APP_KEY anyone
     knows, which `http.laravel.known-key` reports, is the precondition).
-  - *Needs a license to set up*: Atlassian Confluence's CVE-2019-3396,
-    CVE-2019-3398, CVE-2021-26084, CVE-2022-26138, CVE-2023-22515 and
-    CVE-2023-22518, and Jira's CVE-2019-11581 (vulhub's images send every
-    page to setup, which wants a license key), vBulletin's CVE-2019-16759
+  - *Needs a license to set up*: Jira's CVE-2019-11581 (vulhub's image
+    sends every page to setup; Atlassian's timebomb Jira license, as
+    `test/labs/confluence` uses Confluence's, would open it), Confluence's
+    CVE-2022-26138 (the Questions for Confluence app's account, an app to
+    install) and CVE-2019-3398 (a signed-in user's attachment), vBulletin's CVE-2019-16759
     and CVE-2020-17496 (sold, not downloadable).
   - *ColdFusion, not reproduced*: CVE-2024-20767 (on 2021 Update 12, the
     server manager's getHeartBeat answered 500 with no UUID for the PMS
@@ -564,6 +565,12 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
+| Atlassian Confluence | CVE-2023-22527 | text-inline.vm's OGNL, in its label, sets a response header to a product the check chose | `app.confluence.cve-2023-22527` | `apps.confluence`, safe | Probe, validated (8.5.0, 8.5.3, 8.5.4) |
+| Atlassian Confluence | CVE-2023-22515 | The version in its pages' meta tag (the proof creates an administrator) | `app.confluence.cve-2023-22515` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
+| Atlassian Confluence | CVE-2023-22518 | The same version (the proof replaces the site with a backup) | `app.confluence.cve-2023-22518` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
+| Atlassian Confluence | CVE-2022-26134 | The same version, before each 7.x line's fix | `app.confluence.cve-2022-26134` | `apps.confluence`, safe | Version (unit tests; no 7.x lab yet) |
+| Atlassian Confluence | CVE-2021-26084 | The same version | `app.confluence.cve-2021-26084` | `apps.confluence`, safe | Version (unit tests; no 7.x lab yet) |
+| Atlassian Confluence | CVE-2019-3396 | The same version | `app.confluence.cve-2019-3396` | `apps.confluence`, safe | Version (unit tests; no 6.x lab yet) |
 | CrushFTP | CVE-2025-31161 | An AWS4 Authorization header naming crushadmin makes a random cookie its session (at `--level intrusive`, signed out after); otherwise the web build's date | `app.crushftp.cve-2025-31161` | `apps.crushftp`, intrusive (safe: version) | Probe, validated (11.3.0, 11.3.3, 11.5.5) |
 | CrushFTP | CVE-2025-54309 | The web build's date, before July 2025 (the proof is a race) | `app.crushftp.cve-2025-54309` | `apps.crushftp`, safe | Version, validated (11.3.0, 11.3.3, 11.5.5) |
 | Fortinet FortiWeb | CVE-2025-64446 | cgi-bin/fwbcgi answers through the REST API's path and `../`, past its authentication (no CGIINFO sent) | `app.fortiweb.cve-2025-64446` | `apps.fortiweb`, safe | Probe, validated (7.6.3; no fixed image) |
