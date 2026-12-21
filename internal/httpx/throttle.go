@@ -93,6 +93,9 @@ type throttle struct {
 	answeredAt   time.Time //
 }
 
+// maxRouteWait is the longest a request to a paused route waits.
+var maxRouteWait = 3 * time.Second
+
 // familyKey is the key a family of refused paths waits under.
 func familyKey(seg string) string { return "~" + seg }
 
@@ -162,8 +165,9 @@ func (t *throttle) onePath(key string) bool {
 func (t *throttle) waitPath(ctx context.Context, key string) error {
 	t.mu.Lock()
 	p := t.paths[key]
+	family := false
 	if fp := t.paths[familyKey(t.family)]; fp != nil && inFamily(key, t.family) {
-		p = fp
+		p, family = fp, true
 	}
 	var d time.Duration
 	gaveUp := false
@@ -171,6 +175,13 @@ func (t *throttle) waitPath(ctx context.Context, key string) error {
 		d, gaveUp = time.Until(p.until), p.gaveUp
 	}
 	t.mu.Unlock()
+	// A route paused for long (BookStack's exports: a few a minute, then
+	// Retry-After: 60) isn't waited on: its many paths would hold a crawl
+	// that meets them one after another for a minute each.
+	if family && d > maxRouteWait {
+		t.gaveUp.Add(1)
+		return ErrThrottled
+	}
 	if gaveUp {
 		t.gaveUp.Add(1)
 		return ErrThrottled

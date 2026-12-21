@@ -340,6 +340,45 @@ func TestThrottleOneRoute(t *testing.T) {
 	if took := time.Since(start); took > time.Second {
 		t.Errorf("the site's other pages waited %s for one route's limit", took)
 	}
+
+	// Paused for long (Retry-After: 60, here 4 and a bound of half a
+	// second), the route answers at once. The first refusal holds every
+	// request, until other pages answer after it.
+	defer func(w time.Duration) { maxRouteWait = w }(maxRouteWait)
+	maxRouteWait = 500 * time.Millisecond
+	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") {
+			w.Header().Set("Retry-After", "4")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv2.Close()
+	c2, _ := New(Options{})
+	ctx2, cancel2 := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel2()
+	// The site's pages first, as a crawl's; then each book's export, the
+	// pages still answered between them.
+	for _, book := range []string{"handbook", "guide", "notes"} {
+		if _, err := c2.Get(ctx2, srv2.URL+"/books/"+book); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, book := range []string{"handbook", "guide"} {
+		go func() { _, _ = c2.Get(ctx2, srv2.URL+"/books/"+book+"/export/pdf") }()
+		time.Sleep(100 * time.Millisecond)
+		for range 2 {
+			if _, err := c2.Get(ctx2, srv2.URL+"/shelves"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	time.Sleep(300 * time.Millisecond)
+	start = time.Now()
+	if _, err := c2.Get(ctx2, srv2.URL+"/books/notes/export/html"); !errors.Is(err, ErrThrottled) || time.Since(start) > time.Second {
+		t.Errorf("a route paused for a minute: %v after %s", err, time.Since(start))
+	}
 	cancel()
 	wg.Wait()
 }
