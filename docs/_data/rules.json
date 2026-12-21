@@ -4411,6 +4411,132 @@
     }
   },
   {
+    "id": "app.jira.cve-2019-11581",
+    "name": "Atlassian Jira Contact Administrators Template Injection (CVE-2019-11581)",
+    "severity": "critical",
+    "description": "Atlassian Jira Server and Data Center from 4.4.0, before 7.6.14, 7.13.5, 8.0.3, 8.1.2 and 8.2.3, render the Contact Administrators form's fields as a Velocity template when the form is on (with an outgoing mail server): anyone runs code (exploited). This server's version is affected and it serves the form; not tried, since the template is rendered into the mail the form sends.",
+    "remediation": "Update Jira to 7.6.14, 7.13.5, 8.0.3, 8.1.2, 8.2.3 or later; until then, turn the Contact Administrators form off and block /secure/ContactAdministrators*.",
+    "cwe": [
+      74,
+      1336
+    ],
+    "tags": [
+      "apps",
+      "jira",
+      "atlassian",
+      "java",
+      "ssti",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2019-11581",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-11581"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jira.cve-2021-26086",
+    "name": "Atlassian Jira Limited Remote File Read (CVE-2021-26086)",
+    "severity": "medium",
+    "description": "Atlassian Jira Server and Data Center before 8.5.14, 8.13.6 and 8.16.1 serve files under WEB-INF through a /s/\u003cx\u003e/_/;/WEB-INF/ path, without authentication: configuration files such as web.xml, seraph-config.xml and pom files (exploited). yawast was served WEB-INF/web.xml this way, where asking for it directly was refused.",
+    "remediation": "Update Jira to 8.5.14, 8.13.6, 8.16.1 or later.",
+    "cwe": [
+      22
+    ],
+    "tags": [
+      "apps",
+      "jira",
+      "atlassian",
+      "java",
+      "traversal"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-26086",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-26086"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.jira.cve-2026-21589",
+    "name": "Atlassian Web Resource Path Traversal File Read (CVE-2026-21589)",
+    "severity": "high",
+    "description": "Atlassian Jira (from 7.1, before 9.12.40, 10.3.26 and 11.3.12), and Confluence, Bitbucket, Bamboo, Crowd and Fisheye through the same web resource code, let a resource download path with '::' standing for '/' climb out of its folder and read any file in the web application, without authentication: configuration files with credentials (crowd.properties), in exploited chains to administrator. yawast was served Jira's WEB-INF/web.xml this way.",
+    "remediation": "Update Jira to 9.12.40, 10.3.26, 11.3.12 or later (Atlassian's advisory lists each product's fixes), and rotate credentials kept in the web application's files.",
+    "cwe": [
+      22,
+      552
+    ],
+    "tags": [
+      "apps",
+      "jira",
+      "atlassian",
+      "java",
+      "traversal"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-21589",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21589"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.jira.detected",
     "name": "Jira Detected",
     "severity": "info",

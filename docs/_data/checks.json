@@ -1932,6 +1932,24 @@
     ]
   },
   {
+    "id": "apps.bitbucket",
+    "name": "Atlassian Bitbucket archive argument injection (CVE-2022-36804)",
+    "description": "On Bitbucket, asks a public repository's archive with a prefix that adds --exec=sleep n to git archive, timed: the answer delayed as asked is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "bitbucket",
+      "atlassian",
+      "java",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.bitbucket.cve-2022-36804"
+    ]
+  },
+  {
     "id": "apps.budibase-webhook",
     "name": "Budibase authorization bypass through a webhook path (CVE-2026-31816)",
     "description": "On Budibase, asks /api/integrations (401 without a session) with ?/webhooks/trigger appended: the list in the answer means every app API is reachable without credentials.",
@@ -2912,6 +2930,25 @@
     ],
     "rules": [
       "app.jimureport.cve-2023-4450"
+    ]
+  },
+  {
+    "id": "apps.jira",
+    "name": "Atlassian Jira file reads and contact form template injection (CVE-2026-21589, CVE-2021-26086, CVE-2019-11581)",
+    "description": "On Jira, asks for WEB-INF/web.xml through a web resource's '..::' path and through /s/…/_/;/: the deployment descriptor served is the finding. Reports the contact form's template injection when the version is affected and the form is on. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jira",
+      "atlassian",
+      "java",
+      "traversal"
+    ],
+    "rules": [
+      "app.jira.cve-2026-21589",
+      "app.jira.cve-2021-26086",
+      "app.jira.cve-2019-11581"
     ]
   },
   {
