@@ -2122,6 +2122,12 @@
     "rules": [
       "app.crushftp.cve-2025-31161",
       "app.crushftp.cve-2025-54309"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Signs in as crushadmin with an AWS4 Authorization header naming it (CVE-2025-31161), reads the session's user back, and signs that session out."
+      }
     ]
   },
   {

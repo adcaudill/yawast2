@@ -65,8 +65,10 @@ func (CrushFTP) Meta() engine.Meta {
 			"user back, and signs it out.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
-		Tags:          []string{"apps", "crushftp", "auth"},
-		Rules:         []string{ruleCrushFTPAWS4, ruleCrushFTPAS2},
+		Escalates: []engine.Escalation{{Level: engine.Intrusive, Adds: "Signs in as crushadmin with an AWS4 Authorization " +
+			"header naming it (CVE-2025-31161), reads the session's user back, and signs that session out."}},
+		Tags:  []string{"apps", "crushftp", "auth"},
+		Rules: []string{ruleCrushFTPAWS4, ruleCrushFTPAS2},
 	}
 }
 
