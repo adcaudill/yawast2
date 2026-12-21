@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 172 | 132 | 627 |
+| Web | 931 | 173 | 132 | 626 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 44 / 188 | 160 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 45 / 188 | 161 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 44 detected)
+#### Cross-platform, commercial (188; 45 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -520,7 +520,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-54253 | Adobe Experience Manager (AEM) Forms | Adobe Experience Manager Forms Code Execution Vulnerability | 2025-10-15 |  | — |
 | CVE-2026-105133 | Ahsay AhsayCBS | Ahsay AhsayCBS Improper Authentication Vulnerability | 2026-10-14 |  | — |
 | CVE-2026-105134 | Ahsay AhsayCBS | Ahsay AhsayCBS Command Injection Vulnerability | 2026-10-14 |  | — |
-| CVE-2022-36804 | Atlassian Bitbucket Server and Data Center | Atlassian Bitbucket Server and Data Center Command Injection Vulnerability | 2022-09-30 |  | — |
+| CVE-2022-36804 | Atlassian Bitbucket Server and Data Center | Atlassian Bitbucket Server and Data Center Command Injection Vulnerability | 2022-09-30 |  | ✅ Probe: `apps.bitbucket` |
 | CVE-2022-26138 | Atlassian Confluence | Atlassian Questions For Confluence App Hard-coded Credentials Vulnerability | 2022-07-29 |  | 🔍 investigated |
 | CVE-2023-22515 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Broken Access Control Vulnerability | 2023-10-05 | yes | ✅ Version: `apps.confluence` |
 | CVE-2023-22518 | Atlassian Confluence Data Center and Server | Atlassian Confluence Data Center and Server Improper Authorization Vulnerability | 2023-11-07 | yes | ✅ Version: `apps.confluence` |

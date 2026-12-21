@@ -906,6 +906,50 @@
     }
   },
   {
+    "id": "app.bitbucket.cve-2022-36804",
+    "name": "Atlassian Bitbucket Archive Argument Injection (CVE-2022-36804)",
+    "severity": "critical",
+    "description": "Atlassian Bitbucket Server and Data Center 7.0 to 8.3 (before 7.6.17, 7.17.10, 7.21.4, 8.0.3, 8.1.3, 8.2.2 and 8.3.1) pass the repository archive API's prefix to git archive, where a NUL byte starts new arguments: --exec runs a command for anyone who can read the repository, which for a public repository is anyone (exploited widely). yawast's --exec only slept, and the answer was delayed as asked.",
+    "remediation": "Update Bitbucket to 7.6.17, 7.17.10, 7.21.4, 8.0.3, 8.1.3, 8.2.2, 8.3.1 or later; until then, turn off public access (feature.public.access=false).",
+    "cwe": [
+      88,
+      78
+    ],
+    "tags": [
+      "apps",
+      "bitbucket",
+      "atlassian",
+      "java",
+      "cmdi",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-36804",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-36804"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.budibase.cve-2026-31816",
     "name": "Budibase Authorization Bypass Through a Webhook Path (CVE-2026-31816)",
     "severity": "critical",

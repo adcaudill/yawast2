@@ -1,0 +1,18 @@
+# Atlassian Bitbucket Data Center for apps.bitbucket: 8.0.2 (CVE-2022-36804:
+# the archive API's prefix reaches git archive's arguments) and 8.0.3
+# (fixed), Atlassian's images. setup.py walks setup with Atlassian's
+# published timebomb license for testing, and makes a public repository.
+# See README.md.
+#   docker compose -f test/labs/bitbucket/compose.yaml up -d
+x-bitbucket: &bitbucket
+  platform: linux/amd64
+  environment: {JVM_MAXIMUM_MEMORY: 1536m, ELASTICSEARCH_ENABLED: "false", SEARCH_ENABLED: "false"}
+services:
+  bitbucket-802:
+    <<: *bitbucket
+    image: atlassian/bitbucket:8.0.2
+    ports: ["127.0.0.1:10986:7990"]
+  bitbucket-803:
+    <<: *bitbucket
+    image: atlassian/bitbucket:8.0.3
+    ports: ["127.0.0.1:10987:7990"]

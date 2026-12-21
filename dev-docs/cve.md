@@ -562,6 +562,7 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
+| Atlassian Bitbucket | CVE-2022-36804 | A public repository's archive, its prefix adding `--exec=sleep n #` to git archive through NUL bytes, timed | `app.bitbucket.cve-2022-36804` | `apps.bitbucket`, safe | Probe, validated (8.0.2, 8.0.3) |
 | Atlassian Confluence | CVE-2023-22527 | text-inline.vm's OGNL, in its label, sets a response header to a product the check chose | `app.confluence.cve-2023-22527` | `apps.confluence`, safe | Probe, validated (8.5.0, 8.5.3, 8.5.4) |
 | Atlassian Confluence | CVE-2023-22515 | The version in its pages' meta tag (the proof creates an administrator) | `app.confluence.cve-2023-22515` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
 | Atlassian Confluence | CVE-2023-22518 | The same version (the proof replaces the site with a backup) | `app.confluence.cve-2023-22518` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
