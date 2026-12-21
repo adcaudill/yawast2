@@ -48,7 +48,7 @@ func (l *lifecycle) testEndSession(ctx context.Context) bool {
 	rows := tab.FindSessionRows().Rows
 	for ended < maxEndSessions && ctx.Err() == nil {
 		if ended > 0 {
-			if tab.Navigate(ctx, page) != nil {
+			if l.openSettings(ctx, tab, page) != nil {
 				break
 			}
 			now := tab.FindSessionRows()

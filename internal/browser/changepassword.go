@@ -49,7 +49,9 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
   // sections, a device list to revoke, aren't this form's).
   const common = ps => { let a = ps[0].parentElement; while (a && !ps.every(p => a.contains(p))) a = a.parentElement; return a || document.body; };
   for (let [scope, ps] of groups) {
-    if (ps.length < 2 || ps.length > 3) continue;
+    // One input alone, when marked a new password (WordPress's profile,
+    // its field shown by "Set New Password"): a sign-in's is the current.
+    if ((ps.length < 2 && !(ps.length === 1 && /new-password/.test(ps[0].getAttribute('autocomplete') || ''))) || ps.length > 3) continue;
     if (scope === document.body) scope = common(ps);
     const text = (scope.innerText || '').toLowerCase();
     if (/sign ?up|register|create (an |your )?account/.test(text) && !/change|update|new password/.test(text)) continue;

@@ -91,7 +91,7 @@ func (l *lifecycle) testPasswordChange(ctx context.Context) bool {
 	changed := false
 	said := ""
 	try := func(next string) bool {
-		if tab.Navigate(ctx, page) != nil || !tab.FindPasswordChange().Found {
+		if l.openSettings(ctx, tab, page) != nil || !tab.FindPasswordChange().Found {
 			return false
 		}
 		if !slices.Contains(commonChanged, next) {

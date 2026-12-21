@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -215,6 +216,109 @@ type lifecycle struct {
 	// distrustOracle: the oracle page didn't take a new session for
 	// signed in (baseline).
 	distrustOracle bool
+	// reveal holds, by settings page, the menu steps that showed what a
+	// search found there (openSettings takes them again).
+	reveal map[string]browser.MenuSteps
+}
+
+// openSettings goes to a settings page the search found, and takes the
+// menu steps that showed what it found there again.
+func (l *lifecycle) openSettings(ctx context.Context, tab *browser.Tab, page string) error {
+	if err := tab.Navigate(ctx, page); err != nil {
+		return err
+	}
+	if steps := l.reveal[page]; len(steps) > 0 && !tab.Replay(ctx, steps) {
+		return errors.New("the menu steps that showed it weren't there again")
+	}
+	tab.SettleBriefly(ctx)
+	return nil
+}
+
+// Menus tried on a settings page: on the landing page (the account's menu
+// is there), each trigger, its menu's account items, and what opens a
+// section in place; on the others, their first few menus.
+const (
+	landingMenus = 6
+	pageMenus    = 3
+	// menuPages is how many pages of a search have their menus tried.
+	menuPages = 4
+)
+
+// tryMenus opens page's menus, and what they show, until found says so,
+// and returns the steps that did. deep: the menus' items too.
+func (l *lifecycle) tryMenus(ctx context.Context, tab *browser.Tab, page string, found func() bool, deep bool) (browser.MenuSteps, bool) {
+	limit := pageMenus
+	if deep {
+		limit = landingMenus
+	}
+	fresh := func() bool { return tab.Navigate(ctx, page) == nil }
+	if !fresh() {
+		return nil, false
+	}
+	// What opens in place, without a menu (WordPress's "Set New Password").
+	if steps, ok := l.expand(ctx, tab, nil, found); ok {
+		return steps, true
+	}
+	n := 0
+	if fresh() {
+		n = min(tab.MenuTriggers(), limit)
+	}
+	for i := range n {
+		if !fresh() || tab.MenuTriggers() <= i || !tab.OpenMenu(ctx, i) {
+			continue
+		}
+		steps := browser.MenuSteps{strconv.Itoa(i)}
+		tab.SettleBriefly(ctx)
+		if found() {
+			return steps, true
+		}
+		items := tab.MenuItems()
+		if s, ok := l.expand(ctx, tab, steps, found); ok {
+			return s, true
+		}
+		if !deep {
+			continue
+		}
+		for _, it := range items {
+			st := append(slices.Clone(steps), it)
+			if !fresh() || !tab.Replay(ctx, st) {
+				continue
+			}
+			tab.SettleBriefly(ctx)
+			if found() {
+				return st, true
+			}
+			if s, ok := l.expand(ctx, tab, st, found); ok {
+				return s, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// expand clicks, in place, what opens an account's section (a "Security"
+// tab, "Edit" beside a password), two rounds at most, until found says so.
+func (l *lifecycle) expand(ctx context.Context, tab *browser.Tab, steps browser.MenuSteps, found func() bool) (browser.MenuSteps, bool) {
+	tried := map[string]bool{}
+	for range 2 {
+		progressed := false
+		for _, e := range tab.Expanders() {
+			if tried[e] || !tab.ClickLabeled(ctx, e) {
+				continue
+			}
+			tried[e] = true
+			steps = append(slices.Clone(steps), e)
+			progressed = true
+			tab.SettleBriefly(ctx)
+			if found() {
+				return steps, true
+			}
+		}
+		if !progressed {
+			break
+		}
+	}
+	return nil, false
 }
 
 // reportEmailed reports the password the scan typed when signing up,
@@ -661,6 +765,22 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 		}
 		if found() {
 			return p, pages
+		}
+		// Its menus, and what they open: the account's settings in a dialog
+		// (Mattermost), a row's "…" (Nextcloud's sessions), "Set New
+		// Password" (WordPress).
+		if len(seen) <= menuPages {
+			if steps, ok := l.tryMenus(ctx, tab, p, found, p == l.landing); ok {
+				if l.reveal == nil {
+					l.reveal = map[string]browser.MenuSteps{}
+				}
+				l.reveal[p] = steps
+				l.env.Log.Debug("settings found past menus", "page", p, "steps", strings.Join(steps, " > "))
+				return p, pages
+			}
+			if tab.Navigate(ctx, p) != nil {
+				continue
+			}
 		}
 		l.env.Log.Debug("settings page tried", "page", p)
 		if s, err := browser.Evaluate[string](tab, settingsTabs); err == nil {
