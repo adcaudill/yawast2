@@ -28,3 +28,11 @@ services:
     <<: *confluence
     image: atlassian/confluence:9.2.26
     ports: ["127.0.0.1:10992:8090"]
+  confluence-749:
+    <<: *confluence
+    image: atlassian/confluence:7.4.9
+    ports: ["127.0.0.1:10994:8090"]
+  confluence-7418:
+    <<: *confluence
+    image: atlassian/confluence:7.4.18
+    ports: ["127.0.0.1:10995:8090"]

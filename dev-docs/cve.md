@@ -74,9 +74,7 @@ Not listed:
   uploaded first), Apache CXF's CVE-2024-28752 (`test/labs/apache-cxf`:
   vulhub's environment is CVE-2022-46364's JAXB flaw; built with the Aegis
   binding at 3.5.7, the service didn't fetch the include), GitLab's
-  CVE-2026-97229 (showing it crashes a Puma worker), Confluence's
-  CVE-2021-26085 (it needs a 7.x lab, which `test/labs/confluence`'s setup and Atlassian's
-  timebomb license could now set up), Kong's CVE-2020-11710 (the Admin API listens on localhost
+  CVE-2026-97229 (showing it crashes a Puma worker), Kong's CVE-2020-11710 (the Admin API listens on localhost
   as the image ships), Traefik's CVE-2020-15129 (2.2.7 didn't use
   `X-Forwarded-Prefix` in its redirects), H2O-3's CVE-2023-6569 and
   CVE-2024-6854 (showing them writes files), AnythingLLM's CVE-2024-6842
@@ -568,11 +566,12 @@ adds its row.
 | Atlassian Bitbucket | CVE-2022-36804 | A public repository's archive, its prefix adding `--exec=sleep n #` to git archive through NUL bytes, timed | `app.bitbucket.cve-2022-36804` | `apps.bitbucket`, safe | Probe, validated (8.0.2, 8.0.3) |
 | Atlassian Bitbucket | CVE-2026-21589 | WEB-INF/urlrewrite.xml served through a web resource's download path (`..::` ×5) | `app.bitbucket.cve-2026-21589` | `apps.bitbucket`, safe | Probe, validated (8.0.2, 8.0.3, 9.4.28) |
 | Atlassian Confluence | CVE-2026-21589 | WEB-INF/web.xml served through a web resource's download path (`..::` ×8) | `app.confluence.cve-2026-21589` | `apps.confluence`, safe | Probe, validated (8.5.3, 8.5.4, 9.2.26; VulnCheck's 8.5.0 refuses the path, unexplained) |
+| Atlassian Confluence | CVE-2021-26085 | WEB-INF/web.xml served through `/s/<x>/_/;/`, where asked directly it's refused | `app.confluence.cve-2021-26085` | `apps.confluence`, safe | Probe, validated (7.4.9, 7.4.18) |
 | Atlassian Confluence | CVE-2023-22527 | text-inline.vm's OGNL, in its label, sets a response header to a product the check chose | `app.confluence.cve-2023-22527` | `apps.confluence`, safe | Probe, validated (8.5.0, 8.5.3, 8.5.4) |
 | Atlassian Confluence | CVE-2023-22515 | The version in its pages' meta tag (the proof creates an administrator) | `app.confluence.cve-2023-22515` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
 | Atlassian Confluence | CVE-2023-22518 | The same version (the proof replaces the site with a backup) | `app.confluence.cve-2023-22518` | `apps.confluence`, safe | Version, validated (8.5.0, 8.5.3, 8.5.4) |
-| Atlassian Confluence | CVE-2022-26134 | The same version, before each 7.x line's fix | `app.confluence.cve-2022-26134` | `apps.confluence`, safe | Version (unit tests; no 7.x lab yet) |
-| Atlassian Confluence | CVE-2021-26084 | The same version | `app.confluence.cve-2021-26084` | `apps.confluence`, safe | Version (unit tests; no 7.x lab yet) |
+| Atlassian Confluence | CVE-2022-26134 | The same version, before each 7.x line's fix | `app.confluence.cve-2022-26134` | `apps.confluence`, safe | Version, validated (7.4.9, 7.4.18) |
+| Atlassian Confluence | CVE-2021-26084 | The same version | `app.confluence.cve-2021-26084` | `apps.confluence`, safe | Version, validated (7.4.9, 7.4.18) |
 | Atlassian Confluence | CVE-2019-3396 | The same version | `app.confluence.cve-2019-3396` | `apps.confluence`, safe | Version (unit tests; no 6.x lab yet) |
 | Atlassian Jira | CVE-2026-21589 | WEB-INF/web.xml served through a web resource's download path, `::` for `/` (`..::` ×5) | `app.jira.cve-2026-21589` | `apps.jira`, safe | Probe, validated (8.1.0, 8.5.14, 10.3.26) |
 | Atlassian Jira | CVE-2021-26086 | WEB-INF/web.xml served through `/s/<x>/_/;/`, where asked directly it's refused | `app.jira.cve-2021-26086` | `apps.jira`, safe | Probe, validated (8.1.0, 8.5.14, 10.3.26) |

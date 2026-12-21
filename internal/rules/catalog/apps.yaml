@@ -230,6 +230,23 @@ rules:
       - title: NVD - CVE-2026-21589
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-21589
 
+  - id: app.confluence.cve-2021-26085
+    name: Atlassian Confluence Pre-Authorization File Read (CVE-2021-26085)
+    severity: medium
+    description: >-
+      Atlassian Confluence Server and Data Center before 7.4.10 and
+      7.12.3 serve files under WEB-INF through a /s/<x>/_/;/WEB-INF/
+      path, without authentication: configuration files such as web.xml
+      and seraph-config.xml (exploited). yawast was served WEB-
+      INF/web.xml this way, where asking for it directly was refused.
+    remediation: >-
+      Update Confluence to 7.4.10, 7.12.3 or later.
+    cwe: [425, 22]
+    tags: [apps, confluence, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2021-26085
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-26085
+
   - id: app.crushftp.cve-2025-31161
     name: CrushFTP AWS4 Header Authentication Bypass (CVE-2025-31161)
     severity: critical

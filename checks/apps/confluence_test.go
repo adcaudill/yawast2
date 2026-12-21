@@ -21,6 +21,10 @@ var confluenceTestExpr = regexp.MustCompile(`setHeader\('([^']+)',\((\d+)\*(\d+)
 // header it names.
 func confluenceSite(version string, template bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if version == "7.4.9" && strings.HasSuffix(r.URL.EscapedPath(), "/_/;/WEB-INF/web.xml") {
+			fmt.Fprint(w, `<web-app><display-name>Confluence</display-name></web-app>`)
+			return
+		}
 		if template && r.URL.EscapedPath() == confluenceWebResource { // the affected releases have both
 			fmt.Fprint(w, `<web-app><display-name>Confluence</display-name></web-app>`)
 			return
@@ -58,6 +62,7 @@ func TestConfluence(t *testing.T) {
 		{"7.12.4", false, "[cve-2021-26084:firm cve-2022-26134:firm cve-2023-22518:firm]"},
 		{"6.10.2", false, "[cve-2019-3396:firm cve-2021-26084:firm cve-2022-26134:firm cve-2023-22518:firm]"},
 		{"7.19.16", false, "[]"},
+		{"7.4.9", false, "[cve-2021-26084:firm cve-2021-26085:certain cve-2022-26134:firm cve-2023-22518:firm]"},
 	} {
 		srv := httptest.NewServer(confluenceSite(tt.version, tt.template))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, Confluence{})

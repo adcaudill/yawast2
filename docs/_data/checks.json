@@ -2070,7 +2070,8 @@
       "app.confluence.cve-2022-26134",
       "app.confluence.cve-2021-26084",
       "app.confluence.cve-2019-3396",
-      "app.confluence.cve-2026-21589"
+      "app.confluence.cve-2026-21589",
+      "app.confluence.cve-2021-26085"
     ]
   },
   {
@@ -3173,6 +3174,22 @@
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
       }
+    ]
+  },
+  {
+    "id": "apps.magento",
+    "name": "Magento and Adobe Commerce CosmicSting XXE (CVE-2024-34102)",
+    "description": "On Magento, with --oob, sends the guest cart's shipping estimate an address whose XML loads a DTD from the out-of-band host: the server's request for it is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "magento",
+      "php",
+      "xxe"
+    ],
+    "rules": [
+      "app.magento.cve-2024-34102"
     ]
   },
   {

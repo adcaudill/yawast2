@@ -48,6 +48,8 @@ def walk(base_url, db):
         print('STEP', u.rsplit('/',1)[-1], '|', t)
         if 'license' in t.lower():
             post('dosetuplicense.action', {'confLicenseString': key, 'atl_token': tok(), 'setupTypeCustom': 'Next'})
+        elif 'get apps' in t.lower():  # Confluence 7: no extra apps
+            post('doselectbundle.action', {'pluginKeys': '', 'atl_token': tok(), 'setup-next-button': 'Next'})
         elif 'deployment type' in t.lower():
             post('setupcluster.action', {'atl_token': tok(), 'isClusteringEnabled': 'true', 'newCluster': 'skipCluster'})
         elif 'set up your database' in t.lower():
