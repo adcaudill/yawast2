@@ -18,7 +18,7 @@ puts "roles #{Role.count}"
 puts "tokens #{Token::Base.count rescue "-"}"
 puts "webhooks #{Webhooks::Webhook.count rescue "-"}"
 puts "settings #{Digest::MD5.hexdigest(Setting.order(:name).pluck(:name, :value).to_s)}"
-User.where(type: "User").order(:id).each { |u| puts "#{u.id} #{u.login} #{u.mail} #{u.status} #{u.admin ? "admin" : ""}" }
+User.where(type: "User").order(:id).each { |u| puts "#{u.id} #{u.login} #{u.mail} #{u.status} #{u.admin ? "admin" : ""} language=#{u.language} prefs=#{Digest::MD5.hexdigest(u.pref.settings.sort.to_s)[0,8]}" }
 '''
 
 

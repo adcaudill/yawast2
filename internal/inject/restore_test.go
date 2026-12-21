@@ -74,12 +74,18 @@ func TestRestoreEditForm(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	var lang Point
+	// The language is chosen from a list: not a point. The nickname is.
+	var names []string
 	for _, p := range FromForm(forms[0], "test") {
-		if p.Name == "language" {
-			lang = p
-		}
+		names = append(names, p.Name)
 	}
+	if strings.Join(names, " ") != "nickname" {
+		t.Errorf("points of the settings form: %v", names)
+	}
+	// The language as a point all the same, for the restore.
+	lang := Point{Method: "POST", URL: forms[0].Action, Location: LocForm, Name: "language", Value: "en",
+		Body:    url.Values{"_method": {"patch"}, "language": {"en"}, "nickname": {"yawast"}},
+		Restore: url.Values{"_method": {"patch"}, "language": {"en"}, "nickname": {""}}}
 	send(lang, "en')")
 	mu.Lock()
 	if stored["language"] != "en" || stored["nickname"] != "" {

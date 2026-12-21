@@ -2,6 +2,7 @@ package inject
 
 import (
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -178,6 +179,14 @@ func FromForm(f htmlx.Form, source string) []Point {
 		if notInjectable[fld.Type] || seen[fld.Name] || (fld.Type == "hidden" && antiForgery.MatchString(fld.Name)) || methodOverride(fld) {
 			continue
 		}
+		// A setting chosen from a list in an edit form (the account's
+		// language, time zone, theme) is one a site applies on every page
+		// it serves the account: a payload kept there (OpenProject's
+		// language "en')", a regex built from it) breaks every page, and
+		// the request that would put it back with them. Not tested.
+		if restore != nil && choiceField[fld.Type] {
+			continue
+		}
 		seen[fld.Name] = true // one point per name (radio groups, repeated names)
 		value := values.Get(fld.Name)
 		if value == "" {
@@ -205,7 +214,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 // editForm reports whether a form edits a record that exists, so sending
 // it again with its own values puts the record back: it routes as PUT or
 // PATCH (Rails's, Laravel's _method), or a field a person sees came filled
-// in (a profile's name). A form whose path says it creates (/labels/new,
+// in on a page that edits (a profile's name). A form whose path says it creates (/labels/new,
 // /create, /add) creates, whatever defaults it shows, and isn't sent
 // again: that would make another record.
 func editForm(f htmlx.Form) bool {
@@ -218,6 +227,9 @@ func editForm(f htmlx.Form) bool {
 			return true
 		}
 	}
+	if !editPath.MatchString(f.Action.Path) {
+		return false // a search with its last query, an order form's default note
+	}
 	for _, fld := range f.Fields {
 		if fillable[fld.Type] && fld.Type != "date" && fld.Value != "" && !fld.ReadOnly {
 			return true
@@ -225,6 +237,13 @@ func editForm(f htmlx.Form) bool {
 	}
 	return false
 }
+
+// editPath is a path that edits an account or a record: its settings, its
+// profile, its edit page.
+var editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)`)
+
+// choiceField are the field types a person picks a value from.
+var choiceField = map[string]bool{"select": true, "select-one": true, "select-multiple": true, "radio": true, "checkbox": true}
 
 // fillable are the field types FromForm gives a plausible value when empty:
 // those a person types into (not hidden fields, choices, or buttons).

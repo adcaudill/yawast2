@@ -193,6 +193,11 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 		if err1 != nil || err2 != nil || err3 != nil {
 			continue
 		}
+		// A server error isn't a signed-in page (a sign-in left half done,
+		// on a step that failed).
+		if a.Response.StatusCode >= 500 || b.Response.StatusCode >= 500 {
+			continue
+		}
 		o.cmp, o.signedIn = inject.NewComparer(a, b), a
 		if o.isSignedIn(a) && o.isSignedIn(b) && !o.isSignedIn(n) {
 			return o
