@@ -3713,6 +3713,24 @@
     ]
   },
   {
+    "id": "apps.plex",
+    "name": "Plex Media Server Plex2Shell chain (CVE-2026-96652, CVE-2026-96654, CVE-2026-96655, CVE-2026-96656)",
+    "description": "On Plex, subscribes a registered client to the timeline with a URL as its protocol: accepted, where the fix refuses it, is CVE-2026-96652 (with --oob, the server's request to the URL). Reports the rest of the chain from the version /identity shows.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "plex",
+      "ssrf"
+    ],
+    "rules": [
+      "app.plex.cve-2026-96652",
+      "app.plex.cve-2026-96654",
+      "app.plex.cve-2026-96655",
+      "app.plex.cve-2026-96656"
+    ]
+  },
+  {
     "id": "apps.rails",
     "name": "Ruby on Rails",
     "description": "On Rails sites, checks for file disclosure through the Accept header (CVE-2019-5418).",

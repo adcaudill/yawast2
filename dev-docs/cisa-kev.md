@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 146 | 129 | 656 |
+| Web | 931 | 150 | 130 | 651 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 23 / 188 | 139 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 27 / 188 | 143 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -51,7 +51,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Fortinet Multiple Products | 5 | 5 | appliance | commercial |
 | Ivanti Endpoint Manager (EPM) | 5 | 5 | windows | commercial |
 | Microsoft SharePoint Server | 5 | 5 | windows | commercial |
-| Plex Media Server | 5 | 5 | cross-platform | commercial |
 | SolarWinds Web Help Desk | 5 | 5 | cross-platform | commercial |
 | SonicWall SMA1000 Appliances | 5 | 5 | appliance | commercial |
 | Accellion FTA | 4 | 4 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Cisco Identity Services Engine | 3 | 3 | linux | commercial |
 | CrushFTP CrushFTP | 3 | 3 | cross-platform | commercial |
 | D-Link Multiple Routers | 3 | 3 | appliance | commercial |
+| Danfoss AK-SM 800A Series | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 23 detected)
+#### Cross-platform, commercial (188; 27 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -614,11 +614,11 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-82078 | PaperCut NG/MF | PaperCut NG/MF Unsafe Reflection Vulnerability | 2026-08-31 |  | — |
 | CVE-2026-115731 | Perforce Puppet Enterprise | Perforce Puppet Enterprise Deserialization of Untrusted Data Vulnerability | 2026-11-17 |  | — |
 | CVE-2026-133146 | Ping Identity PingAM | Ping Identity PingAM Incomplete List of Disallowed Inputs Vulnerability | 2026-12-17 |  | — |
-| CVE-2020-5741 | Plex Media Server | Plex Media Server Remote Code Execution Vulnerability | 2023-03-10 |  | — |
-| CVE-2026-96652 | Plex Media Server | Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability | 2026-10-20 |  | — |
-| CVE-2026-96654 | Plex Media Server | Plex Media Server Improper Neutralization of Encoded URI Schemes in a Web Page Vulnerability | 2026-10-20 |  | — |
-| CVE-2026-96655 | Plex Media Server | Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability | 2026-10-20 |  | — |
-| CVE-2026-96656 | Plex Media Server | Plex Media Server External Control of File Name or Path Vulnerability | 2026-10-20 |  | — |
+| CVE-2020-5741 | Plex Media Server | Plex Media Server Remote Code Execution Vulnerability | 2023-03-10 |  | 🔍 investigated |
+| CVE-2026-96652 | Plex Media Server | Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability | 2026-10-20 |  | ✅ Probe: `apps.plex` |
+| CVE-2026-96654 | Plex Media Server | Plex Media Server Improper Neutralization of Encoded URI Schemes in a Web Page Vulnerability | 2026-10-20 |  | ✅ Version: `apps.plex` |
+| CVE-2026-96655 | Plex Media Server | Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability | 2026-10-20 |  | ✅ Version: `apps.plex` |
+| CVE-2026-96656 | Plex Media Server | Plex Media Server External Control of File Name or Path Vulnerability | 2026-10-20 |  | ✅ Version: `apps.plex` |
 | CVE-2017-9248 | Progress ASP.NET AJAX and Sitefinity | Progress Telerik UI for ASP.NET AJAX and Sitefinity Cryptographic Weakness Vulnerability | 2021-11-03 |  | — |
 | CVE-2024-4358 | Progress Telerik Report Server | Progress Telerik Report Server Authentication Bypass by Spoofing Vulnerability | 2024-06-13 |  | — |
 | CVE-2019-18935 | Progress Telerik UI for ASP.NET AJAX | Progress Telerik UI for ASP.NET AJAX Deserialization of Untrusted Data Vulnerability | 2021-11-03 | yes | ✅ Probe: `apps.telerik` |

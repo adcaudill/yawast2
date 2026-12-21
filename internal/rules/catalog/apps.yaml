@@ -60,6 +60,89 @@ rules:
       - title: NVD - CVE-2026-82329
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-82329
 
+  - id: app.plex.cve-2026-96652
+    name: Plex Media Server Timeline SSRF (CVE-2026-96652)
+    severity: high
+    description: >-
+      Plex Media Server before 1.43.3.10861 takes a whole URL as
+      /player/timeline's protocol parameter, from a client with any
+      X-Plex-Token, and posts its timeline there: anyone makes the
+      server send requests, including to its own loopback-only
+      endpoints, which is how the Plex2Shell chain takes the owner's
+      token and then the server (exploited widely, cryptominers
+      included).
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [918]
+    tags: [apps, plex, ssrf]
+    references:
+      - title: NVD - CVE-2026-96652
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96652
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96654
+    name: Plex Media Server Encoded URI Injection (CVE-2026-96654)
+    severity: medium
+    description: >-
+      Plex Media Server before 1.43.3.10861 lets an encoded URI through
+      an agent search into the agent's network fetch, which carries the
+      owner's token: with CVE-2026-96652 it sends the token to anyone
+      (exploited, as part of Plex2Shell). This server's version, from
+      /identity, is affected; not tried, since that sends the token
+      away.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [74, 116]
+    tags: [apps, plex]
+    references:
+      - title: NVD - CVE-2026-96654
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96654
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96655
+    name: Plex Media Server Transcoder SSRF (CVE-2026-96655)
+    severity: medium
+    description: >-
+      Plex Media Server before 1.43.3.10861 has its universal transcoder
+      fetch from any host it's given, a proxy into networks only the
+      server reaches (exploited, as part of Plex2Shell). This server's
+      version, from /identity, is affected; not tried.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [918]
+    tags: [apps, plex, ssrf]
+    references:
+      - title: NVD - CVE-2026-96655
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96655
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96656
+    name: Plex Media Server Transcoder File Write (CVE-2026-96656)
+    severity: high
+    description: >-
+      Plex Media Server before 1.43.3.10861 lets the universal
+      transcoder's parameters choose where it writes, and the server
+      then loads code from there: with a token (which the rest of
+      Plex2Shell takes) anyone runs code (exploited widely). This
+      server's version, from /identity, is affected; not tried, since
+      the proof is a write.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [73, 22]
+    tags: [apps, plex, rce]
+    references:
+      - title: NVD - CVE-2026-96656
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96656
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
   - id: app.tomcat.manager
     name: Tomcat Manager Exposed
     severity: high

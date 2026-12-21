@@ -107,7 +107,8 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: JFrog Artifactory's
+  - *Needs an account, or an administrator's*: Plex's CVE-2020-5741
+    (the owner's camera upload), JFrog Artifactory's
     CVE-2026-66384 (a Docker remote repository's cache path),
     LiteLLM's CVE-2026-40217
     (an admin's guardrail test), Drupal's CVE-2018-7602 and CVE-2020-13671,
@@ -279,6 +280,10 @@ adds its row.
 | GeoServer | CVE-2025-58360 | A WMS GetMap request whose SLD body resolves external entities (the product catalog gives the request) | `inject.xxe` | `inject.xxe`, intrusive | Generic, validated (2.25.2) |
 | GeoServer (JAI-EXT) | CVE-2022-24816 | A Jiffle script closes its comment into Java (a class throwing a computed product) | `app.geoserver.cve-2022-24816` | `apps.geoserver-jiffle`, safe | Probe, validated (2.17.2) |
 | GeoServer | CVE-2026-129243 | A service name with a prefix (`x/WFS`) escapes the service rules (DropStoredQuery of a query that doesn't exist answered, refused as `WFS`) | `app.geoserver.cve-2026-129243` | `apps.geoserver-service`, safe | Probe, validated (2.28.5) |
+| Plex Media Server | CVE-2026-96652 | The timeline takes a URL as its protocol from a client with any token (firm: the fix refuses it); with `--oob`, the server's request to it | `app.plex.cve-2026-96652` | `apps.plex`, safe | Probe, validated (1.43.2, 1.43.3.10861) |
+| Plex Media Server | CVE-2026-96654 | The rest of Plex2Shell, from `/identity`'s version, before 1.43.3.10861 (the proof sends the owner's token away) | `app.plex.cve-2026-96654` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
+| Plex Media Server | CVE-2026-96655 | The transcoder's SSRF, from the version | `app.plex.cve-2026-96655` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
+| Plex Media Server | CVE-2026-96656 | The transcoder's file write, from the version (the proof is a write) | `app.plex.cve-2026-96656` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
 | Liferay Portal | CVE-2024-25608 | forward_jsp.jsp's FORWARD_URL redirected to another host past escapeRedirect, with a U+FFFD before the portal's own | `app.liferay.cve-2024-25608` | `apps.liferay`, safe | Probe, validated (7.4.3.18, 7.4.3.19) |
 | Liferay Portal | CVE-2025-4388 | The marketplace's icon.jsp writes iconURL unescaped (a random element) | `app.liferay.cve-2025-4388` | `apps.liferay`, safe | Probe, validated (7.4.3.19, 7.4.3.132) |
 | Liferay Portal | CVE-2025-4576 | Blogs' entry_cover_image_caption.jsp writes coverImageURL unescaped (a random element) | `app.liferay.cve-2025-4576` | `apps.liferay`, safe | Probe, validated (7.4.3.18, 7.4.3.132; no fixed Community Edition build) |
