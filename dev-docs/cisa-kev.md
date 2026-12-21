@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 173 | 132 | 626 |
+| Web | 931 | 173 | 133 | 625 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -530,7 +530,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2021-26084 | Atlassian Confluence Server and Data Center | Atlassian Confluence Server and Data Center Object-Graph Navigation Language (OGNL) Injection Vulnerability | 2021-11-03 | yes | ✅ Version: `apps.confluence` |
 | CVE-2019-3396 | Atlassian Confluence Server and Data Server | Atlassian Confluence Server and Data Center Server-Side Template Injection Vulnerability | 2021-11-03 | yes | ✅ Version: `apps.confluence` |
 | CVE-2022-26134 | Atlassian Confluence Server/Data Center | Atlassian Confluence Server and Data Center Remote Code Execution Vulnerability | 2022-06-02 | yes | ✅ Version: `apps.confluence` |
-| CVE-2019-11580 | Atlassian Crowd and Crowd Data Center | Atlassian Crowd and Crowd Data Center Remote Code Execution Vulnerability | 2021-11-03 | yes | — |
+| CVE-2019-11580 | Atlassian Crowd and Crowd Data Center | Atlassian Crowd and Crowd Data Center Remote Code Execution Vulnerability | 2021-11-03 | yes | 🔍 investigated |
 | CVE-2019-11581 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Server-Side Template Injection Vulnerability | 2022-03-07 |  | ✅ Version: `apps.jira` |
 | CVE-2021-26086 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Path Traversal Vulnerability | 2024-11-12 |  | ✅ Probe: `apps.jira` |
 | CVE-2026-21589 | Atlassian Multiple Products | Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability | 2026-10-15 |  | ✅ Probe: `apps.jira` |

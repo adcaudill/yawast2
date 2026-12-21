@@ -174,7 +174,10 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *No affected build to test*: CrushFTP's CVE-2024-4040 (fixed in 11.1.0;
+  - *No affected build to test*: Atlassian Crowd's CVE-2019-11580 (the
+    pdkinstall development plugin isn't in Atlassian's 3.4.4 image, set up
+    with the published starter license; its upload endpoint is 404 there),
+    CrushFTP's CVE-2024-4040 (fixed in 11.1.0;
     VulnCheck's oldest image is 11.3.0), SimpleHelp's CVE-2024-57726,
     CVE-2024-57727 and CVE-2024-57728 (fixed in 5.5.8; the only image
     is VulnCheck's 5.5.15) and CVE-2026-48558 (OIDC sign-in only, which
