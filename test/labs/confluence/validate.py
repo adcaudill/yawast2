@@ -4,17 +4,21 @@ Docker's default VM), sets each up (setup.py, with Atlassian's timebomb
 license), scans it with apps.confluence, and checks: 8.5.0 reports
 CVE-2023-22527 (certain: text-inline.vm's OGNL set a header to a chosen
 product), CVE-2023-22515 and CVE-2023-22518 (firm, from the version);
-8.5.3 CVE-2023-22527 only; 8.5.4 nothing. Pass yawast's path as the first
+8.5.3 CVE-2023-22527; 8.5.4 neither; and CVE-2026-21589 (certain:
+WEB-INF/web.xml through a web resource's '..::' path) on 8.5.3 and 8.5.4,
+not on 9.2.26 (nor on 8.5.0, which refuses the path; see README.md). Pass yawast's path as the first
 argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMPOSE = ["docker", "compose", "-f", os.path.join(HERE, "compose.yaml")]
 T, S, R = "app.confluence.cve-2023-22527", "app.confluence.cve-2023-22515", "app.confluence.cve-2023-22518"
+W = "app.confluence.cve-2026-21589"
 GROUPS = [  # (service, URL, database, findings)
-    [("confluence-850", "http://127.0.0.1:10980", "c850", {T: "certain", S: "firm", R: "firm"}),
-     ("confluence-853", "http://127.0.0.1:10981", "c853", {T: "certain"})],
-    [("confluence-854", "http://127.0.0.1:10982", "c854", {})],
+    [("confluence-850", "http://127.0.0.1:10980", "c850", {T: "certain", S: "firm", R: "firm"}),  # 8.5.0 refuses CVE-2026-21589's path: see README.md
+     ("confluence-853", "http://127.0.0.1:10981", "c853", {T: "certain", W: "certain"})],
+    [("confluence-854", "http://127.0.0.1:10982", "c854", {W: "certain"}),
+     ("confluence-9226", "http://127.0.0.1:10992", "c9226", {})],
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

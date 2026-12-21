@@ -76,50 +76,11 @@ func (Jira) Run(ctx context.Context, env *engine.Env) error {
 	if err != nil || !jiraApp.Match(login.Body) {
 		return nil
 	}
-	origin := env.Target.Scheme + "://" + env.Target.Host
-	get := func(raw string) *httpx.Exchange {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/", nil)
-		if err != nil {
-			return nil
-		}
-		req.URL.Opaque = raw // sent as written
-		// Asked for gzip, Jira compresses these files but keeps the plain
-		// Content-Length, and the read waits for bytes that never come.
-		req.Header.Set("Accept-Encoding", "identity")
-		ex, err := env.HTTP.Do(req)
-		if err != nil {
-			return nil
-		}
-		return ex
-	}
-	direct := get("/WEB-INF/web.xml")
-	if direct == nil || bytes.Contains(direct.Body, jiraWebXML) {
-		return nil // served anyway: nothing to tell
-	}
-	served := func(ex *httpx.Exchange) bool {
-		return ex != nil && ex.Response.StatusCode == http.StatusOK && bytes.Contains(ex.Body, jiraWebXML)
-	}
-	report := func(rule string, ex *httpx.Exchange, raw, how string) {
-		ev := ex.Evidence()
-		ev.Payload = raw
-		ev.Highlight = string(jiraWebXML)
-		if ev.Response != nil {
-			ev.Response.Body = "(WEB-INF/web.xml, Jira's deployment descriptor: not kept)"
-		}
-		ev.Related = append(ev.Related, direct.Exchange("/WEB-INF/web.xml asked directly: refused"))
-		ev.Data = map[string]string{"shown": "WEB-INF/web.xml (Atlassian JIRA Web Application) served without a session " +
-			how + "; asked directly, it's refused (" + direct.Response.Status + ")"}
-		env.Emit(finding.Finding{RuleID: rule, Confidence: finding.ConfidenceCertain,
-			Location: finding.Location{URL: origin + raw[:strings.LastIndex(raw, "/")+1], Method: http.MethodGet,
-				Parameter: "path", ParameterIn: "path"}, Evidence: ev})
-	}
-	if ex := get(jiraWebResource); served(ex) {
-		report(ruleJiraWebResource, ex, jiraWebResource, "through a web resource's download path, '::' standing for '/'")
-	}
-	semi := "/s/" + strings.ToLower(inject.Token(8)) + "/_/;/WEB-INF/web.xml"
-	if ex := get(semi); served(ex) {
-		report(ruleJiraSemicolon, ex, semi, "through /s/…/_/;/")
-	}
+	atlassianRead(ctx, env, atlassianFile{rule: ruleJiraWebResource, raw: jiraWebResource, direct: "/WEB-INF/web.xml",
+		marker: string(jiraWebXML), name: "WEB-INF/web.xml (Atlassian JIRA Web Application)"}, webResourceHow)
+	atlassianRead(ctx, env, atlassianFile{rule: ruleJiraSemicolon, raw: "/s/" + strings.ToLower(inject.Token(8)) + "/_/;/WEB-INF/web.xml",
+		direct: "/WEB-INF/web.xml", marker: string(jiraWebXML), name: "WEB-INF/web.xml (Atlassian JIRA Web Application)"},
+		"through /s/…/_/;/ (CVE-2021-26086)")
 	jiraContact(ctx, env, login)
 	return nil
 }

@@ -23,6 +23,9 @@ const (
 	ruleConfluenceOGNLURI  = "app.confluence.cve-2022-26134"
 	ruleConfluenceWidget   = "app.confluence.cve-2021-26084"
 	ruleConfluenceMacro    = "app.confluence.cve-2019-3396"
+	ruleConfluenceResource = "app.confluence.cve-2026-21589"
+	// confluenceWebResource climbs out of a web resource's folder (CVE-2026-21589).
+	confluenceWebResource = "/s/1/_/download/resources/com.atlassian.confluence.plugins.dashboard-actions/images/..::..::..::..::..::..::..::..::WEB-INF::web.xml"
 )
 
 // confluenceVersion is the version Confluence's pages carry in a meta tag
@@ -56,6 +59,10 @@ var confluenceFixes = []struct {
 // product it chose (X-Yawast-<random>: a*b): that header with the product
 // is the finding (certain).
 //
+// CVE-2026-21589 (before 9.2.26 and 10.2.19): a web resource's download
+// path with '::' for '/' climbs out of its folder; WEB-INF/web.xml served
+// that way is the finding (certain).
+//
 // From the version its pages' meta tag shows (firm, each proof does harm
 // or isn't needed): CVE-2023-22515, CVE-2023-22518, CVE-2022-26134,
 // CVE-2021-26084 and CVE-2019-3396.
@@ -73,7 +80,7 @@ func (Confluence) Meta() engine.Meta {
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "confluence", "atlassian", "java", "ognl", "rce"},
 		Rules: []string{ruleConfluenceTemplate, ruleConfluenceSetup, ruleConfluenceRestore, ruleConfluenceOGNLURI,
-			ruleConfluenceWidget, ruleConfluenceMacro},
+			ruleConfluenceWidget, ruleConfluenceMacro, ruleConfluenceResource},
 	}
 }
 
@@ -87,6 +94,8 @@ func (Confluence) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	confluenceTemplate(ctx, env)
+	atlassianRead(ctx, env, atlassianFile{rule: ruleConfluenceResource, raw: confluenceWebResource, direct: "/WEB-INF/web.xml",
+		marker: "<display-name>Confluence</display-name>", name: "WEB-INF/web.xml (Confluence)"}, webResourceHow)
 	v, ok := versions.ParseVersion(string(m[1]))
 	if !ok {
 		return nil

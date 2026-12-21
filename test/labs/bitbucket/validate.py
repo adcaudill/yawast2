@@ -3,14 +3,18 @@
 timebomb license and a public repository), scans each with
 apps.bitbucket, and checks: 8.0.2 reports CVE-2022-36804 (firm: the
 archive's prefix added --exec=sleep n to git archive, and the answer was
-delayed as asked); 8.0.3 nothing. Pass yawast's path as the first
+delayed as asked) and CVE-2026-21589 (certain: WEB-INF/urlrewrite.xml
+through a web resource's '..::' path); 8.0.3 CVE-2026-21589 only; 9.4.28
+nothing (anonymous users can't list its repositories, and it's fixed). Pass yawast's path as the first
 argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMPOSE = ["docker", "compose", "-f", os.path.join(HERE, "compose.yaml")]
-TARGETS = [("bitbucket-802", "http://127.0.0.1:10986", {"app.bitbucket.cve-2022-36804": "firm"}),
-           ("bitbucket-803", "http://127.0.0.1:10987", {})]
+A, W = "app.bitbucket.cve-2022-36804", "app.bitbucket.cve-2026-21589"
+TARGETS = [("bitbucket-802", "http://127.0.0.1:10986", {A: "firm", W: "certain"}),
+           ("bitbucket-803", "http://127.0.0.1:10987", {W: "certain"}),
+           ("bitbucket-9428", "http://127.0.0.1:10993", {})]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")
 if not yawast:

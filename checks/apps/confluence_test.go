@@ -21,6 +21,10 @@ var confluenceTestExpr = regexp.MustCompile(`setHeader\('([^']+)',\((\d+)\*(\d+)
 // header it names.
 func confluenceSite(version string, template bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if template && r.URL.EscapedPath() == confluenceWebResource { // the affected releases have both
+			fmt.Fprint(w, `<web-app><display-name>Confluence</display-name></web-app>`)
+			return
+		}
 		switch r.URL.Path {
 		case "/login.action":
 			fmt.Fprintf(w, `<html><meta name="ajs-version-number" content="%s"><title>Log In - Confluence</title></html>`, version)
@@ -47,8 +51,8 @@ func TestConfluence(t *testing.T) {
 		template bool
 		want     string
 	}{
-		{"8.5.0", true, "[cve-2023-22515:firm cve-2023-22518:firm cve-2023-22527:certain]"},
-		{"8.5.3", true, "[cve-2023-22527:certain]"},
+		{"8.5.0", true, "[cve-2023-22515:firm cve-2023-22518:firm cve-2023-22527:certain cve-2026-21589:certain]"},
+		{"8.5.3", true, "[cve-2023-22527:certain cve-2026-21589:certain]"},
 		{"8.5.4", false, "[]"},
 		{"7.13.6", false, "[cve-2022-26134:firm cve-2023-22518:firm]"},
 		{"7.12.4", false, "[cve-2021-26084:firm cve-2022-26134:firm cve-2023-22518:firm]"},

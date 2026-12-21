@@ -1946,7 +1946,8 @@
       "rce"
     ],
     "rules": [
-      "app.bitbucket.cve-2022-36804"
+      "app.bitbucket.cve-2022-36804",
+      "app.bitbucket.cve-2026-21589"
     ]
   },
   {
@@ -2068,7 +2069,8 @@
       "app.confluence.cve-2023-22518",
       "app.confluence.cve-2022-26134",
       "app.confluence.cve-2021-26084",
-      "app.confluence.cve-2019-3396"
+      "app.confluence.cve-2019-3396",
+      "app.confluence.cve-2026-21589"
     ]
   },
   {

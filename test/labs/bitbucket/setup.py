@@ -67,8 +67,11 @@ def public_repository(base):
     api(base, "PUT", "/rest/api/latest/projects/LAB/repos/pub", {"public": True})
     api(base, "PUT", "/rest/api/latest/projects/LAB/repos/pub/browse/README.md",
         form={"content": "lab repository", "message": "lab", "branch": "master"})
-    listed = json.load(urllib.request.urlopen(base + "/rest/api/latest/repos?limit=5", timeout=60))
-    print(f"{base}: public repositories {[v['slug'] for v in listed['values']]}")
+    try:
+        listed = json.load(urllib.request.urlopen(base + "/rest/api/latest/repos?limit=5", timeout=60))
+        print(f"{base}: public repositories {[v['slug'] for v in listed['values']]}")
+    except urllib.error.HTTPError as e:  # Bitbucket 9: public access is off by default
+        print(f"{base}: anonymous users can't list repositories ({e.code})")
 
 
 args = sys.argv[1:]

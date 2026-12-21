@@ -533,7 +533,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2019-11580 | Atlassian Crowd and Crowd Data Center | Atlassian Crowd and Crowd Data Center Remote Code Execution Vulnerability | 2021-11-03 | yes | 🔍 investigated |
 | CVE-2019-11581 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Server-Side Template Injection Vulnerability | 2022-03-07 |  | ✅ Version: `apps.jira` |
 | CVE-2021-26086 | Atlassian Jira Server and Data Center | Atlassian Jira Server and Data Center Path Traversal Vulnerability | 2024-11-12 |  | ✅ Probe: `apps.jira` |
-| CVE-2026-21589 | Atlassian Multiple Products | Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability | 2026-10-15 |  | ✅ Probe: `apps.jira` |
+| CVE-2026-21589 | Atlassian Multiple Products | Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability | 2026-10-15 |  | ✅ Probe: `apps.bitbucket` |
 | CVE-2026-56291 | Balbooa Forms | Balbooa Forms Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-10 |  | — |
 | CVE-2026-86934 | Claris FileMaker Server | Claris FileMaker Server Authorization Bypass Through User-Controlled Key Vulnerability | 2026-12-16 |  | — |
 | CVE-2024-50623 | Cleo Multiple Products | Cleo Multiple Products Unrestricted File Upload Vulnerability | 2024-12-13 | yes | — |

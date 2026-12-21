@@ -50,5 +50,5 @@ The form is off by default. The template is rendered into the mail the
 form sends, so the proof would be that mail.
 
 The same web resource code puts CVE-2026-21589 in Confluence, Bitbucket,
-Bamboo and Crowd, with each product's own resource path.
-`apps.jira` checks Jira's path only.
+Bamboo and Crowd, each with its own resource path. `apps.confluence` and
+`apps.bitbucket` check theirs with the same shared helper; see those labs.

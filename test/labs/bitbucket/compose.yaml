@@ -16,3 +16,7 @@ services:
     <<: *bitbucket
     image: atlassian/bitbucket:8.0.3
     ports: ["127.0.0.1:10987:7990"]
+  bitbucket-9428:
+    <<: *bitbucket
+    image: atlassian/bitbucket:9.4.28
+    ports: ["127.0.0.1:10993:7990"]
