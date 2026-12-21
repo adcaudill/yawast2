@@ -61,7 +61,7 @@ func (Stored) Meta() engine.Meta {
 			"confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a " +
 			"BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV " +
 			"export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
-		Phase:         engine.PhaseActive,
+		Phase:         engine.PhaseWrite, // stores content; after the active checks compare pages
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"injection", "xss", "stored"},
 		Rules:         []string{ruleStored, ruleCSV},

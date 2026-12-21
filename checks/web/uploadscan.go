@@ -45,7 +45,7 @@ func (UploadScan) Meta() engine.Meta {
 		Name: "Uploads scanned for malware",
 		Description: "Uploads the EICAR anti-malware test file through each upload form, and reports one that " +
 			"serves it back unchanged (opt-in: anti-malware on the scanning machine or network may flag it).",
-		Phase:         engine.PhaseActive,
+		Phase:         engine.PhaseWrite, // stores content; after the active checks compare pages
 		Intrusiveness: engine.Intrusive,
 		OptIn:         true,
 		After:         []string{"http.upload"},

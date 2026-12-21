@@ -257,6 +257,70 @@ type Env struct {
 	reported func(*url.URL) bool
 	observe  func(Meta, finding.Observation)
 	oobHit   func(Meta, finding.Finding)
+	reads    *readGate
+}
+
+// readGate holds checks' writes until the checks reading are done: a
+// check comparing a page's answers (a boolean condition's, a toggled
+// value's) while another stores content that page lists (a new book in a
+// sidebar, a comment) takes the content for the payload's effect.
+type readGate struct {
+	mu      sync.Mutex
+	reading int
+	changed chan struct{} // closed, and replaced, when reading falls
+}
+
+func newReadGate() *readGate { return &readGate{changed: make(chan struct{})} }
+
+func (g *readGate) begin() {
+	g.mu.Lock()
+	g.reading++
+	g.mu.Unlock()
+}
+
+func (g *readGate) end() {
+	g.mu.Lock()
+	g.reading--
+	close(g.changed)
+	g.changed = make(chan struct{})
+	g.mu.Unlock()
+}
+
+func (g *readGate) wait(ctx context.Context) {
+	for {
+		g.mu.Lock()
+		n, ch := g.reading, g.changed
+		g.mu.Unlock()
+		if n == 0 {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ch:
+		}
+	}
+}
+
+// BeginReads marks the check as sending requests that only read, and
+// compare answers, until the function it returns is called: other checks'
+// requests that write wait (AwaitReads). Without a gate (a check run on
+// its own, in a test), it does nothing.
+func (e *Env) BeginReads() (end func()) {
+	if e.reads == nil {
+		return func() {}
+	}
+	e.reads.begin()
+	var once sync.Once
+	return func() { once.Do(e.reads.end) }
+}
+
+// AwaitReads waits until no check is sending requests that only read
+// (BeginReads), so the requests that write come after them.
+func (e *Env) AwaitReads(ctx context.Context) {
+	if e.reads != nil {
+		e.reads.wait(ctx)
+	}
 }
 
 // Browser returns the scan's shared headless browser and a function to call
@@ -387,7 +451,7 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 		cfg.Target = &t
 	}
 	r := &runner{cfg: cfg, kb: NewKB(), seen: map[string]bool{}, usedRules: map[string]bool{}, locations: map[string]bool{}, observed: map[string]bool{},
-		active: map[string]time.Time{}}
+		active: map[string]time.Time{}, reads: newReadGate()}
 	stopProgress := r.progress(ctx)
 	defer stopProgress()
 	stopThrottle := r.throttleWatch(ctx)
@@ -396,8 +460,9 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 }
 
 type runner struct {
-	cfg Config
-	kb  *KB
+	cfg   Config
+	kb    *KB
+	reads *readGate
 
 	mu           sync.Mutex
 	findings     []finding.Finding
@@ -591,6 +656,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 		}
 	}
 	env := &Env{
+		reads:    r.reads,
 		Target:   r.cfg.Target,
 		Settings: r.cfg.Settings,
 		HTTP:     r.cfg.HTTP,

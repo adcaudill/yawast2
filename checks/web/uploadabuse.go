@@ -68,7 +68,7 @@ func (UploadAbuse) Meta() engine.Meta {
 		Description: "At --level dangerous, for test systems: uploads a ZIP with ../ entries (zip slip), one with a " +
 			"symlink to /etc/passwd, a decompression bomb, a 30,000x30,000-pixel PNG, and a 64 MiB file through each " +
 			"upload form, and reports what the site extracts, follows, or stores.",
-		Phase:         engine.PhaseActive,
+		Phase:         engine.PhaseWrite, // stores content; after the active checks compare pages
 		Intrusiveness: engine.Dangerous,
 		After:         []string{"http.upload", "http.upload-scan"},
 		Tags:          []string{"upload", "forms"},

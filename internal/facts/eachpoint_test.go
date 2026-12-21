@@ -80,3 +80,57 @@ func TestEachPointDefers(t *testing.T) {
 		t.Errorf("tested: %s", joined)
 	}
 }
+
+// gatedRun tests each point, its reads slow by delay, and records the
+// order of the requests the server got.
+type gatedRun struct {
+	id    string
+	delay time.Duration
+}
+
+func (g gatedRun) Meta() engine.Meta {
+	return engine.Meta{ID: "test." + g.id, Name: g.id, Description: "test fixture", Phase: engine.PhaseActive, Intrusiveness: engine.Intrusive}
+}
+
+func (g gatedRun) Run(ctx context.Context, env *engine.Env) error {
+	for ctx, p := range facts.EachPoint(ctx, env) {
+		if p.Method == "GET" {
+			time.Sleep(g.delay)
+		}
+		req, err := p.Build(ctx, g.id, inject.Replace)
+		if err != nil {
+			return err
+		}
+		_, _ = env.HTTP.Do(req)
+	}
+	return nil
+}
+
+// TestEachPointWritesAfterReads: one check's points that write (a form
+// that stores) wait for every check's points that only read, so a page
+// compared doesn't change under the comparison.
+func TestEachPointWritesAfterReads(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var order []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		order = append(order, r.Method)
+		mu.Unlock()
+		_, _ = w.Write([]byte("<html><body>ok</body></html>"))
+	}))
+	defer srv.Close()
+	read, _ := url.Parse(srv.URL + "/books")
+	write, _ := url.Parse(srv.URL + "/books/create")
+	seed := enginetest.Seed{Points: []inject.Point{
+		{Method: "POST", URL: write, Name: "name", Value: "a", Location: inject.LocForm, Body: url.Values{"name": {"a"}}},
+		{Method: "GET", URL: read, Name: "q", Value: "a", Location: inject.LocQuery},
+	}}
+	enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, seed, gatedRun{id: "fast"}, gatedRun{id: "slow", delay: 300 * time.Millisecond})
+	mu.Lock()
+	defer mu.Unlock()
+	got := strings.Join(order, " ")
+	if i, j := strings.LastIndex(got, "GET"), strings.Index(got, "POST"); j < i {
+		t.Errorf("a write before a read: %s", got)
+	}
+}

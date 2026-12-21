@@ -58,7 +58,7 @@ func (Upload) Meta() engine.Meta {
 			"proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the " +
 			"processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, " +
 			"Ghostscript's sandbox escapes), timed.",
-		Phase:         engine.PhaseActive,
+		Phase:         engine.PhaseWrite, // stores content; after the active checks compare pages
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"upload", "forms"},
 		Rules: []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata, ruleUploadFileRead,
