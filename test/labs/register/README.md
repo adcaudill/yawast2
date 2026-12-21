@@ -753,3 +753,45 @@ Real, as checked by hand:
 - The dark-mode and sort toggles redirect to any URL their form names
   (low: the form's token guards it).
 - The audit log's IP is the scan's own, as the container sees it.
+
+### Redmine 6.0
+
+About 80,000 requests in 20 minutes. The admin account, projects, issues
+and settings were unchanged, apart from the admin's usage state (recent
+projects, Gantt zoom). The deletion test deleted only the account it
+registered for that. Registration, activated by email, worked, with the
+lab's rules of 16 characters of all four kinds.
+
+Fixed:
+- **853 news items and 255 issue categories.** The creation budget (25
+  records an endpoint) never counted them. Redmine's news form leads back
+  to the list it was posted to, which read as "the form again"; its
+  category form leads to the project's settings, a page with no ID,
+  counted once. Each payload a create form sends to a page with no ID
+  now counts. The exceptions are an edit form (its requests carry their
+  restore), a sign-in or password form sent back to itself, and a search
+  sent on to its results (`?q=`). The final run made 49 news items and 36
+  categories.
+- **Second-order SQL injection highs on a news item.** Rails escapes `'`
+  as `&#39;` and `"` as `&quot;`, a pair the comparer's list of escapings
+  didn't have. So a stored value with both quotes stayed in the page, and
+  the quoted and doubled versions differed. The pair is stripped now (a
+  fix for every Rails app). The check also counts relative times ("30
+  minutes") and lone counts as noise, and confirms a difference without a
+  database error a third time.
+- An XPath injection high on the category form came from answers that
+  changed as the payloads made categories; it went once they were
+  capped.
+
+Real, as checked by hand:
+- A signed-in visit to `/login` redirects to the `Referer`, any host
+  (`back_url` itself is checked).
+- Links are built from the `Host` and `X-Forwarded-Host` headers.
+- No lockout; common passwords are accepted on registration and change,
+  where the composition rules allow them; sign-up says the address is
+  taken.
+- Reset emails aren't limited, and a reset link's submission races.
+- An uploaded JPEG keeps its EXIF metadata.
+- A source map is served.
+- The admin sets users' passwords and has no control to end their
+  sessions.
