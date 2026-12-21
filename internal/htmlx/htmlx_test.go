@@ -99,6 +99,12 @@ func TestClientRendered(t *testing.T) {
 		{"server-rendered Next.js", `<html><body><div id="__next"><h1>Welcome</h1><p>` + strings.Repeat("Real content here. ", 40) +
 			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a></div><script src="/_next/main.js"></script></body></html>`, false},
 		{"plain page", `<html><body><h1>Hello</h1><p>Text</p><a href="/x">x</a></body></html>`, false},
+		{"an in-page Vue template (Wiki.js)", `<html><head><script src="/_assets/js/app.js"></script></head><body><div id="root">` +
+			`<page locale="en" path="guides/faq" title="FAQ" :tags="[]"><template slot="contents"><div><h1>FAQ</h1><p>` +
+			strings.Repeat("Real content here. ", 40) + `<a href="/guides/faq">link</a></p></div></template></page></div></body></html>`, true},
+		{"server-rendered Nuxt (scoped styles)", `<html><body><div id="__nuxt"><div data-v-3a1b2c><h1>Welcome</h1><p>` +
+			strings.Repeat("Real content here. ", 40) + `</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a></div></div>` +
+			`<script src="/_nuxt/app.js"></script></body></html>`, false},
 		{"shell without scripts", `<html><body><div id="root"></div></body></html>`, false},
 		{"login page with form", `<html><body><div id="app"></div><form action="/login"><input name="u"></form><script src="/app.js"></script></body></html>`, false},
 	}

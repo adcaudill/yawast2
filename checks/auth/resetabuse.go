@@ -185,7 +185,9 @@ func (r *resetter) findPassword(ctx context.Context, pws []string) bool {
 		form := *r.acct.Form
 		form.Password = auth.NewSecret(pw)
 		try.Form = &form
-		if _, problem := signInAccount(signInOnce(ctx), r.env, &try, signInApart); problem == "" {
+		// A site that limits sign-ins refuses some of these for that, not
+		// the password: wait it out, or the account's password is lost.
+		if _, problem := signInAccountWaiting(signInOnce(ctx), r.env, &try, signInApart); problem == "" {
 			r.acct.Form.Password = auth.NewSecret(pw)
 			return true
 		}

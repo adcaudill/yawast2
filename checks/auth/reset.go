@@ -963,7 +963,7 @@ func (r *resetter) testTokens() {
 		return
 	}
 	p := tokens.Analyze(values, at)
-	if p.Kind == "" {
+	if !guessable(p) {
 		return
 	}
 	ev := issued[0].ex.Evidence()
@@ -1207,4 +1207,14 @@ func resetPassword(acct *auth.Account) string {
 		open, close = "Yw7-", "Qk4_"
 	}
 	return open + randomString(n-len(open)-len(close), alnum) + close
+}
+
+// guessable says whether emailed tokens' pattern makes them guessable:
+// one (a counter, the time, a hash of either), or a keyspace too small.
+// Under 128 bits is a session token's bar: random tokens of fewer
+// (WordPress's activation keys, about 119 bits; Wiki.js's reset tokens,
+// 21 characters, 126) are not guessable, nor is a short random code of 32
+// bits or more, which no one guesses online.
+func guessable(p tokens.Pattern) bool {
+	return p.Kind != "" && p.Kind != "under-128" && (p.Kind != "short" || p.Bits < 32)
 }

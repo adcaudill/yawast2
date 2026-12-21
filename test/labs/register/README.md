@@ -440,3 +440,45 @@ Real, as checked by hand:
 Not tested, and correctly reported as such: password change (Flarum's
 "Change Password" emails a reset link; there's no form) and account
 deletion (Flarum offers none).
+
+### Wiki.js 2.5
+
+About 5,200 requests in 11 minutes, after the fixes below. Before them, it
+was 1,800 requests, one page of three, no administration pages, and 27
+GraphQL requests. Now the render step draws 49 pages, including the
+administration (`/a/general`, `/a/security`, `/a/mail` and others), and the
+checks send about 1,000 GraphQL requests. Settings, authentication
+configuration and pages were unchanged after the scan. Registration
+worked. New accounts join the lab's Guests group, which has no profile
+page, so a registered account has no password or email form; the notes
+say so, correctly.
+
+Fixed:
+- **Wiki.js wasn't rendered.** Its pages are in-page Vue templates: the
+  content sits in `<template>` slots of `<page :tags="...">`, with no
+  empty mount element. The navigation, the administration links and the
+  GraphQL requests exist only once the script runs.
+  `htmlx.ClientRendered` now takes `:prop` and `v-` directive attributes
+  as a sign that the page's script draws it.
+- **A reset token reported as guessable (high) at 126 bits.** Wiki.js's
+  reset tokens are 21 random characters. The reset check now holds tokens
+  to the activation check's bar (`guessable`): random tokens under 128
+  bits, and short random codes of 32 bits or more, aren't reported.
+- **A throttled sign-in taken for a wrong password.** Wiki.js asks to
+  "wait 21s" after a few sign-ins. While looking for the password a
+  reset had set, the reset check's attempts were refused for that. The
+  account's password was lost, so the lockout check couldn't sign in.
+  `findPassword` and the session check now wait out a stated limit once
+  (`signInAccountWaiting`, `signInTabWaiting`).
+- `/p` and `/p/profile` (Wiki.js's profile) added to the settings pages
+  tried: its account menu's links render only when the menu opens.
+
+Real, as checked by hand:
+- A session's token (a JWT) still works after signing out: `/logout` only
+  clears the cookie.
+- Sessions are kept after a password reset; an older reset link works
+  after a newer one, and a link's submission races (3 of 5); no lockout
+  after 11 wrong passwords.
+- GraphQL introspection, batching, no depth limit, and the Playground,
+  which loads its scripts from jsDelivr without integrity hashes.
+- Vue 2.6.14's ReDoS (CVE-2024-9506).

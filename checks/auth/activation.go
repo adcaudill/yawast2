@@ -256,11 +256,7 @@ func testActivationTokens(env *engine.Env, acts []activation) {
 		return
 	}
 	p := tokens.Analyze(values, at)
-	// Under 128 bits is a session token's bar; random activation tokens
-	// of fewer (WordPress's 20 characters, about 119) are not weak, nor is
-	// a short random code of 32 bits or more (Nextcloud's ten letters and
-	// digits, about 59), which no one guesses online.
-	if p.Kind == "" || p.Kind == "under-128" || (p.Kind == "short" && p.Bits >= 32) {
+	if !guessable(p) {
 		return
 	}
 	data := map[string]string{"pattern": p.Kind, "detail": p.Detail, "what": what, "values": strconv.Itoa(len(values)),
@@ -381,7 +377,8 @@ var settingsPaths = []string{"/account", "/settings", "/profile", "/account/sett
 	"/users/edit", "/user/edit", "/profile/edit", "/account/edit", "/me", "/account/delete", "/settings/delete",
 	"/account/close", "/settings/privacy", "/my-account", "/user/profile", "/settings/security", "/account/security",
 	"/settings/sessions", "/account/sessions", "/accounts/sessions/", "/settings/user/security", "/my/sessions",
-	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit"}
+	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit",
+	"/p/profile", "/p"} // Wiki.js: its account menu's links render only when opened
 
 // settingsLinks finds a page's links to its account's settings,
 // same-origin, at most four.
@@ -506,6 +503,24 @@ func signInTabWaiting(ctx context.Context, env *engine.Env, tab *browser.Tab, ac
 			case <-time.After(d + time.Second):
 			}
 			in, problem = signInTab(ctx, env, tab, acct)
+		}
+	}
+	return in, problem
+}
+
+// signInAccountWaiting signs acct in, waiting out a site's stated limit
+// on sign-ins once: a refusal for signing in too often isn't a wrong
+// password (Wiki.js's "wait 21s" after a few sign-ins).
+func signInAccountWaiting(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
+	in, problem := signInAccount(ctx, env, acct, how)
+	if m := askedWait.FindStringSubmatch(problem); m != nil {
+		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+			select {
+			case <-ctx.Done():
+				return nil, problem
+			case <-time.After(d + time.Second):
+			}
+			in, problem = signInAccount(ctx, env, acct, how)
 		}
 	}
 	return in, problem

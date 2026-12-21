@@ -89,7 +89,7 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	defer tab.Close()
-	in, problem := signInTab(ctx, env, tab, acct)
+	in, problem := signInTabWaiting(ctx, env, tab, acct)
 	if problem != "" {
 		env.Note("signing in again failed (" + problem + "); session handling not tested")
 		return nil
