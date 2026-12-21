@@ -2480,6 +2480,23 @@
     ]
   },
   {
+    "id": "apps.goanywhere",
+    "name": "Fortra GoAnywhere MFT license servlet deserialization (CVE-2025-10035, CVE-2023-0669)",
+    "description": "On GoAnywhere, reports both licensing servlet flaws from the version its login page's title shows.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "goanywhere",
+      "java",
+      "deserialization"
+    ],
+    "rules": [
+      "app.goanywhere.cve-2025-10035",
+      "app.goanywhere.cve-2023-0669"
+    ]
+  },
+  {
     "id": "apps.gotenberg",
     "name": "Gotenberg ExifTool argument injection (CVE-2026-40281)",
     "description": "On Gotenberg, writes a PDF's metadata with a value whose newline adds an ExifTool argument that runs Perl multiplying two random numbers: the product in the returned PDF means anyone runs commands. Nothing is stored.",

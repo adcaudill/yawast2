@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 158 | 140 | 633 |
+| Web | 931 | 160 | 140 | 631 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 33 / 188 | 149 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 35 / 188 | 151 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 33 detected)
+#### Cross-platform, commercial (188; 35 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -551,8 +551,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2021-20124 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | — |
 | CVE-2026-144435 | F5 AI Guardrails and Red Team | F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability | 2026-12-09 |  | — |
 | CVE-2021-35464 | ForgeRock Access Management (AM) | ForgeRock Access Management (AM) Core Server Remote Code Execution Vulnerability | 2021-11-03 | yes | — |
-| CVE-2023-0669 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Remote Code Execution Vulnerability | 2023-02-10 | yes | — |
-| CVE-2025-10035 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Deserialization of Untrusted Data Vulnerability | 2025-09-29 | yes | — |
+| CVE-2023-0669 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Remote Code Execution Vulnerability | 2023-02-10 | yes | ✅ Version: `apps.goanywhere` |
+| CVE-2025-10035 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Deserialization of Untrusted Data Vulnerability | 2025-09-29 | yes | ✅ Version: `apps.goanywhere` |
 | CVE-2005-2773 | Hewlett Packard (HP) OpenView Network Node Manager | HP OpenView Network Node Manager Remote Code Execution Vulnerability | 2022-03-25 |  | — |
 | CVE-2022-43769 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Special Element Injection Vulnerability | 2025-03-03 |  | 🔍 investigated |
 | CVE-2022-43939 | Hitachi Vantara Pentaho Business Analytics (BA) Server | Hitachi Vantara Pentaho BA Server Authorization Bypass Vulnerability | 2025-03-03 |  | 🔍 investigated |

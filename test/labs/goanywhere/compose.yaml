@@ -1,0 +1,10 @@
+# Fortra GoAnywhere MFT 7.8.0 for apps.goanywhere (CVE-2025-10035 from the
+# version its pages' titles show). VulnCheck's image, unlicensed (every page
+# goes to Unlicensed.xhtml, titled the same). No fixed release has an
+# image. See README.md.
+#   docker compose -f test/labs/goanywhere/compose.yaml up -d
+services:
+  goanywhere-780:
+    image: vulncheck/goanywhere-mft:7.8.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10978:8000"]

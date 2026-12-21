@@ -2742,6 +2742,94 @@
     }
   },
   {
+    "id": "app.goanywhere.cve-2023-0669",
+    "name": "Fortra GoAnywhere MFT License Response Servlet Deserialization (CVE-2023-0669)",
+    "severity": "critical",
+    "description": "Fortra GoAnywhere MFT before 7.1.2 deserializes the License Response Servlet's bundle parameter without authentication, running code (exploited by Clop against more than a hundred organizations). This server's version, from its login page's title, is affected; not tried.",
+    "remediation": "Update GoAnywhere MFT to 7.1.2 or later (current releases fix later flaws too).",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "goanywhere",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2023-0669",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-0669"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.goanywhere.cve-2025-10035",
+    "name": "Fortra GoAnywhere MFT License Servlet Deserialization (CVE-2025-10035)",
+    "severity": "critical",
+    "description": "Fortra GoAnywhere MFT before 7.8.4 (and 7.6.3 on the long-term line) deserializes a forged license response in its License Servlet, running code (exploited, ransomware included). This server's version, from its login page's title, is affected; not tried, since the proof is the attack.",
+    "remediation": "Update GoAnywhere MFT to 7.8.4 or 7.6.3 or later, and keep its admin console off the internet.",
+    "cwe": [
+      502,
+      77
+    ],
+    "tags": [
+      "apps",
+      "goanywhere",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2025-10035",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-10035"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502",
+        "CWE-77"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.gotenberg.cve-2026-40281",
     "name": "Gotenberg ExifTool Argument Injection (CVE-2026-40281)",
     "severity": "critical",
