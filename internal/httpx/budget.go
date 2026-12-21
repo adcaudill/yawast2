@@ -189,7 +189,16 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 		if id == "" {
 			to, from := strings.TrimSuffix(loc.Path, "/"), strings.TrimSuffix(ex.Request.URL.Path, "/")
 			if to == from {
-				return // the form again (an error), not a record
+				// Back to the path it was sent to: an edit form saved (it
+				// leads to itself each time), or a collection's create, which
+				// shows the list it added to (Redmine's news: 853 made by
+				// one scan, each counted as the form again). An edit form's
+				// requests carry how to put it back (WithRestore).
+				if ex.Request.Context().Value(restoreKey{}) != nil {
+					return
+				}
+				b.count(k)
+				return
 			}
 			segs := strings.Split(from, "/")
 			if createSegment[strings.ToLower(segs[len(segs)-1])] {
