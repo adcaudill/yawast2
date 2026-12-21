@@ -16,6 +16,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -34,7 +35,7 @@ var defaultUsernames = []string{"admin", "administrator", "root", "test", "user"
 var (
 	// WordPress's sign-in form names its username field "log".
 	userFieldPattern = regexp.MustCompile(`(?i)user|login|e-?mail|account|uname|^name$|^log$`)
-	resetPattern     = regexp.MustCompile(`(?i)reset|forgot|recover|lost|password`)
+	resetPattern     = formintent.ResetPath
 )
 
 // UserEnum looks for login and password-reset forms that reveal whether an

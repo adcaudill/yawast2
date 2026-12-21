@@ -2,10 +2,10 @@ package inject
 
 import (
 	"net/url"
-	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
@@ -152,8 +152,9 @@ func safeSubmit(f htmlx.Form) htmlx.Form {
 func FromForm(f htmlx.Form, source string) []Point {
 	f = safeSubmit(f)
 	values := submitted(f)
+	intent := formintent.Classify(f.Action, f)
 	var restore url.Values
-	if f.Method != "GET" && editForm(f) && !strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data") {
+	if intent == formintent.Edit && !strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data") {
 		restore = cloneValues(values)
 	}
 	// Empty visible fields get a plausible value, as a person fills them:
@@ -192,7 +193,8 @@ func FromForm(f htmlx.Form, source string) []Point {
 		if value == "" {
 			value = fld.Value
 		}
-		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore}
+		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
+			Intent: intent}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -212,35 +214,8 @@ func FromForm(f htmlx.Form, source string) []Point {
 }
 
 // editForm reports whether a form edits a record that exists, so sending
-// it again with its own values puts the record back: it routes as PUT or
-// PATCH (Rails's, Laravel's _method), or a field a person sees came filled
-// in on a page that edits (a profile's name). A form whose path says it creates (/labels/new,
-// /create, /add) creates, whatever defaults it shows, and isn't sent
-// again: that would make another record.
-func editForm(f htmlx.Form) bool {
-	segs := strings.Split(strings.TrimSuffix(strings.ToLower(f.Action.Path), "/"), "/")
-	if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
-		return false
-	}
-	for _, fld := range f.Fields {
-		if methodOverride(fld) && (strings.EqualFold(fld.Value, "PUT") || strings.EqualFold(fld.Value, "PATCH")) {
-			return true
-		}
-	}
-	if !editPath.MatchString(f.Action.Path) {
-		return false // a search with its last query, an order form's default note
-	}
-	for _, fld := range f.Fields {
-		if fillable[fld.Type] && fld.Type != "date" && fld.Value != "" && !fld.ReadOnly {
-			return true
-		}
-	}
-	return false
-}
-
-// editPath is a path that edits an account or a record: its settings, its
-// profile, its edit page.
-var editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)`)
+// it again with its own values puts the record back (formintent.Edit).
+func editForm(f htmlx.Form) bool { return formintent.Classify(f.Action, f) == formintent.Edit }
 
 // choiceField are the field types a person picks a value from.
 var choiceField = map[string]bool{"select": true, "select-one": true, "select-multiple": true, "radio": true, "checkbox": true}

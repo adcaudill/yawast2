@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
@@ -107,6 +108,9 @@ type Point struct {
 	// reads on every page (OpenProject's language, "en')") doesn't break
 	// the account for the rest of the scan.
 	Restore url.Values
+	// Intent is what the point's form is for (formintent.Classify): its
+	// requests carry it, for the creation budget.
+	Intent formintent.Intent
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -166,6 +170,9 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	}
 	if p.Restore != nil && p.Location == LocForm {
 		ctx = httpx.WithRestore(ctx, p.restoreRequest)
+	}
+	if p.Intent != formintent.Unknown {
+		ctx = httpx.WithFormIntent(ctx, string(p.Intent))
 	}
 	val := payload
 	if mode == Append {
