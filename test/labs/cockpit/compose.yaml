@@ -1,0 +1,15 @@
+# Cockpit CMS (its SQLite storage, not installed: the reset route works
+# with the default admin the first visit creates), for apps.cockpit
+# (CVE-2020-35847: the reset route's user reaches MongoLite's $func):
+# 0.11.0 and 0.11.2 (fixed). The official images, amd64 only. See
+# README.md.
+#   docker compose -f test/labs/cockpit/compose.yaml up -d
+services:
+  cockpit-0110:
+    image: agentejo/cockpit:0.11.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10778:80"]
+  cockpit-0112:
+    image: agentejo/cockpit:0.11.2
+    platform: linux/amd64
+    ports: ["127.0.0.1:10779:80"]

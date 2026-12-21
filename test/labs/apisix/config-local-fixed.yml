@@ -1,0 +1,14 @@
+# APISIX's configuration (Apache-2.0) as it ships: the Admin API only for
+# 127.0.0.0/24, and no admin_key (the default keys); batch-requests among
+# the default plugins. For CVE-2022-24112.
+apisix:
+  node_listen: 9080
+  enable_ipv6: false
+  allow_admin:
+    - 127.0.0.0/24
+
+etcd:
+  host:
+    - "http://etcd:2379"
+  prefix: "/apisix-local-fixed"
+  timeout: 30

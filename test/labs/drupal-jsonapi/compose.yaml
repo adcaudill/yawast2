@@ -1,0 +1,42 @@
+# Drupal 11 on PostgreSQL with JSON:API (read-only, as it ships), for
+# apps.drupal-jsonapi: CVE-2026-9082 (a JSON:API filter value's array key
+# goes into the SQL placeholder's name), 11.3.9 and 11.3.10 (fixed); and
+# CVE-2026-154269 (filters reach fields past access checks), 11.4.14 and
+# 11.4.15 (fixed). The official images, each installed at start by
+# install.php into its own database. See README.md.
+#   docker compose -f test/labs/drupal-jsonapi/compose.yaml up -d
+x-drupal: &drupal
+  platform: linux/amd64
+  depends_on: {db: {condition: service_healthy}}
+  volumes: ["./install.php:/opt/lab-install.php:ro"]
+  entrypoint: ["/bin/sh", "-c"]
+  command: ["cd /var/www/html && mkdir -p sites/default/files && cp -n sites/default/default.settings.php sites/default/settings.php; chown -R www-data sites/default; su -s /bin/sh www-data -c 'DB=$$DB php /opt/lab-install.php' ; exec apache2-foreground"]
+services:
+  db:
+    image: postgres:16-bookworm
+    environment: {POSTGRES_USER: drupal, POSTGRES_PASSWORD: drupal-lab-only, POSTGRES_DB: drupal}
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drupal -d drupal11310"]
+      interval: 3s
+      retries: 60
+  drupal-1139:
+    <<: *drupal
+    image: drupal:11.3.9-php8.4-apache
+    environment: {DB: drupal1139}
+    ports: ["127.0.0.1:10931:80"]
+  drupal-11310:
+    <<: *drupal
+    image: drupal:11.3.10-php8.4-apache
+    environment: {DB: drupal11310}
+    ports: ["127.0.0.1:10932:80"]
+  drupal-11414:
+    <<: *drupal
+    image: drupal:11.4.14-php8.4-apache
+    environment: {DB: drupal11414}
+    ports: ["127.0.0.1:10943:80"]
+  drupal-11415:
+    <<: *drupal
+    image: drupal:11.4.15-php8.4-apache
+    environment: {DB: drupal11415}
+    ports: ["127.0.0.1:10944:80"]

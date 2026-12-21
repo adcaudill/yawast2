@@ -1,0 +1,11 @@
+# A Streamlit app with a custom component, for the generic
+# http.static-traversal (CVE-2022-35918: the component's files climb out of
+# its directory): Streamlit 1.11.0 and 1.11.1 (fixed). See README.md.
+#   docker compose -f test/labs/streamlit/compose.yaml up -d --build
+services:
+  streamlit-1110:
+    build: {context: ./app, args: {STREAMLIT: "1.11.0"}}
+    ports: ["127.0.0.1:10752:8501"]
+  streamlit-1111:
+    build: {context: ./app, args: {STREAMLIT: "1.11.1"}}
+    ports: ["127.0.0.1:10753:8501"]

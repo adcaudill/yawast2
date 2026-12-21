@@ -1,0 +1,13 @@
+# MONAI Label serving its radiology sample app, authentication off (the
+# default), for apps.monai-label (CVE-2026-133968: the datastore's image
+# upload takes its name from the image parameter, ../ included): 0.8.5 and
+# 0.8.6 (fixed), built from app/ for the machine's own platform. See
+# README.md.
+#   docker compose -f test/labs/monai-label/compose.yaml up -d --build
+services:
+  monai-085:
+    build: {context: ./app, args: {MONAI: "0.8.5"}}
+    ports: ["127.0.0.1:10933:8000"]
+  monai-086:
+    build: {context: ./app, args: {MONAI: "0.8.6"}}
+    ports: ["127.0.0.1:10934:8000"]

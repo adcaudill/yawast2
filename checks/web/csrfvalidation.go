@@ -24,6 +24,7 @@ func init() { engine.Register(CSRFValidation{}) }
 const (
 	ruleCSRFNotValidated       = "http.csrf.token-not-validated"
 	ruleCSRFHeaderNotValidated = "http.csrf.header-not-validated"
+	ruleCSRFJSONAsText         = "http.csrf.json-as-text"
 )
 
 // maxCSRFForms bounds the forms submitted.
@@ -55,12 +56,13 @@ func (CSRFValidation) Meta() engine.Meta {
 		Name: "CSRF token validation",
 		Description: "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, " +
 			"and replays the site's own state-changing requests that carry a token in a header with the header " +
-			"altered, and as a cross-site form would send them; " +
+			"altered, and as a cross-site form would send them; replays JSON requests a cookie authenticates as a " +
+			"cross-site form could send them (text/plain); " +
 			"and reports forms the server accepts either way.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"csrf", "forms"},
-		Rules:         []string{ruleCSRFNotValidated, ruleCSRFHeaderNotValidated},
+		Rules:         []string{ruleCSRFNotValidated, ruleCSRFHeaderNotValidated, ruleCSRFJSONAsText},
 	}
 }
 
@@ -110,8 +112,110 @@ func (CSRFValidation) Run(ctx context.Context, env *engine.Env) error {
 			env.Emit(*fd)
 		}
 	}
+	for _, r := range jsonRequests(env, &held) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if fd := testCSRFJSON(ctx, env, r); fd != nil {
+			env.Emit(*fd)
+		}
+	}
 	held.Note(env, "were not submitted")
 	return nil
+}
+
+// jsonRequests returns the POST requests with a JSON body the site's
+// scripts made while rendered (same origin) with cookies, and with no
+// token header or Authorization (headerRequests takes those): one per
+// path, as headerRequests chooses them. A JSON content type can't be sent
+// cross-site without the server's leave (a preflight), which is what
+// such an API relies on.
+func jsonRequests(env *engine.Env, held *facts.Held) []browser.Request {
+	var out []browser.Request
+	seen := map[string]bool{}
+	for _, r := range engine.Slice(env.KB, facts.APIRequests) {
+		if r.Method != http.MethodPost || r.Cookie == "" || !strings.Contains(strings.ToLower(r.ContentType), "json") ||
+			!json.Valid([]byte(r.Body)) || len(out) >= maxCSRFForms {
+			continue
+		}
+		if hasHeader(r.Headers, "Authorization") {
+			continue
+		}
+		token := false
+		for k, v := range r.Headers {
+			token = token || (csrfHeader.MatchString(k) && v != "")
+		}
+		u, err := url.Parse(r.URL)
+		if token || err != nil || !strings.EqualFold(u.Host, env.Target.Host) || seen[u.Path] || graphQLReadOnly(r.Body) ||
+			held.Hold(env, r.Method, u.Path, inject.RequestHazard(r.Method, u, r.ContentType, r.Body, inject.HeaderOf(r.Headers))) {
+			continue
+		}
+		seen[u.Path] = true
+		out = append(out, r)
+	}
+	return out
+}
+
+// sendJSON sends r's body with its cookies (or none) as contentType, from
+// another site's Origin when crossSite.
+func sendJSON(ctx context.Context, env *engine.Env, r browser.Request, contentType string, cookie, crossSite bool) *httpx.Exchange {
+	req, err := http.NewRequestWithContext(httpx.Unwatched(ctx), r.Method, r.URL, strings.NewReader(r.Body))
+	if err != nil {
+		return nil
+	}
+	req.Header.Set("Content-Type", contentType)
+	if crossSite {
+		req.Header.Set("Origin", crossSiteOrigin)
+	}
+	if cookie {
+		req.Header.Set("Cookie", r.Cookie)
+	}
+	ex, err := doOnceMore(env, req)
+	if err != nil {
+		return nil
+	}
+	return ex
+}
+
+// testCSRFJSON replays a JSON request as captured (twice), without its
+// cookies, and as a cross-site form could send it: the body as text/plain,
+// another site's Origin. Answered without the cookies as it isn't with
+// them, the cookies matter; answered cross-site as with JSON, the server
+// read the JSON whatever its type (FastAPI before 0.65.2, CVE-2021-32677),
+// and any site the user visits can send it.
+func testCSRFJSON(ctx context.Context, env *engine.Env, r browser.Request) *finding.Finding {
+	v1 := sendJSON(ctx, env, r, r.ContentType, true, false)
+	v2 := sendJSON(ctx, env, r, r.ContentType, true, false)
+	if v1 == nil || v2 == nil || v1.Response.StatusCode < 200 || v1.Response.StatusCode >= 300 || rejected(v1) {
+		return nil
+	}
+	cmp := inject.NewComparer(v1, v2)
+	if !cmp.Same(v1, v2) {
+		return nil
+	}
+	anon := sendJSON(ctx, env, r, r.ContentType, false, false)
+	if anon == nil || cmp.Same(anon, v1) {
+		return nil // the cookies don't matter to it
+	}
+	cross := sendJSON(ctx, env, r, "text/plain", true, true)
+	if cross == nil || rejected(cross) || !cmp.Same(cross, v1) {
+		return nil
+	}
+	ev := cross.Evidence()
+	ev.Label = "Sent as a cross-site form could (text/plain)"
+	ev.Payload = "Content-Type: text/plain"
+	ev.Data = map[string]string{"page": r.Page, "sent_as": "text/plain", "origin": crossSiteOrigin,
+		"shown": "the JSON request, sent as text/plain from another site's Origin (as a form can), got the same answer " +
+			"as with its JSON content type, and a different one without the cookies: any site its users visit can send it"}
+	ev.Related = []finding.Exchange{v1.Exchange("As the site sends it"), anon.Exchange("Without the cookies")}
+	u, _ := url.Parse(r.URL)
+	loc := r.URL
+	if u != nil {
+		loc = u.String()
+	}
+	return &finding.Finding{RuleID: ruleCSRFJSONAsText, Confidence: finding.ConfidenceFirm,
+		Location: finding.Location{URL: loc, Method: r.Method, Parameter: "Content-Type", ParameterIn: "header"},
+		Evidence: ev}
 }
 
 // tokenField returns the name of a form's anti-CSRF token field: a hidden
@@ -436,7 +540,7 @@ func testCSRFHeader(ctx context.Context, env *engine.Env, r headerRequest) *find
 
 	crossOK := false
 	var cross *httpx.Exchange
-	_, bearer := headerValue(r.req.Headers, "Authorization")
+	bearer := hasHeader(r.req.Headers, "Authorization")
 	if r.req.Method == http.MethodPost && !bearer {
 		var ok bool
 		cross, ok = replayHeader(ctx, env, r, "", true)
@@ -472,13 +576,14 @@ func testCSRFHeader(ctx context.Context, env *engine.Env, r headerRequest) *find
 		Evidence: ev}
 }
 
-func headerValue(h map[string]string, name string) (string, bool) {
+// hasHeader reports whether h holds a non-empty header name.
+func hasHeader(h map[string]string, name string) bool {
 	for k, v := range h {
 		if strings.EqualFold(k, name) {
-			return v, v != ""
+			return v != ""
 		}
 	}
-	return "", false
+	return false
 }
 
 // fieldError marks a form's field that failed validation (Bootstrap's,

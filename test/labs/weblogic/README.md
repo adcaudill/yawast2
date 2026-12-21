@@ -34,3 +34,15 @@ Explorer's search (`uddiexplorer/SearchPublicRegistries.jsp?...&operator=...`):
 firm without `--oob` (WebLogic's SOAP client "could not connect over HTTP"
 to a closed port on the loopback address), certain with it (the lookup).
 12.2.1.3 has no UDDI Explorer. `validate.py` runs both.
+
+With `--oob`, two more: **CVE-2020-14883** (past the console bypass, a
+`handle` naming Spring's `FileSystemXmlApplicationContext` with a URL on
+the out-of-band host: the console fetches it, on both releases; it's
+sent on the request after the one that sets the session, as the portal
+wants), and **CVE-2019-2725** (on 10.3.6, `_async/AsyncResponseService`
+decodes the WorkContext with XMLDecoder; it describes
+`new URL(...).openStream()`). Both fetch something that isn't a
+configuration the server can use, so nothing more runs. The handle is
+evaluated a dozen times per request (a timed sleep came out twelve times
+over), so the probes use the fetch, not a delay; and `getByName` inside
+the handle never reached the lab's DNS, where a URL fetch did.

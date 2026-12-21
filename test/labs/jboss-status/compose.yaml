@@ -1,0 +1,14 @@
+# JBoss from vulhub's images, for discovery.files' http.files.jboss-status
+# (CVE-2010-1428: the status servlet answers anyone): AS 4.0.5 (its
+# /status open, the JMX console secured) and AS 6.1 (no status servlet).
+# See README.md.
+#   docker compose -f test/labs/jboss-status/compose.yaml up -d
+services:
+  jboss-405:
+    image: vulhub/jboss:as-4.0.5
+    platform: linux/amd64
+    ports: ["127.0.0.1:10950:8080"]
+  jboss-610:
+    image: vulhub/jboss:as-6.1.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10951:8080"]

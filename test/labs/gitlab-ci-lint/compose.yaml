@@ -1,0 +1,30 @@
+# GitLab CE, for apps.gitlab-ci-lint (CVE-2021-39935: anyone may use the CI
+# Lint API, whose include: remote: makes GitLab fetch a URL): 13.10.2 and
+# 14.3.6 (fixed), trimmed to run side by side (one Puma process, five
+# Sidekiq threads, no Prometheus), with a self-hosted interactsh-server
+# answering the lab's DNS (*.oast.example.com), for --oob. See README.md.
+#   docker compose -f test/labs/gitlab-ci-lint/compose.yaml up -d
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.57.0/24}]
+x-gitlab: &gitlab
+  platform: linux/amd64
+  networks: [oob]
+  dns: [172.31.57.10]
+  environment:
+    GITLAB_OMNIBUS_CONFIG: "gitlab_rails['initial_root_password']='yawast-lab-only-9f3k'; puma['worker_processes']=0; sidekiq['max_concurrency']=5; prometheus_monitoring['enable']=false"
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.57.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.57.10}}
+    ports: ["127.0.0.1:10920:80"]
+  gitlab-13102:
+    <<: *gitlab
+    image: gitlab/gitlab-ce:13.10.2-ce.0
+    ports: ["127.0.0.1:10921:80"]
+  gitlab-1436:
+    <<: *gitlab
+    image: gitlab/gitlab-ce:14.3.6-ce.0
+    ports: ["127.0.0.1:10922:80"]

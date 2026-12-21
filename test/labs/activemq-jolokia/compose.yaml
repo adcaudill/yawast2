@@ -1,0 +1,33 @@
+# Apache ActiveMQ's console (admin:admin, as it ships), for
+# apps.activemq-jolokia (CVE-2026-34197: Jolokia's addNetworkConnector
+# takes a vm:// URI whose brokerConfig loads a Spring file from a URL):
+# 6.2.2 (vulhub's image) and 6.2.3 (fixed, built from app/), with a
+# self-hosted interactsh-server answering the lab's DNS
+# (*.oast.example.com), for --oob. See README.md.
+#   docker compose -f test/labs/activemq-jolokia/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.55.0/24}]
+x-activemq: &activemq
+  platform: linux/amd64
+  networks: [oob]
+  dns: [172.31.55.10]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.55.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.55.10}}
+    ports: ["127.0.0.1:10899:80"]
+  activemq-622:
+    <<: *activemq
+    image: vulhub/activemq:6.2.2
+    environment: {JAVA_TOOL_OPTIONS: ""}
+    ports: ["127.0.0.1:10900:8161"]
+  activemq-623:
+    # Built for the machine's own platform: tar fails under amd64
+    # emulation unpacking it, and ActiveMQ is Java either way.
+    build: ./app
+    networks: [oob]
+    dns: [172.31.55.10]
+    ports: ["127.0.0.1:10901:8161"]

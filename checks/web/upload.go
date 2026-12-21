@@ -55,11 +55,14 @@ func (Upload) Meta() engine.Meta {
 		Description: "Uploads an image holding a random marker through each upload form, finds where the site " +
 			"serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and " +
 			"content types filters miss, whose only server-side content is a comment: one that is stripped " +
-			"proves the server ran the file.",
+			"proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the " +
+			"processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, " +
+			"Ghostscript's sandbox escapes), timed.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"upload", "forms"},
-		Rules:         []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata},
+		Rules: []string{ruleUploadExecuted, ruleUploadActive, ruleUploadAnonymous, ruleUploadMetadata, ruleUploadFileRead,
+			ruleUploadImageCommand, ruleUploadImageFetch},
 	}
 }
 
@@ -187,6 +190,17 @@ func (u *uploader) run(ctx context.Context) {
 	stem := "yawast-" + strings.ToLower(inject.Letters(10))
 	marker := "yw" + strings.ToLower(inject.Letters(12))
 	base, ex, served, where := u.baseline(ctx, stem, marker)
+	// Last, whatever else happens: its timed uploads spend the endpoint's
+	// creation budget, which the other probes need first.
+	if served == nil {
+		defer u.imageCommandLast(ctx, stem)
+	}
+	// An image the site processes into a copy of its own (resized, under a
+	// new name) is never served back as sent: the profile probe looks at
+	// the copy, whether or not the baseline was found.
+	if f := u.imageFileRead(ctx, stem); f != nil {
+		u.env.Emit(*f)
+	}
 	if served == nil {
 		return
 	}
@@ -214,6 +228,7 @@ func (u *uploader) run(ctx context.Context) {
 	if f := u.metadata(ctx, stem); f != nil {
 		u.env.Emit(*f)
 	}
+	u.imageCommandLast(ctx, stem)
 }
 
 // jpegWithExif is a 1x1 JPEG whose EXIF ImageDescription is marker, as a
@@ -318,8 +333,13 @@ var commentStripped = func(body, m1, m2 string) bool {
 var serverPages = []serverPage{
 	{label: "PHP", dim: stack.Language, name: "php",
 		// .php.gif runs where Apache's AddHandler maps .php anywhere in
-		// the name; the others are PHP extensions blocklists forget.
-		exts: []string{".php", ".phtml", ".php5", ".php7", ".phar", ".pht", ".pHp", ".php.gif"},
+		// the name; the others are PHP extensions blocklists forget. .php
+		// and a newline passes a blocklist of extensions, and Apache's
+		// <FilesMatch "\.php$"> matches it ($ matches before a final
+		// newline: httpd 2.4.0 to 2.4.29, CVE-2017-15715); it is sent only
+		// where a form field names the file (a part's filename can't hold
+		// a newline).
+		exts: []string{".php", ".phtml", ".php5", ".php7", ".phar", ".pht", ".pHp", ".php.gif", ".php\n"},
 		page: func(m1, m2 string) string { return "GIF89a<?php /*" + m1 + "*/ ?>" + m2 },
 		ran:  commentStripped},
 	{label: "JSP", dim: stack.Language, name: "java", exts: []string{".jsp"},
@@ -422,13 +442,13 @@ func (u *uploader) try(ctx context.Context, up upload, marker string) (ex *httpx
 	}
 	if !u.renamed {
 		if u.dir != "" {
-			add(u.dir + up.name)
+			add(u.dir + url.PathEscape(up.name))
 		}
 		actionDir, _ := path.Split(u.form.action.Path)
 		pageDir, _ := path.Split(u.form.page.Path)
 		for _, d := range []string{actionDir, pageDir, "/uploads/", "/upload/", "/files/", "/media/", "/images/",
 			"/static/uploads/", "/public/uploads/", "/assets/uploads/", "/attachments/", actionDir + "uploads/"} {
-			add(d + up.name)
+			add(d + url.PathEscape(up.name))
 		}
 	}
 	for _, c := range cands {
@@ -505,6 +525,22 @@ func (u *uploader) send(ctx context.Context, up upload) (ex, after *httpx.Exchan
 		}
 	}
 	values := inject.Fill(fields)
+	// A text field holding a file name (as a default: "evil.php",
+	// "photo.jpg") names the stored file: it gets the upload's name too.
+	named := false
+	for _, f := range fields {
+		if f.Type != "file" && fileNameValue.MatchString(f.Value) && values.Has(f.Name) {
+			values.Set(f.Name, up.name)
+			named = true
+		}
+	}
+	filename := up.name
+	if strings.ContainsAny(filename, "\r\n") {
+		if !named {
+			return nil, nil, nil // nowhere to send the name
+		}
+		filename = strings.NewReplacer("\r", "", "\n", "").Replace(filename)
+	}
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	for k, vs := range values {
@@ -513,13 +549,15 @@ func (u *uploader) send(ctx context.Context, up upload) (ex, after *httpx.Exchan
 		}
 	}
 	h := textproto.MIMEHeader{}
-	h.Set("Content-Disposition", `form-data; name="`+escapeQuotes(u.form.field)+`"; filename="`+escapeQuotes(up.name)+`"`)
+	h.Set("Content-Disposition", `form-data; name="`+escapeQuotes(u.form.field)+`"; filename="`+escapeQuotes(filename)+`"`)
 	h.Set("Content-Type", up.ctype)
 	if w, err := mw.CreatePart(h); err == nil {
 		_, _ = w.Write(up.content)
 	}
 	_ = mw.Close()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.form.action.String(), bytes.NewReader(body.Bytes()))
+	// Uploads under one name (a timed probe's repeats) overwrite one file:
+	// they count once against the endpoint's creation budget.
+	req, err := http.NewRequestWithContext(httpx.SameRecord(ctx, up.name), http.MethodPost, u.form.action.String(), bytes.NewReader(body.Bytes()))
 	if err != nil {
 		return nil, nil, nil
 	}
@@ -542,6 +580,9 @@ func (u *uploader) send(ctx context.Context, up upload) (ex, after *httpx.Exchan
 }
 
 var quoteEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
+// fileNameValue is a form field's default that is a file name.
+var fileNameValue = regexp.MustCompile(`^[\w.-]+\.[A-Za-z0-9]{1,5}$`)
 
 func escapeQuotes(s string) string { return quoteEscaper.Replace(s) }
 

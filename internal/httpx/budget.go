@@ -45,6 +45,23 @@ type creations struct {
 // operationKey is the context key of an RPC write operation (WithOperation).
 type operationKey struct{}
 
+// recordKey is the context key of the record a request makes (SameRecord).
+type recordKey struct{}
+
+// SameRecord marks a request as making (or remaking) the record named
+// name: requests to an endpoint naming the same record count against its
+// budget once. A check repeating one request (a timed confirmation's
+// controls and repeats, the same file uploaded again under the same name,
+// which overwrites it) spends one record, not one per request.
+func SameRecord(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, recordKey{}, name)
+}
+
+func recordOf(req *http.Request) string {
+	s, _ := req.Context().Value(recordKey{}).(string)
+	return s
+}
+
 // WithOperation marks a request as a call of an RPC operation that may
 // write (an MCP tool, a gRPC or JSON-RPC method): its calls share one path
 // with other operations, and their answers don't say whether they made a
@@ -216,6 +233,15 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 		}
 	}
 	if made {
+		if r := recordOf(req); r != "" {
+			if b.seenIDs[k] == nil {
+				b.seenIDs[k] = map[string]bool{}
+			}
+			if b.seenIDs[k]["record:"+r] {
+				return // the same record again
+			}
+			b.seenIDs[k]["record:"+r] = true
+		}
 		b.count(k)
 	}
 }

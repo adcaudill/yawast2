@@ -22,6 +22,8 @@ TARGETS = [  # name, URL, checks, scan arguments, findings expected: (rule, text
     ("WEBrick, Ruby 2.4.3 (CVE-2017-17742)", "http://127.0.0.1:10447/", CHECKS, [], [("inject.crlf", "\r\nX-Yawast")]),
     # Ruby 2.4.4 refuses CR LF but writes a bare LF as given.
     ("WEBrick, Ruby 2.4.4", "http://127.0.0.1:10448/", CHECKS, [], [("inject.crlf", "\nX-Yawast")]),
+    ("uvicorn 0.11.6 (CVE-2020-7695)", "http://127.0.0.1:10743/", CHECKS, [], [("inject.crlf", "\r\nX-Yawast")]),
+    ("uvicorn 0.11.7", "http://127.0.0.1:10744/", CHECKS, [], []),
 ]
 
 yawast = sys.argv[1] if len(sys.argv) > 1 else shutil.which("yawast")

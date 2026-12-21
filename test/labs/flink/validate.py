@@ -8,6 +8,7 @@ Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 RULE = "app.flink.cve-2020-17519"
+UPLOAD = "app.flink.cve-2020-17518"  # at --level intrusive: a marker uploaded to /tmp
 # The generic check finds it too (from the directory the catalog names).
 GENERIC = "http.static-traversal"
 TARGETS = [("1.11.2", "http://127.0.0.1:9371/", True), ("1.11.3", "http://127.0.0.1:9372/", False)]
@@ -34,14 +35,14 @@ d = tempfile.mkdtemp()
 procs = []
 for name, url, vulnerable in TARGETS:
     out = os.path.join(d, "".join(c if c.isalnum() else "_" for c in name) + ".json")
-    p = subprocess.Popen([yawast, "scan", url, "--checks", "recon.root,apps.flink,discovery.crawl,discovery.product-endpoints,http.static-traversal", "--format", "json", "--output", out],
+    p = subprocess.Popen([yawast, "scan", url, "--checks", "recon.root,apps.flink,discovery.crawl,discovery.product-endpoints,http.static-traversal", "--level", "intrusive", "--format", "json", "--output", out],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     procs.append((name, vulnerable, p, out))
 ok = True
 for name, vulnerable, p, out in procs:
     p.wait()
-    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (RULE, GENERIC)})
-    good = got == (sorted([RULE, GENERIC]) if vulnerable else [])
+    got = sorted({f["rule_id"] for f in json.load(open(out))["findings"] if f["rule_id"] in (RULE, GENERIC, UPLOAD)})
+    good = got == (sorted([RULE, GENERIC, UPLOAD]) if vulnerable else [])
     ok = ok and good
     print(f"{name}: {got or 'nothing'}{'' if good else '   <-- UNEXPECTED'}")
 shutil.rmtree(d)

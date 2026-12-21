@@ -16,7 +16,21 @@ with yawast's path.
 
 | Lab | Check | Services |
 |---|---|---|
+| [artifactory](artifactory/) | `apps.artifactory` | JFrog Artifactory OSS 7.133.10, 7.133.27 (CVE-2026-42018 anonymous token; CVE-2026-42016 and CVE-2026-82329 by version) and 7.133.29, on PostgreSQL; checked by `validate.py`, one server at a time |
+| [bitbucket](bitbucket/) | `apps.bitbucket` | Atlassian Bitbucket 8.0.2 (CVE-2022-36804: the archive prefix's --exec, timed), 8.0.3 (CVE-2026-21589) and 9.4.28; `setup.py` walks setup with Atlassian's timebomb license and makes a public repository; checked by `validate.py` |
+| [confluence](confluence/) | `apps.confluence` | Atlassian Confluence 8.5.0, 8.5.3 (CVE-2023-22527's template OGNL; CVE-2023-22515 and CVE-2023-22518 by version), 8.5.4 (CVE-2026-21589) and 9.2.26, on PostgreSQL; `setup.py` walks setup with Atlassian's timebomb license; checked by `validate.py` in two groups |
+| [crushftp](crushftp/) | `apps.crushftp` | CrushFTP 11.3.0 (CVE-2025-31161's AWS4 header, proven at intrusive), 11.3.3 (CVE-2025-54309 by build date) and 11.5.5, VulnCheck's images; checked by `validate.py` |
 | [el](el/) | `inject.ssti` (`inject.el`) | SpEL (expression and `#{}` template), Jakarta EL, OGNL (expression and Struts-style `%{}`), MVEL, and JEXL in a Spring Boot app, with results shown, only exceptions shown, generic errors, blind, and safe |
+| [fortiweb](fortiweb/) | `apps.fortiweb` | Fortinet FortiWeb 7.6.3 (CVE-2025-64446: the API path's ../ to fwbcgi), VulnCheck's image; checked by `validate.py` |
+| [goanywhere](goanywhere/) | `apps.goanywhere` | Fortra GoAnywhere MFT 7.8.0 (CVE-2025-10035 by version), VulnCheck's image; checked by `validate.py` |
+| [ivanti-vtm](ivanti-vtm/) | `apps.ivanti-vtm` | Ivanti Virtual Traffic Manager 22.7R1 (CVE-2024-7593: the admin wizard with error=1), VulnCheck's image; checked by `validate.py` |
+| [jira](jira/) | `apps.jira` | Atlassian Jira 8.1.0 (CVE-2026-21589, CVE-2021-26086, CVE-2019-11581), 8.5.14 (CVE-2026-21589) and 10.3.26; `setup.py` walks setup with Atlassian's timebomb license; checked by `validate.py` in two groups |
+| [magento](magento/) | `apps.magento` | Magento 2.4.7 (CVE-2024-34102, CosmicSting: an address's XML fetches a DTD, with `--oob`), VulnCheck's image, with MariaDB, Elasticsearch and interactsh; checked by `validate.py` |
+| [manageengine-pmp](manageengine-pmp/) | `apps.manageengine-xmlrpc` | ManageEngine Password Manager Pro builds 12100 (CVE-2022-35405: /xmlrpc deserializes) and 12101, built from ManageEngine's public archive; checked by `validate.py` |
+| [manageengine-sdp](manageengine-sdp/) | `apps.manageengine-sdp` | ManageEngine ServiceDesk Plus builds 11305 (CVE-2021-44077 by build) and 11306, built from ManageEngine's public archive; checked by `validate.py` |
+| [papercut](papercut/) | `apps.papercut` | PaperCut MF 22.0.8 (CVE-2023-27350: the setup wizard's last page) and 22.1.1, community images; `setup.py` walks the wizard; checked by `validate.py` |
+| [plex](plex/) | `apps.plex` | Plex Media Server 1.43.2 (the Plex2Shell chain: CVE-2026-96652's timeline SSRF, the rest by version) and 1.43.3.10861, with interactsh for `--oob`; checked by `validate.py` |
+| [smartermail](smartermail/) | `apps.smartermail` | SmarterMail build 9406 (CVE-2025-52691, CVE-2026-23760, CVE-2026-24423 by build), VulnCheck's image; checked by `validate.py` |
 | [tomcat-rewrite](tomcat-rewrite/) | `apps.tomcat.rewrite`, `inject.path-traversal` on Java | Tomcat 9.0.108, 10.1.44, and 11.0.10 (CVE-2025-55752) and 9.0.109, 10.1.45, and 11.0.11, each with RewriteValve rules copying a query parameter into the path (one and two directories down, with a suffix), a rule allowing only safe characters, a path-only rule, and JSPs with their own traversal (`getResourceAsStream`, `getRealPath`) and with a canonical-path check |
 | [tomcat](tomcat/) | `apps.tomcat.*`, `discovery.tomcat-version`, Tomcat in `discovery.files`, `software.versions`, and the stack profile, false positives on Tomcat | Tomcat 11.0 and 9.0 (stock; consoles open with the documented example password; with strong passwords; hardened), 8.5.20 with PUT enabled (CVE-2017-12617), 8.5.23 (fixed); 9.0.98, 10.1.34, and 11.0.2 with writes, partial PUT, and sessions in files (CVE-2025-24813), their fixes, and each condition missing |
 | [wp2shell](wp2shell/) | `apps.wordpress.wp2shell` (CVE-2026-63030, CVE-2026-60137) | WordPress 7.0.1 and 6.9.4 (vulnerable; with plain permalinks, its version hidden, no published post), 7.0.2 and 6.9.5 (fixed), 6.8.3 (not probed: the probe would crash it) |
@@ -101,20 +115,20 @@ with yawast's path.
 | [activemq](activemq/) | `apps.activemq` | ActiveMQ 5.17.3 (CVE-2023-46604) and 6.1.1, taking turns on 61616, with an interactsh-server; checked by `validate.py` |
 | [thinkphp](thinkphp/) | `apps.thinkphp` | ThinkPHP 5.0.20 (invokefunction), 5.0.23 (the `_method` override), and 6.0.12; checked by `validate.py` |
 | [drupal](drupal/) | `apps.drupal` | Drupal 8.5.0 (CVE-2018-7600) and 8.5.1, installed on first start (standard profile, SQLite); checked by `validate.py` |
-| [shiro](shiro/) | `apps.shiro-bypass`, `http.forbidden-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2, and vulhub's Shiro 1.0.0 app (CVE-2010-3863); checked by `validate.py` |
+| [shiro](shiro/) | `apps.shiro-bypass`, `http.forbidden-bypass` | a Spring Boot app guarded by Shiro 1.5.1 (CVE-2020-1957) and 1.5.2, the same with `/admin/*` guarded on 1.5.2 (CVE-2020-11989), 1.5.3 (CVE-2020-13933), 1.6.0 and 1.7.0 (CVE-2020-17523) and 1.7.1, and vulhub's Shiro 1.0.0 app (CVE-2010-3863); checked by `validate.py` |
 | [geoserver](geoserver/) | `apps.geoserver` | GeoServer 2.23.2 (CVE-2024-36401) and 2.25.2; checked by `validate.py` |
 | [nacos](nacos/) | `apps.nacos` | Nacos 1.4.0 with authentication on (CVE-2021-29441) and off (both CVE-2021-29442, the Derby console), and 1.4.1; checked by `validate.py` |
 | [grafana](grafana/) | `apps.grafana-traversal`, `http.static-traversal` | Grafana 8.2.6 (CVE-2021-43798) and 8.5.4; checked by `validate.py` |
 | [jenkins](jenkins/) | `apps.jenkins-cli` | Jenkins 2.441 (CVE-2024-23897) and 2.442; checked by `validate.py` |
 | [elasticsearch](elasticsearch/) | `apps.elasticsearch-scripting` | Elasticsearch 1.1.1 (CVE-2014-3120), 1.4.2 (CVE-2015-1427), and 1.6.0, one document each; checked by `validate.py` |
-| [apisix](apisix/) | `apps.apisix` | APISIX 2.11.0 with the default Admin API keys (CVE-2020-13945) and with its own; checked by `validate.py` |
+| [apisix](apisix/) | `apps.apisix` | APISIX 2.11.0 with the default Admin API keys (CVE-2020-13945) and with its own, and 2.12.0 (CVE-2022-24112: batch-requests past the Admin API's address rule) and 2.12.1; checked by `validate.py` |
 | [metabase](metabase/) | `apps.metabase` | Metabase 0.46.6 (CVE-2023-38646) and 0.46.6.1, set up by `validate.py`, which checks them |
 | [php-backdoor](php-backdoor/) | `apps.php-backdoor` | the backdoored PHP 8.1.0-dev build and PHP 8.1; checked by `validate.py` |
 | [jetty](jetty/) | `apps.jetty-webinf` | Jetty 9.4.37 (CVE-2021-28164, CVE-2021-34429), 9.4.40 (CVE-2021-34429), and 9.4.43; checked by `validate.py` |
 | [node-traversal](node-traversal/) | `apps.node-traversal` | an Express app on Node.js 8.5.0 (CVE-2017-14849) and 8.6.0; checked by `validate.py` |
 | [uwsgi](uwsgi/) | `apps.encoded-traversal` | uWSGI's PHP plugin on 2.0.16 (CVE-2018-7490) and 2.0.17; checked by `validate.py` |
 | [jboss](jboss/) | `apps.jboss-invoker` | JBoss AS 6.1.0 with its HTTP invoker (CVE-2017-12149, CVE-2015-7501) and without, with an interactsh-server; checked by `validate.py` |
-| [flink](flink/) | `apps.flink`, `http.static-traversal` | Flink 1.11.2 (CVE-2020-17519) and 1.11.3; checked by `validate.py` |
+| [flink](flink/) | `apps.flink`, `http.static-traversal` | Flink 1.11.2 (CVE-2020-17519; at intrusive CVE-2020-17518, a marker uploaded to /tmp) and 1.11.3; checked by `validate.py` |
 | [sprockets](sprockets/) | `apps.sprockets` | Rails 5.0.7 in development with Sprockets 3.7.1 (CVE-2018-3760) and 3.7.2; checked by `validate.py` |
 | [h2-console](h2-console/) | `apps.h2-console` | the H2 web console open to others on 1.4.197, 2.0.204, 2.0.206, and 2.1.210, with an interactsh-server; checked by `validate.py` |
 | [spring-security](spring-security/) | `http.forbidden-bypass` | `regexMatchers` guarding `/admin/*` on Spring Security 5.6.3 (CVE-2022-22978) and 5.6.4; checked by `validate.py` |
@@ -124,19 +138,19 @@ with yawast's path.
 | [apisix-dashboard](apisix-dashboard/) | `apps.apisix-dashboard` | APISIX Dashboard 2.9.0 (CVE-2021-45232) and 2.10.1, with etcd; checked by `validate.py` |
 | [joomla](joomla/) | `apps.joomla-api` | Joomla 4.2.7 (CVE-2023-23752) and 4.2.8, each installing itself; checked by `validate.py` |
 | [weblogic](weblogic/) | `apps.weblogic`, `inject.ssrf` | WebLogic 10.3.6 (CVE-2020-14882, CVE-2017-10271; UDDI Explorer's SSRF, CVE-2014-4210) and 12.2.1.3 (CVE-2020-14882), with an interactsh-server; checked by `validate.py` |
-| [langflow](langflow/) | `apps.langflow` | Langflow 1.2.0 (CVE-2025-3248) and 1.3.0; checked by `validate.py` |
+| [langflow](langflow/) | `apps.langflow` | Langflow 1.2.0 (CVE-2025-3248) and 1.3.0, sign-in required; 1.8.1 (CVE-2026-33017: the public flow build runs posted code) and 1.9.0, auto login on; checked by `validate.py` |
 | [openfire](openfire/) | `apps.openfire` | Openfire 4.7.4 (CVE-2023-32315) and 4.7.5; checked by `validate.py` |
 | [django-redirect](django-redirect/) | `inject.redirect` | Django 2.0.7 (CVE-2018-14574) and 2.0.8 with `CommonMiddleware` and a catch-all pattern; checked by `validate.py` |
 | [vite-fs](vite-fs/) | `apps.vite-files` | Vite 6.2.2 (CVE-2025-30208, CVE-2025-32395), 6.2.3 and 6.2.5 (CVE-2025-32395), and 6.2.6; checked by `validate.py`; 6.2.4, and CVE-2025-31125, CVE-2025-31486 |
 | [aiohttp](aiohttp/) | `apps.aiohttp-static` | an aiohttp app with a `follow_symlinks` static route on 3.9.1 (CVE-2024-23334) and 3.9.2; checked by `validate.py` |
 | [nexus](nexus/) | `apps.nexus-traversal` | Nexus Repository 3.68.0 (CVE-2024-4956) and 3.69.0; checked by `validate.py` |
-| [teamcity](teamcity/) | `apps.teamcity`, `http.forbidden-bypass` | TeamCity 2023.11.3 (CVE-2024-27198, CVE-2024-27199) and 2023.11.4 (its license agreement accepted by `validate.py`); checked by `validate.py` |
+| [teamcity](teamcity/) | `apps.teamcity`, `http.forbidden-bypass` | TeamCity 2023.11.3 (CVE-2024-27198, CVE-2024-27199) and 2023.11.4, and 2023.05.3 (CVE-2023-42793 too) and 2023.05.4 (the official images' license agreement accepted by `validate.py`); checked by `validate.py` |
 | [ofbiz-programexport](ofbiz-programexport/) | `apps.ofbiz-programexport` | OFBiz 18.12.12, 18.12.13, 18.12.14 (CVE-2024-38856, standing for CVE-2024-32113 and CVE-2024-36104 on the first two) and 18.12.15; checked by `validate.py` |
 | [activemq-api](activemq-api/) | `apps.activemq-api` | ActiveMQ Classic 6.1.1 (CVE-2024-32114) and 6.1.2; checked by `validate.py` |
 | [metabase-geojson](metabase-geojson/) | `apps.metabase` | Metabase 0.40.4 (CVE-2021-41277) and 0.40.5; checked by `validate.py` |
 | [appweb](appweb/) | `apps.digest-bypass` | Appweb 7.0.1 with digest (CVE-2018-8715) and with basic authentication; checked by `validate.py` |
 | [influxdb](influxdb/) | `apps.influxdb` | InfluxDB 1.6.6 (CVE-2019-20933) and 1.7.6 with authentication on; checked by `validate.py` |
-| [gradio](gradio/) | `apps.gradio-files` | Gradio 4.10.0 (CVE-2024-1561, CVE-2023-51449), 4.12.0 (CVE-2024-1561), and 4.13.0; checked by `validate.py` |
+| [gradio](gradio/) | `apps.gradio-files` | Gradio 4.10.0 (CVE-2024-1561, CVE-2023-51449), 4.12.0 (CVE-2024-1561), and 4.13.0; an upload app at 4.19.1 (CVE-2024-1728: a file input takes any path) and 4.19.2; checked by `validate.py` |
 | [webmin](webmin/) | `apps.webmin`, `inject.cmdi` | Webmin 1.910 (CVE-2019-15107) and 1.930; checked by `validate.py` |
 | [joomla-fields](joomla-fields/) | `apps.joomla-fields`, `inject.sqli` | Joomla 3.7.0 (CVE-2017-8917) and 3.7.1, each installing itself; checked by `validate.py` |
 | [drupal7](drupal7/) | `apps.drupalgeddon` | Drupal 7.31 (CVE-2014-3704) and 7.32, installed on first start; checked by `validate.py` |
@@ -147,9 +161,87 @@ with yawast's path.
 | [rails-accept](rails-accept/) | `apps.rails` | Rails 5.2.2 rendering a file with `render file:` (vulhub's app; CVE-2019-5418) and 5.2.2.1; checked by `validate.py` |
 | [geoserver-ssrf](geoserver-ssrf/) | `inject.ssrf` | GeoServer 2.19.1 (CVE-2021-40822: TestWfsPost fetches URLs on its own host, any port) and 2.22.1; from the root, the form given by the product catalog; checked by `validate.py` |
 | [yapi-nosqli](yapi-nosqli/) | `inject.nosqli` | YApi 1.10.2 (its token lookups take a JSON object as a MongoDB query; QVD-2022-44046, no CVE) and 1.12.0; from the root, the request given by the product catalog; checked by `validate.py` |
+| [express-render](express-render/) | `inject.ssti` | Express rendering pages with the query string as their data: EJS 3.1.6 (CVE-2022-29078) and Pug 3.0.0 (CVE-2021-21353), and their fixes; checked by `validate.py` |
+| [casdoor](casdoor/) | `inject.sqli` | Casdoor 1.13.0 (CVE-2022-24124: the organization list's field) and 1.14.0; checked by `validate.py` |
+| [sonarqube](sonarqube/) | `apps.sonarqube` | SonarQube 8.4.2 (CVE-2020-27986: settings without credentials) and 8.6.0; checked by `validate.py` |
+| [icingaweb2](icingaweb2/) | `apps.icingaweb2` | Icinga Web 2 2.9.5 (CVE-2022-24716: the library route reads any file) and 2.9.6; checked by `validate.py` |
+| [gitblit](gitblit/) | `http.static-traversal` | Gitblit 1.9.3 (CVE-2022-31268: `/<directory>//../WEB-INF/web.xml`) and 1.10.0, over HTTPS; checked by `validate.py` |
+| [wordpress-plugins](wordpress-plugins/) | `inject.sqli`, `discovery.product-endpoints` | Nine WordPress plugins with unauthenticated SQL injection (Documentor, RSVPMaker, Simple Link Directory, Web Directory Free, Personal Dictionary, WP Hotel Booking, Ubigeo de Perú, Page View Count, Asgaros Forum), vulnerable and fixed releases on two sites; checked by `validate.py` |
+| [cockpit](cockpit/) | `apps.cockpit` | Cockpit CMS 0.11.0 (CVE-2020-35847: MongoLite's `$func` through the password reset) and 0.11.2; checked by `validate.py` |
+| [ollama](ollama/) | `apps.ollama` | Ollama 0.5.4 (CVE-2024-39719: `/api/create` tells which files exist) and 0.5.5; checked by `validate.py` |
+| [streamlit](streamlit/) | `http.static-traversal` | Streamlit 1.11.0 (CVE-2022-35918: a custom component's files climb out) and 1.11.1; checked by `validate.py` (needs Chrome) |
+| [node-red](node-red/) | `http.static-traversal` | Node-RED with node-red-dashboard 2.26.1 (CVE-2021-3223: `/ui_base/` and `..%2f`) and 2.26.2; checked by `validate.py` |
+| [jellyfin](jellyfin/) | `inject.ssrf` | Jellyfin 10.7.2 (CVE-2021-29490: `/Images/Remote` fetches any URL) and 10.7.3; checked by `validate.py` |
+| [glpi](glpi/) | `apps.glpi` | GLPI 10.0.2 (CVE-2022-35914: htmLawed's test page calls any hook) and 10.0.3; checked by `validate.py` |
+| [zabbix-setup](zabbix-setup/) | `apps.zabbix-setup` | Zabbix 5.4.8 (CVE-2022-23134: setup.php after installation) and 5.4.9, each with its MySQL and server; checked by `validate.py` |
+| [ray](ray/) | `inject.cmdi`, `http.static-traversal`, `apps.ray` | Ray 2.6.3 (CVE-2023-6019: the CPU profiler's format in a shell; CVE-2023-6020: `/static/` follows `../`; CVE-2023-6021: the log API reads `../`; CVE-2023-48022: the Jobs API without credentials, on both) and 2.8.1; checked by `validate.py` |
+| [gocd](gocd/) | `inject.path-traversal` | GoCD 21.2.0 (CVE-2021-43287: the business continuity add-on's `pluginName` follows `../`) and 21.3.0; checked by `validate.py` |
+| [h2o](h2o/) | `apps.h2o` | H2O-3 3.40.0.4 (CVE-2023-6038: `/etc/passwd` imported and read; CVE-2024-5550: Typeahead lists files) and 3.46.0.7 (CVE-2024-5550 only); checked by `validate.py` |
+| [wso2](wso2/) | `apps.wso2` | WSO2 Identity Server 5.11.0 (CVE-2022-29464: the upload's field name climbs into a web application) and 7.0.0; checked by `validate.py` |
+| [gitlab](gitlab/) | `apps.gitlab` | GitLab CE 13.10.2 (CVE-2021-22205: ExifTool runs a DjVu annotation's Perl, shown with `sleep`) and 13.10.3; checked by `validate.py` |
+| [nextchat](nextchat/) | `apps.nextchat` | NextChat 2.11.2 (CVE-2023-49785: `/api/cors/` fetches any URL) and 2.12.3; checked by `validate.py` |
+| [lobechat](lobechat/) | `apps.lobechat` | LobeChat 0.150.5 (CVE-2024-32964: `/api/proxy` fetches localhost), 0.150.6 and 1.19.12 (CVE-2024-47066: `0.0.0.0` gets past the fix), and 1.19.13; checked by `validate.py` |
+| [gotenberg](gotenberg/) | `apps.gotenberg` | Gotenberg 8.30.1 (CVE-2026-40281: a metadata value's newline adds an ExifTool argument) and 8.31.0; checked by `validate.py` |
+| [opentsdb](opentsdb/) | `apps.opentsdb` | OpenTSDB 2.4.0 (CVE-2020-35476, CVE-2023-25826: graph parameters in gnuplot), 2.4.1 (CVE-2023-25826) and 2.5.0-RC1; checked by `validate.py` |
+| [ntopng](ntopng/) | `apps.ntopng` | ntopng 4.2 (CVE-2021-28073: a .css request past the login, cut at 255 bytes) and the current release; checked by `validate.py` |
+| [gitlab-files](gitlab-files/) | `apps.gitlab` | GitLab CE 19.3.1 (CVE-2026-85706: the Files API through `/repository/%66iles/` opens a local path) and 19.3.2; checked by `validate.py` |
+| [apache-cxf](apache-cxf/) | `discovery.wsdl`, `inject.xxe` | Apache CXF 3.5.4 (CVE-2022-46364: an XOP include's href fetched) and 3.5.5; checked by `validate.py` |
+| [struts-upload](struts-upload/) | `apps.struts-upload` | Struts 2.5.32 (S2-066, S2-067), 2.5.33 and 6.4.0 (S2-067: the old upload interceptor); checked by `validate.py` |
+| [coldfusion](coldfusion/) | `apps.coldfusion` | ColdFusion 2021 Update 5 (CVE-2023-26360: `_cfclient` includes a file) and Update 6; checked by `validate.py` |
+| [rocketchat](rocketchat/) | `apps.rocketchat` | Rocket.Chat 3.12.1 (CVE-2021-22911: getPasswordPolicy takes a MongoDB operator) and 3.13.3; checked by `validate.py` |
+| [mini-httpd](mini-httpd/) | `http.static-traversal` | mini_httpd 1.29 (CVE-2018-18778: an empty Host makes the path absolute) and 1.30; checked by `validate.py` |
+| [xstream](xstream/) | `inject.deserialization` | XStream 1.4.16 (CVE-2021-29505, with `--oob`) and 1.4.17, with an interactsh-server; checked by `validate.py` |
+| [imagemagick](imagemagick/) | `http.upload` | ImageMagick 7.1.0-49 (CVE-2022-44268: a PNG's profile chunk reads a file into the copy) and 7.1.1-0; checked by `validate.py` |
+| [spring-data-commons](spring-data-commons/) | `inject.ssti` (`inject.el`) | Spring Data Commons 2.0.5 (CVE-2018-1273: SpEL in a form field's name) and 2.0.6; checked by `validate.py` |
+| [spring-data-rest](spring-data-rest/) | `apps.spring-data-rest` | Spring Data REST 2.6.6 (CVE-2017-8046: a JSON Patch path as SpEL) and 2.6.9; checked by `validate.py` |
+| [apache-newline](apache-newline/) | `http.upload` | Apache 2.4.10 (CVE-2017-15715: a name ending `.php` and a newline runs) and a current Apache, behind vulhub's upload page; checked by `validate.py` |
+| [couchdb](couchdb/) | `apps.couchdb` | CouchDB 2.1.0 (CVE-2017-12635: duplicate roles keys) and 2.1.1; checked by `validate.py` |
+| [grafana-sql](grafana-sql/) | `apps.grafana-sql` | Grafana 11.0.0 with DuckDB (CVE-2024-9264: SQL expressions read files) and 11.0.6; checked by `validate.py` |
+| [nexus-jexl](nexus-jexl/) | `apps.nexus-jexl` | Nexus Repository 3.14.0 (CVE-2019-7238: the content selector preview runs JEXL) and 3.15.0, one component stored; checked by `validate.py` |
+| [gitlist](gitlist/) | `apps.gitlist` | GitList 0.6.0 (CVE-2018-1000533: the search query as a git grep option) and 1.0.0; checked by `validate.py` |
+| [image-processors](image-processors/) | `http.upload` | ImageMagick 6.9.2-10 (ImageTragick; CVE-2016-3718 with the lab's interactsh-server) and Ghostscript 9.23, 9.25, 9.26 (CVE-2018-16509, CVE-2018-19475, CVE-2019-6116) and 9.56.1 behind an upload page; checked by `validate.py` |
+| [php-imap](php-imap/) | `inject.cmdi` | PHP 5.6.38 (CVE-2018-19518: `imap_open`'s rsh takes `-oProxyCommand`) and 8.2, with an interactsh-server; checked by `validate.py` |
+| [rails-render](rails-render/) | `inject.path-traversal` | Rails apps rendering the template the query names, on Rails 4.2.5 (CVE-2016-0752) and 4.2.5.1, and a globbing route rendered implicitly, on 4.0.4 (CVE-2014-0130) and 4.0.5; checked by `validate.py` |
+| [omi](omi/) | `apps.omi` | Microsoft OMI 1.6.8-0 (CVE-2021-38647, OMIGOD: requests without credentials run as root) and 1.6.8-1; checked by `validate.py` |
+| [jenkins-sandbox](jenkins-sandbox/) | `apps.jenkins-sandbox` | Jenkins 2.138 with Script Security 1.48, 1.53 (CVE-2019-1003000, CVE-2019-1003029) and 1.54; checked by `validate.py` |
+| [activemq-fileserver](activemq-fileserver/) | `apps.activemq-fileserver` | ActiveMQ 5.11.1 (CVE-2016-3088: the fileserver stores PUT files) and 5.17.3; checked by `validate.py` |
+| [geoserver-xxe](geoserver-xxe/) | `inject.xxe` | GeoServer 2.25.2 (CVE-2025-58360: GetMap's SLD body resolves entities) and 2.25.6; checked by `validate.py` |
+| [grafana-snapshot](grafana-snapshot/) | `apps.grafana-snapshot` | Grafana 8.1.5 (CVE-2021-39226: `/api/snapshots/:key` without a login) and 8.1.6, one snapshot each (`setup.sh`); checked by `validate.py` |
+| [goahead-cgi](goahead-cgi/) | `http.cgi-env` | GoAhead 3.6.4 (CVE-2017-17562: request parameters as the CGI's environment) and 3.6.5, with vulhub's Perl CGI; checked by `validate.py` |
+| [geoserver-jiffle](geoserver-jiffle/) | `apps.geoserver-jiffle` | GeoServer 2.17.2 (CVE-2022-24816: Jiffle scripts compiled into Java) and 2.20.4, with WPS; checked by `validate.py` |
+| [liferay-jsonws](liferay-jsonws/) | `apps.liferay-jsonws` | Liferay Portal 7.2.0 GA1 (CVE-2020-7961: JSONWS builds any class) and 7.2.1 GA2; checked by `validate.py` |
+| [liferay74](liferay74/) | `apps.liferay` | Liferay Portal 7.4.3.18 (CVE-2024-25608 open redirect), 7.4.3.19 and 7.4.3.132 (CVE-2025-4388 and CVE-2025-4576 reflected XSS); checked by `validate.py`, one server at a time |
+| [mirth-connect](mirth-connect/) | `apps.mirth-connect` | Mirth Connect 4.4.0 (CVE-2023-43208: XStream before the login check) and 4.4.1; checked by `validate.py` |
+| [activemq-jolokia](activemq-jolokia/) | `apps.activemq-jolokia` | ActiveMQ 6.2.2 (CVE-2026-34197: Jolokia's addNetworkConnector) and 6.2.3, with an interactsh-server; checked by `validate.py` |
+| [nostromo](nostromo/) | `http.static-traversal` | Nostromo nhttpd 1.9.6 (CVE-2019-16278: `/.%0d./`) and 1.9.6 patched as 1.9.7 fixed it; checked by `validate.py` |
+| [litellm](litellm/) | `apps.litellm` | LiteLLM's proxy 1.83.3 (CVE-2026-42208, CVE-2026-42271, CVE-2026-59822), 1.83.7 (CVE-2026-59822) and 1.84.0, with Postgres; checked by `validate.py` |
+| [marimo](marimo/) | `apps.marimo` | marimo 0.22.5 (CVE-2026-39987: the terminal WebSocket without the token) and 0.23.0; checked by `validate.py` |
+| [wordpress-kev](wordpress-kev/) | `apps.wordpress-file-manager`, `apps.wordpress-social-warfare` | WordPress with File Manager 6.0 and Social Warfare 3.5.2 (CVE-2020-25213, CVE-2019-9978), and their current and fixed releases, with an interactsh-server; checked by `validate.py` |
+| [drupal-rest](drupal-rest/) | `apps.drupal-rest` | Drupal 8.6.9 (CVE-2019-6340: REST unserializes link options) and 8.6.10, REST writes enabled; checked by `validate.py` |
+| [starlette-badhost](starlette-badhost/) | `http.forbidden-bypass` | A Starlette app gating by request.url's path, on Starlette 1.0.0 (CVE-2026-48710, BadHost) and 1.0.1; checked by `validate.py` |
+| [zabbix-saml](zabbix-saml/) | `apps.zabbix-saml` | Zabbix 5.4.8 (CVE-2022-23131: forged saml_data signs in) and 5.4.9, SAML on (`setup.sh`); checked by `validate.py` |
+| [gitlab-ci-lint](gitlab-ci-lint/) | `apps.gitlab-ci-lint` | GitLab 13.10.2 (CVE-2021-39935: the CI Lint API without credentials) and 14.3.6, with an interactsh-server; checked by `validate.py` |
+| [kestra](kestra/) | `apps.kestra` | Kestra 1.3.20 (CVE-2026-49869: /configs paths skip authentication) and 1.3.21; checked by `validate.py` |
+| [metabase-reset](metabase-reset/) | `apps.metabase-reset` | Metabase 0.62.7 (CVE-2026-72898: a reset's user-id key reaches SQL) and 0.62.9; checked by `validate.py` |
+| [gpustack](gpustack/) | `apps.gpustack` | GPUStack 2.1.1 (CVE-2026-102895: a loopback header makes the administrator) and 2.2.0; checked by `validate.py` |
+| [drupal-jsonapi](drupal-jsonapi/) | `apps.drupal-jsonapi` | Drupal on PostgreSQL: 11.3.9 (CVE-2026-9082: a JSON:API filter key in the SQL), 11.3.10, 11.4.14 (CVE-2026-154269: filters past access checks) and 11.4.15; checked by `validate.py` |
+| [wordpress-template](wordpress-template/) | `apps.wordpress-template` | WordPress 7.1.1 (CVE-2026-87902: pagename climbs out of page-templates) and 7.1.2, Twenty Twelve active; checked by `validate.py` |
+| [kibana-timelion](kibana-timelion/) | `apps.kibana-timelion` | Kibana 6.5.4 (CVE-2019-7609, firm) and 6.6.1, each with Elasticsearch 6.8.6; checked by `validate.py` |
+| [geoserver-service](geoserver-service/) | `apps.geoserver-service` | GeoServer 2.28.5 (CVE-2026-129243: x/WFS escapes the service rules) and 2.28.6; checked by `validate.py` |
+| [jboss-verb](jboss-verb/) | `http.forbidden-bypass` | JBoss's JMX console constrained for GET and POST (CVE-2010-0738: HEAD gets through) and for every method; checked by `validate.py` |
+| [jboss-status](jboss-status/) | `discovery.files` | JBoss AS 4.0.5 (CVE-2010-1428: /status open) and AS 6.1; checked by `validate.py` |
+| [hfs3](hfs3/) | `apps.hfs` | Rejetto HFS 3.2.0 (CVE-2026-61500: Math.random signs sessions) and 3.2.1; checked by `validate.py` |
+| [monai-label](monai-label/) | `apps.monai-label` | MONAI Label 0.8.5 (CVE-2026-133968: upload names keep ../) and 0.8.6; checked by `validate.py` |
+| [joomla-jce](joomla-jce/) | `apps.joomla-jce` | Joomla 5 with JCE 2.9.99.4 (CVE-2026-48907: administration tasks for anyone) and 2.9.99.5 (`setup.sh`); checked by `validate.py` |
+| [mlflow](mlflow/) | `apps.mlflow` | MLflow 2.2.0 (CVE-2023-2780, CVE-2023-1177, CVE-2023-2356: a model version's source names the server's files), 2.3.0 (CVE-2023-2356) and 2.3.1; checked by `validate.py` |
+| [kafka-ui](kafka-ui/) | `apps.kafka-ui` | kafka-ui 0.7.1 (CVE-2023-52251: Groovy message filters) and 0.7.2 over a Kafka broker with a seeded topic; checked by `validate.py` |
+| [spring-cloud-config](spring-cloud-config/) | `apps.spring-cloud-config` | Spring Cloud Config Server 2.2.1, 2.2.2 (CVE-2020-5410: a name encoded twice) and 2.2.3, the native backend; checked by `validate.py` |
+| [solr-replication](solr-replication/) | `apps.solr-replication` | Solr 8.8.1 (CVE-2021-27905: the replication handler fetches any `masterUrl`) and 8.8.2; checked by `validate.py` |
+| [unomi](unomi/) | `apps.unomi` | Apache Unomi 1.5.1 (CVE-2020-13942: MVEL in a condition, through `/context.json`) and 1.5.4; checked by `validate.py` |
+| [craftcms](craftcms/) | `apps.craftcms` | Craft CMS 4.4.14 (CVE-2023-41892, CVE-2025-32432), 4.4.15 (CVE-2025-32432), 5.5.1.1 (CVE-2025-32432; CVE-2024-56145: options from the query string) and 5.6.17; checked by `validate.py` |
 | [solr-xxe](solr-xxe/) | `inject.xxe` | Solr 7.0.1 (CVE-2017-12629: the XML query parser resolves external entities in `q`, a parameter holding XML) and 7.1.0, with interactsh for `--oob`; checked by `validate.py` |
 | [static-redirect](static-redirect/) | `inject.redirect` | Directory redirects keeping `//<host>/%2e%2e`: Tomcat 9.0.11 (CVE-2018-11784), serve-static 1.7.1 (CVE-2015-1164), aiohttp 3.7.3 (CVE-2021-21330) and fastify-static 4.2.3 (CVE-2021-22963), each with its fix; checked by `validate.py`; Python 3.10.5's http.server (CVE-2021-28861) and 3.10.6; Koa 2.16.1, 2.16.2 and 2.16.3 (CVE-2025-8129, CVE-2025-62595: a redirect back's Referer) |
-| [crlf-servers](crlf-servers/) | `inject.crlf` | Node.js 4.2.6 (CVE-2016-2216), Puma 4.3.1 (CVE-2020-5247) and Gunicorn 19.4.5 (CVE-2018-1000164), each with its fix, running an app that redirects to `?next=`; checked by `validate.py`; WEBrick on Ruby 2.4.3 (CVE-2017-17742) and 2.4.4 |
+| [crlf-servers](crlf-servers/) | `inject.crlf` | Node.js 4.2.6 (CVE-2016-2216), Puma 4.3.1 (CVE-2020-5247) and Gunicorn 19.4.5 (CVE-2018-1000164) and uvicorn 0.11.6 (CVE-2020-7695), each with its fix, running an app that redirects to `?next=`; checked by `validate.py`; WEBrick on Ruby 2.4.3 (CVE-2017-17742) and 2.4.4 |
 | [orm-sqli](orm-sqli/) | `inject.sqli` | SQLAlchemy 1.2.17 (CVE-2019-7164, CVE-2019-7548: a plain string to `order_by()` and `group_by()` taken as SQL) and 1.3.0, in a Flask app with sort and group parameters; checked by `validate.py` |
 | [lib-cmdi](lib-cmdi/) | `inject.cmdi` | systeminformation 5.3.0 (CVE-2021-21315: `services()`' name, sent as an array, passes its sanitizing) and 5.3.1, in an Express status page; checked by `validate.py` |
 | [shellless](shellless/) | `inject.cmdi`, `inject.code`, `inject.ssti` | Flask and Express on Chainguard's shell-less images: code and template injection proved, a shell command built from input reported as one the server can't run; checked by `validate.py` |
@@ -159,9 +251,10 @@ with yawast's path.
 | [nocodb](nocodb/) | `http.static-traversal`, `discovery.product-endpoints` | NocoDB 0.106.0 (CVE-2023-35843: `/download/`) and 0.111.0; checked by `validate.py` |
 | [flowise](flowise/) | `http.forbidden-bypass`, `discovery.render` | Flowise 1.8.0 (CVE-2024-31621: `/API/v1/`) and 1.8.1; checked by `validate.py` |
 | [sinatra](sinatra/) | `http.host-header` | Sinatra 4.0.0 (CVE-2024-21510) and 4.1.0 with `permitted_hosts`; checked by `validate.py` |
+| [fastapi-csrf](fastapi-csrf/) | `http.csrf-validation` | a FastAPI shop whose script posts JSON with a session cookie: 0.65.1 (CVE-2021-32677: the JSON read as `text/plain`) and 0.65.2; checked by `validate.py` |
 | [flask-cors](flask-cors/) | `http.cors` | Flask-CORS 4.0.1 (CVE-2024-6221: private network access) and 5.0.0; checked by `validate.py` |
 | [rack-range](rack-range/) | `http.range-amplification` | Rack 2.2.8 (CVE-2024-26141: overlapping ranges) and 2.2.8.1; checked by `validate.py` |
-| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), and their fixes; checked by `validate.py` |
+| [wordpress-sqli](wordpress-sqli/) | `inject.sqli`, `apps.wordpress-fastest-cache`, `apps.wordpress-notificationx`, `discovery.wp-rest`, `discovery.params`, `discovery.product-endpoints` | Paid Memberships Pro 2.9.7 (CVE-2023-23488), LearnPress 4.2.5.7 (CVE-2023-6567) and 4.2.7 (CVE-2024-8522, CVE-2024-8529), WP Fastest Cache 1.2.1 (CVE-2023-6063), NotificationX 2.8.2 (CVE-2024-1698), Secure Copy Content Protection 2.8.1 (CVE-2021-24931), Perfect Survey 1.5.1 (CVE-2021-24762), WooCommerce 5.5.0 (CVE-2021-32790), Simple File List 3.2.7 (CVE-2022-1119), and their fixes; checked by `validate.py` |
 | [wordpress-auth-bypass](wordpress-auth-bypass/) | `apps.wordpress-woocommerce-payments`, `apps.wordpress-really-simple-security` | WooCommerce Payments 5.6.1 (CVE-2023-28121) and Really Simple Security 9.1.1 (CVE-2024-10924), and their fixes; checked by `validate.py` |
 | [salt-api](salt-api/) | `apps.salt-api` | Salt's REST API 3002 (CVE-2020-25592, CVE-2020-16846) and 3002.1; checked by `validate.py` |
 | [adminer-ssrf](adminer-ssrf/) | `apps.adminer-ssrf` | Adminer 4.7.8 (CVE-2021-21311) and 4.7.9, every driver; checked by `validate.py` (needs example.com) |
@@ -172,10 +265,10 @@ with yawast's path.
 | [jimureport](jimureport/) | `apps.jimureport` | JimuReport 1.6.0 (CVE-2023-4450) and 1.6.1, on one MySQL; checked by `validate.py` |
 | [n8n](n8n/) | `apps.n8n-form` | n8n 1.65.0 (CVE-2026-21858) and 1.121.0 with a form workflow returning its upload; checked by `validate.py` |
 | [minio](minio/) | `apps.minio-bootstrap` | MinIO RELEASE.2023-02-27 as a three-node cluster (CVE-2023-28432) and as a single node; checked by `validate.py` |
-| [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf` | OFBiz 18.12.15 (CVE-2024-45507) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
+| [ofbiz-ssrf](ofbiz-ssrf/) | `apps.ofbiz-ssrf`, `apps.ofbiz-datafile` | OFBiz 18.12.15 (CVE-2024-45507; CVE-2024-45195: viewdatafile through forgotPassword) and 18.12.16, with an interactsh-server for `--oob`; checked by `validate.py` |
 | [budibase](budibase/) | `apps.budibase-webhook` | Budibase 3.31.4 (CVE-2026-31816) and 3.31.7; checked by `validate.py` |
-| [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 under `/dataease` (CVE-2024-56511, CVE-2025-49001), 2.10.7 (CVE-2025-49001), and 2.10.11, on one MySQL; checked by `validate.py` |
-| [xwiki](xwiki/) | `apps.xwiki-groovy` | XWiki 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
+| [dataease](dataease/) | `apps.dataease` | DataEase 2.10.3 (CVE-2024-56511, CVE-2025-49001, CVE-2025-32966), 2.10.7 (CVE-2025-49001, CVE-2025-32966: an H2 URL's INIT runs), 2.10.8 (CVE-2025-49001) and 2.10.11; checked by `validate.py` |
+| [xwiki](xwiki/) | `apps.xwiki-groovy`, `apps.xwiki-register` | XWiki 15.5.2 (CVE-2024-21650 too, at intrusive), 15.5.3 (CVE-2025-24893, CVE-2024-31982), 15.10.10 (CVE-2025-24893), and 15.10.11, the demo distribution; checked by `validate.py` |
 | [solr-auth](solr-auth/) | `apps.solr-pki` | SolrCloud 9.6.1 (CVE-2024-45216) and 9.7.0 with basic authentication; checked by `validate.py` |
 | [calibre](calibre/) | `apps.calibre-export` | calibre's content server 7.14.0 (CVE-2024-6781) and 7.16.0; checked by `validate.py` |
 | [wordpress-kubio](wordpress-kubio/) | `apps.wordpress-kubio` | WordPress with Kubio 2.5.1 (CVE-2025-2294) and 2.5.2; checked by `validate.py` |
@@ -183,6 +276,7 @@ with yawast's path.
 | [druid-kafka](druid-kafka/) | `apps.druid-kafka-jndi` | Druid 25.0.0 (CVE-2023-25194) and 26.0.0 with the Kafka extension, and an interactsh-server for `--oob`; checked by `validate.py` |
 | [django-sqli](django-sqli/) | `inject.sqli` | vulhub's Django apps: CVE-2022-34265 on 4.0.5 (found) and 4.0.6, CVE-2021-35042 on 3.2.4 (not found: README.md) and 3.2.5; checked by `validate.py`; CVE-2020-7471 (StringAgg's delimiter, Django 3.0.2, and 3.0.3); jsonfield/: CVE-2022-28346 and CVE-2019-14234 on Django 2.2.3 to 4.2.15 |
 | [zabbix-sqli](zabbix-sqli/) | `inject.sqli` | Zabbix's front end 3.0.3 (CVE-2016-10134) and 3.0.4; checked by `validate.py` |
+| [cacti-agent](cacti-agent/) | `apps.cacti-remote-agent` | Cacti 1.2.22 (CVE-2022-46169: `remote_agent.php` trusts `X-Forwarded-For`) and 1.2.23; checked by `validate.py` |
 | [cacti-sqli](cacti-sqli/) | `inject.sqli` | Cacti 1.2.24 (CVE-2023-39361) and 1.2.25, guest access on, a graph on the tree; checked by `validate.py` |
 | [struts-ognl](struts-ognl/) | `inject.el`, `inject.ssti`, `inject.deserialization` | Struts S2-001, S2-007, S2-012, S2-013, S2-048, S2-052, S2-053, and S2-059 (forms at `--level intrusive`); checked by `validate.py` |
 | [fastjson](fastjson/) | `inject.deserialization` | fastjson 1.2.24 (autoType), 1.2.45 (the 1.2.47 bypass), and 1.2.83; checked by `validate.py` |

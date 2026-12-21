@@ -1,0 +1,20 @@
+# OpenTSDB (with HBase in the same container, vulhub's images), for
+# apps.opentsdb: 2.4.0 (CVE-2020-35476, yrange; and CVE-2023-25826, key),
+# 2.4.1 (CVE-2023-25826 only), and 2.5.0-RC1 (fixed: its jar in vulhub's
+# 2.4.1 image, fixed/; no 2.5 package is published). No metric exists at
+# first: the validator scans at --level intrusive, where the check stores
+# one data point. See README.md.
+#   docker compose -f test/labs/opentsdb/compose.yaml up -d --build
+services:
+  opentsdb-240:
+    image: vulhub/opentsdb:2.4.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10819:4242"]
+  opentsdb-241:
+    image: vulhub/opentsdb:2.4.1
+    platform: linux/amd64
+    ports: ["127.0.0.1:10820:4242"]
+  opentsdb-250:
+    build: ./fixed
+    platform: linux/amd64
+    ports: ["127.0.0.1:10821:4242"]

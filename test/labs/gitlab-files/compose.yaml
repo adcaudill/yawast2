@@ -1,0 +1,20 @@
+# GitLab CE, for apps.gitlab's CVE-2026-85706 (the Files API written
+# /repository/%66iles/ opens the local path in file.path, before any
+# login): 19.3.1 (vulhub's image) and 19.3.2 (fixed, the official image),
+# trimmed to run in ~4 GB each. Apart from test/labs/gitlab (13.10, for
+# CVE-2021-22205) so the two pairs needn't run at once. See README.md.
+#   docker compose -f test/labs/gitlab-files/compose.yaml up -d
+x-gitlab: &gitlab
+  platform: linux/amd64
+  shm_size: "256m"
+  environment:
+    GITLAB_OMNIBUS_CONFIG: "gitlab_rails['initial_root_password']='yawast-lab-only-9f3k'; puma['worker_processes']=0; sidekiq['max_concurrency']=5; prometheus_monitoring['enable']=false"
+services:
+  gitlab-1931:
+    <<: *gitlab
+    image: vulhub/gitlab:19.3.1
+    ports: ["127.0.0.1:10827:80"]
+  gitlab-1932:
+    <<: *gitlab
+    image: gitlab/gitlab-ce:19.3.2-ce.0
+    ports: ["127.0.0.1:10828:80"]

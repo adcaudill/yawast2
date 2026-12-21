@@ -165,13 +165,14 @@ func (c catalogBodies) Run(ctx context.Context, env *engine.Env) error {
 }
 
 // TestProductEndpointsOrigin: GeoServer, whose root is a 404, is recognized
-// by its probe, and its demo requests' form names the site's own address
-// ({origin}), as the endpoint takes only URLs on its own host.
+// by its probe (its WMS capabilities), and its demo requests' form names
+// the site's own address ({origin}), as the endpoint takes only URLs on its
+// own host; GetMap's SLD body is listed too.
 func TestProductEndpointsOrigin(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/geoserver/web/" {
-			fmt.Fprint(w, `<html><head><title>GeoServer: Welcome</title></head></html>`)
+		if r.URL.Path == "/geoserver/wms" && r.URL.Query().Get("request") == "GetCapabilities" {
+			fmt.Fprint(w, `<WMS_Capabilities><Service><Title>GeoServer Web Map Service</Title></Service></WMS_Capabilities>`)
 			return
 		}
 		http.NotFound(w, r)
@@ -180,7 +181,8 @@ func TestProductEndpointsOrigin(t *testing.T) {
 	var got []string
 	enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, ProductEndpoints{}, catalogBodies{got: &got})
 	want := "url=" + url.QueryEscape(srv.URL) + "%2Fgeoserver%2Fows"
-	if len(got) != 2 || !strings.Contains(got[0], want) {
-		t.Errorf("bodies: %q, want %s", got, want)
+	if !slices.ContainsFunc(got, func(b string) bool { return strings.Contains(b, want) }) ||
+		!slices.ContainsFunc(got, func(b string) bool { return strings.Contains(b, "<StyledLayerDescriptor") }) {
+		t.Errorf("bodies: %q, want %s and an SLD", got, want)
 	}
 }

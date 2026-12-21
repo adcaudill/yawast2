@@ -1,0 +1,15 @@
+# GoAhead with vulhub's CGI program (a Perl script, app/index), for the
+# generic http.cgi-env (CVE-2017-17562: request parameters become the CGI's
+# environment, LD_PRELOAD included): 3.6.4 (vulhub's image) and 3.6.5
+# (fixed, built from app/). See README.md.
+#   docker compose -f test/labs/goahead-cgi/compose.yaml up -d --build
+services:
+  goahead-364:
+    image: vulhub/goahead:3.6.4
+    platform: linux/amd64
+    volumes: ["./app/index:/var/www/goahead/cgi-bin/index:ro"]
+    ports: ["127.0.0.1:10890:80"]
+  goahead-365:
+    build: ./app
+    platform: linux/amd64
+    ports: ["127.0.0.1:10891:80"]

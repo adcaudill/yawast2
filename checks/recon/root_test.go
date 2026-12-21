@@ -79,3 +79,25 @@ func TestRootFollowsRedirects(t *testing.T) {
 		t.Errorf("off-site: pages %q, want %q", got, want)
 	}
 }
+
+// TestRootWSMan: a WS-Management server that closes the connection on a GET
+// (OMI) is fetched by an Identify posted to /wsman.
+func TestRootWSMan(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/wsman" {
+			panic(http.ErrAbortHandler)
+		}
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "application/soap+xml;charset=UTF-8")
+		_, _ = io.WriteString(w, "<s:Envelope><s:Body><wsmid:IdentifyResponse/></s:Body></s:Envelope>")
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{})
+	if len(rep.Checks) != 1 || rep.Checks[0].Status != "ok" {
+		t.Fatalf("checks %+v", rep.Checks)
+	}
+	if notes := rep.Checks[0].Notes; !slices.Contains(notes, "the target is a WS-Management server (it answered an Identify at /wsman); apps.omi tests it") {
+		t.Errorf("notes %q", notes)
+	}
+}

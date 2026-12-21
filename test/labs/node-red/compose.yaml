@@ -1,0 +1,12 @@
+# Node-RED with a dashboard (node-red-dashboard), for the generic
+# http.static-traversal (CVE-2021-3223: the dashboard's /ui_base/ files
+# climb out with ..%2f): dashboard 2.26.1 and 2.26.2 (fixed), on Node-RED
+# 2.2.2. See README.md.
+#   docker compose -f test/labs/node-red/compose.yaml up -d --build
+services:
+  nodered-2261:
+    build: {context: ., args: {DASHBOARD: "2.26.1"}}
+    ports: ["127.0.0.1:10750:1880"]
+  nodered-2262:
+    build: {context: ., args: {DASHBOARD: "2.26.2"}}
+    ports: ["127.0.0.1:10751:1880"]

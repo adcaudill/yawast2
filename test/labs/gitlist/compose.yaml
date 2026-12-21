@@ -1,0 +1,14 @@
+# GitList, for apps.gitlist (CVE-2018-1000533: the search query reaches git
+# grep as an option, --open-files-in-pager running a command): 0.6.0 and
+# 1.0.0 (fixed), built from app/ (vulhub's recipe, one example repository).
+# See README.md.
+#   docker compose -f test/labs/gitlist/compose.yaml up -d --build
+services:
+  gitlist-060:
+    build: {context: ./app, args: {GITLIST: "0.6.0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10864:80"]
+  gitlist-100:
+    build: {context: ./app, args: {GITLIST: "1.0.0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10865:80"]

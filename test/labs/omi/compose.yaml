@@ -1,0 +1,14 @@
+# Microsoft OMI (WS-Management over HTTP on 5985), for apps.omi
+# (CVE-2021-38647, OMIGOD: a request without an Authorization header runs as
+# root): 1.6.8-0 and 1.6.8-1 (fixed), built from app/ (Microsoft's
+# packages). See README.md.
+#   docker compose -f test/labs/omi/compose.yaml up -d --build
+services:
+  omi-1680:
+    build: {context: ./app, args: {OMI: "1.6.8-0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10881:5985"]
+  omi-1681:
+    build: {context: ./app, args: {OMI: "1.6.8-1"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10882:5985"]

@@ -2,14 +2,17 @@
 """Scans the lab's DataEase servers (at once) with apps.dataease and
 checks: 2.10.3 (under /dataease) reports CVE-2024-56511 (the API through
 /geo/../, certain) and CVE-2025-49001 (a token signed with a random secret
-reached the controller, firm), 2.10.7 CVE-2025-49001 only, 2.10.11
+reached the controller, firm), 2.10.7 CVE-2025-49001; both
+CVE-2025-32966 (through that token, the datasource check ran an H2 URL's
+INIT, certain); 2.10.8 CVE-2025-49001 only (it refuses the URL), 2.10.11
 nothing. Pass yawast's path as the first argument, or have it on PATH."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
-GEO, JWT = "app.dataease.cve-2024-56511", "app.dataease.cve-2025-49001"
+GEO, JWT, H2 = "app.dataease.cve-2024-56511", "app.dataease.cve-2025-49001", "app.dataease.cve-2025-32966"
 TARGETS = [
-    ("2.10.3", "http://127.0.0.1:10151/dataease/", {GEO: "certain", JWT: "firm"}),
-    ("2.10.7", "http://127.0.0.1:10152/", {JWT: "firm"}),
+    ("2.10.3", "http://127.0.0.1:10151/dataease/", {GEO: "certain", JWT: "firm", H2: "certain"}),
+    ("2.10.7", "http://127.0.0.1:10152/", {JWT: "firm", H2: "certain"}),
+    ("2.10.8", "http://127.0.0.1:10824/", {JWT: "firm"}),
     ("2.10.11", "http://127.0.0.1:10153/", {}),
 ]
 

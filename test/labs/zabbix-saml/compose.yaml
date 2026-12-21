@@ -1,0 +1,53 @@
+# Zabbix's frontend with SAML sign-in turned on, for apps.zabbix-saml
+# (CVE-2022-23131: the session cookie's saml_data isn't checked, so a
+# forged one signs in as any user): 5.4.8 and 5.4.9 (fixed), each with its
+# own server and database. setup.sh turns SAML on once the servers have
+# made their schemas; the certificates SAML needs are made at start, for
+# the lab only. See README.md.
+#   docker compose -f test/labs/zabbix-saml/compose.yaml up -d
+#   sh test/labs/zabbix-saml/setup.sh
+x-db: &db
+  DB_SERVER_HOST: mysql
+  MYSQL_USER: zabbix
+  MYSQL_PASSWORD: zabbix-lab-only
+  MYSQL_ROOT_PASSWORD: zabbix-lab-only
+services:
+  certs:
+    image: alpine:3.20
+    command: ["sh", "-c", "apk add --no-cache openssl >/dev/null && cd /certs && for n in sp idp; do [ -f $$n.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -keyout $$n.key -out $$n.crt -days 30 -subj /CN=zabbix-lab-$$n; done; chmod 644 /certs/*"]
+    volumes: ["certs:/certs"]
+  mysql:
+    image: mysql:8.0
+    command: ["--character-set-server=utf8", "--collation-server=utf8_bin", "--log-bin-trust-function-creators=1", "--innodb-strict-mode=OFF", "--default-authentication-plugin=mysql_native_password"]
+    environment: {MYSQL_ROOT_PASSWORD: zabbix-lab-only}
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-pzabbix-lab-only"]
+      interval: 3s
+      retries: 60
+  server-548:
+    image: zabbix/zabbix-server-mysql:alpine-5.4.8
+    platform: linux/amd64
+    environment: {<<: *db, MYSQL_DATABASE: zabbix548}
+    depends_on: {mysql: {condition: service_healthy}}
+  server-549:
+    image: zabbix/zabbix-server-mysql:alpine-5.4.9
+    platform: linux/amd64
+    environment: {<<: *db, MYSQL_DATABASE: zabbix549}
+    depends_on: {mysql: {condition: service_healthy}}
+  web-548:
+    image: zabbix/zabbix-web-nginx-mysql:alpine-5.4.8
+    platform: linux/amd64
+    environment: {<<: *db, MYSQL_DATABASE: zabbix548, ZBX_SERVER_HOST: server-548}
+    volumes: ["certs:/etc/zabbix/web/certs:ro"]
+    depends_on: [server-548, certs]
+    ports: ["127.0.0.1:10918:8080"]
+  web-549:
+    image: zabbix/zabbix-web-nginx-mysql:alpine-5.4.9
+    platform: linux/amd64
+    environment: {<<: *db, MYSQL_DATABASE: zabbix549, ZBX_SERVER_HOST: server-549}
+    volumes: ["certs:/etc/zabbix/web/certs:ro"]
+    depends_on: [server-549, certs]
+    ports: ["127.0.0.1:10919:8080"]
+volumes:
+  certs:

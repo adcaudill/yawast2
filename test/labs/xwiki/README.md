@@ -11,6 +11,7 @@ among them, for anyone.
 
 | Port | XWiki | Expected |
 |---|---|---|
+| 10164 | 15.5.2 | the two below, and `app.xwiki.cve-2024-21650` (at `--level intrusive`) |
 | 10161 | 15.5.3 | `app.xwiki.cve-2025-24893`, `app.xwiki.cve-2024-31982` |
 | 10162 | 15.10.10 | `app.xwiki.cve-2025-24893` |
 | 10163 | 15.10.11 | nothing |
@@ -28,3 +29,17 @@ docker compose -f test/labs/xwiki/compose.yaml down
 
 The proof has Groovy print a random marker and a product two random
 numbers make; nothing else runs.
+
+## CVE-2024-21650 (`apps.xwiki-register`, intrusive)
+
+Before 15.5.3 (14.10.17, 15.8), the self-registration page renders the
+new user's name as wiki syntax in its success message. The check
+registers an account (`yw<random>`, an `example.test` address; it stays,
+as XWiki has no self-service deletion) whose first name is
+`]]{{/html}}{{async}}{{groovy}}println(a*b){{/groovy}}{{/async}}`: 15.5.2
+shows the product. Without `{{async}}` the Groovy macro is refused (the
+Registration page's last author lacks programming rights in the demo
+distribution), but the macro is still parsed; `{{async}}` lifts the
+check, as the published exploit does. 15.5.3 shows the name as written.
+The validator scans every server at `--level intrusive`, so each gets an
+account.

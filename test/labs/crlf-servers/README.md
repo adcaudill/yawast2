@@ -15,6 +15,8 @@ that redirects to `?next=`, as sign-in pages do (the value set as the
 | 10446 | Gunicorn 19.5.0 | nothing (400) |
 | 10447 | WEBrick on Ruby 2.4.3 (CVE-2017-17742; `webrick/`, a servlet setting `Content-Language` from `?lang=`) | `inject.crlf` (certain), `crlf` |
 | 10448 | WEBrick on Ruby 2.4.4 | `inject.crlf` (certain), `lf`: the fix refuses CR LF only |
+| 10743 | uvicorn 0.11.6 (CVE-2020-7695; `uvicorn/`, a raw ASGI app) | `inject.crlf` (certain), `crlf` |
+| 10744 | uvicorn 0.11.7 | nothing (500: "Invalid HTTP header value") |
 
 ```sh
 docker compose -f test/labs/crlf-servers/compose.yaml up -d --build
@@ -47,3 +49,8 @@ docker compose -f test/labs/crlf-servers/compose.yaml down
 - Bottle before 0.12.10 (CVE-2016-9964, `redirect()`) was tried: on Python
   3 the URL join strips the line break, and on Python 2.7 0.12.10 splits
   the header as 0.12.9 does, so the lab couldn't show the fix.
+- **uvicorn 0.11.6** wrote ASGI header values as given (with
+  `httptools`, as `uvicorn` installs it with its extras); 0.11.7 raises
+  "Invalid HTTP header value". The app is raw ASGI: Starlette would leave
+  the value to uvicorn too. The image pins `uvloop` 0.14.0 and `httptools`
+  0.1.1, as they were in 2020 (later releases don't start under it).

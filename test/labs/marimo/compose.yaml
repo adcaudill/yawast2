@@ -1,0 +1,11 @@
+# marimo editing a notebook, token authentication on, for apps.marimo
+# (CVE-2026-39987: /terminal/ws opens a shell without checking the
+# token): 0.22.5 and 0.23.0 (fixed), built from app/. See README.md.
+#   docker compose -f test/labs/marimo/compose.yaml up -d --build
+services:
+  marimo-0225:
+    build: {context: ./app, args: {MARIMO: "0.22.5"}}
+    ports: ["127.0.0.1:10908:2718"]
+  marimo-0230:
+    build: {context: ./app, args: {MARIMO: "0.23.0"}}
+    ports: ["127.0.0.1:10909:2718"]

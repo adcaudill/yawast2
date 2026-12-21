@@ -1,0 +1,17 @@
+# GPUStack's server from its official images (the machine's own platform:
+# no GPU needed for the API), for apps.gpustack (CVE-2026-102895: a request
+# that looks like it comes from localhost, X-GPUStack-Real-IP: 127.0.0.1,
+# is the administrator): 2.1.1 and 2.2.0 (fixed). See README.md.
+#   docker compose -f test/labs/gpustack/compose.yaml up -d
+x-gpustack: &gpustack
+  environment:
+    GPUSTACK_BOOTSTRAP_PASSWORD: Lab-only-pass-1
+services:
+  gpustack-211:
+    <<: *gpustack
+    image: gpustack/gpustack:v2.1.1
+    ports: ["127.0.0.1:10929:80"]
+  gpustack-220:
+    <<: *gpustack
+    image: gpustack/gpustack:v2.2.0
+    ports: ["127.0.0.1:10930:80"]

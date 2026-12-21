@@ -1,0 +1,14 @@
+# mini_httpd in virtual host mode, for the generic http.static-traversal
+# (CVE-2018-18778: an empty Host header turns the path into an absolute
+# one): 1.29 and 1.30 (fixed), built from app/ (vulhub's recipe). See
+# README.md.
+#   docker compose -f test/labs/mini-httpd/compose.yaml up -d --build
+services:
+  mini-httpd-129:
+    build: {context: ./app, args: {MINI_HTTPD: "1.29"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10839:8080"]
+  mini-httpd-130:
+    build: {context: ./app, args: {MINI_HTTPD: "1.30"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10840:8080"]

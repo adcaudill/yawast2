@@ -1,0 +1,12 @@
+# A Starlette app whose middleware lets public paths through by
+# request.url.path, for the generic http.forbidden-bypass (CVE-2026-48710,
+# BadHost: a path in the Host header becomes request.url's): Starlette
+# 1.0.0 and 1.0.1 (fixed), built from app/. See README.md.
+#   docker compose -f test/labs/starlette-badhost/compose.yaml up -d --build
+services:
+  starlette-100:
+    build: {context: ./app, args: {STARLETTE: "1.0.0"}}
+    ports: ["127.0.0.1:10916:8000"]
+  starlette-101:
+    build: {context: ./app, args: {STARLETTE: "1.0.1"}}
+    ports: ["127.0.0.1:10917:8000"]

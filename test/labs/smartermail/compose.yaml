@@ -1,0 +1,9 @@
+# SmarterTools SmarterMail build 9406 for apps.smartermail (CVE-2025-52691,
+# CVE-2026-23760 and CVE-2026-24423 from the build /api/v1/licensing/about
+# answers). VulnCheck's image; no fixed build has one. See README.md.
+#   docker compose -f test/labs/smartermail/compose.yaml up -d
+services:
+  smartermail-9406:
+    image: vulncheck/smartermail:100.0.9406
+    platform: linux/amd64
+    ports: ["127.0.0.1:10979:80"]

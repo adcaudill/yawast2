@@ -1528,6 +1528,102 @@ rules:
       - title: OWASP ASVS 5.0 - V14.2.8
         url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md
 
+  - id: http.upload.image-file-read
+    name: Uploaded Image Reads Server Files (ImageMagick CVE-2022-44268)
+    severity: high
+    description: >-
+      The site processes uploaded images with a tool that reads a file the
+      image names: yawast uploaded a PNG whose "profile" text chunk named
+      /etc/passwd, and the copy the site made held the file's bytes (as
+      hex) in its own text. ImageMagick 7.1.0-49 through at least
+      7.1.0-51 does this
+      (CVE-2022-44268): anyone reads any file the processor can, its
+      configuration and keys among them, by uploading an image and
+      downloading the result.
+    remediation: >-
+      Update ImageMagick to 7.1.1 or later (7.1.0-51 still has it), and strip
+      text chunks before processing (convert -strip, or a policy that
+      disables the PNG coder's profile handling).
+    cwe: [200, 22]
+    tags: [upload, ssrf, information-disclosure]
+    references:
+      - title: NVD - CVE-2022-44268
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-44268
+
+  - id: http.upload.image-command
+    name: Uploaded Image Runs a Command in the Image Processor
+    severity: critical
+    description: >-
+      The site hands uploaded images to a processor that runs a command
+      written in the image: yawast's upload, named .png, held the public
+      proof of the CVE the finding names with its command changed to
+      sleep, and the answer was delayed as asked. ImageMagick reads an MVG
+      whose fill URL breaks out of its delegate's command line
+      (ImageTragick, CVE-2016-3714), and image processors (ImageMagick,
+      GraphicsMagick, Pillow) pass a file starting %!PS to Ghostscript,
+      whose sandbox the document leaves (CVE-2018-16509, CVE-2018-19475,
+      CVE-2019-6116). Anyone who can upload an image runs commands on the
+      server.
+    remediation: >-
+      Update the processor the finding names (ImageMagick 6.9.3-10 or
+      7.0.1-1 for ImageTragick; Ghostscript 9.24, 9.26 or 9.27; current
+      releases for all), and keep it from reading formats the site doesn't
+      take (ImageMagick's policy.xml can disable the MVG, URL, PS, EPS, PDF
+      and XPS coders).
+    cwe: [78, 94]
+    tags: [upload, rce]
+    references:
+      - title: NVD - CVE-2016-3714
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-3714
+      - title: NVD - CVE-2018-16509
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-16509
+      - title: NVD - CVE-2018-19475
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-19475
+      - title: NVD - CVE-2019-6116
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-6116
+
+  - id: http.cgi-env
+    name: CGI Environment Set From Request Parameters (GoAhead CVE-2017-17562)
+    severity: critical
+    description: >-
+      The server sets a CGI program's environment from the request's
+      parameters: asked with ?LD_DEBUG=help, the program answered with the
+      dynamic loader's help in place of its page. LD_PRELOAD set the same
+      way loads a shared library (one posted as the body, read through
+      /proc/self/fd/0) into the program, so anyone runs code on the server.
+      GoAhead before 3.6.5 does this (CVE-2017-17562), on many embedded
+      devices; exploited widely.
+    remediation: >-
+      Update GoAhead to 3.6.5 or later (it prefixes the variables it takes
+      from the request), or the server in question; link CGI programs
+      statically, or turn CGI off where it isn't needed.
+    cwe: [454, 94]
+    tags: [cgi, rce, goahead]
+    references:
+      - title: NVD - CVE-2017-17562
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-17562
+      - title: elttam - GoAhead remote code execution
+        url: https://www.elttam.com.au/blog/goahead/
+
+  - id: http.upload.image-fetch
+    name: Uploaded Image Makes the Server Fetch a URL (ImageMagick CVE-2016-3718)
+    severity: high
+    description: >-
+      The site hands uploaded images to a processor that fetches the URLs an
+      image names: yawast uploaded an MVG (named .png) whose fill URL named
+      its out-of-band host, and the server looked the host up. ImageMagick
+      before 6.9.3-10 and 7.0.1-1 does this (CVE-2016-3718). Anyone who can
+      upload an image makes the server request what it can reach: internal
+      services, cloud metadata.
+    remediation: >-
+      Update ImageMagick, and disable the URL, MVG and MSL coders in its
+      policy.xml (the site needs none of them to read uploads).
+    cwe: [918]
+    tags: [upload, ssrf]
+    references:
+      - title: NVD - CVE-2016-3718
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-3718
+
   - id: http.upload.zip-slip
     name: Zip Slip in Archive Uploads
     severity: high
@@ -2251,6 +2347,33 @@ rules:
     references:
       - title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+
+  - id: http.csrf.json-as-text
+    name: JSON API Accepts Cross-Site Requests (text/plain)
+    severity: medium
+    description: >-
+      An API the site's own pages call with JSON, authenticated by the
+      browser's cookies, answered the same request sent with Content-Type
+      text/plain from another site's Origin, as a form on any site can send
+      it, as it answers the JSON (and differently without the cookies). A
+      JSON content type can't be sent cross-site without the server's
+      leave, which such an API relies on for CSRF protection; reading JSON
+      whatever its type removes it (FastAPI before 0.65.2,
+      CVE-2021-32677). Any page a signed-in user visits can make the
+      request as them, where the browser sends the cookies cross-site
+      (SameSite=None, or browsers that don't default to Lax).
+    remediation: >-
+      Refuse request bodies whose Content-Type isn't application/json
+      (update FastAPI to 0.65.2 or later), require an anti-CSRF token or a
+      custom header on state-changing requests, and set session cookies
+      SameSite=Lax or Strict.
+    cwe: [352]
+    tags: [csrf, api]
+    references:
+      - title: OWASP - Cross-Site Request Forgery Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+      - title: NVD - CVE-2021-32677
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-32677
 
   - id: http.csrf.header-not-validated
     name: CSRF Token Header Not Validated

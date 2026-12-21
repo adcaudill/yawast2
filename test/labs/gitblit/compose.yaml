@@ -1,0 +1,14 @@
+# Gitblit GO (its own Jetty, HTTPS on 8443 with a self-signed certificate:
+# plain HTTP redirects there), for the generic http.static-traversal
+# (CVE-2022-31268: /<directory>//../WEB-INF/web.xml served): 1.9.3 and
+# 1.10.0 (fixed). The official images, amd64 only. See README.md.
+#   docker compose -f test/labs/gitblit/compose.yaml up -d
+services:
+  gitblit-193:
+    image: gitblit/gitblit:1.9.3
+    platform: linux/amd64
+    ports: ["127.0.0.1:10776:8443"]
+  gitblit-1100:
+    image: gitblit/gitblit:1.10.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10777:8443"]

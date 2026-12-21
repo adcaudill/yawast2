@@ -1,0 +1,35 @@
+# Joomla 5 (the official image, installing itself on first start) with the
+# JCE editor, for apps.joomla-jce (CVE-2026-48907: JCE's administration
+# tasks answer anyone): JCE 2.9.99.4 and 2.9.99.5 (fixed), installed by
+# setup.sh from JCE's GitHub releases, each site with its own database.
+# See README.md.
+#   docker compose -f test/labs/joomla-jce/compose.yaml up -d
+#   sh test/labs/joomla-jce/setup.sh
+x-joomla: &joomla
+  image: joomla:5.3-php8.2-apache
+  depends_on: {mysql: {condition: service_healthy}}
+x-env: &env
+  JOOMLA_DB_HOST: mysql
+  JOOMLA_DB_USER: root
+  JOOMLA_DB_PASSWORD: lab-only-db-password
+  JOOMLA_SITE_NAME: Lab
+  JOOMLA_ADMIN_USER: Lab Admin
+  JOOMLA_ADMIN_USERNAME: labadmin
+  JOOMLA_ADMIN_PASSWORD: lab-only-admin-pass-1
+  JOOMLA_ADMIN_EMAIL: admin@example.test
+services:
+  mysql:
+    image: mysql:8.0
+    environment: {MYSQL_ROOT_PASSWORD: lab-only-db-password}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-plab-only-db-password"]
+      interval: 3s
+      retries: 60
+  joomla-jce-4:
+    <<: *joomla
+    environment: {<<: *env, JOOMLA_DB_NAME: jce29994}
+    ports: ["127.0.0.1:10947:80"]
+  joomla-jce-5:
+    <<: *joomla
+    environment: {<<: *env, JOOMLA_DB_NAME: jce29995}
+    ports: ["127.0.0.1:10948:80"]

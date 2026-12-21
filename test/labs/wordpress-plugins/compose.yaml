@@ -1,0 +1,53 @@
+# WordPress 6.4 with plugins whose SQL injections need no account, each
+# site set up by wp-cli (setup.sh, the plugins' release zips from
+# wordpress.org): the vulnerable releases on one site, the fixed on the
+# other, for the generic inject.sqli through the product endpoints catalog.
+# See README.md.
+#   docker compose -f test/labs/wordpress-plugins/compose.yaml up -d
+#   docker compose -f test/labs/wordpress-plugins/compose.yaml wait setup-vulnerable setup-fixed
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: root
+  WORDPRESS_DB_PASSWORD: wp-lab-only
+x-wp: &wp
+  image: wordpress:6.4-php8.1-apache
+  depends_on: {db: {condition: service_healthy}}
+x-setup: &setup
+  image: wordpress:cli-php8.1
+  user: "33:33"
+  entrypoint: ["sh", "/setup.sh"]
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: wp-lab-only
+    volumes: ["./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 60
+  wp-vulnerable:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln}
+    volumes: ["vulnerable:/var/www/html"]
+    ports: ["127.0.0.1:10782:80"]
+  wp-fixed:
+    <<: *wp
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed}
+    volumes: ["fixed:/var/www/html"]
+    ports: ["127.0.0.1:10783:80"]
+  setup-vulnerable:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpvuln, URL: "http://127.0.0.1:10782",
+                  PLUGINS: "documentor-lite.1.5.3 rsvpmaker.9.2.5 simple-link-directory.7.7.1 web-directory-free.1.6.9 personal-dictionary.1.3.3 wp-hotel-booking.2.0.9.2 ubigeo-peru.3.6.3 page-views-count.2.4.14 asgaros-forum.1.15.12"}
+    volumes: ["vulnerable:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-vulnerable]
+  setup-fixed:
+    <<: *setup
+    environment: {<<: *db, WORDPRESS_DB_NAME: wpfixed, URL: "http://127.0.0.1:10783",
+                  PLUGINS: "documentor-lite.1.5.4 rsvpmaker.9.2.6 simple-link-directory.7.7.2 web-directory-free.1.7.0 personal-dictionary.1.3.4 wp-hotel-booking.2.1.1 ubigeo-peru.3.6.4 page-views-count.2.4.15 asgaros-forum.1.15.13"}
+    volumes: ["fixed:/var/www/html", "./setup.sh:/setup.sh:ro"]
+    depends_on: [wp-fixed]
+volumes:
+  vulnerable:
+  fixed:

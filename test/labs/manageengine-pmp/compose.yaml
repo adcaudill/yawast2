@@ -1,0 +1,17 @@
+# ManageEngine Password Manager Pro for apps.manageengine-pmp: build 12100
+# (CVE-2022-35405: /xmlrpc deserializes without authentication) and 12101
+# (fixed), built from ManageEngine's public archive. See README.md.
+#   docker compose -f test/labs/manageengine-pmp/compose.yaml up -d --build
+x-pmp: &pmp
+  platform: linux/amd64
+services:
+  pmp-12100:
+    <<: *pmp
+    build: {context: ., args: {BUILD: "12100"}}
+    image: yawast-lab/pmp:12100
+    ports: ["127.0.0.1:11002:7272"]
+  pmp-12101:
+    <<: *pmp
+    build: {context: ., args: {BUILD: "12101"}}
+    image: yawast-lab/pmp:12101
+    ports: ["127.0.0.1:11003:7272"]

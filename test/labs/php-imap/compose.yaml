@@ -1,0 +1,29 @@
+# PHP's imap_open behind vulhub's mail server test page, for the generic
+# inject.cmdi with --oob (CVE-2018-19518: a host name ending
+# -oProxyCommand=... is passed to rsh, which runs the command): PHP 5.6.38
+# (vulhub's image) and PHP 8.2 (fixed, the imap extension built in), from
+# app/, and a self-hosted interactsh-server answering the lab's DNS
+# (*.oast.example.com). See README.md.
+#   docker compose -f test/labs/php-imap/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.52.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.52.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.52.10}}
+    ports: ["127.0.0.1:10873:80"]
+  php-5638:
+    build: {context: ./app, args: {BASE: "vulhub/php:5.6.38-apache"}}
+    platform: linux/amd64
+    networks: [oob]
+    dns: [172.31.52.10]
+    ports: ["127.0.0.1:10871:80"]
+  php-82:
+    build: {context: ./app, args: {BASE: "php:8.2-apache-bookworm", IMAP: "yes"}}
+    platform: linux/amd64
+    networks: [oob]
+    dns: [172.31.52.10]
+    ports: ["127.0.0.1:10872:80"]

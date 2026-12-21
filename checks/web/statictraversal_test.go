@@ -1,6 +1,7 @@
 package web_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/web"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 )
 
 // staticSite serves /static/ from /srv/static; vulnerable decodes the path
@@ -258,6 +260,147 @@ func TestStaticTraversalRewrite(t *testing.T) {
 		found := enginetest.Find(rep, "http.static-traversal")
 		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "rewrite-truncation"; got != tt.vuln {
 			t.Errorf("%s: %+v", tt.server, found)
+		}
+	}
+}
+
+// loadedFrame seeds a file only the rendered pages loaded: a frame a
+// script added (facts.LoadedFiles).
+type loadedFrame struct{ url string }
+
+func (loadedFrame) Meta() engine.Meta {
+	return engine.Meta{ID: "test.loaded-frame", Name: "loaded frame", Description: "test fixture", Phase: engine.PhaseDiscovery}
+}
+
+func (l loadedFrame) Run(_ context.Context, env *engine.Env) error {
+	engine.Append(env.KB, facts.LoadedFiles, l.url)
+	return nil
+}
+
+// TestStaticTraversalLoadedFrame: a component's directory that only a
+// rendered page's frame names (Streamlit before 1.11.1, CVE-2022-35918),
+// beside the site's many script directories, is climbed out of.
+func TestStaticTraversalLoadedFrame(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			switch {
+			case raw == "/":
+				fmt.Fprint(w, `<html><script src="/static/js/a.js"></script><script src="/static/css/b.js"></script>`+
+					`<script src="/vendor/x/c.js"></script><script src="/vendor/y/d.js"></script><div id="root"></div></html>`)
+			case strings.HasPrefix(raw, "/component/lab/"):
+				rest := strings.TrimPrefix(r.URL.Path, "/component/lab/")
+				if rest == "index.html" {
+					fmt.Fprint(w, "<html>component</html>")
+					return
+				}
+				if vulnerable && path.Clean("/srv/component/"+rest) == "/etc/passwd" {
+					fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+					return
+				}
+				http.NotFound(w, r)
+			case strings.HasSuffix(raw, ".js"):
+				w.Header().Set("Content-Type", "application/javascript")
+				fmt.Fprint(w, "1")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5},
+			loadedFrame{url: srv.URL + "/component/lab/index.html?streamlitUrl=x"}, web.StaticTraversal{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, "http.static-traversal")) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
+
+// TestStaticTraversalWebInfEmptySegment: on Java, a server that resolves
+// /<dir>//../WEB-INF/web.xml to the deployment descriptor (Gitblit 1.9.3,
+// CVE-2022-31268) is reported; one that refuses it isn't.
+func TestStaticTraversalWebInfEmptySegment(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Add("Set-Cookie", "JSESSIONID=node0abc; Path=/")
+			switch {
+			case r.RequestURI == "/":
+				fmt.Fprint(w, `<html><link rel="stylesheet" href="/bootstrap/site.css"></html>`)
+			case r.RequestURI == "/bootstrap/site.css":
+				w.Header().Set("Content-Type", "text/css")
+				fmt.Fprint(w, "body{}")
+			case r.RequestURI == "/bootstrap//../WEB-INF/web.xml" && vulnerable:
+				fmt.Fprint(w, `<?xml version="1.0"?><web-app version="3.0"></web-app>`)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if got := len(fs) == 1 && strings.Contains(fs[0].Location.URL, "//../WEB-INF"); got != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+		}
+	}
+}
+
+// TestStaticTraversalEmptyHost: a server in virtual host mode that opens
+// <host>/<path> serves /etc/passwd for an empty Host header (mini_httpd
+// before 1.30, CVE-2018-18778); one that refuses it isn't reported.
+func TestStaticTraversalEmptyHost(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Host == "" && r.URL.Path == "/etc/passwd" && vulnerable {
+				fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, web.StaticTraversal{})
+		srv.Close()
+		got := false
+		for _, f := range rep.Findings {
+			got = got || f.Evidence.Data["technique"] == "empty-host"
+		}
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
+
+// TestStaticTraversalCRDots: a server that drops carriage returns from the
+// path after its check for "/../" (Nostromo before 1.9.7,
+// CVE-2019-16278) serves /etc/passwd for /.%0d./…; one that keeps them
+// doesn't.
+func TestStaticTraversalCRDots(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			uri := r.RequestURI
+			if uri == "/" {
+				fmt.Fprint(w, "<html>nostromo</html>")
+				return
+			}
+			if strings.Contains(uri, "/../") || strings.Contains(strings.ToLower(uri), "%2e") || strings.Contains(strings.ToLower(uri), "%2f") {
+				http.Error(w, "bad request", http.StatusBadRequest)
+				return
+			}
+			if vulnerable && strings.Contains(uri, ".%0d./") && strings.HasSuffix(uri, "etc/passwd") {
+				fmt.Fprint(w, "root:x:0:0:root:/root:/bin/bash\n")
+				return
+			}
+			http.NotFound(w, r)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, web.StaticTraversal{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.static-traversal")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+		}
+		if vulnerable && len(fs) == 1 && fs[0].Evidence.Data["technique"] != "cr-dots" {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
 		}
 	}
 }

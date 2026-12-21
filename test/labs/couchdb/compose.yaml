@@ -1,0 +1,29 @@
+# Apache CouchDB, for apps.couchdb (CVE-2017-12635: a _users document with
+# two roles keys is validated with one and stored with the other): 2.1.0
+# (vulhub's image) and 2.1.1 (fixed, the official image); setup.sh makes
+# the system databases (vulhub's init.sh). See README.md.
+#   docker compose -f test/labs/couchdb/compose.yaml up -d
+x-couchdb: &couchdb
+  platform: linux/amd64
+  environment: {COUCHDB_USER: admin, COUCHDB_PASSWORD: lab-only-password}
+x-setup: &setup
+  image: curlimages/curl:latest
+  entrypoint: ["sh", "/setup.sh"]
+  volumes: ["./setup.sh:/setup.sh:ro"]
+services:
+  couchdb-210:
+    <<: *couchdb
+    image: vulhub/couchdb:2.1.0
+    ports: ["127.0.0.1:10858:5984"]
+  setup-210:
+    <<: *setup
+    environment: {COUCHDB: "couchdb-210:5984"}
+    depends_on: [couchdb-210]
+  couchdb-211:
+    <<: *couchdb
+    image: couchdb:2.1.1
+    ports: ["127.0.0.1:10859:5984"]
+  setup-211:
+    <<: *setup
+    environment: {COUCHDB: "couchdb-211:5984"}
+    depends_on: [couchdb-211]

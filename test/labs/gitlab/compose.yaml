@@ -1,0 +1,19 @@
+# GitLab CE, for apps.gitlab (CVE-2021-22205, ExifTool running Perl from an
+# uploaded DjVu image): 13.10.2 and 13.10.3 (fixed), the official images,
+# trimmed to run in ~3 GB each. Root's password is set (a new instance
+# otherwise sends every page to setting it). See README.md.
+#   docker compose -f test/labs/gitlab/compose.yaml up -d
+x-gitlab: &gitlab
+  platform: linux/amd64
+  shm_size: "256m"
+  environment:
+    GITLAB_OMNIBUS_CONFIG: "gitlab_rails['initial_root_password']='yawast-lab-only-9f3k'; puma['worker_processes']=0; sidekiq['max_concurrency']=5; prometheus_monitoring['enable']=false"
+services:
+  gitlab-13102:
+    <<: *gitlab
+    image: gitlab/gitlab-ce:13.10.2-ce.0
+    ports: ["127.0.0.1:10815:80"]
+  gitlab-13103:
+    <<: *gitlab
+    image: gitlab/gitlab-ce:13.10.3-ce.0
+    ports: ["127.0.0.1:10816:80"]

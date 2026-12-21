@@ -1,0 +1,15 @@
+# ImageMagick behind vulhub's upload page (index.php resizes each upload
+# with convert), for http.upload's text-profile probe: 7.1.0-49
+# (CVE-2022-44268: a PNG's "profile" text chunk names a file convert reads
+# into the output) and 7.1.1-0 (fixed), both built from app/ (vulhub's
+# recipe). See README.md.
+#   docker compose -f test/labs/imagemagick/compose.yaml up -d --build
+services:
+  imagemagick-71049:
+    build: {context: ./app, args: {IM_VERSION: "7.1.0-49"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10850:8080"]
+  imagemagick-7110:
+    build: {context: ./app, args: {IM_VERSION: "7.1.1-0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10851:8080"]

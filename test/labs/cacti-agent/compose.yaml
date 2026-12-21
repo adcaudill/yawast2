@@ -1,0 +1,41 @@
+# Cacti for apps.cacti-remote-agent (CVE-2022-46169: remote_agent.php
+# takes X-Forwarded-For as the caller's address, so anyone passes as the
+# poller): 1.2.22 (vulhub's image) and 1.2.23 (fixed, the cacti-sqli lab's
+# build of vulhub's recipe). Each has its own MySQL, as "db" on its own
+# network; the cacti-sqli lab's entrypoint.sh loads the schema and marks
+# the install done. See README.md.
+#   docker compose -f test/labs/cacti-agent/compose.yaml up -d --build
+networks:
+  c1222:
+  c1223:
+x-db: &db
+  image: mysql:5.7
+  platform: linux/amd64
+  environment: {MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: cacti}
+  command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+x-cacti: &cacti
+  # vulhub's 1.2.22 image leaves log/ to uid 1000, and Cacti stops at
+  # "System log file is not available for writing".
+  entrypoint: ["bash", "-c", "chown -R www-data:www-data /var/www/html/log && exec bash /entrypoint.sh \"$$@\"", "--"]
+  command: ["apache2-foreground"]
+  platform: linux/amd64
+  volumes: ["../cacti-sqli/entrypoint.sh:/entrypoint.sh:ro", "../cacti-sqli/graph.sql:/graph.sql:ro"]
+services:
+  db-1222:
+    <<: *db
+    networks: {c1222: {aliases: [db]}}
+  cacti-1222:
+    <<: *cacti
+    image: vulhub/cacti:1.2.22
+    networks: [c1222]
+    depends_on: [db-1222]
+    ports: ["127.0.0.1:10720:80"]
+  db-1223:
+    <<: *db
+    networks: {c1223: {aliases: [db]}}
+  cacti-1223:
+    <<: *cacti
+    build: {context: ../cacti-sqli/build, args: {CACTI: "1.2.23"}}
+    networks: [c1223]
+    depends_on: [db-1223]
+    ports: ["127.0.0.1:10721:80"]

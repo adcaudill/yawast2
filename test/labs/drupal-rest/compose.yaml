@@ -1,0 +1,20 @@
+# Drupal 8 serving content over REST (hal_json), for apps.drupal-rest
+# (CVE-2019-6340: a link field's options, from a request's body, are
+# unserialized): 8.6.9 and 8.6.10 (fixed), the official images, each
+# installed at start with install.php (standard profile, SQLite, REST
+# enabled, one article); see README.md.
+#   docker compose -f test/labs/drupal-rest/compose.yaml up -d
+x-drupal: &drupal
+  platform: linux/amd64
+  volumes: ["./install.php:/opt/lab-install.php:ro"]
+  entrypoint: ["/bin/sh", "-c"]
+  command: ["cd /var/www/html && mkdir -p sites/default/files && cp -n sites/default/default.settings.php sites/default/settings.php; chown -R www-data sites/default; su -s /bin/sh www-data -c 'php /opt/lab-install.php' ; exec apache2-foreground"]
+services:
+  drupal-869:
+    <<: *drupal
+    image: drupal:8.6.9-apache
+    ports: ["127.0.0.1:10913:80"]
+  drupal-8610:
+    <<: *drupal
+    image: drupal:8.6.10-apache
+    ports: ["127.0.0.1:10914:80"]

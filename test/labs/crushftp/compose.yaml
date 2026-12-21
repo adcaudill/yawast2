@@ -1,0 +1,15 @@
+# CrushFTP 11 for apps.crushftp: 11.3.0 (CVE-2025-31161: an AWS4 header
+# naming a user skips authentication; CVE-2025-54309), 11.3.3 (CVE-2025-54309
+# only) and 11.5.5 (fixed). VulnCheck's images. See README.md.
+#   docker compose -f test/labs/crushftp/compose.yaml up -d
+services:
+  crushftp-1130:
+    image: vulncheck/crushftp11:11.3.0_3-dev
+    ports: ["127.0.0.1:10972:8080"]
+  crushftp-1133:
+    image: vulncheck/crushftp11:11.3.3_17-dev
+    ports: ["127.0.0.1:10973:8080"]
+  crushftp-1155:
+    image: vulncheck/crushftp11:11.5.5_65
+    platform: linux/amd64
+    ports: ["127.0.0.1:10974:8080"]

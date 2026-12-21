@@ -1,0 +1,11 @@
+# Rejetto HFS 3, for apps.hfs (CVE-2026-61500: the session cookie's signing
+# key comes from Math.random, whose outputs the login discloses): 3.2.0 and
+# 3.2.1 (fixed), built from app/. See README.md.
+#   docker compose -f test/labs/hfs3/compose.yaml up -d --build
+services:
+  hfs-320:
+    build: {context: ./app, args: {HFS: "3.2.0"}}
+    ports: ["127.0.0.1:10952:8000"]
+  hfs-321:
+    build: {context: ./app, args: {HFS: "3.2.1"}}
+    ports: ["127.0.0.1:10953:8000"]

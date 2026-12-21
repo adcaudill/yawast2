@@ -470,3 +470,35 @@ func TestOOBLookups(t *testing.T) {
 		}
 	}
 }
+
+// TestXStreamOOB: with --oob, an XStream body's endpoint is sent the
+// RegistryImpl_Stub chain naming the out-of-band host (CVE-2021-29505); an
+// XStream that builds it looks the host up, and the finding is keyed apart
+// from the structural one.
+func TestXStreamOOB(t *testing.T) {
+	registry := regexp.MustCompile(`<string>UnicastRef</string><string>([^<]+)</string>`)
+	for _, vulnerable := range []bool{true, false} {
+		oobSrv := oobtest.New()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			b, _ := io.ReadAll(r.Body)
+			if m := registry.FindSubmatch(b); m != nil && vulnerable {
+				oobSrv.HitAll(string(m[1]), "dns", "192.0.2.72")
+			}
+			fmt.Fprint(w, "ok")
+		}))
+		u, _ := url.Parse(srv.URL + "/")
+		pts := inject.FromRequest("POST", u, "application/xml", `<org.example.User><name>a</name></org.example.User>`, nil, "test")
+		settings := engine.Settings{OOB: oobSrv.Session(t), OOBWait: 300 * time.Millisecond}
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, settings, enginetest.Seed{Points: pts}, Check{})
+		srv.Close()
+		got := false
+		for _, f := range rep.Findings {
+			if f.RuleID == ruleConfirmed && f.Key == "CVE-2021-29505" {
+				got = true
+			}
+		}
+		if got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}

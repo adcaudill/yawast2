@@ -32,3 +32,9 @@ services:
     platform: linux/amd64
     environment: {MYSQL_HOST: db, MYSQL_DB: dataease21011, MYSQL_PASSWORD: lab-only-root}
     ports: ["127.0.0.1:10153:8100"]
+  dataease-2108:
+    <<: *dataease
+    build: {context: ./fixed, args: {DATAEASE: v2.10.8}}
+    platform: linux/amd64
+    environment: {MYSQL_HOST: db, MYSQL_DB: dataease2108, MYSQL_PASSWORD: lab-only-root}
+    ports: ["127.0.0.1:10824:8100"]

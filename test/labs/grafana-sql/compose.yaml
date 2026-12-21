@@ -1,0 +1,13 @@
+# Grafana with DuckDB, for apps.grafana-sql (CVE-2024-9264: SQL expressions
+# run DuckDB on what a Viewer sends): 11.0.0 and 11.0.6 (fixed), built from
+# app/ (vulhub's recipe), admin:admin as Grafana ships. See README.md.
+#   docker compose -f test/labs/grafana-sql/compose.yaml up -d --build
+services:
+  grafana-1100:
+    build: {context: ./app, args: {GRAFANA: "11.0.0"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10862:3000"]
+  grafana-1106:
+    build: {context: ./app, args: {GRAFANA: "11.0.6"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10863:3000"]

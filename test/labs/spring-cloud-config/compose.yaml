@@ -1,0 +1,20 @@
+# A Spring Cloud Config Server with the native backend (config/), for its
+# path traversals: CVE-2020-5405 (a label of ..(_), before 2.2.2) and
+# CVE-2020-5410 (a name encoded twice, before 2.2.3): 2.2.1, 2.2.2 and
+# 2.2.3 (fixed), built from app/. See README.md.
+#   docker compose -f test/labs/spring-cloud-config/compose.yaml up -d --build
+x-config: &config
+  volumes: ["./config:/config:ro"]
+services:
+  config-221:
+    <<: *config
+    build: {context: ./app, args: {CONFIG: "2.2.1.RELEASE"}}
+    ports: ["127.0.0.1:10745:8888"]
+  config-222:
+    <<: *config
+    build: {context: ./app, args: {CONFIG: "2.2.2.RELEASE"}}
+    ports: ["127.0.0.1:10746:8888"]
+  config-223:
+    <<: *config
+    build: {context: ./app, args: {CONFIG: "2.2.3.RELEASE"}}
+    ports: ["127.0.0.1:10747:8888"]

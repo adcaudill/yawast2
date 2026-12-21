@@ -1,13 +1,19 @@
 package web
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/discovery"
+	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
@@ -188,6 +194,156 @@ func TestForbiddenFirstSegmentCase(t *testing.T) {
 		found := enginetest.Find(rep, "http.forbidden.bypass")
 		if got := len(found) == 1 && found[0].Evidence.Data["technique"] == "upper case first segment"; got == fixed {
 			t.Errorf("fixed %v: %+v", fixed, found)
+		}
+	}
+}
+
+// TestForbiddenSpaceSegment: a guard on /admin/* that trims a segment of
+// spaces away (Shiro before 1.7.1, CVE-2020-17523) lets /admin/%20 through
+// while a sibling that doesn't exist is refused: reported. Where the
+// sibling isn't refused either, nothing is (the directory isn't guarded).
+func TestForbiddenSpaceSegment(t *testing.T) {
+	for _, guarded := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := r.URL.EscapedPath()
+			last := strings.TrimSpace(strings.TrimPrefix(r.URL.Path, "/admin/"))
+			switch {
+			case raw == "/":
+				fmt.Fprint(w, `<html><a href="/admin/settings">Settings</a></html>`)
+			case raw == "/login":
+				fmt.Fprint(w, "<html><form><input name=username><input type=password name=password></form></html>")
+			case strings.HasPrefix(raw, "/admin/") && guarded && last != "":
+				http.Redirect(w, r, "/login", http.StatusFound)
+			case strings.HasPrefix(raw, "/admin/") && raw == "/admin/settings":
+				http.Redirect(w, r, "/login", http.StatusFound)
+			case strings.HasPrefix(raw, "/admin/"):
+				fmt.Fprintf(w, "<html><h1>Administration: %s</h1></html>", r.URL.Path[len("/admin/"):])
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, Forbidden{})
+		srv.Close()
+		var got bool
+		for _, f := range enginetest.Find(rep, "http.forbidden.bypass") {
+			got = got || f.Evidence.Data["technique"] == "a segment of spaces"
+		}
+		if got != guarded {
+			t.Errorf("guarded %v: reported %v", guarded, got)
+		}
+	}
+}
+
+// badHostServer serves handler over raw TCP: net/http's server refuses a
+// malformed Host header itself, as a Starlette app doesn't. handler sees
+// the request as parsed (its Host as sent).
+func badHostServer(t *testing.T, handler func(r *http.Request) (int, string)) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				br := bufio.NewReader(c)
+				for {
+					r, err := http.ReadRequest(br)
+					if err != nil {
+						return
+					}
+					_, _ = io.Copy(io.Discard, r.Body)
+					status, body := handler(r)
+					fmt.Fprintf(c, "HTTP/1.1 %d %s\r\nContent-Type: text/html\r\nContent-Length: %d\r\n\r\n%s",
+						status, http.StatusText(status), len(body), body)
+					if r.Close {
+						return
+					}
+				}
+			}(c)
+		}
+	}()
+	return "http://" + ln.Addr().String() + "/"
+}
+
+// TestForbiddenBadHost: an app that lets public paths through by the URL it
+// builds from the Host header (Starlette before 1.0.1, CVE-2026-48710)
+// serves /admin with "/?yw=" after the host; one that ignores the Host
+// header's path doesn't.
+func TestForbiddenBadHost(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		u := badHostServer(t, func(r *http.Request) (int, string) {
+			// request.url's path, as Starlette 1.0.0 builds it.
+			seen := r.URL.Path
+			if vulnerable {
+				if pu, err := url.Parse("http://" + r.Host + r.URL.RequestURI()); err == nil {
+					seen = pu.Path
+				}
+			}
+			public := seen == "/" || seen == "/login" || seen == "/health"
+			switch {
+			case !public:
+				return http.StatusUnauthorized, `{"detail":"Not authenticated"}`
+			case r.URL.Path == "/":
+				return http.StatusOK, `<html><a href="/admin">Admin</a></html>`
+			case r.URL.Path == "/admin":
+				return http.StatusOK, `{"users":["labadmin"]}`
+			default:
+				return http.StatusNotFound, "not found"
+			}
+		})
+		rep := enginetest.Run(t, u, engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, Forbidden{})
+		fs := enginetest.Find(rep, "http.forbidden.bypass")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+			continue
+		}
+		if vulnerable && !strings.HasPrefix(fs[0].Evidence.Data["technique"], "path in the Host header") {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
+		}
+	}
+}
+
+// TestForbiddenHEAD: a page whose constraint names only GET and POST (JBoss
+// EAP's JMX console, CVE-2010-0738) answers HEAD with the page's length;
+// one that constrains every method refuses it.
+func TestForbiddenHEAD(t *testing.T) {
+	t.Parallel()
+	const page = `<html><title>JBoss JMX Management Console</title><body>` + "mbeans" + `</body></html>`
+	for _, vulnerable := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `<html><a href="/jmx-console/">console</a></html>`)
+		})
+		mux.HandleFunc("/jmx-console/", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/jmx-console/" {
+				http.NotFound(w, r)
+				return
+			}
+			if r.Method == http.MethodHead && vulnerable {
+				w.Header().Set("Content-Length", fmt.Sprint(len(page)))
+				return
+			}
+			w.Header().Set("WWW-Authenticate", `Basic realm="JBoss JMX Console"`)
+			http.Error(w, "<html>401 Unauthorized</html>", http.StatusUnauthorized)
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, Forbidden{})
+		srv.Close()
+		fs := enginetest.Find(rep, "http.forbidden.bypass")
+		if (len(fs) == 1) != vulnerable {
+			t.Errorf("vulnerable %v: %v", vulnerable, fs)
+			continue
+		}
+		if vulnerable && fs[0].Evidence.Data["technique"] != "HEAD method" {
+			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
 		}
 	}
 }

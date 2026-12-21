@@ -1,0 +1,27 @@
+# Atlassian Jira Software for apps.jira: 8.1.0 (vulhub's image:
+# CVE-2019-11581, CVE-2021-26086, CVE-2026-21589), 8.5.14 (CVE-2026-21589
+# only) and 10.3.26 (fixed), Atlassian's images, on one PostgreSQL.
+# setup.py walks the setup wizard with Atlassian's published timebomb
+# license for testing. See README.md.
+#   docker compose -f test/labs/jira/compose.yaml up -d
+x-jira: &jira
+  platform: linux/amd64
+  depends_on: [postgres]
+  environment: {JVM_MAXIMUM_MEMORY: 2048m}
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: jira, POSTGRES_PASSWORD: lab-only-password}
+    volumes: ["./initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro"]
+  jira-810:
+    <<: *jira
+    image: vulhub/jira:8.1.0
+    ports: ["127.0.0.1:10983:8080"]
+  jira-8514:
+    <<: *jira
+    image: atlassian/jira-software:8.5.14
+    ports: ["127.0.0.1:10984:8080"]
+  jira-10326:
+    <<: *jira
+    image: atlassian/jira-software:10.3.26
+    ports: ["127.0.0.1:10985:8080"]

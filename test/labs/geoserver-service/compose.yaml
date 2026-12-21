@@ -1,0 +1,19 @@
+# GeoServer from OSGeo's images, with its demo data and default service
+# security (CreateStoredQuery and DropStoredQuery for administrators), for
+# apps.geoserver-service (CVE-2026-129243: a service name with a prefix,
+# x/WFS, escapes the service rules): 2.28.5 and 2.28.6 (fixed). See
+# README.md.
+#   docker compose -f test/labs/geoserver-service/compose.yaml up -d
+x-geoserver: &geoserver
+  platform: linux/amd64
+  environment:
+    SKIP_DEMO_DATA: "false"
+services:
+  geoserver-2285:
+    <<: *geoserver
+    image: docker.osgeo.org/geoserver:2.28.5
+    ports: ["127.0.0.1:10939:8080"]
+  geoserver-2286:
+    <<: *geoserver
+    image: docker.osgeo.org/geoserver:2.28.6
+    ports: ["127.0.0.1:10940:8080"]

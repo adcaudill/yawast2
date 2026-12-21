@@ -1,5 +1,733 @@
 rules:
   # Apache Tomcat and Struts.
+  - id: app.artifactory.cve-2026-42018
+    name: JFrog Artifactory Anonymous Token Without Authentication (CVE-2026-42018)
+    severity: high
+    description: >-
+      Self-hosted JFrog Artifactory (7.111 to 7.146, before each line's
+      fix) refuses an unauthenticated POST to Access's AWS token exchange,
+      /access/api/v1/aws/token, but issues a token for the internal
+      anonymous user when the path ends in a slash, even with anonymous
+      access off. Chained with CVE-2026-42016 it becomes an
+      administrator's token (exploited in the wild, backdoors deployed).
+    remediation: >-
+      Update Artifactory to 7.111.20, 7.117.27, 7.125.19, 7.133.28, 7.146.8
+      or later on its line, then rotate access tokens and review users
+      and plugins for ones nobody made.
+    cwe: [287, 288]
+    tags: [apps, artifactory, java, auth]
+    references:
+      - title: NVD - CVE-2026-42018
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-42018
+      - title: JFrog security advisories
+        url: https://docs.jfrog.com/releases/docs/jfrog-security-advisories
+
+  - id: app.artifactory.cve-2026-42016
+    name: JFrog Artifactory Token Scope Not Checked (CVE-2026-42016)
+    severity: high
+    description: >-
+      Self-hosted JFrog Artifactory before 7.133.11 checks an access
+      token's signature and issuer but not its scope, so a low-privilege
+      token, like the anonymous one CVE-2026-42018 hands out, mints a token
+      with an administrator's authority (exploited in the wild). This
+      server's version, read with that anonymous token, is affected; not
+      tried, since that creates the token.
+    remediation: >-
+      Update Artifactory to 7.133.11 or later, then rotate access tokens.
+    cwe: [269, 863]
+    tags: [apps, artifactory, java, auth]
+    references:
+      - title: NVD - CVE-2026-42016
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-42016
+
+  - id: app.artifactory.cve-2026-82329
+    name: JFrog Artifactory Registry Join Authentication Bypass (CVE-2026-82329)
+    severity: critical
+    description: >-
+      Self-hosted JFrog Artifactory (7.111.4 to 7.161, before each line's
+      fix) answers an unauthenticated POST to Access's registry join with
+      an administrator's token (exploited in the wild days after its
+      patch). This server's version, read with the anonymous token
+      CVE-2026-42018 hands out, is affected; not tried, since joining
+      registers a service and creates the token.
+    remediation: >-
+      Update Artifactory to 7.111.21, 7.117.28, 7.125.20, 7.133.29,
+      7.146.38, 7.161.20 or later on its line; until then, add a random
+      join key in system.yaml. Rotate tokens and review administrators.
+    cwe: [287]
+    tags: [apps, artifactory, java, auth]
+    references:
+      - title: NVD - CVE-2026-82329
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-82329
+
+  - id: app.bitbucket.cve-2022-36804
+    name: Atlassian Bitbucket Archive Argument Injection (CVE-2022-36804)
+    severity: critical
+    description: >-
+      Atlassian Bitbucket Server and Data Center 7.0 to 8.3 (before 7.6.17,
+      7.17.10, 7.21.4, 8.0.3, 8.1.3, 8.2.2 and 8.3.1) pass the repository
+      archive API's prefix to git archive, where a NUL byte starts new
+      arguments: --exec runs a command for anyone who can read the
+      repository, which for a public repository is anyone (exploited
+      widely). yawast's --exec only slept, and the answer was delayed as
+      asked.
+    remediation: >-
+      Update Bitbucket to 7.6.17, 7.17.10, 7.21.4, 8.0.3, 8.1.3, 8.2.2,
+      8.3.1 or later; until then, turn off public access
+      (feature.public.access=false).
+    cwe: [88, 78]
+    tags: [apps, bitbucket, atlassian, java, cmdi, rce]
+    references:
+      - title: NVD - CVE-2022-36804
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-36804
+
+  - id: app.bitbucket.cve-2026-21589
+    name: Atlassian Web Resource Path Traversal File Read (CVE-2026-21589)
+    severity: high
+    description: >-
+      Atlassian Bitbucket Data Center (from 4.6, before 9.4.26, 10.2.8
+      and 10.5.1), like Jira and the rest of Atlassian's Data Center
+      products, lets a web resource download path with '::' standing for
+      '/' climb out of its folder and read any file in the web
+      application, without authentication: configuration files with
+      credentials, in exploited chains to administrator. yawast was
+      served WEB-INF/urlrewrite.xml this way.
+    remediation: >-
+      Update to 9.4.26, 10.2.8, 10.5.1 or later, and rotate credentials
+      kept in the web application's files.
+    cwe: [22, 552]
+    tags: [apps, bitbucket, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2026-21589
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-21589
+
+  - id: app.confluence.cve-2023-22527
+    name: Atlassian Confluence Template Injection (CVE-2023-22527)
+    severity: critical
+    description: >-
+      Atlassian Confluence Data Center and Server 8.0 to 8.5.3 evaluate
+      an OGNL expression smuggled through text-inline.vm's label
+      parameter, without authentication: anyone runs code (exploited
+      widely within days). yawast's expression only set a response
+      header to a product it chose, and the response carried it.
+    remediation: >-
+      Update Confluence to 8.5.4 or later (8.5.5, 8.7.2 or later on
+      newer lines).
+    cwe: [74, 917]
+    tags: [apps, confluence, atlassian, java, ognl, rce]
+    references:
+      - title: NVD - CVE-2023-22527
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-22527
+
+  - id: app.confluence.cve-2023-22515
+    name: Atlassian Confluence Setup Broken Access Control (CVE-2023-22515)
+    severity: critical
+    description: >-
+      Atlassian Confluence Data Center and Server 8.0.0 to 8.3.2, 8.4.0
+      to 8.4.2 and 8.5.0 to 8.5.1 let anyone mark setup incomplete
+      through a bootstrap parameter and then create an administrator
+      (exploited by a state actor, then widely). This server's version,
+      from its pages' ajs-version-number meta tag, is affected; not
+      tried, since the proof changes the server.
+    remediation: >-
+      Update Confluence to 8.3.3, 8.4.3, 8.5.2 or later, and look for
+      administrators nobody made.
+    cwe: [284, 20]
+    tags: [apps, confluence, atlassian, java, auth]
+    references:
+      - title: NVD - CVE-2023-22515
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-22515
+
+  - id: app.confluence.cve-2023-22518
+    name: Atlassian Confluence Restore Improper Authorization (CVE-2023-22518)
+    severity: critical
+    description: >-
+      Atlassian Confluence Data Center and Server before 7.19.16, 8.3.4,
+      8.4.4, 8.5.3 and 8.6.1 accept a site backup at the setup's restore
+      actions without authentication, replacing all of the site's data
+      (exploited, ransomware included). This server's version, from its
+      pages' ajs-version-number meta tag, is affected; not tried, since
+      the proof destroys the site.
+    remediation: >-
+      Update Confluence to 7.19.16, 8.3.4, 8.4.4, 8.5.3, 8.6.1 or later,
+      or block /json/setup-restore*.action until then.
+    cwe: [285]
+    tags: [apps, confluence, atlassian, java, auth]
+    references:
+      - title: NVD - CVE-2023-22518
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-22518
+
+  - id: app.confluence.cve-2022-26134
+    name: Atlassian Confluence OGNL Injection in the Request Path (CVE-2022-26134)
+    severity: critical
+    description: >-
+      Atlassian Confluence Server and Data Center from 1.3.0, before
+      7.4.17, 7.13.7, 7.14.3, 7.15.2, 7.16.4, 7.17.4 and 7.18.1,
+      evaluate an OGNL expression in a request's path, without
+      authentication: anyone runs code (exploited widely). This server's
+      version, from its pages' ajs-version-number meta tag, is affected.
+    remediation: >-
+      Update Confluence to 7.4.17, 7.13.7, 7.14.3, 7.15.2, 7.16.4,
+      7.17.4, 7.18.1 or later.
+    cwe: [74, 917]
+    tags: [apps, confluence, atlassian, java, ognl, rce]
+    references:
+      - title: NVD - CVE-2022-26134
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-26134
+
+  - id: app.confluence.cve-2021-26084
+    name: Atlassian Confluence Webwork OGNL Injection (CVE-2021-26084)
+    severity: critical
+    description: >-
+      Atlassian Confluence Server and Data Center before 6.13.23,
+      7.4.11, 7.11.6, 7.12.5 and 7.13.0 evaluate a Webwork parameter as
+      OGNL, without authentication on many pages: anyone runs code
+      (exploited widely, cryptominers included). This server's version,
+      from its pages' ajs-version-number meta tag, is affected.
+    remediation: >-
+      Update Confluence to 6.13.23, 7.4.11, 7.11.6, 7.12.5, 7.13.0 or
+      later.
+    cwe: [74, 917]
+    tags: [apps, confluence, atlassian, java, ognl, rce]
+    references:
+      - title: NVD - CVE-2021-26084
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-26084
+
+  - id: app.confluence.cve-2019-3396
+    name: Atlassian Confluence Widget Connector Template Injection (CVE-2019-3396)
+    severity: critical
+    description: >-
+      Atlassian Confluence Server and Data Center before 6.6.12, 6.12.3,
+      6.13.3 and 6.14.2 let the Widget Connector macro load a template
+      from a path the request gives, reading files and running code
+      without authentication (exploited widely). This server's version,
+      from its pages' ajs-version-number meta tag, is affected.
+    remediation: >-
+      Update Confluence to 6.6.12, 6.12.3, 6.13.3, 6.14.2 or later.
+    cwe: [22, 74]
+    tags: [apps, confluence, atlassian, java, rce]
+    references:
+      - title: NVD - CVE-2019-3396
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-3396
+
+  - id: app.confluence.cve-2026-21589
+    name: Atlassian Web Resource Path Traversal File Read (CVE-2026-21589)
+    severity: high
+    description: >-
+      Atlassian Confluence Data Center (from 5.10, before 9.2.26 and
+      10.2.19), like Jira and the rest of Atlassian's Data Center
+      products, lets a web resource download path with '::' standing for
+      '/' climb out of its folder and read any file in the web
+      application, without authentication: configuration files with
+      credentials, in exploited chains to administrator. yawast was
+      served WEB-INF/web.xml this way.
+    remediation: >-
+      Update to 9.2.26, 10.2.19 or later, and rotate credentials kept in
+      the web application's files.
+    cwe: [22, 552]
+    tags: [apps, confluence, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2026-21589
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-21589
+
+  - id: app.confluence.cve-2021-26085
+    name: Atlassian Confluence Pre-Authorization File Read (CVE-2021-26085)
+    severity: medium
+    description: >-
+      Atlassian Confluence Server and Data Center before 7.4.10 and
+      7.12.3 serve files under WEB-INF through a /s/<x>/_/;/WEB-INF/
+      path, without authentication: configuration files such as web.xml
+      and seraph-config.xml (exploited). yawast was served WEB-
+      INF/web.xml this way, where asking for it directly was refused.
+    remediation: >-
+      Update Confluence to 7.4.10, 7.12.3 or later.
+    cwe: [425, 22]
+    tags: [apps, confluence, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2021-26085
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-26085
+
+  - id: app.crushftp.cve-2025-31161
+    name: CrushFTP AWS4 Header Authentication Bypass (CVE-2025-31161)
+    severity: critical
+    description: >-
+      CrushFTP 10 before 10.8.4 and 11 before 11.3.1 take an Authorization
+      header of AWS4-HMAC-SHA256 Credential=<user>/ as that user's
+      sign-in: anyone becomes the administrator (crushadmin) and reads,
+      writes and runs what CrushFTP can (exploited widely). At --level
+      intrusive yawast made its random cookie crushadmin's session this
+      way, read the user back and signed out; otherwise the finding is
+      from the web interface's build date.
+    remediation: >-
+      Update CrushFTP to 10.8.4, 11.3.1 or later (later releases fix more),
+      and use its DMZ proxy in front of the server.
+    cwe: [287, 290]
+    tags: [apps, crushftp, auth]
+    references:
+      - title: NVD - CVE-2025-31161
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-31161
+
+  - id: app.crushftp.cve-2025-54309
+    name: CrushFTP AS2 Validation Authentication Bypass (CVE-2025-54309)
+    severity: critical
+    description: >-
+      CrushFTP 10 before 10.8.5 and 11 before 11.3.4_23, when its DMZ proxy
+      isn't used, mishandle AS2 validation so that anyone reaches the admin
+      interface over HTTP(S) (exploited as a zero-day in July 2025). This
+      server's web interface is from a build dated before the fix; not
+      tried, since the proof is a race.
+    remediation: >-
+      Update CrushFTP to 10.8.5, 11.3.4_23 or later, use its DMZ proxy, and
+      look for administrators and settings nobody made.
+    cwe: [287, 367]
+    tags: [apps, crushftp, auth]
+    references:
+      - title: NVD - CVE-2025-54309
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-54309
+
+  - id: app.fortiweb.cve-2025-64446
+    name: Fortinet FortiWeb API Path Traversal Authentication Bypass (CVE-2025-64446)
+    severity: critical
+    description: >-
+      Fortinet FortiWeb (7.6.0 to 7.6.4, 8.0.0 and 8.0.1, 7.4 before
+      7.4.10, 7.2 before 7.2.12, 7.0 before 7.0.12) lets the REST API's
+      path, followed by ../, reach cgi-bin/fwbcgi past the API's
+      authentication, and fwbcgi acts as whichever administrator a
+      CGIINFO header names: anyone creates administrators (exploited
+      widely). yawast reached fwbcgi this way without a session, sending
+      no CGIINFO header.
+    remediation: >-
+      Update FortiWeb to 8.0.2, 7.6.5, 7.4.10, 7.2.12, 7.0.12 or later,
+      keep its management interface off the internet, and remove
+      administrators nobody made.
+    cwe: [23, 288]
+    tags: [apps, fortinet, traversal, auth]
+    references:
+      - title: NVD - CVE-2025-64446
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-64446
+      - title: Fortinet PSIRT - FG-IR-25-910
+        url: https://fortiguard.com/psirt/FG-IR-25-910
+
+  - id: app.goanywhere.cve-2025-10035
+    name: Fortra GoAnywhere MFT License Servlet Deserialization (CVE-2025-10035)
+    severity: critical
+    description: >-
+      Fortra GoAnywhere MFT before 7.8.4 (and 7.6.3 on the long-term line)
+      deserializes a forged license response in its License Servlet,
+      running code (exploited, ransomware included). This server's version,
+      from its login page's title, is affected; not tried, since the proof
+      is the attack.
+    remediation: >-
+      Update GoAnywhere MFT to 7.8.4 or 7.6.3 or later, and keep its admin
+      console off the internet.
+    cwe: [502, 77]
+    tags: [apps, goanywhere, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2025-10035
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-10035
+
+  - id: app.goanywhere.cve-2023-0669
+    name: Fortra GoAnywhere MFT License Response Servlet Deserialization (CVE-2023-0669)
+    severity: critical
+    description: >-
+      Fortra GoAnywhere MFT before 7.1.2 deserializes the License Response
+      Servlet's bundle parameter without authentication, running code
+      (exploited by Clop against more than a hundred organizations). This
+      server's version, from its login page's title, is affected; not
+      tried.
+    remediation: >-
+      Update GoAnywhere MFT to 7.1.2 or later (current releases fix later
+      flaws too).
+    cwe: [502]
+    tags: [apps, goanywhere, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2023-0669
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-0669
+
+  - id: app.ivanti-vtm.cve-2024-7593
+    name: Ivanti Virtual Traffic Manager Admin Wizard Authentication Bypass (CVE-2024-7593)
+    severity: critical
+    description: >-
+      Ivanti Virtual Traffic Manager (before 22.2R1, 22.3R3, 22.5R2, 22.6R2
+      and 22.7R2) skips the admin wizard's authentication when a request
+      carries error=1, so anyone creates an administrator through its
+      local users section and then controls the traffic manager
+      (exploited; public exploit). yawast was served the section's
+      create-user form without a session, and didn't submit it.
+    remediation: >-
+      Update vTM to 22.2R1, 22.3R3, 22.5R2, 22.6R2, 22.7R2 or later, keep
+      its admin interface (port 9090) off untrusted networks, and remove
+      administrators nobody made.
+    cwe: [287, 303]
+    tags: [apps, ivanti, auth]
+    references:
+      - title: NVD - CVE-2024-7593
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-7593
+
+  - id: app.jira.cve-2026-21589
+    name: Atlassian Web Resource Path Traversal File Read (CVE-2026-21589)
+    severity: high
+    description: >-
+      Atlassian Jira (from 7.1, before 9.12.40, 10.3.26 and 11.3.12),
+      and Confluence, Bitbucket, Bamboo, Crowd and Fisheye through the
+      same web resource code, let a resource download path with '::'
+      standing for '/' climb out of its folder and read any file in the
+      web application, without authentication: configuration files with
+      credentials (crowd.properties), in exploited chains to
+      administrator. yawast was served Jira's WEB-INF/web.xml this way.
+    remediation: >-
+      Update Jira to 9.12.40, 10.3.26, 11.3.12 or later (Atlassian's
+      advisory lists each product's fixes), and rotate credentials kept
+      in the web application's files.
+    cwe: [22, 552]
+    tags: [apps, jira, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2026-21589
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-21589
+
+  - id: app.jira.cve-2021-26086
+    name: Atlassian Jira Limited Remote File Read (CVE-2021-26086)
+    severity: medium
+    description: >-
+      Atlassian Jira Server and Data Center before 8.5.14, 8.13.6 and
+      8.16.1 serve files under WEB-INF through a /s/<x>/_/;/WEB-INF/
+      path, without authentication: configuration files such as web.xml,
+      seraph-config.xml and pom files (exploited). yawast was served
+      WEB-INF/web.xml this way, where asking for it directly was
+      refused.
+    remediation: >-
+      Update Jira to 8.5.14, 8.13.6, 8.16.1 or later.
+    cwe: [22]
+    tags: [apps, jira, atlassian, java, traversal]
+    references:
+      - title: NVD - CVE-2021-26086
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-26086
+
+  - id: app.jira.cve-2019-11581
+    name: Atlassian Jira Contact Administrators Template Injection (CVE-2019-11581)
+    severity: critical
+    description: >-
+      Atlassian Jira Server and Data Center from 4.4.0, before 7.6.14,
+      7.13.5, 8.0.3, 8.1.2 and 8.2.3, render the Contact Administrators
+      form's fields as a Velocity template when the form is on (with an
+      outgoing mail server): anyone runs code (exploited). This server's
+      version is affected and it serves the form; not tried, since the
+      template is rendered into the mail the form sends.
+    remediation: >-
+      Update Jira to 7.6.14, 7.13.5, 8.0.3, 8.1.2, 8.2.3 or later; until
+      then, turn the Contact Administrators form off and block
+      /secure/ContactAdministrators*.
+    cwe: [74, 1336]
+    tags: [apps, jira, atlassian, java, ssti, rce]
+    references:
+      - title: NVD - CVE-2019-11581
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-11581
+
+  - id: app.magento.cve-2024-34102
+    name: Magento and Adobe Commerce XXE, CosmicSting (CVE-2024-34102)
+    severity: critical
+    description: >-
+      Adobe Commerce and Magento Open Source 2.4.7 and earlier (before
+      2.4.7-p1, 2.4.6-p6, 2.4.5-p8 and 2.4.4-p9) build the objects a REST
+      request's JSON names, and an address's totalsReader parses its
+      sourceData as XML with external entities, without authentication:
+      anyone reads the server's files, including the key that signs its
+      tokens, and with a PHP filter chain runs code (exploited widely,
+      thousands of stores). yawast's XML only named a DTD on its
+      out-of-band host, and the server fetched it.
+    remediation: >-
+      Update to 2.4.7-p1, 2.4.6-p6, 2.4.5-p8, 2.4.4-p9 or later (or apply
+      Adobe's isolated patch), then rotate the encryption key in app/etc/env.php.
+    cwe: [611]
+    tags: [apps, magento, php, xxe]
+    references:
+      - title: NVD - CVE-2024-34102
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-34102
+      - title: Adobe APSB24-40
+        url: https://helpx.adobe.com/security/products/magento/apsb24-40.html
+
+  - id: app.manageengine-sdp.cve-2019-8394
+    name: ManageEngine ServiceDesk Plus Guest File Upload (CVE-2019-8394)
+    severity: high
+    description: >-
+      Zoho ManageEngine ServiceDesk Plus before 10.0 build 10012 lets a
+      guest user upload any file (exploited). This server's build,
+      stamped on its login page's assets, is affected; not tried, since
+      the proof uploads a file.
+    remediation: >-
+      Update ServiceDesk Plus to build 10012 or later (current builds
+      fix later flaws too).
+    cwe: [434]
+    tags: [apps, manageengine, java, upload]
+    references:
+      - title: NVD - CVE-2019-8394
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-8394
+
+  - id: app.manageengine-sdp.cve-2021-37415
+    name: ManageEngine ServiceDesk Plus REST API Authentication Bypass (CVE-2021-37415)
+    severity: critical
+    description: >-
+      Zoho ManageEngine ServiceDesk Plus before build 11302 lets a few
+      REST API URLs skip authentication (exploited). This server's
+      build, stamped on its login page's assets, is affected; not tried.
+    remediation: >-
+      Update ServiceDesk Plus to build 11302 or later.
+    cwe: [287]
+    tags: [apps, manageengine, java, auth]
+    references:
+      - title: NVD - CVE-2021-37415
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-37415
+
+  - id: app.manageengine-sdp.cve-2021-44077
+    name: ManageEngine ServiceDesk Plus ImportTechnicians Unauthenticated RCE (CVE-2021-44077)
+    severity: critical
+    description: >-
+      Zoho ManageEngine ServiceDesk Plus before build 11306 (and
+      SupportCenter Plus before 11014) takes an upload at
+      /RestAPI/ImportTechnicians without authentication, and the
+      uploaded file then runs (exploited by state actors). This server's
+      build, stamped on its login page's assets, is affected; not tried,
+      since the proof uploads a file that runs.
+    remediation: >-
+      Update ServiceDesk Plus to build 11306 or later, and look for
+      msiexec.exe or other files nobody put in its bin folder.
+    cwe: [287, 434]
+    tags: [apps, manageengine, java, rce]
+    references:
+      - title: NVD - CVE-2021-44077
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-44077
+
+  - id: app.manageengine.cve-2022-35405
+    name: ManageEngine Password Manager Pro, PAM360 and Access Manager Plus XML-RPC Deserialization (CVE-2022-35405)
+    severity: critical
+    description: >-
+      Zoho ManageEngine Password Manager Pro before 12101, PAM360 before
+      5510 and Access Manager Plus before 4303 run an Apache XML-RPC
+      server at /xmlrpc with extensions on and no authentication, so a
+      serializable parameter is deserialized: anyone runs code, on the
+      server holding an organization's privileged passwords (exploited).
+      yawast's parameter was a Java stream header and junk, and the fault
+      said the object couldn't be read; nothing was built.
+    remediation: >-
+      Update Password Manager Pro to 12101, PAM360 to 5510 or Access
+      Manager Plus to 4303 or later, then rotate the passwords it holds.
+    cwe: [502]
+    tags: [apps, manageengine, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2022-35405
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-35405
+
+  - id: app.papercut.cve-2023-27350
+    name: PaperCut NG/MF Setup Wizard Authentication Bypass (CVE-2023-27350)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before 20.1.7, 21.2.11 and 22.0.9 still serve the
+      configuration wizard's last page once the server is set up, and its
+      Login button signs whoever presses it in as the administrator, who
+      can run scripts on the server (exploited widely, ransomware
+      included). yawast was served the page without a session and didn't
+      press the button.
+    remediation: >-
+      Update PaperCut to 20.1.7, 21.2.11, 22.0.9 or later (current releases
+      have later fixes too), and keep its admin interface off the
+      internet.
+    cwe: [284, 288]
+    tags: [apps, papercut, java, auth, rce]
+    references:
+      - title: NVD - CVE-2023-27350
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-27350
+      - title: PaperCut - URGENT security advisory
+        url: https://www.papercut.com/kb/Main/PO-1216-and-PO-1219
+
+  - id: app.papercut.cve-2023-27351
+    name: PaperCut NG/MF SecurityRequestFilter Authentication Bypass (CVE-2023-27351)
+    severity: high
+    description: >-
+      PaperCut NG and MF before 20.1.7, 21.2.11 and 22.0.9 let requests
+      past authentication in SecurityRequestFilter, exposing users' names,
+      email addresses and other details (exploited). This server's release
+      predates those fixes: its setup wizard bypass, fixed in the same
+      releases, is open.
+    remediation: >-
+      Update PaperCut to 20.1.7, 21.2.11, 22.0.9 or later.
+    cwe: [287]
+    tags: [apps, papercut, java, auth]
+    references:
+      - title: NVD - CVE-2023-27351
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-27351
+
+  - id: app.papercut.cve-2026-81578
+    name: PaperCut NG/MF Missing Authentication (CVE-2026-81578)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before 24.1.10, 25.0.13 and 26.0.5 leave a
+      critical function without authentication, the first step of a chain
+      exploited in the wild (with CVE-2026-82078) to run code. This
+      server's build number, on its login page, is older than 24.0; not
+      tried, and an emergency patch fixes a server without changing it.
+    remediation: >-
+      Update PaperCut to 24.1.10, 25.0.13, 26.0.5 or later, or apply the
+      third emergency patch (the first two don't fully fix it).
+    cwe: [306]
+    tags: [apps, papercut, java, auth]
+    references:
+      - title: NVD - CVE-2026-81578
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-81578
+
+  - id: app.papercut.cve-2026-82078
+    name: PaperCut NG/MF Unsafe Reflection (CVE-2026-82078)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before the third emergency patch (August and
+      September 2026) let a request choose the class the server builds,
+      which runs code, chained with CVE-2026-81578 (exploited). This
+      server's build number, on its login page, is older than 24.0; not
+      tried.
+    remediation: >-
+      Update PaperCut to 24.1.10, 25.0.13, 26.0.5 or later, or apply the
+      third emergency patch.
+    cwe: [470]
+    tags: [apps, papercut, java, rce]
+    references:
+      - title: NVD - CVE-2026-82078
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-82078
+
+  - id: app.plex.cve-2026-96652
+    name: Plex Media Server Timeline SSRF (CVE-2026-96652)
+    severity: high
+    description: >-
+      Plex Media Server before 1.43.3.10861 takes a whole URL as
+      /player/timeline's protocol parameter, from a client with any
+      X-Plex-Token, and posts its timeline there: anyone makes the
+      server send requests, including to its own loopback-only
+      endpoints, which is how the Plex2Shell chain takes the owner's
+      token and then the server (exploited widely, cryptominers
+      included).
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [918]
+    tags: [apps, plex, ssrf]
+    references:
+      - title: NVD - CVE-2026-96652
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96652
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96654
+    name: Plex Media Server Encoded URI Injection (CVE-2026-96654)
+    severity: medium
+    description: >-
+      Plex Media Server before 1.43.3.10861 lets an encoded URI through
+      an agent search into the agent's network fetch, which carries the
+      owner's token: with CVE-2026-96652 it sends the token to anyone
+      (exploited, as part of Plex2Shell). This server's version, from
+      /identity, is affected; not tried, since that sends the token
+      away.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [74, 116]
+    tags: [apps, plex]
+    references:
+      - title: NVD - CVE-2026-96654
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96654
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96655
+    name: Plex Media Server Transcoder SSRF (CVE-2026-96655)
+    severity: medium
+    description: >-
+      Plex Media Server before 1.43.3.10861 has its universal transcoder
+      fetch from any host it's given, a proxy into networks only the
+      server reaches (exploited, as part of Plex2Shell). This server's
+      version, from /identity, is affected; not tried.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [918]
+    tags: [apps, plex, ssrf]
+    references:
+      - title: NVD - CVE-2026-96655
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96655
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.plex.cve-2026-96656
+    name: Plex Media Server Transcoder File Write (CVE-2026-96656)
+    severity: high
+    description: >-
+      Plex Media Server before 1.43.3.10861 lets the universal
+      transcoder's parameters choose where it writes, and the server
+      then loads code from there: with a token (which the rest of
+      Plex2Shell takes) anyone runs code (exploited widely). This
+      server's version, from /identity, is affected; not tried, since
+      the proof is a write.
+    remediation: >-
+      Update Plex Media Server to 1.43.3.10861 or later, and don't expose
+      port 32400 to the internet unless it must be.
+    cwe: [73, 22]
+    tags: [apps, plex, rce]
+    references:
+      - title: NVD - CVE-2026-96656
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-96656
+      - title: SonicWall - Plex2Shell
+        url: https://www.sonicwall.com/blog/plex2shell-plex-media-server-exploit-chain-ssrf-to-arbitrary-code-execution
+
+  - id: app.smartermail.cve-2025-52691
+    name: SmarterTools SmarterMail Arbitrary File Upload (CVE-2025-52691)
+    severity: critical
+    description: >-
+      SmarterTools SmarterMail before build 9413 lets anyone upload a
+      file to any location on the server, and run it (exploited). This
+      server's build, from /api/v1/licensing/about, is affected; not
+      tried, since the proof writes a file.
+    remediation: >-
+      Update SmarterMail to build 9413 or later (current builds fix the
+      later flaws too).
+    cwe: [434]
+    tags: [apps, smartermail, dotnet, upload, rce]
+    references:
+      - title: NVD - CVE-2025-52691
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-52691
+
+  - id: app.smartermail.cve-2026-23760
+    name: SmarterTools SmarterMail Administrator Password Reset Bypass (CVE-2026-23760)
+    severity: critical
+    description: >-
+      SmarterTools SmarterMail before build 9511 resets the system
+      administrator's password without checking the old one, so anyone
+      takes the administrator's account and runs commands through it
+      (exploited, ransomware included). This server's build, from
+      /api/v1/licensing/about, is affected; not tried, since the proof
+      changes the password.
+    remediation: >-
+      Update SmarterMail to build 9511 or later, and check the system
+      administrator accounts for changes nobody made.
+    cwe: [288, 640]
+    tags: [apps, smartermail, dotnet, auth]
+    references:
+      - title: NVD - CVE-2026-23760
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-23760
+
+  - id: app.smartermail.cve-2026-24423
+    name: SmarterTools SmarterMail ConnectToHub Missing Authentication (CVE-2026-24423)
+    severity: critical
+    description: >-
+      SmarterTools SmarterMail before build 9511 takes a hub address at
+      its ConnectToHub API without authentication, then runs the
+      commands that hub sends (exploited, ransomware included). This
+      server's build, from /api/v1/licensing/about, is affected; not
+      tried, since the proof runs commands.
+    remediation: >-
+      Update SmarterMail to build 9511 or later.
+    cwe: [306]
+    tags: [apps, smartermail, dotnet, rce]
+    references:
+      - title: NVD - CVE-2026-24423
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-24423
+
   - id: app.tomcat.manager
     name: Tomcat Manager Exposed
     severity: high
@@ -608,6 +1336,65 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-5418
 
   # WordPress.
+  - id: app.wordpress.cve-2026-87902
+    name: WordPress Page Template File Inclusion (CVE-2026-87902)
+    severity: critical
+    description: >-
+      WordPress core from 4.7.0 up to 7.1.2 (and the matching security
+      releases) builds page-{pagename}.php from the request's pagename,
+      decoded, so a pagename that continues a theme directory starting
+      with page- and climbs out includes any PHP file the server can read:
+      yawast's request had a page's URL answer with core's
+      wp-links-opml.php. Anyone includes the site's PHP files, and with
+      PEAR's pearcmd.php on the server runs code (exploited within hours of
+      the fix).
+    remediation: >-
+      Update WordPress to 7.1.2 or the fixed release of its branch; remove
+      pearcmd.php from servers that don't need it, and turn
+      register_argc_argv off.
+    cwe: [98, 22]
+    tags: [apps, wordpress, lfi]
+    references:
+      - title: Patchstack - CVE-2026-87902
+        url: https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/
+
+  - id: app.wordpress.cve-2019-9978
+    name: WordPress Social Warfare Remote File Evaluation (CVE-2019-9978)
+    severity: critical
+    description: >-
+      The WordPress Social Warfare plugin before 3.5.3 has a debugging
+      switch, ?swp_debug=load_options&swp_url=URL, that fetches the URL for
+      anyone and evaluates what it finds between <pre> tags as PHP: the
+      plugin's readme names such a release, and with --oob the site fetched
+      yawast's out-of-band host. Anyone runs code on the site (exploited
+      widely; also used for stored XSS).
+    remediation: >-
+      Update Social Warfare to 3.5.3 or later, and check its settings for
+      injected scripts.
+    cwe: [94, 98]
+    tags: [apps, wordpress, rce, rfi]
+    references:
+      - title: NVD - CVE-2019-9978
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-9978
+
+  - id: app.wordpress.cve-2020-25213
+    name: WordPress File Manager elFinder Connector (CVE-2020-25213)
+    severity: critical
+    description: >-
+      The WordPress File Manager plugin from 6.0 to 6.8 ships elFinder's
+      minimal connector, lib/php/connector.minimal.php, and it answers
+      anyone: asked without a login, it listed its files directory. Anyone
+      uploads a PHP file there through the same connector and runs it
+      (exploited widely within days of disclosure).
+    remediation: >-
+      Update File Manager to 6.9 or later (or remove it); check the plugin's
+      files directory, and the site, for files that were uploaded.
+    cwe: [434, 306]
+    tags: [apps, wordpress, upload, rce]
+    references:
+      - title: NVD - CVE-2020-25213
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-25213
+
   - id: app.wordpress.user-enum
     name: WordPress Users Listed by the REST API
     severity: medium
@@ -772,6 +1559,84 @@ rules:
       credentials and multi-factor authentication.
     cwe: [749]
     tags: [apps, admin]
+
+  - id: app.gpustack.cve-2026-102895
+    name: GPUStack Loopback Administrator (CVE-2026-102895)
+    severity: critical
+    description: >-
+      GPUStack's server before 2.2.0 treats a request from localhost as its
+      administrator and takes the client's address from the
+      X-GPUStack-Real-IP header: yawast's request, refused without
+      credentials, was answered as the administrator with that header set to
+      127.0.0.1. Anyone administers the server, its users, keys and
+      provider credentials, and runs commands on its workers through custom
+      inference backends (exploited in the wild).
+    remediation: >-
+      Update GPUStack to 2.2.0 or later; until then, set
+      force_auth_localhost, have the reverse proxy drop X-GPUStack-Real-IP,
+      and rotate the server's keys and the credentials it holds.
+    cwe: [290, 287]
+    tags: [apps, gpustack, ai, auth]
+    references:
+      - title: GPUStack advisory GHSA-gj9m-f8ph-pmhr
+        url: https://github.com/gpustack/gpustack/security/advisories/GHSA-gj9m-f8ph-pmhr
+
+  - id: app.hfs.cve-2026-61500
+    name: Rejetto HFS 3 Forgeable Sessions (CVE-2026-61500)
+    severity: critical
+    description: >-
+      Rejetto's HTTP File Server from 3.0.0 up to 3.2.1, unless
+      cookie_sign_keys is set, signs session cookies with a key drawn from
+      Math.random, and its login discloses other outputs of the same
+      generator: anyone who recovers its state forges an administrator's
+      session and runs code through plugins. This server reports such a
+      release in its Server header (exploited in the wild).
+    remediation: >-
+      Update HFS to 3.2.1 or later; until then, set a strong, explicit
+      cookie_sign_keys.
+    cwe: [338, 330]
+    tags: [apps, hfs, auth]
+    references:
+      - title: NVD - CVE-2026-61500
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-61500
+
+  - id: app.jenkins.cve-2019-1003029
+    name: Jenkins Script Security Sandbox Bypass (CVE-2019-1003029)
+    severity: critical
+    description: >-
+      The Jenkins Script Security plugin before 1.54 builds the classes of a
+      script it checks for the sandbox, constructors and all, outside the
+      sandbox: yawast's script defined a class whose constructor slept, and
+      the check's answer was delayed as asked. Anyone who may read Jenkins
+      (anonymous read is common; CVE-2018-1000861 reached the check past the
+      login on older cores) runs code as Jenkins (exploited widely).
+    remediation: >-
+      Update the Script Security plugin to 1.54 or later (and Pipeline:
+      Groovy to 2.64, CVE-2019-1003030), update Jenkins, and take Overall/Read
+      from anonymous users.
+    cwe: [693, 94]
+    tags: [apps, jenkins, java, rce, sandbox]
+    references:
+      - title: NVD - CVE-2019-1003029
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-1003029
+      - title: Jenkins security advisory 2019-03-06
+        url: https://www.jenkins.io/security/advisory/2019-03-06/
+
+  - id: app.jenkins.cve-2019-1003000
+    name: Jenkins Script Security Sandbox Bypass by GET (CVE-2019-1003000)
+    severity: critical
+    description: >-
+      The Jenkins Script Security plugin before 1.50 also runs that check for
+      a GET request, which a link or an image can send: yawast's script,
+      sent by GET, ran its constructor outside the sandbox. Anyone who can
+      read Jenkins, or get a user to load a URL, runs code as Jenkins.
+    remediation: >-
+      Update the Script Security plugin to 1.54 or later, and update Jenkins.
+    cwe: [693, 94]
+    tags: [apps, jenkins, java, rce, sandbox]
+    references:
+      - title: NVD - CVE-2019-1003000
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-1003000
 
   - id: app.jenkins.script-console
     name: Jenkins Script Console Open
@@ -1078,6 +1943,69 @@ rules:
       - title: Metasploit - apache_superset_cookie_sig_rce
         url: https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/linux/http/apache_superset_cookie_sig_rce.rb
 
+  - id: app.spring-data-rest.cve-2017-8046
+    name: Spring Data REST JSON Patch SpEL Injection (CVE-2017-8046)
+    severity: critical
+    description: >-
+      Spring Data REST before 2.6.9 and 3.0.1 turns a JSON Patch's path
+      into a SpEL expression and evaluates it: yawast's test operation
+      (which writes nothing) had a path calling Thread.sleep, and the
+      answer was delayed as asked. Anyone who may PATCH a record (often
+      anyone, as the repositories are exported without security) runs
+      code on the server.
+    remediation: >-
+      Update Spring Data REST to 2.6.9 or 3.0.1 or later (Spring Boot
+      1.5.9 or 2.0.0 or later), and require authentication for writes.
+    cwe: [94, 917]
+    tags: [apps, spring, java, rce, injection]
+    references:
+      - title: NVD - CVE-2017-8046
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-8046
+
+  - id: app.struts.cve-2023-50164
+    name: Apache Struts Upload Path Traversal (S2-066, CVE-2023-50164)
+    severity: critical
+    description: >-
+      Apache Struts 2.0.0 through 2.5.32 and 6.0.0 through 6.3.0.1 let an
+      upload's saved name come from the request: with the file sent under
+      the input's name capitalized, the <name>FileName field sent
+      alongside isn't replaced by the file's base name, so ../ stays in it.
+      yawast's marker file, named ../yw<random>.txt, was served outside
+      the upload directory. Anyone writes a JSP where the server runs it.
+    remediation: >-
+      Update Struts to 2.5.33 or 6.3.0.2 or later, and then move the
+      application to the action file upload interceptor (S2-067 affects
+      the old one in every release); remove the file yawast left
+      (yw*.txt).
+    cwe: [22, 434]
+    tags: [apps, struts, java, upload, traversal, rce]
+    references:
+      - title: S2-066
+        url: https://cwiki.apache.org/confluence/display/WW/S2-066
+      - title: NVD - CVE-2023-50164
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-50164
+
+  - id: app.struts.cve-2024-53677
+    name: Apache Struts Upload Path Traversal Through OGNL (S2-067, CVE-2024-53677)
+    severity: critical
+    description: >-
+      Apache Struts' old file upload interceptor (FileUploadInterceptor, in
+      every release, 6.4.0 included) lets an OGNL parameter key,
+      top.<name>FileName, set an upload's saved name, ../ and all:
+      yawast's marker file was served outside the upload directory.
+      Anyone writes a JSP where the server runs it (exploited widely).
+    remediation: >-
+      Update Struts to 6.4.0 or later and move the application to the
+      action file upload interceptor (ActionFileUploadInterceptor); the
+      update alone doesn't fix it. Remove the file yawast left (yw*.txt).
+    cwe: [22, 434]
+    tags: [apps, struts, java, upload, traversal, rce]
+    references:
+      - title: S2-067
+        url: https://cwiki.apache.org/confluence/display/WW/S2-067
+      - title: NVD - CVE-2024-53677
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-53677
+
   - id: app.struts.cve-2017-5638
     name: Apache Struts 2 OGNL Injection in Content-Type (S2-045, CVE-2017-5638)
     severity: critical
@@ -1223,6 +2151,50 @@ rules:
       - title: CISA KEV - CVE-2022-22963
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.activemq.cve-2026-34197
+    name: Apache ActiveMQ Jolokia addNetworkConnector (CVE-2026-34197)
+    severity: critical
+    description: >-
+      Apache ActiveMQ before 5.19.4 and 6.2.3 lets Jolokia call the Broker
+      MBean's addNetworkConnector with a static:(vm://…?brokerConfig=xbean:URL)
+      URI, and the broker loads the Spring file the URL names: yawast's
+      connector was accepted (and removed at once), and with --oob the
+      broker fetched the URL. Whoever reaches Jolokia runs code in the
+      broker: anyone on 6.0.0 to 6.1.1 (CVE-2024-32114), otherwise anyone
+      with the console's credentials, admin:admin as it ships (exploited in
+      the wild).
+    remediation: >-
+      Update ActiveMQ to 5.19.4, 6.2.3 or later, change the console's
+      credentials, and keep the console (8161) off networks that don't need
+      it.
+    cwe: [20, 94]
+    tags: [apps, activemq, java, rce, jolokia]
+    references:
+      - title: NVD - CVE-2026-34197
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-34197
+      - title: Apache ActiveMQ advisory
+        url: https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt
+
+  - id: app.activemq.cve-2016-3088
+    name: Apache ActiveMQ Fileserver Upload (CVE-2016-3088)
+    severity: critical
+    description: >-
+      Apache ActiveMQ before 5.14.0 ships a fileserver application in its
+      web console that stores whatever anyone PUTs, without credentials:
+      yawast's file was stored and served back (and deleted). The
+      fileserver's MOVE takes such a file anywhere on the server's disk, a
+      JSP into the console's web root or a cron file, so anyone runs code as
+      ActiveMQ (exploited widely).
+    remediation: >-
+      Update ActiveMQ (5.14.0 removed the fileserver); until then delete the
+      fileserver application from conf/jetty.xml and webapps/, and require
+      credentials on the console.
+    cwe: [434, 306]
+    tags: [apps, activemq, java, upload, rce]
+    references:
+      - title: NVD - CVE-2016-3088
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-3088
+
   - id: app.activemq.cve-2023-46604
     name: Apache ActiveMQ OpenWire Class Instantiation (CVE-2023-46604)
     severity: critical
@@ -1288,6 +2260,48 @@ rules:
     references:
       - title: ThinkPHP 5.0.24 release (the fix)
         url: https://github.com/top-think/framework/releases/tag/v5.0.24
+
+  - id: app.grafana.cve-2021-39226
+    name: Grafana Snapshots Without a Login (CVE-2021-39226)
+    severity: high
+    description: >-
+      Grafana before 7.5.11 and 8.1.6 takes the snapshot routes' own
+      placeholder literally: /api/snapshots/:key answered yawast, without a
+      login, with the site's first snapshot (a random key answered none).
+      Anyone reads the snapshots, which hold the dashboards' data as they
+      were, and /api/snapshots-delete/:deleteKey deletes them (exploited in
+      the wild).
+    remediation: >-
+      Update Grafana to 7.5.11, 8.1.6 or later; until then, block the
+      snapshot routes at the proxy, or delete the snapshots.
+    cwe: [287, 862]
+    tags: [apps, grafana, auth, disclosure]
+    references:
+      - title: NVD - CVE-2021-39226
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-39226
+      - title: Grafana advisory GHSA-69j6-29vr-p3j9
+        url: https://github.com/grafana/grafana/security/advisories/GHSA-69j6-29vr-p3j9
+
+  - id: app.grafana.cve-2024-9264
+    name: Grafana SQL Expressions Run DuckDB (CVE-2024-9264)
+    severity: critical
+    description: >-
+      Grafana 11.0.0 to 11.0.5, 11.1.0 to 11.1.6 and 11.2.0 to 11.2.1, with
+      DuckDB on the server's PATH, hands SQL expressions to DuckDB as
+      written: yawast's expression read /etc/passwd with read_blob. Any
+      user who may query (a Viewer, or an anonymous user where anonymous
+      access is on) reads the server's files and runs commands through
+      DuckDB's extensions.
+    remediation: >-
+      Update Grafana to 11.0.5+security-01, 11.1.6+security-01,
+      11.2.1+security-01 or later, or remove DuckDB from the PATH.
+    cwe: [94, 22]
+    tags: [apps, grafana, go, rce, lfi]
+    references:
+      - title: NVD - CVE-2024-9264
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-9264
+      - title: Grafana advisory
+        url: https://grafana.com/security/security-advisories/cve-2024-9264/
 
   - id: app.grafana.cve-2021-43798
     name: Grafana Plugin Path Traversal (CVE-2021-43798)
@@ -1355,6 +2369,70 @@ rules:
       - title: Nacos - Authentication
         url: https://nacos.io/en/docs/latest/manual/admin/auth/
 
+  - id: app.drupal.cve-2026-154269
+    name: Drupal JSON:API Access Bypass (CVE-2026-154269)
+    severity: high
+    description: >-
+      Drupal before 10.6.24, 11.4.15, 11.5.1 and 12.0.1 lets JSON:API's
+      filters reach fields past their access checks, among them paths that
+      continue through a reference's meta property, which reach users'
+      e-mail addresses and password hashes a character at a time: this site
+      took such a filter path (uid.meta.drupal_internal__target_id.entity),
+      which fixed releases refuse. Anyone reads data the site's permissions
+      hide (exploited in the wild). Nothing restricted was read.
+    remediation: >-
+      Update Drupal to a fixed release of its branch; until then, uninstall
+      the JSON:API module.
+    cwe: [862, 863]
+    tags: [apps, drupal, php, auth, disclosure]
+    references:
+      - title: Drupal security advisory SA-CORE-2026-020
+        url: https://www.drupal.org/sa-core-2026-020
+
+  - id: app.drupal.cve-2026-9082
+    name: Drupal Entity Query SQL Injection Through JSON:API (CVE-2026-9082)
+    severity: critical
+    description: >-
+      Drupal from 8.9 up to 10.4.10, 10.5.10, 10.6.9, 11.1.10, 11.2.12 and
+      11.3.10, on PostgreSQL, puts the keys of an IN condition's value array
+      into the SQL's placeholder names, and JSON:API builds that array from
+      the query string: yawast's filter, its key holding a marker and a
+      parenthesis, made PDO refuse the query and show the marker in the
+      SQL. Anyone writes into the site's database queries (exploited in the
+      wild).
+    remediation: >-
+      Update Drupal to a fixed release of its branch (or apply the
+      SA-CORE-2026-004 patch); until then, turn the JSON:API module off, or
+      keep anonymous users from it.
+    cwe: [89]
+    tags: [apps, drupal, php, sqli]
+    references:
+      - title: Drupal security advisory SA-CORE-2026-004
+        url: https://www.drupal.org/sa-core-2026-004
+
+  - id: app.drupal.cve-2019-6340
+    name: Drupal REST Unserialize (CVE-2019-6340)
+    severity: critical
+    description: >-
+      Drupal 8 before 8.5.11 and 8.6.10 unserializes a link field's options
+      given in a REST request's body (hal_json) before it checks
+      permissions: yawast's request, without credentials, held a Guzzle
+      FnStream that called phpinfo() when destroyed, and phpinfo's output
+      came back. Anyone builds such objects to run code on the site, where
+      REST accepts writes (POST, PATCH or PUT) of any entity (exploited
+      widely).
+    remediation: >-
+      Update Drupal to 8.6.10, 8.5.11 or later (and the contributed
+      modules the advisory names); until then, disable REST's write
+      methods, or the RESTful Web Services module.
+    cwe: [502]
+    tags: [apps, drupal, php, deserialization, rce]
+    references:
+      - title: NVD - CVE-2019-6340
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-6340
+      - title: Drupal security advisory SA-CORE-2019-003
+        url: https://www.drupal.org/sa-core-2019-003
+
   - id: app.drupal.cve-2018-7600
     name: Drupal Render Array Injection (Drupalgeddon2, CVE-2018-7600)
     severity: critical
@@ -1377,6 +2455,49 @@ rules:
         url: https://www.drupal.org/sa-core-2018-002
       - title: CISA KEV - CVE-2018-7600
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.geoserver.cve-2026-129243
+    name: GeoServer Service Security Bypassed by a Prefix (CVE-2026-129243)
+    severity: high
+    description: >-
+      GeoServer before 2.27.7, 2.28.6 and 3.0.2 matches its service
+      security rules against the service name as given, while its
+      dispatcher strips a prefix: yawast's DropStoredQuery, refused as
+      service=WFS, was answered by WFS as service=x/WFS. Anyone runs the
+      operations kept to administrators (as it ships, WFS's
+      CreateStoredQuery and DropStoredQuery), the first step of a chain
+      exploited for code execution.
+    remediation: >-
+      Update GeoServer to 2.27.7, 2.28.6, 3.0.2 or later; until then,
+      restrict WFS for anonymous users, or turn it off.
+    cwe: [863]
+    tags: [apps, geoserver, auth]
+    references:
+      - title: GeoServer advisory GHSA-rv5g-g2r9-58rj
+        url: https://github.com/geoserver/geoserver/security/advisories/GHSA-rv5g-g2r9-58rj
+
+  - id: app.geoserver.cve-2022-24816
+    name: GeoServer Jiffle Code Injection (CVE-2022-24816)
+    severity: critical
+    description: >-
+      GeoServer before 2.20.4, 2.19.6 and 2.18.6 (JAI-EXT 1.1.21 and
+      earlier) compiles the Jiffle script given to WPS's ras:Jiffle process
+      into Java, inside a comment the script can close: yawast's script
+      declared a class whose static block threw a product the server
+      computed, and the answer held it. Anyone who can reach WPS, open as
+      GeoServer ships, runs code on the server (also CVE-2023-35042;
+      exploited in the wild).
+    remediation: >-
+      Update GeoServer to 2.20.4, 2.19.6, 2.18.6 or later; until then,
+      remove jt-jiffle from WEB-INF/lib, or the WPS extension, or require a
+      login for WPS.
+    cwe: [94]
+    tags: [apps, geoserver, java, rce]
+    references:
+      - title: NVD - CVE-2022-24816
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-24816
+      - title: Synacktiv - Exploiting CVE-2022-24816
+        url: https://www.synacktiv.com/publications/exploiting-cve-2022-24816-a-code-injection-in-the-jt-jiffle-extension-of-geoserver
 
   - id: app.geoserver.cve-2024-36401
     name: GeoServer Property Name Evaluation (CVE-2024-36401)
@@ -1708,6 +2829,28 @@ rules:
       - title: uWSGI 2.0.17 release notes
         url: https://uwsgi-docs.readthedocs.io/en/latest/Changelog-2.0.17.html
 
+  - id: app.flink.cve-2020-17518
+    name: Apache Flink File Upload Path Traversal (CVE-2020-17518)
+    severity: critical
+    description: >-
+      Apache Flink 1.5.1 to 1.11.2 writes a jar uploaded to its REST API
+      wherever the file's name leads, ../ included, and the REST API has
+      no authentication: yawast's file, named ../../tmp/yw<random>.txt,
+      left the upload directory (and, where the log handler reads files,
+      its marker was read back from /tmp). Anyone writes files anywhere the
+      Flink process can, and with a jar or a script in the right place
+      runs code.
+    remediation: >-
+      Update Flink to 1.11.3 or 1.12.0 or later, keep the REST API and web
+      UI (port 8081) off networks that don't need them, or disable jar
+      uploads (web.submit.enable: false). Remove /tmp/yw*.txt files yawast
+      left.
+    cwe: [22, 434]
+    tags: [apps, flink, java, traversal, upload]
+    references:
+      - title: NVD - CVE-2020-17518
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-17518
+
   - id: app.flink.cve-2020-17519
     name: Apache Flink Arbitrary File Read (CVE-2020-17519)
     severity: high
@@ -2012,6 +3155,43 @@ rules:
       - title: CISA KEV - CVE-2020-14882
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.weblogic.cve-2020-14883
+    name: Oracle WebLogic Console Handle Runs Code (CVE-2020-14883)
+    severity: critical
+    description: >-
+      Oracle WebLogic's administration console, reached past its
+      authentication (CVE-2020-14882), builds the class a handle parameter
+      names: yawast's handle, Spring's FileSystemXmlApplicationContext,
+      fetched its configuration from yawast's out-of-band host. A
+      configuration there runs code, for anyone (exploited widely).
+    remediation: >-
+      Apply Oracle's October 2020 Critical Patch Update (and November's,
+      CVE-2020-14750), and keep the console off networks that don't need it.
+    cwe: [94, 284]
+    tags: [apps, weblogic, java, rce]
+    references:
+      - title: NVD - CVE-2020-14883
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-14883
+
+  - id: app.weblogic.cve-2019-2725
+    name: Oracle WebLogic _async XMLDecoder (CVE-2019-2725)
+    severity: critical
+    description: >-
+      Oracle WebLogic's _async service (10.3.6 and 12.1.3, before the April
+      2019 patch) decodes a request's WorkContext with XMLDecoder, past the
+      October 2017 patch for wls-wsat: yawast's WorkContext described
+      fetching a URL on its out-of-band host, and the server fetched it.
+      Anyone runs code on the server (exploited widely, ransomware
+      included).
+    remediation: >-
+      Apply Oracle's April 2019 security alert patch, or remove the _async
+      and wls-wsat applications (bea_wls9_async_response.war, wls-wsat.war).
+    cwe: [502]
+    tags: [apps, weblogic, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2019-2725
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-2725
+
   - id: app.weblogic.cve-2017-10271
     name: Oracle WebLogic wls-wsat XMLDecoder Deserialization (CVE-2017-10271)
     severity: critical
@@ -2097,6 +3277,1101 @@ rules:
       - title: NVD - CVE-2020-9483
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-9483
 
+  - id: app.apisix.cve-2022-24112
+    name: Apache APISIX Admin API Address Rule Bypass Through batch-requests (CVE-2022-24112)
+    severity: critical
+    description: >-
+      Apache APISIX before 2.12.1 (and 2.10.4) lets anyone send requests
+      through its batch-requests plugin, which makes them to APISIX from
+      127.0.0.1 with the headers it's given; APISIX trusts X-Real-IP from
+      127.0.0.1, so X-Real-IP: 127.0.0.1 passes the Admin API's address
+      rule (allow_admin). The Admin API, refused to yawast's address,
+      listed its routes through the plugin with the default admin key.
+      With it anyone changes the gateway's routes and, through the
+      serverless plugins, runs Lua (code) on it.
+    remediation: >-
+      Update APISIX to 2.12.1 or later (2.10.4 for 2.10), set an
+      admin_key of your own, and keep the Admin API on a port and network
+      clients can't reach; disable batch-requests where it isn't used.
+    cwe: [290, 1188]
+    tags: [apps, apisix, auth-bypass]
+    references:
+      - title: NVD - CVE-2022-24112
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-24112
+
+  - id: app.cacti.cve-2022-46169
+    name: Cacti Remote Agent Authentication Bypass and Command Injection (CVE-2022-46169)
+    severity: critical
+    description: >-
+      Cacti before 1.2.23 takes the address in X-Forwarded-For as the
+      caller's in remote_agent.php, the interface meant for its own
+      pollers, so anyone passes as the local poller: yawast was refused
+      without the header and answered with X-Forwarded-For: 127.0.0.1. The
+      agent's polldata action puts poller_id into a shell command
+      unescaped for data sources the script server runs, so anyone runs
+      commands on the server as the web server's user.
+    remediation: >-
+      Update Cacti to 1.2.23 or later, set proxy_headers in config.php to
+      only the headers a proxy in front of Cacti sets (or false), and keep
+      remote_agent.php reachable only from Cacti's pollers.
+    cwe: [290, 78]
+    tags: [apps, cacti, php, rce, auth-bypass]
+    references:
+      - title: NVD - CVE-2022-46169
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-46169
+      - title: Cacti advisory GHSA-6p93-p743-35gf
+        url: https://github.com/Cacti/cacti/security/advisories/GHSA-6p93-p743-35gf
+
+  - id: app.unomi.cve-2020-13942
+    name: Apache Unomi MVEL Expression Injection (CVE-2020-13942)
+    severity: critical
+    description: >-
+      Apache Unomi before 1.5.2 runs a condition's parameter written
+      "script::..." as an MVEL expression, for anyone, through
+      /context.json, the public endpoint the sites it tracks call (the fix
+      for CVE-2020-11975 covered only OGNL): yawast's expression,
+      Thread.sleep(n), delayed the answer as asked. Anyone runs code on
+      the server as Unomi's user, and reads or changes the profiles it
+      holds.
+    remediation: >-
+      Update Unomi to 1.5.2 or later (scripting in conditions is then off
+      for requests), and keep its endpoints other than /context.json and
+      /eventcollector off the internet.
+    cwe: [917, 94]
+    tags: [apps, unomi, java, rce, injection]
+    references:
+      - title: NVD - CVE-2020-13942
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-13942
+
+  - id: app.cockpit.cve-2020-35847
+    name: Cockpit CMS NoSQL Injection Calling PHP Functions (CVE-2020-35847, CVE-2020-35846)
+    severity: critical
+    description: >-
+      Cockpit CMS before 0.11.2 passes the user its password reset route
+      (and its sign-in check) is sent to MongoLite as a query, operators
+      included, and MongoLite's $func operator calls any PHP function on
+      each user's name: yawast's user {"$func": "var_dump"} printed a
+      user's name. Anyone reads the accounts and their reset tokens, takes
+      them over, and calls PHP functions on the server.
+    remediation: >-
+      Update Cockpit to 0.11.2 or later (or Cockpit CMS 2), and keep its
+      administration off networks that don't need it.
+    cwe: [943, 94]
+    tags: [apps, cockpit, php, nosqli]
+    references:
+      - title: NVD - CVE-2020-35847
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-35847
+      - title: NVD - CVE-2020-35846
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-35846
+
+  - id: app.coldfusion.cve-2023-26360
+    name: Adobe ColdFusion File Inclusion (CVE-2023-26360)
+    severity: critical
+    description: >-
+      Adobe ColdFusion 2018 Update 15 and earlier and 2021 Update 5 and
+      earlier deserialize a CFC request's _variables when it is sent with
+      _cfclient=true, and include the file its _metadata.classname names,
+      ../ allowed, for anyone: yawast read /etc/passwd through the CKEditor
+      file manager's CFC. Anyone reads the server's files (the
+      administrator's password hash among them) and runs CFML written into
+      one, such as a log (exploited widely; CISA KEV).
+    remediation: >-
+      Apply ColdFusion 2018 Update 16 or 2021 Update 6 or later, and lock
+      down the server as Adobe's guide describes (no /cf_scripts/ or
+      /CFIDE/ from the internet).
+    cwe: [284, 22, 98]
+    tags: [apps, coldfusion, java, lfi, rce]
+    references:
+      - title: NVD - CVE-2023-26360
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-26360
+      - title: Adobe APSB23-25
+        url: https://helpx.adobe.com/security/products/coldfusion/apsb23-25.html
+
+  - id: app.couchdb.cve-2017-12635
+    name: Apache CouchDB Duplicate Roles Privilege Escalation (CVE-2017-12635)
+    severity: critical
+    description: >-
+      Apache CouchDB before 1.7.0 and 2.1.1 validates a _users document
+      with the last of two "roles" keys and stores it with the first, so
+      anyone signing up gives themselves any role: yawast's user, signed up
+      with a role only an administrator may set, had it in its session.
+      With _admin instead, anyone administers the server, reads and
+      changes every database, and runs commands (CVE-2017-12636).
+    remediation: >-
+      Update CouchDB to 2.1.1 or 1.7.0 or later, and look in _users for
+      accounts with roles nobody gave them.
+    cwe: [269, 436]
+    tags: [apps, couchdb, auth, privilege-escalation]
+    references:
+      - title: NVD - CVE-2017-12635
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-12635
+
+  - id: app.craftcms.cve-2023-41892
+    name: Craft CMS conditions/render Remote Code Execution (CVE-2023-41892)
+    severity: critical
+    description: >-
+      Craft CMS 4.0.0-RC1 to 4.4.14 lets anyone post the conditions/render
+      action with a config that names a behavior ("as <name>") of any
+      class with any properties, and Yii builds it: yawast's config built
+      Guzzle's FnStream, whose destructor called phpcredits (PHP's credits
+      page is in the answer, and not in a control's). Any function can be
+      called the same way, so anyone runs code on the server as the web
+      server's user.
+    remediation: >-
+      Update Craft CMS to 4.4.15 or later, rotate CRAFT_SECURITY_KEY and
+      the database credentials if the site was reachable while
+      vulnerable, and look for files the web server's user wrote.
+    cwe: [94, 470]
+    tags: [apps, craftcms, php, rce]
+    references:
+      - title: NVD - CVE-2023-41892
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-41892
+      - title: Craft CMS advisory GHSA-4w8r-3xrw-v25g
+        url: https://github.com/craftcms/cms/security/advisories/GHSA-4w8r-3xrw-v25g
+
+  - id: app.craftcms.cve-2025-32432
+    name: Craft CMS Image Transform Remote Code Execution (CVE-2025-32432)
+    severity: critical
+    description: >-
+      Craft CMS 3.0.0-RC1 through 3.9.14, 4.0.0-RC1 through 4.14.14 and
+      5.0.0-RC1 through 5.6.16 builds an image transform from the request's
+      handle, for anyone (the CSRF token any page hands out is enough), and
+      Yii attaches whatever behavior it names: yawast's built Guzzle's
+      FnStream, whose destructor called phpcredits. Anyone runs code on the
+      server (exploited widely; CISA KEV).
+    remediation: >-
+      Update Craft CMS to 3.9.15, 4.14.15, 5.6.17 or later, and rotate the
+      security key (CRAFT_SECURITY_KEY) if the site may have been reached.
+    cwe: [94, 470]
+    tags: [apps, craftcms, php, rce]
+    references:
+      - title: NVD - CVE-2025-32432
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-32432
+      - title: Craft CMS knowledge base
+        url: https://craftcms.com/knowledge-base/craft-cms-cve-2025-32432
+
+  - id: app.craftcms.cve-2024-56145
+    name: Craft CMS Options From the Query String (CVE-2024-56145)
+    severity: critical
+    description: >-
+      Craft CMS before 4.13.2 and 5.5.2, where PHP's register_argc_argv is
+      on (as PHP's Docker images ship), reads its command line options from
+      the query string: yawast's ?--templatesPath= a missing directory
+      made the home page not found. Pointed at an FTP server, the option
+      has Craft render templates of the requester's choosing, and run code.
+    remediation: >-
+      Update Craft CMS to 4.13.2, 5.5.2 or later, and turn register_argc_argv
+      off in php.ini.
+    cwe: [94]
+    tags: [apps, craftcms, php, rce]
+    references:
+      - title: NVD - CVE-2024-56145
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-56145
+
+  - id: app.gitlab.cve-2021-39935
+    name: GitLab CI Lint API Without Credentials (CVE-2021-39935)
+    severity: high
+    description: >-
+      GitLab from 10.5 up to 14.3.6, 14.4.4 and 14.5.2 answers the CI Lint
+      API, /api/v4/ci/lint, without credentials: yawast's configuration was
+      linted, and with --oob its include: remote: made GitLab look up the
+      out-of-band host. Anyone has GitLab request the URLs it can reach,
+      internal services among them (exploited in the wild).
+    remediation: >-
+      Update GitLab to 14.3.6, 14.4.4, 14.5.2 or later, and keep "Allow
+      requests to the local network" off in the admin settings.
+    cwe: [918, 306]
+    tags: [apps, gitlab, ssrf]
+    references:
+      - title: NVD - CVE-2021-39935
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-39935
+
+  - id: app.gitlab.cve-2021-22205
+    name: GitLab ExifTool Remote Code Execution (CVE-2021-22205)
+    severity: critical
+    description: >-
+      GitLab 11.9 through 13.8.7, 13.9.0 through 13.9.5 and 13.10.0
+      through 13.10.2 hands images uploaded to /uploads/user, without
+      signing in, to ExifTool, which runs Perl written in a DjVu image's
+      annotation (CVE-2021-22204): yawast's image ran sleep and the answer
+      was delayed as asked. Anyone runs commands on the server as the git
+      user (exploited widely; CISA KEV).
+    remediation: >-
+      Update GitLab to 13.8.8, 13.9.6, 13.10.3 or later, and look for
+      accounts, keys and files nobody made (the flaw was used to plant
+      them).
+    cwe: [94, 20]
+    tags: [apps, gitlab, ruby, rce, upload]
+    references:
+      - title: NVD - CVE-2021-22205
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-22205
+
+  - id: app.gitlab.cve-2026-85706
+    name: GitLab Local File Read Through the Files API (CVE-2026-85706)
+    severity: high
+    description: >-
+      GitLab 18.7.0 through 19.1.7, 19.2.0 through 19.2.5 and 19.3.0
+      through 19.3.1 opens a local file named in the upload fields
+      (file.path) of a Files API request written /repository/%66iles/,
+      which Workhorse doesn't recognize and so doesn't strip, before it
+      looks up the project or the user: yawast's requests told an existing
+      file from a missing one, without credentials. Files whose bytes
+      upset the form parser (gitlab.yml among them) are echoed back in
+      the error, so anyone reads configuration and secrets.
+    remediation: >-
+      Update GitLab to 19.1.8, 19.2.6, 19.3.2 or later, and rotate the
+      secrets in gitlab.yml and gitlab-secrets.json if the instance was
+      reachable.
+    cwe: [22, 73]
+    tags: [apps, gitlab, ruby, information-disclosure]
+    references:
+      - title: NVD - CVE-2026-85706
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-85706
+      - title: GitLab 19.3.2 patch release
+        url: https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-3-2-released/
+
+  - id: app.gitlist.cve-2018-1000533
+    name: GitList Search Option Injection (CVE-2018-1000533)
+    severity: critical
+    description: >-
+      GitList through 0.6.0 passes the code search's query to git grep
+      through escapeshellarg, which keeps it one argument but lets it be an
+      option: yawast's query, --open-files-in-pager=sleep n;, delayed the
+      answer as asked. Anyone who can search a repository runs commands on
+      the server.
+    remediation: >-
+      Update GitList to 1.0.0 or later.
+    cwe: [88, 78]
+    tags: [apps, gitlist, php, rce, injection]
+    references:
+      - title: NVD - CVE-2018-1000533
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-1000533
+
+  - id: app.glpi.cve-2022-35914
+    name: GLPI htmLawed Test Page Function Call (CVE-2022-35914)
+    severity: critical
+    description: >-
+      GLPI before 10.0.3 serves the test page of htmLawed, a library it
+      bundles (vendor/htmlawed/htmlawed/htmLawedTest.php), which calls the
+      function named in its hook option on the text it's given, for
+      anyone: yawast's text came back formatted by sprintf, the hook it
+      named, and unchanged without it. With exec as the hook, anyone runs
+      commands on the server as the web server's user.
+    remediation: >-
+      Update GLPI to 10.0.3 or later (or delete htmLawedTest.php), keep
+      the vendor directory from being served (GLPI 10.0.7 and later serve
+      only public/), and look for files the web server's user wrote.
+    cwe: [94]
+    tags: [apps, glpi, php, rce]
+    references:
+      - title: NVD - CVE-2022-35914
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-35914
+
+  - id: app.h2o.cve-2024-5550
+    name: H2O-3 Server File Lookup (CVE-2024-5550)
+    severity: medium
+    description: >-
+      H2O-3's REST API, which has no authentication as it ships, lists the
+      server's files by any path through Typeahead: yawast's lookup of
+      /etc/pass found /etc/passwd. Anyone maps the server's filesystem
+      (data sets, credentials files, the H2O user's home). No release
+      restricts it.
+    remediation: >-
+      Keep H2O (port 54321) off networks that don't need it, turn on its
+      authentication (-hash_login, -ldap_login or -kerberos_login), and run
+      it as a user that reads only its data.
+    cwe: [552]
+    tags: [apps, h2o, java, ai, information-disclosure]
+    references:
+      - title: NVD - CVE-2024-5550
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-5550
+
+  - id: app.h2o.cve-2023-6038
+    name: H2O-3 Local File Read Through Import (CVE-2023-6038)
+    severity: high
+    description: >-
+      H2O-3 through 3.40.0.4 imports any file on the server as a data
+      frame, for anyone (its REST API has no authentication as it ships),
+      and its parse setup returns the file's first lines: yawast read
+      /etc/passwd that way. Anyone reads the server's files.
+    remediation: >-
+      Update H2O-3 (later releases refuse paths outside those allowed),
+      turn on its authentication, and keep it off networks that don't need
+      it.
+    cwe: [22, 73]
+    tags: [apps, h2o, java, ai, information-disclosure]
+    references:
+      - title: NVD - CVE-2023-6038
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-6038
+
+  - id: app.icingaweb2.cve-2022-24716
+    name: Icinga Web 2 File Read (CVE-2022-24716)
+    severity: high
+    description: >-
+      Icinga Web 2 before 2.8.6, 2.9.6 and 2.10 serves any file the web
+      server can read through its route for libraries' static files,
+      without signing in: the icinga-php-thirdparty library's files are
+      looked up from the filesystem's root, and yawast read /etc/passwd
+      that way. Anyone reads the monitoring server's configuration, its
+      database credentials (config/resources.ini) among them.
+    remediation: >-
+      Update Icinga Web 2 to 2.8.6, 2.9.6 or 2.10 or later, rotate the
+      credentials in its configuration, and keep it off networks that
+      don't need it.
+    cwe: [22]
+    tags: [apps, icinga, php, path-traversal]
+    references:
+      - title: NVD - CVE-2022-24716
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-24716
+
+  - id: app.kafka-ui.cve-2023-52251
+    name: kafka-ui Groovy Message Filter Code Execution (CVE-2023-52251)
+    severity: critical
+    description: >-
+      Provectus kafka-ui before 0.7.2 runs a Groovy script given as a
+      message search's filter, and has no authentication unless it's
+      configured: yawast's filters, a product of its own numbers compared
+      right and wrong, returned the topic's messages for one and none for
+      the other. Any script runs the same way, so anyone runs code on the
+      server, and reads and writes every topic of the clusters it manages.
+    remediation: >-
+      Update kafka-ui to 0.7.2 or later (Groovy filters off by default),
+      configure authentication (AUTH_TYPE), and keep it on a network only
+      its operators reach.
+    cwe: [94]
+    tags: [apps, kafka, java, rce]
+    references:
+      - title: NVD - CVE-2023-52251
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-52251
+
+  - id: app.mlflow.cve-2023-2780
+    name: MLflow Model Registry File Read Through file://localhost (CVE-2023-2780, CVE-2023-1177)
+    severity: high
+    description: >-
+      MLflow before 2.3.0 serves the files of whatever directory a model
+      version's source names as its artifacts, and accepts a file:// URI
+      naming localhost as a source (bypassing CVE-2023-1177's fix, 2.2.1,
+      which refused other local paths; before it, any local path worked):
+      yawast registered a model whose version's source was
+      file://localhost/etc/ and read /etc/passwd as its artifact. MLflow
+      has no authentication as it ships, so anyone who reaches it reads
+      the server's files: cloud credentials, the tracking database, other
+      users' models and data.
+    remediation: >-
+      Update MLflow to 2.3.1 or later, and put authentication in front of
+      the tracking server (MLflow's basic-auth app, or a proxy) or keep it
+      on a network only its users reach.
+    cwe: [22, 73]
+    tags: [apps, mlflow, python, path-traversal]
+    references:
+      - title: NVD - CVE-2023-2780
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-2780
+      - title: NVD - CVE-2023-1177
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-1177
+
+  - id: app.mlflow.cve-2023-2356
+    name: MLflow Model Registry File Read Through a // Path (CVE-2023-2356)
+    severity: high
+    description: >-
+      MLflow before 2.3.1 serves the files of whatever directory a model
+      version's source names as its artifacts, and accepts a path starting
+      with two slashes as a source: yawast registered a model whose
+      version's source was //etc/ and read /etc/passwd as its artifact.
+      MLflow has no authentication as it ships, so anyone who reaches it
+      reads the server's files.
+    remediation: >-
+      Update MLflow to 2.3.1 or later, and put authentication in front of
+      the tracking server or keep it on a network only its users reach.
+    cwe: [22, 73]
+    tags: [apps, mlflow, python, path-traversal]
+    references:
+      - title: NVD - CVE-2023-2356
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-2356
+
+  - id: app.rocketchat.cve-2021-22911
+    name: Rocket.Chat getPasswordPolicy NoSQL Injection (CVE-2021-22911)
+    severity: critical
+    description: >-
+      Rocket.Chat 3.12.1 through 3.13.2 looks a user up by the password
+      reset token given to getPasswordPolicy, a method anyone may call,
+      without checking the token is a string: a MongoDB operator such as
+      $regex goes into the query, and the answers tell matches apart.
+      yawast's $regex was taken as a token, where a fixed release refuses
+      it. Anyone who triggers a reset reads its token a character at a
+      time and takes the account, an administrator's included (and from
+      there runs code through integrations).
+    remediation: >-
+      Update Rocket.Chat to 3.13.3, 3.12.4, 3.11.4 or later.
+    cwe: [943, 20]
+    tags: [apps, rocketchat, node, nosqli, auth]
+    references:
+      - title: NVD - CVE-2021-22911
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-22911
+
+  - id: app.sonarqube.cve-2020-27986
+    name: SonarQube Settings Readable Without Credentials (CVE-2020-27986)
+    severity: high
+    description: >-
+      SonarQube before 8.6 (where forced authentication became the
+      default) lets anyone read its settings through /api/settings/values:
+      yawast listed them without credentials. They include, in the clear,
+      the SMTP account's credentials and the secrets of the SCM and DevOps
+      platform integrations (Subversion, GitLab, GitHub, Bitbucket) where
+      they're set, besides the projects' configuration.
+    remediation: >-
+      Turn on Force user authentication (sonar.forceAuthentication; the
+      default from 8.6), update SonarQube, and rotate any credentials the
+      settings held while readable.
+    cwe: [200, 306]
+    tags: [apps, sonarqube, java, information-disclosure]
+    references:
+      - title: NVD - CVE-2020-27986
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-27986
+
+  - id: app.spring-cloud-config.cve-2020-5410
+    name: Spring Cloud Config Server Directory Traversal (CVE-2020-5410)
+    severity: high
+    description: >-
+      Spring Cloud Config Server 2.2.x before 2.2.3 (2.1.x before 2.1.9)
+      decodes an application's name twice, so a name whose slashes are
+      encoded twice climbs out of the configuration directory: yawast read
+      /etc/passwd as a property source. Anyone who reaches the server
+      reads its files, among them the configuration and secrets it serves
+      every application.
+    remediation: >-
+      Update Spring Cloud Config to 2.2.3 or 2.1.9 or later, require
+      authentication for the Config Server (Spring Security), and keep it
+      on a network only the applications it configures reach.
+    cwe: [22]
+    tags: [apps, spring, java, path-traversal]
+    references:
+      - title: NVD - CVE-2020-5410
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-5410
+      - title: Spring - CVE-2020-5410
+        url: https://spring.io/security/cve-2020-5410
+
+  - id: app.lobechat.cve-2024-32964
+    name: LobeChat Proxy Server-Side Request Forgery (CVE-2024-32964)
+    severity: high
+    description: >-
+      LobeChat through 0.150.5 fetches whatever URL is posted to its
+      /api/proxy, for anyone, and answers with it: yawast had it fetch the
+      site's own robots.txt at localhost. Anyone makes the server send
+      requests to what it can reach (internal services, cloud metadata),
+      with the answers.
+    remediation: >-
+      Update LobeChat to 1.19.13 or later (0.150.6's fix can be bypassed,
+      CVE-2024-47066), and keep the proxy route from being reached by
+      anyone who doesn't need it.
+    cwe: [918]
+    tags: [apps, lobechat, ai, ssrf]
+    references:
+      - title: NVD - CVE-2024-32964
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-32964
+
+  - id: app.lobechat.cve-2024-47066
+    name: LobeChat Proxy Internal Host Check Bypass (CVE-2024-47066)
+    severity: high
+    description: >-
+      LobeChat 0.150.6 through 1.19.12 refuses internal host names in its
+      /api/proxy (the fix for CVE-2024-32964) but not every way of writing
+      one: yawast's http://0.0.0.0:3210/robots.txt was fetched, where
+      localhost was refused. Anyone still makes the server request what it
+      can reach.
+    remediation: >-
+      Update LobeChat to 1.19.13 or later.
+    cwe: [918]
+    tags: [apps, lobechat, ai, ssrf]
+    references:
+      - title: NVD - CVE-2024-47066
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-47066
+
+  - id: app.nextchat.cve-2023-49785
+    name: NextChat Open Proxy (CVE-2023-49785)
+    severity: high
+    description: >-
+      NextChat (ChatGPT-Next-Web) through 2.11.2 fetches any URL through
+      its /api/cors/ route, for anyone, and answers with what it got:
+      yawast had it fetch NextChat's own configuration. Anyone makes the
+      server send requests to what it can reach (internal services, cloud
+      metadata, with the answers), and serves pages of their choosing on
+      its origin (cross-site scripting).
+    remediation: >-
+      Update NextChat to a release after 2.11.2 (the route was restricted,
+      then removed), or block /api/cors/ at the proxy in front of it.
+    cwe: [918, 79]
+    tags: [apps, nextchat, ai, ssrf]
+    references:
+      - title: NVD - CVE-2023-49785
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-49785
+
+  - id: app.opentsdb.cve-2020-35476
+    name: OpenTSDB Graph Command Injection Through yrange (CVE-2020-35476)
+    severity: critical
+    description: >-
+      OpenTSDB through 2.4.0 writes the graph request's yrange into a
+      gnuplot script and runs it, so a gnuplot expression's system() runs
+      shell commands: yawast's yrange ran sleep, and the graph's answer was
+      delayed as asked. OpenTSDB has no authentication as it ships:
+      anyone who reaches it runs commands on the server.
+    remediation: >-
+      Update OpenTSDB past 2.4.1 (2.4.1 fixes yrange but not key,
+      CVE-2023-25826), keep it off networks that don't need it, and put
+      authentication in front of its HTTP API.
+    cwe: [78]
+    tags: [apps, opentsdb, java, rce, injection]
+    references:
+      - title: NVD - CVE-2020-35476
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-35476
+
+  - id: app.opentsdb.cve-2023-25826
+    name: OpenTSDB Graph Command Injection Through key (CVE-2023-25826)
+    severity: critical
+    description: >-
+      OpenTSDB through 2.4.1 writes the graph request's key into a gnuplot
+      script without removing what ends its line, so a semicolon starts
+      gnuplot's system command, the gap in CVE-2020-35476's fix: yawast's
+      key ran sleep, and the graph's answer was delayed as asked. Anyone
+      who reaches OpenTSDB runs commands on the server.
+    remediation: >-
+      Update OpenTSDB to a build with the fix (2.5.0's), or block /q at
+      the proxy in front of it; keep it off networks that don't need it.
+    cwe: [78]
+    tags: [apps, opentsdb, java, rce, injection]
+    references:
+      - title: NVD - CVE-2023-25826
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-25826
+
+  - id: app.nexus.cve-2019-7238
+    name: Nexus Repository Content Selector JEXL Injection (CVE-2019-7238)
+    severity: critical
+    description: >-
+      Nexus Repository Manager 3 through 3.14.0 previews content selectors
+      for anyone, evaluating the JEXL expression it is given against the
+      stored assets with Java's classes within reach: yawast's expression
+      reached java.lang.Thread through reflection, and the assets returned
+      followed its truth. Anyone runs code on the server (exploited
+      widely).
+    remediation: >-
+      Update Nexus Repository to 3.15.0 or later.
+    cwe: [94, 917, 285]
+    tags: [apps, nexus, java, rce, injection]
+    references:
+      - title: NVD - CVE-2019-7238
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-7238
+
+  - id: app.ntopng.cve-2021-28073
+    name: ntopng Authentication Bypass (CVE-2021-28073)
+    severity: high
+    description: >-
+      ntopng 4.2 and earlier lets requests for static files (.css) past
+      its login, but cuts the path it opens at 255 bytes: a Lua page's
+      path padded with ./ until the cut drops the .css runs the page, for
+      anyone. yawast read the Autonomous Systems page that way, where
+      asked plainly it sends to the login. Anyone reaches every page and
+      API (the traffic seen, the hosts, the settings), and with the same
+      path trick opens other Lua files (CVE-2021-28074).
+    remediation: >-
+      Update ntopng past 4.2, and keep its web interface (port 3000) off
+      networks that don't need it.
+    cwe: [287, 22]
+    tags: [apps, ntopng, auth]
+    references:
+      - title: NVD - CVE-2021-28073
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-28073
+
+  - id: app.litellm.cve-2026-42208
+    name: LiteLLM Proxy Key SQL Injection (CVE-2026-42208)
+    severity: critical
+    description: >-
+      LiteLLM's proxy from 1.81.16 up to 1.83.7 writes a key from the
+      Authorization header into the SQL that looks keys up, when the key
+      doesn't start with sk- (those are hashed first): yawast's key closed
+      the quote and called pg_sleep, and the answer was delayed as asked.
+      Anyone who reaches the proxy reads and changes its database: the
+      proxy's keys, its users, and the provider credentials it holds
+      (exploited within days of disclosure).
+    remediation: >-
+      Update LiteLLM to 1.83.7 or later; until then, set disable_error_logs:
+      true under general_settings, which takes the path to the query away,
+      and rotate the proxy's keys and provider credentials.
+    cwe: [89]
+    tags: [apps, litellm, ai, sqli]
+    references:
+      - title: NVD - CVE-2026-42208
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-42208
+      - title: LiteLLM advisory GHSA-r75f-5x8p-qvmc
+        url: https://github.com/BerriAI/litellm/security/advisories/GHSA-r75f-5x8p-qvmc
+
+  - id: app.litellm.cve-2026-59822
+    name: LiteLLM MCP Endpoint Without Authentication (CVE-2026-59822)
+    severity: high
+    description: >-
+      LiteLLM's proxy before 1.84.0 falls back to an empty identity at its
+      MCP endpoint (/mcp/) when a key fails to validate: yawast's MCP
+      initialize, sent with a key that doesn't exist, was answered. Anyone
+      lists and calls the tools of the MCP servers the proxy fronts, with
+      the credentials it holds for them (exploited in the wild).
+    remediation: >-
+      Update LiteLLM to 1.84.0 or later, and keep the proxy's MCP endpoint
+      off networks that don't need it.
+    cwe: [287]
+    tags: [apps, litellm, ai, mcp, auth]
+    references:
+      - title: NVD - CVE-2026-59822
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-59822
+
+  - id: app.litellm.cve-2026-42271
+    name: LiteLLM MCP Stdio Test Runs Commands (CVE-2026-42271)
+    severity: critical
+    description: >-
+      LiteLLM's proxy from 1.74.2 up to 1.83.7 spawns the command an MCP
+      stdio configuration names at /mcp-rest/test/connection, for any key,
+      and Starlette before 1.0.1 (CVE-2026-48710, BadHost) lets a Host
+      header ending in "/?" make the request look like one for "/", a route
+      LiteLLM doesn't ask a key for: yawast's configuration, sent without a
+      key, ran sleep, and the answer was delayed as asked. Anyone runs
+      commands on the proxy's host (exploited in the wild).
+    remediation: >-
+      Update LiteLLM to 1.83.7 or later (the test endpoints then need an
+      admin) and Starlette to 1.0.1 or later; until then, block
+      /mcp-rest/test/ at the reverse proxy, and have it reject malformed
+      Host headers.
+    cwe: [78, 287]
+    tags: [apps, litellm, ai, mcp, rce]
+    references:
+      - title: NVD - CVE-2026-42271
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-42271
+      - title: LiteLLM advisory GHSA-v4p8-mg3p-g94g
+        url: https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g
+
+  - id: app.kibana.cve-2019-7609
+    name: Kibana Timelion Prototype Pollution (CVE-2019-7609)
+    severity: critical
+    description: >-
+      Kibana before 5.6.15 and 6.6.1 lets Timelion's props() set a path
+      through __proto__, so anyone who can run a Timelion expression
+      pollutes the Kibana process, and the next child process it starts
+      runs their code: this Kibana reports such a release and ran yawast's
+      (harmless) Timelion expression. The pollution itself wasn't tried: it
+      would last in the running Kibana until it restarts (exploited
+      widely).
+    remediation: >-
+      Update Kibana to 5.6.15, 6.6.1 or later; until then, turn Timelion off
+      (timelion.enabled: false) and require sign-in for Kibana.
+    cwe: [1321, 94]
+    tags: [apps, kibana, elastic, rce]
+    references:
+      - title: NVD - CVE-2019-7609
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-7609
+
+  - id: app.joomla.cve-2026-48907
+    name: Joomla JCE Administration Tasks Without Credentials (CVE-2026-48907)
+    severity: critical
+    description: >-
+      The JCE editor for Joomla before 2.9.99.5 runs its administration
+      tasks for anyone through the site's own index.php: yawast's request
+      for the control panel's feed task, without credentials or a token,
+      was answered. Anyone creates and imports editor profiles (with a form
+      token any page gives), and through a profile that allows PHP uploads
+      runs code (exploited widely, web shells).
+    remediation: >-
+      Update JCE to 2.9.99.5 or later (and Joomla); look for editor profiles
+      and uploaded PHP files nobody added.
+    cwe: [284, 862]
+    tags: [apps, joomla, auth, upload]
+    references:
+      - title: NVD - CVE-2026-48907
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-48907
+
+  - id: app.kestra.cve-2026-49869
+    name: Kestra Authentication Bypass by /configs (CVE-2026-49869)
+    severity: critical
+    description: >-
+      Kestra OSS before 1.0.45 and 1.3.21 lets any request whose path ends in
+      /configs past its Basic Auth filter, meant for the public
+      /api/v1/configs: yawast's request for a flow named configs, without
+      credentials, was answered by the API (404, no such flow) where the
+      rest of it asked for credentials. Anyone creates a flow named
+      configs, runs it, and so runs commands on the workers (exploited in
+      the wild).
+    remediation: >-
+      Update Kestra to 1.0.45, 1.3.21 or later; until then, block API paths
+      ending in /configs other than /api/v1/configs at the reverse proxy.
+    cwe: [287, 78]
+    tags: [apps, kestra, auth, rce]
+    references:
+      - title: NVD - CVE-2026-49869
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-49869
+      - title: Kestra advisory GHSA-5vc5-wxxq-3fjx
+        url: https://github.com/kestra-io/kestra/security/advisories/GHSA-5vc5-wxxq-3fjx
+
+  - id: app.liferay.cve-2024-25608
+    name: Liferay Portal Open Redirect (CVE-2024-25608)
+    severity: medium
+    description: >-
+      Liferay Portal through 7.4.3.18 (and DXP before 7.4 update 19)
+      checks redirects with HtmlUtil.escapeRedirect, which a U+FFFD
+      between another host and the portal's own lets past: links on the
+      portal's domain send people anywhere (used in phishing, exploited
+      widely). forward_jsp.jsp redirected to yawast's host.
+    remediation: >-
+      Update Liferay Portal to 7.4.3.19 or later (DXP: the fix pack or
+      update named in Liferay's advisory).
+    cwe: [601]
+    tags: [apps, liferay, java, redirect]
+    references:
+      - title: NVD - CVE-2024-25608
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-25608
+
+  - id: app.liferay.cve-2025-4388
+    name: Liferay Portal Marketplace Icon Reflected XSS (CVE-2025-4388)
+    severity: medium
+    description: >-
+      Liferay Portal 7.4.0 through 7.4.3.131 (and DXP through 2024.Q4.5)
+      writes the marketplace app manager's icon.jsp iconURL parameter into
+      the page unescaped: a link runs script in the portal's origin for
+      whoever follows it, signed in administrators included (exploited).
+    remediation: >-
+      Update Liferay Portal to 7.4.3.132 or later (DXP: the release named
+      in Liferay's advisory).
+    cwe: [79]
+    tags: [apps, liferay, java, xss]
+    references:
+      - title: NVD - CVE-2025-4388
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-4388
+
+  - id: app.liferay.cve-2025-4576
+    name: Liferay Portal Blogs Cover Caption Reflected XSS (CVE-2025-4576)
+    severity: medium
+    description: >-
+      Liferay Portal 7.4.0 through 7.4.3.133 (and DXP through 2025.Q1.4)
+      writes blogs' entry_cover_image_caption.jsp coverImageURL parameter
+      into the page unescaped: a link runs script in the portal's origin
+      for whoever follows it (exploited).
+    remediation: >-
+      Update Liferay Portal past 7.4.3.133, or to the DXP release named in
+      Liferay's advisory.
+    cwe: [79]
+    tags: [apps, liferay, java, xss]
+    references:
+      - title: NVD - CVE-2025-4576
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-4576
+
+  - id: app.liferay.cve-2020-7961
+    name: Liferay JSON Web Services Instantiate Any Class (CVE-2020-7961)
+    severity: critical
+    description: >-
+      Liferay Portal before 7.2.1 CE GA2 lets a JSON web service parameter
+      name its own class (+defaultData:<class>) and builds it from the value
+      with Jodd JSON, before any permission check: yawast's request, without
+      a session, had c3p0's WrapperConnectionPoolDataSource built and its
+      userOverridesAsString setter called (c3p0's parse error named
+      yawast's marker). Given hex there, c3p0 deserializes it, so anyone
+      runs code on the server (exploited widely).
+    remediation: >-
+      Update Liferay Portal to 7.2.1 CE GA2 or later (or apply the fix pack
+      for DXP); until then, block /api/jsonws at the proxy.
+    cwe: [502]
+    tags: [apps, liferay, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2020-7961
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-7961
+      - title: Code White - Liferay Portal JSON web service RCE
+        url: https://codewhitesec.blogspot.com/2020/03/liferay-portal-json-vulns.html
+
+  - id: app.marimo.cve-2026-39987
+    name: marimo Terminal Without Authentication (CVE-2026-39987)
+    severity: critical
+    description: >-
+      marimo before 0.23.0 opens its terminal WebSocket, /terminal/ws,
+      without checking the token its other endpoints ask for: yawast's
+      connection, without the token, was accepted and the server's shell
+      wrote its prompt to it. Anyone who reaches a marimo server in edit
+      mode runs commands on it (exploited in the wild).
+    remediation: >-
+      Update marimo to 0.23.0 or later, and keep notebook servers off
+      networks that don't need them.
+    cwe: [306]
+    tags: [apps, marimo, python, rce, auth]
+    references:
+      - title: NVD - CVE-2026-39987
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-39987
+
+  - id: app.metabase.cve-2026-72898
+    name: Metabase Password Reset SQL Injection (CVE-2026-72898)
+    severity: critical
+    description: >-
+      Metabase 0.58 to 0.63 (before 0.58.24, 0.59.21, 0.60.17, 0.61.11,
+      0.62.8 and 0.63.5, and the matching Enterprise releases) takes keys
+      beyond a password reset's token and password, and a user-id key
+      reaches the user lookup's SQL, where {"raw": "..."} is HoneySQL's raw
+      clause: yawast's reset, with an invalid token and a numeric user-id,
+      was refused for its token only, where fixed releases refuse the key.
+      Anyone runs SQL on the application database and makes themselves an
+      administrator (exploited in the wild before disclosure).
+    remediation: >-
+      Update Metabase to a fixed release of its line; check core_user for
+      administrators nobody added.
+    cwe: [89]
+    tags: [apps, metabase, sqli]
+    references:
+      - title: Bishop Fox - CVE-2026-72898
+        url: https://bishopfox.com/blog/critical-sql-injection-in-metabase-via-password-reset-cve-2026-72898
+
+  - id: app.monai-label.cve-2026-133968
+    name: MONAI Label Datastore Path Traversal (CVE-2026-133968)
+    severity: critical
+    description: >-
+      MONAI Label before 0.8.6 names an uploaded image after the image
+      parameter as given, ../ included, at PUT /datastore/image (and the
+      label upload), open to anyone with authentication off, as it ships:
+      yawast's marker, named labels/../yawast-<random>, was stored under
+      that name (it climbed back into the datastore, and was deleted).
+      Anyone writes files anywhere the server can, and so runs code
+      (exploited in the wild).
+    remediation: >-
+      Update MONAI Label to 0.8.6 or later, turn its authentication on, and
+      keep it off networks that don't need it; look for files that were
+      written outside the datastore.
+    cwe: [22, 434]
+    tags: [apps, monai, ai, upload, rce]
+    references:
+      - title: Safe Security - CVE-2026-133968
+        url: https://safe.security/resources/blog/cve-2026-133968-unauthenticated-path-traversal-to-code-execution-in-monai-label/
+
+  - id: app.mirth.cve-2023-43208
+    name: Mirth Connect XStream Deserialization (CVE-2023-43208)
+    severity: critical
+    description: >-
+      NextGen Mirth Connect before 4.4.1 deserializes an API request's XML
+      body with XStream before it asks for a login, and lets
+      commons-collections' transformers through its denylist (the fix for
+      CVE-2023-37679): yawast's inert ConstantTransformer was parsed (the
+      login asked for) where a class that doesn't exist failed. Chained
+      transformers run code, so anyone who reaches the API runs code on the
+      server (exploited in the wild).
+    remediation: >-
+      Update Mirth Connect to 4.4.1 or later, and keep its API (8443) off
+      networks that don't need it.
+    cwe: [502]
+    tags: [apps, mirth, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2023-43208
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-43208
+      - title: Horizon3.ai - Mirth Connect CVE-2023-43208
+        url: https://www.horizon3.ai/attack-research/disclosures/nextgen-mirth-connect-remote-code-execution-vulnerability-cve-2023-43208/
+
+  - id: app.zabbix.cve-2022-23131
+    name: Zabbix SAML Session Forgery (CVE-2022-23131)
+    severity: critical
+    description: >-
+      Zabbix's frontend from 5.4.0 to 5.4.8 (and 6.0 alphas), with SAML
+      sign-in on, takes the user from the session cookie's saml_data,
+      which it doesn't verify: yawast's cookie named Admin, and
+      index_sso.php signed it in as Admin (the session was signed out at
+      once). Anyone signs in as any user, the super administrator
+      included, and from there runs commands through scripts (exploited
+      widely).
+    remediation: >-
+      Update Zabbix to 5.4.9, 6.0.0beta2 or later; until then, turn SAML
+      sign-in off, or remove index_sso.php.
+    cwe: [290, 287]
+    tags: [apps, zabbix, auth, saml]
+    references:
+      - title: NVD - CVE-2022-23131
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-23131
+      - title: Zabbix ZBX-20350
+        url: https://support.zabbix.com/browse/ZBX-20350
+
+  - id: app.omi.cve-2021-38647
+    name: Microsoft OMI Unauthenticated Requests (CVE-2021-38647, OMIGOD)
+    severity: critical
+    description: >-
+      Microsoft's Open Management Infrastructure before 1.6.8-1, the
+      WS-Management service Azure installs with its Linux agents (Log
+      Analytics, Diagnostics, Automation), handles a request that carries
+      no Authorization header as root: yawast's enumeration, sent without
+      one, was answered with OMI's identity. Anyone who reaches it runs
+      commands on the server (SCX's ExecuteShellCommand); exploited widely,
+      ransomware included.
+    remediation: >-
+      Update OMI to 1.6.8-1 or later (the agents' updates carry it), and
+      keep 5985/5986 closed to networks that don't need it.
+    cwe: [287, 306]
+    tags: [apps, omi, azure, rce, auth]
+    references:
+      - title: NVD - CVE-2021-38647
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-38647
+
+  - id: app.ollama.cve-2024-39719
+    name: Ollama File Existence Disclosure (CVE-2024-39719)
+    severity: medium
+    description: >-
+      Ollama through 0.5.4 creates a model from a modelfile at any path on
+      the server (/api/create's path), and its error says whether the file
+      exists: yawast's request for /etc/passwd failed to parse, and one for
+      a made-up file was "no such file or directory". Ollama's API has no
+      authentication, so anyone who reaches it maps the server's files,
+      and uses its models (and the machine's GPUs) as well.
+    remediation: >-
+      Update Ollama to 0.5.5 or later, and keep its API (port 11434) on
+      localhost or behind a proxy that requires authentication: Ollama has
+      none of its own.
+    cwe: [203, 552]
+    tags: [apps, ollama, ai, information-disclosure]
+    references:
+      - title: NVD - CVE-2024-39719
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-39719
+
+  - id: app.wso2.cve-2022-29464
+    name: WSO2 File Upload Path Traversal (CVE-2022-29464)
+    severity: critical
+    description: >-
+      WSO2's products (API Manager 2.2.0 through 4.0.0, Identity Server
+      5.2.0 through 5.11.0, and others built on Carbon) take uploads to
+      /fileupload/toolsAny without authentication and write each where its
+      form field's name leads, ../ included: yawast's file, a random
+      marker, was served back from the authenticationendpoint web
+      application. Anyone writes a JSP there and runs code on the server
+      (exploited widely; CISA KEV).
+    remediation: >-
+      Apply WSO2's patch for WSO2-2021-1738 or update to a release that has
+      it, remove the file yawast left (authenticationendpoint/yw*.txt), and
+      look for JSP files nobody put in the web applications.
+    cwe: [22, 434]
+    tags: [apps, wso2, java, rce, upload]
+    references:
+      - title: NVD - CVE-2022-29464
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-29464
+
+  - id: app.xwiki.cve-2024-21650
+    name: XWiki Registration Groovy Injection (CVE-2024-21650)
+    severity: critical
+    description: >-
+      XWiki (2.2 to 14.10.16, 15.0 to 15.5.2, 15.6 to 15.7) renders a new
+      user's name as wiki syntax in the self-registration page's success
+      message, so a name that closes the message's markup runs macros,
+      Groovy among them: yawast registered an account whose first name
+      printed a product in Groovy, and the product was in the message.
+      Anyone who can register runs code on the server.
+    remediation: >-
+      Update XWiki to 14.10.17, 15.5.3 or 15.8 or later, or turn off
+      self-registration (or require an administrator's approval), and
+      remove the account yawast registered (yw<random>, an example.test
+      address).
+    cwe: [94, 95]
+    tags: [apps, xwiki, java, rce, injection]
+    references:
+      - title: NVD - CVE-2024-21650
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-21650
+
+  - id: app.zabbix.cve-2022-23134
+    name: Zabbix Setup Wizard Reachable After Installation (CVE-2022-23134)
+    severity: medium
+    description: >-
+      Zabbix's front end (5.4.0 to 5.4.8, 5.0 before 5.0.19) lets the
+      guest user reach setup.php at the wizard's last step after
+      installation, and takes the step from the client-side session
+      cookie, unsigned where it holds no session ID: yawast's cookie of
+      {"step":6} was served the wizard's database connection form, refused
+      without it. Anyone can rewrite the front end's configuration, point
+      it at a database of theirs, and so take over every account that
+      signs in.
+    remediation: >-
+      Update Zabbix to 5.4.9, 5.0.19 or 6.0 or later, and keep the front
+      end off networks that don't need it.
+    cwe: [284]
+    tags: [apps, zabbix, php, auth-bypass]
+    references:
+      - title: NVD - CVE-2022-23134
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-23134
+
+  - id: app.ray.cve-2023-48022
+    name: Ray Jobs API Without Credentials (CVE-2023-48022)
+    severity: critical
+    description: >-
+      Ray's dashboard serves its Jobs API without authentication: yawast
+      listed the cluster's jobs without credentials. The same API submits
+      jobs, shell commands and Python run on the cluster's machines, for
+      anyone who reaches it ("ShadowRay", exploited widely). Ray has no
+      fix: it holds that the dashboard isn't meant to be reachable outside
+      a strictly controlled network.
+    remediation: >-
+      Keep the dashboard and its API (port 8265) off any network you don't
+      control (bind it to localhost with --dashboard-host, firewall it),
+      put authentication in front of it (a proxy, or token authentication
+      in releases that have it), and look for jobs nobody recognizes.
+    cwe: [306, 94]
+    tags: [apps, ray, python, rce]
+    references:
+      - title: NVD - CVE-2023-48022
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-48022
+
+  - id: app.ray.cve-2023-6021
+    name: Ray Dashboard Log API File Read (CVE-2023-6021)
+    severity: high
+    description: >-
+      Ray before 2.8.1 serves a log file by a name relative to the node's
+      log directory, with ../ allowed, through the dashboard's API, which
+      has no authentication: yawast read /etc/passwd that way. Anyone who
+      reaches the dashboard reads any file the Ray user can: credentials,
+      cloud keys, the code and data of the cluster's jobs. The same
+      releases run a shell command built from the CPU profiler's format
+      (CVE-2023-6019).
+    remediation: >-
+      Update Ray to 2.8.1 or later, and keep the dashboard (port 8265) on a
+      network only the cluster's operators reach: Ray has no
+      authentication, and anyone who reaches it can submit jobs (code).
+    cwe: [22]
+    tags: [apps, ray, python, path-traversal]
+    references:
+      - title: NVD - CVE-2023-6021
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-6021
+
+  - id: app.solr.cve-2021-27905
+    name: Apache Solr Replication Server-Side Request Forgery (CVE-2021-27905)
+    severity: high
+    description: >-
+      Apache Solr 7.0.0 to 8.8.1 lets anyone ask a core's replication
+      handler to fetch its index from any URL (masterUrl, leaderUrl), and
+      the server requests it: yawast's URL, on a host that doesn't exist,
+      was taken and tried (the handler's details name it, with a failed
+      fetch). Anyone makes Solr send requests to hosts it can reach:
+      internal services, admin interfaces, cloud metadata; a real Solr at
+      the URL replaces the core's index with its own.
+    remediation: >-
+      Update Solr to 8.8.2 or later and set shardsWhitelist (allowUrls in
+      9.x) to the hosts replication may use; require authentication for
+      Solr's API, and keep it off networks that don't need it.
+    cwe: [918]
+    tags: [apps, solr, java, ssrf]
+    references:
+      - title: NVD - CVE-2021-27905
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-27905
+
+  - id: app.langflow.cve-2026-0770
+    name: Langflow Runs Code for Anyone Auto-Login Signs In (CVE-2026-0770)
+    severity: critical
+    description: >-
+      Langflow signs anyone in through /api/v1/auto_login when auto-login is
+      on (as it ships), and /api/v1/validate/code runs the code of a
+      signed-in user: with the token auto_login handed yawast, without
+      credentials, the posted function's decorator ran and returned the
+      product it computed. Anyone who reaches the server runs code on it
+      (CVE-2026-0770; exploited in the wild). Releases reported fixed still
+      do this while auto-login is on.
+    remediation: >-
+      Turn auto-login off (LANGFLOW_AUTO_LOGIN=false) and require API keys,
+      keep Langflow off networks that don't need it, and update it.
+    cwe: [306, 94]
+    tags: [apps, langflow, python, ai, rce]
+    references:
+      - title: NVD - CVE-2026-0770
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-0770
+      - title: NVD - CVE-2026-9198 (IBM Langflow OSS, the same flaw)
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-9198
+
   - id: app.langflow.cve-2025-3248
     name: Langflow Unauthenticated Code Execution (CVE-2025-3248)
     severity: critical
@@ -2120,6 +4395,26 @@ rules:
         url: https://horizon3.ai/attack-research/disclosures/unsafe-at-any-speed-abusing-python-exec-for-unauth-rce-in-langflow-ai/
       - title: CISA KEV - CVE-2025-3248
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+  - id: app.langflow.cve-2026-33017
+    name: Langflow Public Flow Build Runs Code (CVE-2026-33017)
+    severity: critical
+    description: >-
+      Langflow through 1.8.2 builds a public flow, for anyone, from a
+      "data" flow definition sent with the request in place of the stored
+      one, and loads the custom components in it, running their code:
+      yawast's component raised an exception holding a product it
+      computed. Anyone who knows a public flow's ID (a shared playground
+      link), or who can make one (auto_login hands out a superuser token
+      as Langflow ships), runs code on the server.
+    remediation: >-
+      Update Langflow to 1.9.0 or later, set LANGFLOW_AUTO_LOGIN=false, and
+      keep Langflow off networks that don't need it.
+    cwe: [94, 306]
+    tags: [apps, langflow, python, ai, rce]
+    references:
+      - title: GHSA-vwmf-pq79-vjvx
+        url: https://github.com/advisories/GHSA-vwmf-pq79-vjvx
 
   - id: app.openfire.cve-2023-32315
     name: Openfire Admin Console Authentication Bypass (CVE-2023-32315)
@@ -2416,6 +4711,28 @@ rules:
       - title: CVE-2019-20933
         url: https://nvd.nist.gov/vuln/detail/CVE-2019-20933
 
+  - id: app.gotenberg.cve-2026-40281
+    name: Gotenberg ExifTool Argument Injection (CVE-2026-40281)
+    severity: critical
+    description: >-
+      Gotenberg through 8.30.1 passes PDF metadata values to ExifTool one
+      argument per line without removing newlines, so a value adds
+      ExifTool arguments of its own, and ExifTool's ${TAG;expression}
+      formatting runs Perl: yawast's Title added an argument that
+      multiplied two numbers, and the product came back as the PDF's
+      title. Gotenberg has no authentication as it ships: anyone who
+      reaches it runs commands on the server.
+    remediation: >-
+      Update Gotenberg to 8.31.0 or later, and keep it reachable only by
+      the services that convert documents through it.
+    cwe: [88, 94]
+    tags: [apps, gotenberg, go, rce, injection]
+    references:
+      - title: NVD - CVE-2026-40281
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-40281
+      - title: GHSA-q7r4-hc83-hf2q
+        url: https://github.com/gotenberg/gotenberg/security/advisories/GHSA-q7r4-hc83-hf2q
+
   - id: app.gradio.cve-2024-1561
     name: Gradio component_server Arbitrary File Read (CVE-2024-1561)
     severity: high
@@ -2450,6 +4767,23 @@ rules:
     references:
       - title: GHSA-6qm2-wpxq-7qh2 (CVE-2023-51449)
         url: https://github.com/gradio-app/gradio/security/advisories/GHSA-6qm2-wpxq-7qh2
+
+  - id: app.gradio.cve-2024-1728
+    name: Gradio File Read Through a File Input (CVE-2024-1728)
+    severity: high
+    description: >-
+      Gradio before 4.19.2 takes any path on the server as the "upload" of
+      a file input (File, Files, UploadButton) and copies that file into
+      its cache, where /file= serves it: yawast sent /etc/passwd as an
+      input of the app's and read the copy back. Anyone reads the server's
+      files through any app with a file input.
+    remediation: >-
+      Update Gradio to 4.19.2 or later.
+    cwe: [22, 29]
+    tags: [apps, gradio, python, ai, traversal, disclosure]
+    references:
+      - title: NVD - CVE-2024-1728
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-1728
 
   - id: app.webmin.cve-2019-15107
     name: Webmin password_change.cgi Backdoor (CVE-2019-15107)
@@ -2709,6 +5043,27 @@ rules:
       - title: CISA KEV - CVE-2023-28432
         url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 
+  - id: app.ofbiz.cve-2024-45195
+    name: Apache OFBiz viewdatafile Without Credentials (CVE-2024-45195)
+    severity: critical
+    description: >-
+      Apache OFBiz before 18.12.16 renders views requested after a page
+      that needs no login without checking the login, a bypass of the
+      fixes for CVE-2024-32113, CVE-2024-36104 and CVE-2024-38856: yawast
+      reached webtools' Work With Data Files page through forgotPassword,
+      where asked directly it is the login page. That view reads a data
+      file from a URL and saves it wherever it is told, so anyone writes a
+      JSP into a web application and runs code on the server (exploited
+      widely; CISA KEV).
+    remediation: >-
+      Update OFBiz to 18.12.16 or later, and look for JSP files nobody put
+      in its web applications.
+    cwe: [425, 288]
+    tags: [apps, ofbiz, java, rce, auth]
+    references:
+      - title: NVD - CVE-2024-45195
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-45195
+
   - id: app.ofbiz.cve-2024-45507
     name: Apache OFBiz StatsSinceStart Server-Side Request (CVE-2024-45507)
     severity: critical
@@ -2792,6 +5147,25 @@ rules:
       - title: GHSA-xx2m-gmwg-mf3r (CVE-2025-49001)
         url: https://github.com/dataease/dataease/security/advisories/GHSA-xx2m-gmwg-mf3r
 
+  - id: app.dataease.cve-2025-32966
+    name: DataEase H2 JDBC URL Code Execution (CVE-2025-32966)
+    severity: critical
+    description: >-
+      DataEase through 2.10.7 connects its datasource check to whatever H2
+      URL it is given, INIT included, so the URL's SQL runs, and H2's
+      CREATE ALIAS runs Java: yawast's INIT selected from a random table
+      and H2's error named it. It needs a session, which CVE-2025-49001
+      (a token with any signature, through 2.10.10) gives anyone, so
+      anyone runs code on the server.
+    remediation: >-
+      Update DataEase to 2.10.11 or later (2.10.8 fixes the URL check,
+      2.10.11 the token filter as well).
+    cwe: [94, 74]
+    tags: [apps, dataease, java, rce]
+    references:
+      - title: NVD - CVE-2025-32966
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-32966
+
   - id: app.xwiki.cve-2025-24893
     name: XWiki SolrSearch Groovy Injection (CVE-2025-24893)
     severity: critical
@@ -2830,6 +5204,68 @@ rules:
     references:
       - title: GHSA-2858-8cfx-69m9 (CVE-2024-31982)
         url: https://github.com/xwiki/xwiki-platform/security/advisories/GHSA-2858-8cfx-69m9
+
+  - id: app.teamcity.cve-2026-63077
+    name: JetBrains TeamCity XStream Deserialization (CVE-2026-63077)
+    severity: critical
+    description: >-
+      JetBrains TeamCity On-Premises before 2025.11.7 and 2026.1.3
+      deserializes the agent polling protocol's XStream data without
+      resetting its type permissions: anyone who reaches the server runs
+      commands as it (exploited, ransomware included). This server's login
+      page shows an affected release; not tried, since the proof is the
+      attack, and JetBrains' security patch plugin fixes a server without
+      changing its version.
+    remediation: >-
+      Update TeamCity to 2025.11.7, 2026.1.3 or later, or install
+      JetBrains' security patch plugin until you can.
+    cwe: [502]
+    tags: [apps, teamcity, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2026-63077
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-63077
+
+  - id: app.teamcity.cve-2026-136858
+    name: JetBrains TeamCity Build Agent Impersonation (CVE-2026-136858)
+    severity: critical
+    description: >-
+      JetBrains TeamCity On-Premises before 2026.1.7, 2026.2.3 and 2026.3
+      doesn't check an agent's authorization token when it registers:
+      anyone who reaches the server poses as an authorized build agent and
+      receives its builds and their secrets (exploited). This server's
+      login page shows an affected release; not tried, since posing as an
+      agent takes its builds, and JetBrains' security patch plugin fixes a
+      server without changing its version.
+    remediation: >-
+      Update TeamCity to 2026.1.7, 2026.2.3, 2026.3 or later, or install
+      JetBrains' security patch plugin, and rotate secrets that builds
+      have used.
+    cwe: [639, 287]
+    tags: [apps, teamcity, java, auth]
+    references:
+      - title: NVD - CVE-2026-136858
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-136858
+
+  - id: app.teamcity.cve-2023-42793
+    name: JetBrains TeamCity Authentication Bypass Through /RPC2 (CVE-2023-42793)
+    severity: critical
+    description: >-
+      JetBrains TeamCity On-Premises before 2023.05.4 skips authentication
+      for any request whose path ends in /RPC2: yawast's request for an
+      administrator's access tokens with /RPC2 appended was answered by
+      the REST API (and refused without it). A POST to the same path
+      creates an access token for the administrator, with which anyone
+      controls the server and runs code on it and its build agents.
+      Exploited widely (CISA KEV).
+    remediation: >-
+      Update TeamCity to 2023.05.4 or later (or apply JetBrains' security
+      patch plugin), revoke access tokens nobody recognizes, and keep the
+      server off the internet.
+    cwe: [288]
+    tags: [apps, teamcity, java, auth]
+    references:
+      - title: NVD - CVE-2023-42793
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-42793
 
   - id: app.teamcity.cve-2024-27199
     name: JetBrains TeamCity Path Traversal Past the Login (CVE-2024-27199)
@@ -2949,6 +5385,45 @@ rules:
     references:
       - title: NVD - CVE-2023-6063
         url: https://nvd.nist.gov/vuln/detail/CVE-2023-6063
+
+  - id: app.wordpress.cve-2024-1698
+    name: WordPress NotificationX SQL Injection (CVE-2024-1698)
+    severity: critical
+    description: >-
+      The NotificationX plugin for WordPress, through 2.8.2, puts the type
+      its analytics route is given into an UPDATE as a column's name,
+      unescaped, and the route is open to anyone: yawast's type closed the
+      name's backticks with a subquery that slept, and the answer was
+      delayed as asked. Anyone runs SQL on the site's database: users'
+      password hashes, and every other table.
+    remediation: >-
+      Update NotificationX to 2.8.3 or later, and change the passwords of
+      the site's accounts if it ran a vulnerable release while reachable.
+    cwe: [89]
+    tags: [apps, wordpress, php, sqli]
+    references:
+      - title: NVD - CVE-2024-1698
+        url: https://nvd.nist.gov/vuln/detail/CVE-2024-1698
+
+  - id: app.wordpress.cve-2021-32790
+    name: WooCommerce Store API SQL Injection (CVE-2021-32790)
+    severity: critical
+    description: >-
+      WooCommerce 3.3 to 5.5.0 (fixed in each branch) decodes the taxonomy
+      of an attribute count asked of the Store API's collection-data route
+      twice more and puts it into SQL unescaped, and the route is open to
+      anyone: yawast's taxonomy closed the query with a sleep, and the
+      answer was delayed as asked. Anyone runs SQL on the shop's database:
+      customers, orders, and the site's accounts.
+    remediation: >-
+      Update WooCommerce to 5.5.1 (or the fixed release of its branch) or
+      later, and change the passwords of the site's accounts if it ran a
+      vulnerable release while reachable.
+    cwe: [89]
+    tags: [apps, wordpress, woocommerce, php, sqli]
+    references:
+      - title: NVD - CVE-2021-32790
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-32790
 
   - id: app.wordpress.cve-2023-28121
     name: WordPress WooCommerce Payments Authentication Bypass (CVE-2023-28121)

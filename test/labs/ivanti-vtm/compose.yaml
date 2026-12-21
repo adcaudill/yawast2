@@ -1,0 +1,10 @@
+# Ivanti Virtual Traffic Manager 22.7R1 for apps.ivanti-vtm (CVE-2024-7593:
+# the admin wizard skips authentication with error=1). VulnCheck's image
+# (the EULA accepted for the lab); no fixed release has one. See README.md.
+#   docker compose -f test/labs/ivanti-vtm/compose.yaml up -d
+services:
+  vtm-227r1:
+    image: vulncheck/vtm:22.7R1
+    platform: linux/amd64
+    environment: {ZEUS_EULA: accept, ZEUS_PASS: lab-only-password}
+    ports: ["127.0.0.1:10975:9090"]

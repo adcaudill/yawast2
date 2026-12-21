@@ -1,0 +1,45 @@
+# ImageMagick and Ghostscript behind vulhub's upload page (index.php: an
+# upload measured with identify), for http.upload's image-command probe,
+# vulhub's images: ImageMagick 6.9.2-10 (CVE-2016-3714, ImageTragick; and
+# its Ghostscript 9.26), Ghostscript 9.23 (CVE-2018-16509, CVE-2018-19475,
+# CVE-2019-6116), 9.25 (CVE-2018-19475), 9.26 (CVE-2019-6116), and
+# ImageMagick 7.1.0-49 with Ghostscript 9.56.1 (fixed). A self-hosted
+# interactsh-server answers the lab's DNS (*.oast.example.com), for --oob
+# (CVE-2016-3718: an MVG's url: fetched). See README.md.
+#   docker compose -f test/labs/image-processors/compose.yaml up -d
+x-php: &php
+  platform: linux/amd64
+  networks: [oob]
+  dns: [172.31.53.10]
+  command: ["php", "-t", "/var/www/html", "-S", "0.0.0.0:8080"]
+  volumes: ["./index.php:/var/www/html/index.php:ro"]
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.53.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.53.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.53.10}}
+    ports: ["127.0.0.1:10878:80"]
+  im-6.9.2-10:
+    <<: *php
+    image: vulhub/imagemagick:6.9.2-10-php
+    ports: ["127.0.0.1:10870:8080"]
+  gs-9.23:
+    <<: *php
+    image: vulhub/imagemagick:7.0.8-10-php
+    ports: ["127.0.0.1:10866:8080"]
+  gs-9.25:
+    <<: *php
+    image: vulhub/imagemagick:7.0.8-20-php
+    ports: ["127.0.0.1:10867:8080"]
+  gs-9.26:
+    <<: *php
+    image: vulhub/imagemagick:7.0.8-27-php
+    ports: ["127.0.0.1:10868:8080"]
+  gs-9.56.1:
+    <<: *php
+    image: vulhub/imagemagick:7.1.0-49-php
+    ports: ["127.0.0.1:10869:8080"]

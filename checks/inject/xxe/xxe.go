@@ -46,8 +46,10 @@ var files = []file{
 // the response is the finding. Requests with JSON bodies are also sent as
 // XML with the same entity, since some frameworks parse either, and
 // parameters whose value is an XML document get the same document (Solr's
-// XML query parser, CVE-2017-12629). Each request shape (and each such
-// parameter) is tested once.
+// XML query parser, CVE-2017-12629). XML bodies are also sent as an XOP
+// package (MTOM) whose element includes the file (xop.go): SOAP stacks
+// that refuse a DOCTYPE fetch an include. Each request shape (and each
+// such parameter) is tested once.
 type Check struct{}
 
 func (Check) Meta() engine.Meta {
@@ -55,8 +57,8 @@ func (Check) Meta() engine.Meta {
 		ID:   "inject.xxe",
 		Name: "XML external entities",
 		Description: "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with " +
-			"an external entity that reads a system file, and reports requests whose responses contain the file " +
-			"(or, with --oob, whose parser fetches the entity).",
+			"an external entity that reads a system file, and XML bodies as MTOM with an XOP include of it, and reports " +
+			"requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "XML files uploaded where the site takes uploads."}},
@@ -91,6 +93,10 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		}
 		done[shape] = true
 		if f := test(ctx, env, c, targets); f != nil {
+			env.Emit(*f)
+			continue
+		}
+		if f := xop(ctx, env, c, targets); f != nil {
 			env.Emit(*f)
 			continue
 		}

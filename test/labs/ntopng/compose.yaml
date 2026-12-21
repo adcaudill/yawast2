@@ -1,0 +1,29 @@
+# ntopng, for apps.ntopng (CVE-2021-28073: a .css request skips the login,
+# and the path is cut at 255 bytes): 4.2 (vulhub's image) and the current
+# release (ntop's image, which publishes only latest), each with its own
+# Redis, as "redis" on its own network. See README.md.
+#   docker compose -f test/labs/ntopng/compose.yaml up -d
+networks:
+  n42:
+  nlatest:
+services:
+  redis-42:
+    image: redis:6.2-alpine
+    networks: {n42: {aliases: [redis]}}
+  ntopng-42:
+    image: vulhub/ntopng:4.2
+    platform: linux/amd64
+    environment: {REDIS_SERVER: "redis:6379"}
+    networks: [n42]
+    depends_on: [redis-42]
+    ports: ["127.0.0.1:10825:3000"]
+  redis-latest:
+    image: redis:6.2-alpine
+    networks: {nlatest: {aliases: [redis]}}
+  ntopng-latest:
+    image: ntop/ntopng:latest
+    platform: linux/amd64
+    command: ["-r", "redis:6379", "-i", "lo"]
+    networks: [nlatest]
+    depends_on: [redis-latest]
+    ports: ["127.0.0.1:10826:3000"]

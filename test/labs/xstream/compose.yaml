@@ -1,0 +1,28 @@
+# vulhub's XStream sample (a Spring Boot app reading the request body with
+# XStream), built from app/ against 1.4.16 (CVE-2021-29505) and 1.4.17
+# (fixed), for inject.deserialization's out-of-band XStream probe. A
+# self-hosted interactsh-server answers the lab's DNS (*.oast.example.com)
+# for --oob. See README.md.
+#   docker compose -f test/labs/xstream/compose.yaml up -d --build
+networks:
+  oob:
+    ipam:
+      config: [{subnet: 172.31.51.0/24}]
+services:
+  interactsh:
+    image: projectdiscovery/interactsh-server:latest
+    command: ["-d", "oast.example.com", "-ip", "172.31.51.10", "-skip-acme", "-t", "lab-only-oob-token", "-duc"]
+    networks: {oob: {ipv4_address: 172.31.51.10}}
+    ports: ["127.0.0.1:10844:80"]
+  xstream-1416:
+    build: {context: ./app, args: {XSTREAM: "1.4.16"}}
+    platform: linux/amd64
+    networks: [oob]
+    dns: [172.31.51.10]
+    ports: ["127.0.0.1:10845:8080"]
+  xstream-1417:
+    build: {context: ./app, args: {XSTREAM: "1.4.17"}}
+    platform: linux/amd64
+    networks: [oob]
+    dns: [172.31.51.10]
+    ports: ["127.0.0.1:10846:8080"]

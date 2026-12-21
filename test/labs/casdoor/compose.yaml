@@ -1,0 +1,12 @@
+# Casdoor's all-in-one images (with their own database), for the generic
+# inject.sqli (CVE-2022-24124: the organization list's field, the column
+# it filters on, reaches SQL, without signing in): 1.13.0 and 1.14.0
+# (fixed; there's no 1.13.1 image). See README.md.
+#   docker compose -f test/labs/casdoor/compose.yaml up -d
+services:
+  casdoor-1130:
+    image: casbin/casdoor-all-in-one:v1.13.0
+    ports: ["127.0.0.1:10766:8000"]
+  casdoor-1140:
+    image: casbin/casdoor-all-in-one:v1.14.0
+    ports: ["127.0.0.1:10767:8000"]

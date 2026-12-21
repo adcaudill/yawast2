@@ -22,6 +22,9 @@ probes:
 
   - {path: /server-status, rule: http.files.server-status, match: 'Apache Server Status for', tech: server:apache}
   - {path: /server-info, rule: http.files.server-status, match: 'Apache Server Information', tech: server:apache}
+  # JBoss 4.x and EAP 4.2 to 5.0's status servlet, open where the JMX console
+  # is secured (CVE-2010-1428): the requests in progress, with their clients.
+  - {path: /status, rule: http.files.jboss-status, match: '<title>Tomcat Status</title>'}
 
 
   - {path: /.svn/entries, rule: http.files.svn, match: '^(?:\d+\s*$|<\?xml)', not_html: true}

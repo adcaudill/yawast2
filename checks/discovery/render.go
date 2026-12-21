@@ -191,6 +191,7 @@ type renderRun struct {
 	forms      []facts.Form
 	knownForms map[string]bool
 	linked     map[string]bool
+	loaded     []string // files the pages loaded (facts.LoadedFiles)
 	visited    map[string]bool
 	shellPages map[string]bool // crawled pages that are shells
 	crawled    map[string]bool // every crawled HTML page
@@ -336,6 +337,7 @@ func (r *renderRun) collectRequests() {
 	if r.seenReq == nil {
 		r.seenReq = map[string]bool{}
 	}
+	r.loaded = append(r.loaded, r.tab.Loaded()...)
 	for _, req := range r.tab.Requests() {
 		u, err := url.Parse(req.URL)
 		if err != nil {
@@ -413,6 +415,7 @@ func (r *renderRun) save(rendered int) {
 	engine.Append(env.KB, facts.Points, r.points.list...)
 	r.points.held.Note(env, "were not followed or tested")
 	engine.Append(env.KB, facts.APIRequests, r.requests...)
+	engine.Append(env.KB, facts.LoadedFiles, r.loaded...)
 	engine.Append(env.KB, facts.CapturedLogins, r.captured...)
 	engine.Append(env.KB, facts.ClientRoutes, r.routes...)
 

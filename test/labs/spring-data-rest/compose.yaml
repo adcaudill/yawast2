@@ -1,0 +1,14 @@
+# vulhub's Spring Data REST example (customers over REST), built from app/
+# against Spring Data REST 2.6.6 (CVE-2017-8046: a JSON Patch path is
+# evaluated as SpEL) and 2.6.9 (fixed), for apps.spring-data-rest. See
+# README.md.
+#   docker compose -f test/labs/spring-data-rest/compose.yaml up -d --build
+services:
+  rest-266:
+    build: {context: ./app, args: {REST: "2.6.6.RELEASE"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10854:8080"]
+  rest-269:
+    build: {context: ./app, args: {REST: "2.6.9.RELEASE"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10855:8080"]

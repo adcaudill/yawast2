@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,8 +12,10 @@ import (
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 )
 
 // csrfSite serves forms with tokens, each checked differently:
@@ -130,5 +133,47 @@ func TestCSRFValidationRefusedForm(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10}, CSRFValidation{})
 	if fs := enginetest.Find(rep, "http.csrf.token-not-validated"); len(fs) != 0 {
 		t.Errorf("a form its own token couldn't submit was reported: %+v", fs[0].Location)
+	}
+}
+
+// capturedJSON seeds a JSON request the site's script made with a cookie.
+type capturedJSON struct{ base string }
+
+func (capturedJSON) Meta() engine.Meta {
+	return engine.Meta{ID: "test.captured-json", Name: "captured JSON", Description: "test fixture", Phase: engine.PhaseDiscovery}
+}
+
+func (c capturedJSON) Run(_ context.Context, env *engine.Env) error {
+	engine.Append(env.KB, facts.APIRequests, browser.Request{Method: http.MethodPost, URL: c.base + "/api/cart",
+		ContentType: "application/json", Body: `{"item":"apple","qty":1}`, Cookie: "session=abc", Page: c.base + "/",
+		Headers: map[string]string{"Content-Type": "application/json"}, Status: 200})
+	return nil
+}
+
+// TestCSRFJSONAsText: an API that reads JSON whatever its content type
+// (FastAPI before 0.65.2) is reported; one that refuses text/plain isn't.
+func TestCSRFJSONAsText(t *testing.T) {
+	for _, lax := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/api/cart" || r.Method != http.MethodPost {
+				fmt.Fprint(w, "<html><body>shop</body></html>")
+				return
+			}
+			if c, err := r.Cookie("session"); err != nil || c.Value != "abc" {
+				http.Error(w, `{"detail":"no session"}`, http.StatusUnauthorized)
+				return
+			}
+			if !lax && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+				http.Error(w, `{"detail":"value is not a valid dict"}`, http.StatusUnprocessableEntity)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"added":"apple","qty":1}`)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, capturedJSON{base: srv.URL}, CSRFValidation{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleCSRFJSONAsText)) == 1; got != lax {
+			t.Errorf("reads JSON whatever its type %v: reported %v", lax, got)
+		}
 	}
 }

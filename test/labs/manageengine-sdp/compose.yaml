@@ -1,0 +1,18 @@
+# ManageEngine ServiceDesk Plus for apps.manageengine-sdp: build 11305
+# (CVE-2021-44077: /RestAPI/ImportTechnicians answers without
+# authentication) and 11306 (fixed), built from ManageEngine's public
+# archive. See README.md.
+#   docker compose -f test/labs/manageengine-sdp/compose.yaml up -d --build
+x-sdp: &sdp
+  platform: linux/amd64
+services:
+  sdp-11305:
+    <<: *sdp
+    build: {context: ., args: {BUILD: "11305"}}
+    image: yawast-lab/sdp:11305
+    ports: ["127.0.0.1:11000:8080"]
+  sdp-11306:
+    <<: *sdp
+    build: {context: ., args: {BUILD: "11306"}}
+    image: yawast-lab/sdp:11306
+    ports: ["127.0.0.1:11001:8080"]

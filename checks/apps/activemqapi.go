@@ -44,9 +44,6 @@ func (ActiveMQAPI) Meta() engine.Meta {
 }
 
 func (ActiveMQAPI) Run(ctx context.Context, env *engine.Env) error {
-	isActiveMQ := func(body []byte, h http.Header) bool {
-		return bytes.Contains(body, []byte("<title>Apache ActiveMQ")) || bytes.Contains(body, []byte(" : ActiveMQ Console</title>")) || strings.Contains(h.Get("WWW-Authenticate"), "ActiveMQRealm")
-	}
 	activemq := false
 	for _, ex := range pages(env) {
 		if isActiveMQ(ex.Body, ex.Response.Header) {
@@ -91,4 +88,11 @@ func (ActiveMQAPI) Run(ctx context.Context, env *engine.Env) error {
 	env.Emit(finding.Finding{RuleID: ruleActiveMQAPI, Confidence: finding.ConfidenceCertain,
 		Location: finding.Location{URL: endpoint, Method: http.MethodGet}, Evidence: ev})
 	return nil
+}
+
+// isActiveMQ reports whether a page is ActiveMQ's web console (or its
+// realm asking for credentials).
+func isActiveMQ(body []byte, h http.Header) bool {
+	return bytes.Contains(body, []byte("<title>Apache ActiveMQ")) || bytes.Contains(body, []byte(" : ActiveMQ Console</title>")) ||
+		strings.Contains(h.Get("WWW-Authenticate"), "ActiveMQRealm")
 }

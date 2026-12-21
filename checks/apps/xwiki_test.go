@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -53,6 +54,43 @@ func TestXWikiGroovy(t *testing.T) {
 		}
 		if got[ruleXWikiSolr] != run["Main/SolrSearch"] || got[ruleXWikiDatabase] != run["Main/DatabaseSearch"] {
 			t.Errorf("%v: %v", run, rep.Findings)
+		}
+	}
+}
+
+// xwikiRegisterPrint is the Groovy a registration's first name prints.
+var xwikiRegisterPrint = regexp.MustCompile(`println\((\d+)\*(\d+)\)`)
+
+// TestXWikiRegister: a registration that runs the first name's Groovy in
+// its success message is reported; one that shows the name as written
+// isn't.
+func TestXWikiRegister(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.Path == "/":
+				http.Redirect(w, r, "/xwiki/bin/view/Main/", http.StatusFound)
+			case r.URL.Path == "/xwiki/bin/register/XWiki/XWikiRegister" && r.Method == http.MethodGet:
+				fmt.Fprint(w, `<html><form><input name="register_first_name"><input name="form_token" value="tok1"></form></html>`)
+			case r.URL.Path == "/xwiki/bin/register/XWiki/XWikiRegister":
+				_ = r.ParseForm()
+				first := r.PostForm.Get("register_first_name")
+				out := first
+				if m := xwikiRegisterPrint.FindStringSubmatch(first); m != nil && vulnerable && r.PostForm.Get("form_token") == "tok1" {
+					a, _ := strconv.Atoi(m[1])
+					b, _ := strconv.Atoi(m[2])
+					out = strconv.Itoa(a * b)
+				}
+				fmt.Fprintf(w, "<html>%s Yawast: Registration successful.</html>", out)
+			default:
+				fmt.Fprint(w, `<html data-xwiki-rest-url="/xwiki/rest/wikis/xwiki/spaces/Main/pages/WebHome"></html>`)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, XWikiRegister{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleXWikiRegister)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
 		}
 	}
 }

@@ -1,0 +1,17 @@
+# Apache Struts 2 uploads, for apps.struts-upload: vulhub's upload sample
+# (app/) built against 2.5.32 (S2-066 and S2-067), 2.5.33 (S2-067) and
+# 6.4.0 (S2-067 still: the old upload interceptor). See README.md.
+#   docker compose -f test/labs/struts-upload/compose.yaml up -d --build
+services:
+  struts-2532:
+    build: {context: ./app, args: {STRUTS: "2.5.32"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10831:8080"]
+  struts-2533:
+    build: {context: ./app, args: {STRUTS: "2.5.33"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10832:8080"]
+  struts-640:
+    build: {context: ./app, args: {STRUTS: "6.4.0", FILEUPLOAD: "1.5"}}
+    platform: linux/amd64
+    ports: ["127.0.0.1:10833:8080"]

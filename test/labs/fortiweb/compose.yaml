@@ -1,0 +1,11 @@
+# Fortinet FortiWeb 7.6.3 for apps.fortiweb (CVE-2025-64446: the REST
+# API's path and ../ reach cgi-bin/fwbcgi past authentication).
+# VulnCheck's image; it needs privileges for its networking, and serves
+# the management interface's HTTPS on port 43 (HTTP on 8). No fixed
+# release has an image. See README.md.
+#   docker compose -f test/labs/fortiweb/compose.yaml up -d
+services:
+  fortiweb-763:
+    image: vulncheck/fortiweb:7.6.3
+    privileged: true
+    ports: ["127.0.0.1:10976:43"]

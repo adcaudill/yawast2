@@ -1,0 +1,55 @@
+# Craft CMS for the generic checks and CVE-2023-41892 (the conditions/render
+# action builds any object the request describes, for anyone): vulhub's
+# 4.4.14 image and the same updated to 4.4.15 (fixed, fixed/). Each has its
+# own MySQL, as "db" on its own network; install.sh installs Craft on first
+# start. See README.md.
+#   docker compose -f test/labs/craftcms/compose.yaml up -d --build
+networks:
+  c4414:
+  c4415:
+  c5511:
+  c5617:
+x-db: &db
+  image: mysql:8.0
+  environment: {MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: craft}
+x-craft: &craft
+  platform: linux/amd64
+  entrypoint: ["sh", "/install.sh"]
+  volumes: ["./install.sh:/install.sh:ro"]
+services:
+  db-4414:
+    <<: *db
+    networks: {c4414: {aliases: [db]}}
+  craft-4414:
+    <<: *craft
+    image: vulhub/craftcms:4.4.14
+    networks: [c4414]
+    depends_on: [db-4414]
+    ports: ["127.0.0.1:10726:80"]
+  db-4415:
+    <<: *db
+    networks: {c4415: {aliases: [db]}}
+  craft-4415:
+    <<: *craft
+    build: {context: ./fixed, args: {CRAFT: "4.4.15"}}
+    networks: [c4415]
+    depends_on: [db-4415]
+    ports: ["127.0.0.1:10727:80"]
+  db-5511:
+    <<: *db
+    networks: {c5511: {aliases: [db]}}
+  craft-5511:
+    <<: *craft
+    image: vulhub/craftcms:5.5.1.1
+    networks: [c5511]
+    depends_on: [db-5511]
+    ports: ["127.0.0.1:10822:80"]
+  db-5617:
+    <<: *db
+    networks: {c5617: {aliases: [db]}}
+  craft-5617:
+    <<: *craft
+    build: {context: ./fixed, args: {BASE: "5.5.1.1", CRAFT: "5.6.17"}}
+    networks: [c5617]
+    depends_on: [db-5617]
+    ports: ["127.0.0.1:10823:80"]

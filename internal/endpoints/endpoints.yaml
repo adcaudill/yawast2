@@ -90,8 +90,10 @@ products:
 
   - name: GeoServer
     pages: ['<title>GeoServer', 'GeoServerBasePage/']
-    # Its root is often a 404: the application is under /geoserver/.
-    probe: {path: /geoserver/web/, match: '<title>GeoServer'}
+    # Its root is often a 404: the application is under /geoserver/. The web
+    # console's page shows its title only after a redirect and a session
+    # (2.25), so the probe asks WMS for its capabilities, which name it.
+    probe: {path: "/geoserver/wms?service=WMS&request=GetCapabilities&version=1.3.0", match: 'GeoServer Web Map Service'}
     endpoints:
       # The demo requests' form: it fetches url (on GeoServer's own host)
       # and posts body to it.
@@ -99,6 +101,15 @@ products:
         path: /geoserver/TestWfsPost
         content_type: application/x-www-form-urlencoded
         body: "url={origin}%2Fgeoserver%2Fows&body="
+      # A map drawn from a style document (SLD) posted as the body, the map's
+      # other parameters in the query: the SLD's parser resolved external
+      # entities before 2.25.6 and 2.26.2 (CVE-2025-58360). The layer is
+      # GeoServer's demo layer; its name is what an entity replaces.
+      - method: POST
+        path: /geoserver/wms
+        query: "service=WMS&version=1.1.0&request=GetMap&width=100&height=100&format=image/png&bbox=-180,-90,180,90"
+        content_type: application/xml
+        body: '<?xml version="1.0" encoding="UTF-8"?><StyledLayerDescriptor version="1.0.0"><NamedLayer><Name>topp:states</Name></NamedLayer></StyledLayerDescriptor>'
 
   - name: YApi
     pages: ['<title>YApi-']
@@ -165,6 +176,120 @@ products:
       - path: /wp-json/learnpress/v1/courses
         query: "c_fields=ID"
 
+  - name: Perfect Survey (WordPress plugin)
+    pages: ['/wp-content/plugins/perfect-survey/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/perfect-survey/readme.txt, match: '(?i)=== Perfect Survey'}
+    endpoints:
+      # A survey's question, by ID, for visitors (404 for one that
+      # doesn't exist: the plugin's answer, so kept).
+      - {path: /wp-admin/admin-ajax.php, query: "action=get_question&question_id=1", any_status: true}
+
+  - name: Secure Copy Content Protection (WordPress plugin)
+    pages: ['/wp-content/plugins/secure-copy-content-protection/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/secure-copy-content-protection/README.txt, match: '(?i)=== Secure Copy Content Protection'}
+    endpoints:
+      # Its subscribers' export, by protection ID, which visitors can ask.
+      - {path: /wp-admin/admin-ajax.php, query: "action=ays_sccp_results_export_file&sccp_id[]=1&type=json"}
+
+  - name: Simple File List (WordPress plugin)
+    pages: ['/wp-content/plugins/simple-file-list/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/simple-file-list/readme.txt, match: '(?i)=== Simple File List'}
+    endpoints:
+      # Its download script, by file name: open to anyone.
+      - {path: /wp-content/plugins/simple-file-list/includes/ee-downloader.php, query: "eeFile=document.pdf"}
+
+  - name: Documentor (WordPress plugin)
+    pages: ['/wp-content/plugins/documentor-lite/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/documentor-lite/readme.txt, match: '(?i)=== Documentor'}
+    endpoints:
+      # Its guides' search, for visitors, by guide (docid).
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=doc_search_results&term=guide&docid=1"
+
+  - name: RSVPMaker (WordPress plugin)
+    pages: ['/wp-content/plugins/rsvpmaker/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/rsvpmaker/README.txt, match: '(?i)=== RSVPMaker'}
+    endpoints:
+      # An event template's schedule; post_id in the query string is the one
+      # used.
+      - {path: /wp-json/rsvpmaker/v1/sked/1, query: "post_id=1"}
+
+  - name: Simple Link Directory (WordPress plugin)
+    pages: ['/wp-content/plugins/simple-link-directory/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/simple-link-directory/readme.txt, match: '(?i)=== Simple Link Directory'}
+    endpoints:
+      # A visitor's upvote of a list's link.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=qcopd_upvote_action&post_id=1&meta_title=Link&meta_link=https%3A%2F%2Fexample.com%2F&li_id=1"
+
+  - name: Web Directory Free (WordPress plugin)
+    pages: ['/wp-content/plugins/web-directory-free/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/web-directory-free/readme.txt, match: '(?i)=== Web Directory Free'}
+    endpoints:
+      # The map's marker information, by location.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=w2dc_get_map_marker_info&locations_ids%5B%5D=1"
+
+  - name: Personal Dictionary (WordPress plugin)
+    pages: ['/wp-content/plugins/personal-dictionary/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/personal-dictionary/README.txt, match: '(?i)=== Personal Dictionary'}
+    endpoints:
+      # The word game's next word, from the groups chosen.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=ays_pd_ajax&function=ays_pd_game_find_word&groupsIds%5B%5D=1"
+
+  - name: WP Hotel Booking (WordPress plugin)
+    pages: ['/wp-content/plugins/wp-hotel-booking/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/wp-hotel-booking/readme.txt, match: '(?i)=== WP Hotel Booking'}
+    endpoints:
+      # The rooms search, by dates, guests and room type.
+      - {path: /wp-json/wphb/v1/rooms/search-rooms, query: "check_in_date=2035-01-10&check_out_date=2035-01-12&adults=1&max_child=0&room_type=1"}
+
+  - name: Ubigeo de Peru (WordPress plugin)
+    pages: ['/wp-content/plugins/ubigeo-peru/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/ubigeo-peru/README.txt, match: '(?i)=== Ubigeo de Per'}
+    endpoints:
+      # The address form's provinces, by department.
+      - method: POST
+        path: /wp-admin/admin-ajax.php
+        content_type: application/x-www-form-urlencoded
+        body: "action=rt_ubigeo_load_provincias_address&idDepa=1"
+
+  - name: Page View Count (WordPress plugin)
+    pages: ['/wp-content/plugins/page-views-count/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/page-views-count/readme.txt, match: '(?i)=== Page View Count'}
+    endpoints:
+      # A post's view counts; post_ids in the query string is the one used
+      # (the route's own allows only IDs).
+      - {path: /wp-json/pvc/v1/view/1, query: "post_ids=1"}
+
+  - name: Asgaros Forum (WordPress plugin)
+    pages: ['/wp-content/plugins/asgaros-forum/']
+    when: ['/wp-content/|/wp-includes/']
+    probe: {path: /wp-content/plugins/asgaros-forum/readme.txt, match: '(?i)=== Asgaros Forum'}
+    endpoints:
+      # A topic's subscription, from the forum page (its default address).
+      - {path: /forum/, query: "subscribe_topic=1"}
+
   - name: Paid Memberships Pro (WordPress plugin)
     pages: ['/wp-content/plugins/paid-memberships-pro/']
     when: ['/wp-content/|/wp-includes/']
@@ -186,6 +311,45 @@ products:
     probe: {path: /api/v1/version, match: '"currentVersion"\s*:'}
     # Its attachments' downloads, by path.
     directories: [/download]
+
+  - name: Ray
+    pages: ['<title>Ray Dashboard</title>']
+    endpoints:
+      # The dashboard's CPU profiler (py-spy), for any worker; pid 1 is a
+      # sample, and the format names the output.
+      - {path: /worker/cpu_profile, query: "pid=1&duration=1&format=flamegraph"}
+
+  - name: Node-RED Dashboard
+    pages: ['<body[^>]*ng-app="ui"', '/ui_base/']
+    # Node-RED's editor (or its dashboard) shows: the dashboard's page,
+    # at /ui/ (the one way its pages show).
+    when: ['<title>Node-RED', 'ng-app="ui"']
+    probe: {path: /ui/, match: 'ng-app="ui"'}
+    # node-red-dashboard's own files (widgets' scripts and styles), which
+    # nothing links to.
+    directories: [/ui_base/js, /ui_base/css]
+
+  - name: Jellyfin
+    pages: ['<title>Jellyfin</title>']
+    probe: {path: /System/Info/Public, match: '"ProductName"\s*:\s*"Jellyfin Server"'}
+    endpoints:
+      # Fetches an image by URL for the library's artwork.
+      - {path: /Images/Remote, query: "imageUrl=https://example.com/poster.jpg"}
+
+  - name: Casdoor
+    pages: ['<title>Casdoor']
+    endpoints:
+      # The admin pages' organization list, filtered by a column (field)
+      # holding a value; open without signing in.
+      - {path: /api/get-organizations, query: "p=1&pageSize=10&value=built-in&sortField=&sortOrder=&field=name"}
+
+  - name: GoCD
+    pages: ['/go/assets/', 'GoCD']
+    probe: {path: /go/api/v1/health, match: '"health"\s*:\s*"OK"'}
+    endpoints:
+      # The business continuity add-on's plugin download, by name: open
+      # without signing in.
+      - {path: /go/add-on/business-continuity/api/plugin, query: "folderName=external&pluginName=plugin.jar"}
 
   - name: Grafana
     pages: ['grafanaBootData']

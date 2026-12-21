@@ -1,0 +1,13 @@
+# Jellyfin, for the generic inject.ssrf (CVE-2021-29490: /Images/Remote
+# fetches any URL, for anyone, and answers with what it got): 10.7.2 and
+# 10.7.3 (fixed). The official images. 10.7.2 listens on the same port
+# inside and out (8096), so the scan's address for it is one it can fetch
+# itself, as a server's public address is. See README.md.
+#   docker compose -f test/labs/jellyfin/compose.yaml up -d
+services:
+  jellyfin-1072:
+    image: jellyfin/jellyfin:10.7.2
+    ports: ["127.0.0.1:8096:8096"]
+  jellyfin-1073:
+    image: jellyfin/jellyfin:10.7.3
+    ports: ["127.0.0.1:10761:8096"]

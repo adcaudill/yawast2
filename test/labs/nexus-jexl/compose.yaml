@@ -1,0 +1,26 @@
+# Nexus Repository Manager 3, for apps.nexus-jexl (CVE-2019-7238: the
+# content selector preview runs JEXL for anyone): 3.14.0 and 3.15.0
+# (fixed), the official images; setup.sh stores one component in each (the
+# preview needs an asset). See README.md.
+#   docker compose -f test/labs/nexus-jexl/compose.yaml up -d
+x-setup: &setup
+  image: curlimages/curl:latest
+  entrypoint: ["sh", "/setup.sh"]
+  volumes: ["./setup.sh:/setup.sh:ro"]
+services:
+  nexus-3140:
+    image: sonatype/nexus3:3.14.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10860:8081"]
+  setup-3140:
+    <<: *setup
+    environment: {NEXUS: "nexus-3140:8081"}
+    depends_on: [nexus-3140]
+  nexus-3150:
+    image: sonatype/nexus3:3.15.0
+    platform: linux/amd64
+    ports: ["127.0.0.1:10861:8081"]
+  setup-3150:
+    <<: *setup
+    environment: {NEXUS: "nexus-3150:8081"}
+    depends_on: [nexus-3150]

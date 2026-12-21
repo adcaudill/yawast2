@@ -1,0 +1,18 @@
+# SonarQube Community Edition (its embedded database), for apps.sonarqube
+# (CVE-2020-27986: /api/settings/values readable without credentials):
+# 8.4.2 and 8.6.0 (forced authentication by default). The official
+# images, amd64 only; Elasticsearch's bootstrap checks off, as Docker
+# Desktop's VM fails them. See README.md.
+#   docker compose -f test/labs/sonarqube/compose.yaml up -d
+x-sonar: &sonar
+  platform: linux/amd64
+  environment: {SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"}
+services:
+  sonarqube-842:
+    <<: *sonar
+    image: sonarqube:8.4.2-community
+    ports: ["127.0.0.1:10768:9000"]
+  sonarqube-860:
+    <<: *sonar
+    image: sonarqube:8.6.0-community
+    ports: ["127.0.0.1:10769:9000"]

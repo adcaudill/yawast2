@@ -557,6 +557,7 @@
       "http.files.git",
       "http.files.env",
       "http.files.server-status",
+      "http.files.jboss-status",
       "http.files.svn",
       "http.files.hg",
       "http.files.bzr",
@@ -1688,6 +1689,40 @@
     ]
   },
   {
+    "id": "apps.activemq-fileserver",
+    "name": "Apache ActiveMQ fileserver upload (CVE-2016-3088)",
+    "description": "On ActiveMQ's console, PUTs /fileserver/ a text file holding a random marker, reads it back, and deletes it: the marker served means anyone stores files the fileserver's MOVE places anywhere on disk.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.activemq.cve-2016-3088"
+    ]
+  },
+  {
+    "id": "apps.activemq-jolokia",
+    "name": "Apache ActiveMQ Jolokia addNetworkConnector (CVE-2026-34197)",
+    "description": "On ActiveMQ, adds through Jolokia a network connector whose vm:// URI loads a broker configuration from a URL (the out-of-band host with --oob), and removes it at once: accepted, or the URL fetched, means whoever reaches Jolokia runs code. Changes the broker for a moment.",
+    "phase": "active",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "apps",
+      "activemq",
+      "java",
+      "rce",
+      "jolokia"
+    ],
+    "rules": [
+      "app.activemq.cve-2026-34197"
+    ]
+  },
+  {
     "id": "apps.adminer-ssrf",
     "name": "Adminer shows what its Elasticsearch driver fetched (CVE-2021-21311)",
     "description": "On Adminer's sign-in form, signs in once with the Elasticsearch driver and the server set to a page example.com answers 404 for: its page in Adminer's error means Adminer shows what it fetches from any host. One sign-in attempt, without credentials.",
@@ -1835,7 +1870,8 @@
       "default-credentials"
     ],
     "rules": [
-      "app.apisix.cve-2020-13945"
+      "app.apisix.cve-2020-13945",
+      "app.apisix.cve-2022-24112"
     ]
   },
   {
@@ -1852,6 +1888,24 @@
     ],
     "rules": [
       "app.apisix-dashboard.cve-2021-45232"
+    ]
+  },
+  {
+    "id": "apps.artifactory",
+    "name": "JFrog Artifactory anonymous token and takeover chain (CVE-2026-42018, CVE-2026-42016, CVE-2026-82329)",
+    "description": "On Artifactory, posts Access's AWS token exchange with and without a trailing slash: a token for the anonymous user from the slash, where the bare path is refused, is CVE-2026-42018. With that token, reads the version, and reports CVE-2026-42016 and CVE-2026-82329 from it.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "artifactory",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.artifactory.cve-2026-42018",
+      "app.artifactory.cve-2026-42016",
+      "app.artifactory.cve-2026-82329"
     ]
   },
   {
@@ -1878,6 +1932,25 @@
     ]
   },
   {
+    "id": "apps.bitbucket",
+    "name": "Atlassian Bitbucket archive argument injection (CVE-2022-36804)",
+    "description": "On Bitbucket, asks a public repository's archive with a prefix that adds --exec=sleep n to git archive, timed: the answer delayed as asked is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "bitbucket",
+      "atlassian",
+      "java",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.bitbucket.cve-2022-36804",
+      "app.bitbucket.cve-2026-21589"
+    ]
+  },
+  {
     "id": "apps.budibase-webhook",
     "name": "Budibase authorization bypass through a webhook path (CVE-2026-31816)",
     "description": "On Budibase, asks /api/integrations (401 without a session) with ?/webhooks/trigger appended: the list in the answer means every app API is reachable without credentials.",
@@ -1894,6 +1967,23 @@
     ]
   },
   {
+    "id": "apps.cacti-remote-agent",
+    "name": "Cacti remote agent command injection (CVE-2022-46169)",
+    "description": "On Cacti before 1.2.23 (include/cacti_version), asks remote_agent.php for poll data with and without X-Forwarded-For: 127.0.0.1: answered only with it, anyone passes as the poller and reaches the poller_id command injection. Nothing runs (the data source asked for doesn't exist).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "cacti",
+      "php",
+      "rce",
+      "auth-bypass"
+    ],
+    "rules": [
+      "app.cacti.cve-2022-46169"
+    ]
+  },
+  {
     "id": "apps.calibre-export",
     "name": "calibre content server arbitrary file read (CVE-2024-6781)",
     "description": "On calibre's content server, asks the calibredb export command for a book's extra file ../(...)/etc/passwd: the file in the answer means anyone reads any file.",
@@ -1907,6 +1997,39 @@
     ],
     "rules": [
       "app.calibre.cve-2024-6781"
+    ]
+  },
+  {
+    "id": "apps.cockpit",
+    "name": "Cockpit CMS NoSQL injection calling PHP functions (CVE-2020-35847, CVE-2020-35846)",
+    "description": "On Cockpit, asks the password reset route for the user {\"$func\": \"var_dump\"}: var_dump's output means anyone calls PHP functions (and reads users) through MongoLite's operators.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "cockpit",
+      "php",
+      "nosqli"
+    ],
+    "rules": [
+      "app.cockpit.cve-2020-35847"
+    ]
+  },
+  {
+    "id": "apps.coldfusion",
+    "name": "Adobe ColdFusion file inclusion (CVE-2023-26360)",
+    "description": "Posts ColdFusion's CKEditor file manager CFC, with _cfclient=true, _variables naming ../../etc/passwd as the class: the file in the answer means anyone reads (and includes) the server's files.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "coldfusion",
+      "java",
+      "lfi",
+      "rce"
+    ],
+    "rules": [
+      "app.coldfusion.cve-2023-26360"
     ]
   },
   {
@@ -1927,9 +2050,90 @@
     ]
   },
   {
+    "id": "apps.confluence",
+    "name": "Atlassian Confluence OGNL and setup flaws (CVE-2023-22527, CVE-2023-22515, CVE-2023-22518, and older)",
+    "description": "On Confluence, sends text-inline.vm an OGNL expression that only sets a header to a chosen product (CVE-2023-22527), and reports five more exploited flaws from the version its pages show.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "confluence",
+      "atlassian",
+      "java",
+      "ognl",
+      "rce"
+    ],
+    "rules": [
+      "app.confluence.cve-2023-22527",
+      "app.confluence.cve-2023-22515",
+      "app.confluence.cve-2023-22518",
+      "app.confluence.cve-2022-26134",
+      "app.confluence.cve-2021-26084",
+      "app.confluence.cve-2019-3396",
+      "app.confluence.cve-2026-21589",
+      "app.confluence.cve-2021-26085"
+    ]
+  },
+  {
+    "id": "apps.couchdb",
+    "name": "Apache CouchDB duplicate roles privilege escalation (CVE-2017-12635)",
+    "description": "On CouchDB, signs up a user whose document has two roles keys, the first a harmless role of yawast's own: the role in the user's session means anyone signing up can make themselves an administrator. The user is deleted.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "couchdb",
+      "auth",
+      "privilege-escalation"
+    ],
+    "rules": [
+      "app.couchdb.cve-2017-12635"
+    ]
+  },
+  {
+    "id": "apps.craftcms",
+    "name": "Craft CMS remote code execution (CVE-2023-41892, CVE-2025-32432, CVE-2024-56145)",
+    "description": "On Craft CMS, posts conditions/render with a behavior that builds Guzzle's FnStream to call phpcredits (which only prints PHP's credits), and the image transform action the same; asks the home page with ?--templatesPath= a missing directory (register_argc_argv). Credits, or the page not found, mean anyone runs code.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "craftcms",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.craftcms.cve-2023-41892",
+      "app.craftcms.cve-2025-32432",
+      "app.craftcms.cve-2024-56145"
+    ]
+  },
+  {
+    "id": "apps.crushftp",
+    "name": "CrushFTP authentication bypasses (CVE-2025-31161, CVE-2025-54309)",
+    "description": "On CrushFTP, reports both bypasses from the web interface's build date; at --level intrusive, signs in as crushadmin with an AWS4 Authorization header naming it (CVE-2025-31161), reads the session's user back, and signs it out.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "crushftp",
+      "auth"
+    ],
+    "rules": [
+      "app.crushftp.cve-2025-31161",
+      "app.crushftp.cve-2025-54309"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Signs in as crushadmin with an AWS4 Authorization header naming it (CVE-2025-31161), reads the session's user back, and signs that session out."
+      }
+    ]
+  },
+  {
     "id": "apps.dataease",
-    "name": "DataEase authentication bypasses (CVE-2024-56511, CVE-2025-49001)",
-    "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials.",
+    "name": "DataEase authentication bypasses and H2 URL (CVE-2024-56511, CVE-2025-49001, CVE-2025-32966)",
+    "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials. Through the token, has the datasource check connect to an in-memory H2 URL whose INIT selects from a random table: H2's error naming it means the SQL ran.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -1940,7 +2144,8 @@
     ],
     "rules": [
       "app.dataease.cve-2024-56511",
-      "app.dataease.cve-2025-49001"
+      "app.dataease.cve-2025-49001",
+      "app.dataease.cve-2025-32966"
     ],
     "requires": [
       {
@@ -2023,6 +2228,40 @@
     ]
   },
   {
+    "id": "apps.drupal-jsonapi",
+    "name": "Drupal JSON:API SQL injection and access bypass (CVE-2026-9082, CVE-2026-154269)",
+    "description": "On Drupal's JSON:API, filters a node collection with an IN value whose array key holds a marker and a parenthesis: PDO's error showing the marker in the SQL means anyone writes into the query (PostgreSQL sites).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.drupal.cve-2026-9082",
+      "app.drupal.cve-2026-154269"
+    ]
+  },
+  {
+    "id": "apps.drupal-rest",
+    "name": "Drupal REST unserialize (CVE-2019-6340)",
+    "description": "On Drupal, sends REST (POST and PATCH, hal_json) a link field whose options are a Guzzle FnStream calling phpinfo() when destroyed: phpinfo's output means anyone runs code. Nothing is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "drupal",
+      "php",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.drupal.cve-2019-6340"
+    ]
+  },
+  {
     "id": "apps.drupalgeddon",
     "name": "Drupal 7 SQL injection, Drupalgeddon (CVE-2014-3704)",
     "description": "On Drupal, posts the login form a name[] key holding updatexml() over a SELECT computing a product: the product in MySQL's error means array keys reach SQL. A read-only expression.",
@@ -2102,7 +2341,30 @@
       "disclosure"
     ],
     "rules": [
-      "app.flink.cve-2020-17519"
+      "app.flink.cve-2020-17519",
+      "app.flink.cve-2020-17518"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Uploads a random marker named ../../tmp/yw\u003crandom\u003e.txt to the jar upload handler (CVE-2020-17518) and reads it back where the log handler can; the marker stays in /tmp."
+      }
+    ]
+  },
+  {
+    "id": "apps.fortiweb",
+    "name": "Fortinet FortiWeb API path traversal to fwbcgi (CVE-2025-64446)",
+    "description": "On FortiWeb, asks cgi-bin/fwbcgi through the REST API's path and ../, without a CGIINFO header: fwbcgi's answer, where it's refused directly and the API wants a sign-in, is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "fortinet",
+      "traversal",
+      "auth"
+    ],
+    "rules": [
+      "app.fortiweb.cve-2025-64446"
     ]
   },
   {
@@ -2130,6 +2392,37 @@
     ]
   },
   {
+    "id": "apps.geoserver-jiffle",
+    "name": "GeoServer Jiffle code injection (CVE-2022-24816)",
+    "description": "Posts GeoServer's WPS a ras:Jiffle script whose comment closes into a Java class throwing a product the server computes: the product in the answer means anyone runs code through WPS.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.geoserver.cve-2022-24816"
+    ]
+  },
+  {
+    "id": "apps.geoserver-service",
+    "name": "GeoServer service security bypassed by a prefix (CVE-2026-129243)",
+    "description": "Asks GeoServer's WFS to drop a stored query that doesn't exist as service=WFS and as service=x/WFS: the first refused and the second answered by WFS means anyone runs administrators' operations. Nothing changes.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "geoserver",
+      "auth"
+    ],
+    "rules": [
+      "app.geoserver.cve-2026-129243"
+    ]
+  },
+  {
     "id": "apps.geoserver-sqli",
     "name": "GeoServer OGC filter SQL injection (CVE-2023-25157)",
     "description": "On GeoServer, asks WFS GetFeature for each layer's string attribute with a strStartsWith filter closing the SQL: the database's error naming a computed text means anyone runs SQL on the layer's store.",
@@ -2154,6 +2447,56 @@
     ]
   },
   {
+    "id": "apps.gitlab",
+    "name": "GitLab ExifTool code execution and local file paths (CVE-2021-22205, CVE-2026-85706)",
+    "description": "On GitLab, uploads to /uploads/user, without signing in, a DjVu image whose annotation runs Perl's sleep(n) in ExifTool: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands on the server; and posts the Files API, through /repository/%66iles/, an upload path of the server's that exists and one that doesn't: told apart, Rails opened them. Nothing is stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlab",
+      "ruby",
+      "rce",
+      "upload"
+    ],
+    "rules": [
+      "app.gitlab.cve-2021-22205",
+      "app.gitlab.cve-2026-85706"
+    ]
+  },
+  {
+    "id": "apps.gitlab-ci-lint",
+    "name": "GitLab CI Lint API without credentials (CVE-2021-39935)",
+    "description": "On GitLab, posts the CI Lint API a configuration without credentials, and with --oob one including a file from the out-of-band host: linted, or the host looked up, means anyone has GitLab request URLs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlab",
+      "ssrf"
+    ],
+    "rules": [
+      "app.gitlab.cve-2021-39935"
+    ]
+  },
+  {
+    "id": "apps.gitlist",
+    "name": "GitList search option injection (CVE-2018-1000533)",
+    "description": "On GitList, searches a repository for --open-files-in-pager=sleep n;: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands through git grep.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gitlist",
+      "php",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.gitlist.cve-2018-1000533"
+    ]
+  },
+  {
     "id": "apps.glassfish-traversal",
     "name": "GlassFish admin listener file read (CVE-2017-1000028)",
     "description": "On GlassFish, requests /etc/passwd from the admin listener (the scanned origin, and port 4848) through /theme/META-INF/ and overlong UTF-8 dots (%c0%ae): the file means any file can be read. Reads only.",
@@ -2171,9 +2514,75 @@
     ]
   },
   {
+    "id": "apps.glpi",
+    "name": "GLPI htmLawed test page function call (CVE-2022-35914)",
+    "description": "Asks htmLawed's test page (GLPI's vendor/htmlawed) to filter text with sprintf as its hook, and without: the text formatted only with the hook means anyone calls any PHP function (exec: commands).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "glpi",
+      "php",
+      "rce"
+    ],
+    "rules": [
+      "app.glpi.cve-2022-35914"
+    ]
+  },
+  {
+    "id": "apps.goanywhere",
+    "name": "Fortra GoAnywhere MFT license servlet deserialization (CVE-2025-10035, CVE-2023-0669)",
+    "description": "On GoAnywhere, reports both licensing servlet flaws from the version its login page's title shows.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "goanywhere",
+      "java",
+      "deserialization"
+    ],
+    "rules": [
+      "app.goanywhere.cve-2025-10035",
+      "app.goanywhere.cve-2023-0669"
+    ]
+  },
+  {
+    "id": "apps.gotenberg",
+    "name": "Gotenberg ExifTool argument injection (CVE-2026-40281)",
+    "description": "On Gotenberg, writes a PDF's metadata with a value whose newline adds an ExifTool argument that runs Perl multiplying two random numbers: the product in the returned PDF means anyone runs commands. Nothing is stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gotenberg",
+      "go",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.gotenberg.cve-2026-40281"
+    ]
+  },
+  {
+    "id": "apps.gpustack",
+    "name": "GPUStack loopback administrator (CVE-2026-102895)",
+    "description": "Asks GPUStack's /v2/users/me without credentials, then with X-GPUStack-Real-IP: 127.0.0.1: an administrator answered means anyone administers the server with that header. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "gpustack",
+      "ai",
+      "auth"
+    ],
+    "rules": [
+      "app.gpustack.cve-2026-102895"
+    ]
+  },
+  {
     "id": "apps.gradio-files",
     "name": "Gradio arbitrary file read (CVE-2024-1561, CVE-2023-51449)",
-    "description": "On Gradio (its /config), has component_server copy /etc/passwd into the cache and reads it (CVE-2024-1561), and uploads a small marker file and reads /etc/passwd through ../ from its directory (CVE-2023-51449). Writes only into Gradio's temporary cache.",
+    "description": "On Gradio (its /config), has component_server copy /etc/passwd into the cache and reads it (CVE-2024-1561), and uploads a small marker file and reads /etc/passwd through ../ from its directory (CVE-2023-51449), and sends /etc/passwd as a file input of the app's (CVE-2024-1728). Writes only into Gradio's temporary cache.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -2186,7 +2595,8 @@
     ],
     "rules": [
       "app.gradio.cve-2024-1561",
-      "app.gradio.cve-2023-51449"
+      "app.gradio.cve-2023-51449",
+      "app.gradio.cve-2024-1728"
     ]
   },
   {
@@ -2203,6 +2613,39 @@
     ],
     "rules": [
       "app.grafana.cve-2025-4123"
+    ]
+  },
+  {
+    "id": "apps.grafana-snapshot",
+    "name": "Grafana snapshots without a login (CVE-2021-39226)",
+    "description": "On Grafana, asks /api/snapshots/:key (the route's placeholder taken literally) and a random key: a snapshot answered for the placeholder alone means anyone reads, and deletes, the site's snapshots. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "auth",
+      "disclosure"
+    ],
+    "rules": [
+      "app.grafana.cve-2021-39226"
+    ]
+  },
+  {
+    "id": "apps.grafana-sql",
+    "name": "Grafana SQL expressions run DuckDB (CVE-2024-9264)",
+    "description": "On Grafana, with the scan's credentials, posts a SQL expression reading /etc/passwd with DuckDB's read_blob: the file in the answer means any Viewer reads files and runs commands on the server.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "grafana",
+      "go",
+      "rce",
+      "lfi"
+    ],
+    "rules": [
+      "app.grafana.cve-2024-9264"
     ]
   },
   {
@@ -2249,6 +2692,39 @@
     ]
   },
   {
+    "id": "apps.h2o",
+    "name": "H2O-3 file lookup and read (CVE-2024-5550, CVE-2023-6038)",
+    "description": "On H2O-3, looks the server's files up with Typeahead (/etc/passwd found) and imports /etc/passwd to read its first lines through the parse setup (deleting the frame after): anyone reads the server's files.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "h2o",
+      "java",
+      "ai",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.h2o.cve-2024-5550",
+      "app.h2o.cve-2023-6038"
+    ]
+  },
+  {
+    "id": "apps.hfs",
+    "name": "Rejetto HFS 3 forgeable sessions (CVE-2026-61500)",
+    "description": "Reads HFS 3's release from its Server header: 3.0.0 up to 3.2.1 signs session cookies with a key from Math.random, whose outputs its login discloses, so anyone forges an administrator's session (firm).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "hfs",
+      "auth"
+    ],
+    "rules": [
+      "app.hfs.cve-2026-61500"
+    ]
+  },
+  {
     "id": "apps.hugegraph",
     "name": "Apache HugeGraph Gremlin sandbox bypass (CVE-2024-27348)",
     "description": "On Apache HugeGraph Server, sends /gremlin a read of a system property the sandbox refuses, and the same read after renaming the script's thread (put back after): allowed, the sandbox is bypassed and Gremlin runs any code. Reads one property; writes nothing and starts no process.",
@@ -2288,6 +2764,22 @@
     ]
   },
   {
+    "id": "apps.icingaweb2",
+    "name": "Icinga Web 2 file read (CVE-2022-24716)",
+    "description": "On Icinga Web 2, asks its library route for /etc/passwd (lib/icinga/icinga-php-thirdparty/etc/passwd): the file served means anyone reads the server's files. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "icinga",
+      "php",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.icingaweb2.cve-2022-24716"
+    ]
+  },
+  {
     "id": "apps.influxdb",
     "name": "InfluxDB JWT with an empty secret (CVE-2019-20933)",
     "description": "On InfluxDB 1.x, sends SHOW DATABASES with a JWT naming admin signed with an empty secret, after an anonymous one is refused: the list returned means anyone can act as any user. Read only.",
@@ -2301,6 +2793,21 @@
     ],
     "rules": [
       "app.influxdb.cve-2019-20933"
+    ]
+  },
+  {
+    "id": "apps.ivanti-vtm",
+    "name": "Ivanti Virtual Traffic Manager admin wizard authentication bypass (CVE-2024-7593)",
+    "description": "On vTM, asks the admin wizard's local users section with error=1 after it's sent to sign in without: the create-user form served without a session is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ivanti",
+      "auth"
+    ],
+    "rules": [
+      "app.ivanti-vtm.cve-2024-7593"
     ]
   },
   {
@@ -2344,6 +2851,24 @@
           "\u003c2.442"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.jenkins-sandbox",
+    "name": "Jenkins Script Security sandbox bypass (CVE-2019-1003029, CVE-2019-1003000)",
+    "description": "On Jenkins, has Script Security's checkScript check a class whose constructor calls Thread.sleep(n): the answer delayed as asked (confirmed with controls and the delay doubled) means anyone who can read Jenkins runs code.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jenkins",
+      "java",
+      "rce",
+      "sandbox"
+    ],
+    "rules": [
+      "app.jenkins.cve-2019-1003029",
+      "app.jenkins.cve-2019-1003000"
     ]
   },
   {
@@ -2417,6 +2942,25 @@
     ]
   },
   {
+    "id": "apps.jira",
+    "name": "Atlassian Jira file reads and contact form template injection (CVE-2026-21589, CVE-2021-26086, CVE-2019-11581)",
+    "description": "On Jira, asks for WEB-INF/web.xml through a web resource's '..::' path and through /s/…/_/;/: the deployment descriptor served is the finding. Reports the contact form's template injection when the version is affected and the form is on. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "jira",
+      "atlassian",
+      "java",
+      "traversal"
+    ],
+    "rules": [
+      "app.jira.cve-2026-21589",
+      "app.jira.cve-2021-26086",
+      "app.jira.cve-2019-11581"
+    ]
+  },
+  {
     "id": "apps.joomla-api",
     "name": "Joomla API information disclosure (CVE-2023-23752)",
     "description": "On Joomla, asks the web services API for /v1/config/application?public=true: the site's configuration (database credentials included) in the answer is the finding. Only the settings' names are kept. One GET request.",
@@ -2449,8 +2993,72 @@
     ]
   },
   {
+    "id": "apps.joomla-jce",
+    "name": "Joomla JCE administration tasks without credentials (CVE-2026-48907)",
+    "description": "Asks the site for JCE's cpanel.feed administration task without credentials or a token: the feed answered means anyone runs JCE's administration tasks, profile imports included. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "joomla",
+      "auth",
+      "upload"
+    ],
+    "rules": [
+      "app.joomla.cve-2026-48907"
+    ]
+  },
+  {
+    "id": "apps.kafka-ui",
+    "name": "kafka-ui Groovy message filter (CVE-2023-52251)",
+    "description": "On kafka-ui, searches a topic's messages with the Groovy filter a*b == product and with the product off by one: messages for one and none for the other mean anyone runs code on the server. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kafka",
+      "java",
+      "rce"
+    ],
+    "rules": [
+      "app.kafka-ui.cve-2023-52251"
+    ]
+  },
+  {
+    "id": "apps.kestra",
+    "name": "Kestra authentication bypass by /configs (CVE-2026-49869)",
+    "description": "On Kestra with Basic Auth, asks for a flow named configs without credentials: answered by the API (404, not 401) means anyone creates and runs flows past the filter. Nothing is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kestra",
+      "auth",
+      "rce"
+    ],
+    "rules": [
+      "app.kestra.cve-2026-49869"
+    ]
+  },
+  {
+    "id": "apps.kibana-timelion",
+    "name": "Kibana Timelion prototype pollution (CVE-2019-7609)",
+    "description": "Reads Kibana's version from /api/status and, before 5.6.15 or 6.6.1, runs a harmless Timelion expression: Timelion answering means anyone pollutes the Kibana process and runs code (firm: the release).",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "kibana",
+      "elastic",
+      "rce"
+    ],
+    "rules": [
+      "app.kibana.cve-2019-7609"
+    ]
+  },
+  {
     "id": "apps.langflow",
-    "name": "Langflow code validation runs code (CVE-2025-3248)",
+    "name": "Langflow runs posted code (CVE-2025-3248, CVE-2026-33017)",
     "description": "On Langflow (its version endpoint), posts /api/v1/validate/code a function whose decorator raises an exception holding a marker and a product: both in the errors returned mean posted code runs. Nothing else runs.",
     "phase": "active",
     "intrusiveness": "safe",
@@ -2462,7 +3070,86 @@
       "rce"
     ],
     "rules": [
-      "app.langflow.cve-2025-3248"
+      "app.langflow.cve-2025-3248",
+      "app.langflow.cve-2026-33017",
+      "app.langflow.cve-2026-0770"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Where auto_login hands out a token, creates a public flow (yawast-\u003crandom\u003e), builds it without credentials with a component that raises an exception holding a product (CVE-2026-33017), and deletes the flow."
+      }
+    ]
+  },
+  {
+    "id": "apps.liferay",
+    "name": "Liferay Portal open redirect and reflected XSS (CVE-2024-25608, CVE-2025-4388, CVE-2025-4576)",
+    "description": "On Liferay, asks forward_jsp.jsp to forward to an external host past escapeRedirect with a U+FFFD, and sends a random element through the marketplace icon's iconURL and the blogs cover caption's coverImageURL: the redirect, or the element unescaped, is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "liferay",
+      "java",
+      "xss",
+      "redirect"
+    ],
+    "rules": [
+      "app.liferay.cve-2024-25608",
+      "app.liferay.cve-2025-4388",
+      "app.liferay.cve-2025-4576"
+    ]
+  },
+  {
+    "id": "apps.liferay-jsonws",
+    "name": "Liferay JSON web services instantiate any class (CVE-2020-7961)",
+    "description": "On Liferay, has /api/jsonws/invoke build c3p0's WrapperConnectionPoolDataSource with a marker that isn't hex: c3p0's parse error naming the marker means anyone instantiates classes and calls their setters. Nothing is deserialized.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "liferay",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.liferay.cve-2020-7961"
+    ]
+  },
+  {
+    "id": "apps.litellm",
+    "name": "LiteLLM proxy key SQL injection, MCP authentication and stdio test (CVE-2026-42208, CVE-2026-59822, CVE-2026-42271)",
+    "description": "On LiteLLM's proxy, sends a key that calls pg_sleep(n) in the key lookup's SQL, an MCP initialize with a random key, and (with a Host header past its authentication) an MCP stdio test whose command is sleep n: answers delayed as asked, or initialized, mean anyone reads its database, reaches its MCP servers, or runs commands.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "litellm",
+      "ai",
+      "sqli"
+    ],
+    "rules": [
+      "app.litellm.cve-2026-42208",
+      "app.litellm.cve-2026-59822",
+      "app.litellm.cve-2026-42271"
+    ]
+  },
+  {
+    "id": "apps.lobechat",
+    "name": "LobeChat proxy server-side request forgery (CVE-2024-32964, CVE-2024-47066)",
+    "description": "On LobeChat, posts its own robots.txt's URL to /api/proxy (at localhost, then at 0.0.0.0, which the first fix let through): the file answered means the proxy fetches internal URLs for anyone.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "lobechat",
+      "ai",
+      "ssrf"
+    ],
+    "rules": [
+      "app.lobechat.cve-2024-32964",
+      "app.lobechat.cve-2024-47066"
     ]
   },
   {
@@ -2496,6 +3183,73 @@
     ]
   },
   {
+    "id": "apps.magento",
+    "name": "Magento and Adobe Commerce CosmicSting XXE (CVE-2024-34102)",
+    "description": "On Magento, with --oob, sends the guest cart's shipping estimate an address whose XML loads a DTD from the out-of-band host: the server's request for it is the finding.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "magento",
+      "php",
+      "xxe"
+    ],
+    "rules": [
+      "app.magento.cve-2024-34102"
+    ]
+  },
+  {
+    "id": "apps.manageengine-sdp",
+    "name": "ManageEngine ServiceDesk Plus upload and authentication flaws (CVE-2021-44077, CVE-2021-37415, CVE-2019-8394)",
+    "description": "On ServiceDesk Plus, reports three exploited flaws from the build its login page stamps on its assets.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "manageengine",
+      "java"
+    ],
+    "rules": [
+      "app.manageengine-sdp.cve-2021-44077",
+      "app.manageengine-sdp.cve-2021-37415",
+      "app.manageengine-sdp.cve-2019-8394"
+    ]
+  },
+  {
+    "id": "apps.manageengine-xmlrpc",
+    "name": "ManageEngine Password Manager Pro, PAM360 and Access Manager Plus XML-RPC deserialization (CVE-2022-35405)",
+    "description": "Posts /xmlrpc a serializable parameter that's a Java stream header and junk: a fault saying the object couldn't be read shows the server deserializes it, without authentication.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "manageengine",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.manageengine.cve-2022-35405"
+    ]
+  },
+  {
+    "id": "apps.marimo",
+    "name": "marimo terminal without authentication (CVE-2026-39987)",
+    "description": "On marimo with its token on, opens /terminal/ws without the token and listens: the shell's prompt means anyone runs commands on the server. Nothing is typed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "marimo",
+      "python",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.marimo.cve-2026-39987"
+    ]
+  },
+  {
     "id": "apps.metabase",
     "name": "Metabase setup token after setup and GeoJSON file read (CVE-2023-38646, CVE-2021-41277)",
     "description": "On a Metabase that is set up and still shows its setup token, has /api/setup/validate test a connection to port 1 on the server's loopback: tried rather than refused means the token still unlocks database validation, the path to code execution. Nothing connects. And asks /api/geojson for file:/etc/passwd (CVE-2021-41277).",
@@ -2513,6 +3267,21 @@
     ]
   },
   {
+    "id": "apps.metabase-reset",
+    "name": "Metabase password reset SQL injection (CVE-2026-72898)",
+    "description": "On Metabase 0.58 or later, posts a password reset with an invalid token and an extra user-id key (a number): the key taken (fixed releases refuse it) means anyone reaches the user lookup's SQL. No SQL is sent.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "metabase",
+      "sqli"
+    ],
+    "rules": [
+      "app.metabase.cve-2026-72898"
+    ]
+  },
+  {
     "id": "apps.minio-bootstrap",
     "name": "MinIO cluster environment disclosure (CVE-2023-28432)",
     "description": "On MinIO, posts /minio/bootstrap/v1/verify: an answer holding the server's environment means its root credentials are readable without credentials. Only variable names are kept.",
@@ -2526,6 +3295,57 @@
     ],
     "rules": [
       "app.minio.cve-2023-28432"
+    ]
+  },
+  {
+    "id": "apps.mirth-connect",
+    "name": "Mirth Connect XStream deserialization (CVE-2023-43208)",
+    "description": "On Mirth Connect, posts /api/users an inert commons-collections transformer and a missing class: the transformer parsed before the login check, where the missing class fails, means anyone runs code through XStream.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "mirth",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.mirth.cve-2023-43208"
+    ]
+  },
+  {
+    "id": "apps.mlflow",
+    "name": "MLflow model registry file read (CVE-2023-2780, CVE-2023-2356, CVE-2023-1177)",
+    "description": "On MLflow, registers a model whose version's source names /etc (as file://localhost/etc/ and //etc/), asks for its artifact passwd, and deletes the model: /etc/passwd served means anyone reads the server's files.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "mlflow",
+      "python",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.mlflow.cve-2023-2780",
+      "app.mlflow.cve-2023-2356"
+    ]
+  },
+  {
+    "id": "apps.monai-label",
+    "name": "MONAI Label datastore path traversal (CVE-2026-133968)",
+    "description": "On MONAI Label, uploads a marker image named labels/../yawast-\u003crandom\u003e (back inside the datastore): the name kept with its ../ means anyone writes files anywhere the server can. The image is deleted.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "monai",
+      "ai",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.monai-label.cve-2026-133968"
     ]
   },
   {
@@ -2578,6 +3398,22 @@
     ]
   },
   {
+    "id": "apps.nextchat",
+    "name": "NextChat open proxy (CVE-2023-49785)",
+    "description": "On NextChat, asks /api/cors/ for NextChat's own /api/config (at its address and at localhost:3000): the configuration answered through the route means it fetches any URL for anyone. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nextchat",
+      "ai",
+      "ssrf"
+    ],
+    "rules": [
+      "app.nextchat.cve-2023-49785"
+    ]
+  },
+  {
     "id": "apps.nextjs-middleware",
     "name": "Next.js middleware bypass (CVE-2025-29927)",
     "description": "On Next.js sites, asks for pages that were redirected or refused again with an x-middleware-subrequest header naming the middleware: served with it, and refused again without it, the middleware's checks can be skipped. GET requests only.",
@@ -2591,6 +3427,23 @@
     ],
     "rules": [
       "app.nextjs.cve-2025-29927"
+    ]
+  },
+  {
+    "id": "apps.nexus-jexl",
+    "name": "Nexus Repository content selector JEXL injection (CVE-2019-7238)",
+    "description": "On Nexus Repository 3, previews content selectors without credentials with a JEXL expression that reaches Java's classes, true then false: assets for one and none for the other mean anyone runs code. Reads only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "nexus",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.nexus.cve-2019-7238"
     ]
   },
   {
@@ -2676,6 +3529,21 @@
     ]
   },
   {
+    "id": "apps.ntopng",
+    "name": "ntopng authentication bypass (CVE-2021-28073)",
+    "description": "On ntopng, asks a Lua page behind the login as a .css file, padded with ./ until ntopng's 255-byte path limit cuts the .css off: the page answered without the login means anyone reaches every page. Read-only GETs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ntopng",
+      "auth"
+    ],
+    "rules": [
+      "app.ntopng.cve-2021-28073"
+    ]
+  },
+  {
     "id": "apps.ofbiz",
     "name": "Apache OFBiz authentication bypass and XML-RPC deserialization (CVE-2023-51467, CVE-2020-9496, CVE-2023-49070)",
     "description": "On Apache OFBiz, asks /webtools/control/ping with and without requirePasswordChange=Y (the authentication bypass), and sends XML-RPC a harmless serialized object, without credentials and through the bypass: with --oob, a URLDNS object that only makes the server look up the callback host.",
@@ -2706,6 +3574,39 @@
         "product": "apache_ofbiz",
         "versions": [
           "\u003c18.12.11"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apps.ofbiz-datafile",
+    "name": "Apache OFBiz viewdatafile without credentials (CVE-2024-45195)",
+    "description": "On Apache OFBiz, asks webtools' viewdatafile through forgotPassword: the Work With Data Files page without a login (where asked directly it needs one) means anyone writes files the server runs. Nothing is read or written.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ofbiz",
+      "java",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.ofbiz.cve-2024-45195"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ],
+    "affects": [
+      {
+        "product": "apache_ofbiz",
+        "versions": [
+          "\u003c18.12.16"
         ]
       }
     ]
@@ -2777,6 +3678,39 @@
     ]
   },
   {
+    "id": "apps.ollama",
+    "name": "Ollama file existence disclosure (CVE-2024-39719)",
+    "description": "On Ollama, asks /api/create for models from /etc/passwd and from a file that doesn't exist: different errors mean anyone learns which files the server has. No model is created.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ollama",
+      "ai",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.ollama.cve-2024-39719"
+    ]
+  },
+  {
+    "id": "apps.omi",
+    "name": "Microsoft OMI unauthenticated requests (CVE-2021-38647, OMIGOD)",
+    "description": "Posts /wsman a WS-Management enumeration of OMI_Identify without an Authorization header: OMI's identity answered means it runs anyone's requests as root. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "omi",
+      "azure",
+      "rce",
+      "auth"
+    ],
+    "rules": [
+      "app.omi.cve-2021-38647"
+    ]
+  },
+  {
     "id": "apps.openfire",
     "name": "Openfire admin console authentication bypass (CVE-2023-32315)",
     "description": "On Openfire's admin console, asks for its log viewer as /setup/setup-s/%u002e%u002e/%u002e%u002e/log.jsp, after /log.jsp is sent to sign in: served that way, any console page can be reached without credentials. GET requests only; the log isn't kept.",
@@ -2790,6 +3724,30 @@
     ],
     "rules": [
       "app.openfire.cve-2023-32315"
+    ]
+  },
+  {
+    "id": "apps.opentsdb",
+    "name": "OpenTSDB graph command injection (CVE-2020-35476, CVE-2023-25826)",
+    "description": "On OpenTSDB, asks a metric's graph with yrange and then key running sleep(n) through gnuplot: the answer delayed as asked (confirmed with controls and the delay doubled) means anyone runs commands.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "opentsdb",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.opentsdb.cve-2020-35476",
+      "app.opentsdb.cve-2023-25826"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "On an OpenTSDB with no metric, stores one data point under a metric named yawast.\u003crandom\u003e to graph (it stays)."
+      }
     ]
   },
   {
@@ -2822,6 +3780,25 @@
     ],
     "rules": [
       "app.owncloud.cve-2023-49105"
+    ]
+  },
+  {
+    "id": "apps.papercut",
+    "name": "PaperCut NG/MF authentication bypasses (CVE-2023-27350, CVE-2023-27351, CVE-2026-81578, CVE-2026-82078)",
+    "description": "On a set-up PaperCut, asks for the configuration wizard's last page without a session: served, with its Login button, is CVE-2023-27350 (and CVE-2023-27351, fixed with it). Reports the 2026 pair from a build number older than 24.0. GET requests only; it never presses Login.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "papercut",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.papercut.cve-2023-27350",
+      "app.papercut.cve-2023-27351",
+      "app.papercut.cve-2026-81578",
+      "app.papercut.cve-2026-82078"
     ]
   },
   {
@@ -2938,6 +3915,24 @@
     ]
   },
   {
+    "id": "apps.plex",
+    "name": "Plex Media Server Plex2Shell chain (CVE-2026-96652, CVE-2026-96654, CVE-2026-96655, CVE-2026-96656)",
+    "description": "On Plex, subscribes a registered client to the timeline with a URL as its protocol: accepted, where the fix refuses it, is CVE-2026-96652 (with --oob, the server's request to the URL). Reports the rest of the chain from the version /identity shows.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "plex",
+      "ssrf"
+    ],
+    "rules": [
+      "app.plex.cve-2026-96652",
+      "app.plex.cve-2026-96654",
+      "app.plex.cve-2026-96655",
+      "app.plex.cve-2026-96656"
+    ]
+  },
+  {
     "id": "apps.rails",
     "name": "Ruby on Rails",
     "description": "On Rails sites, checks for file disclosure through the Accept header (CVE-2019-5418).",
@@ -2960,6 +3955,23 @@
           "ruby"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.ray",
+    "name": "Ray dashboard log file read (CVE-2023-6021)",
+    "description": "On a Ray dashboard, asks a node's log API for ../../etc/passwd: the file served means anyone reads the server's files; and lists the Jobs API's jobs without credentials (anyone submits code). GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ray",
+      "python",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.ray.cve-2023-6021",
+      "app.ray.cve-2023-48022"
     ]
   },
   {
@@ -3025,6 +4037,23 @@
           "next.js"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.rocketchat",
+    "name": "Rocket.Chat getPasswordPolicy NoSQL injection (CVE-2021-22911)",
+    "description": "On Rocket.Chat, calls getPasswordPolicy without signing in with a MongoDB $regex where the reset token goes: taken like a string (no type error) means anyone reads reset tokens and takes accounts. No token is read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "rocketchat",
+      "node",
+      "nosqli",
+      "auth"
+    ],
+    "rules": [
+      "app.rocketchat.cve-2021-22911"
     ]
   },
   {
@@ -3109,6 +4138,23 @@
     ]
   },
   {
+    "id": "apps.smartermail",
+    "name": "SmarterTools SmarterMail upload, password reset and hub flaws (CVE-2025-52691, CVE-2026-23760, CVE-2026-24423)",
+    "description": "On SmarterMail, reports three exploited flaws from the build /api/v1/licensing/about answers.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "smartermail",
+      "dotnet"
+    ],
+    "rules": [
+      "app.smartermail.cve-2025-52691",
+      "app.smartermail.cve-2026-23760",
+      "app.smartermail.cve-2026-24423"
+    ]
+  },
+  {
     "id": "apps.solr-pki",
     "name": "Apache Solr PKI authentication bypass (CVE-2024-45216)",
     "description": "On Solr asking for credentials, lists collections through /solr/admin/collections:/admin/info/key with a PKI header: answered means authentication is skipped for anyone. GET requests only.",
@@ -3122,6 +4168,38 @@
     ],
     "rules": [
       "app.solr.cve-2024-45216"
+    ]
+  },
+  {
+    "id": "apps.solr-replication",
+    "name": "Apache Solr replication fetches any URL (CVE-2021-27905)",
+    "description": "On Solr listing its cores, asks a core's replication handler to fetch from a host that doesn't exist, then reads its details: the URL there with a failed fetch means Solr requests any URL it's given. Nothing is fetched; the failed attempt stays in the core's replication details.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "solr",
+      "java",
+      "ssrf"
+    ],
+    "rules": [
+      "app.solr.cve-2021-27905"
+    ]
+  },
+  {
+    "id": "apps.sonarqube",
+    "name": "SonarQube settings readable without credentials (CVE-2020-27986)",
+    "description": "On SonarQube, lists /api/settings/values without credentials: the settings served (with their credentials, where set) mean anyone reads them. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "sonarqube",
+      "java",
+      "information-disclosure"
+    ],
+    "rules": [
+      "app.sonarqube.cve-2020-27986"
     ]
   },
   {
@@ -3154,6 +4232,22 @@
         "level": "intrusive",
         "adds": "doAs values that sleep 4 and 7 seconds, timed against a random user before and after: command execution confirmed without --oob."
       }
+    ]
+  },
+  {
+    "id": "apps.spring-cloud-config",
+    "name": "Spring Cloud Config Server directory traversal (CVE-2020-5410)",
+    "description": "On a Spring Cloud Config Server, asks for an application named ../../etc/passwd with its slashes encoded twice: /etc/passwd among the property sources means anyone reads the server's files. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "path-traversal"
+    ],
+    "rules": [
+      "app.spring-cloud-config.cve-2020-5410"
     ]
   },
   {
@@ -3207,6 +4301,23 @@
         "level": "dangerous",
         "adds": "Proves execution: adds a route (matching only a random path) whose filter computes a product through T(java.lang.Math), refreshes the routes, reads it back, then deletes it and refreshes again."
       }
+    ]
+  },
+  {
+    "id": "apps.spring-data-rest",
+    "name": "Spring Data REST JSON Patch SpEL injection (CVE-2017-8046)",
+    "description": "On a Spring Data REST API, PATCHes a record a JSON Patch test operation (which writes nothing) whose path runs Thread.sleep(n) as SpEL: the answer delayed as asked means anyone who may PATCH runs code.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "spring",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.spring-data-rest.cve-2017-8046"
     ]
   },
   {
@@ -3333,6 +4444,33 @@
     ]
   },
   {
+    "id": "apps.struts-upload",
+    "name": "Apache Struts upload path traversal (S2-066, S2-067)",
+    "description": "On Struts upload forms, uploads a marker file named ../yw\u003crandom\u003e.txt with S2-066's capitalized field and S2-067's top.\u003cname\u003eFileName, and reads it outside the upload directory. The text file stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "struts",
+      "java",
+      "upload",
+      "traversal",
+      "rce"
+    ],
+    "rules": [
+      "app.struts.cve-2023-50164",
+      "app.struts.cve-2024-53677"
+    ],
+    "requires": [
+      {
+        "dimension": "language",
+        "names": [
+          "java"
+        ]
+      }
+    ]
+  },
+  {
     "id": "apps.supervisor",
     "name": "Supervisor XML-RPC code execution (CVE-2017-11610)",
     "description": "On Supervisor's web interface, calls os.path.basename through the XML-RPC method name supervisor.supervisord.options.warnings.linecache.os.path: a random marker returned means any function (os.system) can be called. Nothing runs.",
@@ -3350,8 +4488,8 @@
   },
   {
     "id": "apps.teamcity",
-    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199)",
-    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. GET requests only.",
+    "name": "JetBrains TeamCity authentication bypasses (CVE-2024-27198, CVE-2024-27199, CVE-2023-42793) and affected releases",
+    "description": "On TeamCity, asks a missing page for ?jsp=/app/rest/server;.jsp after /app/rest/server is refused: the server's description served that way means the REST API is open without credentials. And asks /res/../admin/diagnostic.jsp: the diagnostics page served means pages behind the login are open. And asks /app/rest/users/id:1/tokens/RPC2: the REST API's answer instead of a refusal means /RPC2 skips authentication. And reports CVE-2026-63077 and CVE-2026-136858 from the version the login page shows. GET requests only.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3362,7 +4500,10 @@
     ],
     "rules": [
       "app.teamcity.cve-2024-27198",
-      "app.teamcity.cve-2024-27199"
+      "app.teamcity.cve-2024-27199",
+      "app.teamcity.cve-2023-42793",
+      "app.teamcity.cve-2026-63077",
+      "app.teamcity.cve-2026-136858"
     ]
   },
   {
@@ -3651,6 +4792,23 @@
     ]
   },
   {
+    "id": "apps.unomi",
+    "name": "Apache Unomi MVEL expression injection (CVE-2020-13942)",
+    "description": "On Unomi (/context.json), sends a condition whose parameter is script::Thread.sleep(n): the answer delayed as asked (confirmed with a control and the delay doubled) means anyone runs code on it. One visitor's profile and session are stored.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "unomi",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.unomi.cve-2020-13942"
+    ]
+  },
+  {
     "id": "apps.vite-external",
     "name": "Vite dev server code injection (CVE-2026-140097)",
     "description": "On Vite dev servers, fetches the __vite-browser-external virtual module with a backtick in its id and checks whether the id is written into the module's code unescaped: the flaw behind CVE-2026-140097's file disclosure and code execution. Nothing is evaluated or read.",
@@ -3717,7 +4875,9 @@
     ],
     "rules": [
       "app.weblogic.cve-2020-14882",
-      "app.weblogic.cve-2017-10271"
+      "app.weblogic.cve-2017-10271",
+      "app.weblogic.cve-2020-14883",
+      "app.weblogic.cve-2019-2725"
     ]
   },
   {
@@ -3737,6 +4897,23 @@
     ]
   },
   {
+    "id": "apps.woocommerce",
+    "name": "WooCommerce Store API SQL injection (CVE-2021-32790)",
+    "description": "On WordPress with WooCommerce, asks the Store API's collection-data route for attribute counts whose taxonomy (encoded twice more, as WooCommerce decodes it) sleeps, timed with a control and the delay doubled: SQL anyone runs. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "woocommerce",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2021-32790"
+    ]
+  },
+  {
     "id": "apps.wordpress-fastest-cache",
     "name": "WordPress WP Fastest Cache SQL injection (CVE-2023-6063)",
     "description": "On WordPress with WP Fastest Cache before 1.2.2 (its readme), sends a wordpress_logged_in cookie whose user name adds a condition that sleeps, and the same sleeping zero: slow by the sleep twice (3 and 5 seconds) while the control isn't means the cookie reaches SQL. It only sleeps.",
@@ -3750,6 +4927,22 @@
     ],
     "rules": [
       "app.wordpress.cve-2023-6063"
+    ]
+  },
+  {
+    "id": "apps.wordpress-file-manager",
+    "name": "WordPress File Manager elFinder connector (CVE-2020-25213)",
+    "description": "On WordPress, asks File Manager's elFinder connector to list its directory without a login: the listing means anyone uploads and runs PHP. A read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "upload",
+      "rce"
+    ],
+    "rules": [
+      "app.wordpress.cve-2020-25213"
     ]
   },
   {
@@ -3785,6 +4978,22 @@
     ]
   },
   {
+    "id": "apps.wordpress-notificationx",
+    "name": "WordPress NotificationX SQL injection (CVE-2024-1698)",
+    "description": "On WordPress with NotificationX, posts its analytics route a type that closes the column's backticks and sleeps, timed with a control and the delay doubled: SQL anyone runs. The UPDATE keeps its WHERE; the row it touches is the one a click would.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wordpress",
+      "php",
+      "sqli"
+    ],
+    "rules": [
+      "app.wordpress.cve-2024-1698"
+    ]
+  },
+  {
     "id": "apps.wordpress-really-simple-security",
     "name": "WordPress Really Simple Security two-factor bypass (CVE-2024-10924)",
     "description": "On WordPress with Really Simple Security's two-factor step in its REST index, sends the step a user ID no site has and a made-up nonce: a sign-in cookie set for it means the nonce isn't checked. No real user is signed in.",
@@ -3798,6 +5007,37 @@
     ],
     "rules": [
       "app.wordpress.cve-2024-10924"
+    ]
+  },
+  {
+    "id": "apps.wordpress-social-warfare",
+    "name": "WordPress Social Warfare remote file evaluation (CVE-2019-9978)",
+    "description": "On WordPress with Social Warfare before 3.5.3, and with --oob, has swp_url fetch the out-of-band host: the fetch means anyone has the site evaluate PHP from a URL. Nothing is evaluated or changed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "rce",
+      "rfi"
+    ],
+    "rules": [
+      "app.wordpress.cve-2019-9978"
+    ]
+  },
+  {
+    "id": "apps.wordpress-template",
+    "name": "WordPress page template file inclusion (CVE-2026-87902)",
+    "description": "On WordPress, asks for a page with a pagename climbing from the theme's page-templates directory to core's wp-links-opml.php: its OPML on the page's URL means anyone includes the site's PHP files. Nothing else runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "wordpress",
+      "lfi"
+    ],
+    "rules": [
+      "app.wordpress.cve-2026-87902"
     ]
   },
   {
@@ -3850,6 +5090,23 @@
     ]
   },
   {
+    "id": "apps.wso2",
+    "name": "WSO2 file upload path traversal (CVE-2022-29464)",
+    "description": "On WSO2, uploads a random marker through /fileupload/toolsAny into the authenticationendpoint web application and reads it back: anyone writes files the server runs. The text file stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "wso2",
+      "java",
+      "rce",
+      "upload"
+    ],
+    "rules": [
+      "app.wso2.cve-2022-29464"
+    ]
+  },
+  {
     "id": "apps.xwiki-groovy",
     "name": "XWiki search Groovy injection (CVE-2025-24893, CVE-2024-31982)",
     "description": "On XWiki, asks SolrSearch (RSS) and DatabaseSearch with text that closes the heading and has Groovy print a marker and a product: printed means anyone runs code on the wiki's server.",
@@ -3864,6 +5121,55 @@
     "rules": [
       "app.xwiki.cve-2025-24893",
       "app.xwiki.cve-2024-31982"
+    ]
+  },
+  {
+    "id": "apps.xwiki-register",
+    "name": "XWiki registration Groovy injection (CVE-2024-21650)",
+    "description": "On XWiki with self-registration, registers an account whose first name prints a computed product in Groovy: the product in the success message means anyone runs code. The account stays.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "xwiki",
+      "java",
+      "rce",
+      "injection"
+    ],
+    "rules": [
+      "app.xwiki.cve-2024-21650"
+    ]
+  },
+  {
+    "id": "apps.zabbix-saml",
+    "name": "Zabbix SAML session forgery (CVE-2022-23131)",
+    "description": "On Zabbix with SAML sign-in, sends index_sso.php a session cookie whose saml_data names Admin: signed in (the dashboard's Sign out link) means anyone signs in as any user. Signs out at once.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "zabbix",
+      "auth",
+      "saml"
+    ],
+    "rules": [
+      "app.zabbix.cve-2022-23131"
+    ]
+  },
+  {
+    "id": "apps.zabbix-setup",
+    "name": "Zabbix setup wizard after installation (CVE-2022-23134)",
+    "description": "On Zabbix, asks setup.php with an unsigned session cookie at the wizard's last step: the database connection form served (it's refused without) means anyone reconfigures the front end. Nothing is submitted.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "zabbix",
+      "php",
+      "auth-bypass"
+    ],
+    "rules": [
+      "app.zabbix.cve-2022-23134"
     ]
   },
   {
@@ -4184,6 +5490,22 @@
     ]
   },
   {
+    "id": "http.cgi-env",
+    "name": "CGI environment from request parameters (GoAhead CVE-2017-17562)",
+    "description": "Asks CGI programs with ?LD_DEBUG=help: the dynamic loader's help in the answer means request parameters become the program's environment, LD_PRELOAD included.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "http",
+      "cgi",
+      "rce",
+      "goahead"
+    ],
+    "rules": [
+      "http.cgi-env"
+    ]
+  },
+  {
     "id": "http.client-ip",
     "name": "Client address taken from a header",
     "description": "Asks pages that show an address again with a made-up address in each header proxies pass the client's address in (X-Forwarded-For, X-Real-IP, ...), and reports one that shows it.",
@@ -4218,7 +5540,7 @@
   {
     "id": "http.csrf.validation",
     "name": "CSRF token validation",
-    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; and reports forms the server accepts either way.",
+    "description": "Submits POST forms that carry an anti-CSRF token with the real token, an altered one, and none, and replays the site's own state-changing requests that carry a token in a header with the header altered, and as a cross-site form would send them; replays JSON requests a cookie authenticates as a cross-site form could send them (text/plain); and reports forms the server accepts either way.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -4227,7 +5549,8 @@
     ],
     "rules": [
       "http.csrf.token-not-validated",
-      "http.csrf.header-not-validated"
+      "http.csrf.header-not-validated",
+      "http.csrf.json-as-text"
     ]
   },
   {
@@ -4589,7 +5912,7 @@
   {
     "id": "http.upload",
     "name": "Unrestricted file upload",
-    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file.",
+    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, Ghostscript's sandbox escapes), timed.",
     "phase": "active",
     "intrusiveness": "intrusive",
     "tags": [
@@ -4600,7 +5923,10 @@
       "http.upload.executed",
       "http.upload.active-content",
       "http.upload.anonymous",
-      "http.upload.metadata-kept"
+      "http.upload.metadata-kept",
+      "http.upload.image-file-read",
+      "http.upload.image-command",
+      "http.upload.image-fetch"
     ]
   },
   {
@@ -5089,7 +6415,7 @@
   {
     "id": "inject.ssti",
     "name": "Server-side template injection",
-    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows.",
+    "description": "Injects template expressions multiplying random numbers, in the syntaxes of the common template engines, and expression language (SpEL, OGNL, Jakarta EL, MVEL) as the whole value or in %{...}, looking for the product, the engines' parse errors, and (intrusive) a Thread.sleep delay; with --oob, each engine's lookup of an out-of-band host, for templates whose output never shows; and gives pages whose query fills their template EJS's and Pug's render options (settings[view options], pretty) set to code printing a product.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -5196,7 +6522,7 @@
   {
     "id": "inject.xxe",
     "name": "XML external entities",
-    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
+    "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and XML bodies as MTOM with an XOP include of it, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [

@@ -1,0 +1,53 @@
+# Rocket.Chat, for apps.rocketchat (CVE-2021-22911: getPasswordPolicy,
+# callable without signing in, puts the token it's given in a MongoDB
+# query): 3.12.1 (vulhub's image) and 3.13.3 (fixed, the official image),
+# each with its own MongoDB replica set (vulhub's setup, on WiredTiger:
+# arm64 MongoDB has no mmapv1). See README.md.
+#   docker compose -f test/labs/rocketchat/compose.yaml up -d
+x-mongo: &mongo
+  image: mongo:4.0
+  command: mongod --oplogSize 128 --replSet rs0
+x-init: &init
+  image: mongo:4.0
+  restart: on-failure
+  command: >
+    bash -c "mongo mongo/rocketchat --eval \"rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]})\""
+x-rocketchat: &rocketchat
+  restart: unless-stopped
+  environment:
+    PORT: "3000"
+    ROOT_URL: http://localhost:3000
+    MONGO_URL: mongodb://mongo:27017/rocketchat
+    MONGO_OPLOG_URL: mongodb://mongo:27017/local
+networks:
+  r3121:
+  r3133:
+services:
+  mongo-3121:
+    <<: *mongo
+    networks: {r3121: {aliases: [mongo]}}
+  init-3121:
+    <<: *init
+    networks: [r3121]
+    depends_on: [mongo-3121]
+  rocketchat-3121:
+    <<: *rocketchat
+    image: vulhub/rocketchat:3.12.1
+    platform: linux/amd64
+    networks: [r3121]
+    depends_on: [init-3121]
+    ports: ["127.0.0.1:10837:3000"]
+  mongo-3133:
+    <<: *mongo
+    networks: {r3133: {aliases: [mongo]}}
+  init-3133:
+    <<: *init
+    networks: [r3133]
+    depends_on: [mongo-3133]
+  rocketchat-3133:
+    <<: *rocketchat
+    image: rocketchat/rocket.chat:3.13.3
+    platform: linux/amd64
+    networks: [r3133]
+    depends_on: [init-3133]
+    ports: ["127.0.0.1:10838:3000"]

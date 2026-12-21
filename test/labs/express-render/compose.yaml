@@ -1,0 +1,13 @@
+# Express rendering pages with the query string as their data, for the
+# generic inject.ssti: EJS 3.1.6 with Pug 3.0.0 (CVE-2022-29078: the
+# query's settings[view options][outputFunctionName] is put into EJS's
+# compiled function; CVE-2021-21353: its pretty into Pug's), and EJS 3.1.7
+# with Pug 3.0.1 (fixed). See README.md.
+#   docker compose -f test/labs/express-render/compose.yaml up -d --build
+services:
+  render-vulnerable:
+    build: {context: ./app, args: {EJS: "3.1.6", PUG: "3.0.0"}}
+    ports: ["127.0.0.1:10764:3000"]
+  render-fixed:
+    build: {context: ./app, args: {EJS: "3.1.7", PUG: "3.0.1", PUG_CODE_GEN: "3.0.2"}}
+    ports: ["127.0.0.1:10765:3000"]

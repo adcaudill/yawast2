@@ -1,0 +1,13 @@
+# NextChat (ChatGPT-Next-Web), for apps.nextchat (CVE-2023-49785, the
+# /api/cors/ open proxy): 2.11.2 and 2.12.3, the official images (no API
+# key needed for the probe). See README.md.
+#   docker compose -f test/labs/nextchat/compose.yaml up -d
+services:
+  nextchat-2112:
+    image: yidadaa/chatgpt-next-web:v2.11.2
+    platform: linux/amd64
+    ports: ["127.0.0.1:10804:3000"]
+  nextchat-2123:
+    image: yidadaa/chatgpt-next-web:v2.12.3
+    platform: linux/amd64
+    ports: ["127.0.0.1:10805:3000"]

@@ -119,3 +119,78 @@ func TestCORSPrivateNetwork(t *testing.T) {
 		}
 	}
 }
+
+// TestCORSWildcardCookie: a server answering "*" with credentials to a
+// request without a cookie, and reflecting the origin to one with a cookie
+// (Starlette's CORSMiddleware with allow_origins=["*"] and
+// allow_credentials=True), is reported; one answering "*" either way isn't.
+func TestCORSWildcardCookie(t *testing.T) {
+	t.Parallel()
+	for _, reflects := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.Handle("/{$}", page(`<a href="/api">api</a>`))
+		mux.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
+			if o := r.Header.Get("Origin"); o != "" {
+				allow := "*"
+				if reflects && r.Header.Get("Cookie") != "" {
+					allow = o
+				}
+				w.Header().Set("Access-Control-Allow-Origin", allow)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+			fmt.Fprint(w, `{"user":"guest"}`)
+		})
+		got := corsFindings(t, mux, false, "127.0.0.1")
+		if _, ok := got[ruleCORSReflected]; ok != reflects {
+			t.Errorf("reflects %v: %v", reflects, got)
+		}
+	}
+}
+
+// TestCORSLangflow: Langflow's default CORS (a credentialed "*", the origin
+// reflected to a request with a cookie) is reported naming CVE-2025-34291;
+// the same answer from another server isn't tied to it.
+func TestCORSLangflow(t *testing.T) {
+	t.Parallel()
+	for _, langflow := range []bool{true, false} {
+		mux := http.NewServeMux()
+		mux.Handle("/{$}", page(`<a href="/api">api</a>`))
+		if langflow {
+			mux.HandleFunc("/api/v1/version", func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprint(w, `{"version":"1.8.1","main_version":"1.8.1","package":"Langflow"}`)
+			})
+		}
+		mux.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
+			if o := r.Header.Get("Origin"); o != "" {
+				allow := "*"
+				if r.Header.Get("Cookie") != "" {
+					allow = o
+				}
+				w.Header().Set("Access-Control-Allow-Origin", allow)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+			fmt.Fprint(w, `{"user":"guest"}`)
+		})
+		srv := httptest.NewServer(mux)
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5, MaxDepth: 1}, CORS{})
+		srv.Close()
+		var cves []string
+		for _, f := range enginetest.Find(rep, ruleCORSReflected) {
+			cves = append(cves, f.Evidence.Data["cve"])
+		}
+		want := "[]"
+		if langflow {
+			want = "[CVE-2025-34291]"
+		}
+		if len(cves) == 0 {
+			t.Fatalf("langflow %v: nothing reported", langflow)
+		}
+		got := "[]"
+		if cves[0] != "" {
+			got = "[" + cves[0] + "]"
+		}
+		if got != want {
+			t.Errorf("langflow %v: %v, want %s", langflow, cves, want)
+		}
+	}
+}

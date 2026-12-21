@@ -114,6 +114,11 @@ var (
 	// discovery.render.
 	APIRequests = engine.NewKey[[]browser.Request]("render.api-requests")
 
+	// LoadedFiles are the URLs of the files in scope rendered pages
+	// loaded by GET: frames' documents, scripts, stylesheets (what their
+	// HTML may not name; a frame a script added).
+	LoadedFiles = engine.NewKey[[]string]("render.loaded-files")
+
 	// CapturedLogins are sign-in and reset requests captured by submitting,
 	// in a browser, screens whose scripts send the credentials (no HTML
 	// form). Appended in PhaseAnalysis by discovery.render.

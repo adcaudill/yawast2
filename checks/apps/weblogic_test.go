@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -75,6 +76,55 @@ func TestWebLogic(t *testing.T) {
 		sort.Strings(got)
 		if fmt.Sprint(got) != tt.want {
 			t.Errorf("%+v: %v", tt, got)
+		}
+	}
+}
+
+// TestWebLogicOOB: with --oob, a console that builds a handle's class (its
+// URL fetched) is CVE-2020-14883, and an _async service whose XMLDecoder
+// fetches the described URL is CVE-2019-2725; a server doing neither
+// reports only the console bypass.
+func TestWebLogicOOB(t *testing.T) {
+	t.Parallel()
+	for _, runs := range []bool{true, false} {
+		oobSrv := oobtest.New()
+		base := weblogicSite(true, false, func(string) {})
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.URL.EscapedPath() == "/console/css/%252e%252e%252fconsole.portal" && strings.Contains(r.URL.RawQuery, "handle="):
+				if runs {
+					oobSrv.HitAll(r.URL.RawQuery, "http", "192.0.2.51:40000")
+				}
+				http.Redirect(w, r, "/console/%2e%2e%2fconsole.portal?_nfpb=true&_pageLabel=UnexpectedExceptionPage", http.StatusFound)
+			case r.URL.Path == "/_async/AsyncResponseService":
+				if r.Method == http.MethodPost {
+					b, _ := io.ReadAll(r.Body)
+					if runs {
+						oobSrv.HitAll(string(b), "http", "192.0.2.52:40000")
+					}
+					w.WriteHeader(http.StatusAccepted)
+					return
+				}
+				fmt.Fprint(w, "<html>Welcome to the AsyncResponseService</html>")
+			default:
+				base.ServeHTTP(w, r)
+			}
+		}))
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe,
+			engine.Settings{OOB: oobSrv.Session(t), OOBWait: 200 * time.Millisecond}, WebLogic{})
+		srv.Close()
+		oobSrv.Close()
+		var got []string
+		for _, f := range rep.Findings {
+			got = append(got, f.RuleID)
+		}
+		slices.Sort(got)
+		want := "[app.weblogic.cve-2020-14882]"
+		if runs {
+			want = "[app.weblogic.cve-2019-2725 app.weblogic.cve-2020-14882 app.weblogic.cve-2020-14883]"
+		}
+		if fmt.Sprint(got) != want {
+			t.Errorf("runs %v: %v, want %s", runs, got, want)
 		}
 	}
 }

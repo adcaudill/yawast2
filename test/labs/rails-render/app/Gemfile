@@ -1,0 +1,9 @@
+source "https://rubygems.org"
+gem "railties", ENV.fetch("RAILS", "4.2.5")
+gem "actionpack", ENV.fetch("RAILS", "4.2.5")
+gem "actionview", ENV.fetch("RAILS", "4.2.5")
+gem "nokogiri", "1.6.8.1"
+gem "webrick"
+# Of Rails 4.2's time: later releases need a Nokogiri Ruby 2.3 can't run.
+gem "rails-html-sanitizer", "1.0.4"
+gem "loofah", "2.2.3"
