@@ -93,6 +93,10 @@ type throttle struct {
 	answeredAt   time.Time //
 }
 
+// recentAnswer is how lately another page must have answered for refusals
+// from one route to be that route's.
+const recentAnswer = 10 * time.Second
+
 // maxRouteWait is the longest a request to a paused route waits.
 var maxRouteWait = 3 * time.Second
 
@@ -197,6 +201,18 @@ func (t *throttle) waitPath(ctx context.Context, key string) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// pausedLong reports whether key's path, or its route, refusing on its
+// own, is paused for longer than maxRouteWait.
+func (t *throttle) pausedLong(key string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	p := t.paths[key]
+	if fp := t.paths[familyKey(t.family)]; fp != nil && inFamily(key, t.family) {
+		p = fp
+	}
+	return p != nil && time.Until(p.until) > maxRouteWait
 }
 
 // givenUp reports whether key's path was given up on.
@@ -343,7 +359,11 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		t.paths[key].gaveUp = true
 		return "gave up on " + key + " (it alone refused, each time for " + slowRecovery.String() + " or more)", false
 	}
-	if p := t.paths[key]; t.onePath(key) && p.othersAnswered {
+	// Another page answered just now: the refusal is taken as this path's
+	// own (a site's limit soon refuses another path too, and then holds
+	// every request).
+	recentOther := t.lastAnswered != "" && t.lastAnswered != key && now.Sub(t.answeredAt) < recentAnswer
+	if p := t.paths[key]; t.onePath(key) && (p.othersAnswered || recentOther) {
 		// Only this path refuses, while others are answered: it waits,
 		// the rest of the scan doesn't.
 		if !ok {
@@ -357,8 +377,13 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 	// Several paths refusing, all with one segment (each book's export),
 	// while others answer: that route's limit, not the site's.
 	if len(t.refusedPaths) > 1 {
+		// Another page answered lately, before the first refusal too: the
+		// first refusal holds every request, and a crawl meets a record's
+		// exports one after another (each a refusal), so no other answer
+		// comes after it. A site's limit refuses other paths as well, and
+		// those share no segment: the site's pause again.
 		if seg := commonSegment(t.refusedPaths); seg != "" && t.lastAnswered != "" && !inFamily(t.lastAnswered, seg) &&
-			t.answeredAt.After(t.firstHit) {
+			now.Sub(t.answeredAt) < recentAnswer {
 			t.family = seg
 			fk := familyKey(seg)
 			fp := t.paths[fk]
@@ -447,6 +472,9 @@ func (t *throttle) observedRate(now time.Time) rate.Limit {
 // by a quarter, up to the user's limit.
 func (t *throttle) answered(key string) {
 	if t.refused.Load() == 0 {
+		t.mu.Lock()
+		t.lastAnswered, t.answeredAt = key, time.Now()
+		t.mu.Unlock()
 		return
 	}
 	t.mu.Lock()

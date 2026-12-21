@@ -382,3 +382,36 @@ func TestThrottleOneRoute(t *testing.T) {
 	cancel()
 	wg.Wait()
 }
+
+// TestThrottleRouteSerial: a crawl that meets a book's exports one after
+// another (each refused, Retry-After: 60), pages answering before and
+// after them: no request waits out the minute.
+func TestThrottleRouteSerial(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") {
+			w.Header().Set("Retry-After", "60")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	start := time.Now()
+	for _, book := range []string{"handbook", "guide", "notes"} {
+		if _, err := c.Get(ctx, srv.URL+"/books/"+book); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{"html", "pdf", "plaintext", "markdown", "zip"} {
+			_, _ = c.Get(ctx, srv.URL+"/books/"+book+"/export/"+f)
+		}
+	}
+	if took := time.Since(start); took > 15*time.Second {
+		t.Errorf("a crawl over three books' exports took %s", took)
+	}
+	if ex, err := c.Get(ctx, srv.URL+"/shelves"); err != nil || ex.Response.StatusCode != http.StatusOK {
+		t.Errorf("shelves after: %v", err)
+	}
+}
