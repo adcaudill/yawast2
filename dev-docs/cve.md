@@ -210,6 +210,321 @@ Not listed:
     CVE-2024-57727 and CVE-2024-57728 (fixed in 5.5.8; the only image
     is VulnCheck's 5.5.15) and CVE-2026-48558 (OIDC sign-in only, which
     needs an identity provider; the proof creates accounts).
+  - *Network and security appliances, reviewed without a lab (hardware or
+    licensed virtual appliances, with no container image to run)*: Arista
+    VeloCloud Orchestrator's CVE-2026-114625, CVE-2026-16812,
+    CVE-2026-93952; Array Networks AG/vxAG ArrayOS's CVE-2023-28461; Array
+    Networks ArrayOS AG's CVE-2025-66644; Aviatrix Aviatrix Controller's
+    CVE-2021-40870; Aviatrix Controllers's CVE-2024-50603; Barracuda
+    Networks Barracuda Email Security Gateway (ESG)'s CVE-2026-116606;
+    Barracuda Networks Email Security Gateway (ESG)'s CVE-2026-151754;
+    Barracuda Networks Email Security Gateway (ESG) Appliance's
+    CVE-2023-2868; Barracuda Networks Multiple Products's CVE-2026-111560;
+    Check Point Multiple Products's CVE-2026-93616; Check Point Quantum
+    Security Gateways's CVE-2024-24919; Cisco Adaptive Security Appliance
+    (ASA)'s CVE-2014-2120, CVE-2018-0296; Cisco Adaptive Security Appliance
+    (ASA) and Firepower Threat Defense (FTD)'s CVE-2020-3259, CVE-2020-3452,
+    CVE-2020-3580, CVE-2024-20353, CVE-2024-20481; Cisco Adaptive Security
+    Appliance and Firepower Threat Defense's CVE-2023-20269; Cisco
+    BroadWorks's CVE-2026-20320; Cisco Catalyst SD-WAN's CVE-2026-20182;
+    Cisco Catalyst SD-WAN Controller and Manager's CVE-2026-20127; Cisco
+    Catalyst SD-WAN Manager's CVE-2026-20133, CVE-2026-20262,
+    CVE-2026-76504; Cisco Catalyst SD-WAN Manger's CVE-2026-20122; Cisco
+    Cisco IOS XE Web UI's CVE-2023-20273; Cisco Cisco IP Phones's
+    CVE-2020-3161; Cisco Expressway Series's CVE-2026-76466; Cisco HyperFlex
+    HX's CVE-2021-1497, CVE-2021-1498; Cisco IOS's CVE-2008-4128; Cisco IOS
+    XE Web UI's CVE-2023-20198; Cisco Identity Services Engine's
+    CVE-2025-20281, CVE-2025-20337, CVE-2026-76460; Cisco Multiple
+    Products's CVE-2025-20393; Cisco Prime Data Center Network Manager
+    (DCNM)'s CVE-2015-0666; Cisco RV Series Routers's CVE-2019-15271; Cisco
+    Secure Access Control System (ACS)'s CVE-2018-0147; Cisco Secure Email
+    Gateway's CVE-2026-76461, CVE-2026-76519; Cisco Secure Firewall ASA
+    Software and Cisco Secure FTD Software's CVE-2026-76418; Cisco Secure
+    Firewall Adaptive Security Appliance (ASA) Software and Secure Firewall
+    Threat Defense (FTD) Software's CVE-2026-131524; Cisco Secure Firewall
+    Adaptive Security Appliance (ASA) and Secure Firewall Threat Defense
+    (FTD)'s CVE-2026-20349; Cisco Secure Firewall Adaptive Security
+    Appliance and Secure Firewall Threat Defense's CVE-2025-20333,
+    CVE-2025-20362; Cisco Secure Firewall Management Center (FMC)'s
+    CVE-2026-20131, CVE-2026-20316; Cisco Secure Firewall Management Center
+    (FMC) and Security Cloud Control (SCC) Firewall Management's
+    CVE-2026-20079; Cisco Small Business RV Series Routers's CVE-2023-20118;
+    Cisco Small Business RV160, RV260, RV340, and RV345 Series Routers's
+    CVE-2022-20699, CVE-2022-20700, CVE-2022-20701, CVE-2022-20703,
+    CVE-2022-20708; Cisco Small Business RV320 and RV325 Dual Gigabit WAN
+    VPN Routers's CVE-2019-1652; Cisco Small Business RV320 and RV325
+    Routers's CVE-2019-1653; Cisco Smart Licensing Utility's CVE-2024-20439;
+    Cisco Unified Communications Manager's CVE-2026-20045, CVE-2026-20230;
+    Cisco VPN Routers's CVE-2018-0125; Citrix Application Delivery
+    Controller (ADC) and Gateway's CVE-2022-27518; Citrix Application
+    Delivery Controller (ADC), Gateway, and SD-WAN WANOP Appliance's
+    CVE-2019-19781, CVE-2020-8193, CVE-2020-8195, CVE-2020-8196; Citrix
+    Content Collaboration's CVE-2023-24489; Citrix NetScaler's
+    CVE-2025-7775, CVE-2026-19490, CVE-2026-3055, CVE-2026-88771,
+    CVE-2026-88772, CVE-2026-88779; Citrix NetScaler ADC and Gateway's
+    CVE-2025-5777, CVE-2025-6543; Citrix NetScaler ADC and NetScaler
+    Gateway's CVE-2023-3519, CVE-2023-4966, CVE-2023-6548, CVE-2023-6549,
+    CVE-2026-8452; Citrix NetScaler SD-WAN Enterprise, CloudBridge Virtual
+    WAN, and XenMobile Server's CVE-2017-6316; Citrix SD-WAN and NetScaler's
+    CVE-2019-12989, CVE-2019-12991; Citrix ShareFile's CVE-2021-22941;
+    Citrix StoreFront Server's CVE-2019-13608; EG Secure Solutions SiteGuard
+    Server Edition's CVE-2026-106931; F5 AI Guardrails and Red Team's
+    CVE-2026-144435; F5 BIG-IP's CVE-2020-5902, CVE-2022-1388,
+    CVE-2025-53521, CVE-2026-41225; F5 BIG-IP APM's CVE-2026-145717,
+    CVE-2026-94127; F5 BIG-IP Configuration Utility's CVE-2023-46747,
+    CVE-2023-46748; F5 BIG-IP Traffic Management Microkernel's
+    CVE-2021-22991; F5 BIG-IP and BIG-IQ Centralized Management's
+    CVE-2021-22986; FatPipe WARP, IPVPN, and MPVPN software's
+    CVE-2021-27860; Fortinet FortiAnalyzer and FortiManager's
+    CVE-2026-147577; Fortinet FortiClient EMS's CVE-2023-48788,
+    CVE-2026-21643, CVE-2026-35616; Fortinet FortiMail's CVE-2026-104286;
+    Fortinet FortiOS's CVE-2018-13379, CVE-2020-12812, CVE-2022-42475,
+    CVE-2024-21762, CVE-2025-68686; Fortinet FortiOS and FortiADC's
+    CVE-2018-13374; Fortinet FortiOS and FortiProxy's CVE-2018-13382,
+    CVE-2018-13383, CVE-2024-55591, CVE-2025-24472; Fortinet FortiOS and
+    FortiProxy SSL-VPN's CVE-2023-27997; Fortinet FortiSandbox's
+    CVE-2026-25089, CVE-2026-39808; Fortinet Multiple Products's
+    CVE-2022-40684, CVE-2024-23113, CVE-2025-32756, CVE-2025-59718,
+    CVE-2026-24858; Ivanti Cloud Services Appliance's CVE-2024-8190; Ivanti
+    Cloud Services Appliance (CSA)'s CVE-2024-8963, CVE-2024-9379,
+    CVE-2024-9380; Ivanti Connect Secure's CVE-2026-104935, CVE-2026-111357,
+    CVE-2026-118527; Ivanti Connect Secure and Policy Secure's
+    CVE-2023-46805, CVE-2024-21887; Ivanti Connect Secure, Policy Secure,
+    and Neurons's CVE-2024-21893; Ivanti Connect Secure, Policy Secure, and
+    ZTA Gateways's CVE-2025-0282, CVE-2025-22457; Ivanti Endpoint Manager
+    (EPM)'s CVE-2024-13159, CVE-2024-13160, CVE-2024-13161, CVE-2024-29824,
+    CVE-2026-1603; Ivanti Endpoint Manager Cloud Service Appliance (EPM
+    CSA)'s CVE-2021-44529; Ivanti Endpoint Manager Mobile (EPMM)'s
+    CVE-2023-35078, CVE-2023-35081, CVE-2025-4427, CVE-2025-4428,
+    CVE-2026-1281, CVE-2026-1340, CVE-2026-6973; Ivanti Endpoint Manager
+    Mobile (EPMM) and MobileIron Core's CVE-2023-35082; Ivanti MobileIron
+    Multiple Products's CVE-2020-15505; Ivanti Pulse Connect Secure's
+    CVE-2019-11510, CVE-2020-8243, CVE-2020-8260, CVE-2021-22893,
+    CVE-2021-22894, CVE-2021-22899, CVE-2021-22900; Ivanti Pulse Connect
+    Secure and Pulse Policy Secure's CVE-2019-11539; Ivanti Sentry's
+    CVE-2023-38035, CVE-2026-10520; Juniper Junos OS's CVE-2020-1631,
+    CVE-2023-36844, CVE-2023-36845, CVE-2023-36846, CVE-2023-36847,
+    CVE-2023-36851; Libraesva Email Security Gateway's CVE-2025-59689;
+    N-able MailAssure's CVE-2026-134624; Palo Alto Networks Expedition's
+    CVE-2024-5910, CVE-2024-9463, CVE-2024-9465; Palo Alto Networks PAN-OS's
+    CVE-2017-15944, CVE-2019-1579, CVE-2020-2021, CVE-2024-0012,
+    CVE-2024-3400, CVE-2024-9474, CVE-2025-0108, CVE-2025-0111,
+    CVE-2026-0257, CVE-2026-0300, CVE-2026-0322, CVE-2026-0342; Progress
+    Kemp LoadMaster's CVE-2024-1212; Progress LoadMaster's CVE-2026-8037;
+    Pulse Secure Pulse Connect Secure's CVE-2020-8218; Soliton Systems K.K
+    FileZen's CVE-2026-25108; SonicWall SMA 100 Appliances's CVE-2021-20038;
+    SonicWall SMA100's CVE-2019-7481, CVE-2019-7483; SonicWall SMA100
+    Appliances's CVE-2021-20035, CVE-2023-44221; SonicWall SMA1000
+    Appliances's CVE-2025-23006, CVE-2026-15409, CVE-2026-15410,
+    CVE-2026-83548, CVE-2026-83549; SonicWall SMA1000 appliance's
+    CVE-2025-40602; SonicWall SSLVPN SMA100's CVE-2021-20016; SonicWall
+    Secure Remote Access (SRA)'s CVE-2021-20028; SonicWall SonicOS's
+    CVE-2020-5135, CVE-2024-40766, CVE-2024-53704; SonicWall SonicOS
+    SSLVPN's CVE-2026-19868; SonicWall SonicWall Email Security's
+    CVE-2021-20021, CVE-2021-20022, CVE-2021-20023; Sophos CyberoamOS's
+    CVE-2020-29574; Sophos Firewall's CVE-2022-1040, CVE-2022-3236; Sophos
+    SFOS's CVE-2020-12271; Sophos SG UTM's CVE-2020-25223; Sophos Web
+    Appliance's CVE-2023-1671; Sophos XG Firewall's CVE-2020-15069; Symantec
+    Symantec Messaging Gateway's CVE-2017-6327; VMware SD-WAN Edge's
+    CVE-2018-6961; Versa Concerto's CVE-2025-34026; Versa Director's
+    CVE-2024-39717; WatchGuard Firebox and XTM's CVE-2022-23176; WatchGuard
+    Firebox and XTM Appliances's CVE-2022-26318; Zyxel Multiple Firewalls's
+    CVE-2022-0342, CVE-2022-30525, CVE-2023-28771, CVE-2023-33009,
+    CVE-2023-33010, CVE-2024-11667; Zyxel Multiple Products's
+    CVE-2020-29583.
+  - *Routers, NAS, cameras, phones and other device firmware, reviewed
+    without a lab*: AMI MegaRAC SPx's CVE-2024-54085; ASUS RT-AX55 Routers's
+    CVE-2023-39780; ASUS Routers's CVE-2021-32030; Alcatel OmniPCX
+    Enterprise's CVE-2007-3010; Arcadyan Buffalo Firmware's CVE-2021-20090;
+    Crestron Multiple Products's CVE-2019-3929; D-Link DCS-2530L and
+    DCS-2670L Devices's CVE-2020-25078, CVE-2020-25079; D-Link DCS-930L
+    Devices's CVE-2016-11021; D-Link DIR-300 Router's CVE-2011-4723; D-Link
+    DIR-600 Router's CVE-2014-100005; D-Link DIR-605 Router's
+    CVE-2021-40655; D-Link DIR-610 Devices's CVE-2020-9377; D-Link DIR-645
+    Router's CVE-2015-2051; D-Link DIR-820 Router's CVE-2023-25280; D-Link
+    DIR-820L's CVE-2022-26258; D-Link DIR-823X's CVE-2025-29635; D-Link
+    DIR-825 R1 Devices's CVE-2020-29557; D-Link DIR-859 Router's
+    CVE-2019-17621, CVE-2024-0769; D-Link DNR-322L's CVE-2022-40799; D-Link
+    DNS-320 Device's CVE-2020-25506; D-Link DNS-320 Storage Device's
+    CVE-2019-16057; D-Link DSL-2750B Devices's CVE-2016-20017; D-Link
+    DSL-2760U's CVE-2013-5223; D-Link DWL-2600AP Access Point's
+    CVE-2019-20500; D-Link Multiple NAS Devices's CVE-2024-3272,
+    CVE-2024-3273; D-Link Multiple Routers's CVE-2018-6530, CVE-2019-16920,
+    CVE-2021-45382; D-Link Routers's CVE-2022-37055; D-Link and TRENDnet
+    Multiple Devices's CVE-2015-1187; DD-WRT DD-WRT's CVE-2021-27137; Dahua
+    IP Camera Firmware's CVE-2021-33044, CVE-2021-33045; Danfoss AK-SM 800A
+    Series's CVE-2023-25914, CVE-2023-25915, CVE-2025-41450; Dasan Gigabit
+    Passive Optical Network (GPON) Routers's CVE-2018-10561, CVE-2018-10562;
+    Digiever DS-2105 Pro's CVE-2023-52163; DrayTek Multiple Vigor Routers's
+    CVE-2020-15415, CVE-2020-8515; DrayTek Vigor Routers's CVE-2024-12987;
+    DrayTek VigorConnect's CVE-2021-20123, CVE-2021-20124; Edimax IC-7100 IP
+    Camera's CVE-2025-1316; FXC AE1021, AE1021PE's CVE-2023-49897; GeoVision
+    Multiple Devices's CVE-2024-11120, CVE-2024-6047; Grandstream UCM6200's
+    CVE-2020-5722; Hikvision Multiple Products's CVE-2017-7921; Hikvision
+    Security cameras web server's CVE-2021-36260; InduSoft Web Studio's
+    CVE-2014-0780; Intel Active Management Technology (AMT), Small Business
+    Technology (SBT), and Standard Manageability's CVE-2017-5689; LG N1A1
+    NAS's CVE-2018-14839; Lantronix EDS5000's CVE-2025-67038; Mitel
+    MiCollab's CVE-2024-41713, CVE-2024-55550, CVE-2026-133275,
+    CVE-2026-133303, CVE-2026-133311, CVE-2026-133323, CVE-2026-133324,
+    CVE-2026-146857, CVE-2026-146859, CVE-2026-146879, CVE-2026-146888,
+    CVE-2026-155111, CVE-2026-155112; Mitel MiCollab and MiVoice's
+    CVE-2026-146868; Mitel MiVoice Connect's CVE-2022-29499, CVE-2022-40765,
+    CVE-2022-41223; NETGEAR DGN2200 Devices's CVE-2017-6334; NETGEAR
+    JGS516PE Devices's CVE-2020-26919; NETGEAR Multiple Devices's
+    CVE-2017-5521, CVE-2017-6862; NETGEAR Multiple Routers's CVE-2016-6277;
+    NETGEAR WNR2000v5 Router's CVE-2016-10174; NETGEAR Wireless Access Point
+    (WAP) Devices's CVE-2016-1555; NETGEAR Wireless Router DGN2200's
+    CVE-2017-6077; NUUO NVRmini Devices's CVE-2018-14933; NUUO NVRmini2
+    Devices's CVE-2022-23227; Netis WF2419 Devices's CVE-2019-19356; Nice
+    Linear eMerge E3-Series's CVE-2019-7256; PTZOptics PT30X-SDI/NDI
+    Cameras's CVE-2024-8956, CVE-2024-8957; QNAP Network Attached Storage
+    (NAS)'s CVE-2018-19943, CVE-2018-19949, CVE-2018-19953, CVE-2021-28799;
+    QNAP Photo Station's CVE-2019-7192, CVE-2019-7194, CVE-2019-7195,
+    CVE-2022-27593; QNAP QNAP Network-Attached Storage (NAS)'s
+    CVE-2020-2509; QNAP QTS's CVE-2019-7193; QNAP Systems Helpdesk's
+    CVE-2020-2506; QNAP VioStor NVR's CVE-2023-47565; Realtek AP-Router
+    SDK's CVE-2021-35395; Realtek Jungle Software Development Kit (SDK)'s
+    CVE-2021-35394; Reolink Multiple IP Cameras's CVE-2019-11001; Reolink
+    RLC-410W IP Camera's CVE-2021-40407; Ruckus Wireless Multiple Products's
+    CVE-2023-25717; Sangoma Switchvox's CVE-2026-9586; Schneider Electric
+    U.motion Builder's CVE-2018-7841; Sierra Wireless AirLink ALEOS's
+    CVE-2018-4063; Smartbedded Meteobridge's CVE-2025-4008; SolarView
+    Compact's CVE-2022-29303; Sumavision Enhanced Multimedia Router (EMR)'s
+    CVE-2020-10181; Sunhillo SureLine's CVE-2021-36380; Synology DiskStation
+    Manager (DSM)'s CVE-2024-10441; TP-Link Archer AX21's CVE-2023-1389;
+    TP-Link Multiple Archer Devices's CVE-2015-3035; TP-Link Multiple
+    Routers's CVE-2023-33538, CVE-2025-9377; TP-Link TL-WA855RE's
+    CVE-2020-24363; TP-Link TL-WR841N's CVE-2023-50224; TVT NVMS-1000's
+    CVE-2019-20085; Tenda AC11 Router's CVE-2021-31755; Tenda AC1900 Router
+    AC15 Model's CVE-2020-10987; Tenda AC7, AC9, and AC10 Routers's
+    CVE-2018-14558; TerraMaster TerraMaster OS's CVE-2022-24990; Trihedral
+    VTScada (formerly VTS)'s CVE-2016-4523; Ubiquiti AirOS's CVE-2010-5330;
+    Ubiquiti UniFi OS's CVE-2026-34908, CVE-2026-34909, CVE-2026-34910;
+    Unraid Unraid's CVE-2020-5847, CVE-2020-5849; Yealink Device
+    Management's CVE-2021-27561; ZKTeco BioTime's CVE-2023-38950; Zyxel DSL
+    CPE Devices's CVE-2024-40890, CVE-2024-40891; Zyxel EMG2926 Routers's
+    CVE-2017-6884; Zyxel GS1900 Series Switches's CVE-2026-7273; Zyxel
+    Multiple Network-Attached Storage (NAS) Devices's CVE-2020-9054,
+    CVE-2023-27992; Zyxel P660HN-T1A Routers's CVE-2017-18368.
+  - *Windows-only server software, reviewed without a lab (the labs run
+    Linux containers)*: Arcserve Unified Data Protection (UDP)'s
+    CVE-2015-4068; BQE BillQuick Web Suite's CVE-2021-42258; Checkbox
+    Checkbox Survey's CVE-2021-27852; Commvault Command Center's
+    CVE-2025-34028; Commvault Web Server's CVE-2025-3928; ConnectWise
+    ScreenConnect's CVE-2024-1708, CVE-2024-1709, CVE-2025-3935,
+    CVE-2026-84869; Dassault Systèmes DELMIA Apriso's CVE-2025-5086,
+    CVE-2025-6204, CVE-2025-6205; Gladinet CentreStack's CVE-2025-30406;
+    Gladinet CentreStack and Triofox's CVE-2025-11371, CVE-2025-14611;
+    Gladinet Triofox's CVE-2025-12480; Kentico Kentico Xperience's
+    CVE-2025-2749; Kentico Xperience's CVE-2019-10068; Kentico Xperience
+    CMS's CVE-2025-2746, CVE-2025-2747; MDaemon Email Server's
+    CVE-2024-11182; Microsoft .NET Framework's CVE-2026-142748; Microsoft
+    .NET Framework, SharePoint, Visual Studio's CVE-2020-1147; Microsoft
+    Configuration Manager's CVE-2024-43468; Microsoft Exchange's
+    CVE-2021-42321; Microsoft Exchange Server's CVE-2018-8581,
+    CVE-2020-0688, CVE-2020-17144, CVE-2021-26855, CVE-2021-26857,
+    CVE-2021-26858, CVE-2021-27065, CVE-2021-31196, CVE-2021-31207,
+    CVE-2021-33766, CVE-2021-34473, CVE-2021-34523, CVE-2022-41040,
+    CVE-2022-41080, CVE-2022-41082, CVE-2023-21529, CVE-2024-21410,
+    CVE-2026-145693; Microsoft HTTP Protocol Stack's CVE-2021-31166;
+    Microsoft HTTP.sys's CVE-2015-1635; Microsoft Internet Information
+    Services (IIS)'s CVE-2017-7269; Microsoft Microsoft's CVE-2026-42897;
+    Microsoft SQL Server's CVE-2020-0618; Microsoft SharePoint's
+    CVE-2019-0604, CVE-2024-38094, CVE-2025-49704, CVE-2025-49706,
+    CVE-2025-53770, CVE-2026-20963, CVE-2026-50522, CVE-2026-55040,
+    CVE-2026-58644, CVE-2026-65660; Microsoft SharePoint Server's
+    CVE-2023-24955, CVE-2023-29357, CVE-2026-32201, CVE-2026-45659,
+    CVE-2026-56164; Microsoft Skype for Business's CVE-2023-41763; Microsoft
+    Windows's CVE-2025-59287, CVE-2026-105519, CVE-2026-145705; Novi Survey
+    Novi Survey's CVE-2023-29492; Paessler PRTG Network Monitor's
+    CVE-2018-19410, CVE-2018-9276; Progress ASP.NET AJAX and Sitefinity's
+    CVE-2017-9248; Progress MOVEit Transfer's CVE-2023-34362; Progress
+    Telerik Report Server's CVE-2024-4358; Progress WS_FTP Server's
+    CVE-2023-40044; Progress WhatsUp Gold's CVE-2024-4885, CVE-2024-6670;
+    Qlik Sense's CVE-2023-41265, CVE-2023-41266, CVE-2023-48365; Samsung
+    MagicINFO 9 Server's CVE-2024-7399, CVE-2025-4632; Sitecore CMS and
+    Experience Platform (XP)'s CVE-2019-9874, CVE-2019-9875; Sitecore
+    Multiple Products's CVE-2025-53690; Sitecore XP's CVE-2021-42237;
+    SolarWinds Orion's CVE-2020-10148; Trend Micro Apex Central's
+    CVE-2022-26871; Trend Micro Apex One's CVE-2025-54948, CVE-2026-34926;
+    Trend Micro Apex One and OfficeScan's CVE-2020-8599; Trend Micro Apex
+    One, Apex One as a Service, and Worry-Free Business Security's
+    CVE-2021-36741, CVE-2021-36742; Trimble Cityworks's CVE-2025-0994; Veeam
+    Service Provider Console's CVE-2026-58072, CVE-2026-58073.
+  - *Licensed enterprise platforms and virtual appliances, reviewed without
+    a lab (no affected build to get: the vendors' downloads need an account,
+    a contract or a trial form, or install only the current release)*:
+    Accellion FTA's CVE-2021-27101, CVE-2021-27102, CVE-2021-27103,
+    CVE-2021-27104; Acclaim Systems USAHERDS's CVE-2021-44207; Adobe
+    Experience Manager's CVE-2025-54249; Adobe Experience Manager (AEM)
+    Forms's CVE-2025-54253; Advantive VeraCore's CVE-2024-57968,
+    CVE-2025-25181; BeyondTrust Privileged Remote Access (PRA) and Remote
+    Support (RS)'s CVE-2024-12356, CVE-2024-12686; BeyondTrust Remote
+    Support's CVE-2026-102764; BeyondTrust Remote Support (RS) and
+    Privileged Remote Access (PRA)'s CVE-2026-1731; Broadcom VMware Aria
+    Operations's CVE-2026-22719; Broadcom VMware vCenter's CVE-2026-59310;
+    CWP Control Web Panel's CVE-2022-44877, CVE-2025-48703; Claris FileMaker
+    Server's CVE-2026-86934; Cleo Multiple Products's CVE-2024-50623,
+    CVE-2024-55956; Dell RecoverPoint for Virtual Machines (RP4VMs)'s
+    CVE-2026-22769; ForgeRock Access Management (AM)'s CVE-2021-35464;
+    Hewlett Packard (HP) OpenView Network Node Manager's CVE-2005-2773;
+    Hewlett Packard (HP) ProCurve Manager (PCM), PCM+, Identity Driven
+    Manager (IDM), and Application Lifecycle Management's CVE-2013-4810;
+    Hewlett Packard Enterprise (HPE) OneView's CVE-2025-37164; IBM Aspera
+    Faspex's CVE-2022-47986, CVE-2026-123218; IBM Data Risk Manager's
+    CVE-2020-4427, CVE-2020-4428, CVE-2020-4430; IBM InfoSphere
+    BigInsights's CVE-2013-3993; IBM Planning Analytics's CVE-2019-4716; IBM
+    WebSphere Application Server and Server Hypervisor Edition's
+    CVE-2015-7450; Kaseya Virtual System/Server Administrator (VSA)'s
+    CVE-2017-18362, CVE-2018-20753, CVE-2021-30116; Micro Focus Micro Focus
+    Access Manager's CVE-2021-22506; Micro Focus Operation Bridge Reporter
+    (OBR)'s CVE-2021-22502; Mirasvit Mirasvit Full Page Cache Warmer's
+    CVE-2026-45247; N-able N-Central's CVE-2025-8875, CVE-2025-8876; N-able
+    N-central's CVE-2026-18556, CVE-2026-18577, CVE-2026-86218; NAKIVO
+    Backup and Replication's CVE-2024-48248; North Grid Proself's
+    CVE-2023-45727; Omnissa Workspace One UEM's CVE-2021-22054; Openwave
+    Messaging Limited Webtop Media Transcoder's CVE-2026-111793; Oracle ADF
+    Faces's CVE-2022-21445; Oracle Agile Product Lifecycle Management
+    (PLM)'s CVE-2024-20953, CVE-2024-21287; Oracle BI Publisher (Formerly
+    XML Publisher)'s CVE-2019-2616; Oracle E-Business Suite's
+    CVE-2022-21587, CVE-2025-61882, CVE-2025-61884, CVE-2026-46817; Oracle
+    Fusion Middleware's CVE-2012-0518, CVE-2012-3152, CVE-2021-35587,
+    CVE-2025-61757; Oracle HTTP Server and Oracle Weblogic Server Proxy
+    Plug-in's CVE-2026-21962; Oracle Intelligence Enterprise Edition's
+    CVE-2020-14864; Oracle PeopleSoft Enterprise PeopleTools's
+    CVE-2026-35273; PTC Windchill and FlexPLM's CVE-2026-12569; Perforce
+    Puppet Enterprise's CVE-2026-115731; Ping Identity PingAM's
+    CVE-2026-133146; Qualitia Active! Mail's CVE-2025-42599; Quest KACE
+    System Management Appliance's CVE-2018-11138; Quest KACE Systems
+    Management Appliance (SMA)'s CVE-2025-32975; SAP Commerce Cloud's
+    CVE-2019-0344; SAP Customer Relationship Management (CRM)'s
+    CVE-2018-2380; SAP Multiple Products's CVE-2022-22536; SAP NetWeaver's
+    CVE-2010-5326, CVE-2016-2386, CVE-2016-2388, CVE-2016-3976,
+    CVE-2016-9563, CVE-2017-12637, CVE-2020-6287, CVE-2021-38163,
+    CVE-2025-31324, CVE-2025-42884, CVE-2025-42999; SAP NetWeaver AS ABAP
+    and ABAP Platform's CVE-2026-120017; SAP Solution Manager's
+    CVE-2020-6207; ScienceLogic SL1's CVE-2024-9537; SolarWinds Serv-U's
+    CVE-2021-35247, CVE-2024-28995, CVE-2026-28318; SolarWinds Web Help
+    Desk's CVE-2024-28986, CVE-2024-28987, CVE-2025-26399, CVE-2025-40536,
+    CVE-2025-40551; SugarCRM Multiple Products's CVE-2023-22952; SysAid
+    SysAid On-Prem's CVE-2025-2775, CVE-2025-2776; SysAid SysAid Server's
+    CVE-2023-47246; TeamT5 ThreatSonar Anti-Ransomware's CVE-2024-7694;
+    VMware Aria Operations for Networks's CVE-2023-20887; VMware Multiple
+    Products's CVE-2020-4006, CVE-2022-22960; VMware Workspace ONE Access
+    and Identity Manager's CVE-2022-22954; VMware vCenter Server's
+    CVE-2021-21972, CVE-2021-21985, CVE-2021-22005, CVE-2021-22017; VMware
+    vCenter Server and Cloud Foundation's CVE-2021-21973; VMware vRealize
+    Operations Manager API's CVE-2021-21975; Vanderbilt University Research
+    Electronic Data Capture (REDCap)'s CVE-2026-90817; WebPros cPanel & WHM
+    and WP2 (WordPress Squared)'s CVE-2026-41940.
+  - *Cloud services, reviewed without a lab (nothing to install)*: Microsoft
+    Azure API Management (APIM)'s CVE-2026-139934; Microsoft Partner
+    Center's CVE-2024-49035; Microsoft Power Pages's CVE-2025-24989;
+    Optimizely Web Experimentation's CVE-2026-132224; ServiceNow Utah,
+    Vancouver, and Washington DC Now Platform's CVE-2024-4879,
+    CVE-2024-5217; TeleMessage TM SGNL's CVE-2025-48927, CVE-2025-48928;
+    Twilio Authy's CVE-2024-39891.
   - *Not told apart yet*: FortiWeb's CVE-2025-25257 (VulnCheck's 7.6.3
     refused every Fabric token at once, never querying it) and
     CVE-2026-142383 (7.6.5 and later, which have no image), Splunk Enterprise's CVE-2026-20253 (the

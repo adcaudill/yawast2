@@ -266,7 +266,7 @@ func render(c classification, st map[string]status) string {
 	w("an Exchange flaw reached over HTTP is web, a Windows kernel flaw isn't. The classification (web, platform, license, category) is a reviewed judgment ")
 	w("kept in `scripts/cisakev/classification.json`; correct an entry there and regenerate.\n\n")
 	w("**Status:** ✅ detected (Probe: a check written for it; Generic: a general check validated on it; Weakness: a rule whose well-known example it is; ")
-	w("Version: read from the version), 🔍 investigated in a lab and not detected (cve.md says why), — not yet looked at.\n\n")
+	w("Version: read from the version), 🔍 investigated and not detected: tried in a lab, or reviewed where no lab can be built (cve.md says why), — not yet looked at.\n\n")
 
 	w("## Summary\n\n")
 	w("| | Entries | Detected | Investigated | Not yet |\n|---|---|---|---|---|\n")
