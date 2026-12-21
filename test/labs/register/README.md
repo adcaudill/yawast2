@@ -482,3 +482,42 @@ Real, as checked by hand:
 - GraphQL introspection, batching, no depth limit, and the Playground,
   which loads its scripts from jsDelivr without integrity hashes.
 - Vue 2.6.14's ReDoS (CVE-2024-9506).
+
+### Paperless-ngx 2.17
+
+The first run sent 1,850 requests in under 7 minutes. It reached the
+sign-in page and the Django admin, and nothing of the app: the Angular app
+wasn't rendered, and its API's OpenAPI document wasn't found. After the
+fixes, it takes 180,000 requests in 24.5 minutes. The render step draws 97
+pages, and the injection checks test the API's 126 operations (759 points;
+161 more are held back by the safety filter, such as deletes and bulk
+edits). Documents, tags and settings were unchanged after the scan.
+Registration worked.
+
+Fixed:
+- **The app wasn't rendered.** Paperless serves a loading screen inside
+  `<pngx-root>`: a logo, "Paperless-ngx is loading...", and a link to the
+  docs. That's too much for the empty-mount test. A mount element holding
+  little but a loading message now counts as a shell.
+- **The API's description wasn't found.** drf-spectacular serves it at
+  `/api/schema/`, now among the files probed.
+- **A CSRF cookie taken for a session.** Django's `csrftoken` isn't
+  HttpOnly, and lives a year, by design: the page's script reads it to send
+  back. CSRF cookies are no longer reported as missing HttpOnly or as a
+  long-lived session.
+- **The admin's add-user form taken for a password change without the
+  current password.** A path that adds to a collection of accounts
+  (`/admin/auth/user/add/`) is account creation.
+- When the second reset email doesn't come (Paperless sent 3 of 10 asked
+  for in a row), the scan notes that link revocation wasn't tested, where
+  before it said nothing.
+
+Real, as checked by hand:
+- Angular 19.2.14 (fixed in 19.2.26).
+- Unverified sign-in: the lab's verification is `optional`.
+- Old reset links keep working after a newer one (Django's tokens are
+  stateless); a link's submission races (5 of 5); no email after a reset.
+- The lockout races: in one run, 13 of 20 wrong passwords sent at once
+  were checked before the lock (allauth's counter isn't atomic). In the
+  next run, the lock held.
+- The Django admin sets users' passwords and can't end their sessions.

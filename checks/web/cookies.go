@@ -145,7 +145,10 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 					overHTTPAt = ex
 				}
 			}
-			if !c.HttpOnly {
+			// A CSRF token's cookie is read by the page's script to send back
+			// in a header (Django's csrftoken, Angular's XSRF-TOKEN): HttpOnly
+			// would break the double-submit defense it is.
+			if !c.HttpOnly && !csrfCookie.MatchString(c.Name) {
 				emit(ruleCookieHTTPOnly, nil)
 			}
 			// Absent leaves SameSite zero; a bare or unrecognized attribute
@@ -180,7 +183,9 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			// bytes (RFC 6265bis), and drop a larger one without a word.
 			// A session that outlives a month: remember-me cookies are long
 			// by design, and aren't counted.
-			if (session[c.Name] || sessionCookie.MatchString(c.Name)) && !rememberCookie.MatchString(c.Name) {
+			// A CSRF token's cookie (Django's csrftoken, set at sign-in too) is
+			// no session, and lives long by design.
+			if (session[c.Name] || sessionCookie.MatchString(c.Name)) && !rememberCookie.MatchString(c.Name) && !csrfCookie.MatchString(c.Name) {
 				if life := cookieLife(c, now); life > maxSessionCookieLife {
 					emit(ruleCookieLongLived, map[string]string{"lifetime": life.Round(time.Hour).String()})
 				}
@@ -326,6 +331,9 @@ func maskCookie(ev *finding.Evidence, name, value string) {
 		mask(ev.Request.Headers)
 	}
 }
+
+// csrfCookie recognizes the cookies of double-submit CSRF defenses.
+var csrfCookie = regexp.MustCompile(`(?i)csrf|xsrf`)
 
 // sessionCookie recognizes cookies that likely carry a session or
 // credentials.

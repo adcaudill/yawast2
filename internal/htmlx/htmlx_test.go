@@ -99,6 +99,13 @@ func TestClientRendered(t *testing.T) {
 		{"server-rendered Next.js", `<html><body><div id="__next"><h1>Welcome</h1><p>` + strings.Repeat("Real content here. ", 40) +
 			`</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a></div><script src="/_next/main.js"></script></body></html>`, false},
 		{"plain page", `<html><body><h1>Hello</h1><p>Text</p><a href="/x">x</a></body></html>`, false},
+		{"a loading screen in a custom element (Paperless-ngx)", `<html><head><script src="/static/frontend/en-US/main.js"></script></head>` +
+			`<body><pngx-root><script>setTimeout(() => {}, 8000)</script><div class="app-loader"><svg></svg><h6>Paperless-ngx is loading...</h6>` +
+			`<div class="warning hide">Still here?! Hmm, something might be wrong. <a href="https://docs.paperless-ngx.com">Here's a link to the docs.</a></div>` +
+			`</div></pngx-root></body></html>`, true},
+		{"a custom element with content about loading trucks", `<html><body><site-header><h1>Shipping</h1></site-header><p>` +
+			strings.Repeat("Loading docks and real content here. ", 30) + `</p><a href="/a">a</a><a href="/b">b</a><a href="/c">c</a><a href="/d">d</a>` +
+			`<script src="/x.js"></script></body></html>`, false},
 		{"an in-page Vue template (Wiki.js)", `<html><head><script src="/_assets/js/app.js"></script></head><body><div id="root">` +
 			`<page locale="en" path="guides/faq" title="FAQ" :tags="[]"><template slot="contents"><div><h1>FAQ</h1><p>` +
 			strings.Repeat("Real content here. ", 40) + `<a href="/guides/faq">link</a></p></div></template></page></div></body></html>`, true},

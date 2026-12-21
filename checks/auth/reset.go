@@ -1049,6 +1049,15 @@ func (r *resetter) testUse(ctx context.Context) bool {
 	}
 	newer, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || newer.link == "" || newer.link == older.link {
+		why := problem
+		switch {
+		case why != "":
+		case newer.link == "":
+			why = "the second reset email had no link"
+		default:
+			why = "the second reset email held the same link"
+		}
+		r.env.Note("whether a newer reset link revokes an older one not tested: " + why)
 		newer = nil
 	}
 	var used *resetMail

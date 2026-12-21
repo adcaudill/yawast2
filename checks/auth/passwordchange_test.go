@@ -35,6 +35,8 @@ func TestPasswordChangeFixtures(t *testing.T) {
 		// An administrator setting another account's password (with its
 		// roles): BookStack's user editor.
 		{"bookstack-admin-user-edit", "http://127.0.0.1:9006/settings/users/3", nil},
+		// An administrator adding an account: Django admin (Paperless-ngx).
+		{"django-admin-user-add", "http://127.0.0.1:9027/admin/auth/user/add/", nil},
 		// Asks for it.
 		{"gitea-account", "http://127.0.0.1:8900/user/settings/account", nil},
 		{"django-password-change", "http://127.0.0.1:8903/accounts/password/change/", nil},

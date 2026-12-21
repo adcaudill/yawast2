@@ -158,6 +158,14 @@ done:
 	if emberConfig {
 		s.Signals = append(s.Signals, "an Ember app's configuration")
 	}
+	// A mount element holding a loading screen until the script replaces
+	// it (Paperless-ngx's <pngx-root>: a logo, "Paperless-ngx is
+	// loading...", and a link to the docs should it never load).
+	if mountName != "" && textLen < 400 && links <= 2 && forms == 0 && loadingWords.MatchString(text.String()) {
+		s.Signals = append(s.Signals, "a loading screen in its "+mountName)
+		s.Needed = true
+		return s
+	}
 	// Nothing to show but its scripts: no links, no forms, next to no
 	// text (a loading indicator).
 	if textLen < 40 && links == 0 && forms == 0 {
@@ -187,6 +195,9 @@ done:
 	s.Needed = true
 	return s
 }
+
+// loadingWords are what a loading screen says.
+var loadingWords = regexp.MustCompile(`(?i)\bloading\b|please wait|is starting|starting up`)
 
 // HashRoute reports whether a URL (or href) is a client-side route in its
 // fragment: #/contact, #!/about, #lesson/Intro.lesson.

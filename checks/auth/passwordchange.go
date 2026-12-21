@@ -214,6 +214,8 @@ var (
 	// identityField is a field for who the account is (not a person's
 	// name: a profile's empty first name says nothing).
 	identityField = regexp.MustCompile(`(?i)user|email|e-mail|login`)
+	// newAccount is a path that adds to a collection of accounts.
+	newAccount = regexp.MustCompile(`(?i)/(?:users?|accounts?|members?|people)/(?:add|new|create)/?$`)
 	// oneUser is a path to one account in a collection of them
 	// (/settings/users/3, /admin/users/5/edit, /people/alice), not the
 	// signed-in account's own (/users/edit, /account/password).
@@ -299,6 +301,11 @@ func classifyPasswordForm(page *url.URL, form htmlx.Form) passwordClass {
 	// is (a change form shows the account, filled in or read-only).
 	text := strings.Join(form.Labels, " ") + " " + form.Action.Path + " " + page.Path
 	if registration.MatchString(text) {
+		return passwordClass{}
+	}
+	// An administrator adding an account (Django admin's
+	// /admin/auth/user/add/): a new account has no current password.
+	if newAccount.MatchString(page.Path) || newAccount.MatchString(form.Action.Path) {
 		return passwordClass{}
 	}
 	for _, f := range form.Fields {

@@ -80,6 +80,9 @@ func TestCookies(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "bare=1; Path=/")
 		w.Header().Add("Set-Cookie", "good=1; Path=/; Secure; HttpOnly; SameSite=Lax")
+		// CSRF tokens the page's script reads: not HttpOnly, rightly.
+		w.Header().Add("Set-Cookie", "csrftoken=abc; Path=/; Max-Age=31449600; Secure; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "XSRF-TOKEN=def; Path=/; Secure; SameSite=Strict")
 	}))
 	defer srv.Close()
 
@@ -89,6 +92,9 @@ func TestCookies(t *testing.T) {
 		if len(fs) != 1 || fs[0].Key != "bare" {
 			t.Errorf("%s: want one finding for cookie 'bare', got %+v", id, fs)
 		}
+	}
+	if fs := enginetest.Find(rep, "http.cookies.session-long-lived"); len(fs) != 0 {
+		t.Errorf("a CSRF cookie that lives a year is no long-lived session: %+v", fs)
 	}
 }
 
