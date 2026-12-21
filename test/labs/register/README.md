@@ -795,3 +795,49 @@ Real, as checked by hand:
 - A source map is served.
 - The admin sets users' passwords and has no control to end their
   sessions.
+
+### WordPress 6.8
+
+About 56,000 requests in 25 minutes. Posts, pages, plugins and options
+were unchanged. The scan added 120 comments; with the budget fix below, a
+scan stops at 25 per form. Registration (WordPress emails a link to set
+the password) worked.
+
+Fixed:
+- **120 comments, uncounted.** WordPress's comment form redirects to
+  `/?p=4#comment-123`, the new comment's ID in the fragment, so the
+  creation budget never counted one. A number at the end of the fragment
+  is now the record's ID.
+- WordPress's bulk-action form (GET, "Delete permanently", with a
+  `_wpnonce`) was reported as a state change any site could trigger: a
+  GET form with an anti-forgery token isn't.
+- A post's password (`post_password`, which editors are shown to share)
+  was reported as a password shown in a text box.
+- The admin's form for another user, `user-edit.php?user_id=2` with its
+  role, was reported as a password change without the current password:
+  an account named in the query, on a form with management fields, is
+  another account's.
+
+Not reached: the profile's own password change. Its field shows only
+after "Set New Password" is pressed, and then only one, where the finder
+looks for two or three password inputs.
+
+Real, as checked by hand:
+- `/server-status` answers a forged `X-Forwarded-For: 127.0.0.1` (the
+  image trusts private-range proxies, the scan's address among them).
+- The container's address (`172.23.0.8`) in a redirect when the request
+  has no `Host`; `Host` reflected in redirects.
+- An uploaded HTML file is served as `text/html` (the admin's upload); an
+  uploaded JPEG keeps its EXIF metadata.
+- Users are listed at `/?author=1` and the REST API's `/wp/v2/users`;
+  registration says the address is taken; no lockout.
+- The profile's password change asks for no current password; the admin
+  sets users' passwords.
+- Reset emails aren't limited, a reset link's submission races, and no
+  email follows a reset.
+- TinyMCE 4.9.11 and moment.js 2.30.1 are bundled; WordPress 6.8.3,
+  PHP 8.3.28 and Apache 2.4.65 are behind.
+- An invented HTTP method is answered (PHP takes any).
+- Weak, as the rules define them: the `wp-settings-time-1` UI cookie isn't
+  HttpOnly, and oEmbed answers naming the post's author (public) are
+  cacheable.
