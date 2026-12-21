@@ -303,8 +303,10 @@ func TestThrottleFloodLimit(t *testing.T) {
 // on several paths: they wait, and the site's other pages, answered all
 // along, don't.
 func TestThrottleOneRoute(t *testing.T) {
-	defer func(p time.Duration) { defaultPause = p }(defaultPause)
-	defaultPause = 200 * time.Millisecond
+	// The package's settings, set before any request and put back after
+	// every one has returned.
+	defer func(p, w time.Duration) { defaultPause, maxRouteWait = p, w }(defaultPause, maxRouteWait)
+	defaultPause, maxRouteWait = 200*time.Millisecond, 500*time.Millisecond
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/export/") {
 			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
@@ -341,11 +343,9 @@ func TestThrottleOneRoute(t *testing.T) {
 		t.Errorf("the site's other pages waited %s for one route's limit", took)
 	}
 
-	// Paused for long (Retry-After: 60, here 4 and a bound of half a
+	// Paused for long (Retry-After: 60, here 4, with a bound of half a
 	// second), the route answers at once. The first refusal holds every
 	// request, until other pages answer after it.
-	defer func(w time.Duration) { maxRouteWait = w }(maxRouteWait)
-	maxRouteWait = 500 * time.Millisecond
 	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/export/") {
 			w.Header().Set("Retry-After", "4")
@@ -366,7 +366,11 @@ func TestThrottleOneRoute(t *testing.T) {
 		}
 	}
 	for _, book := range []string{"handbook", "guide"} {
-		go func() { _, _ = c2.Get(ctx2, srv2.URL+"/books/"+book+"/export/pdf") }()
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = c2.Get(ctx2, srv2.URL+"/books/"+book+"/export/pdf")
+		}()
 		time.Sleep(100 * time.Millisecond)
 		for range 2 {
 			if _, err := c2.Get(ctx2, srv2.URL+"/shelves"); err != nil {
@@ -380,6 +384,7 @@ func TestThrottleOneRoute(t *testing.T) {
 		t.Errorf("a route paused for a minute: %v after %s", err, time.Since(start))
 	}
 	cancel()
+	cancel2()
 	wg.Wait()
 }
 
