@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 150 | 131 | 650 |
+| Web | 931 | 150 | 138 | 643 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -64,14 +64,14 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
-| SimpleHelp SimpleHelp | 4 | 4 | cross-platform | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
 | Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
 | Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
 | Cisco Identity Services Engine | 3 | 3 | linux | commercial |
-| CrushFTP CrushFTP | 3 | 3 | cross-platform | commercial |
 | D-Link Multiple Routers | 3 | 3 | appliance | commercial |
 | Danfoss AK-SM 800A Series | 3 | 3 | appliance | commercial |
+| Dassault Systèmes DELMIA Apriso | 3 | 3 | windows | commercial |
+| Fortinet FortiClient EMS | 3 | 3 | windows | commercial |
 
 ## Web entries
 
@@ -544,9 +544,9 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-23209 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2025-02-20 |  | 🔍 investigated |
 | CVE-2025-32432 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2026-03-20 |  | ✅ Probe: `apps.craftcms` |
 | CVE-2025-35939 | Craft CMS Craft CMS | Craft CMS External Control of Assumed-Immutable Web Parameter Vulnerability | 2025-06-02 |  | 🔍 investigated |
-| CVE-2024-4040 | CrushFTP CrushFTP | CrushFTP VFS Sandbox Escape Vulnerability | 2024-04-24 |  | — |
-| CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | — |
-| CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | — |
+| CVE-2024-4040 | CrushFTP CrushFTP | CrushFTP VFS Sandbox Escape Vulnerability | 2024-04-24 |  | 🔍 investigated |
+| CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | 🔍 investigated |
+| CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | 🔍 investigated |
 | CVE-2021-20123 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | — |
 | CVE-2021-20124 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | — |
 | CVE-2026-144435 | F5 AI Guardrails and Red Team | F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability | 2026-12-09 |  | — |
@@ -640,10 +640,10 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-42999 | SAP NetWeaver | SAP NetWeaver Deserialization Vulnerability | 2025-05-15 | yes | — |
 | CVE-2026-120017 | SAP NetWeaver AS ABAP and ABAP Platform | SAP NetWeaver AS ABAP and ABAP Platform Improper Verification of Cryptographic Signature Vulnerability | 2026-12-16 |  | — |
 | CVE-2020-6207 | SAP Solution Manager | SAP Solution Manager Missing Authentication for Critical Function Vulnerability | 2021-11-03 |  | — |
-| CVE-2024-57726 | SimpleHelp SimpleHelp | SimpleHelp Missing Authorization Vulnerability | 2026-04-24 | yes | — |
-| CVE-2024-57727 | SimpleHelp SimpleHelp | SimpleHelp Path Traversal Vulnerability | 2025-02-13 | yes | — |
-| CVE-2024-57728 | SimpleHelp SimpleHelp | SimpleHelp Path Traversal Vulnerability | 2026-04-24 | yes | — |
-| CVE-2026-48558 | SimpleHelp SimpleHelp | SimpleHelp Authentication Bypass Vulnerability | 2026-06-29 |  | — |
+| CVE-2024-57726 | SimpleHelp SimpleHelp | SimpleHelp Missing Authorization Vulnerability | 2026-04-24 | yes | 🔍 investigated |
+| CVE-2024-57727 | SimpleHelp SimpleHelp | SimpleHelp Path Traversal Vulnerability | 2025-02-13 | yes | 🔍 investigated |
+| CVE-2024-57728 | SimpleHelp SimpleHelp | SimpleHelp Path Traversal Vulnerability | 2026-04-24 | yes | 🔍 investigated |
+| CVE-2026-48558 | SimpleHelp SimpleHelp | SimpleHelp Authentication Bypass Vulnerability | 2026-06-29 |  | 🔍 investigated |
 | CVE-2021-35247 | SolarWinds Serv-U | SolarWinds Serv-U Improper Input Validation Vulnerability | 2022-01-21 |  | — |
 | CVE-2024-28995 | SolarWinds Serv-U | SolarWinds Serv-U Path Traversal Vulnerability | 2024-07-17 |  | — |
 | CVE-2026-28318 | SolarWinds Serv-U | SolarWinds Serv-U Uncontrolled Resource Consumption Vulnerability | 2026-06-05 |  | — |

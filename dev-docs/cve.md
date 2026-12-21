@@ -174,6 +174,12 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
+  - *No affected build to test*: CrushFTP's CVE-2024-4040, CVE-2025-31161
+    and CVE-2025-54309 (its images start at 11.5.5, past every fix, and
+    older releases aren't downloadable), SimpleHelp's CVE-2024-57726,
+    CVE-2024-57727 and CVE-2024-57728 (fixed in 5.5.8; the only image
+    is VulnCheck's 5.5.15) and CVE-2026-48558 (OIDC sign-in only, which
+    needs an identity provider; the proof creates accounts).
   - *Not told apart yet*: Splunk Enterprise's CVE-2026-20253 (the
     PostgreSQL sidecar's file endpoint isn't published, its HTTP services
     listen on loopback in Splunk's image, and Splunk 10's login page shows
