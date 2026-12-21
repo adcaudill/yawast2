@@ -3193,6 +3193,23 @@
     ]
   },
   {
+    "id": "apps.manageengine-sdp",
+    "name": "ManageEngine ServiceDesk Plus upload and authentication flaws (CVE-2021-44077, CVE-2021-37415, CVE-2019-8394)",
+    "description": "On ServiceDesk Plus, reports three exploited flaws from the build its login page stamps on its assets.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "manageengine",
+      "java"
+    ],
+    "rules": [
+      "app.manageengine-sdp.cve-2021-44077",
+      "app.manageengine-sdp.cve-2021-37415",
+      "app.manageengine-sdp.cve-2019-8394"
+    ]
+  },
+  {
     "id": "apps.marimo",
     "name": "marimo terminal without authentication (CVE-2026-39987)",
     "description": "On marimo with its token on, opens /terminal/ws without the token and listens: the shell's prompt means anyone runs commands on the server. Nothing is typed.",

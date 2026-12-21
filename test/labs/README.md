@@ -26,6 +26,7 @@ with yawast's path.
 | [ivanti-vtm](ivanti-vtm/) | `apps.ivanti-vtm` | Ivanti Virtual Traffic Manager 22.7R1 (CVE-2024-7593: the admin wizard with error=1), VulnCheck's image; checked by `validate.py` |
 | [jira](jira/) | `apps.jira` | Atlassian Jira 8.1.0 (CVE-2026-21589, CVE-2021-26086, CVE-2019-11581), 8.5.14 (CVE-2026-21589) and 10.3.26; `setup.py` walks setup with Atlassian's timebomb license; checked by `validate.py` in two groups |
 | [magento](magento/) | `apps.magento` | Magento 2.4.7 (CVE-2024-34102, CosmicSting: an address's XML fetches a DTD, with `--oob`), VulnCheck's image, with MariaDB, Elasticsearch and interactsh; checked by `validate.py` |
+| [manageengine-sdp](manageengine-sdp/) | `apps.manageengine-sdp` | ManageEngine ServiceDesk Plus builds 11305 (CVE-2021-44077 by build) and 11306, built from ManageEngine's public archive; checked by `validate.py` |
 | [papercut](papercut/) | `apps.papercut` | PaperCut MF 22.0.8 (CVE-2023-27350: the setup wizard's last page) and 22.1.1, community images; `setup.py` walks the wizard; checked by `validate.py` |
 | [plex](plex/) | `apps.plex` | Plex Media Server 1.43.2 (the Plex2Shell chain: CVE-2026-96652's timeline SSRF, the rest by version) and 1.43.3.10861, with interactsh for `--oob`; checked by `validate.py` |
 | [smartermail](smartermail/) | `apps.smartermail` | SmarterMail build 9406 (CVE-2025-52691, CVE-2026-23760, CVE-2026-24423 by build), VulnCheck's image; checked by `validate.py` |
