@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -114,5 +115,44 @@ func TestCrawlObservations(t *testing.T) {
 	p := enginetest.Observations(rep, "injection.points")
 	if len(p) != 1 || strings.Join(p[0].Items, "|") != "GET /a id (query)|GET /search q (query)" {
 		t.Errorf("injection points: %+v", p)
+	}
+}
+
+// TestCrawlDefersThrottled: pages on a route refusing requests as too many
+// for a while (Retry-After past the longest pause waited on) are put off;
+// the crawl goes on to the other pages, and comes back for them.
+func TestCrawlDefersThrottled(t *testing.T) {
+	t.Parallel()
+	opens := time.Now().Add(5 * time.Second)
+	var mu sync.Mutex
+	var order []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") && time.Now().Before(opens) {
+			w.Header().Set("Retry-After", "4")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		mu.Lock()
+		order = append(order, r.URL.Path)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		switch r.URL.Path {
+		case "/":
+			fmt.Fprint(w, `<html><body><a href="/books/a">a</a><a href="/books/a/export/html">e1</a><a href="/books/b/export/pdf">e2</a></body></html>`)
+		case "/books/a":
+			fmt.Fprint(w, `<html><body><a href="/books/c">c</a></body></html>`)
+		default:
+			fmt.Fprint(w, `<html><body>page</body></html>`)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Crawl{MaxPages: 20})
+	_ = rep
+	mu.Lock()
+	defer mu.Unlock()
+	got := strings.Join(order, " ")
+	i, j := strings.Index(got, "/books/c"), strings.Index(got, "/export/")
+	if i < 0 || j < 0 || i > j || !strings.Contains(got, "/books/a/export/html") || !strings.Contains(got, "/books/b/export/pdf") {
+		t.Errorf("crawled in order: %s", got)
 	}
 }

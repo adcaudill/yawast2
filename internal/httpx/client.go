@@ -767,6 +767,9 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		return nil, ErrCreationBudget
 	}
 	ex, err := c.send(req, limit)
+	if errors.Is(err, ErrThrottled) {
+		countThrottled(req.Context())
+	}
 	c.budget.record(req, ex)
 	c.record(req, ex, err, start)
 	return ex, err

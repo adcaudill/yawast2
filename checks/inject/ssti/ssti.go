@@ -85,7 +85,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// Express pages that render with the query as their data: the
 	// engine's options come from it too (EJS, Pug).
 	renderOptionsTest(ctx, env)
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

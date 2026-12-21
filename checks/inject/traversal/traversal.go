@@ -113,7 +113,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		skip["java"] = true
 	}
 	skipped := 0
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

@@ -49,7 +49,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("remote file inclusion not tested: its payloads are PHP, which " + why + "; --stack off sends them")
 		return nil
 	}
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

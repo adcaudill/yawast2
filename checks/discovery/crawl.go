@@ -4,13 +4,16 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -168,17 +171,47 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	queue = seed(env, queue, visited, points, maxPages)
-	for len(queue) > 0 && len(pages) < maxPages {
+	// Pages on a route the target refuses as too many, paused for long
+	// (BookStack's exports), are put off, not waited on: the crawl goes on,
+	// and they come back as their routes answer again.
+	var deferred []item
+	var deferUntil time.Time
+	for (len(queue) > 0 || len(deferred) > 0) && len(pages) < maxPages {
+		deferred, queue = requeueReady(env, deferred, queue)
+		if len(queue) == 0 {
+			// Only pages put off: wait for the first route to answer,
+			// within maxCrawlDefer.
+			if deferUntil.IsZero() {
+				deferUntil = time.Now().Add(maxCrawlDefer)
+			}
+			at := earliestReady(env, deferred)
+			if at.IsZero() || at.After(deferUntil) {
+				break
+			}
+			t := time.NewTimer(time.Until(at))
+			select {
+			case <-ctx.Done():
+				t.Stop()
+				return ctx.Err()
+			case <-t.C:
+			}
+			continue
+		}
 		// Fetch the next batch concurrently, then process it in queue order.
 		n := min(len(queue), maxPages-len(pages))
 		batch := queue[:n]
 		queue = queue[n:]
-		results := fetchAll(ctx, env, batch)
+		results, throttled := fetchAll(ctx, env, batch)
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		for i, it := range batch {
 			ex := results[i]
+			if throttled[i] && it.tries < maxCrawlTries {
+				it.tries++
+				deferred = append(deferred, it)
+				continue
+			}
 			if ex == nil {
 				continue
 			}
@@ -200,6 +233,14 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 		env.Note(fmt.Sprintf("crawl stopped at the page limit (%d); %d more URLs were found but not visited; "+
 			"raise --max-pages to crawl more", maxPages, len(queue)))
 	}
+	if len(deferred) > 0 {
+		var urls []string
+		for _, it := range deferred[:min(len(deferred), 5)] {
+			urls = append(urls, it.u.String())
+		}
+		env.Note(fmt.Sprintf("%d pages weren't crawled: their routes refused requests as too many, and didn't answer again "+
+			"in time: %s", len(deferred), strings.Join(urls, ", ")))
+	}
 
 	observeCrawl(env, pages, len(linked), forms, points.list, maxPages, len(queue) > 0)
 	points.held.Note(env, "were not followed or tested")
@@ -217,10 +258,50 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	return nil
 }
 
+// Pages put off on throttled routes.
+const (
+	// maxCrawlDefer is how long the crawl waits, once nothing else is left,
+	// for the routes of the pages it put off.
+	maxCrawlDefer = 2 * time.Minute
+	// maxCrawlTries is how many times a page is put off.
+	maxCrawlTries = 3
+)
+
+// requeueReady moves the pages put off whose routes answer again to the
+// queue.
+func requeueReady(env *engine.Env, deferred, queue []item) ([]item, []item) {
+	kept := deferred[:0]
+	for _, it := range deferred {
+		if at, ok := env.HTTP.RouteReadyAt(http.MethodGet, it.u); ok && !time.Now().Before(at) {
+			queue = append(queue, it)
+			continue
+		}
+		kept = append(kept, it)
+	}
+	return kept, queue
+}
+
+// earliestReady is when the first route of the pages put off answers
+// again; zero when none will (each was given up on).
+func earliestReady(env *engine.Env, deferred []item) time.Time {
+	var first time.Time
+	for _, it := range deferred {
+		if at, ok := env.HTTP.RouteReadyAt(http.MethodGet, it.u); ok && (first.IsZero() || at.Before(first)) {
+			first = at
+			if at.IsZero() {
+				return time.Now()
+			}
+		}
+	}
+	return first
+}
+
 // fetchAll requests the batch's URLs with up to crawlWorkers in flight;
-// failed requests leave nil.
-func fetchAll(ctx context.Context, env *engine.Env, batch []item) []*httpx.Exchange {
+// failed requests leave nil, and those refused as too many on a route
+// paused for long are marked throttled.
+func fetchAll(ctx context.Context, env *engine.Env, batch []item) ([]*httpx.Exchange, []bool) {
 	results := make([]*httpx.Exchange, len(batch))
+	throttled := make([]bool, len(batch))
 	sem := make(chan struct{}, crawlWorkers)
 	var wg sync.WaitGroup
 	for i, it := range batch {
@@ -233,6 +314,7 @@ func fetchAll(ctx context.Context, env *engine.Env, batch []item) []*httpx.Excha
 			defer func() { <-sem; wg.Done() }()
 			ex, err := env.HTTP.Get(ctx, it.u.String())
 			if err != nil {
+				throttled[i] = errors.Is(err, httpx.ErrThrottled)
 				env.Log.Debug("crawl request failed", "url", it.u, "err", err)
 				return
 			}
@@ -240,7 +322,7 @@ func fetchAll(ctx context.Context, env *engine.Env, batch []item) []*httpx.Excha
 		}()
 	}
 	wg.Wait()
-	return results
+	return results, throttled
 }
 
 // pathKey identifies a URL without its query string.
@@ -320,6 +402,8 @@ type item struct {
 	seeded bool
 	// dropOnError: a robots.txt or wordlist seed, not kept if it errors.
 	dropOnError bool
+	// tries counts the times it was put off, its route refusing.
+	tries int
 }
 
 // pointSet collects injection points once each, leaving out those that

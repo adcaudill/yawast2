@@ -82,7 +82,7 @@ func sqlStatement(v string) string {
 
 func (SQLParams) Run(ctx context.Context, env *engine.Env) error {
 	pages := facts.SortedPages(env.KB)
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

@@ -148,7 +148,7 @@ func xmlrpcSerializable(ctx context.Context, env *engine.Env) {
 		return
 	}
 	seen := map[string]bool{}
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if p.Location != inject.LocXML || len(p.XML) == 0 || !bytes.Contains(p.XML, []byte("<methodCall")) ||
 			!xmlrpcParams.Match(p.XML) || !env.AllowsPoint(p) {
 			continue
