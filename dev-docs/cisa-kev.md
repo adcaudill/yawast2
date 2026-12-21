@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 178 | 144 | 609 |
+| Web | 931 | 179 | 144 | 608 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 50 / 188 | 166 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 51 / 188 | 167 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -52,7 +52,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Microsoft SharePoint Server | 5 | 5 | windows | commercial |
 | SolarWinds Web Help Desk | 5 | 5 | cross-platform | commercial |
 | SonicWall SMA1000 Appliances | 5 | 5 | appliance | commercial |
-| Zoho ManageEngine | 5 | 6 | cross-platform | commercial |
 | Accellion FTA | 4 | 4 | appliance | commercial |
 | Citrix Application Delivery Controller (ADC), Gateway, and SD-WAN WANOP Appliance | 4 | 4 | appliance | commercial |
 | ConnectWise ScreenConnect | 4 | 4 | windows | commercial |
@@ -63,6 +62,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
+| Zoho ManageEngine | 4 | 6 | cross-platform | commercial |
 | Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
 | Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
 | Cisco Identity Services Engine | 3 | 3 | linux | commercial |
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 50 detected)
+#### Cross-platform, commercial (188; 51 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -677,7 +677,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-10189 | Zoho ManageEngine | Zoho ManageEngine Desktop Central File Upload Vulnerability | 2021-11-03 |  | — |
 | CVE-2021-40539 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Authentication Bypass Vulnerability | 2021-11-03 | yes | — |
 | CVE-2022-28810 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Remote Code Execution Vulnerability | 2023-03-07 |  | — |
-| CVE-2022-35405 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2022-09-22 |  | — |
+| CVE-2022-35405 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2022-09-22 |  | ✅ Probe: `apps.manageengine-xmlrpc` |
 | CVE-2022-47966 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2023-01-23 | yes | — |
 | CVE-2021-37415 | Zoho ManageEngine ServiceDesk Plus (SDP) | Zoho ManageEngine ServiceDesk Authentication Bypass Vulnerability | 2021-12-01 |  | ✅ Version: `apps.manageengine-sdp` |
 | CVE-2021-44077 | Zoho ManageEngine ServiceDesk Plus (SDP) / SupportCenter Plus | Zoho ManageEngine ServiceDesk Plus Remote Code Execution Vulnerability | 2021-12-01 |  | ✅ Version: `apps.manageengine-sdp` |

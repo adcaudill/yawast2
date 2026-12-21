@@ -5810,6 +5810,48 @@
     }
   },
   {
+    "id": "app.manageengine.cve-2022-35405",
+    "name": "ManageEngine Password Manager Pro, PAM360 and Access Manager Plus XML-RPC Deserialization (CVE-2022-35405)",
+    "severity": "critical",
+    "description": "Zoho ManageEngine Password Manager Pro before 12101, PAM360 before 5510 and Access Manager Plus before 4303 run an Apache XML-RPC server at /xmlrpc with extensions on and no authentication, so a serializable parameter is deserialized: anyone runs code, on the server holding an organization's privileged passwords (exploited). yawast's parameter was a Java stream header and junk, and the fault said the object couldn't be read; nothing was built.",
+    "remediation": "Update Password Manager Pro to 12101, PAM360 to 5510 or Access Manager Plus to 4303 or later, then rotate the passwords it holds.",
+    "cwe": [
+      502
+    ],
+    "tags": [
+      "apps",
+      "manageengine",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2022-35405",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-35405"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-502"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A08"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A08"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.marimo.cve-2026-39987",
     "name": "marimo Terminal Without Authentication (CVE-2026-39987)",
     "severity": "critical",

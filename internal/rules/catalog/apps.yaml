@@ -497,6 +497,26 @@ rules:
       - title: NVD - CVE-2021-44077
         url: https://nvd.nist.gov/vuln/detail/CVE-2021-44077
 
+  - id: app.manageengine.cve-2022-35405
+    name: ManageEngine Password Manager Pro, PAM360 and Access Manager Plus XML-RPC Deserialization (CVE-2022-35405)
+    severity: critical
+    description: >-
+      Zoho ManageEngine Password Manager Pro before 12101, PAM360 before
+      5510 and Access Manager Plus before 4303 run an Apache XML-RPC
+      server at /xmlrpc with extensions on and no authentication, so a
+      serializable parameter is deserialized: anyone runs code, on the
+      server holding an organization's privileged passwords (exploited).
+      yawast's parameter was a Java stream header and junk, and the fault
+      said the object couldn't be read; nothing was built.
+    remediation: >-
+      Update Password Manager Pro to 12101, PAM360 to 5510 or Access
+      Manager Plus to 4303 or later, then rotate the passwords it holds.
+    cwe: [502]
+    tags: [apps, manageengine, java, deserialization, rce]
+    references:
+      - title: NVD - CVE-2022-35405
+        url: https://nvd.nist.gov/vuln/detail/CVE-2022-35405
+
   - id: app.papercut.cve-2023-27350
     name: PaperCut NG/MF Setup Wizard Authentication Bypass (CVE-2023-27350)
     severity: critical

@@ -3210,6 +3210,23 @@
     ]
   },
   {
+    "id": "apps.manageengine-xmlrpc",
+    "name": "ManageEngine Password Manager Pro, PAM360 and Access Manager Plus XML-RPC deserialization (CVE-2022-35405)",
+    "description": "Posts /xmlrpc a serializable parameter that's a Java stream header and junk: a fault saying the object couldn't be read shows the server deserializes it, without authentication.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "manageengine",
+      "java",
+      "deserialization",
+      "rce"
+    ],
+    "rules": [
+      "app.manageengine.cve-2022-35405"
+    ]
+  },
+  {
     "id": "apps.marimo",
     "name": "marimo terminal without authentication (CVE-2026-39987)",
     "description": "On marimo with its token on, opens /terminal/ws without the token and listens: the shell's prompt means anyone runs commands on the server. Nothing is typed.",
